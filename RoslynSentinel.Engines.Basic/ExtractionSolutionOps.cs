@@ -50,7 +50,22 @@ internal static class ExtractionSolutionOps
                 throw new InvalidOperationException($"Document '{removedName}' was removed; DiffAsync does not support removed documents.");
             }
 
-            foreach (var id in projectChange.GetChangedDocuments().Concat(projectChange.GetAddedDocuments()))
+            foreach (var id in projectChange.GetChangedDocuments())
+            {
+                var oldText = (await original.GetDocument(id)!.GetTextAsync(cancellationToken)).ToString();
+                var doc = changed.GetDocument(id)!;
+                var newText = (await doc.GetTextAsync(cancellationToken)).ToString();
+                // Roslyn flags a document as changed after a text-identical round trip; skip those.
+                if (string.Equals(oldText, newText, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var key = new FilePathWrapper(doc.FilePath ?? doc.Name, solutionRoot);
+                result[key] = newText;
+            }
+
+            foreach (var id in projectChange.GetAddedDocuments())
             {
                 var doc = changed.GetDocument(id)!;
                 var key = new FilePathWrapper(doc.FilePath ?? doc.Name, solutionRoot);
