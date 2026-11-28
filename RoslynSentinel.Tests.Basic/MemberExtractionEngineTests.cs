@@ -37,9 +37,11 @@ public class MemberExtractionEngineTests
             private readonly string _suffix;
             private readonly int _limit;
             private readonly bool _verbose;
+            private readonly ILog<NamedArgumentsTools> _log;
 
-            public NamedArgumentsTools(string prefix, string suffix, int limit, bool verbose)
+            public NamedArgumentsTools(string prefix, string suffix, int limit, bool verbose, ILog<NamedArgumentsTools> log)
             {
+                _log = log;
                 _prefix = prefix;
                 _suffix = suffix;
                 _limit = limit;
@@ -49,10 +51,16 @@ public class MemberExtractionEngineTests
             [McpServerTool]
             public string Run(string input)
             {
+                _log.Info(input);
                 return Helper(input) + Marker + _limit + _verbose;
             }
 
             private string Helper(string text) => _prefix + text + _suffix;
+        }
+
+        public interface ILog<T>
+        {
+            void Info(string message);
         }
         """;
 
@@ -61,7 +69,7 @@ public class MemberExtractionEngineTests
 
         public static class NamedArgumentsCaller
         {
-            public static string Call() => new NamedArgumentsTools("a", "b", 1, true).Run("x");
+            public static string Call() => new NamedArgumentsTools("a", "b", 1, true, null!).Run("x");
         }
         """;
 

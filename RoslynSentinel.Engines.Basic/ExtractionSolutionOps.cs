@@ -98,11 +98,69 @@ internal static class ExtractionSolutionOps
         var allText = sourceText.ToString();
         var eol = allText.Contains("\r\n") ? "\r\n" : allText.Contains('\n') ? "\n" : "\r\n";
         var implClass = StripToolsOnlyAttributes(TrimToReachable(sentinel, model, rootMethodNames));
-        // TODO the blanket sentinel replace retypes ILogger<Source> constructor parameters and fields to ILogger<Target>, so the source's pass-through `new Target(..., logger)` fails CS1503 (LIVE dry run on NamedArgumentsTools); keep the source type in constructor parameter and field types
-        var classText = implClass.ToFullString().Replace(sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd();
+        var classText = RetargetSentinelName(implClass, sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd();
         var fileText = BuildImplFileText(root, sentinel, classText, eol);
         var added = document.Project.AddDocument(targetClassName + ".cs", SourceText.From(fileText, sourceText.Encoding ?? Encoding.UTF8), document.Folders, path);
         return added.Project.Solution;
+    }
+
+    /// <summary>
+    /// Returns the class text with every sentinel occurrence renamed to the target class name, except a sentinel used as a
+    /// type argument in a field type or a constructor parameter type (ILogger&lt;Sentinel&gt;): that keeps the original source
+    /// class name, because the source's pass-through `new Target(..., logger)` still hands over an ILogger&lt;Source&gt;.
+    /// </summary>
+    private static string RetargetSentinelName(ClassDeclarationSyntax implClass, string sentinelName, string targetClassName)
+    {
+        // NewSentinelName builds "<typeName>_<8 chars>", so the source class name is the sentinel minus its last 9 characters.
+        var sourceClassName = sentinelName[..^9];
+        var text = implClass.ToFullString();
+        var textStart = implClass.FullSpan.Start;
+        var keepAsSource = implClass.DescendantTokens()
+            .Where(t => t.IsKind(SyntaxKind.IdentifierToken) && t.ValueText == sentinelName && IsTypeArgumentOfFieldOrConstructorParameterType(t))
+            .Select(t => t.Span.Start - textStart)
+            .ToHashSet();
+
+        var builder = new StringBuilder(text.Length);
+        var position = 0;
+        while (position < text.Length)
+        {
+            var index = text.IndexOf(sentinelName, position, StringComparison.Ordinal);
+            if (index < 0)
+            {
+                break;
+            }
+
+            builder.Append(text, position, index - position);
+            builder.Append(keepAsSource.Contains(index) ? sourceClassName : targetClassName);
+            position = index + sentinelName.Length;
+        }
+
+        builder.Append(text, position, text.Length - position);
+        return builder.ToString();
+    }
+
+    private static bool IsTypeArgumentOfFieldOrConstructorParameterType(SyntaxToken token)
+    {
+        var node = token.Parent;
+        if (node is null || !node.Ancestors().OfType<TypeArgumentListSyntax>().Any())
+        {
+            return false;
+        }
+
+        foreach (var ancestor in node.Ancestors())
+        {
+            if (ancestor is FieldDeclarationSyntax field)
+            {
+                return field.Declaration.Type.Span.Contains(token.Span);
+            }
+
+            if (ancestor is ParameterSyntax parameter)
+            {
+                return parameter.Parent?.Parent is ConstructorDeclarationSyntax && parameter.Type is { } type && type.Span.Contains(token.Span);
+            }
+        }
+
+        return false;
     }
 
     // Usings (compilation unit and enclosing namespace, minus global usings), then the sentinel's namespace in the same form, then the class.
