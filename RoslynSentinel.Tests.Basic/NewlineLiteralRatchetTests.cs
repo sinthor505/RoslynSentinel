@@ -46,6 +46,8 @@ public class NewlineLiteralRatchetTests
         ["RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs::AddGuardClausesAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::ConvertToSourceGeneratedLoggingAsync"] = 2,
         ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::AddUsingDirectiveAsync"] = 2,
+        ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::AppendImplAssignment"] = 1, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
+        ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 3, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
         ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::EncapsulateFieldSafeAsync"] = 3,
         ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractConstantSafeAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync"] = 4,
