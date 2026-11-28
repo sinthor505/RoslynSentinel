@@ -408,13 +408,137 @@ internal static class ExtractionSolutionOps
         return constructor.WithBody(body.AddStatements(assignment));
     }
 
-    internal static Task<IReadOnlySet<string>> FindUnreferencedMembersAsync(Solution solution, IReadOnlyList<DocumentId> documents, CancellationToken cancellationToken)
+    private static bool IsInside(Location location, SyntaxNode node) => location.SourceTree == node.SyntaxTree && node.Span.Contains(location.SourceSpan);
+
+    // Explicit implementations (the only way a private member implements an interface) and, defensively, implicit ones.
+    private static bool IsInterfaceImplementation(ISymbol symbol)
     {
-        throw new NotImplementedException(); // TODO implement (Step 9)
+        var explicitImplementations = symbol switch
+        {
+            IMethodSymbol method => method.ExplicitInterfaceImplementations.Cast<ISymbol>(),
+            IPropertySymbol property => property.ExplicitInterfaceImplementations.Cast<ISymbol>(),
+            _ => Enumerable.Empty<ISymbol>(),
+        };
+        if (explicitImplementations.Any())
+        {
+            return true;
+        }
+
+        var type = symbol.ContainingType;
+        return symbol is not IFieldSymbol && type.AllInterfaces.SelectMany(i => i.GetMembers()).Any(m => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(m), symbol));
     }
 
-    internal static Task<Solution> PruneAsync(Solution solution, IReadOnlyList<DocumentId> documents, IReadOnlySet<string> preexistingUnreferenced, CancellationToken cancellationToken)
+    // Private fields, constants, ordinary methods and properties without overrides, interface implementations or attributes.
+    private static bool IsPruneCandidate(ISymbol symbol)
     {
-        throw new NotImplementedException(); // TODO implement (Step 9)
+        var kindMatches = symbol is IFieldSymbol or IPropertySymbol || symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary };
+        return kindMatches && symbol.DeclaredAccessibility == Accessibility.Private && !symbol.IsOverride && !symbol.IsImplicitlyDeclared && symbol.GetAttributes().IsEmpty && !IsInterfaceImplementation(symbol);
+    }
+
+    // Declared symbol and declaration node of each field variable (the declarator), method, property and indexer directly in the class.
+    private static List<(ISymbol Symbol, SyntaxNode Declaration)> CandidateDeclarations(ClassDeclarationSyntax cls, SemanticModel model)
+    {
+        var result = new List<(ISymbol Symbol, SyntaxNode Declaration)>();
+        foreach (var member in cls.Members)
+        {
+            if (member is FieldDeclarationSyntax field)
+            {
+                foreach (var variable in field.Declaration.Variables)
+                {
+                    if (model.GetDeclaredSymbol(variable) is { } variableSymbol)
+                    {
+                        result.Add((variableSymbol, variable));
+                    }
+                }
+            }
+            else if (member is MethodDeclarationSyntax or PropertyDeclarationSyntax or IndexerDeclarationSyntax && model.GetDeclaredSymbol(member) is { } memberSymbol)
+            {
+                result.Add((memberSymbol, member));
+            }
+        }
+
+        return result;
+    }
+
+    // True when a reference lies outside the member's own declaration and is not the left-hand side of one of the ignored constructor assignments.
+    private static async Task<bool> HasOutsideReferenceAsync(Solution solution, ISymbol symbol, SyntaxNode declaration, IReadOnlyList<ExpressionStatementSyntax> ignoredAssignments, CancellationToken cancellationToken)
+    {
+        var references = await Microsoft.CodeAnalysis.FindSymbols.SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+        return references.SelectMany(r => r.Locations).Any(l => !IsInside(l.Location, declaration) && !ignoredAssignments.Any(a => IsInside(l.Location, ((AssignmentExpressionSyntax)a.Expression).Left)));
+    }
+
+    // Unreferenced prune candidates of every class in the documents, on the solution's current trees: document, documentation id,
+    // declaration node (a field's declarator) and the constructor assignment statements of a field.
+    private static async Task<List<(DocumentId Document, string Id, SyntaxNode Declaration, IReadOnlyList<ExpressionStatementSyntax> Assignments)>> ScanUnreferencedAsync(Solution solution, IReadOnlyList<DocumentId> documents, CancellationToken cancellationToken)
+    {
+        var result = new List<(DocumentId Document, string Id, SyntaxNode Declaration, IReadOnlyList<ExpressionStatementSyntax> Assignments)>();
+        foreach (var documentId in documents)
+        {
+            var document = solution.GetDocument(documentId) ?? throw new InvalidOperationException("A document to scan is not part of the solution.");
+            var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no syntax tree.");
+            var model = await document.GetSemanticModelAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no semantic model.");
+            foreach (var cls in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
+            {
+                var assignments = FindConstructorAssignments(cls, model, DeclaredMembers(cls, model));
+                foreach (var (symbol, declaration) in CandidateDeclarations(cls, model))
+                {
+                    var docId = symbol.GetDocumentationCommentId();
+                    if (docId is null || !IsPruneCandidate(symbol))
+                    {
+                        continue;
+                    }
+
+                    var own = assignments.Where(a => SymbolEqualityComparer.Default.Equals(a.Field, symbol)).Select(a => a.Statement).ToList();
+                    if (!await HasOutsideReferenceAsync(solution, symbol, declaration, own, cancellationToken))
+                    {
+                        result.Add((documentId, docId, declaration, own));
+                    }
+                }
+            }
+        }
+
+        return result;
+    }
+
+    internal static async Task<IReadOnlySet<string>> FindUnreferencedMembersAsync(Solution solution, IReadOnlyList<DocumentId> documents, CancellationToken cancellationToken)
+    {
+        var unreferenced = await ScanUnreferencedAsync(solution, documents, cancellationToken);
+        return unreferenced.Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
+    }
+
+    internal static async Task<Solution> PruneAsync(Solution solution, IReadOnlyList<DocumentId> documents, IReadOnlySet<string> preexistingUnreferenced, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var scan = await ScanUnreferencedAsync(solution, documents, cancellationToken);
+            var candidates = scan.Where(u => !preexistingUnreferenced.Contains(u.Id)).ToList();
+            if (candidates.Count == 0)
+            {
+                return solution;
+            }
+
+            foreach (var group in candidates.GroupBy(c => c.Document))
+            {
+                var root = group.First().Declaration.SyntaxTree.GetRoot(cancellationToken);
+                var removedDeclarations = group.Select(c => c.Declaration).ToHashSet();
+                var remove = new HashSet<SyntaxNode>();
+                foreach (var candidate in group)
+                {
+                    remove.UnionWith(candidate.Assignments);
+                    // A field declaration loses just the removed variable, or goes entirely when every variable of it is removed.
+                    if (candidate.Declaration is VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax field } declaration } && declaration.Variables.All(removedDeclarations.Contains))
+                    {
+                        remove.Add(field);
+                    }
+                    else
+                    {
+                        remove.Add(candidate.Declaration);
+                    }
+                }
+
+                var newRoot = root.RemoveNodes(remove, SyntaxRemoveOptions.KeepNoTrivia) ?? root;
+                solution = solution.WithDocumentSyntaxRoot(group.Key, newRoot);
+            }
+        }
     }
 }
