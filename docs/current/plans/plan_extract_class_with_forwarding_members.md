@@ -315,6 +315,9 @@ Wire impact: new structured-detail object on the error result
   met until Step 22 lands. Second finding: the `methodNames` description promises overload signatures (`"Save(int)"`, copied from
   `MoveMember`), but the engine takes plain names and forwards every overload. Both have `// TODO` markers and INBOX lines.
 
+- 2026-11-28, Step 21 gate failure (owner): option A. Inside generic type arguments of field and constructor parameter types the Impl
+  keeps the source class name (`ILogger<NamedArgumentsTools>`); every other sentinel occurrence becomes the target name. Step 22.
+
 ## Current design (after round 2)
 
 - Built: new class `MemberExtractionEngine` (Engines.Basic) composing the pipeline in "Decision"; the tool is a new method on
@@ -740,7 +743,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
 - Done: stubs none; LIVE outcome Failure recorded (Decision log, 2026-11-28); full run at 704fcaf7 green except six Harness
   ToolSurface golden cases Step 20 had not regenerated, fixed in c2e3c9b3
 
-### Step 22 - Keep the source type in the Impl's constructor parameter and field types (DEFERRED: owner decision)
+### Step 22 - Keep the source type in the Impl's constructor parameter and field types (owner chose A, 2026-11-28)
 - Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`, `RoslynSentinel.Tests.Basic/MemberExtractionEngineTests.cs`,
   `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs` (the `methodNames` description), plus regenerated ToolSurface goldens
 - Depends on: Step 21 finding; owner decision (see "Risks and open decisions", item "Step 21 gate failure")
