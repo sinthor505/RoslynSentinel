@@ -67,6 +67,8 @@ Dispatch one `explore-tier2` (`model: sonnet` if the work crosses projects or th
 the doc path, the checklist path and this brief. Per claim or anchor in the doc, one line:
 - verified (current `file:line`), stale (what changed, with the commit), or hypothesis (untraced);
 - numbers: reproducible from the named file or script, or not;
+- definitions: every term, attribute, flag or setting the design depends on (what an annotation
+  means, current sampler or penalty values), with its definition and source, or "undefined";
 - prior attempts: `closed/` folders, `CLOSED.md`, `git log` for the doc ID and the key symbols;
 - overlaps: TODO.md and INBOX.md entries, plans IN PROGRESS in the same area (especially ones
   splitting or moving the files this design touches), dirty files or peer sessions there (`ListAgents`);
@@ -77,13 +79,15 @@ the doc path, the checklist path and this brief. Per claim or anchor in the doc,
   member it changes and the wire surface it affects (item 5); test fixtures already used for this
   area (item 9).
 
-Show the owner a short summary: stale claims, hypotheses the design rests on, the gaps, reuse
+Show the owner a short summary: stale claims, hypotheses the design rests on, the definitions (the
+owner confirms or corrects each), the gaps, reuse
 candidates, and any touched class over 1500 lines or in `Common`. Do not read code yourself beyond a
 small verification read.
 
 ## 3. Question inventory
 
-List every open question: the doc's own, the gaps from grounding, and these standard ones when they
+List every open question: the doc's own, the gaps from grounding, one question per hypothesis the
+design rests on (settled by investigation, probe or owner decision), and these standard ones when they
 apply - defaults and configuration surface, failure and cancel paths, backward compatibility of
 persisted output, tests and measurement (phase 6), and whether the doc holds **independent features**
 (each useful alone, or one's design depending on another's measured result). A split is an owner
@@ -107,7 +111,9 @@ phase 4 settles one group per round.
 - **Order:** investigations and probes first when an owner decision depends on their result; run
   independent ones in parallel with the owner's questions.
 - **One group per round.** Before asking, run a quick checklist pass (items 1-7) on each option, so
-  its checklist cost is known. A group whose questions depend on each other gets a combinations
+  its checklist cost is known. Each option also lists the premises it adds (model behaviour, current
+  settings, prior results), each tagged verified (with its source) or hypothesis; a hypothesis
+  becomes a new numbered question. A group whose questions depend on each other gets a combinations
   table: one row per viable combination, with columns for what is built, what is left out, checklist
   exceptions, effort, and the questions it opens later. Mark one row recommended; the owner picks a
   row. Small independent questions can still be asked one at a time.
@@ -153,7 +159,9 @@ Settle and record, before writing steps:
   fixture, asserts (structured fields, not text), pass criterion, and a justification for any heavy
   fixture or out-of-process work. Every behaviour in the Decision log maps to at least one test.
 - **Baseline:** the numbers the change is judged against, from existing runs (cite the file) or a
-  baseline run that becomes a plan step ahead of the behaviour change.
+  baseline run that becomes a plan step ahead of the behaviour change. Record the baseline's commit
+  and date; one older than a change affecting what it measures (server, harness, host, model,
+  sampler) is re-run as a plan step.
 - **Size:** blast radius per changed member (count from `InspectSymbol(aspect: blastRadius)` or
   `Search(mode: references)`), files and projects per step.
 - **Eval or live work:** arms, scenarios, hosts, rounds per arm, pinned commit, outcome classes
@@ -178,6 +186,8 @@ path only (not this chat or the decisions' reasoning). Brief:
 - for each step: could you write an implementer brief from this step alone? List every question you
   would have to ask, and every name, count or anchor that does not match the source;
 - check the plan against every checklist item, citing the step that fails;
+- for every eval scenario, prompt or grader the plan touches: does the prompt ask for what the grader
+  asserts, and do the golden snapshots match?
 - run the checklist in `.claude/skills/implement-plan/SKILL.md`, phase 1 (status, well-formed, rules,
   size, parallel-ready, contract skeleton, open questions).
 
