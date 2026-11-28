@@ -1,6 +1,6 @@
 # Plan: one tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
+**Status:** IN PROGRESS 2026-11-28. Batched run started (session 55d7c3f6); no step done yet. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
 questions settled (Q1, Q8, Q12, Q21, Q22, Q24, Q25, Q26, Q27); implementer defaults Q6, Q14-Q16, Q23, Q28, Q29 sit in the steps. Superseded by D-pipeline: Q3, Q7, Q9, Q18, Q19, Q20.
 
 ## Problem
@@ -299,6 +299,11 @@ Wire impact: new structured-detail object on the error result
 - 2026-11-28, Readiness (plan-design): independent review clean at 8b0fd436 (round 3 of the explore-tier2 sonnet reviewer; the findings of
   rounds 1 and 2 are fixed, see the round 1 entry). Owner approved the plan on 2026-11-28, including the third NEW-DTO
   `ExtractionRefusalDetail` and the stricter shared-state rule (Q29).
+
+- 2026-11-28, Run setup (owner, implement-plan session 55d7c3f6): Batched mode, five batches (A: Steps 1-3, B: 4-10, C: 11-14b,
+  D: 15-20, E: 21); owner away during the run, so mid-run decisions (for example Step 8's forwarder-or-refuse choice) are deferred to
+  the tracker with a recommendation. Staleness check: no commit since 8b0fd436 besides the approval commit 085be63f; the two IN PROGRESS
+  plans in "Execution rules" are paused and do not touch Step 1's files (re-check before Step 16).
 
 ## Current design (after round 2)
 
