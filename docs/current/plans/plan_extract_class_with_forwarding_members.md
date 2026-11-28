@@ -1,6 +1,6 @@
 # Plan: one tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** IN PROGRESS 2026-11-28. Steps 1-20 done (505b987d..704fcaf7); Step 21 (full run, LIVE dry run) in progress; batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
+**Status:** IN PROGRESS 2026-11-28. Steps 1-21 done (505b987d..704fcaf7); the LIVE dry run failed the compile gate on ILogger<Self> (Decision log), so Step 22 (fix, deferred to an owner decision) is left; batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
 questions settled (Q1, Q8, Q12, Q21, Q22, Q24, Q25, Q26, Q27); implementer defaults Q6, Q14-Q16, Q23, Q28, Q29 sit in the steps. Superseded by D-pipeline: Q3, Q7, Q9, Q18, Q19, Q20.
 
 ## Problem
@@ -304,6 +304,16 @@ Wire impact: new structured-detail object on the error result
   D: 15-20, E: 21); owner away during the run, so mid-run decisions (for example Step 8's forwarder-or-refuse choice) are deferred to
   the tracker with a recommendation. Staleness check: no commit since 8b0fd436 besides the approval commit 085be63f; the two IN PROGRESS
   plans in "Execution rules" are paused and do not touch Step 1's files (re-check before Step 16).
+
+- 2026-11-28, Step 21 LIVE outcome (session 55d7c3f6): **Failure** (gate failure, nothing written), elapsed 37 s. Server served
+  704fcaf7; the tool surfaced after the restart without a reconnect. Call: `NamedArgumentsTools.cs`, class `NamedArgumentsTools`,
+  `methodNames: [NamedArgumentsTool]`, target `NamedArgumentsImpl`, dry run. Error: `CS1503 at NamedArgumentsTools.cs:26: Argument 4:
+  cannot convert from 'ILogger<NamedArgumentsTools>' to 'ILogger<NamedArgumentsImpl>'` on
+  `_namedArgumentsImpl = new NamedArgumentsImpl(engine, validationEngine, workspaceManager, logger);`. Cause: Step 4's blanket sentinel
+  replace (`ExtractionSolutionOps.AddImplDocumentAsync`) also retypes the `ILogger<Source>` constructor parameter and field of the copy,
+  while the source still passes its own `ILogger<Source>`. Every `*Tools` class takes `ILogger<Self>`, so the success criterion is not
+  met until Step 22 lands. Second finding: the `methodNames` description promises overload signatures (`"Save(int)"`, copied from
+  `MoveMember`), but the engine takes plain names and forwards every overload. Both have `// TODO` markers and INBOX lines.
 
 ## Current design (after round 2)
 
@@ -727,6 +737,20 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   time. Applying the change to `NamedArgumentsTools` is a separate owner decision.
 - Done when: stubs none, named tests green, the LIVE outcome class recorded in this plan's Decision log
 - Effort: S (lane dispatcher)
+- Done: stubs none; LIVE outcome Failure recorded (Decision log, 2026-11-28); full run result in the tracker
+
+### Step 22 - Keep the source type in the Impl's constructor parameter and field types (DEFERRED: owner decision)
+- Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`, `RoslynSentinel.Tests.Basic/MemberExtractionEngineTests.cs`,
+  `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs` (the `methodNames` description), plus regenerated ToolSurface goldens
+- Depends on: Step 21 finding; owner decision (see "Risks and open decisions", item "Step 21 gate failure")
+- Effect: behaviour-changing (the Impl copy's types; a tool description)
+- Change (recommended option): in `AddImplDocumentAsync`, a sentinel occurrence inside a generic type argument of a field or constructor
+  parameter type becomes the source class name (`ILogger<NamedArgumentsTools>`), every other occurrence the target name; replace the
+  string replace with a syntax-aware rewrite. Reword the `methodNames` description to "Method names; every overload of a name is
+  extracted." Add an `ILogger<Source>` constructor parameter to the end-to-end fixture. Remove both `// TODO` markers and their INBOX
+  lines. Re-run the Step 21 LIVE dry run.
+- Done when: `Build` 0 errors; `MemberExtractionEngineTests` and the ToolSurface golden tests pass; LIVE dry run outcome Ideal
+- Effort: M (lane implementer-senior)
 
 ## Out of scope
 
@@ -737,6 +761,10 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
 - The `ExtractMethod` async defect (tracked separately in INBOX, 2026-11-27).
 
 ## Risks and open decisions
+
+Open after the run (2026-11-28):
+
+- Step 21 gate failure: how should the Impl copy type a constructor parameter or field whose type mentions the source class (`ILogger<Source>`)? Options: (A, recommended, M) keep the source name inside generic type arguments of field and parameter types, target name elsewhere (the Impl logs under the Tools category until the DI conversion); (B, S) refuse with a typed reason (defeats the success criterion: every `*Tools` class takes `ILogger<Self>`); (C, M) retype to the target and have the forwarder construct the logger it needs (needs an `ILoggerFactory` the source does not have). Step 22 assumes A.
 
 Doc questions (numbering fixed for the session):
 

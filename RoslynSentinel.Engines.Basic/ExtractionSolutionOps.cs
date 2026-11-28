@@ -98,6 +98,7 @@ internal static class ExtractionSolutionOps
         var allText = sourceText.ToString();
         var eol = allText.Contains("\r\n") ? "\r\n" : allText.Contains('\n') ? "\n" : "\r\n";
         var implClass = StripToolsOnlyAttributes(TrimToReachable(sentinel, model, rootMethodNames));
+        // TODO the blanket sentinel replace retypes ILogger<Source> constructor parameters and fields to ILogger<Target>, so the source's pass-through `new Target(..., logger)` fails CS1503 (LIVE dry run on NamedArgumentsTools); keep the source type in constructor parameter and field types
         var classText = implClass.ToFullString().Replace(sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd();
         var fileText = BuildImplFileText(root, sentinel, classText, eol);
         var added = document.Project.AddDocument(targetClassName + ".cs", SourceText.From(fileText, sourceText.Encoding ?? Encoding.UTF8), document.Folders, path);

@@ -766,6 +766,7 @@ public class CoreRefactoringTools
     // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).
     private const string ExtractClassWithForwardersToolName = "ExtractClassWithForwarders";
 
+    // TODO methodNames description says to pass an overload signature ("Save(int)", copied from MoveMember), but the engine takes plain names and extracts every overload of a name
     [McpServerTool(Name = ExtractClassWithForwardersToolName)]
     [Produces(DataTag.ResultOnly)]
     [Description("Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. The source keeps the signatures, so callers stay unchanged.")]
