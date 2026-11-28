@@ -27,14 +27,128 @@ public class MemberExtractionEngine
         var sentinelName = ExtractionSolutionOps.NewSentinelName(className, takenNames);
         var warnings = new List<ExtractionWarning>();
 
-        // TODO Step 12: check each listed method's eligibility and apply errorPolicy before the pipeline; roots below are all listed names until then.
-        var roots = methodNames;
+        var roots = ResolveRoots(sourceDeclaration, sourceDeclaration.SyntaxTree.GetRoot(), filePath, methodNames, errorPolicy, warnings);
         var forwarded = await BuildForwardedSolutionAsync(original, sourceDocument.Id, sourceSymbol, className, sentinelName, roots, targetClassName, eol, cancellationToken);
 
         // TODO Step 13: shared-mutable-state refusal and duplicated-companion [Obsolete] edit run on 'forwarded' here, before the rename back.
         var restored = await RenameSentinelBackAsync(forwarded, sourceDocument.Id, sentinelName, className, cancellationToken);
         var changes = await ExtractionSolutionOps.DiffAsync(original, restored, solutionRoot, cancellationToken);
         return new MemberExtractionResult(changes, warnings);
+    }
+
+    /// <summary>Checks each listed name for eligibility, applies errorPolicy and returns the names to forward.</summary>
+    private static IReadOnlyList<string> ResolveRoots(ClassDeclarationSyntax declaration, SyntaxNode root, FilePathWrapper filePath, IReadOnlyList<string> methodNames, ExtractionErrorPolicy errorPolicy, List<ExtractionWarning> warnings)
+    {
+        var named = new List<(SyntaxNode Node, string Name, string Kind)>();
+        foreach (var member in declaration.Members)
+        {
+            switch (member)
+            {
+                case MethodDeclarationSyntax method:
+                    named.Add((method, method.Identifier.ValueText, "method"));
+                    break;
+                case PropertyDeclarationSyntax property:
+                    named.Add((property, property.Identifier.ValueText, "property"));
+                    break;
+                case EventDeclarationSyntax evt:
+                    named.Add((evt, evt.Identifier.ValueText, "event"));
+                    break;
+                case BaseFieldDeclarationSyntax field:
+                    foreach (var variable in field.Declaration.Variables)
+                    {
+                        named.Add((field, variable.Identifier.ValueText, field is EventFieldDeclarationSyntax ? "event" : "field"));
+                    }
+                    break;
+                case BaseTypeDeclarationSyntax type:
+                    named.Add((type, type.Identifier.ValueText, "type"));
+                    break;
+                case DelegateDeclarationSyntax del:
+                    named.Add((del, del.Identifier.ValueText, "type"));
+                    break;
+            }
+        }
+
+        foreach (var name in methodNames)
+        {
+            if (!named.Any(m => m.Name == name))
+            {
+                throw MemberRefactoringNotFound.Method(name, root, filePath.ToString(), "methodNames");
+            }
+        }
+
+        var failures = new List<(string Name, ExtractionRefusalReason Reason, string Detail, int Line)>();
+        var valid = new List<string>();
+        foreach (var name in methodNames)
+        {
+            var candidates = named.Where(m => m.Name == name).ToList();
+            var methods = candidates.Where(m => m.Node is MethodDeclarationSyntax).Select(m => (MethodDeclarationSyntax)m.Node).ToList();
+            if (methods.Count == 0)
+            {
+                failures.Add((name, ExtractionRefusalReason.ListedMemberNotMethod, $"'{name}' is a {candidates[0].Kind} and not a method.", LineOf(candidates[0].Node)));
+                continue;
+            }
+
+            var shaped = methods.Select(overload => (Method: overload, Shape: UnsupportedShape(overload))).FirstOrDefault(x => x.Shape is not null);
+            if (shaped.Shape is not null)
+            {
+                failures.Add((name, ExtractionRefusalReason.UnsupportedMethodShape, $"'{name}' has an unsupported shape: {shaped.Shape}.", LineOf(shaped.Method)));
+                continue;
+            }
+
+            valid.Add(name);
+        }
+
+        if (failures.Count == 0)
+        {
+            return valid;
+        }
+
+        if (errorPolicy == ExtractionErrorPolicy.rejectAll || valid.Count == 0)
+        {
+            var first = failures[0];
+            var others = failures.Skip(1).Select(f => f.Name).ToList();
+            var detail = others.Count == 0 ? first.Detail : $"{first.Detail} Other failing names: {string.Join(", ", others)}.";
+            throw new ExtractionRefusedException(first.Reason, detail);
+        }
+
+        foreach (var failure in failures)
+        {
+            warnings.Add(new ExtractionWarning(ExtractionWarningKind.LeftBehindMember, failure.Name, filePath, failure.Line, failure.Detail));
+        }
+
+        return valid;
+
+        static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+        static string? UnsupportedShape(MethodDeclarationSyntax method)
+        {
+            if (method.Modifiers.Any(SyntaxKind.AbstractKeyword))
+            {
+                return "abstract";
+            }
+
+            if (method.Modifiers.Any(SyntaxKind.ExternKeyword))
+            {
+                return "extern";
+            }
+
+            if (method.Modifiers.Any(SyntaxKind.PartialKeyword) && method.Body is null && method.ExpressionBody is null)
+            {
+                return "partial method without a body";
+            }
+
+            if (method.ReturnType is RefTypeSyntax)
+            {
+                return "ref-returning";
+            }
+
+            if (method.Body is not null && method.Body.DescendantNodes(n => n is not LocalFunctionStatementSyntax && n is not AnonymousFunctionExpressionSyntax).OfType<YieldStatementSyntax>().Any())
+            {
+                return "iterator (contains yield)";
+            }
+
+            return null;
+        }
     }
 
     private static async Task<(Document Document, ClassDeclarationSyntax Declaration, INamedTypeSymbol Symbol)> LocateSourceClassAsync(Solution solution, FilePathWrapper filePath, string className, CancellationToken cancellationToken)
