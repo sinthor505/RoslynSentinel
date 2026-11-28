@@ -26,6 +26,8 @@ public class GitWorktreeRepoLocalConfigTests
     private string _firstSha = null!;
     private string _excludesFile = null!;
     private string _orderFile = null!;
+    private static string? _template;
+    private static string? _templateFirstSha;
 
     [SetUp]
     public void SetUp()
@@ -40,45 +42,85 @@ public class GitWorktreeRepoLocalConfigTests
         _wt = Path.Combine(_root, "wt");
         _excludesFile = Path.Combine(_root, "excludes.cfg");
         _orderFile = Path.Combine(_root, "order.cfg");
-        InitRepo(_repo);
-        // The baseline every case restores: autocrlf pinned local so the committed blobs are stored byte for byte.
-        RunGit(_repo, "config", "core.autocrlf", "false");
+        CopyRepo(_template!, _repo);
+        _firstSha = _templateFirstSha!;
+        // Re-stat the copied index so the main tree starts stat-clean, as a freshly built repo does.
+        RunGit(_repo, "update-index", "--refresh");
         File.WriteAllText(_excludesFile, "*.excluded\n");
         File.WriteAllText(_orderFile, "b.txt\na.txt\n");
-
-        Write(_repo, "a.txt", "one\n");
-        Write(_repo, "sub/b.txt", "b\n");
-        Write(_repo, ".gitignore", "*.log\nBuild/\n");
-        Write(_repo, "Case.txt", "case\n");
-        Write(_repo, "old.txt", "line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\n");
-        Write(_repo, "old2.txt", "alpha\nbeta\ngamma\ndelta\nepsilon\nzeta\neta\ntheta\n");
-        WriteBytes(_repo, "crlf-both.txt", "x\r\ny\r\n");
-        WriteBytes(_repo, "lf-head.txt", "a\nb\n");
-        Write(_repo, "exec.sh", "#!/bin/sh\n");
-        _firstSha = CommitAll(_repo, "first");
-
-        // An executable-bit entry and a symlink entry, committed without "add -A" (which would re-stage them under this platform's mode rules).
-        RunGit(_repo, "update-index", "--chmod=+x", "exec.sh");
-        var targetBlob = Path.Combine(_root, "link-target.tmp");
-        File.WriteAllBytes(targetBlob, Encoding.ASCII.GetBytes("a.txt"));
-        var blobId = RunGit(_repo, "hash-object", "-w", targetBlob);
-        RunGit(_repo, "update-index", "--add", "--cacheinfo", $"120000,{blobId},link");
-        Commit(_repo, "modes");
-
-        // A commit with a rename, so commit diffs can show diff.renames at work.
-        RunGit(_repo, "mv", "old2.txt", "new2.txt");
-        Commit(_repo, "rename commit");
-        RunGit(_repo, "branch", "side");
-
-        // A stash entry (shared by every worktree), then the linked worktree.
-        Write(_repo, "a.txt", "stashed\n");
-        RunGit(_repo, "-c", "user.name=Test", "-c", "user.email=test@example.com", "stash", "push", "--quiet");
         RunGit(_repo, "worktree", "add", "--quiet", _wt, "-b", "linked");
 
         foreach (var directory in new[] { _repo, _wt })
         {
             ApplyWorkingState(directory);
         }
+    }
+
+    [OneTimeSetUp]
+    public void BuildTemplate()
+    {
+        if (!IsGitAvailable())
+        {
+            Assert.Ignore("git is not available on PATH.");
+        }
+
+        var templateRoot = Path.Combine(Path.GetTempPath(), "rs-wtcfg-template-" + Guid.NewGuid().ToString("N"));
+        var repo = Path.Combine(templateRoot, "repo");
+        _template = repo;
+        InitRepo(repo);
+        // The baseline every case restores: autocrlf pinned local so the committed blobs are stored byte for byte.
+        RunGit(repo, "config", "core.autocrlf", "false");
+
+        Write(repo, "a.txt", "one\n");
+        Write(repo, "sub/b.txt", "b\n");
+        Write(repo, ".gitignore", "*.log\nBuild/\n");
+        Write(repo, "Case.txt", "case\n");
+        Write(repo, "old.txt", "line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\n");
+        Write(repo, "old2.txt", "alpha\nbeta\ngamma\ndelta\nepsilon\nzeta\neta\ntheta\n");
+        WriteBytes(repo, "crlf-both.txt", "x\r\ny\r\n");
+        WriteBytes(repo, "lf-head.txt", "a\nb\n");
+        Write(repo, "exec.sh", "#!/bin/sh\n");
+        _templateFirstSha = CommitAll(repo, "first");
+
+        // An executable-bit entry and a symlink entry, committed without "add -A" (which would re-stage them under this platform's mode rules).
+        RunGit(repo, "update-index", "--chmod=+x", "exec.sh");
+        var targetBlob = Path.Combine(templateRoot, "link-target.tmp");
+        File.WriteAllBytes(targetBlob, Encoding.ASCII.GetBytes("a.txt"));
+        var blobId = RunGit(repo, "hash-object", "-w", targetBlob);
+        RunGit(repo, "update-index", "--add", "--cacheinfo", $"120000,{blobId},link");
+        Commit(repo, "modes");
+
+        // A commit with a rename, so commit diffs can show diff.renames at work.
+        RunGit(repo, "mv", "old2.txt", "new2.txt");
+        Commit(repo, "rename commit");
+        RunGit(repo, "branch", "side");
+
+        // A stash entry (shared by every worktree).
+        Write(repo, "a.txt", "stashed\n");
+        RunGit(repo, "-c", "user.name=Test", "-c", "user.email=test@example.com", "stash", "push", "--quiet");
+    }
+
+    [OneTimeTearDown]
+    public void DeleteTemplate()
+    {
+        if (_template is null)
+        {
+            return;
+        }
+
+        var templateRoot = Path.GetDirectoryName(_template)!;
+        if (!Directory.Exists(templateRoot))
+        {
+            return;
+        }
+
+        // git marks pack/object files read-only; clear it so the delete succeeds on Windows.
+        foreach (var file in Directory.EnumerateFiles(templateRoot, "*", SearchOption.AllDirectories))
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+
+        Directory.Delete(templateRoot, recursive: true);
     }
 
     [TearDown]
