@@ -1,6 +1,6 @@
 # Plan: one tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** IN PROGRESS 2026-11-28. Steps 1-14b done (505b987d..bafc9a25); batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
+**Status:** IN PROGRESS 2026-11-28. Steps 1-20 done (505b987d..704fcaf7); Step 21 (full run, LIVE dry run) in progress; batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
 questions settled (Q1, Q8, Q12, Q21, Q22, Q24, Q25, Q26, Q27); implementer defaults Q6, Q14-Q16, Q23, Q28, Q29 sit in the steps. Superseded by D-pipeline: Q3, Q7, Q9, Q18, Q19, Q20.
 
 ## Problem
@@ -632,6 +632,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   the regions unchanged).
 - Done when: `Build` 0 errors
 - Effort: M (lane implementer-senior; disabled-text trivia scan). Commit only this step's file; Step 16's files stay uncommitted until Step 20.
+- Done: 477b36ab (only the opening directive of an inactive branch is scanned; a name in a comment or string inside disabled text also warns)
 
 ### Step 16 - Tool method, result type, intent table
 - Files: `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs`, `RoslynSentinel.Tools.Basic/ExtractClassWithForwardersResult.cs` (new),
@@ -660,6 +661,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `ErrorPolicyIntentTable.cs`: add `["ExtractClassWithForwarders"] = Fixed(E),` after `["ExternalFileDrift"]` (alphabetical).
 - Done when: `Build` 0 errors; the dispatcher runs `ErrorPolicyIntentTableTests` and both table tests pass; the other registration tests (Step 20) are expected red until Step 20 and are not run here (Steps 16-20 are one commit unit)
 - Effort: M (lane implementer-senior; tool wiring and attributes)
+- Done: 704fcaf7 (commit unit with Steps 18-20; no `autoStage` local, it would raise CS0219)
 
 ### Step 17 - Tests for Steps 13 and 15
 - Files: `RoslynSentinel.Tests.Basic/MemberExtractionWarningTests.cs` (new)
@@ -670,6 +672,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   the test table.
 - Done when: `Build` 0 errors; the dispatcher runs `MemberExtractionWarningTests` and all three pass
 - Effort: M (lane test-writer)
+- Done: 48017fb4
 
 ### Step 18 - Tool tests
 - Files: `RoslynSentinel.Tests.Tools.Basic/ExtractClassWithForwardersToolTests.cs` (new)
@@ -681,6 +684,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `TestTools.CoreRefactoringTools(workspace.Manager)` (`RoslynSentinel.Tests.Support.Basic/TestTools.cs:117`) and `InMemoryWorkspace`.
 - Done when: `Build` 0 errors; the dispatcher runs `ExtractClassWithForwardersToolTests` and all four pass
 - Effort: M (lane test-writer)
+- Done: 704fcaf7
 
 ### Step 19 - Registration: toolset catalog, wording, DI
 - Files: `RoslynSentinel.Common/ToolsetCatalog.cs`, `RoslynSentinel.Tools.Basic/ToolsetControlTools.cs`,
@@ -692,6 +696,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   tool; register the engine in DI in the style of the `MemberRefactoringEngine` line (`EngineServiceCollectionExtensionsBasic.cs:58`).
 - Done when: `Build` 0 errors
 - Effort: S (lane implementer)
+- Done: 704fcaf7 (`ToolsetControlTools.cs` wording unchanged: "Extract*" already covers the tool)
 
 ### Step 20 - Test baselines and generated docs
 - Files: `RoslynSentinel.Tests.Server/ClaudeLeanModeTests.cs`, generated: `docs/generated/architecture_tools.md`, the ToolSurface golden
@@ -707,6 +712,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `ClaudeLeanSchemaBudgetTests` (Tests.Server); a red schema budget is a finding to settle with the owner, not to loosen.
 - Done when: the named tests pass; `Git(status)` shows only the generated files and the baseline test changed
 - Effort: S (lane implementer for the baseline edit; the dispatcher for regeneration)
+- Done: 704fcaf7
 
 ### Step 21 - Stub search, full run, LIVE dry run
 - Files: none edited (a report)
