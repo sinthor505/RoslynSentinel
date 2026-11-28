@@ -737,7 +737,8 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   time. Applying the change to `NamedArgumentsTools` is a separate owner decision.
 - Done when: stubs none, named tests green, the LIVE outcome class recorded in this plan's Decision log
 - Effort: S (lane dispatcher)
-- Done: stubs none; LIVE outcome Failure recorded (Decision log, 2026-11-28); full run result in the tracker
+- Done: stubs none; LIVE outcome Failure recorded (Decision log, 2026-11-28); full run at 704fcaf7 green except six Harness
+  ToolSurface golden cases Step 20 had not regenerated, fixed in c2e3c9b3
 
 ### Step 22 - Keep the source type in the Impl's constructor parameter and field types (DEFERRED: owner decision)
 - Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`, `RoslynSentinel.Tests.Basic/MemberExtractionEngineTests.cs`,
