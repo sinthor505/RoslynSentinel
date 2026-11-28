@@ -8,6 +8,10 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Tests.Git per-test git spawns cut with template repos - resolved (2026-11-28)
+
+`GitTestRepo.InitRepo` copies a shared empty-repo template instead of running `git init` and `git config`; `GitWorktreeRepoLocalConfigTests` and `GitReaderEnvironmentTests` build their committed repo once and copy it per test. Tests.Git wall 799.5 s -> 691.0 s (13.6 % faster), test seconds 4,148 -> 3,446, 0 failures. Commits `1e03fc48`, `acb28c10`, `acb9abd8`, `7f5acbc4`; effort S - [plan](plans/closed/plan_cut_test_git_spawns_with_template_repos.md)
+
 ## Contract-aware eval outcome classes: legacy no-token finish counts as Done, legacy stamps ContractPlacement `none` - resolved (2026-11-28)
 
 Contract-aware eval outcome classes: legacy no-token finish counts as Done, legacy stamps ContractPlacement `none` (2026-11-27) - APPROVED via plan-design, 9 steps, run with `/implement-plan`; effort S - [plan](plans/closed/plan_outcome_class_contract_aware_classification.md)

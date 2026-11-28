@@ -1,6 +1,6 @@
 # Plan: Cut Tests.Git's per-test git process spawns (shared empty-repo template in InitRepo, per-fixture template repos for the two heaviest serial classes)
 
-**Status:** APPROVED 2026-11-28. Redesign of the parked `plan_full_suite_nightly_and_tail_shard.md` from the 2026-11-27 profiler and resource measurements: cut the work per test before adding parallelism. Readiness review (explore-tier2, sonnet) found 2 blockers and 7 should-fix items, all applied; the owner asked to dispatch.
+**Status:** IMPLEMENTED 2026-11-28 (`1e03fc48`, `acb28c10`, `acb9abd8`, `7f5acbc4`). Tests.Git wall 799.5 s -> 691.0 s (13.6 % faster, the 10-25 % outcome class): kept; the parked `plan_full_suite_nightly_and_tail_shard.md` stays parked; rolling `CopyRepo` into more fixtures is a TODO.md line. Outcome and caveats are under Measurements.
 
 ## Problem
 
@@ -141,12 +141,14 @@ Filled in by Steps 1 and 5.
 
 | Metric | Step 1 (before) | Step 5 (after) |
 | --- | --- | --- |
-| Run id | `88b27e49-20261128-005202-59968` (commit `88b27e49`, sequential, full) | |
-| Tests.Git wall (s) | 799.5 (867 s script total with build) | |
-| Tests.Git total test seconds | 4,148.2 (serialSec 473.9) | |
-| `GitWorktreeRepoLocalConfigTests` (s, 34 tests) | 400.1 (tail starts at 329.4 s; 9 tests in the tail) | |
-| `GitReaderEnvironmentTests` (s, 25 tests) | 224.1 (all 25 in the serial tail) | |
-| Failures | 0 of 1,328 (2 skipped) | |
+| Run id | `88b27e49-20261128-005202-59968` (commit `88b27e49`, sequential, full) | `ca80c255-20261128-014126-65376` (commit `ca80c255`, holds Steps 2a-4, sequential, full) |
+| Tests.Git wall (s) | 799.5 (867 s script total with build) | 691.0 (764 s script total): 13.6 % faster |
+| Tests.Git total test seconds | 4,148.2 (serialSec 473.9) | 3,446.0 (serialSec 408.0): 16.9 % less |
+| `GitWorktreeRepoLocalConfigTests` (s, 34 tests) | 400.1 (tail starts at 329.4 s; 9 tests in the tail) | 337.0 (tail at 286.8 s; 8 in the tail): 15.8 % less |
+| `GitReaderEnvironmentTests` (s, 25 tests) | 224.1 (all 25 in the serial tail) | 188.5 (all 25 in the serial tail): 15.9 % less |
+| Failures | 0 of 1,328 (2 skipped) | 0 of 1,332 (2 skipped; the 4 new are `GitTestRepoTests`) |
+
+Step 5 outcome (2026-11-28): 13.6 % faster on the Tests.Git wall falls in the 10-25 % class, so the change is kept, the parked plan stays parked, and a TODO.md line covers the roll-out. Caveats: the box was not guaranteed idle in either run (a peer's fast run overlapped the baseline; peers were committing during the second), the second run's commit `ca80c255` also holds unrelated peer commits (none in Tests.Git), and each run is one sample. The two edited classes dropped about 16 % each, matching the estimate that their test bodies (CLI probes) bound most of their time; the serial tail is still about 408 s (the 25 `GitReaderEnvironmentTests`, `GitInProcessCommitRouteTests` and the rest), so `GitReaderEnvironmentTests` and the tail are where the next saving is.
 
 Step 1 notes (2026-11-28): the sum over `InitRepo` fixtures is replaced by Tests.Git total test seconds (no fixture list to maintain). The run was not on a fully idle box: a peer's fast run (`e981d549-20261128-010241-69156`, 92 s) overlapped it. The two classes together are 624 s of 4,148 test-seconds, so their SetUp share bounds what Steps 3 and 4 can save.
 
@@ -171,6 +173,6 @@ Step 1 notes (2026-11-28): the sum over `InitRepo` fixtures is replaced by Tests
 
 ## Related
 
-- [plan_full_suite_nightly_and_tail_shard.md](./plan_full_suite_nightly_and_tail_shard.md) (PARKED; its Decision log holds the profiler and resource-probe measurements)
-- [plan_in_memory_test_tier_for_battery.md](./plan_in_memory_test_tier_for_battery.md)
-- [plan_shorten_verification_loop.md](./plan_shorten_verification_loop.md)
+- [plan_full_suite_nightly_and_tail_shard.md](../plan_full_suite_nightly_and_tail_shard.md) (PARKED; its Decision log holds the profiler and resource-probe measurements)
+- [plan_in_memory_test_tier_for_battery.md](../plan_in_memory_test_tier_for_battery.md)
+- [plan_shorten_verification_loop.md](../plan_shorten_verification_loop.md)
