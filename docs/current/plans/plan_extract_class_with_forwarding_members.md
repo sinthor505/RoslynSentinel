@@ -1,6 +1,6 @@
 # Plan: one tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** IN PROGRESS 2026-11-28. Batched run started (session 55d7c3f6); no step done yet. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
+**Status:** IN PROGRESS 2026-11-28. Steps 1-3 done (505b987d, 27360183, f98138ba, e981d549); batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
 questions settled (Q1, Q8, Q12, Q21, Q22, Q24, Q25, Q26, Q27); implementer defaults Q6, Q14-Q16, Q23, Q28, Q29 sit in the steps. Superseded by D-pipeline: Q3, Q7, Q9, Q18, Q19, Q20.
 
 ## Problem
@@ -420,6 +420,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
 - Done when: `Build` 0 errors. Dispatcher checks: `Search(mode: text, query: "TODO implement (Step")` over the three files shows only stubs; the dispatcher
   runs `ErrorPolicyKindRatchetTests` and it passes with the new exception.
 - Effort: S (lane implementer)
+- Done: 505b987d
 
 ### Step 2 - Rename core, sentinel generator, diff
 - Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`
@@ -434,6 +435,8 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `InvalidOperationException`).
 - Done when: `Build` 0 errors
 - Effort: S (lane implementer)
+- Done: 27360183, f98138ba (DiffAsync skips documents whose text is unchanged: Roslyn `GetChanges` reports a text-identical rename
+  round trip as changed)
 
 ### Step 3 - Tests for Step 2
 - Files: `RoslynSentinel.Tests.Basic/MemberExtractionRenameTests.cs` (new)
@@ -445,6 +448,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `Sentinel_IsValidIdentifierAndAvoidsTakenNames`, as in the test table.
 - Done when: `Build` 0 errors; the dispatcher runs `MemberExtractionRenameTests` and both pass
 - Effort: S (lane test-writer)
+- Done: e981d549
 
 ### Step 4 - Impl copy: copy, rename, strip attributes
 - Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`
