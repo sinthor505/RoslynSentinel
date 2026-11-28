@@ -3172,6 +3172,7 @@ public class GitToolsSmokeTests
         }
     }
 
+    // TODO replace BuildTemplateRepo/CopyDirectory with GitTestRepo.CopyRepo
     // Recursive copy (including .git). Clears read-only attributes on the copies so each test repo is writable.
     private static void CopyDirectory(string sourceDir, string destinationDir)
     {

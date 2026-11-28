@@ -29,12 +29,87 @@ public static class GitTestRepo
         }
     }
 
-    /// <summary>Creates <paramref name="directory"/> if needed, runs <c>git init --quiet</c> in it, and pins <c>roslynsentinel.inProcessCommit</c> to false so the in-process commit route is off unless a test opts in.</summary>
+    /// <summary>Creates <paramref name="directory"/> if needed and makes it a repo with the same result as <c>git init --quiet</c> plus <c>roslynsentinel.inProcessCommit</c> pinned to false (in-process commit route off unless a test opts in). Copies a shared, process-wide template repo built once; falls back to running git in the directory when it already holds a <c>.git</c> (directory or file: a re-init or a linked worktree) or when HOME, USERPROFILE, HOMEDRIVE, HOMEPATH or XDG_CONFIG_HOME differ from the values the template was built under.</summary>
     public static void InitRepo(string directory)
     {
         Directory.CreateDirectory(directory);
-        RunGit(directory, "init", "--quiet");
-        RunGit(directory, "config", "roslynsentinel.inProcessCommit", "false");
+        var template = EmptyRepoTemplate.Value;
+        var gitMarker = Path.Combine(directory, ".git");
+        if (Directory.Exists(gitMarker) || File.Exists(gitMarker) || !CurrentTemplateEnvironment().SequenceEqual(_templateEnvironmentFingerprint))
+        {
+            RunGit(directory, "init", "--quiet");
+            RunGit(directory, "config", "roslynsentinel.inProcessCommit", "false");
+            return;
+        }
+
+        CopyRepo(template, directory);
+    }
+
+    /// <summary>Recursively copies <paramref name="sourceDirectory"/> into <paramref name="destinationDirectory"/>, including its <c>.git</c> directory; creates directories as needed and clears read-only attributes on every copied file so the copy is writable.</summary>
+    public static void CopyRepo(string sourceDirectory, string destinationDirectory)
+    {
+        Directory.CreateDirectory(destinationDirectory);
+        foreach (var file in Directory.EnumerateFiles(sourceDirectory))
+        {
+            var destinationFile = Path.Combine(destinationDirectory, Path.GetFileName(file));
+            File.Copy(file, destinationFile);
+            File.SetAttributes(destinationFile, FileAttributes.Normal);
+        }
+
+        foreach (var subDirectory in Directory.EnumerateDirectories(sourceDirectory))
+        {
+            CopyRepo(subDirectory, Path.Combine(destinationDirectory, Path.GetFileName(subDirectory)));
+        }
+    }
+
+    private static readonly string[] TemplateEnvironmentNames = ["HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "XDG_CONFIG_HOME"];
+
+    // Built once per process; a failed build is retried on the next call (PublicationOnly does not cache exceptions).
+    private static readonly Lazy<string> EmptyRepoTemplate = new(BuildEmptyRepoTemplate, LazyThreadSafetyMode.PublicationOnly);
+
+    // Values of TemplateEnvironmentNames when the template was built; InitRepo falls back to git when they differ.
+    private static string?[] _templateEnvironmentFingerprint = [];
+
+    private static string?[] CurrentTemplateEnvironment() =>
+        TemplateEnvironmentNames.Select(name => Environment.GetEnvironmentVariable(name)).ToArray();
+
+    private static string BuildEmptyRepoTemplate()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "rs-initrepo-template-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        _templateEnvironmentFingerprint = CurrentTemplateEnvironment();
+        RunTemplateGit(directory, "init", "--quiet");
+        RunTemplateGit(directory, "config", "roslynsentinel.inProcessCommit", "false");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => DeleteTemplate(directory);
+        return directory;
+    }
+
+    // Runs git under a scrubbed GIT_* environment so a test that set GIT_DIR or similar process-wide cannot leak into the template.
+    private static void RunTemplateGit(string directory, params string[] args)
+    {
+        var (exitCode, _, stdErr) = RunGitCore(directory, DefaultTimeout, scrubGitEnvironment: true, args);
+        if (exitCode != 0)
+        {
+            throw new InvalidOperationException($"git {string.Join(' ', args)} failed with exit code {exitCode} in '{directory}': {stdErr.Trim()}");
+        }
+    }
+
+    // Best effort: clears read-only attributes, then deletes the template at process exit.
+    private static void DeleteTemplate(string directory)
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Leftover temp directory is harmless.
+        }
     }
 
     /// <summary>Runs git and returns trimmed stdout; throws InvalidOperationException (with stderr) on a non-zero exit code.</summary>
@@ -77,9 +152,12 @@ public static class GitTestRepo
         RunGitRaw(workingDirectory, DefaultTimeout, args);
 
     /// <summary>Runs git and returns exit code, stdout and stderr regardless of the exit code; throws TimeoutException (process killed) past <paramref name="timeout"/> or when the pipes do not reach EOF after exit.</summary>
+    public static (int ExitCode, string StdOut, string StdErr) RunGitRaw(string workingDirectory, TimeSpan timeout, params string[] args) =>
+        RunGitCore(workingDirectory, timeout, scrubGitEnvironment: false, args);
+
     // Surpress error AsyncFixer04 because we want to read stdout/stderr on dedicated threads to avoid deadlocks in parallel test fixtures.
     [System.Diagnostics.CodeAnalysis.SuppressMessage("AsyncFixer", "AsyncFixer04")]
-    public static (int ExitCode, string StdOut, string StdErr) RunGitRaw(string workingDirectory, TimeSpan timeout, params string[] args)
+    private static (int ExitCode, string StdOut, string StdErr) RunGitCore(string workingDirectory, TimeSpan timeout, bool scrubGitEnvironment, string[] args)
     {
         var psi = new ProcessStartInfo("git")
         {
@@ -95,6 +173,18 @@ public static class GitTestRepo
         foreach (var arg in args)
         {
             psi.ArgumentList.Add(arg);
+        }
+
+        if (scrubGitEnvironment)
+        {
+            // Drop the caller's GIT_* variables and XDG_CONFIG_HOME so the child sees only the isolated config below.
+            var scrubbed = psi.Environment.Keys
+                .Where(key => key.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase) || string.Equals(key, "XDG_CONFIG_HOME", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            foreach (var key in scrubbed)
+            {
+                psi.Environment.Remove(key);
+            }
         }
 
         // Isolated config, set on THIS child only (race-free under parallel fixtures).

@@ -141,12 +141,14 @@ Filled in by Steps 1 and 5.
 
 | Metric | Step 1 (before) | Step 5 (after) |
 | --- | --- | --- |
-| Run id | | |
-| Tests.Git wall (s) | | |
-| `GitWorktreeRepoLocalConfigTests` (s) | | |
-| `GitReaderEnvironmentTests` (s) | | |
-| Sum of `InitRepo` fixtures (s) | | |
-| Failures | | |
+| Run id | `88b27e49-20261128-005202-59968` (commit `88b27e49`, sequential, full) | |
+| Tests.Git wall (s) | 799.5 (867 s script total with build) | |
+| Tests.Git total test seconds | 4,148.2 (serialSec 473.9) | |
+| `GitWorktreeRepoLocalConfigTests` (s, 34 tests) | 400.1 (tail starts at 329.4 s; 9 tests in the tail) | |
+| `GitReaderEnvironmentTests` (s, 25 tests) | 224.1 (all 25 in the serial tail) | |
+| Failures | 0 of 1,328 (2 skipped) | |
+
+Step 1 notes (2026-11-28): the sum over `InitRepo` fixtures is replaced by Tests.Git total test seconds (no fixture list to maintain). The run was not on a fully idle box: a peer's fast run (`e981d549-20261128-010241-69156`, 92 s) overlapped it. The two classes together are 624 s of 4,148 test-seconds, so their SetUp share bounds what Steps 3 and 4 can save.
 
 ## Out of scope
 
