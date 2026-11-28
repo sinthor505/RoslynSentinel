@@ -1,6 +1,6 @@
 # Plan: one tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** IN PROGRESS 2026-11-28. Steps 1-3 done (505b987d, 27360183, f98138ba, e981d549); batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
+**Status:** IN PROGRESS 2026-11-28. Steps 1-10 done (505b987d..58ff55f8); batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
 questions settled (Q1, Q8, Q12, Q21, Q22, Q24, Q25, Q26, Q27); implementer defaults Q6, Q14-Q16, Q23, Q28, Q29 sit in the steps. Superseded by D-pipeline: Q3, Q7, Q9, Q18, Q19, Q20.
 
 ## Problem
@@ -464,6 +464,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   already exists, throw `InvalidOperationException` (the engine's pre-check in Step 11 is the one place that throws `TargetAlreadyExists`).
 - Done when: `Build` 0 errors
 - Effort: M (lane implementer-senior; usings, both namespace forms, attribute strip at three levels)
+- Done: 7ff43e74 (one senior unit with Step 5; the file shell is built locally because `BuildNewClassFileText` always writes `public class`)
 
 ### Step 5 - Impl copy: reachability trim
 - Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`
@@ -476,6 +477,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   methods, properties, events, nested types).
 - Done when: `Build` 0 errors
 - Effort: M (lane implementer-senior; semantic reachability closure)
+- Done: 7ff43e74 (with Step 4)
 
 ### Step 6 - Tests for Steps 4 and 5
 - Files: `RoslynSentinel.Tests.Basic/MemberExtractionImplCopyTests.cs` (new)
@@ -487,6 +489,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   in the constructor, a private helper and a constant used by the method, plus one non-listed public method.
 - Done when: `Build` 0 errors; the dispatcher runs `MemberExtractionImplCopyTests` and all three pass
 - Effort: S (lane test-writer)
+- Done: 0cf03397
 
 ### Step 7 - Forwarders, field and constructor line
 - Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`
@@ -504,6 +507,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   constructor becomes a block; a class with no explicit instance constructor gets a field initializer `= new <targetClassName>()`).
 - Done when: `Build` 0 errors
 - Effort: M (lane implementer-senior; three constructor shapes, parsing the `BuildForwarder` text)
+- Done: e5fef375 (`BuildForwarder` unchanged)
 
 ### Step 8 - Tests for Step 7
 - Files: `RoslynSentinel.Tests.Basic/MemberExtractionForwarderTests.cs` (new)
@@ -514,6 +518,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   method).
 - Done when: `Build` 0 errors; the dispatcher runs `MemberExtractionForwarderTests` and both pass (if the generic or `ref`/`out`/`in` case fails because `BuildForwarder` cannot forward it, the dispatcher decides between fixing the forwarder and adding an `UnsupportedMethodShape` check in Step 12)
 - Effort: S (lane test-writer)
+- Done: c1df45ba (generic and `ref`/`out`/`in` shapes forward and compile; Step 12 needs no extra `UnsupportedMethodShape` case)
 
 ### Step 9 - Prune
 - Files: `RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs`
@@ -529,6 +534,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   by the engine on S1 (sentinel names appear in both ids).
 - Done when: `Build` 0 errors
 - Effort: M (lane implementer-senior; the fixpoint and the reference rule)
+- Done: b86cfbd4; ratchet baseline entries for the new code fff67527
 
 ### Step 10 - Tests for Step 9
 - Files: `RoslynSentinel.Tests.Basic/MemberExtractionPruneTests.cs` (new)
@@ -539,6 +545,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `ForwardMethodsAsync` first (arguments: the fixture text's end-of-line string as `eol`, field name `_impl`).
 - Done when: `Build` 0 errors; the dispatcher runs `MemberExtractionPruneTests` and it passes
 - Effort: S (lane test-writer)
+- Done: 58ff55f8
 
 ### Step 11 - Engine: pipeline and class-shape refusals
 - Files: `RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs`
