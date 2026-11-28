@@ -1,6 +1,6 @@
 # Plan: Cut the full test run's wall time (parallel full runs, a second process for Tests.Git's serial classes, an NUnit worker cap)
 
-**Status:** PARKED 2026-11-27. Pending a CPU/disk measurement of test runs (owner, 2026-11-27: wall time may reflect contention, waits or serialization, not slow tests; the design grew too complex before the root cause was known). Redesign from the measurement, if still needed. The nightly run moved to plans/closed/plan_nightly_full_test_run.md (minimal, IMPLEMENTED); the earlier safety plan is SUPERSEDED. Open when parked: Q57-Q61 (readiness round 1).
+**Status:** PARKED 2026-11-27. Pending a CPU/disk measurement of test runs (owner, 2026-11-27: wall time may reflect contention, waits or serialization, not slow tests; the design grew too complex before the root cause was known). Redesign from the measurement, if still needed. The nightly run moved to plans/closed/plan_nightly_full_test_run.md (minimal, IMPLEMENTED); the earlier safety plan is SUPERSEDED. Open when parked: Q57-Q61 (readiness round 1). Redesign 2026-11-28: [plan_cut_test_git_spawns_with_template_repos.md](./plan_cut_test_git_spawns_with_template_repos.md) (cuts per-test `git` spawns first; this plan's parallelism steps wait on its Step 5 outcome).
 
 ## Problem
 
