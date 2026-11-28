@@ -287,9 +287,125 @@ internal static class ExtractionSolutionOps
         return kept;
     }
 
-    internal static Task<Solution> ForwardMethodsAsync(Solution solution, DocumentId sourceDocument, string sentinelName, IReadOnlyList<string> methodNames, string targetClassName, string implFieldName, string eol, CancellationToken cancellationToken)
+    internal static async Task<Solution> ForwardMethodsAsync(Solution solution, DocumentId sourceDocument, string sentinelName, IReadOnlyList<string> methodNames, string targetClassName, string implFieldName, string eol, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException(); // TODO implement (Step 7)
+        var document = solution.GetDocument(sourceDocument) ?? throw new InvalidOperationException("The source document is not part of the solution.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no C# syntax tree.");
+        var sentinel = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == sentinelName)
+            ?? throw new InvalidOperationException($"Sentinel class '{sentinelName}' was not found in '{document.Name}'.");
+        var names = new HashSet<string>(methodNames);
+        var members = new List<MemberDeclarationSyntax>();
+        foreach (var member in sentinel.Members)
+        {
+            members.Add(member is MethodDeclarationSyntax method && names.Contains(method.Identifier.ValueText) ? ForwardMethod(method, implFieldName, targetClassName, eol) : member);
+        }
+
+        var constructorIndex = members.FindIndex(m => m is ConstructorDeclarationSyntax c && !c.Modifiers.Any(SyntaxKind.StaticKeyword));
+        if (constructorIndex >= 0)
+        {
+            members[constructorIndex] = AppendImplAssignment((ConstructorDeclarationSyntax)members[constructorIndex], implFieldName, targetClassName, eol);
+        }
+
+        var indent = sentinel.Members.Count > 0 ? IndentOf(sentinel.Members[0]) : IndentOf(sentinel) + "    ";
+        var initializer = constructorIndex >= 0 ? string.Empty : $" = new {targetClassName}()";
+        var lastFieldIndex = members.FindLastIndex(m => m is FieldDeclarationSyntax);
+        var trailing = lastFieldIndex >= 0 ? SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine(eol)) : SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine(eol), SyntaxFactory.EndOfLine(eol));
+        var field = SyntaxFactory.ParseMemberDeclaration($"private readonly {targetClassName} {implFieldName}{initializer};")!
+            .WithLeadingTrivia(SyntaxFactory.Whitespace(indent))
+            .WithTrailingTrivia(trailing);
+        members.Insert(lastFieldIndex + 1, field);
+        var newRoot = root.ReplaceNode(sentinel, sentinel.WithMembers(SyntaxFactory.List(members)));
+        return solution.WithDocumentSyntaxRoot(sourceDocument, newRoot);
+    }
+
+    // Whitespace that precedes the node on its first line.
+    private static string IndentOf(SyntaxNode node)
+    {
+        var last = node.GetLeadingTrivia().LastOrDefault();
+        return last.IsKind(SyntaxKind.WhitespaceTrivia) ? last.ToString() : string.Empty;
+    }
+
+    // Replaces the method body with the expression body of BuildForwarder's output (a plain call, so an async method returns the impl's task), dropping "async".
+    // BuildForwarder already mirrors generics (explicit type arguments) and ref/out/in at the call; abstract/extern methods are left alone.
+    private static MethodDeclarationSyntax ForwardMethod(MethodDeclarationSyntax method, string implFieldName, string targetClassName, string eol)
+    {
+        if (method.Body == null && method.ExpressionBody == null)
+        {
+            return method;
+        }
+
+        var receiver = method.Modifiers.Any(SyntaxKind.StaticKeyword) ? targetClassName : implFieldName;
+        var parsed = SyntaxFactory.ParseMemberDeclaration(MoveMemberTextEdits.BuildForwarder(method, receiver, false, targetClassName, eol)) as MethodDeclarationSyntax;
+        if (parsed?.ExpressionBody is not { } forwarder)
+        {
+            throw new InvalidOperationException($"Could not build a forwarding body for method '{method.Identifier.ValueText}'.");
+        }
+
+        var oldTail = (SyntaxNode?)method.Body ?? method.ExpressionBody!;
+        var previous = oldTail.GetFirstToken().GetPreviousToken();
+        var semicolonTrivia = method.Body != null ? method.Body.CloseBraceToken.TrailingTrivia : method.SemicolonToken.TrailingTrivia;
+        var result = method;
+        if (previous.TrailingTrivia.All(t => t.IsKind(SyntaxKind.WhitespaceTrivia) || t.IsKind(SyntaxKind.EndOfLineTrivia)))
+        {
+            result = result.ReplaceToken(previous, previous.WithTrailingTrivia(SyntaxFactory.Space));
+        }
+
+        result = result.WithBody(null)
+            .WithExpressionBody(forwarder.WithArrowToken(forwarder.ArrowToken.WithLeadingTrivia(default(SyntaxTriviaList))))
+            .WithSemicolonToken(parsed.SemicolonToken.WithTrailingTrivia(semicolonTrivia));
+        var asyncIndex = result.Modifiers.IndexOf(SyntaxKind.AsyncKeyword);
+        if (asyncIndex < 0)
+        {
+            return result;
+        }
+
+        var asyncToken = result.Modifiers[asyncIndex];
+        var modifiers = result.Modifiers.RemoveAt(asyncIndex);
+        if (asyncToken.LeadingTrivia.Count == 0)
+        {
+            return result.WithModifiers(modifiers);
+        }
+
+        // "async" carried the member's indentation/doc comment when it was the first token: hand that trivia to the next token.
+        if (asyncIndex < modifiers.Count)
+        {
+            return result.WithModifiers(modifiers.Replace(modifiers[asyncIndex], modifiers[asyncIndex].WithLeadingTrivia(asyncToken.LeadingTrivia.AddRange(modifiers[asyncIndex].LeadingTrivia))));
+        }
+
+        return result.WithModifiers(modifiers).WithReturnType(result.ReturnType.WithLeadingTrivia(asyncToken.LeadingTrivia.AddRange(result.ReturnType.GetLeadingTrivia())));
+    }
+
+    // Appends "<field> = new <Target>(<ctor parameter names>);" as the last statement; an expression-bodied constructor is turned into a block first.
+    private static ConstructorDeclarationSyntax AppendImplAssignment(ConstructorDeclarationSyntax constructor, string implFieldName, string targetClassName, string eol)
+    {
+        var arguments = string.Join(", ", constructor.ParameterList.Parameters.Select(p => p.Identifier.ValueText));
+        var assignment = SyntaxFactory.ParseStatement($"{implFieldName} = new {targetClassName}({arguments});");
+        var constructorIndent = SyntaxFactory.Whitespace(IndentOf(constructor));
+        var innerIndent = SyntaxFactory.Whitespace(IndentOf(constructor) + "    ");
+        var newline = SyntaxFactory.EndOfLine(eol);
+        assignment = assignment.WithLeadingTrivia(innerIndent).WithTrailingTrivia(newline);
+        if (constructor.ExpressionBody is { } expressionBody)
+        {
+            var previous = expressionBody.GetFirstToken().GetPreviousToken();
+            var original = SyntaxFactory.ExpressionStatement(expressionBody.Expression.WithoutTrivia()).WithLeadingTrivia(innerIndent).WithTrailingTrivia(newline);
+            var block = SyntaxFactory.Block(
+                SyntaxFactory.Token(SyntaxKind.OpenBraceToken).WithLeadingTrivia(constructorIndent).WithTrailingTrivia(newline),
+                SyntaxFactory.List([original, assignment]),
+                SyntaxFactory.Token(SyntaxKind.CloseBraceToken).WithLeadingTrivia(constructorIndent).WithTrailingTrivia(constructor.SemicolonToken.TrailingTrivia));
+            return constructor.ReplaceToken(previous, previous.WithTrailingTrivia(newline))
+                .WithExpressionBody(null).WithSemicolonToken(default).WithBody(block);
+        }
+
+        var body = constructor.Body ?? throw new InvalidOperationException($"Constructor of '{constructor.Identifier.ValueText}' has no body.");
+        var lastBefore = body.Statements.Count > 0 ? body.Statements[^1].GetLastToken() : body.OpenBraceToken;
+        if (!lastBefore.TrailingTrivia.Any(SyntaxKind.EndOfLineTrivia) && !body.CloseBraceToken.LeadingTrivia.Any(SyntaxKind.EndOfLineTrivia))
+        {
+            // Single-line body such as "{ }": break the line so the new statement and the closing brace each get their own.
+            body = body.ReplaceToken(lastBefore, lastBefore.WithTrailingTrivia(newline));
+            body = body.WithCloseBraceToken(body.CloseBraceToken.WithLeadingTrivia(constructorIndent));
+        }
+
+        return constructor.WithBody(body.AddStatements(assignment));
     }
 
     internal static Task<IReadOnlySet<string>> FindUnreferencedMembersAsync(Solution solution, IReadOnlyList<DocumentId> documents, CancellationToken cancellationToken)
