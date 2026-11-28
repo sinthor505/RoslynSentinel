@@ -1,0 +1,16 @@
+using RoslynSentinel.Engines.Basic;
+
+namespace RoslynSentinel.Tools.Basic;
+
+/// <summary>
+/// Result of <c>ExtractClassWithForwarders</c>: the applied change plus the warnings the extraction raised
+/// (for example members the extracted methods still share with the source class).
+/// </summary>
+public sealed record ExtractClassWithForwardersResult
+{
+    /// <summary>The applied (or dry-run) change: files touched, diff, validation state.</summary>
+    public required AppliedChangeSummary Applied { get; init; }
+
+    /// <summary>Warnings raised while extracting; empty when there are none.</summary>
+    public required IReadOnlyList<ExtractionWarning> Warnings { get; init; }
+}

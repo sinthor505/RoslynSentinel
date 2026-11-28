@@ -63,6 +63,7 @@ public static class ErrorPolicyIntentTable
         ["EditSnippets"] = Dispatch("action", E, lookup: "validate", edit: "apply"),
         ["EventHandlersToAsync"] = Fixed(E),
         ["ExternalFileDrift"] = Dispatch("operation", E, lookup: "Status,List,LedgerList", edit: "Acknowledge,LedgerFix,LedgerRelease"),
+        ["ExtractClassWithForwarders"] = Fixed(E),
         ["ExtractEventHandlers"] = Fixed(E),
         ["ExtractLocalVariable"] = Fixed(E),
         ["ExtractMembers"] = Fixed(E),

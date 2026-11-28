@@ -29,6 +29,7 @@ public class CoreRefactoringTools
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly MemberRefactoringEngine _memberRefactoringEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
+    private readonly MemberExtractionEngine _extractionEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
@@ -41,13 +42,16 @@ public class CoreRefactoringTools
         _symbolNavigationEngine = new SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance, isCallable: null); // null predicate: every tool callable (no ActiveToolSurface on this convenience path)
         _refactoringEngine = new BasicRefactoringEngine(workspaceManager);
         _memberRefactoringEngine = new MemberRefactoringEngine(workspaceManager, _symbolNavigationEngine, _validationEngine);
+        _extractionEngine = new MemberExtractionEngine(workspaceManager);
         _workspaceManager = workspaceManager;
         _logger = NullLogger<CoreRefactoringTools>.Instance;
     }
 
-    public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberRefactoringEngine memberRefactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null)
+    public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberRefactoringEngine memberRefactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null)
     {
         _activeToolSurface = activeToolSurface;
+        // Optional and trailing so existing construction sites stay unchanged; a host that does not pass the engine gets one built from the workspace manager.
+        _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
         _refactoringEngine = refactoringEngine;
         _memberRefactoringEngine = memberRefactoringEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
@@ -755,6 +759,61 @@ public class CoreRefactoringTools
             {
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "MoveMember")
+            };
+        }
+    }
+
+    // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).
+    private const string ExtractClassWithForwardersToolName = "ExtractClassWithForwarders";
+
+    [McpServerTool(Name = ExtractClassWithForwardersToolName)]
+    [Produces(DataTag.ResultOnly)]
+    [Description("Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. The source keeps the signatures, so callers stay unchanged.")]
+    public async Task<SentinelCallToolResult<ExtractClassWithForwardersResult>> ExtractClassWithForwardersTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName, required: true)] string className, [Description("Methods to extract. Overloaded method: pass its signature, e.g. \"Save(int)\".")][Consumes(DataTag.SymbolName, required: true)] string[] methodNames, [Description("Name of the new class; it must not exist yet.")][ExternalInputRequired(DataTag.ClassName, required: true)] string targetClassName, [Description("rejectAll (default): refuse the whole extraction if any listed method is refused. keepValid: extract the methods that can be and report the rest.")] ExtractionErrorPolicy errorPolicy = ExtractionErrorPolicy.rejectAll, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, CancellationToken cancellationToken = default)
+    {
+        // No autoStage parameter: stage-then-apply is retired, so the change is always validated and applied (dryRun aside).
+        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        try
+        {
+            if (methodNames == null || methodNames.Length == 0)
+            {
+                return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
+                {
+                    IsError = true,
+                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "methodNames is required and must be non-empty.")
+                };
+            }
+
+            var extraction = await _extractionEngine.ExtractAsync(resolvedFilePath, className, methodNames, targetClassName, errorPolicy, cancellationToken);
+            var changes = extraction.Changes;
+            var note = $"Extracted [{string.Join(", ", methodNames)}] from '{className}' into '{targetClassName}', leaving forwarders in '{className}'.";
+            var apply = await ValidateAndApplyAsync(changes, note, ExtractClassWithForwardersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (apply.Error is not null)
+            {
+                return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
+                {
+                    IsError = true,
+                    ErrorData = apply.Error
+                };
+            }
+
+            return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
+            {
+                IsError = false,
+                SuccessData = new ExtractClassWithForwardersResult
+                {
+                    Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),
+                    Warnings = extraction.Warnings
+                }
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "{ToolName} failed for [{MethodNames}] in '{ClassName}'", ExtractClassWithForwardersToolName, string.Join(", ", methodNames ?? []), className);
+            return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
+            {
+                IsError = true,
+                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, ExtractClassWithForwardersToolName)
             };
         }
     }

@@ -46,7 +46,8 @@ public class ClaudeLeanModeTests
     [
         "ApplyDiff", "ApplyUnifiedDiff", "Build", "ChangeAccessibility",
         "ChangeNamespace", "ChangeSignature", "ConstructorParameter", "ConvertAnonymousToNamed", "CreateFile", "CreateProject",
-        "DeleteFile", "ExtractLocalVariable", "ExtractMembers", "ExtractMethod", "ExternalFileDrift", "Features",
+        "DeleteFile", "ExtractClassWithForwarders",
+        "ExtractLocalVariable", "ExtractMembers", "ExtractMethod", "ExternalFileDrift", "Features",
         "FindReferences", "GetBestInsertionPoint", "GetDiagnostics", "GetFileOutline", "GetLargeResult",
         "GetMethodSource", "GetOperationDetail", "GetTypeInfo", "GetWorkspaceHealth", "Git", "GitRemote",
         "Inline", "InlineClass", "InspectSymbol", "Introduce", "IntroduceParameterObject",

@@ -64,6 +64,7 @@
 | AdminTools | McpServerControl | Admin, Claude, claude-lean | - | Operator control. |
 | CoreRefactoringTools | ChangeNamespace | Claude, claude-lean (on demand), Refactor | - | Changes the namespace of a file's types (a folder: every .cs under it, subfolders included, no globs): moves the... |
 | CoreRefactoringTools | ChangeSignature | Claude, claude-lean, Refactor | - | Reorders, adds, or removes method parameters and updates all call sites solution-wide. |
+| CoreRefactoringTools | ExtractClassWithForwarders | Claude, claude-lean (on demand), Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
 | CoreRefactoringTools | MoveAllTypesToFiles | Claude, claude-lean (on demand), Refactor | - | Moves secondary types out of a file into their own files. |
 | CoreRefactoringTools | MoveMember | Claude, claude-lean, Refactor | - | Moves methods/properties/fields from one class to another as a single atomic change, rewriting call sites. |
 | DeclarationTools | Declaration | claude-lean (on demand) | - | Changes a declaration's modifier, accessibility, attribute or base type. |

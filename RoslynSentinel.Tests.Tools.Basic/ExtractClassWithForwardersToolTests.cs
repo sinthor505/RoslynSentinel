@@ -1,0 +1,153 @@
+using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
+
+// Tool-level tests of ExtractClassWithForwarders on InMemoryWorkspace: dry run versus run, refusal mapping to
+// TargetIneligible, warning and error-policy pass-through, and the all-or-nothing compile gate.
+// Asserts are structured fields (error code, refusal reason, warning kind, file paths, file text), never message text.
+[TestFixture]
+[Parallelizable(ParallelScope.All)]
+[Category("ExtractClassWithForwarders")]
+public sealed class ExtractClassWithForwardersToolTests
+{
+    private const string SourceWithHelper = """
+        namespace N;
+
+        public class Tool
+        {
+            private readonly int _seed;
+
+            public Tool(int seed)
+            {
+                _seed = seed;
+            }
+
+            public int Valid() => _seed + Helper();
+
+            private int Helper() => _seed * 2;
+        }
+        """;
+
+    [Test]
+    public async Task Tool_DryRunWritesNothing_RunWritesBoth()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", SourceWithHelper));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var original = workspace.ReadText("Tool.cs");
+
+        var dry = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", dryRun: true, returnDiff: true);
+        Assert.That(dry.IsError, Is.False, $"error: {dry.ErrorData?.Message}");
+        Assert.That(dry.SuccessData!.Applied.DryRun, Is.True);
+        Assert.That(dry.SuccessData.Applied.Diff, Is.Not.Null.And.Not.Empty, "returnDiff must return the diff of the dry run.");
+        Assert.That(workspace.ReadText("Tool.cs"), Is.EqualTo(original), "A dry run must not write the source.");
+        Assert.That(DocumentExists(workspace, "ToolImpl.cs"), Is.False, "A dry run must not create the Impl file.");
+
+        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl");
+        Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
+        Assert.That(run.SuccessData!.Applied.DryRun, Is.False);
+        Assert.That(DocumentExists(workspace, "ToolImpl.cs"), Is.True, "The run must create the Impl file.");
+        Assert.That(workspace.ReadText("Tool.cs"), Is.Not.EqualTo(original), "The run must change the source (forwarder left in place).");
+    }
+
+    [Test]
+    public async Task Tool_RefusalMapsToTargetIneligibleCode()
+    {
+        const string staticSource = """
+            namespace N;
+
+            public static class Helpers
+            {
+                public static int Get() => 1;
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create(("Helpers.cs", staticSource));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var original = workspace.ReadText("Helpers.cs");
+
+        var result = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Helpers.cs"), "Helpers", ["Get"], "HelpersImpl");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        var details = result.ErrorData?.StructuredDetail?.OfType<ExtractionRefusalDetail>().ToList();
+        Assert.That(details, Is.Not.Null.And.Count.EqualTo(1), "The refusal must carry exactly one ExtractionRefusalDetail.");
+        Assert.That(details![0].Reason, Is.EqualTo(ExtractionRefusalReason.StaticSource));
+        Assert.That(workspace.ReadText("Helpers.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
+
+    [Test]
+    public async Task Tool_PassesWarningsAndErrorPolicyThrough()
+    {
+        const string source = """
+            namespace N;
+
+            public class Tool
+            {
+                private readonly int _seed;
+
+                public Tool(int seed)
+                {
+                    _seed = seed;
+                }
+
+                public int Valid() => _seed + 1;
+
+                public IEnumerable<int> Items()
+                {
+                    yield return _seed;
+                }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", source));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var sourcePath = workspace.PathOf("Tool.cs");
+        var implPath = workspace.PathOf("ToolImpl.cs");
+
+        var result = await tools.ExtractClassWithForwardersTool(reason: "test message", sourcePath, "Tool", ["Valid", "Items"], "ToolImpl", ExtractionErrorPolicy.keepValid);
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+
+        var warnings = result.SuccessData!.Warnings;
+        Assert.That(warnings, Has.Some.Matches<ExtractionWarning>(w => w.Kind == ExtractionWarningKind.LeftBehindMember && w.MemberName == "Items"), "The ineligible iterator must be reported as a LeftBehindMember warning.");
+
+        var affected = result.SuccessData.Applied.AffectedFiles.Select(f => f.Absolute).ToList();
+        Assert.That(affected, Does.Contain(sourcePath), "The applied change must list the source file.");
+        Assert.That(affected, Does.Contain(implPath), "The applied change must list the Impl file.");
+    }
+
+    [Test]
+    public async Task Tool_GateFailure_WritesNothing()
+    {
+        const string sourceFile = """
+            namespace N;
+
+            public class Source
+            {
+                public int Run(int x) => Sink.Use(this, x);
+            }
+            """;
+        const string sinkFile = """
+            namespace N;
+
+            public static class Sink
+            {
+                public static int Use(Source source, int x) => source is null ? x : x + 1;
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create(("Source.cs", sourceFile), ("Sink.cs", sinkFile));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var original = workspace.ReadText("Source.cs");
+
+        // The copy in SourceImpl passes SourceImpl where Sink.Use takes Source, so the compile gate rejects the whole change.
+        var result = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Run"], "SourceImpl");
+        Assert.That(result.IsError, Is.True, "A change whose Impl copy does not compile must be an error.");
+        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.TargetIneligible), "A compile-gate failure is not a refusal.");
+        Assert.That(DocumentExists(workspace, "SourceImpl.cs"), Is.False, "A gate failure must not create the Impl file.");
+        Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A gate failure must not write the source.");
+    }
+
+    private static bool DocumentExists(InMemoryWorkspace workspace, string relativePath)
+    {
+        var solution = workspace.Manager.CurrentSolution ?? throw new InvalidOperationException("No solution.");
+        return solution.GetDocumentIdsWithFilePath(workspace.PathOf(relativePath)).Any();
+    }
+}
