@@ -1,0 +1,305 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Basic;
+
+/// <summary>
+/// The forwarder step of ExtractClassWithForwarders: the sentinel class keeps its tool attributes, signatures and
+/// constructor parameters, its listed methods become expression-bodied calls into the impl field, and the impl field
+/// is assigned at the end of the constructor (or initialized inline when the class has no constructor).
+/// </summary>
+[TestFixture]
+public class MemberExtractionForwarderTests
+{
+    private const string AttributedTool = """
+        [McpServerToolType]
+        public class Tool
+        {
+            private readonly string _a;
+            private readonly int _b;
+
+            public Tool(string a, int b)
+            {
+                _a = a;
+                _b = b;
+            }
+
+            [McpServerTool, Description("x")]
+            public async System.Threading.Tasks.Task<string> Load(string a, int b)
+            {
+                await System.Threading.Tasks.Task.Delay(1);
+                return _a + a + b + _b;
+            }
+
+            [McpServerTool]
+            public void Run()
+            {
+                System.Console.Write(_a);
+            }
+        }
+        """;
+
+    private const string OverloadsTool = """
+        public class Tool
+        {
+            public int Run(int x) { return x + 1; }
+
+            public string Run(string s) { return s; }
+        }
+        """;
+
+    private const string StaticTool = """
+        public class Tool
+        {
+            public static int Count(int x) => x * 2;
+        }
+        """;
+
+    private const string BlockCtorTool = """
+        public class Tool
+        {
+            private readonly int _x;
+
+            public Tool(int x)
+            {
+                _x = x;
+            }
+
+            public int Get() => _x;
+        }
+        """;
+
+    private const string ExprCtorTool = """
+        public class Tool
+        {
+            private readonly int _x;
+
+            public Tool(int x) => _x = x;
+
+            public int Get() => _x;
+        }
+        """;
+
+    private const string NoCtorTool = """
+        public class Tool
+        {
+            private const int Limit = 3;
+
+            public int Get() => Limit;
+        }
+        """;
+
+    private const string GenericRefTool = """
+        public class Tool
+        {
+            public T Echo<T>(T value) => value;
+
+            public void Fill(ref int a, out int b, in int c)
+            {
+                b = a + c;
+            }
+        }
+        """;
+
+    private const string AttributesSource = """
+        using System;
+
+        [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Parameter)]
+        public class McpServerToolTypeAttribute : Attribute { }
+
+        [AttributeUsage(AttributeTargets.Method)]
+        public class McpServerToolAttribute : Attribute { }
+
+        [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Parameter)]
+        public class DescriptionAttribute : Attribute
+        {
+            public DescriptionAttribute(string text) { }
+        }
+        """;
+
+    [Test]
+    public async Task Forwarders_KeepAttributesAndSignature_DropAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", ToolFile(AttributedTool)), ("Attributes.cs", AttributesSource));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+
+        var (s2, s3, sentinel, docId) = await ForwardAsync(s0, new[] { "Load", "Run" }, ct);
+        var before = await SentinelClassAsync(s2, docId, sentinel, ct);
+        var after = await SentinelClassAsync(s3, docId, sentinel, ct);
+
+        var load = Method(after, "Load");
+        var loadBefore = Method(before, "Load");
+        Assert.That(AttributeNames(load), Is.EqualTo(new[] { "McpServerTool", "Description" }));
+        Assert.That(load.Modifiers.Any(SyntaxKind.AsyncKeyword), Is.False, "Load should no longer be async");
+        Assert.That(load.ParameterList.ToString(), Is.EqualTo(loadBefore.ParameterList.ToString()));
+        Assert.That(load.ReturnType.ToString(), Is.EqualTo(loadBefore.ReturnType.ToString()));
+
+        var run = Method(after, "Run");
+        var runBefore = Method(before, "Run");
+        Assert.That(AttributeNames(run), Is.EqualTo(new[] { "McpServerTool" }));
+        Assert.That(run.ParameterList.ToString(), Is.EqualTo(runBefore.ParameterList.ToString()));
+        Assert.That(run.ReturnType.ToString(), Is.EqualTo("void"));
+
+        foreach (var method in new[] { load, run })
+        {
+            Assert.That(method.ExpressionBody, Is.Not.Null, $"{method.Identifier.Text} should have an expression body");
+            Assert.That(method.Body, Is.Null, $"{method.Identifier.Text} should have no block body");
+        }
+
+        var ctor = after.Members.OfType<ConstructorDeclarationSyntax>().Single();
+        var ctorBefore = before.Members.OfType<ConstructorDeclarationSyntax>().Single();
+        Assert.That(ctor.ParameterList.ToString(), Is.EqualTo(ctorBefore.ParameterList.ToString()));
+        AssertImplAssignmentIsLast(ctor, new[] { "a", "b" });
+
+        var implField = after.Members.OfType<FieldDeclarationSyntax>()
+            .Single(f => f.Declaration.Variables.Any(v => v.Identifier.Text == "_impl"));
+        Assert.That(implField.Declaration.Type.ToString(), Is.EqualTo("ToolImpl"));
+
+        await AssertNoErrorsAsync(s3, ct);
+    }
+
+    [TestCase("overloads")]
+    [TestCase("static")]
+    [TestCase("block-ctor")]
+    [TestCase("expr-ctor")]
+    [TestCase("no-ctor")]
+    [TestCase("generic-ref")]
+    public async Task Forwarders_HandleOverloadsStaticCtorShapesAndRefParameters(string shape)
+    {
+        var (body, roots) = Shape(shape);
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", ToolFile(body)), ("Attributes.cs", AttributesSource));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+
+        var (_, s3, sentinel, docId) = await ForwardAsync(s0, roots, ct);
+        var cls = await SentinelClassAsync(s3, docId, sentinel, ct);
+
+        var forwarders = cls.Members.OfType<MethodDeclarationSyntax>().Where(m => roots.Contains(m.Identifier.Text)).ToList();
+        Assert.That(forwarders, Is.Not.Empty);
+        foreach (var method in forwarders)
+        {
+            Assert.That(method.ExpressionBody, Is.Not.Null, $"{method.Identifier.Text} should be expression-bodied");
+            Assert.That(method.Body, Is.Null, $"{method.Identifier.Text} should have no block body");
+        }
+
+        switch (shape)
+        {
+            case "overloads":
+            {
+                Assert.That(forwarders, Has.Count.EqualTo(2));
+                break;
+            }
+            case "static":
+            {
+                var call = Method(cls, "Count").ExpressionBody!.Expression as InvocationExpressionSyntax;
+                var receiver = (call?.Expression as MemberAccessExpressionSyntax)?.Expression.ToString();
+                Assert.That(receiver, Is.EqualTo("ToolImpl"));
+                break;
+            }
+            case "block-ctor":
+            case "expr-ctor":
+            {
+                AssertImplAssignmentIsLast(cls.Members.OfType<ConstructorDeclarationSyntax>().Single(), new[] { "x" });
+                break;
+            }
+            case "no-ctor":
+            {
+                Assert.That(cls.Members.OfType<ConstructorDeclarationSyntax>(), Is.Empty);
+                var implDeclarator = cls.Members.OfType<FieldDeclarationSyntax>()
+                    .SelectMany(f => f.Declaration.Variables)
+                    .Single(v => v.Identifier.Text == "_impl");
+                var initializer = implDeclarator.Initializer?.Value as ObjectCreationExpressionSyntax;
+                Assert.That(initializer?.Type.ToString(), Is.EqualTo("ToolImpl"));
+                break;
+            }
+            case "generic-ref":
+            {
+                var echo = Method(cls, "Echo");
+                Assert.That(echo.TypeParameterList?.Parameters.Count, Is.EqualTo(1));
+                Assert.That(echo.ReturnType.ToString(), Is.EqualTo("T"));
+                var fill = Method(cls, "Fill");
+                Assert.That(fill.ParameterList.Parameters.Select(p => p.Modifiers.ToString()).ToList(), Is.EqualTo(new[] { "ref", "out", "in" }));
+                break;
+            }
+            default:
+                Assert.Fail($"Unknown shape '{shape}'.");
+                break;
+        }
+
+        await AssertNoErrorsAsync(s3, ct);
+    }
+
+    private static (string Body, string[] Roots) Shape(string shape) => shape switch
+    {
+        "overloads" => (OverloadsTool, new[] { "Run" }),
+        "static" => (StaticTool, new[] { "Count" }),
+        "block-ctor" => (BlockCtorTool, new[] { "Get" }),
+        "expr-ctor" => (ExprCtorTool, new[] { "Get" }),
+        "no-ctor" => (NoCtorTool, new[] { "Get" }),
+        "generic-ref" => (GenericRefTool, new[] { "Echo", "Fill" }),
+        _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "Unknown shape."),
+    };
+
+    private static string ToolFile(string body) => "namespace N;\n\n" + body + "\n";
+
+    private static async Task<(Solution S2, Solution S3, string Sentinel, DocumentId DocId)> ForwardAsync(
+        Solution s0, IReadOnlyList<string> roots, CancellationToken ct)
+    {
+        var tool = await FindTypeAsync(s0, "N.Tool", ct);
+        var sentinel = ExtractionSolutionOps.NewSentinelName("Tool", new HashSet<string>());
+        var s1 = await ExtractionSolutionOps.RenameTypeAsync(s0, tool, sentinel, ct);
+
+        var sentinelType = await FindTypeAsync(s1, "N." + sentinel, ct);
+        var docId = s1.GetDocument(sentinelType.Locations[0].SourceTree)!.Id;
+        var s2 = await ExtractionSolutionOps.AddImplDocumentAsync(s1, docId, sentinel, "ToolImpl", roots, ct);
+        var s3 = await ExtractionSolutionOps.ForwardMethodsAsync(s2, docId, sentinel, roots, "ToolImpl", "_impl", "\n", ct);
+        return (s2, s3, sentinel, docId);
+    }
+
+    private static async Task<ClassDeclarationSyntax> SentinelClassAsync(Solution solution, DocumentId docId, string sentinel, CancellationToken ct)
+    {
+        var root = (await solution.GetDocument(docId)!.GetSyntaxRootAsync(ct))!;
+        return root.DescendantNodes().OfType<ClassDeclarationSyntax>().Single(c => c.Identifier.ValueText == sentinel);
+    }
+
+    private static MethodDeclarationSyntax Method(ClassDeclarationSyntax cls, string name) =>
+        cls.Members.OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == name);
+
+    private static List<string> AttributeNames(MemberDeclarationSyntax member) =>
+        member.AttributeLists.SelectMany(l => l.Attributes).Select(a => a.Name.ToString()).ToList();
+
+    private static void AssertImplAssignmentIsLast(ConstructorDeclarationSyntax ctor, IReadOnlyList<string> argumentNames)
+    {
+        Assert.That(ctor.Body, Is.Not.Null, "constructor should have a block body");
+        var last = ctor.Body!.Statements.Last();
+        var assignment = (last as ExpressionStatementSyntax)?.Expression as AssignmentExpressionSyntax;
+        Assert.That(assignment, Is.Not.Null, $"last constructor statement was '{last}'");
+        Assert.That(assignment!.Left.ToString(), Is.EqualTo("_impl"));
+        var creation = assignment.Right as ObjectCreationExpressionSyntax;
+        Assert.That(creation, Is.Not.Null, $"right side of the impl assignment was '{assignment.Right}'");
+        Assert.That(creation!.Type.ToString(), Is.EqualTo("ToolImpl"));
+        Assert.That(creation.ArgumentList!.Arguments.Select(a => a.Expression.ToString()).ToList(), Is.EqualTo(argumentNames));
+    }
+
+    private static async Task AssertNoErrorsAsync(Solution solution, CancellationToken ct)
+    {
+        var compilation = await solution.Projects.Single().GetCompilationAsync(ct);
+        var errors = compilation!.GetDiagnostics(ct)
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .Select(d => d.ToString())
+            .ToList();
+        Assert.That(errors, Is.Empty);
+    }
+
+    private static async Task<INamedTypeSymbol> FindTypeAsync(Solution solution, string metadataName, CancellationToken ct)
+    {
+        var compilation = await solution.Projects.Single().GetCompilationAsync(ct);
+        return compilation!.GetTypeByMetadataName(metadataName)
+            ?? throw new InvalidOperationException($"Type '{metadataName}' was not found in the solution.");
+    }
+}
