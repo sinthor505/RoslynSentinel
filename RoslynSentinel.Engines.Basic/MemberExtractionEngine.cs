@@ -158,7 +158,7 @@ public class MemberExtractionEngine
     {
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var declaration = root?.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == className);
+        var declaration = NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == className).ToList() ?? new List<ClassDeclarationSyntax>(), "Class", className);
         if (declaration is null)
         {
             throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());

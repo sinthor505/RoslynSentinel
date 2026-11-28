@@ -166,6 +166,8 @@ public class FirstMatchRatchetTests
         ["RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeDuplicateDefinitionAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::AddImplDocumentAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
         ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
+        ["RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::LoadClassAsync"] = 1, // looks up the sentinel class (unique in the solution by construction, NewSentinelName checks the taken set) or the new target class (RefuseExistingTarget guarantees no type of that name existed beforehand)
+        ["RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::RenameSentinelBackAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
         ["RoslynSentinel.Engines.Basic/MemberRefactoringEngine.cs::GetConstructorParametersAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/MemberRefactoringEngine.cs::MoveMembersToBaseTypeAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/MemberRefactoringEngine.cs::RemoveConstructorParameterAsync"] = 3,
