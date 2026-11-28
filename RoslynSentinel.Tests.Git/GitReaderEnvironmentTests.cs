@@ -60,6 +60,53 @@ public class GitReaderEnvironmentTests
     private readonly Dictionary<string, string?> _savedEnvironment = [];
     private string _root = null!;
 
+    // The repository every Fixture call copies, built once by BuildTemplate (null when the fixture is ignored).
+    private static string? _template;
+    private static string? _templateFirstSha;
+
+    [OneTimeSetUp]
+    public void BuildTemplate()
+    {
+        if (!IsGitAvailable() || TouchedVariables.Any(name => Environment.GetEnvironmentVariable(name) is not null))
+        {
+            return;
+        }
+
+        var templateRoot = Path.Combine(Path.GetTempPath(), "rs-gitenv-template-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(templateRoot, "repo");
+        InitRepo(directory);
+        RunGit(directory, "config", "core.autocrlf", "false");
+        RunGit(directory, "config", "core.filemode", "false");
+        Write(directory, "a.txt", "one\n");
+        Write(directory, "sub/b.txt", "b\n");
+        Write(directory, ".gitignore", "*.log\n");
+        _templateFirstSha = CommitAll(directory, "first");
+        Write(directory, "a.txt", "two\n");
+        CommitAll(directory, "second", "Tool-Call-Id: env-1");
+        RunGit(directory, "branch", "side");
+        _template = directory;
+    }
+
+    [OneTimeTearDown]
+    public void DeleteTemplate()
+    {
+        if (_template is null)
+        {
+            return;
+        }
+
+        var templateRoot = Path.GetDirectoryName(_template)!;
+        if (Directory.Exists(templateRoot))
+        {
+            foreach (var file in Directory.EnumerateFiles(templateRoot, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
+            Directory.Delete(templateRoot, recursive: true);
+        }
+    }
+
     [SetUp]
     public void SetUp()
     {
@@ -188,24 +235,15 @@ public class GitReaderEnvironmentTests
     }
 
     /// <summary>
-    /// A repository (autocrlf and filemode pinned repo-locally) with two commits (the second carries a Tool-Call-Id trailer), a side branch, and a dirty tree: a.txt modified, staged.txt staged,
+    /// A copy of the template repository built once per fixture (autocrlf and filemode pinned repo-locally; two commits, the second carrying a Tool-Call-Id trailer; a side branch) with a dirty tree: a.txt modified, staged.txt staged,
     /// new.txt untracked, x.log ignored. Returns its directory and the first commit's sha.
     /// </summary>
     private (string Directory, string FirstSha) Fixture(string name)
     {
         var directory = Path.Combine(_root, name);
-        InitRepo(directory);
-        RunGit(directory, "config", "core.autocrlf", "false");
-        RunGit(directory, "config", "core.filemode", "false");
-        Write(directory, "a.txt", "one\n");
-        Write(directory, "sub/b.txt", "b\n");
-        Write(directory, ".gitignore", "*.log\n");
-        var first = CommitAll(directory, "first");
-        Write(directory, "a.txt", "two\n");
-        CommitAll(directory, "second", "Tool-Call-Id: env-1");
-        RunGit(directory, "branch", "side");
+        CopyRepo(_template!, directory);
         Dirty(directory);
-        return (directory, first);
+        return (directory, _templateFirstSha!);
     }
 
     private static void Dirty(string directory)
