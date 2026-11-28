@@ -1,6 +1,6 @@
 # Plan: one tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** IN PROGRESS 2026-11-28. Steps 1-10 done (505b987d..58ff55f8); batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
+**Status:** IN PROGRESS 2026-11-28. Steps 1-14b done (505b987d..bafc9a25); batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
 questions settled (Q1, Q8, Q12, Q21, Q22, Q24, Q25, Q26, Q27); implementer defaults Q6, Q14-Q16, Q23, Q28, Q29 sit in the steps. Superseded by D-pipeline: Q3, Q7, Q9, Q18, Q19, Q20.
 
 ## Problem
@@ -566,6 +566,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `MemberExtractionResult(await DiffAsync(S0, S5, solutionRoot), [])`. All listed methods are roots; eligibility comes in Step 12.
 - Done when: `Build` 0 errors
 - Effort: M (lane implementer-senior; six solutions, five refusals, helper lookup)
+- Done: 7a301773
 
 ### Step 12 - Engine: listed-member eligibility and errorPolicy
 - Files: `RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs`
@@ -579,6 +580,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   name, file, declaration line, reason)`; if no valid member remains, throw for the first failure.
 - Done when: `Build` 0 errors
 - Effort: S (lane implementer)
+- Done: 772513d3
 
 ### Step 13 - Engine: shared-state refusal and duplicated companions
 - Files: `RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs`
@@ -593,6 +595,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   with the target name) and add an `ExtractionWarning(DuplicatedCompanion, member, file, line, detail)` to the result.
 - Done when: `Build` 0 errors
 - Effort: M (lane implementer-senior; shared-field analysis and attribute insertion)
+- Done: 75743531
 
 ### Step 14 - Tests for Steps 11 and 12
 - Files: `RoslynSentinel.Tests.Basic/MemberExtractionEngineTests.cs` (new)
@@ -605,6 +608,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   compilation has zero errors by applying `Changes` to a copy of the solution.
 - Done when: `Build` 0 errors; the dispatcher runs `MemberExtractionEngineTests` after Step 13 has landed (the end-to-end test covers the whole engine) and both pass
 - Effort: M (lane test-writer)
+- Done: 3a02d49a
 
 ### Step 14b - Refusal tests
 - Files: `RoslynSentinel.Tests.Basic/MemberExtractionRefusalTests.cs` (new)
@@ -615,6 +619,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   `Extract_ClassNotFound_ThrowsNotFoundWithMissingTargetKind`, as in the test table.
 - Done when: `Build` 0 errors; the dispatcher runs `MemberExtractionRefusalTests` and both pass
 - Effort: S (lane test-writer)
+- Done: ca80c255; ratchet fix bafc9a25 (`LocateSourceClassAsync` uses `NameTargetLookup.RequireSingle`, so a same-named nested class gives `ToolAmbiguousMatchException` rather than `UnsupportedSourceShape`; sentinel and target lookups and `AddObsolete` got baseline entries)
 
 ### Step 15 - Engine: `#if` warning
 - Files: `RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs`
