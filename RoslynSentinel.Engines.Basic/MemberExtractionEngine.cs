@@ -7,6 +7,9 @@ namespace RoslynSentinel.Engines.Basic;
 
 public class MemberExtractionEngine
 {
+    // {0} is the target class name.
+    private const string DuplicatedCompanionMessage = "Duplicated in {0}; move or remove the staying callers";
+
     private readonly IWorkspaceManager _workspaceManager;
 
     public MemberExtractionEngine(IWorkspaceManager workspaceManager)
@@ -27,11 +30,11 @@ public class MemberExtractionEngine
         var sentinelName = ExtractionSolutionOps.NewSentinelName(className, takenNames);
         var warnings = new List<ExtractionWarning>();
 
-        var roots = ResolveRoots(sourceDeclaration, sourceDeclaration.SyntaxTree.GetRoot(), filePath, methodNames, errorPolicy, warnings);
+        var roots = ResolveRoots(sourceDeclaration, sourceDeclaration.SyntaxTree.GetRoot(cancellationToken), filePath, methodNames, errorPolicy, warnings);
         var forwarded = await BuildForwardedSolutionAsync(original, sourceDocument.Id, sourceSymbol, className, sentinelName, roots, targetClassName, eol, cancellationToken);
 
-        // TODO Step 13: shared-mutable-state refusal and duplicated-companion [Obsolete] edit run on 'forwarded' here, before the rename back.
-        var restored = await RenameSentinelBackAsync(forwarded, sourceDocument.Id, sentinelName, className, cancellationToken);
+        var checkedSolution = await CheckSharedStateAndMarkCompanionsAsync(forwarded, sourceDocument.Id, filePath, className, sentinelName, targetClassName, roots, eol, warnings, cancellationToken);
+        var restored = await RenameSentinelBackAsync(checkedSolution, sourceDocument.Id, sentinelName, className, cancellationToken);
         var changes = await ExtractionSolutionOps.DiffAsync(original, restored, solutionRoot, cancellationToken);
         return new MemberExtractionResult(changes, warnings);
     }
@@ -272,5 +275,242 @@ public class MemberExtractionEngine
             ?? throw new InvalidOperationException($"Sentinel class '{sentinelName}' was not found in '{document.Name}'.");
         var symbol = model.GetDeclaredSymbol(sentinel, cancellationToken) ?? throw new InvalidOperationException($"Sentinel class '{sentinelName}' has no declared symbol.");
         return await ExtractionSolutionOps.RenameTypeAsync(solution, symbol, className, cancellationToken);
+    }
+
+    // Step 13, on S4 (before the rename back): refuses a field that both classes use and share mutably, then marks every companion kept in both classes
+    // and still used by a staying member of the source with [Obsolete] and a DuplicatedCompanion warning.
+    private static async Task<Solution> CheckSharedStateAndMarkCompanionsAsync(Solution solution, DocumentId sourceDocumentId, FilePathWrapper filePath, string className, string sentinelName, string targetClassName, IReadOnlyList<string> roots, string eol, List<ExtractionWarning> warnings, CancellationToken cancellationToken)
+    {
+        var sourceDocument = solution.GetDocument(sourceDocumentId) ?? throw new InvalidOperationException("The source document is not part of the solution.");
+        var directory = Path.GetDirectoryName(sourceDocument.FilePath) ?? throw new InvalidOperationException($"Document '{sourceDocument.Name}' has no file path.");
+        var implIds = solution.GetDocumentIdsWithFilePath(Path.Combine(directory, targetClassName + ".cs"));
+        if (implIds.IsEmpty)
+        {
+            throw new InvalidOperationException($"The document of the extracted class '{targetClassName}' is not part of the solution.");
+        }
+
+        var source = await LoadClassAsync(solution, sourceDocumentId, sentinelName, cancellationToken);
+        var impl = await LoadClassAsync(solution, implIds[0], targetClassName, cancellationToken);
+        RefuseSharedMutableState(source, impl, className, targetClassName);
+        var newRoot = MarkDuplicatedCompanions(source, impl, filePath, className, targetClassName, roots, eol, warnings);
+        return newRoot is null ? solution : solution.WithDocumentSyntaxRoot(sourceDocumentId, newRoot);
+    }
+
+    private static async Task<(ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol)> LoadClassAsync(Solution solution, DocumentId documentId, string name, CancellationToken cancellationToken)
+    {
+        var document = solution.GetDocument(documentId) ?? throw new InvalidOperationException("A document of the extraction is not part of the solution.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no C# syntax tree.");
+        var model = await document.GetSemanticModelAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no semantic model.");
+        var declaration = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == name)
+            ?? throw new InvalidOperationException($"Class '{name}' was not found in '{document.Name}'.");
+        var symbol = model.GetDeclaredSymbol(declaration, cancellationToken) ?? throw new InvalidOperationException($"Class '{name}' has no declared symbol.");
+        return (declaration, model, symbol);
+    }
+
+    // A field that is declared (by name) in both classes and referenced from members of both (a constructor's own assignment of it does not count)
+    // is only safe when it is const, or readonly and assigned only from a constructor parameter (the pass-through constructor keeps the identity).
+    private static void RefuseSharedMutableState((ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) source, (ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) impl, string className, string targetClassName)
+    {
+        var implFields = impl.Symbol.GetMembers().OfType<IFieldSymbol>().Where(f => !f.IsImplicitlyDeclared).ToDictionary(f => f.Name);
+        foreach (var field in source.Symbol.GetMembers().OfType<IFieldSymbol>().Where(f => !f.IsImplicitlyDeclared))
+        {
+            if (field.IsConst || !implFields.TryGetValue(field.Name, out var implField))
+            {
+                continue;
+            }
+
+            var sourceUse = FieldUsage(source.Declaration, source.Model, field);
+            var implUse = FieldUsage(impl.Declaration, impl.Model, implField);
+            if (!sourceUse.Referenced || !implUse.Referenced)
+            {
+                continue;
+            }
+
+            string? problem = null;
+            if (field.IsStatic || implField.IsStatic)
+            {
+                problem = "it is static";
+            }
+            else if (!field.IsReadOnly || !implField.IsReadOnly)
+            {
+                problem = "it is not readonly";
+            }
+            else if (sourceUse.AssignedOtherwise || implUse.AssignedOtherwise || HasInitializer(field) || HasInitializer(implField))
+            {
+                problem = "it is readonly but not assigned only from a constructor parameter";
+            }
+
+            if (problem is not null)
+            {
+                throw new ExtractionRefusedException(ExtractionRefusalReason.SharedMutableState, $"Field '{field.Name}' is referenced by members of both '{className}' and '{targetClassName}' and {problem}; only const, or readonly and assigned only from a constructor parameter, can be shared.");
+            }
+        }
+
+        static bool HasInitializer(IFieldSymbol field) => field.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is VariableDeclaratorSyntax { Initializer: not null };
+    }
+
+    // Referenced: a use of the field other than a constructor's `field = expr;` / `this.field = expr;` statement. AssignedOtherwise: such a statement whose value is not a constructor parameter.
+    private static (bool Referenced, bool AssignedOtherwise) FieldUsage(ClassDeclarationSyntax declaration, SemanticModel model, IFieldSymbol field)
+    {
+        var referenced = false;
+        var assignedOtherwise = false;
+        foreach (var name in declaration.DescendantNodes().OfType<IdentifierNameSyntax>().Where(n => n.Identifier.ValueText == field.Name))
+        {
+            if (!SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(name).Symbol?.OriginalDefinition, field))
+            {
+                continue;
+            }
+
+            if (!IsConstructorAssignmentTarget(name, out var value))
+            {
+                referenced = true;
+                continue;
+            }
+
+            if (!IsConstructorParameter(value, model))
+            {
+                assignedOtherwise = true;
+            }
+        }
+
+        return (referenced, assignedOtherwise);
+
+        static bool IsConstructorAssignmentTarget(IdentifierNameSyntax name, out ExpressionSyntax value)
+        {
+            value = name;
+            SyntaxNode target = name.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access && access.Name == name ? access : name;
+            if (target.Parent is not AssignmentExpressionSyntax assignment || assignment.Left != target || !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+                || assignment.Parent is not ExpressionStatementSyntax { Parent: BlockSyntax })
+            {
+                return false;
+            }
+
+            var constructor = assignment.Ancestors().OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
+            if (constructor is null || assignment.Ancestors().TakeWhile(a => a != constructor).Any(a => a is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+            {
+                return false;
+            }
+
+            value = assignment.Right;
+            return true;
+        }
+
+        // A parameter, possibly parenthesized or null-coalesced (`p ?? throw ...`): the reference passed in is the one stored.
+        static bool IsConstructorParameter(ExpressionSyntax value, SemanticModel model)
+        {
+            while (true)
+            {
+                switch (value)
+                {
+                    case ParenthesizedExpressionSyntax parenthesized:
+                        value = parenthesized.Expression;
+                        continue;
+                    case BinaryExpressionSyntax coalesce when coalesce.IsKind(SyntaxKind.CoalesceExpression):
+                        value = coalesce.Left;
+                        continue;
+                    default:
+                        return model.GetSymbolInfo(value).Symbol is IParameterSymbol;
+                }
+            }
+        }
+    }
+
+    // Companions: non-forwarded methods and constants declared in both classes (same name and signature) and used by another staying member of the source.
+    // Returns the source document's new root (the companions carry [Obsolete]), or null when there are none. Warning lines are those of the edited source file.
+    private static SyntaxNode? MarkDuplicatedCompanions((ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) source, (ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) impl, FilePathWrapper filePath, string className, string targetClassName, IReadOnlyList<string> roots, string eol, List<ExtractionWarning> warnings)
+    {
+        var implKeys = new HashSet<string>(impl.Symbol.GetMembers().Select(CompanionKey).OfType<string>(), StringComparer.Ordinal);
+        var staying = source.Declaration.Members.Where(m => m is not MethodDeclarationSyntax method || !roots.Contains(method.Identifier.ValueText)).ToList();
+        var referencedBy = staying.ToDictionary(m => m, m => ReferencedSymbols(m, source.Model));
+        var candidates = new List<(MemberDeclarationSyntax Member, HashSet<string> Names)>();
+        foreach (var member in staying)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var symbol in DeclaredSymbols(member, source.Model))
+            {
+                if (CompanionKey(symbol) is { } key && implKeys.Contains(key) && referencedBy.Any(r => r.Key != member && r.Value.Contains(symbol)))
+                {
+                    names.Add(symbol.Name);
+                }
+            }
+
+            if (names.Count > 0)
+            {
+                candidates.Add((member, names));
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        var message = string.Format(System.Globalization.CultureInfo.InvariantCulture, DuplicatedCompanionMessage, targetClassName);
+        var annotation = new SyntaxAnnotation("DuplicatedCompanion");
+        var newRoot = source.Declaration.SyntaxTree.GetRoot().ReplaceNodes(candidates.Select(c => c.Member), (old, _) => AddObsolete(old, message, eol).WithAdditionalAnnotations(annotation));
+        var marked = newRoot.GetAnnotatedNodes(annotation).OfType<MemberDeclarationSyntax>().OrderBy(n => n.SpanStart).ToList();
+        for (var i = 0; i < marked.Count; i++)
+        {
+            var identifiers = marked[i] switch
+            {
+                MethodDeclarationSyntax method => [method.Identifier],
+                FieldDeclarationSyntax field => field.Declaration.Variables.Where(v => candidates[i].Names.Contains(v.Identifier.ValueText)).Select(v => v.Identifier).ToList(),
+                _ => new List<SyntaxToken>()
+            };
+            foreach (var identifier in identifiers)
+            {
+                var line = identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                warnings.Add(new ExtractionWarning(ExtractionWarningKind.DuplicatedCompanion, identifier.ValueText, filePath, line, $"'{identifier.ValueText}' is kept in both '{className}' and '{targetClassName}' and is still used by a staying member of '{className}'; move or remove the staying callers."));
+            }
+        }
+
+        return newRoot;
+
+        static string? CompanionKey(ISymbol symbol) => symbol switch
+        {
+            IMethodSymbol { MethodKind: MethodKind.Ordinary } method => $"{method.Name}`{method.TypeParameters.Length}({string.Join(",", method.Parameters.Select(p => p.RefKind + " " + p.Type.ToDisplayString()))})",
+            IFieldSymbol { IsConst: true } field => "const " + field.Name,
+            _ => null
+        };
+
+        static IEnumerable<ISymbol> DeclaredSymbols(MemberDeclarationSyntax member, SemanticModel model) => member switch
+        {
+            MethodDeclarationSyntax method => model.GetDeclaredSymbol(method) is { } symbol ? [symbol] : [],
+            FieldDeclarationSyntax field => field.Declaration.Variables.Select(v => model.GetDeclaredSymbol(v)).OfType<ISymbol>().ToList(),
+            _ => []
+        };
+
+        static HashSet<ISymbol> ReferencedSymbols(MemberDeclarationSyntax member, SemanticModel model)
+        {
+            var result = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            foreach (var name in member.DescendantNodes().OfType<SimpleNameSyntax>())
+            {
+                var info = model.GetSymbolInfo(name);
+                foreach (var symbol in info.Symbol is { } single ? [single] : info.CandidateSymbols)
+                {
+                    result.Add(symbol.OriginalDefinition);
+                }
+            }
+
+            return result;
+        }
+    }
+
+    // Puts [System.Obsolete("...")] first among the member's attribute lists, keeping the member's leading trivia (doc comment, indent) above it.
+    private static MemberDeclarationSyntax AddObsolete(MemberDeclarationSyntax member, string message, string eol)
+    {
+        if (member.AttributeLists.SelectMany(l => l.Attributes).Any(a => a.Name.ToString() is "Obsolete" or "ObsoleteAttribute" or "System.Obsolete" or "System.ObsoleteAttribute"))
+        {
+            return member;
+        }
+
+        var leading = member.GetLeadingTrivia();
+        var indent = leading.Count > 0 && leading[^1].IsKind(SyntaxKind.WhitespaceTrivia) ? leading[^1].ToString() : string.Empty;
+        var argument = SyntaxFactory.AttributeArgument(SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal(message)));
+        var attribute = SyntaxFactory.Attribute(SyntaxFactory.ParseName("System.Obsolete"), SyntaxFactory.AttributeArgumentList(SyntaxFactory.SingletonSeparatedList(argument)));
+        var trailing = indent.Length == 0 ? SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine(eol)) : SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine(eol), SyntaxFactory.Whitespace(indent));
+        var list = SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(attribute)).WithLeadingTrivia(leading).WithTrailingTrivia(trailing);
+        var stripped = member.WithLeadingTrivia(SyntaxTriviaList.Empty);
+        return stripped.WithAttributeLists(stripped.AttributeLists.Insert(0, list));
     }
 }
