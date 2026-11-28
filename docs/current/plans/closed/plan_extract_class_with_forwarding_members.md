@@ -1,6 +1,6 @@
 # Plan: one tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** IN PROGRESS 2026-11-28. Steps 1-21 done (505b987d..704fcaf7); the LIVE dry run failed the compile gate on ILogger<Self> (Decision log), so Step 22 (fix, deferred to an owner decision) is left; batched run, session 55d7c3f6. Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
+**Status:** IMPLEMENTED 2026-11-28. Steps 1-22 (505b987d..18aeb19b); tool `ExtractClassWithForwarders` in toolset `moveExtract`; LIVE dry run on `NamedArgumentsTools` Ideal (Decision log). Earlier: APPROVED 2026-11-28. Independent readiness review clean at 8b0fd436: a new tool `ExtractClassWithForwarders` (22 steps, steps 1-15 text-neutral): design reworked around the rename-and-copy pipeline (D-pipeline, owner). All owner
 questions settled (Q1, Q8, Q12, Q21, Q22, Q24, Q25, Q26, Q27); implementer defaults Q6, Q14-Q16, Q23, Q28, Q29 sit in the steps. Superseded by D-pipeline: Q3, Q7, Q9, Q18, Q19, Q20.
 
 ## Problem
@@ -9,7 +9,7 @@ Splitting a tool class into an MCP surface (`*Tools`) and an implementation (`*I
 unsplit, three `*Impl` classes over 1,500 lines, `PersistentWorkspaceManager` at 3,958 lines) and no tool does it as one semantic
 operation. Three dry runs on `NamedArgumentsTools.cs` were refused by `MoveMember` (keep mode applies to every listed member; private
 companions not moved) and `ExtractMethod` (extracted method not made async). Source:
-[proposal_extract_class_with_forwarding_members_tool.md](../proposals/proposal_extract_class_with_forwarding_members_tool.md).
+[proposal_extract_class_with_forwarding_members_tool.md](../../proposals/proposal_extract_class_with_forwarding_members_tool.md).
 
 Goal: one call renames the source class to a unique temporary name, copies it to a new target file, turns the listed methods into
 attributed forwarders in the source, prunes what became unreferenced, renames the source back, and compile-gates the whole change (all or
@@ -317,6 +317,11 @@ Wire impact: new structured-detail object on the error result
 
 - 2026-11-28, Step 21 gate failure (owner): option A. Inside generic type arguments of field and constructor parameter types the Impl
   keeps the source class name (`ILogger<NamedArgumentsTools>`); every other sentinel occurrence becomes the target name. Step 22.
+
+- 2026-11-28, Step 22 LIVE outcome: **Ideal**. Dry run on `NamedArgumentsTools` at 18aeb19b validated in 38 s; changed files exactly
+  `NamedArgumentsTools.cs` and `NamedArgumentsImpl.cs`; constructor signature unchanged; no warnings. Cosmetic follow-ups (INBOX,
+  `// TODO Impl copy cosmetics`): `[Produces]` kept on the Impl method, doubled indent on its attribute and signature lines, an unused
+  `using System.ComponentModel;`. Applying the change to `NamedArgumentsTools` stays a separate owner decision.
 
 ## Current design (after round 2)
 
@@ -755,6 +760,7 @@ Paths are relative to the repo root. Engine project folder: `RoslynSentinel.Engi
   lines. Re-run the Step 21 LIVE dry run.
 - Done when: `Build` 0 errors; `MemberExtractionEngineTests` and the ToolSurface golden tests pass; LIVE dry run outcome Ideal
 - Effort: M (lane implementer-senior)
+- Done: 18aeb19b (source name derived as the sentinel minus its `_<8 chars>` suffix; LIVE dry run re-run: Ideal, 38 s)
 
 ## Out of scope
 

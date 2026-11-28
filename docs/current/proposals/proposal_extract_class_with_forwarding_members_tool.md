@@ -1,6 +1,6 @@
 # One tool call that extracts members into a new class and leaves attributed forwarding members behind
 
-**Status:** APPROVED 2026-11-28. Plan: plans/plan_extract_class_with_forwarding_members.md (design changed from this sketch: rename-and-copy pipeline, source keeps its constructor signature, no DI registration).
+**Status:** IMPLEMENTED 2026-11-28 (505b987d..18aeb19b, tool `ExtractClassWithForwarders`). Plan: plans/closed/plan_extract_class_with_forwarding_members.md (design changed from this sketch: rename-and-copy pipeline, source keeps its constructor signature, no DI registration).
 
 ## Motivation
 

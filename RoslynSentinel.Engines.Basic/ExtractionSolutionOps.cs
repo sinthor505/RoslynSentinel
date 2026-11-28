@@ -9,6 +9,7 @@ namespace RoslynSentinel.Engines.Basic;
 
 internal static class ExtractionSolutionOps
 {
+    // TODO Impl copy cosmetics (LIVE dry run on NamedArgumentsTools): [Produces] stays on the Impl method, the Impl method's attribute and signature lines keep a doubled indent, and `using System.ComponentModel;` stays though every [Description] was stripped
     internal static readonly IReadOnlySet<string> ToolsOnlyAttributeNames = new HashSet<string> { "McpServerToolType", "McpServerTool", "Description" };
 
     internal static string NewSentinelName(string typeName, IReadOnlySet<string> takenNames)
