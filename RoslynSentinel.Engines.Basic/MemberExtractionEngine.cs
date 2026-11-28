@@ -36,7 +36,42 @@ public class MemberExtractionEngine
         var checkedSolution = await CheckSharedStateAndMarkCompanionsAsync(forwarded, sourceDocument.Id, filePath, className, sentinelName, targetClassName, roots, eol, warnings, cancellationToken);
         var restored = await RenameSentinelBackAsync(checkedSolution, sourceDocument.Id, sentinelName, className, cancellationToken);
         var changes = await ExtractionSolutionOps.DiffAsync(original, restored, solutionRoot, cancellationToken);
+        CollectHashIfRegionWarnings(sourceDeclaration, filePath, className, warnings);
         return new MemberExtractionResult(changes, warnings);
+    }
+
+    // Step 15, on S0: an inactive #if/#elif/#else branch inside the source class whose disabled text names the class is not seen by the rename,
+    // so the Impl copy carries it unchanged; one warning per such branch, at the directive that opens it.
+    private static void CollectHashIfRegionWarnings(ClassDeclarationSyntax declaration, FilePathWrapper filePath, string className, List<ExtractionWarning> warnings)
+    {
+        var root = declaration.SyntaxTree.GetRoot();
+        var span = declaration.Span;
+        var name = new System.Text.RegularExpressions.Regex($@"(?<![\p{{L}}\p{{N}}_]){System.Text.RegularExpressions.Regex.Escape(className)}(?![\p{{L}}\p{{N}}_])", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        var directives = declaration.DescendantTrivia().Where(t => t.IsDirective).Select(t => t.GetStructure()).OfType<BranchingDirectiveTriviaSyntax>();
+        foreach (var directive in directives)
+        {
+            // Only the directive that opens an inactive branch (IsActive is false for directives nested inside disabled text).
+            if (directive is not (IfDirectiveTriviaSyntax or ElifDirectiveTriviaSyntax or ElseDirectiveTriviaSyntax) || !directive.IsActive || directive.BranchTaken || !span.Contains(directive.Span))
+            {
+                continue;
+            }
+
+            var next = directive.GetNextDirective(d => d.IsActive);
+            var end = next is null ? span.End : Math.Min(next.SpanStart, span.End);
+            if (end <= directive.FullSpan.End)
+            {
+                continue;
+            }
+
+            var mentionsClass = root.DescendantTrivia(Microsoft.CodeAnalysis.Text.TextSpan.FromBounds(directive.FullSpan.End, end))
+                .Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia))
+                .Any(t => name.IsMatch(t.ToString()));
+            if (mentionsClass)
+            {
+                var line = directive.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                warnings.Add(new ExtractionWarning(ExtractionWarningKind.HashIfRegion, className, filePath, line, $"The inactive conditional-compilation region opened at line {line} mentions '{className}' and is not renamed in the extracted copy; edit it manually."));
+            }
+        }
     }
 
     /// <summary>Checks each listed name for eligibility, applies errorPolicy and returns the names to forward.</summary>
