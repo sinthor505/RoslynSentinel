@@ -1,6 +1,6 @@
 # Plan: Split MemberRefactoringEngine into six focused engines (migration-first)
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-7, 9-13 and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c; 9-13: 03cd9d33..a6d07ed1); Step 8 partial (612f4cd2), move held for an owner decision. Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
+**Status:** IN PROGRESS 2026-11-29. Steps 1-7, 9-13, 15a and 17 done, Step 14 done except the Step 8 sites (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c; 9-13: 03cd9d33..a6d07ed1; 14: aecaf1f7..da5110f6); Step 8 partial (612f4cd2), move held for an owner decision. Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
 
 ## Problem
 
@@ -742,6 +742,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: S
 
 ### Step 14 - Move production consumers (38 sites in 4 files, plus constructors)
+- Done except the Step 8 sites: aecaf1f7 (14b), 7054eada (14a), b8a09298 (14c), da5110f6 (14d; the three MoveMemberAsync test subclasses now derive from MemberMoveEngine), f4999fea (Q8 TODO, blank line). Left for Step 8: CoreRefactoringImpl.cs ~289 ChangeSignatureAsync and ~299 GetChangeSignatureTargetShapeAsync, each with a `// TODO Step 8` marker. Production CS0618 count is back to 0 (warnings 53 -> 15).
 - Files: `RefactoringStructuralImpl.cs` (27 sites), `RefactoringSignatureImpl.cs` (8), `CodeTransformTools.cs` (2), `CoreRefactoringImpl.cs` (1 `MemberRefactoringEngine` site plus 2 `BasicRefactoringEngine` sites: `GetChangeSignatureTargetShapeAsync` at :297 and the `ChangeSignatureAsync` call), `CoreRefactoringTools.cs`, `TestTools.cs`
 - Depends on: Step 13 (CS0618 worklist), Steps 5-11
 - Effect: text-neutral
@@ -800,6 +801,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: L
 
 ### Step 15 - Test migration inventory and prep slices
+- 15a done 2026-11-29 (report; 15b prep slices not done). About 358 test call sites on old receivers in about 40 files: MemberEditEngine 118 (13 files), MemberMoveEngine 75 (12), DeclarationModifierEngine 60 (3), SignatureEditEngine 48 (8), StaticConversionEngine 11 (3), about 46 unassigned previews. Receivers: `_memberRefactoringEngine` 197, `engine` 102, `CreateEngine(workspace)` 11, `_memberEngine` 10, static 1. MemberRefactoringTests.cs alone has 160 (needs three engine fields). Manual regardless of the tool: 37 factory calls in 33 files (not 54), about 18 declarations typed MemberRefactoringEngine, 2 `Is.TypeOf<MemberRefactoringEngine>()`, 1 static call, TestFactoryResolveTests cases. Test projects use WarningLevel 1, so CS0618 is not a usable worklist (INBOX 2026-11-29).
 - Files: read-only inventory, then per-fixture factory prep in the 11 call-site test files
 - Depends on: Step 14 (every `Setup`/factory already has the new engine factories from Steps 5-11)
 - Effect: text-neutral
