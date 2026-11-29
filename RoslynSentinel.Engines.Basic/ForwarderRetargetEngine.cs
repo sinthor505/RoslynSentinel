@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -14,8 +18,250 @@ public sealed class ForwarderRetargetEngine
         _workspaceManager = workspaceManager;
     }
 
-    public Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, CancellationToken cancellationToken = default)
+    public async Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException(); // TODO implement (Step 11)
+        // READCHOKEPOINT-CAST: same cast as MemberEditEngine (avoids a constructor cascade over every engine).
+        var original = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var solutionRoot = _workspaceManager.GetSolutionRoot();
+        var document = DocumentLookup.RequireDocument(original, filePath);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (root is null || semanticModel is null)
+        {
+            throw MemberRefactoringNotFound.Class(className, null, filePath.Absolute);
+        }
+
+        // NameTargetLookup.RequireSingle collapses partial parts to the first, so the declaration is found directly.
+        var classDeclaration = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == className);
+        if (classDeclaration is null || semanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol oldClass)
+        {
+            throw MemberRefactoringNotFound.Class(className, root, filePath.Absolute);
+        }
+
+        // Guard: ForwarderShapeReader.Read scans one declaration, so a partial class is refused rather than half-read.
+        if (oldClass.DeclaringSyntaxReferences.Length > 1)
+        {
+            throw new ToolTargetIneligibleException($"Class '{className}' is declared in {oldClass.DeclaringSyntaxReferences.Length} parts (partial); forwarder retargeting reads a single declaration. Options: a class declared in one part.");
+        }
+
+        var read = ForwarderShapeReader.Read(semanticModel, classDeclaration, memberNames);
+        if (read.Forwarders.Count == 0)
+        {
+            throw NoForwardersFound(className, filePath, memberNames, read.RefusedMembers);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        IntroductionResult? introduction = null;
+        if (introduceInitializers is { Count: > 0 })
+        {
+            introduction = await FixtureFieldIntroducer.PlanAsync(original, solutionRoot, oldClass, read.Forwarders, introduceInitializers, callSiteFixups, cancellationToken);
+        }
+
+        var plans = introduction?.Plans ?? Array.Empty<IntroductionPlan>();
+        var retarget = await ForwarderSiteRetargeter.RetargetAsync(original, solutionRoot, oldClass, read.Forwarders, callSiteFixups, plans, cancellationToken);
+
+        // Merge: introducer edits win; an overlapping site edit is dropped, reported OverlappingEdit and removed from Retargeted.
+        var dropped = new List<SiteEdit>();
+        var keptEdits = KeepNonOverlapping(retarget.Edits, introduction?.Edits, dropped);
+        var overlapRows = new List<UnresolvedSite>();
+        foreach (var edit in dropped)
+        {
+            overlapRows.Add(await OverlapRowAsync(original, edit, cancellationToken));
+        }
+
+        var editMap = BuildEditMap(introduction?.Edits, keptEdits);
+        var afterRetarget = await ApplyEditsAsync(original, editMap, cancellationToken);
+        var touchedFiles = TouchedFiles(original, editMap.Keys, solutionRoot);
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var cleanup = await ForwarderCleanup.RunAsync(afterRetarget, _workspaceManager, filePath, className, memberNames, touchedFiles, removeForwarders, cancellationToken);
+        var changes = await ExtractionSolutionOps.DiffAsync(original, cleanup.Solution, solutionRoot, cancellationToken);
+
+        var retargeted = keptEdits.Select(e => e.Row).OrderBy(r => r.FilePath, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Line).ToList();
+        var unresolved = MergeUnresolved(retarget.Unresolved, introduction?.Refused ?? Array.Empty<UnresolvedSite>(), overlapRows);
+        return new ForwarderRetargetResult(changes, retargeted, unresolved, cleanup.Forwarders, read.RefusedMembers, introduction?.Introduced ?? Array.Empty<IntroducedField>(), cleanup.RemovedHolderFields);
+    }
+
+    private static ToolTargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers)
+    {
+        var checkedText = memberNames is { Count: > 0 }
+            ? "members requested: " + string.Join(", ", memberNames)
+            : "every delegating method and every [Obsolete] method of the class";
+        var message = $"Class '{className}' in '{System.IO.Path.GetFileName(filePath.Absolute)}' has no forwarder method to retarget (checked {checkedText}).";
+        if (refusedMembers.Count > 0)
+        {
+            message += " Refused members: " + string.Join(", ", refusedMembers) + ".";
+        }
+
+        message += " Recognised forwarder shapes: a method whose body delegates to '_field.M(...)', 'this._field.M(...)' or a static 'Type.M(...)' call, and a method carrying [Obsolete]. Options: name methods of those shapes in memberNames, or omit memberNames to select every delegating method.";
+        return new ToolTargetIneligibleException(message);
+    }
+
+    private static bool SpansOverlap(TextSpan left, TextSpan right)
+    {
+        // A zero-width insert overlaps another edit only strictly inside its span; at a boundary it does not.
+        // Two inserts at one position have no defined order, so they count as overlapping.
+        if (left.IsEmpty && right.IsEmpty)
+        {
+            return left.Start == right.Start;
+        }
+
+        if (left.IsEmpty)
+        {
+            return left.Start > right.Start && left.Start < right.End;
+        }
+
+        if (right.IsEmpty)
+        {
+            return right.Start > left.Start && right.Start < left.End;
+        }
+
+        return left.Start < right.End && right.Start < left.End;
+    }
+
+    private static List<SiteEdit> KeepNonOverlapping(IReadOnlyList<SiteEdit> siteEdits, IReadOnlyDictionary<DocumentId, IReadOnlyList<TextChange>>? introducerEdits, List<SiteEdit> dropped)
+    {
+        // Introducer edits always win; of two overlapping site edits the earlier one in position order is kept.
+        var kept = new List<SiteEdit>();
+        var occupied = new Dictionary<DocumentId, List<TextSpan>>();
+        if (introducerEdits is not null)
+        {
+            foreach (var pair in introducerEdits)
+            {
+                occupied[pair.Key] = pair.Value.Select(c => c.Span).ToList();
+            }
+        }
+
+        foreach (var edit in siteEdits.OrderBy(e => e.Change.Span.Start).ThenBy(e => e.Change.Span.End))
+        {
+            if (!occupied.TryGetValue(edit.DocumentId, out var spans))
+            {
+                spans = new List<TextSpan>();
+                occupied[edit.DocumentId] = spans;
+            }
+
+            if (spans.Any(s => SpansOverlap(s, edit.Change.Span)))
+            {
+                dropped.Add(edit);
+                continue;
+            }
+
+            spans.Add(edit.Change.Span);
+            kept.Add(edit);
+        }
+
+        return kept;
+    }
+
+    private static async Task<UnresolvedSite> OverlapRowAsync(Solution original, SiteEdit edit, CancellationToken cancellationToken)
+    {
+        // The Retargeted row carries no call expression, so recover it the way the retargeter built it:
+        // the member access whose receiver/qualifier is the edited span, else the bare name at that position.
+        var callExpression = edit.Row.OldText;
+        var document = original.GetDocument(edit.DocumentId);
+        if (document is not null && await document.GetSyntaxRootAsync(cancellationToken) is { } root)
+        {
+            var span = edit.Change.Span;
+            var memberAccess = root.FindNode(span, findInsideTrivia: true).AncestorsAndSelf().OfType<MemberAccessExpressionSyntax>().FirstOrDefault(a => a.Expression.Span == span);
+            if (memberAccess is not null)
+            {
+                callExpression = memberAccess.ToString();
+            }
+            else if (root.FindToken(span.Start, findInsideTrivia: true).Parent?.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault() is { } name)
+            {
+                callExpression = name.ToString();
+            }
+        }
+
+        return new UnresolvedSite(edit.Row.FilePath, edit.Row.Line, callExpression, RetargetRefusalReason.OverlappingEdit, Array.Empty<string>());
+    }
+
+    private static Dictionary<DocumentId, List<TextChange>> BuildEditMap(IReadOnlyDictionary<DocumentId, IReadOnlyList<TextChange>>? introducerEdits, IReadOnlyList<SiteEdit> keptEdits)
+    {
+        var byDocument = new Dictionary<DocumentId, List<TextChange>>();
+        if (introducerEdits is not null)
+        {
+            foreach (var pair in introducerEdits)
+            {
+                if (pair.Value.Count > 0)
+                {
+                    byDocument[pair.Key] = new List<TextChange>(pair.Value);
+                }
+            }
+        }
+
+        foreach (var edit in keptEdits)
+        {
+            if (!byDocument.TryGetValue(edit.DocumentId, out var changes))
+            {
+                changes = new List<TextChange>();
+                byDocument[edit.DocumentId] = changes;
+            }
+
+            changes.Add(edit.Change);
+        }
+
+        return byDocument;
+    }
+
+    private static async Task<Solution> ApplyEditsAsync(Solution original, Dictionary<DocumentId, List<TextChange>> editMap, CancellationToken cancellationToken)
+    {
+        // Every change is expressed on the original text, so they are applied in one WithChanges call per document.
+        var solution = original;
+        foreach (var pair in editMap)
+        {
+            var document = original.GetDocument(pair.Key) ?? throw new InvalidOperationException("A retarget edit names a document that is not part of the solution.");
+            var text = await document.GetTextAsync(cancellationToken);
+            var ordered = pair.Value.OrderBy(c => c.Span.Start).ThenBy(c => c.Span.Length).ToList();
+            solution = solution.WithDocumentText(pair.Key, text.WithChanges(ordered));
+        }
+
+        return solution;
+    }
+
+    private static List<FilePathWrapper> TouchedFiles(Solution original, IEnumerable<DocumentId> documentIds, string? solutionRoot)
+    {
+        var files = new List<FilePathWrapper>();
+        foreach (var id in documentIds)
+        {
+            if (original.GetDocument(id)?.FilePath is { } path)
+            {
+                var wrapper = new FilePathWrapper(path, solutionRoot);
+                if (!files.Contains(wrapper))
+                {
+                    files.Add(wrapper);
+                }
+            }
+        }
+
+        return files;
+    }
+
+    private static List<UnresolvedSite> MergeUnresolved(IReadOnlyList<UnresolvedSite> retargeterRows, IReadOnlyList<UnresolvedSite> introducerRows, IReadOnlyList<UnresolvedSite> overlapRows)
+    {
+        // De-duplicated on (FilePath, Line, CallExpression); an introducer refusal replaces the retargeter's NoCandidateIntroducible row for the same site.
+        var byKey = new Dictionary<string, UnresolvedSite>(StringComparer.Ordinal);
+        static string KeyOf(UnresolvedSite site) => site.FilePath.ToUpperInvariant() + "\n" + site.Line + "\n" + site.CallExpression;
+
+        foreach (var row in retargeterRows)
+        {
+            byKey.TryAdd(KeyOf(row), row);
+        }
+
+        foreach (var row in introducerRows)
+        {
+            var key = KeyOf(row);
+            if (!byKey.TryGetValue(key, out var existing) || existing.Reason == RetargetRefusalReason.NoCandidateIntroducible)
+            {
+                byKey[key] = row;
+            }
+        }
+
+        foreach (var row in overlapRows)
+        {
+            byKey.TryAdd(KeyOf(row), row);
+        }
+
+        return byKey.Values.OrderBy(r => r.FilePath, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Line).ThenBy(r => r.CallExpression, StringComparer.Ordinal).ToList();
     }
 }
