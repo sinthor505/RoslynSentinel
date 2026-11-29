@@ -981,10 +981,14 @@ public class CreateFileDeleteFileTests
         var symbolNavigationEngine = Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var diffEngine = Basic.TestEngines.DiffEngine();
         var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var memberRefactoringEngine = Basic.TestEngines.MemberRefactoringEngine(workspaceManager, symbolNavigationEngine, validationEngine);
+        var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
+        var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
+        var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
         var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralImpl(
             refactoringEngine,
-            memberRefactoringEngine,
+            memberEditEngine,
+            declarationModifierEngine,
+            staticConversionEngine,
             structuralRefinementEngine,
             symbolNavigationEngine,
             workspaceManager,
@@ -1106,10 +1110,14 @@ public class CreateFileDeleteFileTests
         var structuralRefinementEngine = Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
         var symbolNavigationEngine = Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var memberRefactoringEngine = Basic.TestEngines.MemberRefactoringEngine(workspaceManager, symbolNavigationEngine, validationEngine);
+        var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
+        var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
+        var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
         var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralImpl(
             refactoringEngine,
-            memberRefactoringEngine,
+            memberEditEngine,
+            declarationModifierEngine,
+            staticConversionEngine,
             structuralRefinementEngine,
             symbolNavigationEngine,
             workspaceManager,
@@ -1196,10 +1204,14 @@ public class CreateFileDeleteFileTests
         var structuralRefinementEngine = Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
         var symbolNavigationEngine = Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var memberRefactoringEngine = Basic.TestEngines.MemberRefactoringEngine(workspaceManager, symbolNavigationEngine, validationEngine);
+        var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
+        var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
+        var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
         var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralImpl(
             refactoringEngine,
-            memberRefactoringEngine,
+            memberEditEngine,
+            declarationModifierEngine,
+            staticConversionEngine,
             structuralRefinementEngine,
             symbolNavigationEngine,
             workspaceManager,

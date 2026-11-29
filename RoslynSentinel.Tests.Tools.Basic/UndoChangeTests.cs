@@ -255,8 +255,10 @@ public class UndoChangeTests
         var validationEngine = TestEngines.ValidationEngine(workspaceManager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         var refactoringEngine = TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
         var symbolNavigationEngine = TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var memberRefactoringEngine = TestEngines.MemberRefactoringEngine(workspaceManager, symbolNavigationEngine, validationEngine, config);
-        var structuralTools = TestTools.RefactoringStructuralTools(TestTools.RefactoringStructuralImpl(refactoringEngine, memberRefactoringEngine, structuralRefinementEngine, symbolNavigationEngine, workspaceManager, validationEngine, NullLogger<RefactoringStructuralImpl>.Instance));
+        var memberEditEngine = TestEngines.MemberEditEngine(workspaceManager, config);
+        var declarationModifierEngine = TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
+        var staticConversionEngine = TestEngines.StaticConversionEngine(workspaceManager);
+        var structuralTools = TestTools.RefactoringStructuralTools(TestTools.RefactoringStructuralImpl(refactoringEngine, memberEditEngine, declarationModifierEngine, staticConversionEngine, structuralRefinementEngine, symbolNavigationEngine, workspaceManager, validationEngine, NullLogger<RefactoringStructuralImpl>.Instance));
 
         var oldPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Mismatched.cs");
         var newPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Widget.cs");

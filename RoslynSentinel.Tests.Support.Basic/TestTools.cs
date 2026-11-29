@@ -56,15 +56,17 @@ public static class TestTools
         ActivatorUtilities.CreateInstance<WorkspaceHealthMiscImpl>(TestEngines.CreateProvider(workspaceManager), workspaceManager, config);
 
     /// <summary>
-    /// All seven constructor arguments explicit (the only shape the tests use); the manager is the fifth argument.
+    /// All nine constructor arguments explicit (the only shape the tests use); the manager is the seventh argument.
     /// </summary>
     public static RefactoringStructuralImpl RefactoringStructuralImpl(
-        BasicRefactoringEngine refactoringEngine, MemberRefactoringEngine memberRefactoringEngine,
+        BasicRefactoringEngine refactoringEngine, MemberEditEngine memberEditEngine,
+        DeclarationModifierEngine declarationModifierEngine, StaticConversionEngine staticConversionEngine,
         StructuralRefinementEngine structuralRefinementEngine, SymbolNavigationEngine symbolNavigationEngine,
         IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger) =>
         ActivatorUtilities.CreateInstance<RefactoringStructuralImpl>(
             TestEngines.CreateProvider(workspaceManager),
-            refactoringEngine, memberRefactoringEngine, structuralRefinementEngine, symbolNavigationEngine,
+            refactoringEngine, memberEditEngine, declarationModifierEngine, staticConversionEngine,
+            structuralRefinementEngine, symbolNavigationEngine,
             workspaceManager, validationEngine, logger);
 
     public static RefactoringStructuralTools RefactoringStructuralTools(RefactoringStructuralImpl impl) =>

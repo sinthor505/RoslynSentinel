@@ -16,7 +16,9 @@ namespace RoslynSentinel.Tools.Basic;
 public class RefactoringStructuralImpl
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
-    private readonly MemberRefactoringEngine _memberRefactoringEngine;
+    private readonly MemberEditEngine _memberEditEngine;
+    private readonly DeclarationModifierEngine _declarationModifierEngine;
+    private readonly StaticConversionEngine _staticConversionEngine;
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly IWorkspaceManager _workspaceManager;
@@ -33,7 +35,9 @@ public class RefactoringStructuralImpl
 
     public RefactoringStructuralImpl(
         BasicRefactoringEngine refactoringEngine,
-        MemberRefactoringEngine memberRefactoringEngine,
+        MemberEditEngine memberEditEngine,
+        DeclarationModifierEngine declarationModifierEngine,
+        StaticConversionEngine staticConversionEngine,
         StructuralRefinementEngine structuralRefinementEngine,
         SymbolNavigationEngine symbolNavigationEngine,
         IWorkspaceManager workspaceManager,
@@ -43,7 +47,9 @@ public class RefactoringStructuralImpl
     {
         _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
-        _memberRefactoringEngine = memberRefactoringEngine;
+        _memberEditEngine = memberEditEngine;
+        _declarationModifierEngine = declarationModifierEngine;
+        _staticConversionEngine = staticConversionEngine;
         _structuralRefinementEngine = structuralRefinementEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _workspaceManager = workspaceManager;
@@ -112,7 +118,7 @@ public class RefactoringStructuralImpl
 
     /// <summary>
     /// ModifyModifierTool add static on methods/properties: makes them static AND rewrites their instance-qualified callers as one
-    /// change set (see MemberRefactoringEngine.ConvertMembersToStaticAsync). Returns null when the conversion took over none of the
+    /// change set (see StaticConversionEngine.ConvertMembersToStaticAsync). Returns null when the conversion took over none of the
     /// requests (a field, an already-static member, an unresolved target), so the caller falls back to the plain modifier path,
     /// which reports those cases. A refusal (instance state still used, unsupported member, unrewritable call site) is a
     /// TargetIneligible error naming the offending uses.
@@ -121,7 +127,7 @@ public class RefactoringStructuralImpl
     {
         try
         {
-            var conversion = await _memberRefactoringEngine.ConvertMembersToStaticAsync(requests, cancellationToken);
+            var conversion = await _staticConversionEngine.ConvertMembersToStaticAsync(requests, cancellationToken);
             if (conversion.HandledIndexes.Count == 0)
             {
                 return null;
@@ -236,7 +242,7 @@ public class RefactoringStructuralImpl
         {
             try
             {
-                var conversion = await _memberRefactoringEngine.ConvertMembersToStaticAsync(staticRequests, cancellationToken);
+                var conversion = await _staticConversionEngine.ConvertMembersToStaticAsync(staticRequests, cancellationToken);
                 handledByStaticConversion = conversion.HandledIndexes;
                 staticNotes = conversion.Notes;
                 foreach (var change in conversion.Changes)
@@ -285,7 +291,7 @@ public class RefactoringStructuralImpl
             DocumentEditResult updated;
             try
             {
-                updated = await _memberRefactoringEngine.ApplyModifierBatchAsync(filePathResolved, engineEdits, cancellationToken);
+                updated = await _declarationModifierEngine.ApplyModifierBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
             catch (ToolException ex)
             {
@@ -416,7 +422,7 @@ public class RefactoringStructuralImpl
             DocumentEditResult updated;
             try
             {
-                updated = await _memberRefactoringEngine.ApplyAttributeBatchAsync(filePathResolved, engineEdits, cancellationToken);
+                updated = await _declarationModifierEngine.ApplyAttributeBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
             catch (ToolException ex)
             {
@@ -544,7 +550,7 @@ public class RefactoringStructuralImpl
             DocumentEditResult updated;
             try
             {
-                updated = await _memberRefactoringEngine.ApplyBaseTypeBatchAsync(filePathResolved, engineEdits, cancellationToken);
+                updated = await _declarationModifierEngine.ApplyBaseTypeBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
             catch (ToolException ex)
             {
@@ -690,7 +696,7 @@ public class RefactoringStructuralImpl
             DocumentEditResult enumReplaced;
             try
             {
-                enumReplaced = await _memberRefactoringEngine.ReplaceEnumMemberAsync(filePathResolved, replaceEnumName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                enumReplaced = await _declarationModifierEngine.ReplaceEnumMemberAsync(filePathResolved, replaceEnumName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
             }
             catch (ToolException toolEx)
             {
@@ -707,7 +713,7 @@ public class RefactoringStructuralImpl
             return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(enumReplaceApply, [filePathResolved], $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}."), WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}." };
         }
 
-        var result = await _memberRefactoringEngine.ReplaceMemberWithAdditionsAsync(filePathResolved, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var result = await _memberEditEngine.ReplaceMemberWithAdditionsAsync(filePathResolved, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         if (result.Outcome == EditOutcome.AlreadyInTargetState && RefactoringToolHelpers.RequireUpdatedText(result, "Member", filePathResolved) is { } replaceAlreadyInStateResult)
             return replaceAlreadyInStateResult;
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
@@ -758,10 +764,10 @@ public class RefactoringStructuralImpl
 
         // A type declaration (class/interface/struct/record/enum) is removed through SafeDeleteSymbolAsync, which has its own usage check
         // that ignores references inside the type's own span; the caller/implementation precheck below is member-oriented and would count those self-references.
-        var isTypeTarget = !skipPrecheck && await _memberRefactoringEngine.IsTypeRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var isTypeTarget = !skipPrecheck && await _memberEditEngine.IsTypeRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         // A local function is covered by the engine's semantic usage check (SymbolFinder over the solution). The name-based
         // caller/implementation precheck below could match a same-named member elsewhere, so it is skipped for a local function.
-        var isLocalFunctionTarget = await _memberRefactoringEngine.IsLocalFunctionRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var isLocalFunctionTarget = await _memberEditEngine.IsLocalFunctionRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget)
         {
             var callers = await _symbolNavigationEngine.FindCallersAsync(filePathResolved, memberName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
@@ -790,7 +796,7 @@ public class RefactoringStructuralImpl
             DocumentEditResult enumRemoved;
             try
             {
-                enumRemoved = await _memberRefactoringEngine.RemoveEnumMemberAsync(filePathResolved, removeEnumName, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                enumRemoved = await _declarationModifierEngine.RemoveEnumMemberAsync(filePathResolved, removeEnumName, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
             }
             catch (ToolException toolEx)
             {
@@ -808,7 +814,7 @@ public class RefactoringStructuralImpl
             return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(enumRemoveApply, [filePathResolved], $"Removed '{memberName}' from enum '{removeEnumName}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion) };
         }
 
-        var result = await _memberRefactoringEngine.RemoveMemberAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, cancellationToken: cancellationToken);
+        var result = await _memberEditEngine.RemoveMemberAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, cancellationToken: cancellationToken);
 
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var removeEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -822,7 +828,7 @@ public class RefactoringStructuralImpl
         string? removeWarning = null;
         if (!apply.DryRun)
         {
-            var stillPresent = await _memberRefactoringEngine.IsDeclarationStillPresentAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions: isLocalFunctionTarget);
+            var stillPresent = await _memberEditEngine.IsDeclarationStillPresentAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions: isLocalFunctionTarget);
             if (stillPresent == false)
             {
                 removeMessage += $" Verified: a repeat lookup for '{memberName}' finds no declaration. To double-check, call {ToolCallHint.Call("GetFileOutline")} on the file.";
@@ -860,7 +866,7 @@ public class RefactoringStructuralImpl
         if (string.IsNullOrEmpty(newMemberSource))
             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Member: newMemberSource is required for operation 'addTopLevelType'. {RequiredParamsHint(operation)}") };
 
-        var topLevelResult = await _memberRefactoringEngine.AddTopLevelTypeAsync(filePathResolved, newMemberSource, namespaceName, cancellationToken);
+        var topLevelResult = await _memberEditEngine.AddTopLevelTypeAsync(filePathResolved, newMemberSource, namespaceName, cancellationToken);
         if (!autoStage)
         {
             var topLevelNoStageDescription = $"Added new top-level type to {Path.GetFileName(filePathResolved)}.";
@@ -909,7 +915,7 @@ public class RefactoringStructuralImpl
         DocumentEditResult enumAdded;
         try
         {
-            enumAdded = await _memberRefactoringEngine.AddEnumMemberAsync(filePathResolved, containerName!, newMemberSource!, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            enumAdded = await _declarationModifierEngine.AddEnumMemberAsync(filePathResolved, containerName!, newMemberSource!, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         }
         catch (ToolException toolEx)
         {
@@ -968,19 +974,19 @@ public class RefactoringStructuralImpl
         string description;
         if (insertAfterMemberName is null && insertBeforeMemberName is null)
         {
-            updated = await _memberRefactoringEngine.AddMembersAsync(filePathResolved, containerName!, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = await _memberEditEngine.AddMembersAsync(filePathResolved, containerName!, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             // TODO Member dry run reports "Added new member" in statusMessage although nothing was written; word it "Would add" when dryRun
             description = $"{DescribeMemberOutcome(updated, "Added new member")} to '{containerName}' in {Path.GetFileName(filePathResolved)}.";
         }
         else if (insertAfterMemberName is not null)
         {
-            updated = await _memberRefactoringEngine.InsertMemberAfterAsync(filePathResolved, containerName!, insertAfterMemberName, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = await _memberEditEngine.InsertMemberAfterAsync(filePathResolved, containerName!, insertAfterMemberName, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             description = $"{DescribeMemberOutcome(updated, "Inserted new member")} after '{insertAfterMemberName}' in '{containerName}' in {Path.GetFileName(filePathResolved)}.";
         }
         else
         {
             // Member has already rejected the both-set case, so only the before anchor is left.
-            updated = await _memberRefactoringEngine.InsertMemberBeforeAsync(filePathResolved, containerName!, insertBeforeMemberName!, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = await _memberEditEngine.InsertMemberBeforeAsync(filePathResolved, containerName!, insertBeforeMemberName!, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             description = $"{DescribeMemberOutcome(updated, "Inserted new member")} before '{insertBeforeMemberName}' in '{containerName}' in {Path.GetFileName(filePathResolved)}.";
         }
 
@@ -1072,12 +1078,12 @@ public class RefactoringStructuralImpl
             // and doesn't return it separately from the whole-file UpdatedText, so there is no ChangedContent to echo.
             if (typedKind == TypedMemberKind.property)
             {
-                updated = await _memberRefactoringEngine.AddPropertyAsync(filePathResolved, containerName, typedName, typedType, accessibility, hasSetter, isInit, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _memberEditEngine.AddPropertyAsync(filePathResolved, containerName, typedName, typedType, accessibility, hasSetter, isInit, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
                 description = $"Added '{typedType} {typedName}' property to '{containerName}' in {Path.GetFileName(filePathResolved)}.";
             }
             else
             {
-                updated = await _memberRefactoringEngine.AddFieldAsync(filePathResolved, containerName, typedName, typedType, accessibility, isReadonly, isStatic, initializer, contextSnippet, lineBefore, lineAfter, isConst: isConst, cancellationToken: cancellationToken);
+                updated = await _memberEditEngine.AddFieldAsync(filePathResolved, containerName, typedName, typedType, accessibility, isReadonly, isStatic, initializer, contextSnippet, lineBefore, lineAfter, isConst: isConst, cancellationToken: cancellationToken);
                 description = $"Added '{typedType} {typedName}' field to '{containerName}' in {Path.GetFileName(filePathResolved)}.";
             }
 
@@ -1107,7 +1113,7 @@ public class RefactoringStructuralImpl
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         try
         {
-            var updated = await _memberRefactoringEngine.ModifyEnumAsync(filePathResolved, enumName, values, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            var updated = await _declarationModifierEngine.ModifyEnumAsync(filePathResolved, enumName, values, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             if (!autoStage)
             {
                 var noStageDescription = string.IsNullOrEmpty(updated.Message)
@@ -1222,15 +1228,15 @@ public class RefactoringStructuralImpl
             DocumentEditResult updated;
             if (action == AttributeModifyAction.add)
             {
-                updated = await _memberRefactoringEngine.AddAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _declarationModifierEngine.AddAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             }
             else if (action == AttributeModifyAction.replace)
             {
-                updated = await _memberRefactoringEngine.ReplaceAttributeAsync(filePathResolved, targetName, existingAttribute, newAttribute!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _declarationModifierEngine.ReplaceAttributeAsync(filePathResolved, targetName, existingAttribute, newAttribute!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             }
             else if (action == AttributeModifyAction.remove)
             {
-                updated = await _memberRefactoringEngine.RemoveAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _declarationModifierEngine.RemoveAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             }
             else
             {
@@ -1342,11 +1348,11 @@ public class RefactoringStructuralImpl
             DocumentEditResult updated;
             if (action == AddRemoveAction.add)
             {
-                updated = await _memberRefactoringEngine.AddModifierAsync(filePathResolved, targetName, modifierText, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _declarationModifierEngine.AddModifierAsync(filePathResolved, targetName, modifierText, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             }
             else if (action == AddRemoveAction.remove)
             {
-                updated = await _memberRefactoringEngine.RemoveModifierAsync(filePathResolved, targetName, modifierText, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _declarationModifierEngine.RemoveModifierAsync(filePathResolved, targetName, modifierText, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             }
             else
             {
@@ -1441,11 +1447,11 @@ public class RefactoringStructuralImpl
             DocumentEditResult updated;
             if (action == AddRemoveAction.add)
             {
-                updated = await _memberRefactoringEngine.AddBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _declarationModifierEngine.AddBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             }
             else if (action == AddRemoveAction.remove)
             {
-                updated = await _memberRefactoringEngine.RemoveBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                updated = await _declarationModifierEngine.RemoveBaseTypeAsync(filePathResolved, typeName!, baseTypeName!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             }
             else
             {

@@ -423,23 +423,27 @@ public class TestFactoryResolveTests
     }
 
     [Test]
-    public void RefactoringStructuralImpl_AllSevenArgumentsExplicit()
+    public void RefactoringStructuralImpl_AllNineArgumentsExplicit()
     {
         var config = TestEngines.SentinelConfiguration();
         var diff = TestEngines.DiffEngine();
         var validation = TestEngines.ValidationEngine(_wm, diff, NullLogger<ValidationEngine>.Instance);
         var navigation = TestEngines.SymbolNavigationEngine(_wm, NullLogger<SymbolNavigationEngine>.Instance);
         var refactoring = TestEngines.BasicRefactoringEngine(_wm, NullLogger<BasicRefactoringEngine>.Instance, config);
-        var member = TestEngines.MemberRefactoringEngine(_wm, navigation, validation, config);
+        var memberEdit = TestEngines.MemberEditEngine(_wm, config);
+        var declarationModifier = TestEngines.DeclarationModifierEngine(_wm, navigation);
+        var staticConversion = TestEngines.StaticConversionEngine(_wm);
         var structural = TestEngines.StructuralRefinementEngine(_wm, config);
         var logger = NullLogger.Instance;
 
-        var impl = TestTools.RefactoringStructuralImpl(refactoring, member, structural, navigation, _wm, validation, logger);
+        var impl = TestTools.RefactoringStructuralImpl(refactoring, memberEdit, declarationModifier, staticConversion, structural, navigation, _wm, validation, logger);
 
         Assert.That(impl, Is.TypeOf<RefactoringStructuralImpl>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(impl, refactoring), Is.True, "explicit engines must be the ones the impl holds");
-        Assert.That(Holds(impl, member), Is.True);
+        Assert.That(Holds(impl, memberEdit), Is.True);
+        Assert.That(Holds(impl, declarationModifier), Is.True);
+        Assert.That(Holds(impl, staticConversion), Is.True);
         Assert.That(Holds(impl, structural), Is.True);
         Assert.That(Holds(impl, navigation), Is.True);
         Assert.That(Holds(impl, validation), Is.True);
@@ -454,7 +458,9 @@ public class TestFactoryResolveTests
         var navigation = TestEngines.SymbolNavigationEngine(_wm);
         var impl = TestTools.RefactoringStructuralImpl(
             TestEngines.BasicRefactoringEngine(_wm, NullLogger<BasicRefactoringEngine>.Instance, config),
-            TestEngines.MemberRefactoringEngine(_wm, navigation, validation, config),
+            TestEngines.MemberEditEngine(_wm, config),
+            TestEngines.DeclarationModifierEngine(_wm, navigation),
+            TestEngines.StaticConversionEngine(_wm),
             TestEngines.StructuralRefinementEngine(_wm, config), navigation, _wm, validation, NullLogger.Instance);
 
         var tools = TestTools.RefactoringStructuralTools(impl);

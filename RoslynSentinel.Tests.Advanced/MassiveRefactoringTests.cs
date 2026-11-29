@@ -51,7 +51,9 @@ public class MassiveRefactoringTests
 
         _refactoringStructuralTools = Battery.Basic.TestTools.RefactoringStructuralTools(Battery.Basic.TestTools.RefactoringStructuralImpl(
             _basicRefactoringEngine,
-            _memberRefactoringEngine,
+            Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager, config),
+            Battery.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, nav),
+            Battery.Basic.TestEngines.StaticConversionEngine(_workspaceManager),
             sr,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             _workspaceManager,

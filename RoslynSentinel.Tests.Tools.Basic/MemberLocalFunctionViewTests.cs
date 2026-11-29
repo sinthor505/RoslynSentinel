@@ -36,7 +36,9 @@ public class MemberLocalFunctionViewTests
         var validationEngine = TestEngines.ValidationEngine(_workspaceManager);
         _impl = TestTools.RefactoringStructuralImpl(
             TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, TestEngines.SentinelConfiguration()),
-            TestEngines.MemberRefactoringEngine(_workspaceManager, symbolNavigationEngine, validationEngine),
+            TestEngines.MemberEditEngine(_workspaceManager),
+            TestEngines.DeclarationModifierEngine(_workspaceManager, symbolNavigationEngine),
+            TestEngines.StaticConversionEngine(_workspaceManager),
             TestEngines.StructuralRefinementEngine(_workspaceManager),
             symbolNavigationEngine,
             _workspaceManager,
