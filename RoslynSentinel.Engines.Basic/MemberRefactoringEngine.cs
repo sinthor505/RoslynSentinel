@@ -16,7 +16,7 @@ public class MemberRefactoringEngine
         _staticConversionEngine = new StaticConversionEngine(workspaceManager);
         _declarationModifierEngine = new DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
         _signatureEditEngine = new SignatureEditEngine(workspaceManager, config);
-        _memberEditEngine = new MemberEditEngine(workspaceManager, config);
+        _memberEditEngine = new MemberEditEngine(workspaceManager, new StructuralRefinementEngine(workspaceManager, config ?? new SentinelConfiguration()));
         _memberMoveEngine = new MemberMoveEngine(workspaceManager, validationEngine);
     }
 

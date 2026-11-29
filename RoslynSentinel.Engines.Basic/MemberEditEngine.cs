@@ -11,12 +11,12 @@ namespace RoslynSentinel.Engines.Basic;
 public class MemberEditEngine
 {
     private readonly IWorkspaceManager _workspaceManager;
-    private readonly SentinelConfiguration? _config;
+    private readonly StructuralRefinementEngine _structuralRefinementEngine;
 
-    public MemberEditEngine(IWorkspaceManager workspaceManager, SentinelConfiguration? config = null)
+    public MemberEditEngine(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine)
     {
         _workspaceManager = workspaceManager;
-        _config = config ?? new SentinelConfiguration();
+        _structuralRefinementEngine = structuralRefinementEngine;
     }
 
     public async Task<DocumentEditResult> InsertMemberAfterAsync(FilePathWrapper filePath, string containerName, string afterMemberName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
@@ -775,10 +775,7 @@ public class MemberEditEngine
                         var typeSymbol = deleteSemanticModel?.GetDeclaredSymbol(deletableNode, cancellationToken);
                         if (typeSymbol != null)
                         {
-                            var structuralEngine = _config is null
-                                ? new StructuralRefinementEngine(_workspaceManager)
-                                : new StructuralRefinementEngine(_workspaceManager, _config);
-                            return await structuralEngine.SafeDeleteSymbolAsync(filePath, typeSymbol, cancellationToken);
+                            return await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePath, typeSymbol, cancellationToken);
                         }
                     }
                 }

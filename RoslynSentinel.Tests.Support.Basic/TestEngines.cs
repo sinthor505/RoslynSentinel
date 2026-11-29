@@ -122,10 +122,10 @@ public static class TestEngines
         ActivatorUtilities.CreateInstance<SignatureEditEngine>(CreateProvider(workspaceManager), workspaceManager, config);
 
     public static MemberEditEngine MemberEditEngine(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<MemberEditEngine>(CreateProvider(workspaceManager), workspaceManager);
+        ActivatorUtilities.CreateInstance<MemberEditEngine>(CreateProvider(workspaceManager), workspaceManager, StructuralRefinementEngine(workspaceManager));
 
     public static MemberEditEngine MemberEditEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
-        ActivatorUtilities.CreateInstance<MemberEditEngine>(CreateProvider(workspaceManager), workspaceManager, config);
+        ActivatorUtilities.CreateInstance<MemberEditEngine>(CreateProvider(workspaceManager), workspaceManager, StructuralRefinementEngine(workspaceManager, config));
 
     public static MemberMoveEngine MemberMoveEngine(IWorkspaceManager workspaceManager, ValidationEngine validationEngine) =>
         ActivatorUtilities.CreateInstance<MemberMoveEngine>(CreateProvider(workspaceManager), workspaceManager, validationEngine);
