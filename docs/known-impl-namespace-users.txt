@@ -1,0 +1,73 @@
+# Below-layer production files that use a RoslynSentinel.Impl.* namespace (layering ratchet baseline).
+# Scope: production .cs files of RoslynSentinel.Common, RoslynSentinel.Git and RoslynSentinel.Engines.*; test projects are not scanned.
+# Format: one repo-relative path per line, forward slashes. Lines starting with # are comments.
+# Growth rule: a new below-layer user fails LayeringRatchetTests.ImplNamespaceUsers_BelowTheImplLayer_AreInTheBaseline.
+#   Move the code to the Impl layer, or add its path here in the same change.
+# Shrink rule: when a listed file stops using an Impl namespace, remove its line; a stale line fails
+#   LayeringRatchetTests.Baseline_OnlyShrinks_EveryEntryStillUsesAnImplNamespace.
+# Edit by hand. There is no update env var and no WriteBaseline.
+RoslynSentinel.Common/AppliedChangeSummary.cs
+RoslynSentinel.Common/DocumentLookup.cs
+RoslynSentinel.Common/DriftMessages.cs
+RoslynSentinel.Common/FileNotFoundMessage.cs
+RoslynSentinel.Common/GuidanceHint.cs
+RoslynSentinel.Common/HaltInfo.cs
+RoslynSentinel.Common/LargeResultHints.cs
+RoslynSentinel.Common/LaunchBuildMarker.cs
+RoslynSentinel.Common/LedgerMessages.cs
+RoslynSentinel.Common/NameTargetLookup.cs
+RoslynSentinel.Common/OrientationCircuitBreaker.cs
+RoslynSentinel.Common/PersistentWorkspaceManager.cs
+RoslynSentinel.Common/SentinelCallToolResult.cs
+RoslynSentinel.Common/SolutionLoadState.cs
+RoslynSentinel.Common/SymbolNotFoundDetail.cs
+RoslynSentinel.Common/SymbolValidator.cs
+RoslynSentinel.Common/SymbolWireResolver.cs
+RoslynSentinel.Common/ToolGuidanceCollector.cs
+RoslynSentinel.Common/ValidateAndApplyHelper.cs
+RoslynSentinel.Common/WorkspaceReloadFailure.cs
+RoslynSentinel.Common/WriteRefusal.cs
+RoslynSentinel.Common/WriteToolAdviceHelper.cs
+RoslynSentinel.Engines.Advanced/AdvancedRefactoringEngine.cs
+RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs
+RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs
+RoslynSentinel.Engines.Advanced/ApiGenerationEngine.cs
+RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs
+RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs
+RoslynSentinel.Engines.Advanced/IDEStyleEngine.cs
+RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs
+RoslynSentinel.Engines.Advanced/MappingEngine.cs
+RoslynSentinel.Engines.Advanced/ModernizationEngine.cs
+RoslynSentinel.Engines.Advanced/TestingEngine.cs
+RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs
+RoslynSentinel.Engines.Basic/BuildEngine.cs
+RoslynSentinel.Engines.Basic/CallBindingCheck.cs
+RoslynSentinel.Engines.Basic/ChangeSignatureWrapper.cs
+RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs
+RoslynSentinel.Engines.Basic/ConstructionReplacer.cs
+RoslynSentinel.Engines.Basic/DeclarationNotFoundDetail.cs
+RoslynSentinel.Engines.Basic/DocTrailerEngine.cs
+RoslynSentinel.Engines.Basic/EditImpactAnalyzer.cs
+RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs
+RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
+RoslynSentinel.Engines.Basic/MemberEditEngine.cs
+RoslynSentinel.Engines.Basic/MemberMoveEngine.cs
+RoslynSentinel.Engines.Basic/MemberNotFoundDetail.cs
+RoslynSentinel.Engines.Basic/MemberRefactoringNotFound.cs
+RoslynSentinel.Engines.Basic/MemberSelection.cs
+RoslynSentinel.Engines.Basic/MemberSnippetParser.cs
+RoslynSentinel.Engines.Basic/NamedArgumentsEngine.cs
+RoslynSentinel.Engines.Basic/NullForgivingRemover.cs
+RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs
+RoslynSentinel.Engines.Basic/SemanticRefactoringEngine.cs
+RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs
+RoslynSentinel.Engines.Basic/SignatureEditEngine.cs
+RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
+RoslynSentinel.Engines.Basic/StructuralRefinementEngine.cs
+RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs
+RoslynSentinel.Engines.Basic/SyntaxTargetResolver.cs
+RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs
+RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs
+RoslynSentinel.Engines.Basic/TestSuiteFilter.cs
+RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs
+RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
