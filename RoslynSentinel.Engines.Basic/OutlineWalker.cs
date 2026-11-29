@@ -1,7 +1,9 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -125,24 +127,85 @@ public static class OutlineWalker
             items.Add(new OutlineDeclaration(new OutlineItem(Kind: kind, Name: name, Container: container, StartLine: span.StartLinePosition.Line + 1, EndLine: span.EndLinePosition.Line + 1), node));
         }
 
-        return items;
+        return AnnotateOverloads(items, root.SyntaxTree.GetText());
     }
 
     /// <summary>Signature text for a method or constructor row (used to tell overloads apart in outline output).</summary>
     public static string BuildSignature(BaseMethodDeclarationSyntax declaration)
     {
-        throw new NotImplementedException(); // TODO implement (Step 7)
+        var name = declaration switch
+        {
+            MethodDeclarationSyntax method => method.Identifier.Text,
+            ConstructorDeclarationSyntax ctor => ctor.Identifier.Text,
+            _ => "?",
+        };
+        var typeParameters = declaration is MethodDeclarationSyntax generic && generic.TypeParameterList is not null
+            ? "<" + string.Join(", ", generic.TypeParameterList.Parameters.Select(p => p.Identifier.Text)) + ">"
+            : string.Empty;
+        var parameters = string.Join(", ", declaration.ParameterList.Parameters.Select(p =>
+        {
+            var prefix = string.Concat(p.Modifiers
+                .Where(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword)
+                    || m.IsKind(SyntaxKind.ParamsKeyword) || m.IsKind(SyntaxKind.ThisKeyword) || m.IsKind(SyntaxKind.ScopedKeyword))
+                .Select(m => m.Text + " "));
+            var type = Regex.Replace(p.Type?.ToString() ?? string.Empty, @"\s+", " ").Trim();
+            return prefix + type;
+        }));
+        return name + typeParameters + "(" + parameters + ")";
     }
 
     /// <summary>Source line near an overloaded method or constructor declaration used as a disambiguating snippet, or null when none is available.</summary>
     public static string? PickContextSnippet(BaseMethodDeclarationSyntax declaration, SourceText text)
     {
-        throw new NotImplementedException(); // TODO implement (Step 7)
+        var startPos = declaration.AttributeLists.Count > 0
+            ? declaration.AttributeLists.Last().GetLastToken().GetNextToken().SpanStart
+            : declaration.SpanStart;
+        var endPos = declaration.ParameterList.CloseParenToken.Span.End;
+        var lastPos = Math.Min(endPos, text.Length - 1);
+        var firstLine = text.Lines.GetLineFromPosition(startPos).LineNumber;
+        var lastLine = text.Lines.GetLineFromPosition(lastPos).LineNumber;
+        var candidates = Enumerable.Range(firstLine, lastLine - firstLine + 1)
+            .Select(i => text.Lines[i].ToString().Trim())
+            .Where(line => line.Length > 0)
+            .OrderBy(line => line.Length)
+            .Distinct()
+            .ToList();
+        foreach (var candidate in candidates)
+        {
+            var result = SnippetLookup.Resolve(text, candidate, null, null);
+            if (result.Outcome != SnippetMatchOutcome.Matched)
+            {
+                continue;
+            }
+
+            var match = result.Matches.Single();
+            if (match.Start >= declaration.Span.Start && match.Start < declaration.Span.End)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Sets Signature and ContextSnippet on overloaded method and constructor entries; other entries pass through unchanged.</summary>
     internal static List<OutlineDeclaration> AnnotateOverloads(List<OutlineDeclaration> entries, SourceText text)
     {
-        throw new NotImplementedException(); // TODO implement (Step 7)
+        var overloadNodes = entries
+            .Where(e => e.Node is MethodDeclarationSyntax or ConstructorDeclarationSyntax)
+            .GroupBy(e => (e.Item.Kind, e.Item.Name, e.Node.Parent))
+            .Where(g => g.Count() > 1)
+            .SelectMany(g => g)
+            .Select(e => e.Node)
+            .ToHashSet();
+        return entries.Select(entry => overloadNodes.Contains(entry.Node)
+            ? new OutlineDeclaration(
+                entry.Item with
+                {
+                    Signature = BuildSignature((BaseMethodDeclarationSyntax)entry.Node),
+                    ContextSnippet = PickContextSnippet((BaseMethodDeclarationSyntax)entry.Node, text),
+                },
+                entry.Node)
+            : entry).ToList();
     }
 }

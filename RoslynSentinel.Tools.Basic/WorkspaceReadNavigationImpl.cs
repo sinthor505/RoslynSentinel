@@ -523,10 +523,6 @@ public class WorkspaceReadNavigationImpl
         }
     }
 
-    /// <summary>Forwards to OutlineWalker.NamespaceDocCommentId; kept for the test callers.</summary>
-    [Obsolete("Use OutlineWalker.NamespaceDocCommentId")]
-    internal static string? NamespaceDocCommentId(SyntaxNode node) => OutlineWalker.NamespaceDocCommentId(node);
-
     public async Task<SentinelCallToolResult<object>> ListAll(
         ToolCallReason reason,
         ListAllKind kind = ListAllKind.all,
@@ -621,7 +617,7 @@ public class WorkspaceReadNavigationImpl
                         allMatches?.Add((document.FilePath, project.Name));
                         if (maxItems is null || entries.Count < maxItems.Value)
                         {
-                            entries.Add(new SolutionSymbolEntry(filePath, item.Kind, item.Name, item.Container, item.StartLine, item.EndLine, OutlineWalker.NamespaceDocCommentId(itemNode)));
+                            entries.Add(new SolutionSymbolEntry(filePath, item.Kind, item.Name, item.Container, item.StartLine, item.EndLine, OutlineWalker.NamespaceDocCommentId(itemNode), item.Signature, item.ContextSnippet));
                         }
                     }
                 }
