@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -125,5 +126,23 @@ public static class OutlineWalker
         }
 
         return items;
+    }
+
+    /// <summary>Signature text for a method or constructor row (used to tell overloads apart in outline output).</summary>
+    public static string BuildSignature(BaseMethodDeclarationSyntax declaration)
+    {
+        throw new NotImplementedException(); // TODO implement (Step 7)
+    }
+
+    /// <summary>Source line near an overloaded method or constructor declaration used as a disambiguating snippet, or null when none is available.</summary>
+    public static string? PickContextSnippet(BaseMethodDeclarationSyntax declaration, SourceText text)
+    {
+        throw new NotImplementedException(); // TODO implement (Step 7)
+    }
+
+    /// <summary>Sets Signature and ContextSnippet on overloaded method and constructor entries; other entries pass through unchanged.</summary>
+    internal static List<OutlineDeclaration> AnnotateOverloads(List<OutlineDeclaration> entries, SourceText text)
+    {
+        throw new NotImplementedException(); // TODO implement (Step 7)
     }
 }
