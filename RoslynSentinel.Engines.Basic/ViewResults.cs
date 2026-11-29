@@ -48,4 +48,4 @@ public record MethodSignatureViewResult(IReadOnlyList<MemberRefactoringEngine.Me
 /// parameters alongside their inferred backing field. See MethodSignatureViewResult's remarks
 /// for why this is a distinct type rather than a shared ParameterViewResult.
 /// </summary>
-public record ConstructorParameterViewResult(IReadOnlyList<MemberRefactoringEngine.ConstructorParameterInfo> Parameters);
+public record ConstructorParameterViewResult(IReadOnlyList<ConstructorParameterInfo> Parameters);

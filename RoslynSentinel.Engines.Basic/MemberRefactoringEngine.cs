@@ -409,7 +409,6 @@ public class MemberRefactoringEngine
         };
     }
 
-    public record ConstructorParameterInfo(string ParamName, string ParamType, string? FieldName);
     /// <summary>
     /// Lists a class's primary constructor parameters alongside their best-guess backing field,
     /// inferred from a `<field> = <paramName>;` (or `this.<field> = <paramName>;`) assignment
