@@ -1,6 +1,6 @@
 # Plan: Named JSON toolset files as the one way to choose a tool surface
 
-**Status:** DRAFT 2026-11-23. Implements [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md); owner decisions settled 2026-11-22/23 (below). Not started.
+**Status:** DRAFT 2026-11-23. Implements [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md); owner decisions settled 2026-11-22/23 (below). Not started. RESHAPE 2026-11-29 (not run as written): per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), new tool-surface types take an `Impl.Core` namespace, not a `Common` one; set membership is in scope of the tool-list review; still ordered against roadmap Phase 4.2.
 
 > **Note 2026-11-23 - review against the tool-surface controller before running.**
 > [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md) makes every surface input a

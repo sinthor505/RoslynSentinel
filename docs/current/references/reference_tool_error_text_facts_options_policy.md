@@ -1,6 +1,6 @@
 # Reference: tool error and hint text carries facts and options, never policy
 
-**Status:** CURRENT 2026-11-12. Owner decision 2026-11-12 (plan_not_found_error_orientation, Decision 10).
+**Status:** CURRENT 2026-11-12. Owner decision 2026-11-12 (plan_not_found_error_orientation, Decision 10). RESHAPE 2026-11-29: per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, D-Q99), rule 2's callable check is read only in the `Impl` layer, through the render context; engines never take it (target state, reached through roadmap Phases 4.1-5).
 
 ## Purpose
 

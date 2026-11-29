@@ -5,7 +5,8 @@ c2b3acb9..1a7f3b1f); Phase 0.2 dropped; Phase 2 done (`RoslynSentinel.Engines.Co
 tests, 0 failures). Phase 1 done (minimal nightly full run, [plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md), IMPLEMENTED 2026-11-27; the owner still registers the task). NEXT: Phase 3 (layering proposal, design session),
 Phase 0.3 (doc hygiene). 2026-11-28: roadmap changes from the layering proposal applied (Problem 2 restated, Appendix A re-ranking note,
 Phases 4.0, 5.1, 5.2 added, Phase 4.1 and 5 reshaped, Appendix D corrected); its items 5 and 7 settled (D-Q59, D-Q55/D-Q92), Phases 4.0b,
-4.1b, 4.1c and 7 added. 2026-11-29: readiness review round 1 fixes of the layering proposal applied here too. Phase 5.1 complete. The phase
+4.1b, 4.1c and 7 added. 2026-11-29: Phase 3 done (layering proposal APPROVED, readiness review clean at df2b36b7). NEXT: Phase 4.0 (namespace-first pilot and
+mapper split), then Phase 4.1 (pilot). Phase 5.1 complete. The phase
 order below awaits owner review.
 
 ## Problem
@@ -132,8 +133,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: M
 
 ### Phase 3 - Layering design
-- Doc: [proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (DRAFT,
-  all questions settled; readiness review in progress, 2026-11-29).
+- Doc: [proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED
+  2026-11-29, readiness review clean at df2b36b7; the reshaped docs of Appendix C point at it). Done.
 - Depends on: none (runs in parallel with Phases 0 to 2).
 - Effect: design only.
 - Change: settle (a) how facts travel: the engine-layer exception family, fact records on exceptions and results (Q37), the rename of the

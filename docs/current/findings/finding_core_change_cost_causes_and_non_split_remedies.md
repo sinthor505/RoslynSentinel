@@ -1,6 +1,6 @@
 # Finding: core changes are costly because of the verification loop and per-site idioms, not layer coupling
 
-**Status:** OPEN 2026-11-21. Fix not decided; four plans are drafted (see Recommendation) and await owner review.
+**Status:** OPEN 2026-11-21. Fix not decided; four plans are drafted (see Recommendation) and await owner review. RESHAPE 2026-11-29: per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), the remedies that give each idiom a single owner get a layer: next-step wording in `Impl` renderers, tool names in the role table.
 
 ## Context
 

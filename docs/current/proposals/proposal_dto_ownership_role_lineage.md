@@ -1,6 +1,6 @@
 # Make DTO ownership, role and lineage visible before restructuring DTOs
 
-**Status:** APPROVED 2026-10-16. The four phases are approved; the namespace work is widened to the whole codebase (see Phase 3). An implementation plan is pending.
+**Status:** APPROVED 2026-10-16. The four phases are approved; the namespace work is widened to the whole codebase (see Phase 3). An implementation plan is pending. RESHAPE 2026-11-29: per [the layering proposal](proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, D-Q53), the feature sub-namespaces here are the per-area sub-namespaces of "project root plus one sub-namespace per area".
 
 ## Motivation
 

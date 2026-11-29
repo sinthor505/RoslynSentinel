@@ -1,6 +1,6 @@
 # Plan: Declaration lookups and not-found throws get one owner, so the next policy change is one edit
 
-**Status:** DRAFT 2026-11-21. Nothing built; owner decisions D1-D6 (Risks and open decisions) are open and gate Steps 5-8. Commit trailer for every slice: `Plan: plan_central_engine_throw_and_lookup_helpers` (the last slice adds `Closes:`).
+**Status:** DRAFT 2026-11-21. Nothing built; owner decisions D1-D6 (Risks and open decisions) are open and gate Steps 5-8. Commit trailer for every slice: `Plan: plan_central_engine_throw_and_lookup_helpers` (the last slice adds `Closes:`). RESHAPE 2026-11-29 (not run as written): per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), helpers throw with `IEngineHint` facts and take no callable check; wording moves to `Impl` renderers; placement by D-Q50 and D-Q107.
 
 Related: [finding_core_change_cost_causes_and_non_split_remedies.md](../findings/finding_core_change_cost_causes_and_non_split_remedies.md) (written in parallel; this plan is its "one owner for typed throws and name lookup" remedy), [finding_tool_surface_usage_review.md](../findings/finding_tool_surface_usage_review.md) (which engines are reachable), [reference_tool_error_text_facts_options_policy.md](../references/reference_tool_error_text_facts_options_policy.md) (the text rules the helpers encode once), [reference_not_found_error_inventory.md](../references/reference_not_found_error_inventory.md) (2026-11-12 inventory, Engines.Advanced excluded).
 

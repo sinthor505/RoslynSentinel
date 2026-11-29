@@ -1,6 +1,6 @@
 # Plan: Give the idioms every tool method repeats (apply, result envelope, exception mapping) one owner
 
-**Status:** DRAFT 2026-11-21. Nothing built; counts below were measured against the working tree on this date (another session had uncommitted edits in `AdvancedRefactoringTools.cs`, `CodeTransformTools.cs` and `WorkspaceFileEditImpl.cs`; re-measure the file you are about to edit).
+**Status:** DRAFT 2026-11-21. Nothing built; counts below were measured against the working tree on this date (another session had uncommitted edits in `AdvancedRefactoringTools.cs`, `CodeTransformTools.cs` and `WorkspaceFileEditImpl.cs`; re-measure the file you are about to edit). RESHAPE 2026-11-29 (not run as written): per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), its shared result builder (D-Q117, built in roadmap Phase 4.1) is this plan's first piece; `FromException` calls the mapper (D-Q51); Step 4 and Step 16 are dropped, the tool-level catches stay.
 
 ## Problem
 

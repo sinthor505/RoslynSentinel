@@ -1,6 +1,6 @@
 # Finding: Engine layer has one dead anonymous-object return and a few `object`-typed result shapes
 
-**Status:** OPEN 2026-10-27. Fixes ranked below; nothing decided or built.
+**Status:** OPEN 2026-10-27. Fixes ranked below; nothing decided or built. RESHAPE 2026-11-29: per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, D-Q79, D-Q87), `RefactoringToolHelpers` (tool envelope from Engines.Basic) moves to the `Impl` layer.
 
 ## Context
 Engine-scoped audit requested by the user on 2026-10-27, narrowing

@@ -1,7 +1,7 @@
 # Engines report typed facts; the tool layer names tools and writes the text
 
-**Status:** DRAFT 2026-11-29. plan-design phase 8: 0 of 82 questions open (readiness review rounds 1-4 done: fixes applied, Q109-Q126
-settled; Q89 moved to the tool-list review session, Q93-Q96 deferred to before Phase 5 ends). Next: readiness review round 5. Phase 3 of
+**Status:** APPROVED 2026-11-29. The layering design is settled (82 questions; Q89 moved to the tool-list review session, Q93-Q96 deferred
+to before Phase 5 ends) and readiness-reviewed clean at df2b36b7; the Phase 4.0 and 4.1 plans are written from it. Phase 3 of
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md); design only, no implementation steps.
 
 ## Motivation
@@ -630,7 +630,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-11-29, Q126 (implementer default, stated here): one fold path.** The shared result builder accepts every result type
   (`Build<T>(T result, Func<T, ErrorFold?> error) where T : class`) and calls an applier only when `T` implements `IHasEngineHints`, so
   `DocumentationTools.ToToolResult` goes entirely, including the three non-fact types (`DocReadResult`, `DocWriteResult`, `DocListResult`),
-  and no second fold path stays beside it.
+  and no second fold path stays beside it. `ProjectDocCore` returns a bare `object`, so the builder resolves the applier by the result's
+  runtime type (the discovery map is keyed by type), not by the static `T`; a call with `T = object` still renders.
+- **2026-11-29, Readiness (plan-design): independent review clean at df2b36b7.** Round 5 of the same `explore-tier2` (sonnet) reviewer:
+  "ready", no blocking or should-fix finding. Its one plan-level nit (runtime-type dispatch for `object` results) is folded into Q126 above;
+  the other (body text under correction notes in D-Q117 and D-Q125) follows the file's note-after-body pattern and stays.
 
 ## Current design
 
