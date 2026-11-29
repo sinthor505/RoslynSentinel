@@ -15,7 +15,7 @@ namespace RoslynSentinel.Tools.Basic;
 public class RefactoringSignatureImpl
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
-    private readonly MemberRefactoringEngine _memberRefactoringEngine;
+    private readonly SignatureEditEngine _signatureEditEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
@@ -26,7 +26,7 @@ public class RefactoringSignatureImpl
 
     public RefactoringSignatureImpl(
         BasicRefactoringEngine refactoringEngine,
-        MemberRefactoringEngine memberRefactoringEngine,
+        SignatureEditEngine signatureEditEngine,
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
         SymbolNavigationEngine symbolNavigationEngine,
@@ -35,7 +35,7 @@ public class RefactoringSignatureImpl
     {
         _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
-        _memberRefactoringEngine = memberRefactoringEngine;
+        _signatureEditEngine = signatureEditEngine;
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
@@ -343,7 +343,7 @@ public class RefactoringSignatureImpl
         {
             if (operation == AddRemoveViewAction.view)
             {
-                var (_, _, parameters) = await _memberRefactoringEngine.GetMethodParametersAsync(filePathResolved, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                var (_, _, parameters) = await _signatureEditEngine.GetMethodParametersAsync(filePathResolved, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MethodSignatureViewResult(parameters) };
             }
 
@@ -371,12 +371,12 @@ public class RefactoringSignatureImpl
             DocumentChangeSet changes;
             if (operation == AddRemoveViewAction.add)
             {
-                updated = await _memberRefactoringEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
+                updated = await _signatureEditEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
                 changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             }
             else
             {
-                updated = await _memberRefactoringEngine.RemoveMethodParameterAsync(filePathResolved, methodName, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                updated = await _signatureEditEngine.RemoveMethodParameterAsync(filePathResolved, methodName, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 changes = updated.Changes;
             }
 
@@ -424,7 +424,7 @@ public class RefactoringSignatureImpl
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         try
         {
-            var updated = await _memberRefactoringEngine.ChangeAccessibilityAsync(filePathResolved, targetName, accessibility, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            var updated = await _signatureEditEngine.ChangeAccessibilityAsync(filePathResolved, targetName, accessibility, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
             if (!autoStage)
             {
                 var noStageAccessibilityKeyword = accessibility switch
@@ -489,7 +489,7 @@ public class RefactoringSignatureImpl
         {
             if (operation == AddRemoveViewAction.view)
             {
-                var (_, _, parameters) = await _memberRefactoringEngine.GetConstructorParametersAsync(filePath: filePathResolved, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                var (_, _, parameters) = await _signatureEditEngine.GetConstructorParametersAsync(filePath: filePathResolved, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new ConstructorParameterViewResult(parameters) };
             }
 
@@ -522,7 +522,7 @@ public class RefactoringSignatureImpl
                 {
                     try
                     {
-                        cascade = await _memberRefactoringEngine.AddConstructorParameterWithCallSitesAsync(filePathResolved, className, paramName, paramType!, callSiteFixups, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
+                        cascade = await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync(filePathResolved, className, paramName, paramType!, callSiteFixups, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
                     }
                     catch (UnresolvedCallSitesException ex)
                     {
@@ -539,7 +539,7 @@ public class RefactoringSignatureImpl
                 }
                 else
                 {
-                    updated = await _memberRefactoringEngine.AddConstructorParameterAsync(filePathResolved, className, paramName, paramType!, fieldName, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, defaultValue: defaultValue, nullDefault: nullDefault);
+                    updated = await _signatureEditEngine.AddConstructorParameterAsync(filePathResolved, className, paramName, paramType!, fieldName, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, defaultValue: defaultValue, nullDefault: nullDefault);
                 }
 
                 // updated.Message carries "// paramName='x', fieldName='_x'" on success -> surface the
@@ -552,7 +552,7 @@ public class RefactoringSignatureImpl
             }
             else
             {
-                updated = await _memberRefactoringEngine.RemoveConstructorParameterAsync(filePathResolved, className, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                updated = await _signatureEditEngine.RemoveConstructorParameterAsync(filePathResolved, className, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 resolvedFieldName = updated.Message is { Length: > 0 } msg
                     && System.Text.RegularExpressions.Regex.Match(msg, "fieldName='([^']*)'") is { Success: true } m
                     ? m.Groups[1].Value

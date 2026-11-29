@@ -72,7 +72,7 @@ public class Caller
     private RefactoringSignatureTools CreateSignatureTools() =>
         new(new RefactoringSignatureImpl(
             _basicRefactoringEngine,
-            _memberRefactoringEngine,
+            Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager),
             _workspaceManager,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
             _symbolNavigationEngine,

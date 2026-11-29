@@ -59,7 +59,7 @@ public class MassiveRefactoringTests
             NullLogger<RefactoringStructuralImpl>.Instance));
         _refactoringSignatureTools = new RefactoringSignatureTools(new RefactoringSignatureImpl(
             _basicRefactoringEngine,
-            _memberRefactoringEngine,
+            Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config),
             _workspaceManager,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
