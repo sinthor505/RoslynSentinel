@@ -4,14 +4,43 @@ using System.Text;
 
 namespace RoslynSentinel.Common;
 
-/// <summary>What <see cref="ChildProcessCapture.RunAsync"/> observed. ExitCode is null when the root process never exited on its own (timeout kill).</summary>
+/// <summary>
+/// What <see cref="ChildProcessCapture.RunAsync(Process, TimeSpan, CancellationToken, TimeSpan?)"/> observed. ExitCode is null when the root process never exited on its own (timeout kill).
+/// StdOutBytes is the raw stdout, set only when the request asked for CaptureStdOutBytes (StdOut is then its UTF-8 decoding); otherwise null.
+/// </summary>
 public sealed record ChildProcessCaptureResult(
     string StdOut,
     string StdErr,
     bool TimedOut,
     bool RootExited,
     int? ExitCode,
-    bool DrainTimedOut);
+    bool DrainTimedOut,
+    byte[]? StdOutBytes = null)
+{
+    private const int StdErrTailLength = 500;
+
+    /// <summary>
+    /// No-op when the run did not time out; otherwise throws <see cref="TimeoutException"/> naming <paramref name="commandDescription"/>,
+    /// saying the process tree was killed after timing out and appending the last ~500 characters of StdErr when there are any.
+    /// Returns this result so calls chain: <c>(await RunAsync(request, ct)).ThrowIfTimedOut(request.Describe())</c>.
+    /// </summary>
+    public ChildProcessCaptureResult ThrowIfTimedOut(string commandDescription)
+    {
+        if (!TimedOut)
+        {
+            return this;
+        }
+
+        var message = $"'{commandDescription}' was killed after timing out.";
+        if (StdErr.Length > 0)
+        {
+            var tail = StdErr.Length > StdErrTailLength ? StdErr[^StdErrTailLength..] : StdErr;
+            message += $" Last stderr: {tail.Trim()}";
+        }
+
+        throw new TimeoutException(message);
+    }
+}
 
 /// <summary>
 /// Captures stdout/stderr of a started child process and waits for the PROCESS to exit, not for pipe EOF. A grandchild
@@ -34,22 +63,62 @@ public static class ChildProcessCapture
     /// Caller cancellation kills the process tree and rethrows <see cref="OperationCanceledException"/>. A timeout kills
     /// the tree and returns TimedOut with RootExited reporting whether the root had exited before the kill.
     /// </summary>
-    public static async Task<ChildProcessCaptureResult> RunAsync(
+    public static Task<ChildProcessCaptureResult> RunAsync(
         Process process,
         TimeSpan timeout,
         CancellationToken cancellationToken,
         TimeSpan? drainGrace = null)
     {
-        var grace = drainGrace ?? DefaultDrainGrace;
-        var stdout = new StringBuilder();
-        var stderr = new StringBuilder();
-        using var readCts = new CancellationTokenSource();
-        var reads = Task.WhenAll(
-            PumpAsync(process.StandardOutput, stdout, readCts.Token),
-            PumpAsync(process.StandardError, stderr, readCts.Token));
+        return RunCoreAsync(process, timeout, cancellationToken, drainGrace ?? DefaultDrainGrace, captureStdOutBytes: false);
+    }
 
+    /// <summary>
+    /// Starts the child described by <paramref name="request"/> (no console window, no shell, stdin/stdout/stderr redirected,
+    /// text decoded as UTF-8), then captures it exactly like <see cref="RunAsync(Process, TimeSpan, CancellationToken, TimeSpan?)"/>:
+    /// the timeout is armed before any read and fires even when the child or a grandchild holds the pipes open without writing,
+    /// stdout and stderr are pumped concurrently, and the wait is for process exit, not pipe EOF. A timeout kills the process tree
+    /// and is reported as TimedOut (use <see cref="ChildProcessCaptureResult.ThrowIfTimedOut"/> to turn it into an exception).
+    /// The stdin payload is written on its own task and stdin is always closed, so a child that exits early (broken pipe) does not
+    /// delay the wait. Caller cancellation kills the process tree and rethrows <see cref="OperationCanceledException"/>.
+    /// </summary>
+    /// <exception cref="System.ComponentModel.Win32Exception">The executable could not be started (not found, access denied); propagated as-is, callers are tests and engines.</exception>
+    /// <exception cref="InvalidOperationException">The process could not be started for a non-OS reason; propagated as-is.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The request's explicit Timeout is not greater than zero (possible through a <c>with</c> copy).</exception>
+    public static async Task<ChildProcessCaptureResult> RunAsync(ChildProcessRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(request.EffectiveTimeout, TimeSpan.Zero);
+
+        // Disposed on every path (start failure, cancellation, normal return).
+        using var process = new Process { StartInfo = CreateStartInfo(request) };
+        process.Start();
+        _ = FeedStdInAsync(process, request.StdInBytes);
+
+        return await RunCoreAsync(
+            process, request.EffectiveTimeout, cancellationToken, request.DrainGrace ?? DefaultDrainGrace, request.CaptureStdOutBytes)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<ChildProcessCaptureResult> RunCoreAsync(
+        Process process,
+        TimeSpan timeout,
+        CancellationToken cancellationToken,
+        TimeSpan grace,
+        bool captureStdOutBytes)
+    {
+        // The timeout is armed before the reads start, so no read can precede it.
         using var timeoutCts = new CancellationTokenSource(timeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+
+        var stdout = new StringBuilder();
+        var stderr = new StringBuilder();
+        var stdoutBytes = captureStdOutBytes ? new MemoryStream() : null;
+        using var readCts = new CancellationTokenSource();
+        var stdoutPump = stdoutBytes is null
+            ? PumpAsync(process.StandardOutput, stdout, readCts.Token)
+            : PumpBytesAsync(process.StandardOutput.BaseStream, stdoutBytes, readCts.Token);
+        var reads = Task.WhenAll(stdoutPump, PumpAsync(process.StandardError, stderr, readCts.Token));
+
         try
         {
             await process.WaitForExitAsync(linkedCts.Token).ConfigureAwait(false);
@@ -65,15 +134,152 @@ public static class ChildProcessCapture
             var rootExited = HasExited(process);
             TryKillTree(process);
             var drainTimedOutAfterKill = await DrainAsync(reads, grace, readCts).ConfigureAwait(false);
-            return new ChildProcessCaptureResult(
-                Snapshot(stdout), Snapshot(stderr), TimedOut: true, RootExited: rootExited,
-                ExitCode: rootExited ? process.ExitCode : null, DrainTimedOut: drainTimedOutAfterKill);
+            return BuildResult(
+                stdout, stderr, stdoutBytes, timedOut: true, rootExited: rootExited,
+                exitCode: rootExited ? process.ExitCode : null, drainTimedOut: drainTimedOutAfterKill);
         }
 
         var drainTimedOut = await DrainAsync(reads, grace, readCts).ConfigureAwait(false);
+        return BuildResult(
+            stdout, stderr, stdoutBytes, timedOut: false, rootExited: true,
+            exitCode: process.ExitCode, drainTimedOut: drainTimedOut);
+    }
+
+    private static ProcessStartInfo CreateStartInfo(ChildProcessRequest request)
+    {
+        // UTF-8 without BOM for text mode; in byte mode the stdout encoding is unused (the raw stream is read).
+        var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = request.FileName,
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = utf8,
+            StandardErrorEncoding = utf8,
+        };
+
+        if (request.WorkingDirectory is not null)
+        {
+            startInfo.WorkingDirectory = request.WorkingDirectory;
+        }
+
+        foreach (var argument in request.Arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        if (request.Environment is not null)
+        {
+            foreach (var (name, value) in request.Environment)
+            {
+                if (value is null)
+                {
+                    startInfo.Environment.Remove(name);
+                }
+                else
+                {
+                    startInfo.Environment[name] = value;
+                }
+            }
+        }
+
+        return startInfo;
+    }
+
+    /// <summary>
+    /// Writes the payload (if any) on a pool task and always closes stdin. A child that exits early or never reads stdin
+    /// breaks the pipe (IOException) or disposes the stream with the process; both end the task quietly, so it can never fault unobserved.
+    /// </summary>
+    private static Task FeedStdInAsync(Process process, byte[]? payload)
+    {
+        if (payload is null || payload.Length == 0)
+        {
+            CloseStdIn(process);
+            return Task.CompletedTask;
+        }
+
+        return Task.Run(async () =>
+        {
+            try
+            {
+                var stream = process.StandardInput.BaseStream;
+                await stream.WriteAsync(payload).ConfigureAwait(false);
+                await stream.FlushAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
+            {
+                // The child exited before reading everything, or the process was disposed.
+            }
+            finally
+            {
+                CloseStdIn(process);
+            }
+        });
+    }
+
+    private static void CloseStdIn(Process process)
+    {
+        try
+        {
+            process.StandardInput.Close();
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            // Already closed or the child is gone: stdin is closed either way.
+        }
+    }
+
+    private static ChildProcessCaptureResult BuildResult(
+        StringBuilder stdout,
+        StringBuilder stderr,
+        MemoryStream? stdoutBytes,
+        bool timedOut,
+        bool rootExited,
+        int? exitCode,
+        bool drainTimedOut)
+    {
+        if (stdoutBytes is null)
+        {
+            return new ChildProcessCaptureResult(
+                Snapshot(stdout), Snapshot(stderr), timedOut, rootExited, exitCode, drainTimedOut);
+        }
+
+        byte[] bytes;
+        lock (stdoutBytes)
+        {
+            bytes = stdoutBytes.ToArray();
+        }
+
         return new ChildProcessCaptureResult(
-            Snapshot(stdout), Snapshot(stderr), TimedOut: false, RootExited: true,
-            ExitCode: process.ExitCode, DrainTimedOut: drainTimedOut);
+            Encoding.UTF8.GetString(bytes), Snapshot(stderr), timedOut, rootExited, exitCode, drainTimedOut, bytes);
+    }
+
+    private static async Task PumpBytesAsync(Stream stream, MemoryStream sink, CancellationToken token)
+    {
+        var buffer = new byte[4096];
+        try
+        {
+            while (true)
+            {
+                var read = await stream.ReadAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+                if (read == 0)
+                {
+                    return;
+                }
+
+                lock (sink)
+                {
+                    sink.Write(buffer, 0, read);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
+        {
+            // Same contract as PumpAsync: keep the partial bytes after the drain grace or a disposal.
+        }
     }
 
     /// <summary>Waits up to <paramref name="grace"/> for the reads; on expiry cancels them. True when the grace expired.</summary>
