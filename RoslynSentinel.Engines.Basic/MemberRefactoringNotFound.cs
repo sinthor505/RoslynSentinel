@@ -56,15 +56,9 @@ public static class MemberRefactoringNotFound
     public static IReadOnlyList<string> ConstructorParameterNames(ClassDeclarationSyntax? classDecl)
         => Distinct(classDecl?.Members.OfType<ConstructorDeclarationSyntax>().SelectMany(c => c.ParameterList.Parameters).Select(p => p.Identifier.Text));
 
-    // TODO MemberRefactoringEngine.GetAttributeName applies the same rule (private); the attribute-sweep slice can delegate to this one.
     /// <summary>Attribute names (last name segment) on <paramref name="target"/>, a member or type declaration.</summary>
     public static IReadOnlyList<string> AttributeNames(SyntaxNode? target)
-        => Distinct((target as MemberDeclarationSyntax)?.AttributeLists.SelectMany(l => l.Attributes).Select(a => a.Name switch
-        {
-            IdentifierNameSyntax id => id.Identifier.Text,
-            QualifiedNameSyntax q => q.Right.Identifier.Text,
-            _ => a.Name.ToString(),
-        }));
+        => Distinct((target as MemberDeclarationSyntax)?.AttributeLists.SelectMany(l => l.Attributes).Select(a => AttributeTextEditBuilder.GetAttributeName(a)));
 
     /// <summary>Base types and interfaces named in the base list of <paramref name="container"/> (empty without a base list).</summary>
     public static IReadOnlyList<string> BaseTypeNames(BaseTypeDeclarationSyntax? container)

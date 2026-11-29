@@ -1486,7 +1486,7 @@ public class MemberRefactoringEngine
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid new attribute source."));
                     continue;
                 }
-                var oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => GetAttributeName(a) == edit.ExistingAttribute);
+                var oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => AttributeTextEditBuilder.GetAttributeName(a) == edit.ExistingAttribute);
                 if (oldAttr == null)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): attribute '{edit.ExistingAttribute}' not found on target."));
@@ -1831,7 +1831,7 @@ public class MemberRefactoringEngine
 
         // Find the attribute by name within the target's attribute lists
         var attrLists = targetNode is MemberDeclarationSyntax m2 ? m2.AttributeLists : ((BaseTypeDeclarationSyntax)targetNode).AttributeLists;
-        AttributeSyntax? oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => GetAttributeName(a) == oldAttributeName);
+        AttributeSyntax? oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => AttributeTextEditBuilder.GetAttributeName(a) == oldAttributeName);
         if (oldAttr == null)
         {
             // The retry names the tool parameter (ModifyAttribute's existingAttribute), not this method's oldAttributeName: the caller sets the tool's.
@@ -1843,16 +1843,6 @@ public class MemberRefactoringEngine
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
             UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, oldAttr, newAttr, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
-        };
-    }
-
-    private static string GetAttributeName(AttributeSyntax attr)
-    {
-        return attr.Name switch
-        {
-            IdentifierNameSyntax id => id.Identifier.Text,
-            QualifiedNameSyntax q => q.Right.Identifier.Text,
-            _ => attr.Name.ToString()
         };
     }
 

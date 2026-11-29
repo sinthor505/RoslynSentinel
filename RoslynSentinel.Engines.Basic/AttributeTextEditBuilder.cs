@@ -217,4 +217,14 @@ public static class AttributeTextEditBuilder
 
         return new TextEdit(list.SpanStart, end, string.Empty, editIndex);
     }
+
+    public static string GetAttributeName(AttributeSyntax attr)
+    {
+        return attr.Name switch
+        {
+            IdentifierNameSyntax id => id.Identifier.Text,
+            QualifiedNameSyntax q => q.Right.Identifier.Text,
+            _ => attr.Name.ToString()
+        };
+    }
 }
