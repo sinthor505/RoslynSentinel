@@ -1,3 +1,5 @@
+using RoslynSentinel.Impl.Core.Hints;
+
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>

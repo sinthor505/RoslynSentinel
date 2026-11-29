@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common;
 using Microsoft.CodeAnalysis.Formatting;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 public class SyntaxModernizationEngine

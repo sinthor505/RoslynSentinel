@@ -1,3 +1,5 @@
+using RoslynSentinel.Impl.Core.Hints;
+
 namespace RoslynSentinel.Common;
 
 public static class NameTargetLookup

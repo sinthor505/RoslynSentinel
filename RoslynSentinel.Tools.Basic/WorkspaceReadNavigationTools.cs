@@ -220,7 +220,7 @@ public class WorkspaceReadNavigationTools
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Common.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.")
+                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Impl.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.")
             };
         }
 
@@ -293,8 +293,8 @@ public class WorkspaceReadNavigationTools
         }
 
         var example = mode == SearchMode.text
-            ? RoslynSentinel.Common.ToolCallHint.Call("Search", ("mode", "text"), ("query", "TODO"), ("fileGlob", "MyProj/**/*.cs"))
-            : RoslynSentinel.Common.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", "MyType"));
+            ? RoslynSentinel.Impl.Core.Hints.ToolCallHint.Call("Search", ("mode", "text"), ("query", "TODO"), ("fileGlob", "MyProj/**/*.cs"))
+            : RoslynSentinel.Impl.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", "MyType"));
         return $"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix} For example {example}.";
     }
 }

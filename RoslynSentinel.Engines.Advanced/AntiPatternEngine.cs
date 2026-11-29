@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Common;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 

@@ -1,3 +1,5 @@
+using RoslynSentinel.Impl.Core.Hints;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Helper methods for generating human-readable messages about external file drift.</summary>

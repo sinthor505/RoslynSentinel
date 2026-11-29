@@ -3,6 +3,7 @@
 // ListAll and ListSolutionItems exactly as before. Lean cases use a claude-lean style callable set and must name only
 // the listing tool that is callable. Expected strings are built from ToolCallHint so the rendered call shape is the
 // oracle, not a hand-copied literal.
+using RoslynSentinel.Impl.Core.Hints;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Server;

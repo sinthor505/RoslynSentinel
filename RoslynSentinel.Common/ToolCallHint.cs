@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Threading;
+using RoslynSentinel.Common;
 using RoslynSentinel.Impl.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Impl.Core.Hints;
 
 /// <summary>
 /// Builds complete, schema-valid MCP tool-call text for hints such as "Next: ..." so a model can paste the call

@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Tools.Experimental;
 

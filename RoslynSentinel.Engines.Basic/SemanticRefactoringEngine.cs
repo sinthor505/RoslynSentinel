@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Formatting;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 

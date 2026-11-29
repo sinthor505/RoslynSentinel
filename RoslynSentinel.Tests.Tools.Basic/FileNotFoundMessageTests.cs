@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Tests.Basic;
 

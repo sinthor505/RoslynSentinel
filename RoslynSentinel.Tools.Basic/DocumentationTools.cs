@@ -4,6 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 

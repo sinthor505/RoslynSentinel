@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Tools.Advanced;
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 

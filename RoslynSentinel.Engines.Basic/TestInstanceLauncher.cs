@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Git;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 

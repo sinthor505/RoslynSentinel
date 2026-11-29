@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using RoslynSentinel.Common;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced;
 

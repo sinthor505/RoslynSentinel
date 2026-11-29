@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Impl.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Basic;
