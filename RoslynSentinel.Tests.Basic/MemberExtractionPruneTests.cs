@@ -42,6 +42,23 @@ public class MemberExtractionPruneTests
         "    private void NeverCalled() { }\n" +
         "}\n";
 
+    // CrefOnly is used by Run's code and named only by Staying's doc comment; CodeRef is also used by the staying Other.
+    private const string CrefSource =
+        "namespace N;\n\n" +
+        "public class Tool\n" +
+        "{\n" +
+        "    /// <summary>Gives one; see <see cref=\"CrefOnly\"/> and <see cref=\"CodeRef\"/>.</summary>\n" +
+        "    public int Staying() => 1;\n" +
+        "\n" +
+        "    public int Run() => CrefOnly() + CodeRef();\n" +
+        "\n" +
+        "    public int Other() => CodeRef();\n" +
+        "\n" +
+        "    private int CrefOnly() => 1;\n" +
+        "\n" +
+        "    private int CodeRef() => 2;\n" +
+        "}\n";
+
     [Test]
     public async Task Prune_RemovesOnlyMembersUnreferencedByThisCall()
     {
@@ -84,6 +101,29 @@ public class MemberExtractionPruneTests
         var textBefore = await s4.GetDocument(docId)!.GetTextAsync(ct);
         var textAfter = await pruneAgain.GetDocument(docId)!.GetTextAsync(ct);
         Assert.That(textAfter.ToString(), Is.EqualTo(textBefore.ToString()));
+    }
+
+    [Test]
+    public async Task Prune_IgnoresDocumentationCommentReferences()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", CrefSource));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+
+        var tool = await FindTypeAsync(s0, "N.Tool", ct);
+        var sentinel = ExtractionSolutionOps.NewSentinelName("Tool", new HashSet<string>());
+        var s1 = await ExtractionSolutionOps.RenameTypeAsync(s0, tool, sentinel, ct);
+        var sentinelType = await FindTypeAsync(s1, "N." + sentinel, ct);
+        var docId = s1.GetDocument(sentinelType.Locations[0].SourceTree)!.Id;
+
+        var baseline = await ExtractionSolutionOps.FindUnreferencedMembersAsync(s1, new[] { docId }, ct);
+        var s3 = await ExtractionSolutionOps.ForwardMethodsAsync(s1, docId, sentinel, new[] { "Run" }, "ToolImpl", "_impl", "\n", ct);
+        var s4 = await ExtractionSolutionOps.PruneAsync(s3, new[] { docId }, baseline, ct);
+
+        var cls = await SentinelClassAsync(s4, docId, sentinel, ct);
+        var names = DeclaredNames(cls);
+        Assert.That(names, Does.Not.Contain("CrefOnly"), "a private method named only by a cref is pruned");
+        Assert.That(names, Does.Contain("CodeRef"), "a private method with a code reference is kept");
     }
 
     private static async Task<ClassDeclarationSyntax> SentinelClassAsync(Solution solution, DocumentId docId, string sentinel, CancellationToken ct)

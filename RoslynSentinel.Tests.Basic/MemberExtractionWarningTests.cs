@@ -27,6 +27,18 @@ public class MemberExtractionWarningTests
         }
         """;
 
+    // No staying member uses Count, but it is not private, so the copy kept in the source is still marked and reported.
+    private const string SharedPropertySourceText = """
+        public class S
+        {
+            internal int Count { get; set; } = 3;
+
+            public int M() => Count + 1;
+
+            public int Keep() => 2;
+        }
+        """;
+
     private const string SharedInstanceFieldSourceText = """
         public class S
         {
@@ -154,6 +166,28 @@ public class MemberExtractionWarningTests
             "the Impl copy of the companion must not carry ObsoleteAttribute");
     }
 
+    [Test]
+    public async Task SharedProperty_NotUsedByStayingMember_WarnsAndMarksObsolete()
+    {
+        using var workspace = InMemoryWorkspace.Create(("S.cs", SharedPropertySourceText));
+        var ct = CancellationToken.None;
+        var engine = new MemberExtractionEngine(workspace.Manager);
+        var sourcePath = workspace.PathOf("S.cs");
+        var implPath = workspace.PathOf("SImpl.cs");
+
+        var result = await engine.ExtractAsync(new FilePathWrapper(sourcePath), "S", new[] { "M" }, "SImpl", ExtractionErrorPolicy.rejectAll, ct);
+
+        var companions = result.Warnings.Where(w => w.Kind == ExtractionWarningKind.DuplicatedCompanion).ToList();
+        Assert.That(companions, Has.Count.EqualTo(1));
+        Assert.That(companions[0].MemberName, Is.EqualTo("Count"));
+
+        var texts = ChangeTexts(result);
+        Assert.That(HasObsoleteAttribute(FindProperty(texts[sourcePath], "Count")), Is.True,
+            "the non-private property kept in the source must carry ObsoleteAttribute");
+        Assert.That(HasObsoleteAttribute(FindProperty(texts[implPath], "Count")), Is.False,
+            "the Impl copy of the property must not carry ObsoleteAttribute");
+    }
+
     [TestCaseSource(nameof(SharedMutableFieldCases))]
     public async Task SharedMutableField_RefusesWithTypedReason(string sourceText, bool refuses)
     {
@@ -213,7 +247,13 @@ public class MemberExtractionWarningTests
         return root.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == name);
     }
 
-    private static bool HasObsoleteAttribute(MethodDeclarationSyntax method) =>
-        method.AttributeLists.SelectMany(list => list.Attributes)
+    private static PropertyDeclarationSyntax FindProperty(string sourceText, string name)
+    {
+        var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
+        return root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Single(p => p.Identifier.Text == name);
+    }
+
+    private static bool HasObsoleteAttribute(MemberDeclarationSyntax member) =>
+        member.AttributeLists.SelectMany(list => list.Attributes)
             .Any(attribute => attribute.Name.ToString() is "Obsolete" or "ObsoleteAttribute" or "System.Obsolete");
 }

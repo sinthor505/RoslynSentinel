@@ -9,6 +9,7 @@ namespace RoslynSentinel.Engines.Basic;
 
 internal static class ExtractionSolutionOps
 {
+    // TODO owner design (2026-11-29): replace this hardcoded set with a tool parameter listing the attribute names to strip from the Impl (Produces is repo-specific, not general)
     // TODO Impl copy cosmetics (LIVE dry run on NamedArgumentsTools): [Produces] stays on the Impl method, the Impl method's attribute and signature lines keep a doubled indent, and `using System.ComponentModel;` stays though every [Description] was stripped
     internal static readonly IReadOnlySet<string> ToolsOnlyAttributeNames = new HashSet<string> { "McpServerToolType", "McpServerTool", "Description" };
 
@@ -438,7 +439,7 @@ internal static class ExtractionSolutionOps
     // Appends "<field> = new <Target>(<ctor parameter names>);" as the last statement; an expression-bodied constructor is turned into a block first.
     private static ConstructorDeclarationSyntax AppendImplAssignment(ConstructorDeclarationSyntax constructor, string implFieldName, string targetClassName, string eol)
     {
-        var arguments = string.Join(", ", constructor.ParameterList.Parameters.Select(p => p.Identifier.ValueText));
+        var arguments = string.Join(", ", constructor.ParameterList.Parameters.Select(p => p.Identifier.Text));
         var assignment = SyntaxFactory.ParseStatement($"{implFieldName} = new {targetClassName}({arguments});");
         var constructorIndent = SyntaxFactory.Whitespace(IndentOf(constructor));
         var innerIndent = SyntaxFactory.Whitespace(IndentOf(constructor) + "    ");
@@ -520,11 +521,23 @@ internal static class ExtractionSolutionOps
         return result;
     }
 
-    // True when a reference lies outside the member's own declaration and is not the left-hand side of one of the ignored constructor assignments.
+    // True when a reference lies outside the member's own declaration, is not inside documentation-comment trivia (a <see cref> does not keep a member alive)
+    // and is not the left-hand side of one of the ignored constructor assignments.
     private static async Task<bool> HasOutsideReferenceAsync(Solution solution, ISymbol symbol, SyntaxNode declaration, IReadOnlyList<ExpressionStatementSyntax> ignoredAssignments, CancellationToken cancellationToken)
     {
         var references = await Microsoft.CodeAnalysis.FindSymbols.SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
-        return references.SelectMany(r => r.Locations).Any(l => !IsInside(l.Location, declaration) && !ignoredAssignments.Any(a => IsInside(l.Location, ((AssignmentExpressionSyntax)a.Expression).Left)));
+        return references.SelectMany(r => r.Locations).Any(l => !IsInside(l.Location, declaration) && !IsInDocumentationComment(l.Location, cancellationToken) && !ignoredAssignments.Any(a => IsInside(l.Location, ((AssignmentExpressionSyntax)a.Expression).Left)));
+    }
+
+    private static bool IsInDocumentationComment(Location location, CancellationToken cancellationToken)
+    {
+        if (location.SourceTree is not { } tree)
+        {
+            return false;
+        }
+
+        var token = tree.GetRoot(cancellationToken).FindToken(location.SourceSpan.Start, findInsideTrivia: true);
+        return token.Parent?.AncestorsAndSelf().Any(n => n is DocumentationCommentTriviaSyntax) == true;
     }
 
     // Unreferenced prune candidates of every class in the documents, on the solution's current trees: document, documentation id,

@@ -257,6 +257,7 @@ public static class MoveMemberTextEdits
     /// </summary>
     public static string BuildForwarder(MethodDeclarationSyntax method, string qualifiedReceiver, bool deprecated, string targetDisplayName, string eol, IReadOnlyList<string>? callArguments = null, string? obsoleteMessage = null)
     {
+        // TODO method and type-parameter names use ValueText, so an escaped name (@class, @T) loses its @ in the forwarder; use Identifier.Text here and at the type-parameter join
         var name = method.Identifier.ValueText;
         var parameters = method.ParameterList.Parameters;
         var signature = new StringBuilder();
@@ -304,7 +305,7 @@ public static class MoveMemberTextEdits
             text.Append(modifier.ValueText).Append(' ');
         }
 
-        text.Append((parameter.Type?.ToString() ?? string.Empty).Trim()).Append(' ').Append(parameter.Identifier.ValueText);
+        text.Append((parameter.Type?.ToString() ?? string.Empty).Trim()).Append(' ').Append(parameter.Identifier.Text);
         if (parameter.Default != null)
         {
             text.Append(" = ").Append(parameter.Default.Value.ToString().Trim());
@@ -315,7 +316,7 @@ public static class MoveMemberTextEdits
 
     internal static string FormatForwarderArgument(ParameterSyntax parameter)
     {
-        var name = parameter.Identifier.ValueText;
+        var name = parameter.Identifier.Text;
         var passMode = parameter.Modifiers.FirstOrDefault(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword));
         return passMode.IsKind(SyntaxKind.None) ? name : passMode.ValueText + " " + name;
     }

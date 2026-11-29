@@ -105,6 +105,20 @@ public class MemberExtractionForwarderTests
         }
         """;
 
+    private const string EscapedNamesTool = """
+        public class Tool
+        {
+            private readonly string _a;
+
+            public Tool(string a, int @event)
+            {
+                _a = a;
+            }
+
+            public string Run(string? @ref) => _a + @ref;
+        }
+        """;
+
     private const string AttributesSource = """
         using System;
 
@@ -230,6 +244,24 @@ public class MemberExtractionForwarderTests
                 Assert.Fail($"Unknown shape '{shape}'.");
                 break;
         }
+
+        await AssertNoErrorsAsync(s3, ct);
+    }
+
+    [Test]
+    public async Task Forwarders_EscapedParameterNames_KeepAtPrefix()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", ToolFile(EscapedNamesTool)), ("Attributes.cs", AttributesSource));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+
+        var (_, s3, sentinel, docId) = await ForwardAsync(s0, new[] { "Run" }, ct);
+        var cls = await SentinelClassAsync(s3, docId, sentinel, ct);
+
+        var run = Method(cls, "Run");
+        Assert.That(run.ParameterList.ToString(), Does.Contain("@ref"));
+        Assert.That(run.ExpressionBody!.Expression.ToString(), Does.Contain("(@ref)"), "the forwarded call must pass the escaped parameter name");
+        AssertImplAssignmentIsLast(cls.Members.OfType<ConstructorDeclarationSyntax>().Single(), new[] { "a", "@event" });
 
         await AssertNoErrorsAsync(s3, ct);
     }

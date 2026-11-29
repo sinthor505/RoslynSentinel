@@ -23,6 +23,7 @@ public class MemberExtractionEngine
         var (sourceDocument, sourceDeclaration, sourceSymbol) = await LocateSourceClassAsync(original, filePath, className, cancellationToken);
         var takenNames = await CollectTypeNamesAsync(original, cancellationToken);
         RefuseUnsupportedClassShape(sourceDeclaration, sourceSymbol, className);
+        RefuseWrapperFieldNameTaken(sourceSymbol, className, targetClassName);
         RefuseExistingTarget(original, sourceDocument, targetClassName, takenNames);
 
         var solutionRoot = _workspaceManager.GetSolutionRoot();
@@ -243,6 +244,26 @@ public class MemberExtractionEngine
         }
     }
 
+    // The name of the field that holds the extracted class in the source class; refusal and emission both use it.
+    private static string WrapperFieldName(string targetClassName) => "_" + char.ToLowerInvariant(targetClassName[0]) + targetClassName[1..];
+
+    // The extraction adds the wrapper field and assigns it in the constructor, so a member (or constructor parameter) of that name would collide or shadow it.
+    private static void RefuseWrapperFieldNameTaken(INamedTypeSymbol symbol, string className, string targetClassName)
+    {
+        var fieldName = WrapperFieldName(targetClassName);
+        var member = symbol.GetMembers(fieldName).FirstOrDefault(m => !m.IsImplicitlyDeclared);
+        if (member is not null)
+        {
+            throw new ExtractionRefusedException(ExtractionRefusalReason.WrapperFieldNameTaken, $"'{className}' already declares a {member.Kind.ToString().ToLowerInvariant()} named '{fieldName}', the name of the field that would hold '{targetClassName}'; rename that member, or choose another targetClassName.");
+        }
+
+        var hasConstructorParameter = symbol.InstanceConstructors.Where(c => !c.IsImplicitlyDeclared).SelectMany(c => c.Parameters).Any(p => p.Name == fieldName);
+        if (hasConstructorParameter)
+        {
+            throw new ExtractionRefusedException(ExtractionRefusalReason.WrapperFieldNameTaken, $"A constructor of '{className}' already has a parameter named '{fieldName}', the name of the field that would hold '{targetClassName}'; rename that parameter, or choose another targetClassName.");
+        }
+    }
+
     private static void RefuseExistingTarget(Solution solution, Document sourceDocument, string targetClassName, IReadOnlySet<string> takenNames)
     {
         if (takenNames.Contains(targetClassName))
@@ -296,7 +317,7 @@ public class MemberExtractionEngine
         var documents = new[] { sourceDocument };
         var baseline = await ExtractionSolutionOps.FindUnreferencedMembersAsync(renamed, documents, cancellationToken);
         var withImpl = await ExtractionSolutionOps.AddImplDocumentAsync(renamed, sourceDocument, sentinelName, targetClassName, roots, cancellationToken);
-        var implFieldName = "_" + char.ToLowerInvariant(targetClassName[0]) + targetClassName[1..];
+        var implFieldName = WrapperFieldName(targetClassName);
         var forwarded = await ExtractionSolutionOps.ForwardMethodsAsync(withImpl, sourceDocument, sentinelName, roots, targetClassName, implFieldName, eol, cancellationToken);
         return await ExtractionSolutionOps.PruneAsync(forwarded, documents, baseline, cancellationToken);
     }
@@ -450,28 +471,40 @@ public class MemberExtractionEngine
         }
     }
 
-    // Companions: non-forwarded methods and constants declared in both classes (same name and signature) and used by another staying member of the source.
+    // Companions: non-forwarded methods, properties and constants declared in both classes (same name and signature) and used by another staying member of the source, or not private.
     // Returns the source document's new root (the companions carry [Obsolete]), or null when there are none. Warning lines are those of the edited source file.
     private static SyntaxNode? MarkDuplicatedCompanions((ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) source, (ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) impl, FilePathWrapper filePath, string className, string targetClassName, IReadOnlyList<string> roots, string eol, List<ExtractionWarning> warnings)
     {
         var implKeys = new HashSet<string>(impl.Symbol.GetMembers().Select(CompanionKey).OfType<string>(), StringComparer.Ordinal);
         var staying = source.Declaration.Members.Where(m => m is not MethodDeclarationSyntax method || !roots.Contains(method.Identifier.ValueText)).ToList();
         var referencedBy = staying.ToDictionary(m => m, m => ReferencedSymbols(m, source.Model));
-        var candidates = new List<(MemberDeclarationSyntax Member, HashSet<string> Names)>();
+        var candidates = new List<(MemberDeclarationSyntax Member, HashSet<string> Names, HashSet<string> StillUsed)>();
         foreach (var member in staying)
         {
             var names = new HashSet<string>(StringComparer.Ordinal);
+            var stillUsed = new HashSet<string>(StringComparer.Ordinal);
             foreach (var symbol in DeclaredSymbols(member, source.Model))
             {
-                if (CompanionKey(symbol) is { } key && implKeys.Contains(key) && referencedBy.Any(r => r.Key != member && r.Value.Contains(symbol)))
+                if (CompanionKey(symbol) is not { } key || !implKeys.Contains(key))
+                {
+                    continue;
+                }
+
+                // A private duplicate nobody else uses is pruned from the source; a non-private one stays visible to other code, so it is marked either way.
+                var used = referencedBy.Any(r => r.Key != member && r.Value.Contains(symbol));
+                if (used || symbol.DeclaredAccessibility != Accessibility.Private)
                 {
                     names.Add(symbol.Name);
+                    if (used)
+                    {
+                        stillUsed.Add(symbol.Name);
+                    }
                 }
             }
 
             if (names.Count > 0)
             {
-                candidates.Add((member, names));
+                candidates.Add((member, names, stillUsed));
             }
         }
 
@@ -489,13 +522,17 @@ public class MemberExtractionEngine
             var identifiers = marked[i] switch
             {
                 MethodDeclarationSyntax method => [method.Identifier],
+                PropertyDeclarationSyntax property => [property.Identifier],
                 FieldDeclarationSyntax field => field.Declaration.Variables.Where(v => candidates[i].Names.Contains(v.Identifier.ValueText)).Select(v => v.Identifier).ToList(),
                 _ => new List<SyntaxToken>()
             };
             foreach (var identifier in identifiers)
             {
                 var line = identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-                warnings.Add(new ExtractionWarning(ExtractionWarningKind.DuplicatedCompanion, identifier.ValueText, filePath, line, $"'{identifier.ValueText}' is kept in both '{className}' and '{targetClassName}' and is still used by a staying member of '{className}'; move or remove the staying callers."));
+                var detail = candidates[i].StillUsed.Contains(identifier.ValueText)
+                    ? $"'{identifier.ValueText}' is kept in both '{className}' and '{targetClassName}' and is still used by a staying member of '{className}'; move or remove the staying callers."
+                    : $"'{identifier.ValueText}' is kept in both '{className}' and '{targetClassName}' and is not private, so other code may use either copy; remove the copy in '{className}' or in '{targetClassName}' once no caller needs both.";
+                warnings.Add(new ExtractionWarning(ExtractionWarningKind.DuplicatedCompanion, identifier.ValueText, filePath, line, detail));
             }
         }
 
@@ -505,12 +542,14 @@ public class MemberExtractionEngine
         {
             IMethodSymbol { MethodKind: MethodKind.Ordinary } method => $"{method.Name}`{method.TypeParameters.Length}({string.Join(",", method.Parameters.Select(p => p.RefKind + " " + p.Type.ToDisplayString()))})",
             IFieldSymbol { IsConst: true } field => "const " + field.Name,
+            IPropertySymbol { IsIndexer: false } property => "property " + property.Name,
             _ => null
         };
 
         static IEnumerable<ISymbol> DeclaredSymbols(MemberDeclarationSyntax member, SemanticModel model) => member switch
         {
             MethodDeclarationSyntax method => model.GetDeclaredSymbol(method) is { } symbol ? [symbol] : [],
+            PropertyDeclarationSyntax property => model.GetDeclaredSymbol(property) is { } symbol ? [symbol] : [],
             FieldDeclarationSyntax field => field.Declaration.Variables.Select(v => model.GetDeclaredSymbol(v)).OfType<ISymbol>().ToList(),
             _ => []
         };
