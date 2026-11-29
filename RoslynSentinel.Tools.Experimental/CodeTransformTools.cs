@@ -15,7 +15,8 @@ public class CodeTransformTools
     private readonly AntiPatternEngine _antiPatternEngine;
     private readonly ApiGenerationEngine _apiGenerationEngine;
     private readonly BasicRefactoringEngine _refactoringEngine;
-    private readonly MemberRefactoringEngine _memberRefactoringEngine;
+    private readonly StaticConversionEngine _staticConversionEngine;
+    private readonly MemberEditEngine _memberEditEngine;
     private readonly LogicSimplificationEngine _logicOptimizationEngine;
     private readonly AsyncOptimizationEngine _asyncOptimizationEngine;
     private readonly SyntaxUpgradeEngine _syntaxUpgradeEngine;
@@ -42,10 +43,11 @@ public class CodeTransformTools
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<CodeTransformTools> _logger;
 
-    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, MemberRefactoringEngine memberRefactoringEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine)
+    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine)
     {
         _refactoringEngine = refactoringEngine;
-        _memberRefactoringEngine = memberRefactoringEngine;
+        _staticConversionEngine = staticConversionEngine;
+        _memberEditEngine = memberEditEngine;
         _logicOptimizationEngine = logicOptimizationEngine;
         _asyncOptimizationEngine = asyncOptimizationEngine;
         _syntaxUpgradeEngine = syntaxUpgradeEngine;
@@ -645,7 +647,7 @@ public class CodeTransformTools
 
                 case "make_method_static":
                     {
-                        var r = await _memberRefactoringEngine.MakeMethodStaticAsync(resolvedFilePath, methodName, cancellationToken);
+                        var r = await _staticConversionEngine.MakeMethodStaticAsync(resolvedFilePath, methodName, cancellationToken);
                         if (RefactoringToolHelpers.GuardEngineResult(r, "make_method_static", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must not access instance members. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify the method exists.", NoOpHandling.Error($"make_method_static: method '{methodName}' not found or not eligible in '{resolvedFilePath}'.")) is { } outcomeGuard)
                         {
                             return outcomeGuard;
@@ -1014,7 +1016,7 @@ public class CodeTransformTools
 
                 case "sort_members":
                     {
-                        var r = await _memberRefactoringEngine.SortMembersAsync(resolvedFilePath, className, cancellationToken: cancellationToken);
+                        var r = await _memberEditEngine.SortMembersAsync(resolvedFilePath, className, cancellationToken: cancellationToken);
                         if (RefactoringToolHelpers.GuardEngineResult(r, "sort_members", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Members of '{className}' in '{resolvedFilePath}' are already sorted; nothing to change.")) is { } outcomeGuard)
                         {
                             return outcomeGuard;
