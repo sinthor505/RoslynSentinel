@@ -49,11 +49,16 @@ public class ReadFilePagingLoopTests
     private const string LastPageEnd = "end of the sequence";
     private const string InstructionMarker = "GetLargeResult(";
 
-    // PINNED on the 300-method fixture: the first page is cut by the marshaller at the default budget (LargeResultHelper.DefaultBudgetChars)
-    // and later pages fill DefaultBudgetChars - PageSafetyMarginChars; offsets observed from this in-process run. They change only when
-    // the fixture, the page budget or the response shape changes, and then must be re-observed, not guessed.
-    private static readonly int[] PinnedPageOffsets = [0, 375, 746, 1117, 1488, 1859];
-    private const int PinnedNeedlePageOffset = 746;
+    // PINNED on the 300-method fixture: the number of pages. The first page is cut by the marshaller at the default budget
+    // (LargeResultHelper.DefaultBudgetChars) and later pages fill DefaultBudgetChars - PageSafetyMarginChars. The exact page offsets are
+    // deliberately not pinned: the page envelope carries the absolute file path (production relativizes it only afterwards, in the
+    // wire-path filter), so the cuts shift with the temp directory's path length (a scheduled-task run under ...\Temp\ cut at
+    // 0, 375, 747, 1120, 1495, 1867 where ...\Temp\2\ cuts at 0, 375, 746, 1117, 1488, 1859). The count changes only when the fixture,
+    // the page budget or the response shape changes, and then must be re-observed, not guessed.
+    private const int PinnedPageCount = 6;
+
+    // A full page leaves less unused room than one more fixture line needs on the wire (the longest line is about 130 characters escaped).
+    private const int FullPageSlackChars = 300;
 
     // TODO share these SetUp/helpers with SequenceLargeResultPagingTests through a common base fixture instead of the copy below.
     private IWorkspaceManager _workspaceManager = null!;
@@ -177,6 +182,7 @@ public class ReadFilePagingLoopTests
         {
             (0, first["successData"]!["source"]!.GetValue<string>(), first, pointer["message"]!.GetValue<string>(), pointer["nextOffset"]?.GetValue<int>()),
         };
+        var pageWireLengths = new List<int> { ((string)marshalled!).Length };
         // Every assert in this test is collected, so a failing page-size or wording check still reports the observed offsets below.
         using var multiple = Assert.EnterMultipleScope();
         int? next = responses[0].Next;
@@ -184,7 +190,9 @@ public class ReadFilePagingLoopTests
         {
             var result = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, offset: offset);
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-            Assert.That(WireLength(result), Is.LessThanOrEqualTo(PageBudget));
+            int wireLength = WireLength(result);
+            Assert.That(wireLength, Is.LessThanOrEqualTo(PageBudget));
+            pageWireLengths.Add(wireLength);
             var page = (EnvelopePageResult)result.SuccessData!;
             JsonNode json = JsonSerializer.SerializeToNode(result, Wire.GetTypeInfo(typeof(object)))!;
             responses.Add((offset, page.Envelope!["successData"]!["source"]!.GetValue<string>(), json, result.StatusMessage!, page.NextOffset));
@@ -228,8 +236,18 @@ public class ReadFilePagingLoopTests
         Assert.That(CountOf(all, NeedleLiteral), Is.EqualTo(1));
         var needlePages = responses.Where(r => r.Text.Contains(NeedleMethodName, StringComparison.Ordinal)).Select(r => r.Offset).ToList();
         string observedOffsets = string.Join(", ", responses.Select(r => r.Offset));
-        Assert.That(needlePages, Is.EqualTo(new[] { PinnedNeedlePageOffset }), $"the needle sits on one page, at the pinned offset; observed needle page offset(s) {string.Join(", ", needlePages)}; observed page offsets {observedOffsets}");
-        Assert.That(responses.Select(r => r.Offset).ToArray(), Is.EqualTo(PinnedPageOffsets), $"pinned offsets chain without gap or overlap; observed page offsets {observedOffsets}");
+        Assert.That(needlePages, Has.Count.EqualTo(1), $"the needle sits on exactly one page; observed needle page offset(s) {string.Join(", ", needlePages)}; observed page offsets {observedOffsets}");
+        Assert.That(responses, Has.Count.EqualTo(PinnedPageCount), $"pinned page count; observed page offsets {observedOffsets}");
+        for (int i = 1; i < responses.Count; i++)
+        {
+            int previousLines = ResultPager.SplitLines(responses[i - 1].Text).Count;
+            Assert.That(responses[i].Offset, Is.EqualTo(responses[i - 1].Offset + previousLines), $"page {i} starts right after page {i - 1} (no gap, no overlap); observed page offsets {observedOffsets}");
+        }
+
+        for (int i = 1; i < responses.Count - 1; i++)
+        {
+            Assert.That(pageWireLengths[i], Is.GreaterThanOrEqualTo(PageBudget - FullPageSlackChars), $"middle page {i} is filled to the page budget; observed wire lengths {string.Join(", ", pageWireLengths)}");
+        }
     }
 
     // G11: a ranged read bigger than the budget used to be trimmed to a shorter endLine with a "Range shortened... call ReadFile(startLine)"

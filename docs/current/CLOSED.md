@@ -8,6 +8,16 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ReadFilePagingLoopTests nightly failure - resolved (2026-11-29)
+
+- `WholeFileRead_FollowedByNextOffsetAlone_...` failed only in the scheduled nightly run (d29dca79-20261128-060002-62836): its pinned page
+  offsets depended on the temp directory path length, because the page envelope carries the absolute file path (the wire-path filter
+  relativizes it only after paging). Under `...\Temp\` the pages cut at 0, 375, 747, 1120, 1495, 1867; under the interactive `...\Temp\2\` at
+  0, 375, 746, 1117, 1488, 1859. Not a product defect.
+- Fix (owner option A): the exact offsets are no longer pinned; the test pins the page count (6), the needle on exactly one page, each page
+  starting right after the previous one, and each middle page filled to within 300 characters of the page budget.
+- Evidence: `RunTest` on `ReadFilePagingLoopTests` passes 2/2 with the interactive temp path and with `TMP`/`TEMP` set to `...\Temp\`.
+
 ## ExtractClassWithForwarders tool - resolved (2026-11-28)
 
 - ExtractClassWithForwarders tool, remaining (2026-11-28) - Steps 1-21 built (tool live in toolset moveExtract); the LIVE dry run on NamedArgumentsTools fails the gate because the Impl copy retypes ILogger<Source> (CS1503). Step 22 (fix + methodNames description) needs an owner decision on the Impl's logger type (recommended: keep the source name in generic type arguments); effort M - [plan](plans/plan_extract_class_with_forwarding_members.md)
