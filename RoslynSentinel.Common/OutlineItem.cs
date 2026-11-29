@@ -1,4 +1,7 @@
+using System.Text.Json.Serialization;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Structural outline entry returned by get_file_outline.</summary>
-public record OutlineItem(string Kind, string Name, string? Container, int StartLine, int EndLine);
+/// <remarks>Signature and ContextSnippet are null unless requested; null Container, Signature and ContextSnippet are omitted from the wire.</remarks>
+public record OutlineItem(string Kind, string Name, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Container, int StartLine, int EndLine, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Signature = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ContextSnippet = null);
