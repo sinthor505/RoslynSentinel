@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -40,28 +39,25 @@ public static class DotnetTestRunner
     /// </summary>
     public static async Task<DotnetTestResult> RunAsync(string testProjectPath, CancellationToken cancellationToken, string? filter = null)
     {
-        var filterArg = string.IsNullOrEmpty(filter) ? string.Empty : $" --filter \"{filter}\"";
-        var psi = new ProcessStartInfo("dotnet", $"test \"{testProjectPath}\" -c Debug --nologo{filterArg}")
+        var arguments = new List<string> { "test", testProjectPath, "-c", "Debug", "--nologo" };
+        if (!string.IsNullOrEmpty(filter))
         {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
+            arguments.Add("--filter");
+            arguments.Add(filter);
+        }
 
-        using var process = Process.Start(psi)
-            ?? throw new InvalidOperationException("DotnetTestRunner: failed to start dotnet test.");
-
-        var stdOutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stdErrTask = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
-        var output = await stdOutTask + await stdErrTask;
+        // Explicit bound (dotnet test builds first); stdin is closed by the runner, and the wait is for process exit, not pipe EOF.
+        var request = new ChildProcessRequest("dotnet", arguments, TimeSpan.FromMinutes(10));
+        var result = (await ChildProcessCapture.RunAsync(request, cancellationToken)).ThrowIfTimedOut(request.Describe());
+        var output = result.StdOut + result.StdErr;
+        var exitCode = result.ExitCode ?? -1;
 
         var match = SummaryLineRegex.Match(output);
         if (!match.Success)
         {
             throw new InvalidOperationException(
                 $"DotnetTestRunner: could not find a test summary line in dotnet test output for " +
-                $"'{testProjectPath}' (exit code {process.ExitCode}) - likely a build error before any test ran:\n{output}");
+                $"'{testProjectPath}' (exit code {exitCode}) - likely a build error before any test ran:\n{output}");
         }
 
         return new DotnetTestResult(
@@ -69,7 +65,7 @@ public static class DotnetTestRunner
             Failed: int.Parse(match.Groups["failed"].Value),
             Skipped: int.Parse(match.Groups["skipped"].Value),
             Total: int.Parse(match.Groups["total"].Value),
-            ExitCode: process.ExitCode,
+            ExitCode: exitCode,
             RawOutput: output);
     }
 

@@ -208,24 +208,17 @@ public class ImplementationScenarioGoldenTests
         var testProject = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Tests", "ContosoOrders.Tests.csproj");
         var cancellationToken = TestContext.CurrentContext.CancellationToken;
 
-        var startInfo = new ProcessStartInfo("dotnet", $"build \"{testProject}\" -c Debug --nologo")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("failed to start dotnet build");
-        var standardOutput = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var standardError = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
-        var output = await standardOutput + await standardError;
+        // Explicit bound; stdin is closed by the runner, and the wait is for process exit, not pipe EOF.
+        var request = new ChildProcessRequest("dotnet", ["build", testProject, "-c", "Debug", "--nologo"], TimeSpan.FromMinutes(10));
+        var result = (await ChildProcessCapture.RunAsync(request, cancellationToken)).ThrowIfTimedOut(request.Describe());
+        var output = result.StdOut + result.StdErr;
 
         var errors = output.Split('\n')
             .Select(line => line.Trim())
             .Where(line => line.Contains("error CS", StringComparison.Ordinal))
             .Distinct()
             .Take(10);
-        Assert.That(process.ExitCode, Is.EqualTo(0), $"{scenario.Id}: the seed does not build. First errors:\n{string.Join("\n", errors)}");
+        Assert.That(result.ExitCode, Is.EqualTo(0), $"{scenario.Id}: the seed does not build. First errors:\n{string.Join("\n", errors)}");
     }
 
     /// <summary>Every path a step lets the model change is named in the prompt's Files line (file name, or folder name for an entry ending in '/').</summary>

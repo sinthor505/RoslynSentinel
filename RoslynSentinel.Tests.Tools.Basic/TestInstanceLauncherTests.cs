@@ -517,25 +517,18 @@ public class TestInstanceLauncherTests
     {
         foreach (var shell in new[] { "pwsh", "powershell" })
         {
-            var psi = new ProcessStartInfo(shell) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-            psi.ArgumentList.Add("-NoProfile");
-            psi.ArgumentList.Add("-NonInteractive");
-            psi.ArgumentList.Add("-Command");
-            psi.ArgumentList.Add(command);
+            var request = new ChildProcessRequest(shell, ["-NoProfile", "-NonInteractive", "-Command", command], TimeSpan.FromSeconds(60));
             try
             {
-                using var p = Process.Start(psi)!;
-                var stdout = p.StandardOutput.ReadToEndAsync();
-                var stderr = p.StandardError.ReadToEndAsync();
-                if (!p.WaitForExit(60000))
+                // A missing shell surfaces as Win32Exception from the runner's Process.Start, caught below.
+                var result = await ChildProcessCapture.RunAsync(request, CancellationToken.None);
+                if (result.TimedOut)
                 {
-                    p.Kill(entireProcessTree: true);
                     Assert.Fail($"{shell} snippet timed out");
                 }
 
-                var output = await stdout;
-                Assert.That(p.ExitCode, Is.EqualTo(0), await stderr);
-                return output;
+                Assert.That(result.ExitCode, Is.EqualTo(0), result.StdErr);
+                return result.StdOut;
             }
             catch (System.ComponentModel.Win32Exception)
             {

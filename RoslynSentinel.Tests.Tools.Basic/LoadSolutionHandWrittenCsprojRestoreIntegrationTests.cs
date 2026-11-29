@@ -1,8 +1,7 @@
+
 // D5 probe (plan_multi_file_movefile_and_namespace_change_tool, Step 6): a hand-written B.csproj that an existing project A
 // references is added with `dotnet sln add` and never restored. LoadSolution must load it, with forceReload and without.
 // Starts dotnet processes, so it is excluded from the fast suite.
-
-using System.Diagnostics;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -109,23 +108,17 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
 
     private void RunDotnet(string arguments)
     {
-        var startInfo = new ProcessStartInfo("dotnet", arguments)
-        {
-            WorkingDirectory = _root,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-            UseShellExecute = false,
-        };
-        // The test host pins an MSBuild toolset in its environment; the child resolves its own.
-        BuildIsolation.RemoveInheritedMsBuildPins(startInfo);
+        // The test host pins an MSBuild toolset in its environment; the child resolves its own (null removes the variable).
+        var environment = new Dictionary<string, string?>();
+        BuildIsolation.RemoveInheritedMsBuildPins(environment);
+        // Callers pass plain space-separated tokens (no quoting), so a split is faithful to the old command-line string.
+        var request = new ChildProcessRequest(
+            "dotnet", arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries), TimeSpan.FromMinutes(2), _root, environment);
 
-        using var process = Process.Start(startInfo)!;
-        process.StandardInput.Close();
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        Assert.That(process.WaitForExit(TimeSpan.FromMinutes(2)), Is.True, $"dotnet {arguments} did not finish");
-        Assert.That(process.ExitCode, Is.Zero, $"dotnet {arguments} failed: {output.Result} {error.Result}");
+        // Blocking is acceptable: synchronous NUnit helper with no synchronization context, and RunAsync never resumes on the caller's context (ConfigureAwait(false)).
+        var result = ChildProcessCapture.RunAsync(request, CancellationToken.None).GetAwaiter().GetResult();
+        Assert.That(result.TimedOut, Is.False, $"dotnet {arguments} did not finish");
+        Assert.That(result.ExitCode, Is.Zero, $"dotnet {arguments} failed: {result.StdOut} {result.StdErr}");
     }
 
     private static WorkspaceProjectManagementImpl CreateImpl(PersistentWorkspaceManager workspaceManager)

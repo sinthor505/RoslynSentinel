@@ -183,34 +183,27 @@ public sealed class TestSolutionFixture : IDisposable
 
     private static void RestorePackages(string solutionPath, string workingDirectory)
     {
-        var startInfo = new System.Diagnostics.ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = workingDirectory,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-        };
-        startInfo.ArgumentList.Add("restore");
-        startInfo.ArgumentList.Add(solutionPath);
-        // A leaked MSBuild worker node (nodeReuse) keeps the redirected pipes open after restore exits, so stop it from being spawned.
-        startInfo.ArgumentList.Add("-nodeReuse:false");
-        startInfo.ArgumentList.Add("--disable-build-servers");
         // The binlog lives under the scratch root (never in the repo) and is deleted after a successful restore, so only failures leave one.
         var binlogPath = Path.Combine(ScratchRoot.Resolve(), "RestoreBinlogs", "restore_" + Guid.NewGuid().ToString("N") + ".binlog");
         Directory.CreateDirectory(Path.GetDirectoryName(binlogPath)!);
-        startInfo.ArgumentList.Add("-bl:" + binlogPath);
-        startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
-        startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
-        // MSBuildLocator.RegisterDefaults() in this test process pins MSBuild toolset variables; the restore child must resolve its own.
-        RoslynSentinel.Engines.Basic.BuildIsolation.RemoveInheritedMsBuildPins(startInfo);
 
-        using var process = System.Diagnostics.Process.Start(startInfo)
-            ?? throw new InvalidOperationException("TestSolutionFixture could not start 'dotnet restore'.");
+        // MSBuildLocator.RegisterDefaults() in this test process pins MSBuild toolset variables; the restore child must resolve its own (null removes the variable).
+        var environment = new Dictionary<string, string?>();
+        RoslynSentinel.Engines.Basic.BuildIsolation.RemoveInheritedMsBuildPins(environment);
+        environment["MSBUILDDISABLENODEREUSE"] = "1";
+        environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
 
-        // Waits for the root process to exit, not for pipe EOF, so a grandchild holding the pipes cannot stall the fixture.
+        // A leaked MSBuild worker node (nodeReuse) keeps the redirected pipes open after restore exits, so stop it from being spawned.
+        var request = new RoslynSentinel.Common.ChildProcessRequest(
+            "dotnet",
+            ["restore", solutionPath, "-nodeReuse:false", "--disable-build-servers", "-bl:" + binlogPath],
+            TimeSpan.FromMinutes(5),
+            workingDirectory,
+            environment);
+
+        // Waits for the root process to exit, not for pipe EOF, so a grandchild holding the pipes cannot stall the fixture; stdin is closed by the runner.
         var result = RoslynSentinel.Common.ChildProcessCapture
-            .RunAsync(process, TimeSpan.FromMinutes(5), System.Threading.CancellationToken.None)
+            .RunAsync(request, System.Threading.CancellationToken.None)
             .GetAwaiter().GetResult();
 
         var output = result.StdOut + result.StdErr;

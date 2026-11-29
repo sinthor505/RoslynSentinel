@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Loader;
 
@@ -315,25 +314,15 @@ public static class FunctionalFixVerifier
 
     private static async Task<string> RunDotnetBuildAsync(string csprojPath, CancellationToken cancellationToken)
     {
-        var psi = new ProcessStartInfo("dotnet", $"build \"{csprojPath}\" -c Debug --nologo")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
+        // Explicit bound; stdin is closed by the runner, and the wait is for process exit, not pipe EOF.
+        var request = new ChildProcessRequest("dotnet", ["build", csprojPath, "-c", "Debug", "--nologo"], TimeSpan.FromMinutes(10));
+        var result = (await ChildProcessCapture.RunAsync(request, cancellationToken)).ThrowIfTimedOut(request.Describe());
+        var output = result.StdOut + result.StdErr;
 
-        using var process = Process.Start(psi)
-            ?? throw new InvalidOperationException("FunctionalFixVerifier: failed to start dotnet build.");
-
-        var stdOutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stdErrTask = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
-        var output = await stdOutTask + await stdErrTask;
-
-        if (process.ExitCode != 0)
+        if (result.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"FunctionalFixVerifier: dotnet build exited {process.ExitCode} for '{csprojPath}':\n{output}");
+                $"FunctionalFixVerifier: dotnet build exited {result.ExitCode} for '{csprojPath}':\n{output}");
         }
 
         return output;

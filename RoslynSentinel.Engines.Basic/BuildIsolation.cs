@@ -50,6 +50,17 @@ public static class BuildIsolation
         }
     }
 
+    /// <summary>Sets every <see cref="MsBuildPinnedVariables"/> name to null in <paramref name="environmentOverrides"/>, for
+    /// <c>ChildProcessRequest.Environment</c> where a null value removes the variable from the child. Same list and purpose as the
+    /// <see cref="ProcessStartInfo"/> overload; call before adding other entries.</summary>
+    public static void RemoveInheritedMsBuildPins(IDictionary<string, string?> environmentOverrides)
+    {
+        foreach (var name in MsBuildPinnedVariables)
+        {
+            environmentOverrides[name] = null;
+        }
+    }
+
     /// <summary>Adds `-p:ArtifactsPath=...` so bin/ and obj/ for every project in the invocation land in a
     /// directory unique to this server instance instead of next to the sources. Reused across calls
     /// by the same instance so restore and incremental state stay warm.</summary>
