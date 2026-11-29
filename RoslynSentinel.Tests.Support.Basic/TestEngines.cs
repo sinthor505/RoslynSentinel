@@ -130,6 +130,9 @@ public static class TestEngines
     public static MemberMoveEngine MemberMoveEngine(IWorkspaceManager workspaceManager, ValidationEngine validationEngine) =>
         ActivatorUtilities.CreateInstance<MemberMoveEngine>(CreateProvider(workspaceManager), workspaceManager, validationEngine);
 
+    public static ForwarderRetargetEngine ForwarderRetargetEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<ForwarderRetargetEngine>(CreateProvider(workspaceManager), workspaceManager);
+
     public static MsToolAugmentEngine MsToolAugmentEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<MsToolAugmentEngine>(CreateProvider(workspaceManager), workspaceManager);
 
