@@ -112,11 +112,11 @@
 | WorkspaceReadNavigationTools | GetOperationDetail | Claude, claude-lean (on demand), Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
 | WorkspaceReadNavigationTools | ListAll | Claude, Workspace, WorkspaceReadNav | Allowed | Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. |
 | WorkspaceReadNavigationTools | Search | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob). symbol: declaration... |
+| WorkspaceTools | AnalyzerRules | Claude, claude-lean (on demand), Workspace | - | Queries or updates analyzer rules that produce findings. |
 | WorkspaceTools | Build | Claude, claude-lean, Workspace | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
 | WorkspaceTools | CreateFile | Claude, claude-lean, Workspace | - | Creates a new file; fails if it already exists (never overwrites). |
 | WorkspaceTools | CreateProject | Claude, claude-lean (on demand), Workspace | - | Creates a new project and adds it to the loaded solution. |
 | WorkspaceTools | DeleteUnusedSymbol | Claude, claude-lean (on demand), Workspace | - | Deletes a symbol only if it has zero usages anywhere in the codebase. |
-| WorkspaceTools | Features | Claude, claude-lean (on demand), Workspace | - | Queries or updates feature flags. |
 | WorkspaceTools | GetDiagnostics | Claude, claude-lean, Workspace | - | Gets compiler diagnostics for a file, project, or the whole solution. |
 | WorkspaceTools | GetWorkspaceHealth | Claude, claude-lean (on demand), Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
 | WorkspaceTools | ListProjectFrameworkTargets | Claude, claude-lean (on demand), Workspace | - | Returns each project's TargetFramework value. |
