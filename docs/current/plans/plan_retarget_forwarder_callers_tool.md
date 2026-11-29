@@ -464,7 +464,12 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
 - R7: tests T1, T2, T14, T15, T17c, T19 assert generated source text. Justification: the produced code is the behaviour under test; every other assert is on typed fields.
 - R8: `OverlappingEdit` (the merge guard of Step 11) has no reachable fixture: receiver spans of distinct simple-receiver sites cannot overlap and the introducer inserts beside, not over, existing code. It is a
   defensive guard with no test; if a reviewer finds a reachable case, add a test then.
-- Baseline (Step 1 fills this in): HEAD 06fc275f; pass counts per class.
+- Baseline (Step 1, run at HEAD fdb60916 with the filter `FullyQualifiedName~MoveMember|FullyQualifiedName~PreviewInstanceMove`, suite fast): 277 passed, 0 failed, per test project:
+  `Tests.Basic` 39 (`MoveMemberCallBindingTests`, `MoveMemberCarriesUsingsTests`, `MoveMemberInsertionTextTests`), `Tests.Battery.Basic` 129 (of which
+  `PreviewInstanceMoveCallSitesTests` 30, measured alone; the rest are `MoveMemberCollateralTripwire*`, `MoveMemberForwarderTests`, `MoveMemberInstanceCrefTests`,
+  `MoveMemberOverload*`, `MoveMemberPreservesUntouchedTextTests`, `PreviewInstanceMoveOverloadRefusalTests`), `Tests.Server` 5, `Tests.Tools.Basic` 104. `RunTest` rows carry no class
+  name, so per-class counts are recorded only for `PreviewInstanceMoveCallSitesTests`; the per-project totals are the comparison figures for Steps 2 and later. The solution-scope run
+  also reported `Tests.Asyncify` as a RunError from another session's in-progress `ToolErrorDetail.ToStructuredDetail` compile error (`Tools.Basic/WorkspaceReadNavigationImpl.cs`); not this plan's.
 - Closed by the gate: the multi-project fixture (`TestSolutionBuilder.CreateTwoProjectSolution`), the class constant (`MissingTargetKinds.Class`), the error mapping (`ToolTargetIneligibleException` to `ToolErrorCode.TargetIneligible`).
 
 Grounding 2026-11-29 (explore-tier2, HEAD 06fc275f): the proposal was stale. Production callers of the old engine are 0 (split-plan Step 14); test sites 217 text lines on `_memberRefactoringEngine` plus 23 other receivers;
