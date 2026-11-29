@@ -163,6 +163,64 @@ public class SequencePagerTests
     }
 
     [Test]
+    public void IndexedSiblingHints_Linear_PagesMembersAndKeepsEveryTypeRow()
+    {
+        JsonObject envelope = Envelope(new JsonObject
+        {
+            ["namespace"] = "Some.Namespace",
+            ["types"] = new JsonArray
+            {
+                new JsonObject { ["kind"] = "class", ["name"] = "Alpha", ["members"] = Recs("a", 2) },
+                new JsonObject { ["kind"] = "struct", ["name"] = "Beta", ["members"] = Recs("b", 3) },
+                new JsonObject { ["kind"] = "enum", ["name"] = "Gamma", ["members"] = new JsonArray() },
+            },
+        });
+        var linear = Resolve(envelope, new PagingHints(["successData.types[0].members", "successData.types[1].members"], PagingOrder.Linear));
+
+        SequencePage page1 = SequencePager.BuildPage(envelope, linear, 0, 3, int.MaxValue, Wire);
+        Assert.That(page1.NextOffset, Is.EqualTo(3));
+        SequencePage page2 = SequencePager.BuildPage(envelope, linear, 3, 3, int.MaxValue, Wire);
+        Assert.That(page2.NextOffset, Is.Null);
+
+        var types1 = (JsonArray)ResultPager.SelectNode(page1.Page, "successData.types")!;
+        Assert.That(types1.Select(t => (string)t!["kind"]!).ToList(), Is.EqualTo(new[] { "class", "struct", "enum" }));
+        Assert.That(types1.Select(t => (string)t!["name"]!).ToList(), Is.EqualTo(new[] { "Alpha", "Beta", "Gamma" }));
+
+        var alphaOnPage1 = ((JsonArray)types1[0]!["members"]!).Select(m => (string)m!["id"]!).ToList();
+        var betaOnPage1 = ((JsonArray)types1[1]!["members"]!).Select(m => (string)m!["id"]!).ToList();
+        Assert.That(alphaOnPage1, Is.EqualTo(new[] { "a0000", "a0001" }));
+        Assert.That(betaOnPage1, Is.EqualTo(new[] { "b0000" }));
+
+        var membersByType = new Dictionary<string, List<string>>();
+        foreach (SequencePage page in new[] { page1, page2 })
+        {
+            if (ResultPager.SelectNode(page.Page, "successData.types") is not JsonArray types)
+            {
+                continue;
+            }
+
+            foreach (JsonNode? type in types)
+            {
+                string name = (string)type!["name"]!;
+                if (!membersByType.ContainsKey(name))
+                {
+                    membersByType[name] = new List<string>();
+                }
+
+                if (type["members"] is JsonArray members)
+                {
+                    membersByType[name].AddRange(members.Select(m => (string)m!["id"]!));
+                }
+            }
+        }
+
+        Assert.That(membersByType.Keys, Is.EquivalentTo(new[] { "Alpha", "Beta", "Gamma" }));
+        Assert.That(membersByType["Alpha"], Is.EqualTo(new[] { "a0000", "a0001" }));
+        Assert.That(membersByType["Beta"], Is.EqualTo(new[] { "b0000", "b0001", "b0002" }));
+        Assert.That(membersByType["Gamma"], Is.Empty);
+    }
+
+    [Test]
     public void SmallList_SurvivesWhole_WhenTheOtherListIsLarge()
     {
         JsonObject envelope = Envelope(new JsonObject { ["results"] = Recs("r", 300), ["warnings"] = Recs("w", 4) });
