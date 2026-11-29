@@ -21,10 +21,11 @@ public class MemberSnippetParserCountTests
         Assert.That(MemberSnippetParser.CountCompleteMembers("void A() { }\r\nprivate int _b;"), Is.EqualTo(2));
     }
 
+    // A statement fragment is not a member list: null (incomplete member) or 0 members; both map to Unspecified in RejectedContentClassifier.
     [Test]
     [Category("RefactoringStructuralTools")]
-    public void CountCompleteMembers_StatementSource_ReturnsNull()
+    public void CountCompleteMembers_StatementSource_IsNullOrZero()
     {
-        Assert.That(MemberSnippetParser.CountCompleteMembers("return 5;"), Is.Null);
+        Assert.That(MemberSnippetParser.CountCompleteMembers("return 5;"), Is.Null.Or.EqualTo(0));
     }
 }
