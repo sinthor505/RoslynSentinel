@@ -49,4 +49,38 @@ public sealed record EnvelopePageResult
     {
         get; init;
     }
+
+    /// <summary>
+    /// Display only (D10): joins the sequence paths for <see cref="Path"/>. Paths that differ only by array index
+    /// collapse to one entry with <c>[*]</c> when they name two or more distinct indexes; a single path keeps its index.
+    /// </summary>
+    public static string DisplayPath(IReadOnlyList<string> paths)
+    {
+        var originalsByKey = new Dictionary<string, List<string>>();
+        var keyOrder = new List<string>();
+        foreach (var path in paths)
+        {
+            var key = System.Text.RegularExpressions.Regex.Replace(path, @"\[\d+\]", "[*]");
+            if (!originalsByKey.TryGetValue(key, out var originals))
+            {
+                originals = new List<string>();
+                originalsByKey[key] = originals;
+                keyOrder.Add(key);
+            }
+
+            if (!originals.Contains(path))
+            {
+                originals.Add(path);
+            }
+        }
+
+        var outputs = new List<string>();
+        foreach (var key in keyOrder)
+        {
+            var originals = originalsByKey[key];
+            outputs.Add(originals.Count == 1 ? originals[0] : key);
+        }
+
+        return string.Join(", ", outputs);
+    }
 }

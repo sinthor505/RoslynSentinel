@@ -454,12 +454,6 @@ public class WorkspaceReadNavigationImpl
         }
     }
 
-    public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(
-        ToolCallReason reason,
-        string filePath,
-        CancellationToken cancellationToken = default)
-        => GetFileOutline(reason, filePath, containingType: null, kind: ListAllKind.all, cancellationToken);
-
     public async Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(
     ToolCallReason reason,
     string filePath,
@@ -504,7 +498,6 @@ public class WorkspaceReadNavigationImpl
             }
 
             var declarations = OutlineWalker.ExtractDeclarations(root);
-            var items = declarations.Select(d => d.Item).ToList();
             var grouped = OutlineGrouper.Group(declarations);
             var filtered = OutlineGrouper.Filter(grouped, containingType, OutlineKinds.FromListAllKind(kind));
             if (filtered.AvailableKinds != null)
@@ -530,8 +523,7 @@ public class WorkspaceReadNavigationImpl
                     Namespace = filtered.Namespace,
                     Types = filtered.Types,
                     AvailableContainingTypes = filtered.AvailableContainingTypes,
-                    AvailableKinds = filtered.AvailableKinds,
-                    Symbols = items
+                    AvailableKinds = filtered.AvailableKinds
                 },
                 Findings = readFindings,
                 Paging = paging,
@@ -1820,7 +1812,7 @@ public class WorkspaceReadNavigationImpl
                 IsError = false,
                 SuccessData = new EnvelopePageResult
                 {
-                    Path = string.Join(", ", sequence.Paths),
+                    Path = EnvelopePageResult.DisplayPath(sequence.Paths),
                     Offset = built.Offset,
                     Returned = built.Returned,
                     Total = built.Total,
