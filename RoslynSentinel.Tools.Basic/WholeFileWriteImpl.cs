@@ -25,13 +25,12 @@ public class WholeFileWriteImpl
         _logger = logger;
         _symbolNavigationEngine = symbolNavigationEngine;
     }
-        [Produces(DataTag.ChangeId)]
-        public async Task<SentinelCallToolResult<object>> WriteFileTool(
+    public async Task<SentinelCallToolResult<object>> WriteFileTool(
         ToolCallReason reason,
-                [ExternalInputRequired(DataTag.Action)] WriteFileOperation operation,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
+        WriteFileOperation operation,
+        string filePath,
         string content,
-        [ToolOption(ToolOptionTag.ValidateOnApply)]bool validateOnApply = true,
+        bool validateOnApply = true,
         CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
@@ -123,10 +122,9 @@ public class WholeFileWriteImpl
         }
     }
 
-        [Produces(DataTag.ChangeId)]
-        public async Task<SentinelCallToolResult<object>> DeleteFileTool(
+    public async Task<SentinelCallToolResult<object>> DeleteFileTool(
         ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath, CancellationToken cancellationToken = default)
+        string filePath, CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         try
@@ -277,14 +275,13 @@ public class WholeFileWriteImpl
         return string.Join(" ", parts);
     }
 
-        [Produces(DataTag.ResultOnly)]
-        public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveFileTool(
+    public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveFileTool(
         ToolCallReason reason,
         // Deliberate deviation from the single-path pattern (plan P9): a list parameter cannot carry the [Consumes]/[ExternalInputRequired] tags (they tag top-level
         // parameters only), so each pair's two paths are validated here and the item schema text rides on the FileMovePair properties ([BatchItemField]).
         List<FileMovePair> moves,
         MoveFileNamespaceHandling namespaceHandling,
-        [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
+        bool dryRun = false,
         // Owner exception to the mandatory-parameter rule (plan D3, R3): both default to false so the tool never widens project references or visibility unasked.
         bool addProjectReferences = false,
         bool addInternalsVisibleTo = false,
@@ -921,20 +918,19 @@ public class WholeFileWriteImpl
     // unused); changesetFormat=diff requires 'filePath' and 'unifiedDiff' (changes unused). No single
     // param is universally required beyond changesetFormat/action, so a model can supply the wrong
     // subset for its chosen format and only find out at runtime.
-        [Produces(DataTag.ChangeId)]
-        public async Task<SentinelCallToolResult<object>> ApplyDiffTool(
+    public async Task<SentinelCallToolResult<object>> ApplyDiffTool(
         ToolCallReason reason,
-                [ExternalInputRequired(DataTag.ChangeseFormat)] ChangesetFormat changesetFormat,
-        [ExternalInputRequired(DataTag.Action)] ProposedChangeAction action,
+        ChangesetFormat changesetFormat,
+        ProposedChangeAction action,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required when changesetFormat=files, unused otherwise.
-                [ExternalInputRequired(DataTag.OperationId)] Dictionary<string, string>? changes = null,
+        Dictionary<string, string>? changes = null,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required when changesetFormat=diff, unused otherwise.
-                [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
+        string? filePath = null,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required when changesetFormat=diff, unused otherwise.
-                [ToolOption(ToolOptionTag.UnifiedDiff)] string? unifiedDiff = null,
-        [ToolOption(ToolOptionTag.RetryCount)] int retryCount = 3,
-        [ToolOption(ToolOptionTag.ValidateOnApply)]bool validateOnApply = true,
-        [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
+        string? unifiedDiff = null,
+        int retryCount = 3,
+        bool validateOnApply = true,
+        bool returnDiff = false,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -1243,14 +1239,13 @@ public class WholeFileWriteImpl
     // default surface without diff-hunk syntax; this tool is kept for reactivation if a genuine
     // need for multi-line diff-hunk edits resurfaces. See
     // docs/current/design_applyunifieddiff_replace_snippet_v1.md.
-        [Produces(DataTag.ChangeId)]
-        public async Task<SentinelCallToolResult<object>> ApplyUnifiedDiffTool(
+    public async Task<SentinelCallToolResult<object>> ApplyUnifiedDiffTool(
         ToolCallReason reason,
-                [ExternalInputRequired(DataTag.Action)] ProposedChangeAction action,
-                [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-                [ToolOption(ToolOptionTag.UnifiedDiff, required: true)] string unifiedDiff,
-        [ToolOption(ToolOptionTag.ValidateOnApply)]bool validateOnApply = true,
-        [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
+        ProposedChangeAction action,
+        string filePath,
+        string unifiedDiff,
+        bool validateOnApply = true,
+        bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
         try
