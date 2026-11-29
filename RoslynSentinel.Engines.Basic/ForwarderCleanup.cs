@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.FindSymbols;
+using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -10,8 +15,395 @@ public sealed record CleanupResult(Solution Solution, IReadOnlyList<ForwarderDis
 
 public static class ForwarderCleanup
 {
-    public static Task<CleanupResult> RunAsync(Solution solutionAfterRetarget, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<string>? memberNames, IReadOnlyCollection<FilePathWrapper> touchedFiles, bool removeForwarders, CancellationToken cancellationToken)
+    /// <summary>
+    /// Cleanup on the forked solution (after the retarget): removes each old holder field of the old class that has no
+    /// remaining use (D17), then removes each forwarder nothing outside its own declaration references when
+    /// <paramref name="removeForwarders"/> is set (D5), and marks each kept forwarder that lacks [Obsolete] (D18).
+    /// The forwarders are re-read from <paramref name="solutionAfterRetarget"/>; symbols of the original snapshot are not valid here.
+    /// ForwarderName is the method name, or Name(ParamType, ...) (minimal display) when the old class declares several methods of that name.
+    /// </summary>
+    public static async Task<CleanupResult> RunAsync(Solution solutionAfterRetarget, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<string>? memberNames, IReadOnlyCollection<FilePathWrapper> touchedFiles, bool removeForwarders, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException(); // TODO implement (Step 10)
+        ArgumentNullException.ThrowIfNull(solutionAfterRetarget);
+        ArgumentNullException.ThrowIfNull(workspaceManager);
+        ArgumentNullException.ThrowIfNull(touchedFiles);
+
+        var removedFields = new List<RemovedHolderField>();
+        var solution = await RemoveOldHolderFieldsAsync(solutionAfterRetarget, workspaceManager, oldClassFile, className, touchedFiles, removedFields, cancellationToken);
+        var dispositions = new List<ForwarderDisposition>();
+        solution = await CleanUpForwardersAsync(solution, workspaceManager, oldClassFile, className, memberNames, removeForwarders, dispositions, cancellationToken);
+        return new CleanupResult(solution, dispositions, removedFields);
+    }
+
+    // D17: an old field is a field of the old class's type declared in a touched file (not inside the old class itself).
+    // It goes when every reference is an assignment statement of a side-effect-free value (a creation, an identifier, a literal or default);
+    // its own declaration and initializer are not references. Any other use (read, nameof, cref, ref/out, arrow-bodied or
+    // embedded-statement assignment, an assignment whose value could have side effects) keeps the field.
+    private static async Task<Solution> RemoveOldHolderFieldsAsync(Solution solution, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyCollection<FilePathWrapper> touchedFiles, List<RemovedHolderField> removedFields, CancellationToken cancellationToken)
+    {
+        var oldClass = await ResolveOldClassAsync(solution, oldClassFile, className, cancellationToken);
+        if (oldClass is null)
+        {
+            return solution;
+        }
+
+        var solutionRoot = workspaceManager.GetSolutionRoot();
+        var removals = new Dictionary<DocumentId, List<SyntaxNode>>();
+        foreach (var file in touchedFiles.Distinct())
+        {
+            var document = DocumentLookup.FindDocumentOrNull(solution, file);
+            var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
+            var model = document is null ? null : await document.GetSemanticModelAsync(cancellationToken);
+            if (document is null || root is null || model is null)
+            {
+                continue;
+            }
+
+            foreach (var fieldDeclaration in root.DescendantNodes().OfType<FieldDeclarationSyntax>())
+            {
+                var removable = new List<VariableDeclaratorSyntax>();
+                foreach (var variable in fieldDeclaration.Declaration.Variables)
+                {
+                    if (model.GetDeclaredSymbol(variable, cancellationToken) is not IFieldSymbol field
+                        || field.IsConst
+                        || !IsOldClass(field.Type, oldClass)
+                        || SymbolEqualityComparer.Default.Equals(field.ContainingType.OriginalDefinition, oldClass.OriginalDefinition))
+                    {
+                        continue;
+                    }
+
+                    var assignments = await FindRemovableAssignmentsAsync(solution, field, cancellationToken);
+                    if (assignments is null || assignments.Any(a => solution.GetDocumentId(a.SyntaxTree) is null))
+                    {
+                        continue;
+                    }
+
+                    removable.Add(variable);
+                    foreach (var assignment in assignments)
+                    {
+                        AddRemoval(removals, solution.GetDocumentId(assignment.SyntaxTree)!, assignment);
+                    }
+
+                    removedFields.Add(new RemovedHolderField(new FilePathWrapper(document.FilePath ?? document.Name, solutionRoot), field.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), field.Name));
+                }
+
+                if (removable.Count == 0)
+                {
+                    continue;
+                }
+
+                // Removing every declarator would leave an empty declaration, so the whole field declaration goes instead.
+                if (removable.Count == fieldDeclaration.Declaration.Variables.Count)
+                {
+                    AddRemoval(removals, document.Id, fieldDeclaration);
+                }
+                else
+                {
+                    foreach (var variable in removable)
+                    {
+                        AddRemoval(removals, document.Id, variable);
+                    }
+                }
+            }
+        }
+
+        // Removals in one document run last-to-first and each re-reads the document, so earlier targets stay valid.
+        var current = solution;
+        foreach (var pair in removals)
+        {
+            foreach (var node in pair.Value.OrderByDescending(n => n.SpanStart))
+            {
+                current = await RemoveNodeAsync(current, pair.Key, node, workspaceManager, cancellationToken);
+            }
+        }
+
+        return current;
+    }
+
+    private static void AddRemoval(Dictionary<DocumentId, List<SyntaxNode>> removals, DocumentId documentId, SyntaxNode node)
+    {
+        if (!removals.TryGetValue(documentId, out var nodes))
+        {
+            nodes = [];
+            removals[documentId] = nodes;
+        }
+
+        if (!nodes.Contains(node))
+        {
+            nodes.Add(node);
+        }
+    }
+
+    private static async Task<INamedTypeSymbol?> ResolveOldClassAsync(Solution solution, FilePathWrapper oldClassFile, string className, CancellationToken cancellationToken)
+    {
+        var document = DocumentLookup.RequireDocument(solution, oldClassFile);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var declaration = root is null ? null : FindClass(root, className);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        return declaration is null || model is null ? null : model.GetDeclaredSymbol(declaration, cancellationToken);
+    }
+
+    private static ClassDeclarationSyntax? FindClass(SyntaxNode root, string className)
+    {
+        return root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == className);
+    }
+
+    private static bool IsOldClass(ITypeSymbol type, INamedTypeSymbol oldClass)
+    {
+        var original = type.OriginalDefinition;
+        if (SymbolEqualityComparer.Default.Equals(original, oldClass.OriginalDefinition))
+        {
+            return true;
+        }
+
+        // The same source type seen through another project's compilation need not be the same symbol object: fall back to name, namespace and assembly.
+        return original.TypeKind == oldClass.TypeKind
+            && original.Name == oldClass.Name
+            && original.ContainingNamespace?.ToDisplayString() == oldClass.ContainingNamespace?.ToDisplayString()
+            && original.ContainingAssembly?.Name == oldClass.ContainingAssembly?.Name;
+    }
+
+    // Null when some reference is not a removable assignment; otherwise the assignment statements to delete (possibly none).
+    private static async Task<List<ExpressionStatementSyntax>?> FindRemovableAssignmentsAsync(Solution solution, IFieldSymbol field, CancellationToken cancellationToken)
+    {
+        var assignments = new List<ExpressionStatementSyntax>();
+        var referenced = await SymbolFinder.FindReferencesAsync(field, solution, cancellationToken);
+        foreach (var location in referenced.SelectMany(r => r.Locations))
+        {
+            var statement = await TryGetRemovableAssignmentAsync(location, cancellationToken);
+            if (statement is null)
+            {
+                return null;
+            }
+
+            if (!assignments.Contains(statement))
+            {
+                assignments.Add(statement);
+            }
+        }
+
+        return assignments;
+    }
+
+    private static async Task<ExpressionStatementSyntax?> TryGetRemovableAssignmentAsync(ReferenceLocation location, CancellationToken cancellationToken)
+    {
+        if (!location.Location.IsInSource || location.IsImplicit || location.IsCandidateLocation)
+        {
+            return null;
+        }
+
+        var root = await location.Document.GetSyntaxRootAsync(cancellationToken);
+        if (root is null || root.FindToken(location.Location.SourceSpan.Start).Parent is not IdentifierNameSyntax name)
+        {
+            return null;
+        }
+
+        ExpressionSyntax reference = name;
+        if (name.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access && access.Name == name)
+        {
+            reference = access;
+        }
+
+        if (reference.Parent is not AssignmentExpressionSyntax assignment
+            || !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+            || assignment.Left != reference
+            || assignment.Parent is not ExpressionStatementSyntax statement
+            || statement.Parent is not BlockSyntax)
+        {
+            return null;
+        }
+
+        return assignment.Right is ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or IdentifierNameSyntax or LiteralExpressionSyntax or DefaultExpressionSyntax
+            ? statement
+            : null;
+    }
+
+    private static async Task<Solution> CleanUpForwardersAsync(Solution solution, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<string>? memberNames, bool removeForwarders, List<ForwarderDisposition> dispositions, CancellationToken cancellationToken)
+    {
+        var oldDocument = DocumentLookup.RequireDocument(solution, oldClassFile);
+        var root = await oldDocument.GetSyntaxRootAsync(cancellationToken);
+        var model = await oldDocument.GetSemanticModelAsync(cancellationToken);
+        var classDeclaration = root is null ? null : FindClass(root, className);
+        if (classDeclaration is null || model is null)
+        {
+            return solution;
+        }
+
+        var read = ForwarderShapeReader.Read(model, classDeclaration, memberNames);
+        var removals = new HashSet<SyntaxNode>();
+        var obsoleteMessages = new Dictionary<SyntaxNode, string>();
+        var targets = new List<SyntaxNode>();
+        foreach (var forwarder in read.Forwarders)
+        {
+            var declaration = FindDeclaration(forwarder.Symbol, classDeclaration, cancellationToken);
+            if (declaration is null)
+            {
+                continue;
+            }
+
+            // A forwarder is removable only when nothing outside its own declaration references it. Its own body (its delegation, a
+            // recursive call) and its own doc comment are skipped; a reference from any other member of the old class, including
+            // another forwarder, counts like any other. By shape a forwarder delegates to its target, never to a sibling forwarder.
+            var callShaped = new List<bool>();
+            await CollectRemainingReferencesAsync(solution, forwarder.Symbol, oldDocument.Id, declaration, callShaped, cancellationToken);
+            var remaining = callShaped.Count;
+            var targetType = forwarder.TargetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+
+            // TODO a forwarder that overrides or implements an interface member can reach zero references here and still be required; keep it instead of removing it
+            ForwarderDispositionKind kind;
+            if (remaining == 0 && removeForwarders)
+            {
+                kind = ForwarderDispositionKind.Removed;
+            }
+            else if (callShaped.Contains(true))
+            {
+                kind = ForwarderDispositionKind.KeptUnresolvedCallers;
+            }
+            else if (remaining > 0)
+            {
+                kind = ForwarderDispositionKind.KeptReferencesRemain;
+            }
+            else
+            {
+                kind = ForwarderDispositionKind.KeptRemovalNotRequested;
+            }
+
+            var obsoleteAdded = false;
+            if (kind == ForwarderDispositionKind.Removed)
+            {
+                removals.Add(declaration);
+                targets.Add(declaration);
+            }
+            else if (!forwarder.HasObsolete)
+            {
+                obsoleteMessages[declaration] = BuildUseMessage(targetType, forwarder.Symbol.Name);
+                targets.Add(declaration);
+                obsoleteAdded = true;
+            }
+
+            dispositions.Add(new ForwarderDisposition(DescribeForwarder(model, classDeclaration, declaration, forwarder.Symbol), targetType, kind, remaining, obsoleteAdded));
+        }
+
+        // Last-to-first, so the targets still to edit sit before every edit already made; each step re-reads the document.
+        var current = solution;
+        foreach (var target in targets.OrderByDescending(n => n.SpanStart))
+        {
+            current = removals.Contains(target)
+                ? await RemoveNodeAsync(current, oldDocument.Id, target, workspaceManager, cancellationToken)
+                : await AddObsoleteAsync(current, oldDocument.Id, target, obsoleteMessages[target], workspaceManager, cancellationToken);
+        }
+
+        return current;
+    }
+
+    // The one place the "Use X.Y" message is built (D18).
+    private static string BuildUseMessage(string targetType, string methodName)
+    {
+        return "Use " + targetType + "." + methodName;
+    }
+
+    private static MethodDeclarationSyntax? FindDeclaration(IMethodSymbol symbol, ClassDeclarationSyntax classDeclaration, CancellationToken cancellationToken)
+    {
+        foreach (var reference in symbol.DeclaringSyntaxReferences)
+        {
+            if (reference.GetSyntax(cancellationToken) is MethodDeclarationSyntax method
+                && method.SyntaxTree == classDeclaration.SyntaxTree
+                && classDeclaration.Members.Contains(method))
+            {
+                return method;
+            }
+        }
+
+        return null;
+    }
+
+    // Same form as ForwarderShapeReader's refused-member text: the bare name, or Name(ParamType, ...) when the class overloads that name.
+    private static string DescribeForwarder(SemanticModel model, ClassDeclarationSyntax classDeclaration, MethodDeclarationSyntax declaration, IMethodSymbol symbol)
+    {
+        var name = declaration.Identifier.ValueText;
+        var overloaded = classDeclaration.Members.OfType<MethodDeclarationSyntax>().Count(d => d.Identifier.ValueText == name) > 1;
+        if (!overloaded)
+        {
+            return name;
+        }
+
+        return name + "(" + string.Join(", ", symbol.Parameters.Select(p => p.Type.ToMinimalDisplayString(model, declaration.SpanStart))) + ")";
+    }
+
+    // One entry per remaining reference: true when call-shaped (invocation, method group, nameof), false for a doc-comment cref.
+    private static async Task CollectRemainingReferencesAsync(Solution solution, IMethodSymbol symbol, DocumentId oldDocumentId, MethodDeclarationSyntax declaration, List<bool> callShaped, CancellationToken cancellationToken)
+    {
+        var referenced = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+        foreach (var location in referenced.SelectMany(r => r.Locations))
+        {
+            if (location.Location.IsInSource && location.Document.Id == oldDocumentId && declaration.FullSpan.Contains(location.Location.SourceSpan))
+            {
+                continue;
+            }
+
+            callShaped.Add(!await IsCrefAsync(location, cancellationToken));
+        }
+    }
+
+    private static async Task<bool> IsCrefAsync(ReferenceLocation location, CancellationToken cancellationToken)
+    {
+        if (!location.Location.IsInSource)
+        {
+            return false;
+        }
+
+        var root = await location.Document.GetSyntaxRootAsync(cancellationToken);
+        var token = root?.FindToken(location.Location.SourceSpan.Start, findInsideTrivia: true);
+        return token?.Parent?.AncestorsAndSelf().Any(n => n is CrefSyntax) == true;
+    }
+
+    private static async Task<Solution> RemoveNodeAsync(Solution solution, DocumentId documentId, SyntaxNode target, IWorkspaceManager workspaceManager, CancellationToken cancellationToken)
+    {
+        var document = solution.GetDocument(documentId);
+        var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
+        var node = root is null ? null : Relocate(root, target);
+        if (document is null || root is null || node is null)
+        {
+            return solution;
+        }
+
+        var eol = await workspaceManager.ResolveEolAsync(document, cancellationToken);
+        var text = await RoslynFormattingHelper.RemoveNodePreservingTriviaAsync(document, root, node, eol, cancellationToken: cancellationToken);
+        var original = await document.GetTextAsync(cancellationToken);
+        return solution.WithDocumentText(documentId, SourceText.From(text, original.Encoding, original.ChecksumAlgorithm));
+    }
+
+    private static async Task<Solution> AddObsoleteAsync(Solution solution, DocumentId documentId, SyntaxNode target, string message, IWorkspaceManager workspaceManager, CancellationToken cancellationToken)
+    {
+        var document = solution.GetDocument(documentId);
+        var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
+        var method = root is null ? null : Relocate(root, target) as MethodDeclarationSyntax;
+        if (document is null || root is null || method is null)
+        {
+            return solution;
+        }
+
+        var eol = await workspaceManager.ResolveEolAsync(document, cancellationToken);
+        var marked = MemberExtractionEngine.AddObsolete(method, message, eol);
+        return solution.WithDocumentSyntaxRoot(documentId, root.ReplaceNode(method, marked));
+    }
+
+    // Finds the node of an earlier tree again after an edit (the edit may have shifted offsets, e.g. a line-ending normalization):
+    // the equivalent node of the same kind nearest to the old position.
+    private static SyntaxNode? Relocate(SyntaxNode root, SyntaxNode target)
+    {
+        SyntaxNode? best = null;
+        var bestDistance = int.MaxValue;
+        foreach (var candidate in root.DescendantNodes().Where(n => n.RawKind == target.RawKind && n.IsEquivalentTo(target)))
+        {
+            var distance = Math.Abs(candidate.SpanStart - target.SpanStart);
+            if (distance < bestDistance)
+            {
+                best = candidate;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
     }
 }

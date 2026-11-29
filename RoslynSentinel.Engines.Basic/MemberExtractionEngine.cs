@@ -582,7 +582,7 @@ public class MemberExtractionEngine
     }
 
     // Puts [System.Obsolete("...")] first among the member's attribute lists, keeping the member's leading trivia (doc comment, indent) above it.
-    private static MemberDeclarationSyntax AddObsolete(MemberDeclarationSyntax member, string message, string eol)
+    internal static MemberDeclarationSyntax AddObsolete(MemberDeclarationSyntax member, string message, string eol)
     {
         if (member.AttributeLists.SelectMany(l => l.Attributes).Any(a => a.Name.ToString() is "Obsolete" or "ObsoleteAttribute" or "System.Obsolete" or "System.ObsoleteAttribute"))
         {
