@@ -36,17 +36,6 @@ public class CoreRefactoringTools
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public CoreRefactoringTools(IWorkspaceManager workspaceManager)
-    {
-        _validationEngine = new ValidationEngine(workspaceManager);
-        _symbolNavigationEngine = new SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance, isCallable: null); // null predicate: every tool callable (no ActiveToolSurface on this convenience path)
-        _refactoringEngine = new BasicRefactoringEngine(workspaceManager);
-        _memberRefactoringEngine = new MemberRefactoringEngine(workspaceManager, _symbolNavigationEngine, _validationEngine);
-        _extractionEngine = new MemberExtractionEngine(workspaceManager);
-        _workspaceManager = workspaceManager;
-        _logger = NullLogger<CoreRefactoringTools>.Instance;
-    }
-
     public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberRefactoringEngine memberRefactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null)
     {
         _activeToolSurface = activeToolSurface;
