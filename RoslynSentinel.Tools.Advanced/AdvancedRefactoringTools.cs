@@ -17,8 +17,6 @@ public class AdvancedRefactoringTools
     private readonly AdvancedRefactoringEngine _advancedRefactoringEngine;
     private readonly SemanticRefactoringEngine _semanticRefactoringEngine;
     private readonly StructuralRefactoringEngine _advancedStructuralEngine;
-    // TODO _memberRefactoringEngine is assigned but never read since MoveMember moved to CoreRefactoringTools; drop it (and the constructor parameter) in the DI-shape cleanup slice of the core split, with BuildDiffAsync/BuildDiffFromPreImages below, which have no caller.
-    private readonly MemberRefactoringEngine _memberRefactoringEngine;
     private readonly MappingEngine _mappingEngine;
     private readonly MsToolAugmentEngine _augmentEngine;
     private readonly CodeGenerationEngine _codeGenerationEngine;
@@ -35,7 +33,6 @@ public class AdvancedRefactoringTools
         _symbolNavigationEngine = new SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance, isCallable: null); // null predicate: every tool callable (no ActiveToolSurface on this convenience path)
         _refactoringEngine = new BasicRefactoringEngine(workspaceManager);
         _advancedRefactoringEngine = new AdvancedRefactoringEngine(workspaceManager);
-        _memberRefactoringEngine = new MemberRefactoringEngine(workspaceManager, _symbolNavigationEngine, _validationEngine);
         _semanticRefactoringEngine = new SemanticRefactoringEngine(workspaceManager);
         _advancedStructuralEngine = new StructuralRefactoringEngine(workspaceManager);
         _mappingEngine = new MappingEngine(workspaceManager);
@@ -46,13 +43,12 @@ public class AdvancedRefactoringTools
         _logger = NullLogger<AdvancedRefactoringTools>.Instance;
     }
 
-    public AdvancedRefactoringTools(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, MemberRefactoringEngine memberRefactoringEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null)
+    public AdvancedRefactoringTools(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
         _advancedRefactoringEngine = advancedRefactoringEngine;
         _advancedStructuralEngine = advancedStructuralEngine;
-        _memberRefactoringEngine = memberRefactoringEngine;
         _semanticRefactoringEngine = semanticRefactoringEngine;
         _mappingEngine = mappingEngine;
         _augmentEngine = augmentEngine;
@@ -88,6 +84,7 @@ public class AdvancedRefactoringTools
     /// partially fails, so a change never lands half-applied.
     /// </summary>
     private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null) => ValidateAndApplyHelper.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths));
+    // TODO BuildDiffAsync and BuildDiffFromPreImages have no caller; drop them.
     private Task<string> BuildDiffAsync(Dictionary<FilePathWrapper, string> changes, CancellationToken cancellationToken = default) => ValidateAndApplyHelper.BuildDiffAsync(_workspaceManager, changes, cancellationToken);
     private static string BuildDiffFromPreImages(Dictionary<FilePathWrapper, string> changes, IReadOnlyDictionary<string, string?>? preImages) => ValidateAndApplyHelper.BuildDiffFromPreImages(changes, preImages);
 
