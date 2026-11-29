@@ -183,6 +183,35 @@ internal static class MemberSnippetParser
             : $"{kind} '{string.Join("', '", names)}'";
     }
 
+    /// <summary>Parses source inside the probe class wrapper; returns false unless it holds exactly one class declaration.</summary>
+    private static bool TryParseProbe(string source, out CompilationUnitSyntax probe, out ClassDeclarationSyntax probeClass)
+    {
+        probe = SyntaxFactory.ParseCompilationUnit("class __SentinelMemberCountProbe__\n{\n" + source + "\n}\n");
+        if (probe.Members.Count == 1 && probe.Members[0] is ClassDeclarationSyntax c)
+        {
+            probeClass = c;
+            return true;
+        }
+
+        probeClass = null!;
+        return false;
+    }
+
+    /// <summary>
+    /// Counts the member declarations in source (0 included), or returns null when source is not a member list
+    /// (the probe fails or holds an IncompleteMemberSyntax). Deliberately has no ContainsDiagnostics check: this
+    /// is the predicate DetectMultipleMemberDeclarations and the rejected-content classifier share.
+    /// </summary>
+    internal static int? CountCompleteMembers(string source)
+    {
+        if (!TryParseProbe(source, out _, out var probeClass) || probeClass.Members.Any(m => m is IncompleteMemberSyntax))
+        {
+            return null;
+        }
+
+        return probeClass.Members.Count;
+    }
+
     /// <summary>
     /// Detects a newMemberSource that holds 2+ complete member declarations and returns a specific,
     /// recovery-oriented message (count, each member's kind+name, and the per-operation fix), or null
@@ -205,8 +234,7 @@ internal static class MemberSnippetParser
             return null;
         }
 
-        var probe = SyntaxFactory.ParseCompilationUnit("class __SentinelMemberCountProbe__\n{\n" + source + "\n}\n");
-        if (probe.Members.Count != 1 || probe.Members[0] is not ClassDeclarationSyntax probeClass)
+        if (!TryParseProbe(source, out _, out var probeClass))
         {
             return null;
         }
@@ -238,8 +266,7 @@ internal static class MemberSnippetParser
             return null;
         }
 
-        var probe = SyntaxFactory.ParseCompilationUnit("class __SentinelMemberCountProbe__\n{\n" + source + "\n}\n");
-        if (probe.ContainsDiagnostics || probe.Members.Count != 1 || probe.Members[0] is not ClassDeclarationSyntax probeClass)
+        if (!TryParseProbe(source, out var probe, out var probeClass) || probe.ContainsDiagnostics)
         {
             return null;
         }
@@ -276,9 +303,7 @@ internal static class MemberSnippetParser
             return split;
         }
 
-        var probe = SyntaxFactory.ParseCompilationUnit("class __SentinelMemberCountProbe__\n{\n" + newMemberSource + "\n}\n");
-        if (probe.Members.Count == 1 && probe.Members[0] is ClassDeclarationSyntax probeClass
-            && probeClass.Members.Count >= 2 && !probeClass.Members.Any(m => m is IncompleteMemberSyntax))
+        if (TryParseProbe(newMemberSource, out var probe, out var probeClass) && probeClass.Members.Count >= 2 && !probeClass.Members.Any(m => m is IncompleteMemberSyntax))
         {
             var probeMembers = probeClass.Members;
             var braceIssue = DetectUnbalancedClosingBrace(newMemberSource);
