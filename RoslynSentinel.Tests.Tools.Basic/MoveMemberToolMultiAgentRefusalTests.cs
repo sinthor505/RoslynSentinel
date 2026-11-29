@@ -62,11 +62,11 @@ public class MoveMemberToolMultiAgentRefusalTests
     {
         var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var engine = new PendingLedgerRefactoringEngine(_workspaceManager, symbolNav, validation);
+        var engine = new PendingLedgerMemberMoveEngine(_workspaceManager, validation);
         return CreateTools(engine, symbolNav, validation);
     }
 
-    private CoreRefactoringTools CreateTools(MemberRefactoringEngine memberEngine, SymbolNavigationEngine symbolNav, ValidationEngine validation)
+    private CoreRefactoringTools CreateTools(MemberMoveEngine memberEngine, SymbolNavigationEngine symbolNav, ValidationEngine validation)
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
         return new CoreRefactoringTools(
@@ -135,10 +135,10 @@ public class MoveMemberToolMultiAgentRefusalTests
     /// Test-only seam: simulates a move that succeeds but leaves one unresolved call site. The real move is untouched;
     /// only PendingLedgerEntries is added to its result.
     /// </summary>
-    private sealed class PendingLedgerRefactoringEngine : MemberRefactoringEngine
+    private sealed class PendingLedgerMemberMoveEngine : MemberMoveEngine
     {
-        public PendingLedgerRefactoringEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine, ValidationEngine validationEngine)
-            : base(workspaceManager, symbolNavigationEngine, validationEngine)
+        public PendingLedgerMemberMoveEngine(IWorkspaceManager workspaceManager, ValidationEngine validationEngine)
+            : base(workspaceManager, validationEngine)
         {
         }
 

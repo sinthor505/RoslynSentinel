@@ -173,10 +173,9 @@ public class MoveMemberCollateralTripwireGuardFiresTests
 
     private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
 
-    private static (MemberRefactoringEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
+    private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
     {
         var validation = TestEngines.ValidationEngine(workspace.Manager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return (TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validation), validation);
+        return (TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
     }
 }
