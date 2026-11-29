@@ -145,7 +145,7 @@ public record AppliedChangeSummary(
             }
 
             return AffectedFiles.Count == 0
-                ? "No changes were produced, so nothing was written and there is nothing to undo. If you expected a change, the operation matched no target - or its refactoring feature is disabled on this server (check the Features tool)."
+                ? "No changes were produced, so nothing was written and there is nothing to undo. If you expected a change, the operation matched no target."
                 : "Written to disk, but NOT reversible: the server could not record an undo entry for this change, so UndoChange cannot revert it. Revert manually (e.g. via version control) if needed." + NotEchoedHint();
         }
     }

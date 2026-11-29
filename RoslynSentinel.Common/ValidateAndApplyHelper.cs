@@ -287,7 +287,7 @@ public static class ValidateAndApplyHelper
 
         // Nothing was written, so no changeId should be issued either. Previously one was minted
         // unconditionally, which meant any operation producing an empty change set -> most commonly
-        // one whose refactoring feature is disabled in SentinelConfiguration, e.g. ExtractInterface,
+        // one that matched no target, e.g. ExtractInterface on a type with no extractable members,
         // which returns an empty dictionary rather than an error -> reported status:"applied" and
         // handed back a handle UndoChange could never resolve. Not an integrity failure (nothing
         // landed on disk), just a no-op, so the breaker deliberately stays untripped.
@@ -299,8 +299,7 @@ public static class ValidateAndApplyHelper
         {
             return new ApplyOutcome(null, null, false, appliedDiff,
                 $"{operationName} produced no file changes, so nothing was written and there is " +
-                "nothing to undo. If you expected a change, the operation matched no target - or " +
-                "its refactoring feature is disabled on this server (see the Features tool).",
+                "nothing to undo. If you expected a change, the operation matched no target.",
                 LineChanges: lineChanges, Findings: successFindings, ReloadPending: applyResult.NeedsFullReload);
         }
 

@@ -252,11 +252,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentChangeSet> MoveTypeToFileAsync(FilePathWrapper filePath, string typeName, string? targetFolder = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("MoveTypeToFile"))
-        {
-            return new DocumentChangeSet();
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -515,11 +510,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentChangeSet> MoveAllTypesToFilesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("MoveTypeToFile"))
-        {
-            throw new ToolFeatureDisabledException("MoveTypeToFile");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -529,11 +519,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentChangeSet> MoveAllTypesToFilesInProjectAsync(string projectName, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("MoveTypeToFile"))
-        {
-            throw new ToolFeatureDisabledException("MoveTypeToFile");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw new ToolNotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project, missingTargetName: projectName);
@@ -551,11 +536,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentChangeSet> MoveAllTypesToFilesInSolutionAsync(CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("MoveTypeToFile"))
-        {
-            throw new ToolFeatureDisabledException("MoveTypeToFile");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var allChanges = new DocumentChangeSet();
@@ -572,11 +552,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentChangeSet> ExtractInterfaceAsync(FilePathWrapper filePath, string className, string interfaceName, CancellationToken cancellationToken = default, List<string>? warnings = null)
     {
-        if (!_config.IsFeatureEnabled("ExtractInterface"))
-        {
-            throw new ToolFeatureDisabledException("ExtractInterface");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -692,11 +667,6 @@ public class BasicRefactoringEngine
     public async Task<RenameSymbolResult> RenameSymbolAsync(SymbolHandle handle, ISymbol symbol, string newName, CancellationToken cancellationToken = default)
     {
         static RenameSymbolResult Err(string msg, string n) => new("", n, new DocumentChangeSet(), msg);
-        if (!_config.IsFeatureEnabled("Rename"))
-        {
-            return Err("Feature 'Rename' is disabled.", newName);
-        }
-
         if (!symbol.Locations.Any(l => l.IsInSource))
         {
             return Err("Symbol is not defined in editable source. Rename is not available.", newName);
@@ -823,11 +793,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentEditResult> ConvertIndexerToMethodAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ConvertIndexerToMethod"))
-        {
-            throw new ToolFeatureDisabledException("ConvertIndexerToMethod");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -866,11 +831,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentEditResult> ExtractConstantAsync(FilePathWrapper filePath, string contextSnippet, string constantName, string visibility = "private", string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ExtractConstant"))
-        {
-            throw new ToolFeatureDisabledException("ExtractConstant");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -937,11 +897,6 @@ public class BasicRefactoringEngine
 
     public async Task<DocumentEditResult> ExtractLocalVariableAsync(FilePathWrapper filePath, string contextSnippet, string? newVariableName = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ExtractLocalVariable"))
-        {
-            throw new ToolFeatureDisabledException("ExtractLocalVariable");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
