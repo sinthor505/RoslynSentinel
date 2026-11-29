@@ -49,26 +49,26 @@ public static class OutlineWalker
             switch (node)
             {
                 case BaseNamespaceDeclarationSyntax ns:
-                    kind = "namespace";
+                    kind = OutlineKinds.Namespace;
                     name = ns.Name.ToString();
                     break;
                 case ClassDeclarationSyntax cls:
-                    kind = "class";
+                    kind = OutlineKinds.Class;
                     name = cls.Identifier.Text;
                     container = (cls.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (cls.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case InterfaceDeclarationSyntax iface:
-                    kind = "interface";
+                    kind = OutlineKinds.Interface;
                     name = iface.Identifier.Text;
                     container = (iface.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (iface.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case MethodDeclarationSyntax method:
-                    kind = "method";
+                    kind = OutlineKinds.Method;
                     name = method.Identifier.Text;
                     container = (method.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case PropertyDeclarationSyntax prop:
-                    kind = "property";
+                    kind = OutlineKinds.Property;
                     name = prop.Identifier.Text;
                     container = (prop.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
@@ -80,22 +80,22 @@ public static class OutlineWalker
                 // GetFileOutlineTool gave no indication OrderStatus existed, then SummaryCommentTool also
                 // failed once the agent tried it anyway (separate gap, see GetMemberName).
                 case StructDeclarationSyntax @struct:
-                    kind = "struct";
+                    kind = OutlineKinds.Struct;
                     name = @struct.Identifier.Text;
                     container = (@struct.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (@struct.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case RecordDeclarationSyntax record:
-                    kind = "record";
+                    kind = OutlineKinds.Record;
                     name = record.Identifier.Text;
                     container = (record.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (record.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case EnumDeclarationSyntax @enum:
-                    kind = "enum";
+                    kind = OutlineKinds.Enum;
                     name = @enum.Identifier.Text;
                     container = (@enum.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (@enum.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case EnumMemberDeclarationSyntax enumMember:
-                    kind = "enum member";
+                    kind = OutlineKinds.EnumMember;
                     // The type is part of the name so the model never retypes the member alone.
                     var parentEnum = enumMember.Parent as EnumDeclarationSyntax;
                     name = parentEnum is null
@@ -104,12 +104,12 @@ public static class OutlineWalker
                     container = parentEnum?.Identifier.Text;
                     break;
                 case ConstructorDeclarationSyntax ctor:
-                    kind = "constructor";
+                    kind = OutlineKinds.Constructor;
                     name = ctor.Identifier.Text;
                     container = (ctor.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case FieldDeclarationSyntax field:
-                    kind = "field";
+                    kind = OutlineKinds.Field;
                     name = field.Declaration.Variables.FirstOrDefault()?.Identifier.Text;
                     container = (field.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;

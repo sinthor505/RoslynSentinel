@@ -550,12 +550,7 @@ public class WorkspaceReadNavigationImpl
             var hiddenByProject = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var kindFilter = kind switch
-            {
-                ListAllKind.all => null,
-                ListAllKind.enumMember => "enum member",
-                _ => kind.ToString()
-            };
+            var kindFilter = OutlineKinds.FromListAllKind(kind);
             // '|' separates alternative names (any one matches); a filter without '|' is one name, unchanged.
             var nameFilters = string.IsNullOrEmpty(nameFilter)
                 ? Array.Empty<string>()
@@ -592,7 +587,7 @@ public class WorkspaceReadNavigationImpl
                         if (!string.IsNullOrEmpty(nameFilter))
                         {
                             // Enum member rows are qualified (Type.Member); a bare member name also matches the part after the last '.'.
-                            var bareName = item.Kind == "enum member" ? item.Name.Substring(item.Name.LastIndexOf('.') + 1) : item.Name;
+                            var bareName = item.Kind == OutlineKinds.EnumMember ? item.Name.Substring(item.Name.LastIndexOf('.') + 1) : item.Name;
                             var matches = nameFilters.Any(f => exactMatch
                                 ? string.Equals(item.Name, f, StringComparison.OrdinalIgnoreCase)
                                     || string.Equals(bareName, f, StringComparison.OrdinalIgnoreCase)
