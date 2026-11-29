@@ -26,13 +26,16 @@ public class TestFactoryResolveTests
     [OneTimeTearDown]
     public void DisposeManager() => _wm?.Dispose();
 
-    // True when any instance field (public or private, any base class) of `instance` is exactly `expected`.
+    // True when any instance field (public or private, any base class) of `instance` is exactly `expected`,
+    // or when a field holding an *Impl object (a tool class forwards to its Impl, which holds the engines) does.
     private static bool Holds(object instance, object expected)
     {
         for (var type = instance.GetType(); type != null; type = type.BaseType)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-            if (type.GetFields(flags).Any(f => ReferenceEquals(f.GetValue(instance), expected)))
+            var values = type.GetFields(flags).Select(f => f.GetValue(instance)).ToList();
+            if (values.Any(v => ReferenceEquals(v, expected))
+                || values.Any(v => v is not null && v.GetType().Name.EndsWith("Impl", StringComparison.Ordinal) && Holds(v, expected)))
             {
                 return true;
             }
@@ -41,19 +44,33 @@ public class TestFactoryResolveTests
         return false;
     }
 
-    private static T FieldOfType<T>(object instance) where T : class
+    private static T FieldOfType<T>(object instance) where T : class =>
+        FindFieldOfType<T>(instance) ?? throw new AssertionException($"{instance.GetType().Name} holds no field of type {typeof(T).Name}.");
+
+    // Like Holds, a field holding an *Impl object is searched too (a tool class forwards to its Impl, which holds the engines).
+    private static T? FindFieldOfType<T>(object instance) where T : class
     {
         for (var type = instance.GetType(); type != null; type = type.BaseType)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-            var field = type.GetFields(flags).FirstOrDefault(f => f.GetValue(instance) is T);
-            if (field != null)
+            var values = type.GetFields(flags).Select(f => f.GetValue(instance)).ToList();
+            var direct = values.OfType<T>().FirstOrDefault();
+            if (direct is not null)
             {
-                return (T)field.GetValue(instance)!;
+                return direct;
+            }
+
+            foreach (var impl in values.Where(v => v is not null && v.GetType().Name.EndsWith("Impl", StringComparison.Ordinal)))
+            {
+                var nested = FindFieldOfType<T>(impl!);
+                if (nested is not null)
+                {
+                    return nested;
+                }
             }
         }
 
-        throw new AssertionException($"{instance.GetType().Name} holds no field of type {typeof(T).Name}.");
+        return null;
     }
 
     [Test]
