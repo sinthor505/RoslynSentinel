@@ -407,12 +407,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private readonly IRepoProbe? _repoProbe;
 
-    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IScopedOperationLedger? ledger = null, ActiveToolSurface? activeToolSurface = null, IRepoProbe? repoProbe = null)
+    private readonly SentinelConfiguration? _analyzerRuleConfig;
+
+    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IScopedOperationLedger? ledger = null, ActiveToolSurface? activeToolSurface = null, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null)
     {
         _logger = logger;
         _ledger = ledger ?? new ScopedOperationLedgerEngine();
         _activeToolSurface = activeToolSurface;
         _repoProbe = repoProbe;
+        _analyzerRuleConfig = analyzerRuleConfig;
         _unrecoverableBreaker = new UnrecoverableCircuitBreaker(logger);
         _mutationBreaker = new MutationCircuitBreaker(logger);
         _orientationBreaker = new OrientationCircuitBreaker(logger, OrientationBreakerOptions.TripThreshold);
@@ -1091,6 +1094,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // Runtime state retention for operation and validation blobs; build instances are swept from BuildIsolation.GetArtifactsPath.
                 SweepRuntimeStateInBackground(GetSolutionRoot());
                 SeedEditEffectsInBackground(GetSolutionRoot());
+                AttachAnalyzerRuleStore(GetSolutionRoot());
                 // Fire-and-forget: the repo probe is never awaited here and the load response does not depend on it (McpServerStatus is its only waiter).
                 // A null probe (no IRepoProbe registered) means no probe.
                 _repoProbe?.StartRepoProbe(solutionDirectory);
@@ -1194,6 +1198,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             return string.Equals(left, right, PathComparison.Comparison);
         }
+    }
+
+    /// <summary>Applies the disabled analyzer rules persisted under the solution root (.roslynsentinel/analyzer-rules.json) and makes later rule changes persist there.</summary>
+    private void AttachAnalyzerRuleStore(string? solutionRoot)
+    {
+        if (_analyzerRuleConfig is null || string.IsNullOrWhiteSpace(solutionRoot))
+        {
+            return;
+        }
+
+        _analyzerRuleConfig.AttachStore(new AnalyzerRuleStore(solutionRoot, _logger));
     }
 
     // Reads the last hour of operation blobs into the edit effect index (EditEffectSeeder), so an agent's own renames and removals from before a
