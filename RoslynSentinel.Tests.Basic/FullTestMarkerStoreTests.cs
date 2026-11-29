@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Tests.Basic;
 

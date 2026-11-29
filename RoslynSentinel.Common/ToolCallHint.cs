@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Common;
 
