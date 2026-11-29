@@ -80,7 +80,7 @@ public class WorkspaceHealthMiscImpl
         {
             IsError = true,
             ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}. Rule names are also returned by AnalyzerRules(action: list).")
+                $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}. Rule names are also returned by {ToolCallHint.Call("AnalyzerRules", ("action", "list"))}.")
         };
     }
 

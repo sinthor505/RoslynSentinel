@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Impl.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
@@ -117,7 +118,7 @@ public class BatteryTwentyTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
-        Assert.That(result.ErrorData.Message, Does.Contain("AnalyzerRules(action: list)"));
+        Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("AnalyzerRules", ("action", "list"))));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("must"));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("do not"));
     }
@@ -130,6 +131,7 @@ public class BatteryTwentyTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
+        Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("AnalyzerRules", ("action", "list"))));
 
         var after = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { "LargeTypes" });
         var rows = (List<AnalyzerRuleStatus>)after.SuccessData!;

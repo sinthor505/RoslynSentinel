@@ -74,6 +74,7 @@ WorkspaceReadNavigationTools.GetLargeResultTool | SentinelCallToolResult<object>
 WorkspaceReadNavigationTools.GetOperationDetailTool | SentinelCallToolResult<object>
 WorkspaceReadNavigationTools.ListAllTool | SentinelCallToolResult<object>
 WorkspaceReadNavigationTools.SearchSolutionTool | SentinelCallToolResult<object>
+WorkspaceTools.AnalyzerRulesTool | SentinelCallToolResult<object>
 WorkspaceTools.BuildTool | SentinelCallToolResult<object>
 WorkspaceTools.CreateFileTool | SentinelCallToolResult<object>
 WorkspaceTools.CreateProjectTool | SentinelCallToolResult<object>
@@ -81,7 +82,6 @@ WorkspaceTools.DeleteUnusedSymbolTool | SentinelCallToolResult<object>
 WorkspaceTools.GetDiagnosticsTool | SentinelCallToolResult<object>
 WorkspaceTools.ListSolutionItemsTool | SentinelCallToolResult<object>
 WorkspaceTools.LoadSolutionTool | SentinelCallToolResult<object>
-WorkspaceTools.McpServerFeaturesTool | SentinelCallToolResult<object>
 WorkspaceTools.ReadFileTool | SentinelCallToolResult<object>
 WorkspaceTools.RetryFailedChangesTool | SentinelCallToolResult<object>
 WorkspaceTools.RunTestTool | SentinelCallToolResult<object>
