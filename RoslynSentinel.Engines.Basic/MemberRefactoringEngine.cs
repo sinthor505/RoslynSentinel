@@ -20,6 +20,7 @@ public class MemberRefactoringEngine
         _memberMoveEngine = new MemberMoveEngine(workspaceManager, validationEngine);
     }
 
+    [Obsolete("Use SignatureEditEngine.AddConstructorParameterAsync")]
     public Task<DocumentEditResult> AddConstructorParameterAsync(FilePathWrapper filePath, string className, string paramName, string paramType, string? fieldName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, string? defaultValue = null, bool nullDefault = false) => _signatureEditEngine.AddConstructorParameterAsync(filePath, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, cancellationToken, defaultValue, nullDefault);
 
     /// <summary>
@@ -32,6 +33,7 @@ public class MemberRefactoringEngine
     /// real call site is rejected up front. The class is targeted exactly as <see cref="AddConstructorParameterAsync"/>
     /// targets it (its first declared constructor, or a synthesized one).
     /// </summary>
+    [Obsolete("Use SignatureEditEngine.AddConstructorParameterWithCallSitesAsync")]
     public Task<AddConstructorParameterCascadeResult> AddConstructorParameterWithCallSitesAsync(FilePathWrapper filePath, string className, string paramName, string paramType, Dictionary<string, string> callSiteFixups, string? fieldName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? defaultValue = null, bool nullDefault = false, CancellationToken cancellationToken = default) => _signatureEditEngine.AddConstructorParameterWithCallSitesAsync(filePath, className, paramName, paramType, callSiteFixups, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
 
     /// <summary>
@@ -40,6 +42,7 @@ public class MemberRefactoringEngine
     /// nothing outside the removed assignment reads or writes it -> otherwise the field is left in
     /// place so removal never silently breaks code that still depends on it.
     /// </summary>
+    [Obsolete("Use SignatureEditEngine.RemoveConstructorParameterAsync")]
     public Task<DocumentEditResult> RemoveConstructorParameterAsync(FilePathWrapper filePath, string className, string paramName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _signatureEditEngine.RemoveConstructorParameterAsync(filePath, className, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -47,6 +50,7 @@ public class MemberRefactoringEngine
     /// inferred from a `<field> = <paramName>;` (or `this.<field> = <paramName>;`) assignment
     /// statement in the constructor body -> the same convention AddConstructorParameterAsync writes.
     /// </summary>
+    [Obsolete("Use SignatureEditEngine.GetConstructorParametersAsync")]
     public Task<(EditOutcome Outcome, string? Message, List<ConstructorParameterInfo> Parameters)> GetConstructorParametersAsync(FilePathWrapper filePath, string className, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _signatureEditEngine.GetConstructorParametersAsync(filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -63,6 +67,7 @@ public class MemberRefactoringEngine
     /// body -> so a mid-list insert or removal can shift a retained implicit member's underlying
     /// value. Pass "=N" explicitly for any member whose numeric value must not move.
     /// </summary>
+    [Obsolete("Use DeclarationModifierEngine.ModifyEnumAsync")]
     public Task<DocumentEditResult> ModifyEnumAsync(FilePathWrapper filePath, string enumName, string values, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.ModifyEnumAsync(filePath, enumName, values, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -75,6 +80,7 @@ public class MemberRefactoringEngine
     /// afterMemberName/beforeMemberName (append to the end when both are null), and delegates the
     /// actual edit to ModifyEnumAsync so renumbering/collision-detection logic isn't duplicated.
     /// </summary>
+    [Obsolete("Use DeclarationModifierEngine.AddEnumMemberAsync")]
     public Task<DocumentEditResult> AddEnumMemberAsync(FilePathWrapper filePath, string enumName, string newMemberToken, string? afterMemberName = null, string? beforeMemberName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.AddEnumMemberAsync(filePath, enumName, newMemberToken, afterMemberName, beforeMemberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -82,6 +88,7 @@ public class MemberRefactoringEngine
     /// and delegates to ModifyEnumAsync (which treats "in existing but not in the requested list" as
     /// a removal) so renumbering logic isn't duplicated.
     /// </summary>
+    [Obsolete("Use DeclarationModifierEngine.RemoveEnumMemberAsync")]
     public Task<DocumentEditResult> RemoveEnumMemberAsync(FilePathWrapper filePath, string enumName, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.RemoveEnumMemberAsync(filePath, enumName, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -89,6 +96,7 @@ public class MemberRefactoringEngine
     /// one with <paramref name="newMemberToken"/> ("Name" or "Name=IntValue") at the same position,
     /// and delegates to ModifyEnumAsync.
     /// </summary>
+    [Obsolete("Use DeclarationModifierEngine.ReplaceEnumMemberAsync")]
     public Task<DocumentEditResult> ReplaceEnumMemberAsync(FilePathWrapper filePath, string enumName, string memberName, string newMemberToken, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.ReplaceEnumMemberAsync(filePath, enumName, memberName, newMemberToken, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -103,6 +111,7 @@ public class MemberRefactoringEngine
     /// failure joined into Message (never a partial write) when any edit in this file's group fails to
     /// resolve, or two edits collide on the same target node.
     /// </summary>
+    [Obsolete("Use DeclarationModifierEngine.ApplyModifierBatchAsync")]
     public Task<DocumentEditResult> ApplyModifierBatchAsync(FilePathWrapper filePath, IReadOnlyList<(int Index, string TargetName, string Modifier, AddRemoveAction Action, string? ContextSnippet, string? LineBefore, string? LineAfter)> edits, CancellationToken cancellationToken = default) => _declarationModifierEngine.ApplyModifierBatchAsync(filePath, edits, cancellationToken);
 
     /// <summary>
@@ -114,6 +123,7 @@ public class MemberRefactoringEngine
     /// conversion does not apply to (targets that are not methods or properties, or are already static, or do not
     /// resolve) are left out of <see cref="StaticConversionResult.HandledIndexes"/> for the plain modifier path to report.
     /// </summary>
+    [Obsolete("Use StaticConversionEngine.ConvertMembersToStaticAsync")]
     public Task<StaticConversionResult> ConvertMembersToStaticAsync(IReadOnlyList<StaticConversionRequest> requests, CancellationToken cancellationToken = default) => _staticConversionEngine.ConvertMembersToStaticAsync(requests, cancellationToken);
 
     /// <summary>
@@ -121,6 +131,7 @@ public class MemberRefactoringEngine
     /// contextSnippet/lineBefore/lineAfter disambiguate overloads the same way every other
     /// member-targeting tool does.
     /// </summary>
+    [Obsolete("Use SignatureEditEngine.GetMethodParametersAsync")]
     public Task<(EditOutcome Outcome, string? Message, List<MethodParameterInfo> Parameters)> GetMethodParametersAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _signatureEditEngine.GetMethodParametersAsync(filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -138,6 +149,7 @@ public class MemberRefactoringEngine
     /// parameter instead of one defaulted to null. nullDefault:true sidesteps that entirely since
     /// it never depends on a string surviving the trip.
     /// </summary>
+    [Obsolete("Use SignatureEditEngine.AddMethodParameterAsync")]
     public Task<DocumentEditResult> AddMethodParameterAsync(FilePathWrapper filePath, string methodName, string paramName, string paramType, string? defaultValue = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, bool nullDefault = false) => _signatureEditEngine.AddMethodParameterAsync(filePath, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
 
     /// <summary>
@@ -151,6 +163,7 @@ public class MemberRefactoringEngine
     /// here a skip can't be tolerated (see above), so those cases are refused outright instead of
     /// silently left broken.
     /// </summary>
+    [Obsolete("Use SignatureEditEngine.RemoveMethodParameterAsync")]
     public Task<DocumentEditResult> RemoveMethodParameterAsync(FilePathWrapper filePath, string methodName, string paramName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _signatureEditEngine.RemoveMethodParameterAsync(filePath, methodName, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -159,8 +172,10 @@ public class MemberRefactoringEngine
     /// resolve every edit's target against ONE original root, reject same-node collisions, fold all
     /// replacements into one <see cref="RoslynFormattingHelper.ReplaceNodesAndFormatReplacementsAsync"/> call.
     /// </summary>
+    [Obsolete("Use DeclarationModifierEngine.ApplyAttributeBatchAsync")]
     public Task<DocumentEditResult> ApplyAttributeBatchAsync(FilePathWrapper filePath, IReadOnlyList<(int Index, string TargetName, string ExistingAttribute, AttributeModifyAction Action, string? NewAttribute, string? ContextSnippet, string? LineBefore, string? LineAfter)> edits, CancellationToken cancellationToken = default) => _declarationModifierEngine.ApplyAttributeBatchAsync(filePath, edits, cancellationToken);
 
+    [Obsolete("Use SignatureEditEngine.ChangeAccessibilityAsync")]
     public Task<DocumentEditResult> ChangeAccessibilityAsync(FilePathWrapper filePath, string targetName, AccessibilityLevel accessibility, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _signatureEditEngine.ChangeAccessibilityAsync(filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     public Task<DocumentEditResult> AddModifierAsync(FilePathWrapper filePath, string targetName, string modifier, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.AddModifierAsync(filePath, targetName, modifier, contextSnippet, lineBefore, lineAfter, cancellationToken);
