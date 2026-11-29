@@ -18,19 +18,22 @@ public class CoreRefactoringImpl
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly MemberExtractionEngine _extractionEngine;
     private readonly SignatureEditEngine _signatureEditEngine;
+    private readonly ForwarderRetargetEngine _forwarderRetargetEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public CoreRefactoringImpl(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null)
+    public CoreRefactoringImpl(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null)
     {
         _activeToolSurface = activeToolSurface;
         // Optional and trailing like extractionEngine, so existing construction sites stay unchanged.
         _signatureEditEngine = signatureEditEngine ?? new SignatureEditEngine(workspaceManager);
         // Optional and trailing so existing construction sites stay unchanged; a host that does not pass the engine gets one built from the workspace manager.
         _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
+        // Optional and trailing like the engines above, so existing construction sites stay unchanged.
+        _forwarderRetargetEngine = forwarderRetargetEngine ?? new ForwarderRetargetEngine(workspaceManager);
         _refactoringEngine = refactoringEngine;
         _memberMoveEngine = memberMoveEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
@@ -733,6 +736,9 @@ public class CoreRefactoringImpl
     // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).
     private const string ExtractClassWithForwardersToolName = "ExtractClassWithForwarders";
 
+    // Public and declared once so the tools class references it (a deviation from the two private tool-name constants above).
+    public const string RetargetForwarderCallersToolName = "RetargetForwarderCallers";
+
     public async Task<SentinelCallToolResult<ExtractClassWithForwardersResult>> ExtractClassWithForwardersTool(ToolCallReason reason, string filePath, string className, string[] methodNames, string targetClassName, ExtractionErrorPolicy errorPolicy = ExtractionErrorPolicy.rejectAll, string? stripAttributes = null, bool dryRun = false, bool returnDiff = false, CancellationToken cancellationToken = default)
     {
         // No autoStage parameter: stage-then-apply is retired, so the change is always validated and applied (dryRun aside).
@@ -778,6 +784,51 @@ public class CoreRefactoringImpl
             {
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, ExtractClassWithForwardersToolName)
+            };
+        }
+    }
+
+    public async Task<SentinelCallToolResult<RetargetForwarderCallersResult>> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, CancellationToken cancellationToken = default)
+    {
+        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        try
+        {
+            // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
+            var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, cancellationToken);
+            var changes = result.Changes;
+            var note = $"Retargeted {result.Retargeted.Count} call site(s) of forwarders in '{className}'; {result.Unresolved.Count} unresolved.";
+            var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (apply.Error is not null)
+            {
+                return new SentinelCallToolResult<RetargetForwarderCallersResult>()
+                {
+                    IsError = true,
+                    ErrorData = apply.Error
+                };
+            }
+
+            return new SentinelCallToolResult<RetargetForwarderCallersResult>()
+            {
+                IsError = false,
+                SuccessData = new RetargetForwarderCallersResult
+                {
+                    Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),
+                    Retargeted = result.Retargeted,
+                    Unresolved = result.Unresolved,
+                    Forwarders = result.Forwarders,
+                    IntroducedFields = result.IntroducedFields,
+                    RemovedHolderFields = result.RemovedHolderFields,
+                    RefusedMembers = result.RefusedMembers
+                }
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "{ToolName} failed for '{ClassName}'", RetargetForwarderCallersToolName, className);
+            return new SentinelCallToolResult<RetargetForwarderCallersResult>()
+            {
+                IsError = true,
+                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, RetargetForwarderCallersToolName)
             };
         }
     }
