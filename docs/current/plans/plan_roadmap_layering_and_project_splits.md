@@ -3,7 +3,9 @@
 **Status:** DRAFT 2026-11-27. Master plan: it orders sub-plans and holds no implementation steps of its own. Phase 0.1 done (Git namespace rename,
 c2b3acb9..1a7f3b1f); Phase 0.2 dropped; Phase 2 done (`RoslynSentinel.Engines.Core` with snippet matching, 373ff903..bc1572a1; full run 12,633
 tests, 0 failures). Phase 1 done (minimal nightly full run, [plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md), IMPLEMENTED 2026-11-27; the owner still registers the task). NEXT: Phase 3 (layering proposal, design session),
-Phase 0.3 (doc hygiene). The phase order below awaits owner review.
+Phase 0.3 (doc hygiene). 2026-11-28: roadmap changes from the layering proposal applied (Problem 2 restated, Appendix A re-ranking note,
+Phases 4.0, 5.1, 5.2 added, Phase 4.1 and 5 reshaped, Appendix D corrected); its items 5 (Q59) and 7 (Q55) still pending. The phase order
+below awaits owner review.
 
 ## Problem
 
@@ -13,11 +15,15 @@ Three connected problems, found while designing the Build/RunTest project split
 1. **Common is overgrown.** `RoslynSentinel.Common` is 308 files / 39,583 lines doing 21 different jobs (Appendix B). About 20,000 lines are
    engine-like logic, about 6,600 are tool-layer code (tool surface, result delivery, hint rendering), 1,505 are hosting. `AgentLoop`,
    `Utilities.PlanStepRunner` and `Git` together use about 35 of its types.
-2. **The layering is inverted.** Because tool-layer concepts sit in Common, every layer can reach them, and engines use them: engines call
-   `ToolCallHint` (152 text matches in `Engines.*`), take the caller's tool surface as a callable check (about 64 matches in 10 engine files, 62 code
-   lines in 11 Common files) and throw `ToolException` subclasses whose messages already name tools (Engines.Basic 323 throws, Engines.Advanced 234,
-   Common 26; tool classes 9). Most of the text comes from a few shared builders: `DocumentLookup.RequireDocument` and its not-found messages (about 260
-   engine call sites), snippet lookup (165), `DeclarationNotFoundDetail` (71, of which 58 from Engines.Advanced). Tool-layer helpers also sit in
+2. **The layering is inverted.** The core: engines, and the engine-like code in Common, name MCP tools in the text they write, so the naming
+   machinery (`ToolCallHint`, the signature catalog, the tool-surface types, the not-found text builders, `ToolErrorMapper`) has to sit below them,
+   in Common. The callable check is a consequence: a lower layer that names tools correctly has to ask what the caller can call. Measured
+   2026-11-27 (layering proposal, Motivation): about 138 engine lines name a tool in about 80,000 lines of engine code (81 `ToolCallHint` call
+   lines, 57 bare tool names in string literals), concentrated in a few files (`EditImpactAnalyzer`, `MemberRefactoringEngine`,
+   `SymbolNavigationEngine`, `BasicRefactoringEngine`, `TestInstanceLauncher`); Engines.Advanced is nearly clean. Most of the volume comes from a
+   few shared builders: `DocumentLookup.RequireDocument` (200 call sites), `DeclarationNotFoundDetail.Build` (71), `SnippetErrorFormatter`. The
+   callable check has real use in six engine files. Common holds 37 `ToolCallHint` call lines and 84 bare-name lines in 18 files. Throw counts
+   (632 `ToolException` constructions) overstate the engine side: at most about a third carry tool text. Tool-layer helpers also sit in
    Engines.Basic (`RefactoringToolHelpers`, `RejectedContentClassifier`, `ViewResults`) because the tool projects cannot see each other.
 3. **Slow tests run whether or not their area changed.** The Git split moved the slow Git fixtures into `Tests.Git`, but the selection rule that would
    skip them is not built: the speed plan ([plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md)) is PARKED. Phase 1
@@ -138,22 +144,57 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Done when: the proposal is APPROVED and each reshaped doc's Status line points at it.
 - Effort: DS
 
+### Phase 4.0 - Namespace-first pilot on the hint machinery
+- Doc: to be written after Phase 3 (layering proposal, D-Q82).
+- Depends on: Phase 3
+- Effect: text-neutral.
+- Change: `ToolCallHint` and the signature catalog take their `RoslynSentinel.Impl.Core.<Area>` namespace while still in Common; a `using` of it
+  below the `Impl` layer is then a visible violation, and the later project move rewrites no references. The other roles of Common are decided
+  after the pilot. The layering line gains the `Impl` layer (`Common` <- `Git` <- `Engines.*` <- `Impl.*` <- `Tools.*` <- `Server.*`, D-Q49); the
+  CLAUDE.md wording changes in the plan that creates the `Impl.Core` project.
+- Done when: the pilot namespaces exist and the build is clean.
+- Effort: S
+
+### Phase 4.0b - Common family namespace sweep (layering proposal, D-Q91)
+- Doc: one plan, written after Phase 4.0.
+- Depends on: Phase 4.0 (proves the namespace-first route)
+- Effect: text-neutral.
+- Change: first a family map (each `Common` file to its family, from Appendix B) as a reference doc; then one slice per family, easiest first
+  (pure data, line endings, child process and paths): split multi-concept files (`MoveType`), one `ChangeNamespace` (folder move first where
+  the family is not folder-aligned), check full type names used as strings, `HOLD` per slice. No global `<Using>` for a family namespace.
+- Done when: every `Common` file sits in a family namespace; the `using` lines feed Phase 6 planning.
+- Effort: M to L (one slice per family)
+
 ### Phase 4.1 - Pilot: the docs engine
 - Doc: to be written after Phase 3.
-- Depends on: Phase 3
+- Depends on: Phase 3, Phase 4.0
 - Effect: text-neutral (wire text unchanged; it is written one layer up).
-- Change: `DocTrailerEngine` (3 hint sites at `:311`, `:405`, `:811`, no throws, one consumer) reports facts; the tool layer writes the text. Proves the
-  pattern and creates the shared tool-layer home on the smallest area.
+- Change: first, full-sentence pins through `DocumentationTools` against today's text (no tool-level pin exists, Q73); then
+  `DocumentationTools` gets its `DocumentationImpl` (slice 1 of D-Q85, one `ExtractClassWithForwarders` call); then `DocTrailerEngine` (3 hint
+  sites at `:312`, `:406`, `:812`, no throws, one consumer) reports facts and the `Impl` layer writes the text. Proves the pattern and creates the
+  shared tool-layer home, `RoslynSentinel.Impl.Core` (D-Q79, D-Q49), on the smallest area.
 - Done when: golden pins through the tool unchanged; no `ToolCallHint` in the area.
 - Effort: S
 
+### Phase 4.1b - Pilot: the exception channel (layering proposal, D-Q67)
+- Doc: to be written after Phase 4.1.
+- Depends on: Phase 4.1
+- Effect: text-neutral.
+- Change: `ToolErrorMapper` moves to `Impl.Core` and gains the render step (D-Q38; cut its 2 `Common` callers in `ValidateAndApplyHelper`
+  first); the server filter puts the render context on `ToolCallContext` (D-Q62); discovery covers exception facts (D-Q61); one exception site
+  from a tier-1 area is converted end to end.
+- Done when: pins through the tool unchanged; the converted site carries a fact, not tool text.
+- Effort: S to M
+
 ### Phase 4.2 - Build/RunTest extraction
 - Doc: to be written from the on-hold draft (its S1-S24 inventory, Q33-Q38).
-- Depends on: Phase 4.1; ordered against `plan_stateless_http_toolset_enablement.md` Step 5 and the JSON toolsets plan (both edit
+- Depends on: Phase 4.1b; ordered against `plan_stateless_http_toolset_enablement.md` Step 5 and the JSON toolsets plan (both edit
   `TestInstanceLauncher`) and the tool usage review's Step 1b (`BuildEngine.ListingCall`).
 - Effect: text-neutral.
-- Change: 24 sites in four channels (exception message 15, result field 5, returned string 3, finding 1) report facts; the two `isCallable`
-  parameters leave `BuildEngine`; the three defects of Appendix D are fixed in the slices that touch them.
+- Change: the S1-S24 site table is re-derived first (it was never written down, layering proposal Q74); 24 sites in four channels (exception
+  message 15, result field 5, returned string 3, finding 1) report facts; the two `isCallable` parameters leave `BuildEngine`; the Appendix D
+  defects get their own slices right after the move slices (D-Q55). Text-neutral means identical output on the full surface; a restricted
+  surface may switch or drop a sentence naming an uncallable tool (D-Q92).
 - Done when: pins unchanged; `Search` for `ToolCallHint` and `isCallable` in the ten Build/RunTest files returns nothing.
 - Effort: L
 
@@ -169,10 +210,42 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Doc: several plans, written one at a time after Phase 4.2.
 - Depends on: Phase 3; each plan on the previous one's result.
 - Effect: text-neutral per plan.
-- Change: first the builders that feed most areas (not-found family, snippet lookup, `DeclarationNotFoundDetail`, the callable-check channel), then the
-  areas of Appendix A, tier 1 to tier 4; tier 4 files are broken up before their text moves.
-- Done when: no `ToolCallHint` use and no callable check below the tool layer; the `ToolException` family is renamed per Phase 3.
-- Effort: L (several plans)
+- Change: first the shared builders (`FileNotFoundMessage`/`RequireDocument`, `DeclarationNotFoundDetail`, `SnippetErrorFormatter`, the
+  callable-check channel), then the concentrated files of Appendix A. No file is broken up first: converting about 20 lines in a 6,000-line file
+  does not need it.
+- Done when: no `ToolCallHint` use and no callable check below the tool layer; `Engines.Advanced` no longer references `Engines.Basic` (helpers
+  in `Engines.Core`, hubs behind interfaces, layering proposal D-Q43); `EngineError` folded into the exception family (D-Q57).
+- Effort: a few M plans
+
+### Phase 5.0 - Dead-end checks (layering proposal, group 6, DEFERRED)
+- Doc: a design session (Q93-Q96 of the layering proposal), held before Phase 5 ends.
+- Depends on: Phase 4.1b for the first facts; R8 (runtime-enabled tools counted as not callable) for the check after toolset enablement.
+- Effect: behaviour-changing only in logs and `McpServerStatus` (a gap list); no wire text change.
+- Change (sketch, not decided): a generated "tool can emit hint key" map; a test that no exposed tool can emit a role with no callable tool
+  (shrink-only from Phase 4.1b, strict at the end of Phase 5); a live check at startup and on every `McpToolsetControl` change that logs gaps.
+  Guardrails already in force: fact keys are enum literals at construction, renderers name tools only through roles (proposal Q97, Q98).
+- Done when: the strict test passes and the live check reports no gap on the shipped modes.
+- Effort: M
+
+### Phase 5.1 - Remaining Basic tools get an `*Impl` (D-Q85)
+- Doc: one plan per slice or a pair of slices, written when its slice is next.
+- Depends on: none for slice 2; slice 4 on slice 3. Slice 1 is part of Phase 4.1.
+- Effect: text-neutral.
+- Change: slice 2 `NamedArgumentsTools`, `SemanticFindReplaceTools` (one `ExtractClassWithForwarders` call each); slice 3 a tool-fix plan for
+  the three `ExtractClassWithForwarders` INBOX defects of 2026-11-28 (escaped `@` names, wrapper-field collision, a warning for every duplicated
+  companion); slice 4 `GitTools`, `GitRemoteTools`, `WholeFileWriteTools` (rule for the test seam `BetweenEdgeGateAndApply`); slice 5
+  `CoreRefactoringTools` (several constructors). New classes stay in `Tools.Basic`, built with `new` in the wrapper's constructor; `AdminTools`,
+  `ServerStatusTools`, `ToolsetControlTools` wait for Phase 6.
+- Done when: every Basic tool class except the three named forwards to an `*Impl`.
+- Effort: M
+
+### Phase 5.2 - The Basic `*Impl` classes move to `RoslynSentinel.Impl.Basic` (D-Q79, D-Q49)
+- Doc: to be written after Phase 4.1 (which creates `Impl.Core`) and Phase 5.1.
+- Depends on: Phase 4.1, Phase 5.1
+- Effect: text-neutral.
+- Change: the 12 existing and the new Basic `*Impl` classes move by the mechanical route of the splitting reference.
+- Done when: `Tools.Basic` holds only tool classes and their wiring.
+- Effort: M
 
 ### Phase 6 - Rest of Common
 - Doc: several plans and one proposal (the workspace manager), written after Phase 5 shows which inbound uses are gone.
@@ -183,6 +256,13 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   (3,957 lines, 18 interfaces) is taken apart last, under its own proposal.
 - Done when: Common holds the shared kernel only (configuration, result contract, error types, paths, DTOs).
 - Effort: L (several plans)
+
+### Phase 7 - `ToolException` family rename (deferred, layering proposal D-Q59)
+- Doc: to be written after Phase 6, if still wanted.
+- Depends on: Phase 6
+- Effect: text-neutral (no wire pin on type names; `ErrorPolicyKindRatchetTests.cs:115-120` matches a literal).
+- Change: rename the 22 classes once the family's final home is known.
+- Effort: M
 
 ## Out of scope
 
@@ -218,6 +298,12 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 | 2 | Build/RunTest (24 / 14), namespace and copy-and-obsolete (0 / 0, `ResultError` strings), project structure (9 / 9), semantic replace (0 / 5), MS-tool augmentation (1 / 0), code generation (28 / 4), commenting and instrumentation (11 / 1) |
 | 3 | Signature change (4 / 2), edit-impact (0 / 7, takes `ActiveToolSurface`), diagnostics (0 / 3, `isToolActive`), navigation (31 / 16, stores `_isCallable`; hub) |
 | 4 | Member edit (137 / 32, one 6,119-line file), `BasicRefactoringEngine` (51 / 16), syntax transforms (59 / 16), async migration (41 / 1), structural refactoring (77 / 3), modernization (78 / 5) |
+
+Re-ranking by lines that name a tool (layering proposal, Q77; 2026-11-27): the tiers above count throws and overstate member edit,
+structural refactoring and modernization. By tool-naming lines the work sits in the shared builders (`RequireDocument`/`FileNotFoundMessage`,
+`DeclarationNotFoundDetail`, `SnippetErrorFormatter`) and about five files: `EditImpactAnalyzer` (7 hint calls, 13 bare names),
+`MemberRefactoringEngine` (11, 9), `SymbolNavigationEngine` (11, 4), `BasicRefactoringEngine` (0, 9), `TestInstanceLauncher` (5, 0). Phase 5
+plans order their areas by these counts.
 
 Only Build/RunTest can become its own project by mechanical moves; the other areas hang off hubs (rename -> edit-impact -> diagnostics -> navigation;
 the Advanced engines -> shared not-found helpers and `BasicRefactoringEngine`).
@@ -289,9 +375,10 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | Gate-busy re-wraps drop typed facts | `BuildEngine.cs:333-336`, `TestRunEngine.cs:223-226` (INBOX) | 4.2 |
 | Same advice or hint on the wire twice | `WorkspaceBuildTestImpl.cs:338-343`, `:546-549` (INBOX) | 4.2 |
 | `GetWorkspaceHealth` passes no callable check | `WorkspaceHealthMiscImpl.cs:154-156` (INBOX) | 4.2 |
-| `SuggestedTool` set, never read | `TestInstanceLauncher.cs:532` (INBOX) | 3 |
+| `SuggestedTool` set, never read | `TestInstanceLauncher.cs:533` (INBOX) | 3 |
 | `BuildToolResultShapeTests` may build without the OutOfProcess tag (hypothesis) | test inventory, on-hold draft Q16 | 4.3 |
-| `EngineError`/`EngineErrorCode` are a leftover; `EngineErrorCode.BuildNotRun` is kept alive by one test | `Common/EngineError.cs` | 3 |
+| `EngineError`/`EngineErrorCode` live, one producer (`SymbolWireResolver`), two of five codes used; `General`, `StaleSession`, `BuildNotRun` only in test cases | `Common/EngineError.cs`; layering proposal Q71 | 5 (D-Q57: fold into the exception family) |
+| `ExtractClassWithForwarders` defects: escaped `@` names dropped, wrapper-field collision untyped, partial duplicated-companion warning | INBOX 2026-11-28; layering proposal, Q85 probe 2 | 5.1 slice 3 |
 | `ErrorPolicyClassifier` hand-mirrors two Git error codes | `ErrorPolicyClassifier.cs:20-21` | 3 |
 | Two engines name tools unconditionally (own TODOs) | `NamedArgumentsEngine.cs:162`, `MsToolAugmentEngine.cs:1885` | 5 |
 | Tool-layer helpers in Engines.Basic | `RefactoringToolHelpers`, `RejectedContentClassifier`, `ViewResults` | 3, then 5 |
