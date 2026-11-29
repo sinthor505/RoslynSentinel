@@ -152,7 +152,7 @@ internal static class ChangeSignatureWrapper
             var modifiers = constructor.Modifiers.Where(m => m.IsKind(SyntaxKind.PublicKeyword) || m.IsKind(SyntaxKind.PrivateKeyword) || m.IsKind(SyntaxKind.ProtectedKeyword) || m.IsKind(SyntaxKind.InternalKeyword) || m.IsKind(SyntaxKind.UnsafeKeyword))
                 .Select(m => m.ValueText + " ");
             return "[global::System.Obsolete(\"" + ("Use " + newSignature).Replace("\\", "\\\\").Replace("\"", "\\\"") + "\")]" + eol
-                + string.Concat(modifiers) + constructor.Identifier.ValueText + constructor.ParameterList.WithoutTrivia() + " : this(" + string.Join(", ", arguments) + ")" + eol
+                + string.Concat(modifiers) + constructor.Identifier.Text + constructor.ParameterList.WithoutTrivia() + " : this(" + string.Join(", ", arguments) + ")" + eol
                 + "{" + eol + "}";
         }
 

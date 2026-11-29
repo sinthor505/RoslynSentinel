@@ -257,8 +257,7 @@ public static class MoveMemberTextEdits
     /// </summary>
     public static string BuildForwarder(MethodDeclarationSyntax method, string qualifiedReceiver, bool deprecated, string targetDisplayName, string eol, IReadOnlyList<string>? callArguments = null, string? obsoleteMessage = null)
     {
-        // TODO method and type-parameter names use ValueText, so an escaped name (@class, @T) loses its @ in the forwarder; use Identifier.Text here and at the type-parameter join
-        var name = method.Identifier.ValueText;
+        var name = method.Identifier.Text;
         var parameters = method.ParameterList.Parameters;
         var signature = new StringBuilder();
         foreach (var modifier in method.Modifiers.Where(m => m.IsKind(SyntaxKind.PublicKeyword) || m.IsKind(SyntaxKind.PrivateKeyword) || m.IsKind(SyntaxKind.ProtectedKeyword) || m.IsKind(SyntaxKind.InternalKeyword) || m.IsKind(SyntaxKind.StaticKeyword) || m.IsKind(SyntaxKind.UnsafeKeyword) || m.IsKind(SyntaxKind.NewKeyword)))
@@ -274,7 +273,7 @@ public static class MoveMemberTextEdits
             : "<" + string.Join(", ", typeParameters.Select(p => p.ToString().Trim())) + ">";
         var typeArguments = typeParameters.Count == 0
             ? string.Empty
-            : "<" + string.Join(", ", typeParameters.Select(p => p.Identifier.ValueText)) + ">";
+            : "<" + string.Join(", ", typeParameters.Select(p => p.Identifier.Text)) + ">";
         var constraints = method.ConstraintClauses.Count == 0
             ? string.Empty
             : " " + string.Join(" ", method.ConstraintClauses.Select(c => "where " + c.Name.ToString().Trim() + " : " + string.Join(", ", c.Constraints.Select(x => x.ToString().Trim()))));
@@ -294,7 +293,7 @@ public static class MoveMemberTextEdits
             return "[global::System.Obsolete(\"" + obsoleteMessage.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\")]" + eol + indent + signature.ToString();
         }
 
-        return "[global::System.Obsolete(\"Deprecated wrapper: call " + targetDisplayName + "." + name + " instead.\", DiagnosticId = \"RSDEPRECATED\")]" + eol + indent + signature.ToString();
+        return "[global::System.Obsolete(\"Deprecated wrapper: call " + targetDisplayName + "." + method.Identifier.ValueText + " instead.\", DiagnosticId = \"RSDEPRECATED\")]" + eol + indent + signature.ToString();
     }
 
     private static string FormatForwarderParameter(ParameterSyntax parameter)

@@ -10,7 +10,7 @@ namespace RoslynSentinel.Engines.Basic;
 internal static class ExtractionSolutionOps
 {
     // General (MCP SDK) attributes always stripped from the Impl; repo-specific names come from the caller's stripAttributes list.
-    // TODO Impl copy cosmetics: `using System.ComponentModel;` stays though every [Description] was stripped (no using pruning yet)
+    // TODO Impl copy keeps every other using that a stripped attribute (a caller-listed one, say) made unused; only System.ComponentModel is pruned
     internal static readonly IReadOnlySet<string> ToolsOnlyAttributeNames = new HashSet<string> { "McpServerToolType", "McpServerTool", "Description" };
 
     internal static string NewSentinelName(string typeName, IReadOnlySet<string> takenNames)
@@ -109,7 +109,49 @@ internal static class ExtractionSolutionOps
         var classText = RetargetSentinelName(implClass, sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd();
         var fileText = BuildImplFileText(root, sentinel, classText, eol);
         var added = document.Project.AddDocument(targetClassName + ".cs", SourceText.From(fileText, sourceText.Encoding ?? Encoding.UTF8), document.Folders, path);
+        added = await RemoveUnusedUsingAsync(added, "System.ComponentModel", cancellationToken);
         return added.Project.Solution;
+    }
+
+    // Removes the plain top-level 'using <namespaceName>;' when no name in the document (documentation-comment crefs included) binds to a symbol of that namespace.
+    // The stripped [Description] was usually the only use of System.ComponentModel; other usings stay as they are.
+    private static async Task<Document> RemoveUnusedUsingAsync(Document document, string namespaceName, CancellationToken cancellationToken)
+    {
+        if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root)
+        {
+            return document;
+        }
+
+        var directive = root.Usings.FirstOrDefault(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None) && u.GlobalKeyword.IsKind(SyntaxKind.None) && u.Name?.ToString() == namespaceName);
+        if (directive is null || await document.GetSemanticModelAsync(cancellationToken) is not { } model)
+        {
+            return document;
+        }
+
+        var used = root.DescendantNodes(descendIntoTrivia: true).OfType<SimpleNameSyntax>()
+            .Where(name => !name.Ancestors().OfType<UsingDirectiveSyntax>().Any())
+            .Any(name =>
+            {
+                var info = model.GetSymbolInfo(name, cancellationToken);
+                return (info.Symbol is { } single ? [single] : info.CandidateSymbols).Any(symbol => symbol.ContainingNamespace?.ToDisplayString() == namespaceName);
+            });
+        if (used)
+        {
+            return document;
+        }
+
+        var newRoot = root.RemoveNode(directive, SyntaxRemoveOptions.KeepNoTrivia) ?? root;
+        if (newRoot.Usings.Count == 0)
+        {
+            // The blank line that separated the usings from the namespace would now start the file.
+            var first = newRoot.GetFirstToken();
+            if (first.LeadingTrivia.All(t => t.IsKind(SyntaxKind.WhitespaceTrivia) || t.IsKind(SyntaxKind.EndOfLineTrivia)))
+            {
+                newRoot = newRoot.ReplaceToken(first, first.WithLeadingTrivia(default(SyntaxTriviaList)));
+            }
+        }
+
+        return document.WithSyntaxRoot(newRoot);
     }
 
     /// <summary>

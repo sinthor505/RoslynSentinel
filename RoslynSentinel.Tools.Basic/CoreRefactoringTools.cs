@@ -1,8 +1,6 @@
 using System.ComponentModel;
 
-using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 
@@ -26,6 +24,7 @@ public sealed record ChangeSignatureParameterInput(int? originalIndex = null, st
 [McpServerToolType]
 public class CoreRefactoringTools
 {
+    private readonly CoreRefactoringImpl _coreRefactoringImpl;
 
     public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberRefactoringEngine memberRefactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null)
     {
@@ -65,8 +64,6 @@ public class CoreRefactoringTools
 
     // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).
     private const string ExtractClassWithForwardersToolName = "ExtractClassWithForwarders";
-    private readonly CoreRefactoringImpl _coreRefactoringImpl;
-
     [McpServerTool(Name = ExtractClassWithForwardersToolName)]
     [Produces(DataTag.ResultOnly)]
     [Description("Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. The source keeps the signatures, so callers stay unchanged.")]

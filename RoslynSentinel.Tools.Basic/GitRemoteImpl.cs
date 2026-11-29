@@ -21,36 +21,36 @@ public class GitRemoteImpl
     }
 
     public async Task<SentinelCallToolResult<object>> GitRemoteTool(
-    ToolCallReason reason,
-            GitRemoteOperation operation,
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: action is required when operation=tag, stash, worktree or config; refused for every other operation.
-            GitAction? action = null,
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: branchName is required for operation=checkout; optional for operation=branch (omit to list).
-            string? branchName = null,
-            string? startPoint = null,
-            bool deleteBranch = false,
-            bool createBranch = false,
-            string remoteName = "origin",
-            bool setUpstream = false,
-            bool rebase = false,
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: tagName is required for tag create/delete; unused otherwise.
-            string? tagName = null,
-            string? @ref = null,
-            string? message = null,
-            int count = 20,
-            string? paths = null,
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: stashIndex is required for stash apply/pop (no default); unused otherwise.
-            int? stashIndex = null,
-            bool includeUntracked = false,
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: worktreePath is required for worktree add/remove; unused otherwise.
-            string? worktreePath = null,
-            bool discardUncommittedChanges = false,
-            string? repoPath = null,
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: configKey is required for config get, set and unset; unused otherwise.
-            string? configKey = null,
-    // CONDITIONAL-PARAM-REVIEW-REQUIRED: configValue is required for config set; unused otherwise.
-            string? configValue = null,
-    CancellationToken cancellationToken = default)
+        ToolCallReason reason,
+        GitRemoteOperation operation,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: action is required when operation=tag, stash, worktree or config; refused for every other operation.
+        GitAction? action = null,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: branchName is required for operation=checkout; optional for operation=branch (omit to list).
+        string? branchName = null,
+        string? startPoint = null,
+        bool deleteBranch = false,
+        bool createBranch = false,
+        string remoteName = "origin",
+        bool setUpstream = false,
+        bool rebase = false,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: tagName is required for tag create/delete; unused otherwise.
+        string? tagName = null,
+        string? @ref = null,
+        string? message = null,
+        int count = 20,
+        string? paths = null,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: stashIndex is required for stash apply/pop (no default); unused otherwise.
+        int? stashIndex = null,
+        bool includeUntracked = false,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: worktreePath is required for worktree add/remove; unused otherwise.
+        string? worktreePath = null,
+        bool discardUncommittedChanges = false,
+        string? repoPath = null,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: configKey is required for config get, set and unset; unused otherwise.
+        string? configKey = null,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: configValue is required for config set; unused otherwise.
+        string? configValue = null,
+        CancellationToken cancellationToken = default)
     {
         var isReadOnlyOperation = (operation is (GitRemoteOperation.tag or GitRemoteOperation.stash or GitRemoteOperation.worktree) && action == GitAction.list)
             || (operation == GitRemoteOperation.config && action == GitAction.get);

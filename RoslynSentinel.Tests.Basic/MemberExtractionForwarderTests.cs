@@ -142,6 +142,60 @@ public class MemberExtractionForwarderTests
         public class ToolOptionAttribute : Attribute { public ToolOptionAttribute(string tag) { } }
         """;
 
+    // [Description] is the only use of System.ComponentModel, and the Impl copy loses it.
+    private const string ComponentModelOnlyDescriptionTool = """
+        using System.ComponentModel;
+
+        namespace N;
+
+        public class Tool
+        {
+            [Description("run it")]
+            public string Run([Description("the path")] string path) => path;
+        }
+        """;
+
+    // The test workspace references neither System.ComponentModel.Primitives nor System.ObjectModel, so the BCL's ComponentModel types never bind there;
+    // the fixture declares its own System.ComponentModel types (Description attribute, Notifier) so the engine's semantic check sees real symbols.
+    private const string ComponentModelDefinitions = """
+        using System;
+
+        namespace System.ComponentModel
+        {
+            public class DescriptionAttribute : Attribute { public DescriptionAttribute(string text) { } }
+
+            public class Notifier { }
+        }
+        """;
+
+    // The body also names Notifier (System.ComponentModel), so the Impl copy still needs the using.
+    private const string ComponentModelStillUsedTool = """
+        using System.ComponentModel;
+
+        namespace N;
+
+        public class Tool
+        {
+            [Description("run it")]
+            public string Run([Description("the path")] string path)
+            {
+                Notifier notifier = new Notifier();
+                return notifier == null ? path : string.Empty;
+            }
+        }
+        """;
+
+    private const string EscapedMethodNamesTool = """
+        public class Tool
+        {
+            public string @class(string a) => a;
+
+            public @T Echo<@T>(@T value) => value;
+
+            public @T Pick<@T>(@T value) where @T : class => value;
+        }
+        """;
+
     private const string AttributesSource = """
         using System;
 
@@ -287,6 +341,47 @@ public class MemberExtractionForwarderTests
         AssertImplAssignmentIsLast(cls.Members.OfType<ConstructorDeclarationSyntax>().Single(), new[] { "a", "@event" });
 
         await AssertNoErrorsAsync(s3, ct);
+    }
+
+    [Test]
+    public async Task Forwarders_EscapedMethodAndTypeParameterNames_KeepAtPrefix()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", ToolFile(EscapedMethodNamesTool)), ("Attributes.cs", AttributesSource));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+
+        var (_, s3, sentinel, docId) = await ForwardAsync(s0, new[] { "class", "Echo", "Pick" }, ct);
+        var cls = await SentinelClassAsync(s3, docId, sentinel, ct);
+
+        Assert.That(Method(cls, "@class").ExpressionBody!.Expression.ToString(), Is.EqualTo("_impl.@class(a)"));
+        Assert.That(Method(cls, "Echo").ExpressionBody!.Expression.ToString(), Is.EqualTo("_impl.Echo<@T>(value)"));
+        Assert.That(Method(cls, "Pick").ExpressionBody!.Expression.ToString(), Is.EqualTo("_impl.Pick<@T>(value)"));
+
+        await AssertNoErrorsAsync(s3, ct);
+    }
+
+    [TestCase(ComponentModelOnlyDescriptionTool, false)]
+    [TestCase(ComponentModelStillUsedTool, true)]
+    public async Task Extract_ComponentModelUsing_RemovedFromImplOnlyWhenUnused(string sourceText, bool implKeepsUsing)
+    {
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", sourceText), ("ComponentModel.cs", ComponentModelDefinitions));
+        var ct = CancellationToken.None;
+        var engine = new MemberExtractionEngine(workspace.Manager);
+        var sourcePath = workspace.PathOf("Tool.cs");
+        var implPath = workspace.PathOf("ToolImpl.cs");
+
+        var result = await engine.ExtractAsync(new FilePathWrapper(sourcePath), "Tool", new[] { "Run" }, "ToolImpl", ExtractionErrorPolicy.rejectAll, ct);
+
+        var texts = new Dictionary<string, string>();
+        foreach (var (path, text) in result.Changes)
+        {
+            texts[path.Absolute] = text.ToString();
+        }
+
+        const string usingText = "using System.ComponentModel;";
+        Assert.That(texts[sourcePath], Does.Contain(usingText), "the source wrapper keeps its [Description] attributes and their using");
+        Assert.That(texts[implPath].Contains(usingText), Is.EqualTo(implKeepsUsing));
+        Assert.That(texts[implPath].TrimStart('\r', '\n'), Is.EqualTo(texts[implPath]), "the Impl file must not start with a blank line");
     }
 
     [TestCase(null, false)]

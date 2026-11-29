@@ -1,9 +1,7 @@
 using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Tools.Basic;
@@ -11,15 +9,12 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class GitTools
 {
-    private readonly ILogger<GitTools> _logger;
     private readonly GitImpl _impl;
 
     public GitTools(IWorkspaceManager workspaceManager,
         ILogger<GitTools> logger)
     {
-        _logger = logger;
         _impl = new GitImpl(workspaceManager, logger);
-
     }
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]

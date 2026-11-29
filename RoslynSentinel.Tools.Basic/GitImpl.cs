@@ -15,7 +15,6 @@ public class GitImpl
     {
         _gitImpl = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
         _workspaceManager = workspaceManager;
-
     }
 
     /// <summary>
@@ -51,32 +50,32 @@ public class GitImpl
 
     public async Task<SentinelCallToolResult<object>> GitTool(
         ToolCallReason reason,
-                GitOperation operation,
-                int count = 20,
-                string? paths = null,
-                int maxBytes = 65536,
+        GitOperation operation,
+        int count = 20,
+        string? paths = null,
+        int maxBytes = 65536,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: message is required when operation=commit and amend=false; optional when amend=true (omit to keep HEAD's message); unused otherwise.
-                string? message = null,
-                GitStageScope? scope = null,
-                bool noCommit = false,
-                bool amend = false,
-                GitResetMode? mode = null,
-                string? repoPath = null,
-                int maxEntries = 50,
-                bool nameOnly = false,
-                bool stat = false,
-                int? mainline = null,
-                string? @ref = null,
+        string? message = null,
+        GitStageScope? scope = null,
+        bool noCommit = false,
+        bool amend = false,
+        GitResetMode? mode = null,
+        string? repoPath = null,
+        int maxEntries = 50,
+        bool nameOnly = false,
+        bool stat = false,
+        int? mainline = null,
+        string? @ref = null,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: hunkIds needs hunkFingerprint and exactly one path in paths; alternative to lineRange; refused for every operation except stage/add.
-                string? hunkIds = null,
-                string? hunkFingerprint = null,
-                string? lineRange = null,
+        string? hunkIds = null,
+        string? hunkFingerprint = null,
+        string? lineRange = null,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: pickaxe is optional for operation=log; refused for every other operation.
-                string? pickaxe = null,
+        string? pickaxe = null,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: pickaxeRegex requires pickaxe and operation=log; refused otherwise.
-                bool pickaxeRegex = false,
+        bool pickaxeRegex = false,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: follow needs operation=log and exactly one path in paths; refused for every other operation.
-                bool follow = false,
+        bool follow = false,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {

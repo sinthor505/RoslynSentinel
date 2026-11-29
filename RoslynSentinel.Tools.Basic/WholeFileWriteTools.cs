@@ -1,7 +1,5 @@
 using System.ComponentModel;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Engines.Basic;
@@ -11,13 +9,16 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class WholeFileWriteTools
 {
+    // Held for TestFactoryResolveTests, which asserts the tool class holds the WorkspaceTools it was built with.
     private readonly WorkspaceTools _workspaceTools;
+    private readonly WholeFileWriteImpl _wholeFileWriteImpl;
 
     public WholeFileWriteTools(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ActiveToolSurface? activeToolSurface = null)
     {
         _workspaceTools = workspaceTools;
         _wholeFileWriteImpl = new WholeFileWriteImpl(workspaceManager, workspaceTools, validationEngine, diffEngine, logger, symbolNavigationEngine, activeToolSurface);
     }
+
     [McpServerTool(Name = "WriteFile")]
     [Produces(DataTag.ChangeId)]
     [Description("Writes a whole file to disk, creating or overwriting it. For a partial change to an existing file use a targeted edit instead.")]
@@ -62,7 +63,7 @@ public class WholeFileWriteTools
         get => _wholeFileWriteImpl.BetweenEdgeGateAndApply;
         set => _wholeFileWriteImpl.BetweenEdgeGateAndApply = value;
     }
-    private readonly WholeFileWriteImpl _wholeFileWriteImpl;
+
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: changesetFormat=files requires 'changes' (filePath/unifiedDiff
     // unused); changesetFormat=diff requires 'filePath' and 'unifiedDiff' (changes unused). No single
     // param is universally required beyond changesetFormat/action, so a model can supply the wrong

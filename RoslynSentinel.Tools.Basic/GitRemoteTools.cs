@@ -1,7 +1,6 @@
 using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Tools.Basic;
@@ -15,13 +14,11 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class GitRemoteTools
 {
-    private readonly ILogger<GitRemoteTools> _logger;
     private readonly GitRemoteImpl _gitRemoteImpl;
 
     public GitRemoteTools(IWorkspaceManager workspaceManager,
         ILogger<GitRemoteTools> logger)
     {
-        _logger = logger;
         _gitRemoteImpl = new GitRemoteImpl(workspaceManager, logger);
     }
 
