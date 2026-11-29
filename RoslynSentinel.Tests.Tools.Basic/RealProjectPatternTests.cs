@@ -604,6 +604,22 @@ public class InventoryService
 
         Assert.That(result.IsError, Is.False, "Async cache logic extraction must succeed");
         Assert.That(result.Error, Is.Null);
+
+        // Compile check: the extracted method must be valid C# (await needs an async return type).
+        var trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+        var references = trusted.Split(System.IO.Path.PathSeparator)
+            .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))
+            .ToList();
+        var compilation = CSharpCompilation.Create("AsyncCacheCheck",
+            syntaxTrees: [CSharpSyntaxTree.ParseText(result.UpdatedContent!)],
+            options: new CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary),
+            references: references);
+        var errors = compilation.GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .Select(d => d.GetMessage())
+            .ToList();
+        Assert.That(errors, Is.Empty,
+            "Extracted async cache method must compile: " + string.Join("; ", errors));
     }
 
     [Test]
