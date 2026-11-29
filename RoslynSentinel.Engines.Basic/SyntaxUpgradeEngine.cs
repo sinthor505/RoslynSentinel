@@ -21,11 +21,6 @@ public class SyntaxUpgradeEngine
 
     public async Task<DocumentEditResult> UpgradeToModernGuardsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ModernGuardClauses"))
-        {
-            throw new ToolFeatureDisabledException("ModernGuardClauses");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -54,11 +49,6 @@ public class SyntaxUpgradeEngine
 
     public async Task<DocumentEditResult> AddBracesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("IDE0011"))
-        {
-            throw new ToolFeatureDisabledException("IDE0011");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -80,11 +70,6 @@ public class SyntaxUpgradeEngine
 
     public async Task<DocumentEditResult> UpgradePatternMatchingAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("PatternMatching"))
-        {
-            throw new ToolFeatureDisabledException("PatternMatching");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -106,11 +91,6 @@ public class SyntaxUpgradeEngine
 
     public async Task<DocumentEditResult> UseNameofExpressionAsync(FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("UnboundNameof"))
-        {
-            throw new ToolFeatureDisabledException("UnboundNameof");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -141,11 +121,6 @@ public class SyntaxUpgradeEngine
 
     public async Task<DocumentEditResult> ConvertSwitchToExpressionAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("IfToSwitch"))
-        {
-            throw new ToolFeatureDisabledException("IfToSwitch");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -200,11 +175,6 @@ public class SyntaxUpgradeEngine
 
     public async Task<DocumentEditResult> CleanupImplicitSpansAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ImplicitSpanCleanup"))
-        {
-            throw new ToolFeatureDisabledException("ImplicitSpanCleanup");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -226,11 +196,6 @@ public class SyntaxUpgradeEngine
 
     public async Task<DocumentEditResult> UseFieldBackedPropertiesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("FieldBackedProperties"))
-        {
-            throw new ToolFeatureDisabledException("FieldBackedProperties");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 

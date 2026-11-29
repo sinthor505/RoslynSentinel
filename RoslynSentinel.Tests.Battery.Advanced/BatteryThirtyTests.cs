@@ -456,27 +456,6 @@ public class Registry {
     }
 
     // =========================================================================
-    // Cross-cutting: the handler in ModernizationTools must not throw
-    // =========================================================================
-    [Test]
-    [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-    public async Task UseFieldBackedPropertiesEngine_WhenFeatureDisabled_ThrowsFeatureDisabled()
-    {
-        _cfg.SetFeatureStatus("FieldBackedProperties", false);
-        try
-        {
-            SetSource("public class Test { public string X { get; set; } }", "Test.cs");
-            var ex = await Assert.ThrowsAsync<ToolFeatureDisabledException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Test.cs"));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.FeatureDisabled));
-            Assert.That(ex.FeatureName, Is.EqualTo("FieldBackedProperties"));
-        }
-        finally
-        {
-            _cfg.SetFeatureStatus("FieldBackedProperties", true);
-        }
-    }
-
-    // =========================================================================
     // Additional regression: class_to_record positional record must have semicolon
     // =========================================================================
     [Test]
