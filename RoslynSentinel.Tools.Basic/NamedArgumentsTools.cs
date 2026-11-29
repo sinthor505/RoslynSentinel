@@ -15,12 +15,7 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class NamedArgumentsTools
 {
-    private const int DefaultMinParameters = 2;
-
-    private readonly NamedArgumentsEngine _engine;
-    private readonly ValidationEngine _validationEngine;
-    private readonly IWorkspaceManager _workspaceManager;
-    private readonly ILogger _logger;
+    private readonly NamedArgumentsImpl _namedArgumentsImpl;
 
     public NamedArgumentsTools(
         NamedArgumentsEngine engine,
@@ -28,10 +23,7 @@ public class NamedArgumentsTools
         IWorkspaceManager workspaceManager,
         ILogger<NamedArgumentsTools> logger)
     {
-        _engine = engine;
-        _validationEngine = validationEngine;
-        _workspaceManager = workspaceManager;
-        _logger = logger;
+        _namedArgumentsImpl = new NamedArgumentsImpl(engine, validationEngine, workspaceManager, logger);
     }
 
     [McpServerTool(Name = "NamedArguments")]
@@ -45,7 +37,7 @@ public class NamedArgumentsTools
         "Skipped by design: params methods, expression trees (CS0853), delegate invokes, generated code, already-named arguments. " +
         "mode: preview reports per-file counts without writing; apply writes through the compile gate. Mode is mandatory - use preview first. " +
         "Returns per-file call-site and argument counts, plus changeId on apply, or a structured error naming the parameter and a correct value.")]
-    public async Task<SentinelCallToolResult<object>> NamedArgumentsTool(
+    public Task<SentinelCallToolResult<object>> NamedArgumentsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("solution: all projects. project: the project named by scopeName. file: the file named by scopeName.")] NamedArgumentsScope scope,
         [Description("Project name (scope: project) or file path (scope: file). Must be omitted for scope: solution.")] string? scopeName,
@@ -53,124 +45,5 @@ public class NamedArgumentsTools
         [Description("Minimum parameter count of the called method. Omit for the default (2, or 1 when targetSymbol is given).")] int? minParameters,
         [Description("true: only name literal arguments. false: name every positional argument.")] bool literalArgumentsOnly,
         [Description("preview: report counts without writing. apply: perform the changes.")] SemanticReplaceMode mode,
-        CancellationToken cancellationToken = default)
-    {
-        if (scope == NamedArgumentsScope.solution && !string.IsNullOrWhiteSpace(scopeName))
-        {
-            return InvalidArgument("scopeName must be omitted when scope is solution. Pass scope: project or file to use a scopeName.");
-        }
-
-        if (scope != NamedArgumentsScope.solution && string.IsNullOrWhiteSpace(scopeName))
-        {
-            return InvalidArgument($"scopeName is required when scope is {scope}. " +
-                (scope == NamedArgumentsScope.project ? "Pass the project name, e.g. RoslynSentinel.Common." : "Pass the file path."));
-        }
-
-        if (minParameters is < 1)
-        {
-            return InvalidArgument("minParameters must be 1 or greater.");
-        }
-
-        string? resolvedScopeName = scopeName;
-        if (scope == NamedArgumentsScope.file)
-        {
-            resolvedScopeName = _workspaceManager.ResolveFromWire(scopeName!);
-        }
-
-        var options = new NamedArgumentsOptions(
-            MinParameters: minParameters ?? (string.IsNullOrWhiteSpace(targetSymbol) ? DefaultMinParameters : 1),
-            LiteralArgumentsOnly: literalArgumentsOnly);
-
-        var outcome = await _engine.ConvertAsync(
-            scope,
-            resolvedScopeName,
-            string.IsNullOrWhiteSpace(targetSymbol) ? null : targetSymbol,
-            options,
-            cancellationToken);
-
-        if (outcome.Error is not null)
-        {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = outcome.Error
-            };
-        }
-
-        var files = outcome.Files
-            .Select(f => new { file = f.FilePath, callSites = f.CallSites, arguments = f.Arguments })
-            .ToList();
-        var totalCallSites = outcome.Files.Sum(f => f.CallSites);
-        var totalArguments = outcome.Files.Sum(f => f.Arguments);
-
-        if (mode == SemanticReplaceMode.preview)
-        {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = new
-                {
-                    mode = "preview",
-                    filesAffected = files.Count,
-                    totalCallSites,
-                    totalArguments,
-                    files
-                }
-            };
-        }
-
-        if (outcome.Changes.Count == 0)
-        {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = new
-                {
-                    mode = "apply",
-                    message = "Nothing to convert: no positional call arguments matched the scope and filters.",
-                    filesChanged = 0
-                }
-            };
-        }
-
-        var applyOutcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
-            _validationEngine,
-            _workspaceManager,
-            _logger,
-            outcome.Changes,
-            "NamedArguments",
-            dryRun: false,
-            returnDiff: false,
-            cancellationToken: cancellationToken);
-
-        if (applyOutcome.Error is not null)
-        {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = applyOutcome.Error
-            };
-        }
-
-        return new SentinelCallToolResult<object>
-        {
-            IsError = false,
-            SuccessData = new
-            {
-                mode = "apply",
-                changeId = applyOutcome.ChangeId,
-                filesChanged = outcome.Changes.Count,
-                totalCallSites,
-                totalArguments,
-                files
-            }
-        };
-    }
-
-    private static SentinelCallToolResult<object> InvalidArgument(string message) =>
-        new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"NamedArguments: {message}")
-        };
+        CancellationToken cancellationToken = default) => _namedArgumentsImpl.NamedArgumentsTool(reason, scope, scopeName, targetSymbol, minParameters, literalArgumentsOnly, mode, cancellationToken);
 }
