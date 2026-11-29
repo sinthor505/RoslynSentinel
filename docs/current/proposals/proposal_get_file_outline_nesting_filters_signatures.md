@@ -1,6 +1,6 @@
 # GetFileOutline: nest members under their type, add scope filters, add an optional signature detail level
 
-**Status:** PROPOSED 2026-11-28. Awaiting owner review; three independent slices, none built.
+**Status:** APPROVED 2026-11-29. Plan: plans/plan_get_file_outline_nesting_filters_signatures.md (supersedes this doc's savings estimate, delegate row and open questions).
 
 ## Motivation
 
