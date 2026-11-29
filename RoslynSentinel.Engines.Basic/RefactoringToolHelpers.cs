@@ -98,7 +98,7 @@ public static class RefactoringToolHelpers
         {
             IsError = true,
             ErrorData = new ResultError(ErrorCodeFor(updated),
-                $"{operationName}: no change produced for '{filePath}' ({updated.Outcome}). {SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength)}{(string.IsNullOrEmpty(recoveryHint) ? string.Empty : " " + recoveryHint)}", StructuredDetail: ToolErrorMapper.ToStructuredDetail(updated.Candidates))
+                $"{operationName}: no change produced for '{filePath}' ({updated.Outcome}). {SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength)}{(string.IsNullOrEmpty(recoveryHint) ? string.Empty : " " + recoveryHint)}", StructuredDetail: ToolErrorDetail.ToStructuredDetail(updated.Candidates))
         };
     }
 
@@ -176,7 +176,7 @@ public static class RefactoringToolHelpers
         return new SentinelCallToolResult<object>
         {
             IsError = true,
-            ErrorData = new ResultError(result.Code ?? ToolErrorCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorMapper.ToStructuredDetail(result.Candidates))
+            ErrorData = new ResultError(result.Code ?? ToolErrorCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates))
         };
     }
 
@@ -189,7 +189,7 @@ public static class RefactoringToolHelpers
         return new SentinelCallToolResult<object>
         {
             IsError = true,
-            ErrorData = new ResultError(result.Code ?? ToolErrorCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorMapper.ToStructuredDetail(result.Candidates))
+            ErrorData = new ResultError(result.Code ?? ToolErrorCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates))
         };
     }
 

@@ -283,7 +283,7 @@ public class WorkspaceReadNavigationImpl
 
         parts.Add($"To choose between overloads, read the lines of any listed candidate using its 'lines S-E' above, for example {ToolCallHint.Call("ReadFile", ("filePath", requestedFilePath), ("startLine", entries[0].Start.ToString()), ("endLine", entries[0].End.ToString()))}.");
 
-        return new ResultError(ToolErrorCode.Ambiguous, string.Join(" ", parts), null, ToolErrorMapper.ToStructuredDetail(candidates));
+        return new ResultError(ToolErrorCode.Ambiguous, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(candidates));
     }
 
     public async Task<SentinelCallToolResult<MethodSourceResult, ResultError>> GetMethodSource(
@@ -396,7 +396,7 @@ public class WorkspaceReadNavigationImpl
                 return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError("MethodNotFound", missMessage, null, ToolErrorMapper.ToStructuredDetail(missCandidates))
+                    ErrorData = new ResultError("MethodNotFound", missMessage, null, ToolErrorDetail.ToStructuredDetail(missCandidates))
                 };
             }
 

@@ -39,17 +39,6 @@ public static class ToolErrorMapper
     }
 
     /// <summary>
-    /// Structured detail for an ambiguous-match failure: the candidates as objects, or null when there are none.
-    /// Shared by every ambiguity mapping so the wire shape is defined in one place.
-    /// </summary>
-    public static IReadOnlyList<object>? ToStructuredDetail(IReadOnlyList<AmbiguousCandidate>? candidates)
-    {
-        if (candidates is not { Count: > 0 })
-            return null;
-        return candidates.Cast<object>().ToList();
-    }
-
-    /// <summary>
     /// Same mapping as <see cref="ToResultError"/>, for the handful of tool methods that return a
     /// bare <see cref="string"/> instead of a <see cref="SentinelCallToolResult{T}"/> (e.g. <c>Produces(DataTag.ResultOnly)</c>
     /// methods in <c>GenerationTools</c>) and so have nowhere to put a structured <see cref="ResultError"/>.

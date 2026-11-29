@@ -105,7 +105,7 @@ public sealed class ToolNotFoundException : ToolException
     {
         get
         {
-            var detail = ToolErrorMapper.ToStructuredDetail(Candidates)?.ToList() ?? new List<object>();
+            var detail = ToolErrorDetail.ToStructuredDetail(Candidates)?.ToList() ?? new List<object>();
             if (Snippet is not null)
                 detail.Add(Snippet);
             return detail.Count == 0 ? null : detail;
@@ -215,7 +215,7 @@ public sealed class ToolAmbiguousMatchException : ToolException
     {
         get
         {
-            var detail = ToolErrorMapper.ToStructuredDetail(Candidates)?.ToList() ?? new List<object>();
+            var detail = ToolErrorDetail.ToStructuredDetail(Candidates)?.ToList() ?? new List<object>();
             if (Snippet is not null)
                 detail.Add(Snippet);
             return detail.Count == 0 ? null : detail;
