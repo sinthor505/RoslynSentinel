@@ -15,15 +15,18 @@ public class CoreRefactoringImpl
     private readonly MemberMoveEngine _memberMoveEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly MemberExtractionEngine _extractionEngine;
+    private readonly SignatureEditEngine _signatureEditEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly ILogger _logger;
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public CoreRefactoringImpl(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null)
+    public CoreRefactoringImpl(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null)
     {
         _activeToolSurface = activeToolSurface;
+        // Optional and trailing like extractionEngine, so existing construction sites stay unchanged.
+        _signatureEditEngine = signatureEditEngine ?? new SignatureEditEngine(workspaceManager);
         // Optional and trailing so existing construction sites stay unchanged; a host that does not pass the engine gets one built from the workspace manager.
         _extractionEngine = extractionEngine ?? new MemberExtractionEngine(workspaceManager);
         _refactoringEngine = refactoringEngine;
@@ -285,8 +288,7 @@ public class CoreRefactoringImpl
                 }
             }
 
-            // TODO Step 8: retarget to SignatureEditEngine once ChangeSignatureAsync moves
-            var result = await _refactoringEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature);
+            var result = await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature);
             if (result.Error is not null)
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
@@ -295,8 +297,7 @@ public class CoreRefactoringImpl
                 };
             var changes = result.Changes;
             // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
-            // TODO Step 8: retarget to SignatureEditEngine once ChangeSignatureAsync moves
-            var targetShape = await _refactoringEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            var targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
             // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
             if (targetShape is { } shapeForRefusal && RefuseUnchangeableParameterList(parameters, shapeForRefusal.Parameters) is { } unchangeableRefusal)
             {

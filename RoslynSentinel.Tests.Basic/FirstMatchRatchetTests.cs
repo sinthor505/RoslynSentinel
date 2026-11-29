@@ -161,7 +161,6 @@ public class FirstMatchRatchetTests
         ["RoslynSentinel.Engines.Advanced/ResourceSafetyEngine.cs::DetectMemoryLeaksAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/StackOverflowEngine.cs::DetectCrossFileInheritanceCyclesAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/StackOverflowEngine.cs::DetectInFileInheritanceCycles"] = 2,
-        ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::ChangeSignatureAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::MoveAllTypesToFilesForDocumentAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeDuplicateDefinitionAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::AddImplDocumentAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
@@ -175,6 +174,7 @@ public class FirstMatchRatchetTests
         ["RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::FindNamespacePathMismatchesAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::CollectSitesAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::FindArgumentFor"] = 1,
+        ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::ChangeSignatureAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::GetConstructorParametersAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::RemoveConstructorParameterAsync"] = 3,
         ["RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::BuildFindReferencesNextCallForFile"] = 1, // first identifier token named symbolName inside one already-resolved declaration, not a solution-wide lookup

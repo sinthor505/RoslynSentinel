@@ -26,9 +26,9 @@ public class CoreRefactoringTools
 {
     private readonly CoreRefactoringImpl _coreRefactoringImpl;
 
-    public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null)
+    public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null)
     {
-        _coreRefactoringImpl = new CoreRefactoringImpl(refactoringEngine, memberMoveEngine, symbolNavigationEngine, workspaceManager, validationEngine, logger, activeToolSurface, extractionEngine);
+        _coreRefactoringImpl = new CoreRefactoringImpl(refactoringEngine, memberMoveEngine, symbolNavigationEngine, workspaceManager, validationEngine, logger, activeToolSurface, extractionEngine, signatureEditEngine);
     }
 
     [McpServerTool(Name = "ChangeSignature")]
