@@ -5,8 +5,8 @@ c2b3acb9..1a7f3b1f); Phase 0.2 dropped; Phase 2 done (`RoslynSentinel.Engines.Co
 tests, 0 failures). Phase 1 done (minimal nightly full run, [plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md), IMPLEMENTED 2026-11-27; the owner still registers the task). NEXT: Phase 3 (layering proposal, design session),
 Phase 0.3 (doc hygiene). 2026-11-28: roadmap changes from the layering proposal applied (Problem 2 restated, Appendix A re-ranking note,
 Phases 4.0, 5.1, 5.2 added, Phase 4.1 and 5 reshaped, Appendix D corrected); its items 5 and 7 settled (D-Q59, D-Q55/D-Q92), Phases 4.0b,
-4.1b, 4.1c and 7 added. 2026-11-29: Phase 3 done (layering proposal APPROVED, readiness review clean at df2b36b7). NEXT: Phase 4.0 (namespace-first pilot and
-mapper split), then Phase 4.1 (pilot). Phase 5.1 complete. The phase
+4.1b, 4.1c and 7 added. 2026-11-29: Phase 3 done (layering proposal APPROVED, readiness review clean at df2b36b7). Phase 4.0 done 2026-11-29
+(namespace-first pilot and mapper split, 16c5ee31..2cf3fb2a). NEXT: Phase 4.1 (pilot). Phase 5.1 complete. The phase
 order below awaits owner review.
 
 ## Problem
@@ -157,6 +157,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `ToStructuredDetail` stays in `Common` as a kernel helper (D-Q38, D-Q111). The layering line gains the `Impl` layer (`Common` <- `Git` <-
   `Engines.*` <- `Impl.*` <- `Tools.*` <- `Server.*`, D-Q49); the CLAUDE.md wording changes in the plan that creates the `Impl.Core` project.
 - Done when: the pilot namespaces exist, `ToolErrorMapper` has its own file, and the build is clean.
+- Done: 2026-11-29, commits 16c5ee31 (Step 2), 277db5d8 (3), 8fe1a147 (4), 122212ab (5), c5cd1b93 (6), 371aaac3 (7), 2dfec7e9 (8),
+  2cf3fb2a (9). Ratchet baseline `docs/known-impl-namespace-users.txt`: 65 below-layer files.
 - Effort: S
 
 ### Phase 4.0b - Common family namespace sweep (layering proposal, D-Q91)
@@ -363,7 +365,7 @@ the Advanced engines -> shared not-found helpers and `BasicRefactoringEngine`).
 | Lookup | 12 / 1,365 | resolvers engine-like; path identity kernel | hard: 61 Common files use it |
 | Pure data | 58 / 1,111 | kernel (46 of 56 types have one consumer project) | easy per type |
 | Error vocabulary | 5 / 1,043 | kernel until Phase 3 | Phase 3 |
-| Tool metadata, hint rendering | 14 / 799 | tool layer | last: `ToolCallHint` used by 25 Common and 27 engine files |
+| Tool metadata, hint rendering | 14 / 799 | tool layer | last: after Phase 4.0 the baseline `docs/known-impl-namespace-users.txt` lists 22 Common and 43 engine files (Engines.Advanced 11, Engines.Basic 31, Engines.Core 1) that use an `Impl` namespace (mostly `ToolCallHint`) |
 | Line endings | 8 / 764 | engine-like | medium |
 | Tool-parameter vocabulary | 2 / 698 | tool layer (enums used by engines) | later |
 | Child process, scratch, paths | 6 / 499 | kernel | stays |

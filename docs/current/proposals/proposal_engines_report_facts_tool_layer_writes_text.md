@@ -385,7 +385,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-11-28, Group 3 = row 1 (owner): Q38, Q62, Q61, Q60, Q51, Q87, Q66 = A.** Evidence: Q70, Q90.
   - **D-Q38: the mapper renders.** `ToolErrorMapper.ToResultError` gains the render step (reads the exception's `IEngineHint` list, renders,
     appends); every tool-level catch and `CallToolFailureHandler` already call it, so the wire output stays the same (owner direction
-    2026-11-27). It takes the `Impl.Core` namespace in Phase 4.0 and moves to `Impl.Core` before the first exception-channel area (4.2).
+    2026-11-27). It takes the `Impl.Core` namespace in Phase 4.0 and moves in 4.1b (D-Q67).
     Premise, hypothesis: its 2 `Common` callers (`ValidateAndApplyHelper.cs:133, 193`) can be cut or moved up in that plan.
   - **D-Q62: ambient render context.** The server filter adds the surface (or its callable check) to `ToolCallContext`, which already carries
     the tool name; no context means everything is callable (today's test behaviour, surface null). Why: 146 static call sites and the Q88

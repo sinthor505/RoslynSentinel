@@ -13,6 +13,12 @@ pointers: open the cited file for detail, and trust the source over this doc if 
 
 ### Layers and projects (one-way: Common <- Git <- Engines <- Tools <- Server)
 
+Planned layer: `Impl` (layering proposal, D-Q49) sits between Engines and Tools. It is a namespace-only layer until Phase 4.1 creates
+`RoslynSentinel.Impl.Core`: the `RoslynSentinel.Impl.*` namespaces (`Impl.Core`, `Impl.Core.Hints`) already exist, but their types still live in
+`Common`. A `using` of an `Impl` namespace in `Common`, `Git` or `Engines.*` is a violation that `LayeringRatchetTests` counts;
+`docs/known-impl-namespace-users.txt` lists those below-layer users and only shrinks (Phases 5 and 6 drive it to zero). CLAUDE.md gains the
+layer in the plan that creates the project.
+
 | Layer | Projects | Owns |
 | --- | --- | --- |
 | Common | `RoslynSentinel.Common` | Workspace manager, result types, filters' helpers, schema patcher, toolset catalog; the git seam (`IRepoQuery`/`RepoQueryProvider`, `IRepoProbe`) that Common code calls instead of the git readers |
