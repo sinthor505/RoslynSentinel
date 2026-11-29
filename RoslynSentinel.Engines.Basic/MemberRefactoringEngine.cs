@@ -178,28 +178,40 @@ public class MemberRefactoringEngine
     [Obsolete("Use SignatureEditEngine.ChangeAccessibilityAsync")]
     public Task<DocumentEditResult> ChangeAccessibilityAsync(FilePathWrapper filePath, string targetName, AccessibilityLevel accessibility, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _signatureEditEngine.ChangeAccessibilityAsync(filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use DeclarationModifierEngine.AddModifierAsync")]
     public Task<DocumentEditResult> AddModifierAsync(FilePathWrapper filePath, string targetName, string modifier, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.AddModifierAsync(filePath, targetName, modifier, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use DeclarationModifierEngine.RemoveModifierAsync")]
     public Task<DocumentEditResult> RemoveModifierAsync(FilePathWrapper filePath, string targetName, string modifier, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.RemoveModifierAsync(filePath, targetName, modifier, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use DeclarationModifierEngine.AddAttributeAsync")]
     public Task<DocumentEditResult> AddAttributeAsync(FilePathWrapper filePath, string targetName, string attributeSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.AddAttributeAsync(filePath, targetName, attributeSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use DeclarationModifierEngine.ReplaceAttributeAsync")]
     public Task<DocumentEditResult> ReplaceAttributeAsync(FilePathWrapper filePath, string targetName, string oldAttributeName, string newAttributeSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.ReplaceAttributeAsync(filePath, targetName, oldAttributeName, newAttributeSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use DeclarationModifierEngine.RemoveAttributeAsync")]
     public Task<DocumentEditResult> RemoveAttributeAsync(FilePathWrapper filePath, string targetName, string attributeName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.RemoveAttributeAsync(filePath, targetName, attributeName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use MemberEditEngine.InsertMemberAfterAsync")]
     public Task<DocumentEditResult> InsertMemberAfterAsync(FilePathWrapper filePath, string containerName, string afterMemberName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _memberEditEngine.InsertMemberAfterAsync(filePath, containerName, afterMemberName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use MemberEditEngine.InsertMemberBeforeAsync")]
     public Task<DocumentEditResult> InsertMemberBeforeAsync(FilePathWrapper filePath, string containerName, string beforeMemberName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _memberEditEngine.InsertMemberBeforeAsync(filePath, containerName, beforeMemberName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use MemberEditEngine.AddFieldAsync")]
     public Task<DocumentEditResult> AddFieldAsync(FilePathWrapper filePath, string containerName, string fieldName, string fieldType, string accessibility = "private", bool isReadonly = false, bool isStatic = false, string? initializer = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, bool isConst = false, CancellationToken cancellationToken = default) => _memberEditEngine.AddFieldAsync(filePath, containerName, fieldName, fieldType, accessibility, isReadonly, isStatic, initializer, contextSnippet, lineBefore, lineAfter, isConst, cancellationToken);
 
+    [Obsolete("Use MemberEditEngine.SortMembersAsync")]
     public Task<DocumentEditResult> SortMembersAsync(FilePathWrapper filePath, string containerName, CancellationToken cancellationToken = default) => _memberEditEngine.SortMembersAsync(filePath, containerName, cancellationToken);
 
+    [Obsolete("Use MemberEditEngine.AddPropertyAsync")]
     public Task<DocumentEditResult> AddPropertyAsync(FilePathWrapper filePath, string containerName, string propertyName, string propertyType, string accessibility = "public", bool hasSetter = true, bool isInit = false, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _memberEditEngine.AddPropertyAsync(filePath, containerName, propertyName, propertyType, accessibility, hasSetter, isInit, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use SignatureEditEngine.AddRemoveParamsAsync")]
     public Task<DocumentEditResult> AddRemoveParamsAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default) => _signatureEditEngine.AddRemoveParamsAsync(filePath, methodName, cancellationToken);
 
+    [Obsolete("Use MemberEditEngine.ReplaceMemberAsync")]
     public Task<DocumentEditResult> ReplaceMemberAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default) => _memberEditEngine.ReplaceMemberAsync(filePath, memberName, newSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
 
     /// <summary>
@@ -211,12 +223,15 @@ public class MemberRefactoringEngine
     /// <see cref="ReplaceMemberAsync"/> path unchanged, so its messages and outcomes are the same as before.
     /// The anchor (contextSnippet/lineBefore/lineAfter) only resolves the target in the file as it is now, so it cannot name an added member.
     /// </summary>
+    [Obsolete("Use MemberEditEngine.ReplaceMemberWithAdditionsAsync")]
     public Task<DocumentEditResult> ReplaceMemberWithAdditionsAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default) => _memberEditEngine.ReplaceMemberWithAdditionsAsync(filePath, memberName, newSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
 
     // TODO fold the AddMemberAsync wrapper into callers once TypedMember callers move to AddMembersAsync
+    [Obsolete("Use MemberEditEngine.AddMemberAsync")]
     public Task<DocumentEditResult> AddMemberAsync(FilePathWrapper filePath, string containerName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _memberEditEngine.AddMemberAsync(filePath, containerName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>Adds one or more member declarations in one write: all new members are inserted together and bound-checked once.</summary>
+    [Obsolete("Use MemberEditEngine.AddMembersAsync")]
     public Task<DocumentEditResult> AddMembersAsync(FilePathWrapper filePath, string containerName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _memberEditEngine.AddMembersAsync(filePath, containerName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
