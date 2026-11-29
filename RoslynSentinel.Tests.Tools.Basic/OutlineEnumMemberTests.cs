@@ -60,12 +60,13 @@ public class OutlineEnumMemberTests
     {
         var filePath = Path.Combine(_dir, "ShipProj", "ShippingKinds.cs");
 
-        var result = await _impl.GetFileOutline(reason: "test message", filePath: filePath);
+        var result = await _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: ListAllKind.all);
 
         Assert.That(result.IsError, Is.False);
-        var members = result.SuccessData!.Symbols.Where(s => s.Kind == "enum member").ToList();
+        var enumType = result.SuccessData!.Types.Single(t => t.Kind == "enum" && t.Name == "ShippingKinds");
+        var members = enumType.Members.Where(s => s.Kind == "enum member").ToList();
         Assert.That(members.Select(m => m.Name), Is.EquivalentTo(new[] { "ShippingKinds.Standard", "ShippingKinds.Overnight", "ShippingKinds.TwoDay" }));
-        Assert.That(members.Select(m => m.Container), Is.All.EqualTo("ShippingKinds"));
+        Assert.That(enumType.Kind, Is.EqualTo("enum"));
     }
 
     [Test]

@@ -61,7 +61,7 @@ public class FileBareNameAutoResolveTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", "Unique.cs");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.Symbols, Is.Not.Empty);
+        Assert.That(result.SuccessData!.Types, Is.Not.Empty);
         Assert.That(result.Findings, Has.Some.Matches<Finding>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
     }
 

@@ -190,10 +190,13 @@ public class ComprehensiveToolTests
         var result = await _workspaceTools.GetFileOutlineTool(reason: "test message", "Status.cs");
 
         Assert.That(!result.IsError, Is.True);
-        var items = ((FileOutlineResult)result.SuccessData!).Symbols;
-        Assert.That(items.Select(i => (i.Kind, i.Name)), Contains.Item(("enum", "Status")));
-        Assert.That(items.Select(i => (i.Kind, i.Name)), Contains.Item(("enum member", "Status.Pending")));
-        Assert.That(items.Select(i => (i.Kind, i.Name)), Contains.Item(("enum member", "Status.Shipped")));
+        var types = ((FileOutlineResult)result.SuccessData!).Types;
+        var items = types.Select(t => (t.Kind, t.Name))
+            .Concat(types.SelectMany(t => t.Members).Select(m => (m.Kind, m.Name)))
+            .ToList();
+        Assert.That(items, Contains.Item(("enum", "Status")));
+        Assert.That(items, Contains.Item(("enum member", "Status.Pending")));
+        Assert.That(items, Contains.Item(("enum member", "Status.Shipped")));
     }
 
     private void SetSource(string source, string fileName)
