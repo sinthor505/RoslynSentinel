@@ -8,6 +8,8 @@ public record FileOutlineResult
     /// <summary>Scope/truncation metadata for the file. See <see cref="ReadEnvelope"/>.</summary>
     public ReadEnvelope Envelope { get; init; } = null!;
     /// <summary>The parsed structural outline.</summary>
+    [System.Obsolete("Use Types")]
+    [JsonIgnore]
     public List<OutlineItem> Symbols { get; init; } = new();
     /// <summary>Namespace shared by all outline types; null when the file's types span several namespaces or none are declared.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

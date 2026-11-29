@@ -454,10 +454,18 @@ public class WorkspaceReadNavigationImpl
         }
     }
 
-    public async Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(
+    public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(
         ToolCallReason reason,
         string filePath,
         CancellationToken cancellationToken = default)
+        => GetFileOutline(reason, filePath, containingType: null, kind: ListAllKind.all, cancellationToken);
+
+    public async Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(
+    ToolCallReason reason,
+    string filePath,
+    string? containingType,
+    ListAllKind kind,
+    CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         try
@@ -495,7 +503,16 @@ public class WorkspaceReadNavigationImpl
                 };
             }
 
-            var items = OutlineWalker.ExtractItems(root);
+            var declarations = OutlineWalker.ExtractDeclarations(root);
+            var items = declarations.Select(d => d.Item).ToList();
+            var grouped = OutlineGrouper.Group(declarations);
+            var filtered = OutlineGrouper.Filter(grouped, containingType, OutlineKinds.FromListAllKind(kind));
+            if (filtered.AvailableKinds != null)
+            {
+                readFindings.Add(new Finding(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containingType '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
+            }
+            var pagingPaths = OutlineGrouper.PagingPaths(filtered);
+            var paging = pagingPaths.Count > 0 ? new PagingHints(pagingPaths, PagingOrder.Linear) : null;
 
             var fileText = await document.GetTextAsync(cancellationToken);
             // records the whole-file hash so a later write is checked for staleness; success path only
@@ -507,8 +524,17 @@ public class WorkspaceReadNavigationImpl
             return new SentinelCallToolResult<FileOutlineResult, ResultError>()
             {
                 IsError = false,
-                SuccessData = new FileOutlineResult { Envelope = envelope, Symbols = items },
+                SuccessData = new FileOutlineResult
+                {
+                    Envelope = envelope,
+                    Namespace = filtered.Namespace,
+                    Types = filtered.Types,
+                    AvailableContainingTypes = filtered.AvailableContainingTypes,
+                    AvailableKinds = filtered.AvailableKinds,
+                    Symbols = items
+                },
                 Findings = readFindings,
+                Paging = paging,
                 WorkspaceVersion = _workspaceManager.WorkspaceVersion
             };
         }
