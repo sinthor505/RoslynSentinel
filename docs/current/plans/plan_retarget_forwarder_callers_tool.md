@@ -171,6 +171,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   `Tests.Tools.Basic`, among them `PreviewInstanceMoveCallSitesTests` with 30 test methods). Record the passed count per class in this plan under "Baseline" in Risks.
 - Done when: `Build` 0 errors, 0 failures in those classes, counts written into this plan.
 - Effort: S
+- Done: a1bad1a5
 
 ### Step 2 - Extract the receiver-candidate lookup
 - Files: `RoslynSentinel.Engines.Basic/MemberMoveEngine.cs` (edit), `RoslynSentinel.Engines.Basic/ReceiverCandidateLookup.cs` (new)
@@ -187,6 +188,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   `:1767`, the forwarder `MemberRefactoringEngine.cs:358`) and is untouched in signature. `public` so Step 5 tests reach it.
 - Done when: `Build` 0 errors; the dispatcher's `RunTest` of the Step 1 filter passes with the Step 1 counts.
 - Effort: M, lane `implementer-senior` (one 355-line method with local functions). Ask the split-plan session (`ListAgents`, `peer-coordination`) that nobody is editing `MemberMoveEngine.cs`.
+- Done: d28557ec (Step 1 filter re-run: 39/129/104/5 passed, same as the baseline)
 
 ### Step 3 - Contract skeleton A (models, reader, retargeter)
 - Files: `RoslynSentinel.Engines.Basic/ForwarderRetargetResult.cs` (new), `ForwarderShapeReader.cs` (new), `ForwarderSiteRetargeter.cs` (new)
@@ -220,6 +222,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
     stub `// TODO implement (Step 8)`. `CallSiteFixupMap` stays internal and is not exposed; the retargeter parses `callSiteFixups` with `CallSiteFixupMap.Parse(fixups, solutionRoot)` (`CallSiteFixupMap.cs:19`).
 - Done when: `Build` 0 errors.
 - Effort: S, lane `implementer` (3 files; the brief carries the type list and the `NEW-DTO` blocks)
+- Done: 56037aa4
 
 ### Step 4 - Contract skeleton B (stubs only)
 - Files: `RoslynSentinel.Engines.Basic/FixtureFieldIntroducer.cs` (new), `ForwarderCleanup.cs` (new), `ForwarderRetargetEngine.cs` (new)
@@ -233,6 +236,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   - `ForwarderRetargetEngine.cs`: `public sealed class ForwarderRetargetEngine { public ForwarderRetargetEngine(IWorkspaceManager workspaceManager) /* stores it in a private readonly field */; public Task<ForwarderRetargetResult> RetargetAsync(FilePathWrapper filePath, string className, IReadOnlyList<string>? memberNames, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? introduceInitializers, bool removeForwarders, CancellationToken cancellationToken = default); }` (stub Step 11).
 - Done when: `Build` 0 errors.
 - Effort: S, lane `implementer` (3 files)
+- Done: 903b580b
 
 ### Step 5 - Tests for the extracted lookup
 - Files: `RoslynSentinel.Tests.Basic/ReceiverCandidateLookupTests.cs` (new)
@@ -244,6 +248,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   `OuterClassFieldOfDestinationType_NotTreatedAsUnqualifiedCandidateForNestedCallSiteAsync` (about `:299`). Asserts: the returned symbol names, no text.
 - Done when: the two tests pass (`RunTest`).
 - Effort: S, lane `test-writer`
+- Done: b1c4e9d7 (tests are named `CrossCompilationSiblingField_IsReturnedAsCandidateAsync` and `OuterClassFieldOfDestinationType_IsNotReturnedAsCandidateForNestedCallSiteAsync`; both pass)
 
 ### Step 6 - DI registration and test factory
 - Files: `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`, `RoslynSentinel.Tests.Support.Basic/TestEngines.cs`
