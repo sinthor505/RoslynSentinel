@@ -1,6 +1,6 @@
 # RetargetForwarderCallers: move callers of an old class's forwarders onto the engine the forwarder delegates to
 
-**Status:** PROPOSED 2026-11-29. Owner decided to build this tool (plan Q10); the design below is a starting point for a plan-design session, not a final design, and 7 questions are open.
+**Status:** APPROVED 2026-11-29. Plan: plans/plan_retarget_forwarder_callers_tool.md (the plan supersedes this doc's anchors and counts, which are stale; Step 21 of the plan corrects them).
 
 ## Motivation
 
