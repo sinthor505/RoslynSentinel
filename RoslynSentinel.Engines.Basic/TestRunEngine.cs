@@ -556,55 +556,43 @@ public class TestRunEngine
 
         try
         {
-            using var process = new Process();
-            process.StartInfo = new ProcessStartInfo
-            {
-                FileName = "dotnet",
-                WorkingDirectory = Path.GetDirectoryName(projectPath),
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            process.StartInfo.ArgumentList.Add("test");
-            process.StartInfo.ArgumentList.Add(projectPath);
-            process.StartInfo.ArgumentList.Add("--nologo");
-            process.StartInfo.ArgumentList.Add("-v");
-            process.StartInfo.ArgumentList.Add("quiet");
-            process.StartInfo.ArgumentList.Add("--logger");
-            process.StartInfo.ArgumentList.Add($"trx;LogFileName={trxPath}");
+            var arguments = new List<string> { "test", projectPath, "--nologo", "-v", "quiet", "--logger", $"trx;LogFileName={trxPath}" };
             foreach (var blameArgument in BlameHangArguments(timeoutSeconds))
             {
-                process.StartInfo.ArgumentList.Add(blameArgument);
+                arguments.Add(blameArgument);
             }
             // The server's MSBuildLocator pins (MSBUILD_EXE_PATH and friends) must not reach dotnet test: they send its MSBuild worker
             // nodes to the server's SDK while dotnet runs the SDK global.json selects (the newest installed one in a worktree that
             // lacks global.json), and the node handshake then fails with no output and no TRX.
-            BuildIsolation.RemoveInheritedMsBuildPins(process.StartInfo);
+            var childEnvironment = new Dictionary<string, string?>();
+            BuildIsolation.RemoveInheritedMsBuildPins(childEnvironment);
             // Caller env is applied after the pin removal (so a caller can set one on purpose) and before ArtifactsPath, which still wins.
             if (environment is not null)
             {
                 foreach (var (key, value) in environment)
                 {
                     if (string.IsNullOrEmpty(key)) { continue; }
-                    process.StartInfo.Environment[key] = value;
+                    childEnvironment[key] = value;
                 }
             }
-            BuildIsolation.ApplyArtifactsPath(process.StartInfo, artifactsSolutionDirectory);
+            arguments.Add($"-p:ArtifactsPath={BuildIsolation.GetArtifactsPath(artifactsSolutionDirectory)}");
             // The fast suite adds the OutOfProcess exclusion only for NUnit projects: another adapter (xunit) rejects the TestCategory property.
             // `filter` stays the caller's text, which the zero-match messages below quote.
             var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(projectPath) ? TestSuiteFilter.Compose(filter, suite) : filter;
             if (!string.IsNullOrEmpty(effectiveFilter))
             {
-                process.StartInfo.ArgumentList.Add("--filter");
-                process.StartInfo.ArgumentList.Add(effectiveFilter);
+                arguments.Add("--filter");
+                arguments.Add(effectiveFilter);
             }
-
-            process.Start();
 
             // Waits for process exit, not pipe EOF: a grandchild holding the pipes (a reused MSBuild node, a
             // test host child) must not keep the run alive after dotnet exited. See ChildProcessCapture.
-            var capture = await ChildProcessCapture.RunAsync(process, TimeSpan.FromSeconds(timeoutSeconds), cancellationToken);
+            // The request closes the child's stdin, so it never inherits the server's MCP stdio pipe.
+            var capture = await ChildProcessCapture.RunAsync(
+                new ChildProcessRequest("dotnet", arguments, TimeSpan.FromSeconds(timeoutSeconds), Path.GetDirectoryName(projectPath), childEnvironment),
+                cancellationToken);
+            // Null only when the root never exited (timeout); the timeout branch below returns before this value is read.
+            var exitCode = capture.ExitCode ?? -1;
 
             string? timeoutDetail = null;
             if (capture.TimedOut)
@@ -642,10 +630,10 @@ public class TestRunEngine
 
             if (!File.Exists(trxPath))
             {
-                var noTrxDetail = lockDetail ?? InvalidFilterDetail(filter, process.ExitCode, stdoutText, stderrText) ?? NoTrxDetail(process.ExitCode, stdoutText, stderrText);
+                var noTrxDetail = lockDetail ?? InvalidFilterDetail(filter, exitCode, stdoutText, stderrText) ?? NoTrxDetail(exitCode, stdoutText, stderrText);
                 return new TestRunResult(
-                    Outcome: ClassifyOutcome(exitCode: process.ExitCode, failedCount: 0, totalCount: 0, hung: hungTestName is not null, timedOut: false, trxExists: false),
-                    ExitCode: process.ExitCode,
+                    Outcome: ClassifyOutcome(exitCode: exitCode, failedCount: 0, totalCount: 0, hung: hungTestName is not null, timedOut: false, trxExists: false),
+                    ExitCode: exitCode,
                     TotalCount: 0,
                     PassedCount: 0,
                     FailedCount: 0,
@@ -668,7 +656,7 @@ public class TestRunEngine
             var skippedCount = allResults.Count(r => r.Outcome is TestOutcome.Skipped or TestOutcome.NotExecuted);
 
             // TODO no automated test drives this branch end to end: the TestSolutionFixture project uses xunit, which reports a malformed filter as 0 matched, so only InvalidFilterDetail is unit tested (NUnit cause verified by hand 2026-11-24 on Tests.Asyncify)
-            var invalidFilterDetail = totalCount == 0 ? InvalidFilterDetail(filter, process.ExitCode, stdoutText, stderrText) : null;
+            var invalidFilterDetail = totalCount == 0 ? InvalidFilterDetail(filter, exitCode, stdoutText, stderrText) : null;
             string? detail = lockDetail ?? invalidFilterDetail;
             if (detail is null && totalCount == 0)
             {
@@ -677,11 +665,11 @@ public class TestRunEngine
                     : "Project produced no test results.";
             }
 
-            var outcome = ClassifyOutcome(process.ExitCode, failedCount, totalCount, hung: hungTestName is not null, timedOut: false, trxExists: true);
+            var outcome = ClassifyOutcome(exitCode, failedCount, totalCount, hung: hungTestName is not null, timedOut: false, trxExists: true);
             if (outcome == TestRunOutcome.RunError && hungDetail is null && invalidFilterDetail is null)
             {
                 // Non-zero exit with no failed test: facts only, appended to any 0-matched or lock text already in detail.
-                var exitDetail = $"dotnet test exited with code {process.ExitCode} but no test failed (fixture setup/teardown error or test host crash); see StderrTail/StdoutTail.";
+                var exitDetail = $"dotnet test exited with code {exitCode} but no test failed (fixture setup/teardown error or test host crash); see StderrTail/StdoutTail.";
                 detail = detail is null ? exitDetail : $"{detail} {exitDetail}";
             }
 
@@ -692,7 +680,7 @@ public class TestRunEngine
                 .ToList();
             return new TestRunResult(
                 Outcome: outcome,
-                ExitCode: process.ExitCode,
+                ExitCode: exitCode,
                 TotalCount: totalCount,
                 PassedCount: passedCount,
                 FailedCount: failedCount,

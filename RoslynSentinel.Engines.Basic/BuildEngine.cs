@@ -356,46 +356,35 @@ public class BuildEngine
             }
         }
 
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = "dotnet",
-            WorkingDirectory = Path.GetDirectoryName(solutionPath),
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        process.StartInfo.ArgumentList.Add("build");
-        process.StartInfo.ArgumentList.Add(buildTargetPath);
-        process.StartInfo.ArgumentList.Add("--nologo");
-        process.StartInfo.ArgumentList.Add("-v");
-        process.StartInfo.ArgumentList.Add("quiet");
+        var arguments = new List<string> { "build", buildTargetPath, "--nologo", "-v", "quiet" };
         // Without this, MSBuild's incremental "up-to-date" check can skip recompiling a project
         // entirely if its outputs are newer than its inputs by mtime (e.g. built moments earlier by
         // this same tool, an IDE, or CI) -- and a skipped project emits no diagnostics at all, not
         // zero diagnostics. That silently produced "0 Warning(s)" while DiagnosticsComplete stayed
         // true even though real CS0618/Obsolete warnings existed on disk. fullBuild's whole purpose
         // is an authoritative from-scratch compile, so always force one.
-        process.StartInfo.ArgumentList.Add("--no-incremental");
+        arguments.Add("--no-incremental");
         var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
         string? artifactsPath = null;
         if (throwaway)
         {
-            artifactsPath = BuildIsolation.ApplyArtifactsPath(process.StartInfo, solutionDirectory);
+            artifactsPath = BuildIsolation.GetArtifactsPath(solutionDirectory);
+            arguments.Add($"-p:ArtifactsPath={artifactsPath}");
         }
 
         // MSBuildLocator.RegisterDefaults() (see PersistentWorkspaceManager) pins this process's
         // environment to a specific MSBuild toolset. Strip the pin from the spawned "dotnet build"
         // child so it resolves its own toolset independently, rather than inheriting ours.
-        BuildIsolation.RemoveInheritedMsBuildPins(process.StartInfo);
-
-        process.Start();
+        var environment = new Dictionary<string, string?>();
+        BuildIsolation.RemoveInheritedMsBuildPins(environment);
 
         // A grandchild (e.g. an MSBuild worker node with /nodeReuse:true) can inherit and hold the redirected
         // stdout/stderr handles open after dotnet itself exited, so waiting for pipe EOF can last until the
         // timeout. ChildProcessCapture waits for process exit, then gives the reads a short drain grace.
-        var capture = await ChildProcessCapture.RunAsync(process, TimeSpan.FromMinutes(5), cancellationToken);
+        // The request closes the child's stdin, so it never inherits the server's MCP stdio pipe.
+        var capture = await ChildProcessCapture.RunAsync(
+            new ChildProcessRequest("dotnet", arguments, TimeSpan.FromMinutes(5), Path.GetDirectoryName(solutionPath), environment),
+            cancellationToken);
         if (capture.TimedOut)
         {
             var exitState = capture.RootExited
