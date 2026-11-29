@@ -1,6 +1,6 @@
 # Plan: Split MemberRefactoringEngine into six focused engines (migration-first)
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-4 and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0). Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
+**Status:** IN PROGRESS 2026-11-29. Steps 1-7 and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c); Step 8 partial (612f4cd2), move held for an owner decision. Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
 
 ## Problem
 
@@ -448,6 +448,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 5 - StaticConversionEngine
+- Done: f5fce138, 7c97bd74
 - Files: `MemberRefactoringEngine.cs`, `StaticConversionEdits.cs`; new `StaticConversionEngine.cs`; `EngineServiceCollectionExtensionsBasic.cs`; `TestEngines.cs` (Tests.Support.Basic)
 - Depends on: Step 3 (needs the Materialize helpers on `MoveMemberTextEdits`), Step 2
 - Effect: text-neutral
@@ -480,6 +481,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: S
 
 ### Step 6 - DeclarationModifierEngine (modifiers, attributes, base types, enum)
+- Done: b4c2ac25, 2f03e0c2
 - Files: `MemberRefactoringEngine.cs`; new `DeclarationModifierEngine.cs`; `EngineServiceCollectionExtensionsBasic.cs`; `TestEngines.cs`
 - Depends on: Step 3 (`GetAttributeName` and `PreferTypeOverOwnConstructors` and `BuildInsertAnchorNotFoundMessage` already out of the class)
 - Effect: text-neutral
@@ -508,6 +510,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 7 - SignatureEditEngine (constructor parameters, method parameters, ChangeAccessibility)
+- Done: c3058b5b, 2d76010c
 - Files: `MemberRefactoringEngine.cs`; new `SignatureEditEngine.cs`; DI file; `TestEngines.cs`
 - Depends on: Step 2 (`CallSiteFixupMap` is used by the constructor cascade at 309, 313, 352; `ConstructorParameterInfo`/`MethodParameterInfo` top-level)
 - Effect: text-neutral
@@ -541,6 +544,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 8 - Pull-in a: BasicRefactoringEngine.ChangeSignatureAsync into SignatureEditEngine
+- Partial: 612f4cd2 (14 private static closure members widened to internal static; BasicRefactoringEngine gained a _signatureEditEngine field). Move 8a-8e held: the keep-mode MoveMember dry run fails CS0026 x14 because it forwards static members through `this._signatureEditEngine` (TOOL-GAP, INBOX 2026-11-29). Owner decision pending.
 - Files: `BasicRefactoringEngine.cs`, `SignatureEditEngine.cs`, DI file, `TestEngines.cs`
 - Depends on: Step 7 (the target class must exist; `ExtractClassWithForwarders` requires a missing target, so this step
   uses `MoveMember` into the existing class)
