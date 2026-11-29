@@ -20,11 +20,6 @@ public class CodeStyleEngine
 
     public async Task<DocumentEditResult> FixDangerousLockAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("LockModernization"))
-        {
-            throw new ToolFeatureDisabledException("LockModernization");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -84,11 +79,6 @@ public class CodeStyleEngine
 
     public async Task<DocumentEditResult> ConvertPropertyToMethodsAsync(FilePathWrapper filePath, string propertyName, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ConvertPropertyToMethod"))
-        {
-            throw new ToolFeatureDisabledException("ConvertPropertyToMethod");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -135,11 +125,6 @@ public class CodeStyleEngine
 
     public async Task<DocumentEditResult> SimplifyVerbosityAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("SimplifyVerbosity"))
-        {
-            throw new ToolFeatureDisabledException("SimplifyVerbosity");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -161,11 +146,6 @@ public class CodeStyleEngine
 
     public async Task<DocumentEditResult> UseCollectionExpressionsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("CollectionExpressions"))
-        {
-            throw new ToolFeatureDisabledException("CollectionExpressions");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -187,11 +167,6 @@ public class CodeStyleEngine
 
     public async Task<DocumentEditResult> UseTimeProviderAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("TimeProviderInjection"))
-        {
-            throw new ToolFeatureDisabledException("TimeProviderInjection");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -232,11 +207,6 @@ public class CodeStyleEngine
 
     public async Task<DocumentEditResult> SimplifyAllNamesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("IDE0001"))
-        {
-            throw new ToolFeatureDisabledException("IDE0001");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -258,11 +228,6 @@ public class CodeStyleEngine
 
     public async Task<DocumentEditResult> UseIndexFromEndAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("LengthMinusOneToIndex"))
-        {
-            throw new ToolFeatureDisabledException("LengthMinusOneToIndex");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -405,11 +370,6 @@ public class CodeStyleEngine
         }
         public override SyntaxNode? VisitIfStatement(IfStatementSyntax node)
         {
-            if (!_config.IsFeatureEnabled("NullConditionalAssignment"))
-            {
-                return base.VisitIfStatement(node);
-            }
-
             if (node.Condition is BinaryExpressionSyntax be && be.IsKind(SyntaxKind.EqualsExpression) && be.Right.IsKind(SyntaxKind.NullLiteralExpression))
             {
                 var assignment = node.Statement is ExpressionStatementSyntax es && es.Expression is AssignmentExpressionSyntax asgn ? asgn : null;

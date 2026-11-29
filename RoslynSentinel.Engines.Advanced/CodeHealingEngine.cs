@@ -18,11 +18,6 @@ public class CodeHealingEngine
 
     public async Task<DocumentEditResult> FixThreadSleepAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("EPC33"))
-        {
-            throw new ToolFeatureDisabledException("EPC33");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 

@@ -18,11 +18,6 @@ public class SyntaxModernizationEngine
 
     public async Task<DocumentEditResult> ClassToRecordAsync(FilePathWrapper filePath, string className, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ClassToRecord"))
-        {
-            throw new ToolFeatureDisabledException("ClassToRecord");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -106,11 +101,6 @@ public class SyntaxModernizationEngine
 
     public async Task<DocumentEditResult> RecordToClassAsync(FilePathWrapper filePath, string recordName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("RecordToClass"))
-        {
-            throw new ToolFeatureDisabledException("RecordToClass");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
