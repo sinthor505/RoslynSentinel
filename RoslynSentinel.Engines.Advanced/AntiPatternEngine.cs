@@ -1785,6 +1785,11 @@ public class AntiPatternEngine
 
     public async Task<List<AntiPatternFinding>> FindLongParameterListAsync(string? filePath = null, string? projectName = null, int minParameters = 4, CancellationToken cancellationToken = default)
     {
+        if (!_config.IsRuleEnabled("LongParameterLists"))
+        {
+            return new List<AntiPatternFinding>();
+        }
+
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         IEnumerable<Document?> documents;
         if (!string.IsNullOrEmpty(filePath))
@@ -2687,7 +2692,7 @@ public class AntiPatternEngine
 
     public async Task<List<InterfaceCandidateReport>> FindInterfaceExtractionCandidatesAsync(int minPublicMethods = 3, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsRuleEnabled("UnusedInterfaces"))
+        if (!_config.IsRuleEnabled("InterfaceExtractionCandidates"))
         {
             return new List<InterfaceCandidateReport>();
         }
@@ -2713,6 +2718,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> DetectLongParameterListsAsync(int threshold = 5, string? projectName = null, CancellationToken cancellationToken = default)
     {
+        // TODO no production caller (only tests call this); the long_parameter_list scan detector uses FindLongParameterListAsync. Delete once the tests move.
         if (!_config.IsRuleEnabled("LongParameterLists"))
         {
             return new List<string>();
@@ -3373,6 +3379,11 @@ public class AntiPatternEngine
 
     public async Task<int> CountAsyncVoidMethodsAsync(string? filePath = null, string? projectName = null, CancellationToken cancellationToken = default)
     {
+        if (!_config.IsRuleEnabled("AsyncVoidUsage"))
+        {
+            return 0;
+        }
+
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var count = 0;
         var targets = await GetTargetDocumentsAsync(solution, projectName, filePath, false, cancellationToken);

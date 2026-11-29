@@ -113,14 +113,11 @@ public class HealthOrchestrationEngine
                 // 4. Safety (Respect Toggles)
                 if (targetEngines.Contains(HealthEngineType.Safety))
                 {
-                    if (_config.IsRuleEnabled("AsyncVoidUsage"))
+                    engineTasks.Add(Task.Run(async () =>
                     {
-                        engineTasks.Add(Task.Run(async () =>
-                        {
-                            var count = await _antiPatternEngine.CountAsyncVoidMethodsAsync(filePath: filePath, projectName: project.Name, cancellationToken: cts.Token);
-                            IncrementCount(projectCategoryCounts, "AsyncVoidUsage", count);
-                        }, cts.Token));
-                    }
+                        var count = await _antiPatternEngine.CountAsyncVoidMethodsAsync(filePath: filePath, projectName: project.Name, cancellationToken: cts.Token);
+                        IncrementCount(projectCategoryCounts, "AsyncVoidUsage", count);
+                    }, cts.Token));
 
                     if (_config.IsRuleEnabled("EmptyCatchBlocks"))
                     {
