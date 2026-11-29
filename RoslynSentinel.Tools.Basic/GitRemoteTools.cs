@@ -15,20 +15,20 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class GitRemoteTools
 {
-    private readonly IGitOperations _gitImpl;
     private readonly ILogger<GitRemoteTools> _logger;
+    private readonly GitRemoteImpl _gitRemoteImpl;
 
     public GitRemoteTools(IWorkspaceManager workspaceManager,
         ILogger<GitRemoteTools> logger)
     {
         _logger = logger;
-        _gitImpl = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
+        _gitRemoteImpl = new GitRemoteImpl(workspaceManager, logger);
     }
 
     [McpServerTool(Name = "GitRemote")]
     [Produces(DataTag.Report)]
     [Description("Git branch, checkout, push, fetch, pull, tag, stash, worktree and config. status, log, diff, commit, stage and the rest are the Git tool.")]
-    public async Task<SentinelCallToolResult<object>> GitRemoteTool(
+    public Task<SentinelCallToolResult<object>> GitRemoteTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     [Description("Requirements. branch: omit branchName to list, else creates it from startPoint (deleteBranch=true deletes it). checkout: branchName required; createBranch=true creates it from startPoint if missing. push/fetch/pull: remoteName (default origin). tag: action; create/delete need tagName. stash: action; apply/pop need stashIndex. worktree: action; add needs worktreePath+branchName; remove needs worktreePath. config: action get needs configKey; set needs configKey and configValue; unset needs configKey. get reads any key except ones that can hold credentials; set/unset write only an allowlisted set of keys in the repository's local config, listed in the error when refused.")]
         GitRemoteOperation operation,
@@ -79,71 +79,5 @@ public class GitRemoteTools
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: configValue is required for config set; unused otherwise.
     [Description("config set: the value to store")]
         string? configValue = null,
-    CancellationToken cancellationToken = default)
-    {
-        var isReadOnlyOperation = (operation is (GitRemoteOperation.tag or GitRemoteOperation.stash or GitRemoteOperation.worktree) && action == GitAction.list)
-            || (operation == GitRemoteOperation.config && action == GitAction.get);
-        if (!string.IsNullOrWhiteSpace(repoPath) && !isReadOnlyOperation)
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"repoPath is only supported for list actions (tag/stash/worktree) and config get - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or use action: list.", Detail: null) };
-        }
-
-        var gitRoot = _gitImpl.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
-        if (gitRoot is null)
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "GitRootNotFound", Message: GitHintText.JoinRootFailure(rootError, rootFailure), Detail: null) };
-
-        string? resolvedRef = string.IsNullOrWhiteSpace(@ref) ? null : @ref.Trim();
-        if (resolvedRef is not null && operation != GitRemoteOperation.tag)
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"ref is only supported for tag create - operation '{operation}' takes its ref from another parameter (branch/checkout: startPoint). Omit ref.", Detail: null) };
-        }
-
-        if (action is not null && operation is not (GitRemoteOperation.tag or GitRemoteOperation.stash or GitRemoteOperation.worktree or GitRemoteOperation.config))
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"action is only supported for tag/stash/worktree/config - operation '{operation}' does not use it. Omit action.", Detail: null) };
-        }
-
-        if (!string.IsNullOrWhiteSpace(worktreePath) && operation != GitRemoteOperation.worktree)
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"worktreePath is only supported for worktree (action: add or remove) - operation '{operation}' does not use it. Omit worktreePath.", Detail: null) };
-        }
-
-        if (discardUncommittedChanges && !(operation == GitRemoteOperation.worktree && action == GitAction.remove))
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: "discardUncommittedChanges is only supported for operation=worktree with action=remove. Omit it.", Detail: null) };
-        }
-
-        if (stashIndex is not null && operation != GitRemoteOperation.stash)
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"stashIndex is only supported for stash - operation '{operation}' does not use it. Omit stashIndex.", Detail: null) };
-        }
-
-        if (includeUntracked && operation != GitRemoteOperation.stash)
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"includeUntracked is only supported for stash (action: push) - operation '{operation}' does not use it. Omit includeUntracked.", Detail: null) };
-        }
-
-        GitResult result = operation switch
-        {
-            GitRemoteOperation.branch => await _gitImpl.BranchAsync(gitRoot, branchName, startPoint, deleteBranch, cancellationToken),
-            GitRemoteOperation.checkout => await _gitImpl.CheckoutAsync(gitRoot, branchName, createBranch, startPoint, cancellationToken),
-            GitRemoteOperation.push => await _gitImpl.PushAsync(gitRoot, remoteName, setUpstream, cancellationToken),
-            GitRemoteOperation.fetch => await _gitImpl.FetchAsync(gitRoot, remoteName, cancellationToken),
-            GitRemoteOperation.pull => await _gitImpl.PullAsync(gitRoot, remoteName, rebase, cancellationToken),
-            GitRemoteOperation.tag => await _gitImpl.TagAsync(gitRoot, action, tagName, resolvedRef, message, count, cancellationToken),
-            GitRemoteOperation.stash => await _gitImpl.StashAsync(gitRoot, action, message, includeUntracked, paths, stashIndex, count, cancellationToken),
-            GitRemoteOperation.worktree => await _gitImpl.WorktreeAsync(gitRoot, action, worktreePath, branchName, createBranch, startPoint, discardUncommittedChanges, cancellationToken),
-            GitRemoteOperation.config => await _gitImpl.ConfigAsync(gitRoot, action, configKey, configValue, cancellationToken),
-            _ => new GitResult { IsError = true, Error = $"Unknown operation '{operation}'." }
-        };
-
-        if (!((GitResult)result).IsError)
-        {
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, WarningDetails = GitHintText.TruncationWarning(result) };
-        }
-        else
-        {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: result.ErrorKind ?? GitErrorCodes.Fallback, Message: result.Error ?? "Unknown Git error", Detail: result.ErrorDetail) };
-        }
-    }
+    CancellationToken cancellationToken = default) => _gitRemoteImpl.GitRemoteTool(reason, operation, action, branchName, startPoint, deleteBranch, createBranch, remoteName, setUpstream, rebase, tagName, @ref, message, count, paths, stashIndex, includeUntracked, worktreePath, discardUncommittedChanges, repoPath, configKey, configValue, cancellationToken);
 }
