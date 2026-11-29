@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Utilities.PlanStepRunner;
 
@@ -14,33 +14,24 @@ public static class DotnetProcess
 {
     public static async Task BuildAsync(string projectPath, string outputDirectory)
     {
-        var psi = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        psi.ArgumentList.Add("build");
-        psi.ArgumentList.Add(projectPath);
-        psi.ArgumentList.Add("-c");
-        psi.ArgumentList.Add("Debug");
-        psi.ArgumentList.Add("-o");
-        psi.ArgumentList.Add(outputDirectory);
-        psi.ArgumentList.Add("--nologo");
-        psi.ArgumentList.Add("-v");
-        psi.ArgumentList.Add("quiet");
+        var buildTimeout = TimeSpan.FromMinutes(10);
+        var request = new ChildProcessRequest(
+            "dotnet",
+            ["build", projectPath, "-c", "Debug", "-o", outputDirectory, "--nologo", "-v", "quiet"],
+            Timeout: buildTimeout);
 
-        using var process = Process.Start(psi)!;
-        var stdOutTask = process.StandardOutput.ReadToEndAsync();
-        var stdErrTask = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        var result = await ChildProcessCapture.RunAsync(request, CancellationToken.None);
 
-        if (process.ExitCode != 0)
+        if (result.TimedOut)
         {
-            var stdOut = await stdOutTask;
-            var stdErr = await stdErrTask;
             throw new InvalidOperationException(
-                $"dotnet build failed for {projectPath} (exit {process.ExitCode}):\n{stdOut}\n{stdErr}");
+                $"dotnet build timed out after {buildTimeout.TotalMinutes:0} minutes for {projectPath} and was stopped:\n{result.StdOut}\n{result.StdErr}");
+        }
+
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"dotnet build failed for {projectPath} (exit {result.ExitCode}):\n{result.StdOut}\n{result.StdErr}");
         }
     }
 }

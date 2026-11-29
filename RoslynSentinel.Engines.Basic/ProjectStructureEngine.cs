@@ -1779,26 +1779,25 @@ public class SolutionStructureEngine
         // so without it a failed `dotnet new` followed by a succeeding `dotnet sln add` would look like success.
         var csprojPath = Path.Combine(projectDir, projectName + ".csproj");
         var command = $"dotnet new {projectType} -n {projectName} -o \"{projectDir}\"";
-        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = "powershell.exe",
-            Arguments = $"-NoProfile -Command \"{command}; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; dotnet sln '{solution.FilePath}' add '{csprojPath}'\"",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        }) ?? throw new ToolInvalidArgumentException($"Project {projectName} was not created: the dotnet CLI could not be started. Check that the dotnet SDK is installed, then retry {ToolCallHint.Call("CreateProject")}.");
+        // TODO injection-safe argument passing for paths in the powershell -Command string
+        var createTimeout = TimeSpan.FromMinutes(5);
+        var createRequest = new RoslynSentinel.Common.ChildProcessRequest(
+            "powershell.exe",
+            ["-NoProfile", "-Command", $"{command}; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; dotnet sln '{solution.FilePath}' add '{csprojPath}'"],
+            Timeout: createTimeout);
 
-        // Drain both redirected streams while waiting so a chatty child cannot block on a full pipe; the text itself
-        // is not returned (it can contain absolute paths).
-        var drainStdOut = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var drainStdErr = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
-        await Task.WhenAll(drainStdOut, drainStdErr);
+        // The runner pumps both redirected streams while waiting, closes stdin and kills the process tree on timeout or
+        // cancellation; the text itself is not returned (it can contain absolute paths).
+        var createResult = await RoslynSentinel.Common.ChildProcessCapture.RunAsync(createRequest, cancellationToken);
 
-        if (process.ExitCode != 0)
+        if (createResult.TimedOut)
         {
-            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet exited with code {process.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {createTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+        }
+
+        if (createResult.ExitCode != 0)
+        {
+            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet exited with code {createResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
         }
 
         // The template .cs files dotnet new writes bypass the chokepoint, so they get the resolved EOL here.

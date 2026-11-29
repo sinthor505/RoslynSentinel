@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Client;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git.Worktrees;
 
@@ -53,6 +54,9 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
     /// minutes is a deliberate pick.
     /// </summary>
     private static readonly TimeSpan RestoreTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>Bound on the worktree server's <c>dotnet build</c>; the shared runner's 30 s default is for short git calls only.</summary>
+    private static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(10);
 
     /// <summary>The command-line arguments the child server is launched with.</summary> 
     public static IReadOnlyList<string> BuildServerArguments(string worktreePath, string model, string logDirectory, string runId, int replaceSnippetMaxOldLines, int replaceSnippetMaxNewLines, int replaceSnippetMaxOldChars, int replaceSnippetMaxNewChars) =>
@@ -227,7 +231,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         (int ExitCode, string StdOut, string StdErr) result;
         try
         {
-            result = await (runProcess ?? RunProcessAsync)(
+            result = await (runProcess ?? ((file, args, dir, ct) => RunProcessAsync(file, args, dir, BuildTimeout, ct)))(
                 "dotnet",
                 ["build", projectPath, "-c", "Debug", "-o", outputDirectory, "--nologo", "-v", "quiet"],
                 Path.GetDirectoryName(projectPath)!,
@@ -286,48 +290,26 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         }
     }
 
+    // The default timeout suits the short git calls; slow commands (dotnet build) pass their own through the overload below.
+    private static Task<(int ExitCode, string StdOut, string StdErr)> RunProcessAsync(
+        string fileName, IReadOnlyList<string> arguments, string workingDirectory, CancellationToken cancellationToken) =>
+        RunProcessAsync(fileName, arguments, workingDirectory, ChildProcessRequest.DefaultTimeout, cancellationToken);
+
+    /// <summary>
+    /// Runs the child through <see cref="ChildProcessCapture"/> (stdin closed, process tree killed on timeout or cancellation).
+    /// A timeout is reported as a failed run: ExitCode -1 and a timeout note appended to StdErr, so callers treat it like a non-zero exit.
+    /// </summary>
     private static async Task<(int ExitCode, string StdOut, string StdErr)> RunProcessAsync(
-        string fileName, IReadOnlyList<string> arguments, string workingDirectory, CancellationToken cancellationToken)
+        string fileName, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var psi = new ProcessStartInfo(fileName)
+        var request = new ChildProcessRequest(fileName, arguments, Timeout: timeout, WorkingDirectory: workingDirectory);
+        var result = await ChildProcessCapture.RunAsync(request, cancellationToken);
+        if (result.TimedOut)
         {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-            UseShellExecute = false,
-        };
-        foreach (var argument in arguments)
-        {
-            psi.ArgumentList.Add(argument);
+            return (-1, result.StdOut, $"{result.StdErr}\n'{fileName}' timed out after {timeout} and was stopped.".Trim());
         }
 
-        using var process = Process.Start(psi)
-            ?? throw new InvalidOperationException($"Failed to start '{fileName}'.");
-        // Close stdin immediately: this runs inside a stdio MCP server whose stdin is the JSON-RPC
-        // pipe, which a child must never inherit (see GitImpl.RunGitAsync for the same rule).
-        process.StandardInput.Close();
-        var stdOutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stdErrTask = process.StandardError.ReadToEndAsync(cancellationToken);
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            try
-            {
-                process.Kill(entireProcessTree: true);
-            }
-            catch (InvalidOperationException)
-            {
-                // Already exited between the cancellation and the kill.
-            }
-
-            throw;
-        }
-
-        return (process.ExitCode, await stdOutTask, await stdErrTask);
+        return (result.ExitCode ?? -1, result.StdOut, result.StdErr);
     }
 
     private static string FirstLine(string text)
