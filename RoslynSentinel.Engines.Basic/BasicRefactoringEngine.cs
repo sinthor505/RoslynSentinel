@@ -100,6 +100,7 @@ public class BasicRefactoringEngine
     private readonly ILogger<BasicRefactoringEngine> _logger;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly SentinelConfiguration _config;
+    private readonly SignatureEditEngine _signatureEditEngine;
     private static readonly string[] separator = new[]
     {
         "\r\n",
@@ -112,6 +113,7 @@ public class BasicRefactoringEngine
         _workspaceManager = workspaceManager;
         _logger = new NullLogger<BasicRefactoringEngine>();
         _config = new SentinelConfiguration();
+        _signatureEditEngine = new SignatureEditEngine(workspaceManager, _config);
     }
 
     public BasicRefactoringEngine(IWorkspaceManager workspaceManager, ILogger<BasicRefactoringEngine> logger, SentinelConfiguration config)
@@ -119,6 +121,7 @@ public class BasicRefactoringEngine
         _logger = logger;
         _workspaceManager = workspaceManager;
         _config = config;
+        _signatureEditEngine = new SignatureEditEngine(workspaceManager, config);
     }
 
     // DEAD CODE (owner decision 2026-10-22): FormatDocumentAsync has no production caller; it is kept only for tests.
@@ -161,7 +164,7 @@ public class BasicRefactoringEngine
     /// The method or constructor ChangeSignatureAsync would edit for these arguments (null when none matches), resolved exactly as ChangeSignatureAsync does:
     /// an ambiguous name or an unmatched snippet throws the usual typed error.
     /// </summary>
-    private static async Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    internal static async Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
     {
         // BaseMethodDeclarationSyntax covers both ordinary methods and constructors, so a
         // constructor target (matched by its class name, same as GetMethodSource/LocateSymbol
@@ -835,12 +838,12 @@ public class BasicRefactoringEngine
             : new ChangeSignatureResult(result, skippedCallSites, OldSignatureOutcome: ChangeSignatureOldSignature.remove, ReflectiveConstructionSites: reflectiveSites);
     }
 
-    private static bool IsCommentTrivia(SyntaxTrivia trivia) =>
+    internal static bool IsCommentTrivia(SyntaxTrivia trivia) =>
     trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)
     || trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
 
     // True when a line end sits in an item's own trivia or in a separator's trivia, i.e. the list is laid out over several lines.
-    private static bool HasLineBreakBetweenItems<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode
+    internal static bool HasLineBreakBetweenItems<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode
     {
         for (var index = 0; index < list.Count; index++)
         {
@@ -864,7 +867,7 @@ public class BasicRefactoringEngine
 
     // True when RebuildListKeepingLayout must carry the list's own trivia over: two or more items with a line break between them or after the open parenthesis, or one
     // item after such a break (`f(\n    a)`). Anything else is a single-line list, rebuilt with the default separators and formatted.
-    private static bool ListKeepsLayout<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode
+    internal static bool ListKeepsLayout<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode
     {
         var breaksAfterOpen = list.Count > 0 && list[0].GetFirstToken().GetPreviousToken().TrailingTrivia.Any(SyntaxKind.EndOfLineTrivia);
         return list.Count >= 2 ? breaksAfterOpen || HasLineBreakBetweenItems(list) : breaksAfterOpen;
@@ -872,7 +875,7 @@ public class BasicRefactoringEngine
 
     // The layout part of a trivia list: comments and the whitespace in front of them are removed; with dropFollowingLineEnd the line end that closed a
     // single-line comment goes too (leading trivia, where that line end belongs to the comment's line); trailing trivia keeps its line end.
-    private static List<SyntaxTrivia> WithoutComments(SyntaxTriviaList trivia, bool dropFollowingLineEnd)
+    internal static List<SyntaxTrivia> WithoutComments(SyntaxTriviaList trivia, bool dropFollowingLineEnd)
     {
         var kept = new List<SyntaxTrivia>();
         for (var index = 0; index < trivia.Count; index++)
@@ -898,7 +901,7 @@ public class BasicRefactoringEngine
     }
 
     // Collects each comment of a trailing trivia list together with the whitespace in front of it, so a comment can be re-attached after a comma.
-    private static void AddCommentsWithIndent(SyntaxTriviaList trivia, List<SyntaxTrivia> into)
+    internal static void AddCommentsWithIndent(SyntaxTriviaList trivia, List<SyntaxTrivia> into)
     {
         for (var index = 0; index < trivia.Count; index++)
         {
@@ -923,7 +926,7 @@ public class BasicRefactoringEngine
     /// item's own comments travel with it. The line ends come from the existing trivia, never from a literal. <paramref name="items"/> pairs each new node with
     /// the index it had in <paramref name="current"/>, or -1 for an added one.
     /// </summary>
-    private static SeparatedSyntaxList<TNode> RebuildListKeepingLayout<TNode>(SeparatedSyntaxList<TNode> current, IReadOnlyList<(TNode Node, int SourceIndex)> items) where TNode : SyntaxNode
+    internal static SeparatedSyntaxList<TNode> RebuildListKeepingLayout<TNode>(SeparatedSyntaxList<TNode> current, IReadOnlyList<(TNode Node, int SourceIndex)> items) where TNode : SyntaxNode
     {
         var oldCount = current.Count;
         var newCount = items.Count;
@@ -991,7 +994,7 @@ public class BasicRefactoringEngine
     /// capturing it do) in the body, expression body and constructor initializer, and returns a refusal naming the parameter and the 1-based lines, or null when
     /// no removed parameter is used. A declaration without a body (abstract, interface, extern, partial) has no uses. Never rewrites anything.
     /// </summary>
-    private static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, BaseMethodDeclarationSyntax methodDecl, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken)
+    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, BaseMethodDeclarationSyntax methodDecl, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken)
     {
         var scopes = new List<SyntaxNode>();
         if (methodDecl.Body is not null)
@@ -1013,7 +1016,7 @@ public class BasicRefactoringEngine
     }
 
     /// <summary>The same check over explicit scopes (a primary constructor's parameters are in scope in the whole type declaration). No scopes means no uses.</summary>
-    private static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, IReadOnlyList<SyntaxNode> scopes, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken)
+    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, IReadOnlyList<SyntaxNode> scopes, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken)
     {
         if (scopes.Count == 0)
         {
@@ -1072,7 +1075,7 @@ public class BasicRefactoringEngine
     /// different method than the plan accounts for, or when the check itself cannot run. Skipped only when the trial has compile errors of
     /// its own: the write's compile gate reports those with their real cause, and unbound calls would only add noise.
     /// </summary>
-    private static async Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IMethodSymbol? changedMethod, string methodName, ParameterListSyntax newParameterList, string declarationPath, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<(string FilePath, int Line)> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken)
+    internal static async Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IMethodSymbol? changedMethod, string methodName, ParameterListSyntax newParameterList, string declarationPath, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<(string FilePath, int Line)> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken)
     {
         CallBindingCheckResult check;
         if (changedMethod is null)
@@ -1109,7 +1112,7 @@ public class BasicRefactoringEngine
     }
 
     /// <summary>True for the nameof(...) operator (not a method that happens to be called nameof): the name is not bound to a symbol and the whole expression is a constant.</summary>
-    private static bool IsNameofInvocation(InvocationExpressionSyntax invocation, SemanticModel semanticModel)
+    internal static bool IsNameofInvocation(InvocationExpressionSyntax invocation, SemanticModel semanticModel)
     {
         return invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } name
             && semanticModel.GetSymbolInfo(name).Symbol == null
@@ -1117,11 +1120,11 @@ public class BasicRefactoringEngine
     }
 
     /// <summary>The nearest enclosing node that carries an argument list a ChangeSignature call site could be: an invocation, an object creation (`new T(...)` or target-typed `new(...)`) with an argument list, a constructor initializer, or a primary-constructor base call.</summary>
-    private static SyntaxNode? FindNearestCall(SyntaxToken token) =>
+    internal static SyntaxNode? FindNearestCall(SyntaxToken token) =>
         token.Parent?.AncestorsAndSelf().FirstOrDefault(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax { ArgumentList: not null } or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax);
 
     /// <summary>True when <paramref name="token"/> names the thing <paramref name="call"/> calls (the callee of an invocation, the `new` keyword or type of a creation, the `this`/`base` keyword of an initializer, the base type of a primary-constructor base call), not one of its arguments.</summary>
-    private static bool IsCalleeToken(SyntaxNode call, SyntaxToken token) => call switch
+    internal static bool IsCalleeToken(SyntaxNode call, SyntaxToken token) => call switch
     {
         InvocationExpressionSyntax invocation => invocation.Expression.Span.Contains(token.Span),
         ObjectCreationExpressionSyntax creation => token == creation.NewKeyword || creation.Type.Span.Contains(token.Span),
@@ -1135,7 +1138,7 @@ public class BasicRefactoringEngine
     /// The target-typed `new(...)` calls (their `new` keyword) that bind to <paramref name="constructor"/>, in C# documents where
     /// SymbolFinder did not already report a location (<paramref name="alreadyFound"/>).
     /// </summary>
-    private static async Task<List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>> FindTargetTypedConstructorCallsAsync(Solution solution, IMethodSymbol constructor, IEnumerable<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)> alreadyFound, CancellationToken cancellationToken)
+    internal static async Task<List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>> FindTargetTypedConstructorCallsAsync(Solution solution, IMethodSymbol constructor, IEnumerable<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)> alreadyFound, CancellationToken cancellationToken)
     {
         var seen = new HashSet<(string Path, int Start)>(alreadyFound.Select(found => (found.Document.FilePath!, found.Span.Start)));
         var calls = new List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>();
