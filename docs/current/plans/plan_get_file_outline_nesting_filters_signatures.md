@@ -1,6 +1,6 @@
 # Plan: GetFileOutline nests members under their type, takes scope filters and shows overload signatures
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-6 done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba); 7-15 left.
+**Status:** IN PROGRESS 2026-11-29. Steps 1-9b done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba, 2aa4b9c6, 3cf0ac63, 86d97c22, 985c2c83); D14 gate passed; 10-15 left.
 
 ## Problem
 
@@ -156,6 +156,10 @@ Settled implementer defaults:
   production files / 11,097 declarations, measured at 038e41ba (T14, before the snippet picker).
 - 2026-11-29 Steps 1-6 done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba). T1 passes: D4 premise
   holds. Step 1's test pages by count rather than a small `maxUnitChars` budget (same coverage).
+
+- 2026-11-29 Steps 7-9b done (2aa4b9c6, 3cf0ac63, 86d97c22, 985c2c83); T2-T13 pass (filtered run at 985c2c83: 49 tests in Tests.Basic, 0 failed). D14 gate PASSED (T14 at 985c2c83):
+  `WorkspaceReadNavigationImpl.cs` flat 7069 / nested 4749 chars, ratio 0.672; `MemberRefactoringEngine.cs` flat 12663 / nested 8793, ratio 0.694 (both <= 0.8).
+  Walk time after the snippet picker (D16, report only): median 1036 ms of 3 (1229, 1036, 1005 ms) over 671 files / 11,108 declarations, vs baseline 1113 ms (1433, 1113, 1102) at 038e41ba.
 
 ## Current design
 
@@ -340,6 +344,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: test-writer. Effort: S.
 
 ### Step 7 - Signatures and context snippets in the walk
+- Done: 2aa4b9c6
 - Files: `RoslynSentinel.Engines.Basic/OutlineWalker.cs`, `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs`
 - Depends on: Steps 5, 6 (6's baseline run must precede this step). Pairs with: Step 8.
 - Effect: behaviour-changing - GetFileOutline (flat), ListAll and Search declaration-kind rows for overloads gain `signature` and `contextSnippet`.
@@ -362,6 +367,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer (escalate to implementer-senior on the snippet picker if blocked). Effort: M.
 
 ### Step 8 - Grouping, filters and paging paths
+- Done: 3cf0ac63
 - Files: `RoslynSentinel.Engines.Basic/OutlineGrouper.cs`
 - Depends on: Step 5. Pairs with: Step 7.
 - Effect: text-neutral (no callers until Step 10).
@@ -388,6 +394,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer (escalate to implementer-senior if blocked). Effort: M.
 
 ### Step 9a - Kind and walker tests
+- Done: 86d97c22
 - Files: `RoslynSentinel.Tests.Basic/OutlineKindsTests.cs` (new), `RoslynSentinel.Tests.Basic/OutlineWalkerTests.cs` (new)
 - Depends on: Step 7. Pairs with: Step 9b.
 - Effect: text-neutral (tests only).
@@ -396,6 +403,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: test-writer. Effort: S.
 
 ### Step 9b - Grouper and size tests; measurement gate
+- Done: 985c2c83
 - Files: `RoslynSentinel.Tests.Basic/OutlineGrouperTests.cs` (new), `RoslynSentinel.Tests.Basic/OutlineMeasurementTests.cs`
 - Depends on: Steps 7, 8. Pairs with: Step 9a.
 - Effect: text-neutral (tests only).
