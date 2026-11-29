@@ -118,46 +118,13 @@ public class GitLogToolParityTests
     /// <summary>git with extra environment variables on this child only (identity and dates), failing on a non-zero exit.</summary>
     private static string RunGitEnv(string directory, IReadOnlyDictionary<string, string> environment, params string[] args)
     {
-        var psi = new ProcessStartInfo("git")
+        var result = GitTestProcess.Run(directory, args, TimeSpan.FromSeconds(60), noSystemConfig: true, extraEnvironment: environment);
+        if (result.ExitCode != 0)
         {
-            WorkingDirectory = directory,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var arg in args)
-        {
-            psi.ArgumentList.Add(arg);
+            throw new InvalidOperationException($"git {string.Join(' ', args)} failed ({result.ExitCode}) in '{directory}': {result.StdErr.Trim()}");
         }
 
-        psi.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
-        psi.Environment["GIT_TERMINAL_PROMPT"] = "0";
-        foreach (var (name, value) in environment)
-        {
-            psi.Environment[name] = value;
-        }
-
-        using var process = Process.Start(psi)!;
-        process.StandardInput.Close();
-        var stdOut = process.StandardOutput.ReadToEndAsync();
-        var stdErr = process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(60_000))
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"git {string.Join(' ', args)} timed out in '{directory}'.");
-        }
-
-        Task.WaitAll(stdOut, stdErr);
-        if (process.ExitCode != 0)
-        {
-            throw new InvalidOperationException($"git {string.Join(' ', args)} failed ({process.ExitCode}) in '{directory}': {stdErr.Result.Trim()}");
-        }
-
-        return stdOut.Result.Trim();
+        return result.StdOut.Trim();
     }
 
     /// <summary>Stages everything and commits with the message written verbatim (no cleanup), optional author name, author date and committer date.</summary>
@@ -193,32 +160,8 @@ public class GitLogToolParityTests
     /// <summary>Feeds a git fast-import script (UTF-8) to <c>git fast-import</c> in <paramref name="directory"/>.</summary>
     private static void FastImport(string directory, string script)
     {
-        var psi = new ProcessStartInfo("git")
-        {
-            WorkingDirectory = directory,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        psi.ArgumentList.Add("fast-import");
-        psi.ArgumentList.Add("--quiet");
-        psi.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
-
-        using var process = Process.Start(psi)!;
-        var stdOut = process.StandardOutput.ReadToEndAsync();
-        var stdErr = process.StandardError.ReadToEndAsync();
-        process.StandardInput.BaseStream.Write(Utf8.GetBytes(script));
-        process.StandardInput.Close();
-        if (!process.WaitForExit(120_000))
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException("git fast-import timed out.");
-        }
-
-        Task.WaitAll(stdOut, stdErr);
-        Assert.That(process.ExitCode, Is.Zero, "git fast-import failed: " + stdErr.Result);
+        var result = GitTestProcess.Run(directory, ["fast-import", "--quiet"], TimeSpan.FromSeconds(120), noSystemConfig: true, stdIn: Utf8.GetBytes(script));
+        Assert.That(result.ExitCode, Is.Zero, "git fast-import failed: " + result.StdErr);
     }
 
     /// <summary>

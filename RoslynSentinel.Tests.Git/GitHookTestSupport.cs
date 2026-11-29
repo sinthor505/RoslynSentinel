@@ -53,45 +53,13 @@ internal static class GitHookTestSupport
             return RunGit(workingDirectory, args);
         }
 
-        var startInfo = new ProcessStartInfo("git")
+        var result = GitTestProcess.Run(workingDirectory, args, TimeSpan.FromSeconds(60), noSystemConfig: true, extraEnvironment: extraEnvironment);
+        if (result.ExitCode != 0)
         {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var arg in args)
-        {
-            startInfo.ArgumentList.Add(arg);
+            throw new InvalidOperationException($"git {string.Join(' ', args)} failed with exit code {result.ExitCode}: {result.StdErr.Trim()}");
         }
 
-        startInfo.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
-        startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
-        foreach (var (name, value) in extraEnvironment)
-        {
-            startInfo.Environment[name] = value;
-        }
-
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Process.Start returned null for git.");
-        process.StandardInput.Close();
-        var stdErr = process.StandardError.ReadToEndAsync();
-        var stdOut = process.StandardOutput.ReadToEnd();
-        if (!process.WaitForExit(TimeSpan.FromSeconds(60)))
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"git {string.Join(' ', args)} did not exit within 60 s.");
-        }
-
-        if (process.ExitCode != 0)
-        {
-            throw new InvalidOperationException($"git {string.Join(' ', args)} failed with exit code {process.ExitCode}: {stdErr.GetAwaiter().GetResult().Trim()}");
-        }
-
-        return stdOut.Trim();
+        return result.StdOut.Trim();
     }
 
     /// <summary>Writes a hook script with LF line endings (sh cannot run CRLF).</summary>

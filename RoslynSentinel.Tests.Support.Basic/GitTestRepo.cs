@@ -189,7 +189,11 @@ public static class GitTestRepo
 
         // Isolated config, set on THIS child only (race-free under parallel fixtures).
         psi.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
-        psi.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        foreach (var (name, value) in GitTestEnvironment.NonInteractive)
+        {
+            psi.Environment[name] = value;
+        }
+
         psi.Environment["GIT_CONFIG_COUNT"] = "4";
         psi.Environment["GIT_CONFIG_KEY_0"] = "gc.auto";
         psi.Environment["GIT_CONFIG_VALUE_0"] = "0";

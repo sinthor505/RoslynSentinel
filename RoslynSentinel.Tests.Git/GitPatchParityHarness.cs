@@ -43,34 +43,8 @@ internal static class GitPatchParityHarness
     /// <summary>Runs git with the same -c core.quotePath=false prefix as the tool and returns the exit code and the untrimmed stdout bytes.</summary>
     internal static (int ExitCode, byte[] Stdout) RunGitBytes(string dir, params string[] args)
     {
-        var startInfo = new ProcessStartInfo("git")
-        {
-            WorkingDirectory = dir,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        startInfo.ArgumentList.Add("-c");
-        startInfo.ArgumentList.Add("core.quotePath=false");
-        foreach (var arg in args)
-        {
-            startInfo.ArgumentList.Add(arg);
-        }
-
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("git could not be started.");
-        // Drain stderr concurrently so a chatty git cannot block on a full pipe while stdout is being read.
-        var stderr = process.StandardError.ReadToEndAsync();
-        using var stdout = new MemoryStream();
-        process.StandardOutput.BaseStream.CopyTo(stdout);
-        if (!process.WaitForExit(60_000))
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException("git " + string.Join(' ', args) + " did not exit within 60 seconds.");
-        }
-
-        stderr.GetAwaiter().GetResult();
-        return (process.ExitCode, stdout.ToArray());
+        var result = GitTestProcess.Run(dir, ["-c", "core.quotePath=false", .. args], TimeSpan.FromSeconds(60), captureStdOutBytes: true);
+        return (result.ExitCode!.Value, result.StdOutBytes!);
     }
 
     /// <summary>The libgit2 patch text for <c>staged</c> (index against HEAD) or <c>A..B</c> (tree of A against tree of B), with the options the seam uses plus the context and indent settings.</summary>

@@ -92,38 +92,13 @@ public class GitPatchParityCorpusMoreTests
     /// <summary>The object id git writes for <paramref name="content"/> fed on stdin (hash-object -w --stdin).</summary>
     private static string HashObjectFromStdin(string directory, string content)
     {
-        var startInfo = new ProcessStartInfo("git")
+        var result = GitTestProcess.Run(directory, ["hash-object", "-w", "--stdin"], TimeSpan.FromSeconds(60), stdIn: new UTF8Encoding(false).GetBytes(content));
+        if (result.ExitCode != 0)
         {
-            WorkingDirectory = directory,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        startInfo.ArgumentList.Add("hash-object");
-        startInfo.ArgumentList.Add("-w");
-        startInfo.ArgumentList.Add("--stdin");
-
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("git could not be started.");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        process.StandardInput.Write(content);
-        process.StandardInput.Close();
-        if (!process.WaitForExit(60_000))
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException("git hash-object did not exit within 60 seconds.");
+            throw new InvalidOperationException("git hash-object exited with " + result.ExitCode + ".");
         }
 
-        var output = stdout.GetAwaiter().GetResult().Trim();
-        stderr.GetAwaiter().GetResult();
-        if (process.ExitCode != 0)
-        {
-            throw new InvalidOperationException("git hash-object exited with " + process.ExitCode + ".");
-        }
-
-        return output;
+        return result.StdOut.Trim();
     }
 
     /// <summary>A C-like file: a column-0 function header, an indented 20-line body and a closing brace.</summary>

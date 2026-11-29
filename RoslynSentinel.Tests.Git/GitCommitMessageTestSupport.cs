@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using RoslynSentinel.Git;
+using RoslynSentinel.Tests.Battery.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -29,7 +30,11 @@ internal static class GitCommitMessageTestSupport
             startInfo.ArgumentList.Add(arg);
         }
 
-        startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        foreach (var (name, value) in GitTestEnvironment.NonInteractive)
+        {
+            startInfo.Environment[name] = value;
+        }
+
         startInfo.Environment["GIT_CONFIG_COUNT"] = "3";
         startInfo.Environment["GIT_CONFIG_KEY_0"] = "gc.auto";
         startInfo.Environment["GIT_CONFIG_VALUE_0"] = "0";
