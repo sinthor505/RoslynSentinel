@@ -294,4 +294,37 @@ public static class MemberRefactoringNotFound
 
     private static IReadOnlyList<string> Distinct(IEnumerable<string>? names)
         => names?.Where(n => !string.IsNullOrEmpty(n)).Distinct(StringComparer.Ordinal).ToList() ?? new List<string>();
+
+    /// <summary>
+    /// Not-found message for an addMember insert anchor (insertAfterMemberName / insertBeforeMemberName): names the anchor
+    /// and the container, states what was searched, lists the usable anchors and gives the listing call to make next.
+    /// An anchor is always a literal member name; a value such as "after:Foo" is looked up as that exact name.
+    /// </summary>
+    public static string BuildInsertAnchorNotFoundMessage(string anchorParam, string anchorName, string containerKind, string containerName, IReadOnlyList<string> anchorNames, int unnamedMemberCount, IReadOnlyCollection<string>? newMemberNames = null)
+    {
+        const int listCap = 25;
+        var ranked = NameCandidates.Rank(anchorName, anchorNames, n => n);
+        var candidateNames = ranked.Select(r => r.Item).Distinct().ToList();
+        var orderedNames = candidateNames.Concat(anchorNames.Where(n => !candidateNames.Contains(n))).ToList();
+        var listed = orderedNames.Count == 0
+            ? "none"
+            : string.Join(", ", orderedNames.Take(listCap)) + (orderedNames.Count > listCap ? $" (+{orderedNames.Count - listCap} more)" : string.Empty);
+        var similarNote = candidateNames.Count > 0
+            ? string.Concat(candidateNames.Select(c => $"Did you mean '{c}'? Retry with {anchorParam}: '{c}'. "))
+            : $"No member of {containerKind} '{containerName}' has a similar name to '{anchorName}'. ";
+        var notFoundNote = candidateNames.Count == 0
+            ? " " + SpeculativeAdvice.Resolve($"'{anchorName}' is not among those members, so it does not exist in '{containerName}'.")
+            : string.Empty;
+        var unnamedNote = unnamedMemberCount > 0
+            ? $" {unnamedMemberCount} member(s) have no matchable name (operators, indexers, events, delegates) and cannot be an anchor."
+            : string.Empty;
+        var clashNote = newMemberNames is not null && newMemberNames.Contains(anchorName, StringComparer.Ordinal)
+            ? $" '{anchorName}' is declared in newMemberSource; an anchor must name a member already in the container."
+            : string.Empty;
+        return $"Cannot edit: member '{anchorName}' ({anchorParam}) not found in {containerKind} '{containerName}'. "
+            + $"Searched: the direct members of that {containerKind} by exact name ('{anchorName}' is taken as a literal member name, not a prefixed value such as 'after:Name'). "
+            + $"Anchors available: {listed}.{unnamedNote} "
+            + similarNote
+            + $"Next: {ToolCallHint.Call("Member", ("operation", "view"), ("containerName", containerName))} lists its members with signatures; retry with one of them as {anchorParam}, or omit both anchors to append.{notFoundNote}{clashNote}";
+    }
 }

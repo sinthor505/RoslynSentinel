@@ -963,6 +963,35 @@ public static class SyntaxTargetResolver
             : await BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken);
         return BuildContainerMissDetailCore(root, sourceText, memberName, containerName, filePath, retryCallTemplate, methodsOnly, includeTypeKinds, containerNotFoundMessage);
     }
+
+    /// <summary>
+    /// A bare type name also matches its own constructor (a ConstructorDeclaration shares the type's name).
+    /// When a type of that name is declared, its constructor candidates are dropped so the type is the target.
+    /// Returns memberCandidates unchanged when a snippet can point at the constructor, or when containerName
+    /// names that type itself.
+    /// </summary>
+    public static List<SyntaxNodeCandidate> PreferTypeOverOwnConstructors(List<SyntaxNodeCandidate> allCandidates, List<SyntaxNodeCandidate> memberCandidates, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter)
+    {
+        // The attribute paths used to keep constructors when a non-constructor shared the name; now only the constructors are dropped.
+        if (!string.IsNullOrWhiteSpace(contextSnippet) || !string.IsNullOrWhiteSpace(lineBefore) || !string.IsNullOrWhiteSpace(lineAfter))
+            return memberCandidates;
+
+        if (containerName is not null)
+        {
+            var containerTypeName = containerName;
+            var genericStart = containerTypeName.IndexOf('<');
+            if (genericStart >= 0)
+                containerTypeName = containerTypeName[..genericStart];
+            var lastDot = containerTypeName.LastIndexOf('.');
+            if (lastDot >= 0)
+                containerTypeName = containerTypeName[(lastDot + 1)..];
+            if (string.Equals(containerTypeName, memberName, StringComparison.Ordinal))
+                return memberCandidates;
+        }
+
+        var hasType = allCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum);
+        return hasType ? memberCandidates.Where(c => c.Kind != CandidateKind.Constructor).ToList() : memberCandidates;
+    }
 }
 
 /// <summary>

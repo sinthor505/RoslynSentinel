@@ -650,7 +650,7 @@ public class MemberRefactoringEngine
             var idx = existing.FindIndex(m => m.Name == afterMemberName);
             if (idx < 0)
             {
-                throw new ToolNotFoundException(BuildInsertAnchorNotFoundMessage("insertAfterMemberName", afterMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, afterMemberName);
+                throw new ToolNotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertAfterMemberName", afterMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, afterMemberName);
             }
 
             names.Insert(idx + 1, newToken);
@@ -660,7 +660,7 @@ public class MemberRefactoringEngine
             var idx = existing.FindIndex(m => m.Name == beforeMemberName);
             if (idx < 0)
             {
-                throw new ToolNotFoundException(BuildInsertAnchorNotFoundMessage("insertBeforeMemberName", beforeMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, beforeMemberName);
+                throw new ToolNotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertBeforeMemberName", beforeMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, beforeMemberName);
             }
 
             names.Insert(idx, newToken);
@@ -1733,7 +1733,7 @@ public class MemberRefactoringEngine
         SyntaxNode? targetNode = null;
         var allCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken);
         var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(allCandidates.Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)).ToList());
-        var memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(PreferTypeOverOwnConstructors(allCandidates, memberCandidates, targetName, null, contextSnippet, lineBefore, lineAfter), sourceText, contextSnippet, lineBefore, lineAfter,
+        var memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(SyntaxTargetResolver.PreferTypeOverOwnConstructors(allCandidates, memberCandidates, targetName, null, contextSnippet, lineBefore, lineAfter), sourceText, contextSnippet, lineBefore, lineAfter,
             (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node;
         if (memberNode != null)
         {
@@ -1879,7 +1879,7 @@ public class MemberRefactoringEngine
         MemberDeclarationSyntax? memberTarget = null;
         var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken)
             .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)).ToList());
-        memberTarget = SyntaxTargetResolver.ResolveBySnippetOrThrow(PreferTypeOverOwnConstructors(SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken), memberCandidates, targetName, null, contextSnippet, lineBefore, lineAfter), sourceText, contextSnippet, lineBefore, lineAfter,
+        memberTarget = SyntaxTargetResolver.ResolveBySnippetOrThrow(SyntaxTargetResolver.PreferTypeOverOwnConstructors(SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken), memberCandidates, targetName, null, contextSnippet, lineBefore, lineAfter), sourceText, contextSnippet, lineBefore, lineAfter,
             (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as MemberDeclarationSyntax;
 
         if (memberTarget == null)
@@ -2002,39 +2002,6 @@ public class MemberRefactoringEngine
     }
 
     /// <summary>
-    /// Not-found message for an addMember insert anchor (insertAfterMemberName / insertBeforeMemberName): names the anchor
-    /// and the container, states what was searched, lists the usable anchors and gives the listing call to make next.
-    /// An anchor is always a literal member name; a value such as "after:Foo" is looked up as that exact name.
-    /// </summary>
-    private static string BuildInsertAnchorNotFoundMessage(string anchorParam, string anchorName, string containerKind, string containerName, IReadOnlyList<string> anchorNames, int unnamedMemberCount, IReadOnlyCollection<string>? newMemberNames = null)
-    {
-        const int listCap = 25;
-        var ranked = NameCandidates.Rank(anchorName, anchorNames, n => n);
-        var candidateNames = ranked.Select(r => r.Item).Distinct().ToList();
-        var orderedNames = candidateNames.Concat(anchorNames.Where(n => !candidateNames.Contains(n))).ToList();
-        var listed = orderedNames.Count == 0
-            ? "none"
-            : string.Join(", ", orderedNames.Take(listCap)) + (orderedNames.Count > listCap ? $" (+{orderedNames.Count - listCap} more)" : string.Empty);
-        var similarNote = candidateNames.Count > 0
-            ? string.Concat(candidateNames.Select(c => $"Did you mean '{c}'? Retry with {anchorParam}: '{c}'. "))
-            : $"No member of {containerKind} '{containerName}' has a similar name to '{anchorName}'. ";
-        var notFoundNote = candidateNames.Count == 0
-            ? " " + SpeculativeAdvice.Resolve($"'{anchorName}' is not among those members, so it does not exist in '{containerName}'.")
-            : string.Empty;
-        var unnamedNote = unnamedMemberCount > 0
-            ? $" {unnamedMemberCount} member(s) have no matchable name (operators, indexers, events, delegates) and cannot be an anchor."
-            : string.Empty;
-        var clashNote = newMemberNames is not null && newMemberNames.Contains(anchorName, StringComparer.Ordinal)
-            ? $" '{anchorName}' is declared in newMemberSource; an anchor must name a member already in the container."
-            : string.Empty;
-        return $"Cannot edit: member '{anchorName}' ({anchorParam}) not found in {containerKind} '{containerName}'. "
-            + $"Searched: the direct members of that {containerKind} by exact name ('{anchorName}' is taken as a literal member name, not a prefixed value such as 'after:Name'). "
-            + $"Anchors available: {listed}.{unnamedNote} "
-            + similarNote
-            + $"Next: {ToolCallHint.Call("Member", ("operation", "view"), ("containerName", containerName))} lists its members with signatures; retry with one of them as {anchorParam}, or omit both anchors to append.{notFoundNote}{clashNote}";
-    }
-
-    /// <summary>
     /// Index in <paramref name="typeDecl"/>'s direct members of the insert anchor named <paramref name="anchorName"/>.
     /// Throws <see cref="ToolNotFoundException"/> when no direct member has that name and <see cref="ToolAmbiguousMatchException"/>
     /// (with candidates) when several do: addMember's contextSnippet/lineBefore/lineAfter locate the container, so an overloaded
@@ -2055,7 +2022,7 @@ public class MemberRefactoringEngine
         {
             var names = members.Select(SyntaxTargetResolver.GetMemberName).OfType<string>().Distinct().ToList();
             var unnamed = members.Count(m => SyntaxTargetResolver.GetMemberName(m) is null);
-            throw new ToolNotFoundException(BuildInsertAnchorNotFoundMessage(anchorParam, anchorName, "container", containerName, names, unnamed, newMemberNames), MissingTargetKinds.Member, anchorName);
+            throw new ToolNotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(anchorParam, anchorName, "container", containerName, names, unnamed, newMemberNames), MissingTargetKinds.Member, anchorName);
         }
 
         var candidates = new List<AmbiguousCandidate>();
@@ -3019,7 +2986,7 @@ public class MemberRefactoringEngine
             .ToList());
         // Same-named constructors are dropped by PreferTypeOverOwnConstructors, shared with RemoveMemberAsync
         // (no snippets passed, same reason as there).
-        memberCandidates = PreferTypeOverOwnConstructors(allNameCandidates, memberCandidates, memberName, containerName, null, null, null);
+        memberCandidates = SyntaxTargetResolver.PreferTypeOverOwnConstructors(allNameCandidates, memberCandidates, memberName, containerName, null, null, null);
         if (SyntaxTargetResolver.FilterByContainingType(memberCandidates, containerName).Count > 0)
             return false;
 
@@ -3075,7 +3042,7 @@ public class MemberRefactoringEngine
             .ToList());
         // Snippets are not passed: a snippet quoting the type's own declaration line must still remove the type
         // (it would match no constructor). containerName = the type reaches the constructor instead.
-        memberCandidates = PreferTypeOverOwnConstructors(allNameCandidates, memberCandidates, memberName, containerName, null, null, null);
+        memberCandidates = SyntaxTargetResolver.PreferTypeOverOwnConstructors(allNameCandidates, memberCandidates, memberName, containerName, null, null, null);
         var memberMatches = SyntaxTargetResolver.FilterByContainingType(memberCandidates, containerName);
         var typeMatches = SyntaxTargetResolver.FilterByContainingType(allNameCandidates
             .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
@@ -5679,34 +5646,5 @@ public class MemberRefactoringEngine
             UpdatedText = updatedText,
             AppliedEditIndexes = appliedIndexes
         };
-    }
-
-    /// <summary>
-    /// A bare type name also matches its own constructor (a ConstructorDeclaration shares the type's name).
-    /// When a type of that name is declared, its constructor candidates are dropped so the type is the target.
-    /// Returns memberCandidates unchanged when a snippet can point at the constructor, or when containerName
-    /// names that type itself.
-    /// </summary>
-    private static List<SyntaxNodeCandidate> PreferTypeOverOwnConstructors(List<SyntaxNodeCandidate> allCandidates, List<SyntaxNodeCandidate> memberCandidates, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter)
-    {
-        // The attribute paths used to keep constructors when a non-constructor shared the name; now only the constructors are dropped.
-        if (!string.IsNullOrWhiteSpace(contextSnippet) || !string.IsNullOrWhiteSpace(lineBefore) || !string.IsNullOrWhiteSpace(lineAfter))
-            return memberCandidates;
-
-        if (containerName is not null)
-        {
-            var containerTypeName = containerName;
-            var genericStart = containerTypeName.IndexOf('<');
-            if (genericStart >= 0)
-                containerTypeName = containerTypeName[..genericStart];
-            var lastDot = containerTypeName.LastIndexOf('.');
-            if (lastDot >= 0)
-                containerTypeName = containerTypeName[(lastDot + 1)..];
-            if (string.Equals(containerTypeName, memberName, StringComparison.Ordinal))
-                return memberCandidates;
-        }
-
-        var hasType = allCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum);
-        return hasType ? memberCandidates.Where(c => c.Kind != CandidateKind.Constructor).ToList() : memberCandidates;
     }
 }
