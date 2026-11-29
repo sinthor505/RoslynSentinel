@@ -239,7 +239,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Done when: every Basic tool class except the three named forwards to an `*Impl`.
 - Status: slice 2 done (`NamedArgumentsImpl`, `SemanticFindReplaceImpl`); slice 3 done (escaped parameter names, wrapper-field collision handled by
   a fresh field name (`_target_` plus 8 random characters) with a `WrapperFieldRenamed` warning, duplicated-companion warnings for properties and cref-only private helpers). Left from slice 3, in INBOX:
-  the `[Produces]` copy (owner design: a parameter listing attribute names to strip) and escaped method and type-parameter names. Slices 4-5 open.
+  the `[Produces]` copy (owner design: a parameter listing attribute names to strip) and escaped method and type-parameter names.
+  Slice 4 done (`GitImpl`, `GitRemoteImpl`, `WholeFileWriteImpl`); test-seam rule: `BetweenEdgeGateAndApply` stays on the wrapper as a pass-through
+  to the Impl property. `WholeFileWriteImpl` still carries 23 copied `[Produces]`/`[Consumes]`/`[ExternalInputRequired]`/`[ToolOption]` attributes
+  until the strip parameter exists. Slice 5 (`CoreRefactoringTools`) open.
 - Effort: M
 
 ### Phase 5.2 - The Basic `*Impl` classes move to `RoslynSentinel.Impl.Basic` (D-Q79, D-Q49)
