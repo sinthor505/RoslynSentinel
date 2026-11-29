@@ -127,6 +127,9 @@ public static class TestEngines
     public static MemberEditEngine MemberEditEngine(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
         ActivatorUtilities.CreateInstance<MemberEditEngine>(CreateProvider(workspaceManager), workspaceManager, config);
 
+    public static MemberMoveEngine MemberMoveEngine(IWorkspaceManager workspaceManager, ValidationEngine validationEngine) =>
+        ActivatorUtilities.CreateInstance<MemberMoveEngine>(CreateProvider(workspaceManager), workspaceManager, validationEngine);
+
     public static MsToolAugmentEngine MsToolAugmentEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<MsToolAugmentEngine>(CreateProvider(workspaceManager), workspaceManager);
 
