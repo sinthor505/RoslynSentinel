@@ -732,6 +732,13 @@ public class MsToolAugmentEngine
         return normalized.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
     }
 
+    // True when the selection has an await (await expression, await foreach, await using) that belongs to the
+    // enclosing method itself. An await inside a nested lambda, anonymous method or local function does not count.
+    private static bool SelectionContainsOwnAwait(IEnumerable<StatementSyntax> statements) =>
+        statements.Any(s => s
+            .DescendantNodesAndTokensAndSelf(n => n is not AnonymousFunctionExpressionSyntax and not LocalFunctionStatementSyntax)
+            .Any(t => t.IsToken && t.IsKind(SyntaxKind.AwaitKeyword)));
+
     // ── 6. FormatDocumentSafe ─────────────────────────────────────────────────
     // MS Bug: roslyn-format_document always applies changes immediately.
     // There is NO preview mode -> preview: true is not even a parameter in the MS tool.
@@ -1409,6 +1416,11 @@ public class MsToolAugmentEngine
     //    forward-scan to walk into intervening non-loop block-containing
     //    statements' descendants, not just block.Statements directly.
     //
+    // 4. (fixed) Selection containing an await: the extracted method used to be a non-async void/T method with the
+    //    await in its body (CS4033). isAsync now counts only awaits that belong to the enclosing method (not those
+    //    inside a nested lambda, anonymous method or local function), wraps the return type in Task/Task<T>, adds
+    //    `async` to the header and awaits the call. Pinned by ExtractMethodAsyncHandlingTests.
+    //
     // General lesson from all three: this tool's failure mode is never a thrown
     // exception or a compile error -> it's a *plausible-looking, compiling, silently
     // incomplete* extraction. When adding new heuristics/guards, prefer refusing
@@ -1726,6 +1738,13 @@ public class MsToolAugmentEngine
                 : $"({string.Join(", ", outVars.Select(v => $"{v.TypeStr} {v.Name}"))})";
         }
 
+        // An await that belongs to the enclosing method makes the extracted method async: Task when it returns nothing, Task<T> otherwise.
+        bool isAsync = SelectionContainsOwnAwait(stmtsInSelection);
+        if (isAsync)
+        {
+            returnTypeStr = returnsValue || returnsOutVars ? $"Task<{returnTypeStr}>" : "Task";
+        }
+
         // Preserve static-ness from the containing method
         var containingMethod = block.Ancestors()
             .OfType<BaseMethodDeclarationSyntax>()
@@ -1749,6 +1768,11 @@ public class MsToolAugmentEngine
         if (isStatic)
         {
             sb.Append("static ");
+        }
+
+        if (isAsync)
+        {
+            sb.Append("async ");
         }
 
         sb.Append($"{returnTypeStr} {newMethodName}(");
@@ -1781,10 +1805,11 @@ public class MsToolAugmentEngine
 
         // Build the call-site replacement statement
         var argsStr = string.Join(", ", parameters.Select(p => p.Name));
+        var invocation = isAsync ? $"await {newMethodName}({argsStr})" : $"{newMethodName}({argsStr})";
         string callText;
         if (returnsValue)
         {
-            callText = $"return {newMethodName}({argsStr});";
+            callText = $"return {invocation};";
         }
         else if (returnsOutVars)
         {
@@ -1797,11 +1822,11 @@ public class MsToolAugmentEngine
             var targetExpr = outVars.Count == 1
                 ? (declaredOutNames.Contains(outVars[0].Name) ? $"var {outVars[0].Name}" : outVars[0].Name)
                 : $"({string.Join(", ", outVars.Select(v => declaredOutNames.Contains(v.Name) ? $"var {v.Name}" : v.Name))})";
-            callText = $"{targetExpr} = {newMethodName}({argsStr});";
+            callText = $"{targetExpr} = {invocation};";
         }
         else
         {
-            callText = $"{newMethodName}({argsStr});";
+            callText = $"{invocation};";
         }
 
         var callStmt = SyntaxFactory.ParseStatement(callText)
