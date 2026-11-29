@@ -7,6 +7,8 @@ namespace RoslynSentinel.Common;
 public class SentinelConfiguration
 {
     private readonly ConcurrentDictionary<string, bool> _features = new(StringComparer.Ordinal);
+    private AnalyzerRuleStore? _store;
+    private readonly object _storeLock = new();
 
     public SentinelConfiguration()
     {
@@ -45,6 +47,7 @@ public class SentinelConfiguration
     {
         ThrowIfUnknown(new[] { name });
         _features[name] = enabled;
+        PersistIfAttached();
     }
 
     /// <summary>Applies all updates, or none when any name is unknown.</summary>
@@ -55,6 +58,40 @@ public class SentinelConfiguration
         foreach (var update in updates)
         {
             _features[update.Key] = update.Value;
+        }
+
+        PersistIfAttached();
+    }
+
+    /// <summary>
+    /// Attaches a store and loads its disabled rule names over the in-memory state. A missing or unreadable
+    /// file leaves the in-memory state unchanged. Later SetRuleStatus and BatchUpdateRuleStatus calls persist to the store.
+    /// </summary>
+    public void AttachStore(AnalyzerRuleStore store)
+    {
+        var disabled = store.LoadDisabled();
+        lock (_storeLock)
+        {
+            _store = store;
+            if (disabled is not null)
+            {
+                foreach (var rule in AnalyzerRuleCatalog.All)
+                {
+                    _features[rule.Name] = !disabled.Contains(rule.Name, StringComparer.Ordinal);
+                }
+            }
+        }
+    }
+
+    /// <summary>Saves the currently disabled rule names to the attached store, when one is attached.</summary>
+    private void PersistIfAttached()
+    {
+        lock (_storeLock)
+        {
+            if (_store is not null)
+            {
+                _store.Save(AnalyzerRuleCatalog.All.Where(rule => !_features[rule.Name]).Select(rule => rule.Name));
+            }
         }
     }
 
