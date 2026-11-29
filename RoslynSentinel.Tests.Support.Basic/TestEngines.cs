@@ -109,6 +109,9 @@ public static class TestEngines
     public static MemberRefactoringEngine MemberRefactoringEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine, ValidationEngine validationEngine, SentinelConfiguration config) =>
         ActivatorUtilities.CreateInstance<MemberRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine, validationEngine, config);
 
+    public static StaticConversionEngine StaticConversionEngine(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<StaticConversionEngine>(CreateProvider(workspaceManager), workspaceManager);
+
     public static MsToolAugmentEngine MsToolAugmentEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<MsToolAugmentEngine>(CreateProvider(workspaceManager), workspaceManager);
 

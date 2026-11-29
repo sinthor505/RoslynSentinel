@@ -130,6 +130,7 @@ public class StaticConversionEngine
         return new StaticConversionResult(handled, changes, collector.Notes);
     }
 
+    // TODO MakeMethodStaticAsync does not delegate to the ConvertMembersToStaticAsync conversion path (no caller rewrite; test text pins "Method is already static.", see CodeTransformMissMethodTypeTests in Tests.Server); it stays a separate method by decision.
     /// <summary>
     /// Makes a method static if it doesn't access any instance members.
     /// </summary>
