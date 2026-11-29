@@ -298,6 +298,30 @@ public class ResultStatusTests
     }
 
     [Test]
+    public void MsAugmentResult_SerializationHasNoStatusFields_AndKeepsWireFields()
+    {
+        MsAugmentResult ok = MsAugmentResult.Ok("text");
+        MsAugmentResult bad = MsAugmentResult.Fail("nope", ToolErrorCode.TargetIneligible);
+
+        foreach (MsAugmentResult result in new[] { ok, bad })
+        {
+            using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(result));
+            JsonElement root = doc.RootElement;
+
+            Assert.That(root.TryGetProperty("Status", out _), Is.False);
+            Assert.That(root.TryGetProperty("Code", out _), Is.False);
+            Assert.That(root.TryGetProperty("Message", out _), Is.False);
+            Assert.That(root.TryGetProperty("IsError", out _), Is.True);
+            Assert.That(root.TryGetProperty("Error", out _), Is.True);
+            Assert.That(root.TryGetProperty("UpdatedContent", out _), Is.True);
+            Assert.That(root.TryGetProperty("ErrorCode", out _), Is.True);
+        }
+
+        using JsonDocument badDoc = JsonDocument.Parse(JsonSerializer.Serialize(bad));
+        Assert.That(badDoc.RootElement.GetProperty("ErrorCode").GetString(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+    }
+
+    [Test]
     public void EngineError_ToToolResponse_EmitsIsErrorAndNoSuccessField()
     {
         using var doc = JsonDocument.Parse(new EngineError("boom").ToToolResponse());
