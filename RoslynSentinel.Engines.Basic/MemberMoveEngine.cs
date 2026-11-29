@@ -1606,9 +1606,11 @@ public class MemberMoveEngine
             notes.Add("Bare doc-comment crefs in the moved member(s) could not be verified against inherited members of the source class; check any that name one.");
         }
 
-        // Keep modes: each moved method is replaced over its Span by a forwarder to <receiver>.M(...). The receiver is
-        // forwarderReceiver when given; else, for a NEW target class, a fresh `new global::<Ns>.<Target>()`; else the single
-        // non-static field/property of the source class whose type is the target.
+        // Keep modes: each moved method is replaced over its Span by a forwarder to <receiver>.M(...). Instance members forward
+        // through the receiver: forwarderReceiver when given; else, for a NEW target class, a fresh `new global::<Ns>.<Target>()`;
+        // else the single non-static field/property of the source class whose type is the target. Static members forward to the
+        // type-qualified target (staticReceiver), since an instance receiver cannot call a static method. When every moved member
+        // is static, no receiver is needed, so no source field is looked up.
         var keptMembers = new HashSet<MemberDeclarationSyntax>();
         Func<MemberDeclarationSyntax, string>? forwarderText = null;
         if (oldMember != MoveMemberOldMember.remove)
@@ -1616,6 +1618,11 @@ public class MemberMoveEngine
             var targetType = existingTargetDoc is null || existingTargetClassNode is null
                 ? null
                 : (await existingTargetDoc.GetSemanticModelAsync(cancellationToken))?.GetDeclaredSymbol(existingTargetClassNode, cancellationToken) as INamedTypeSymbol;
+            // The namespace is the one AddInstanceMoveStructuralEditsAsync writes the new class file into.
+            var newClassNamespace = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString();
+            var staticReceiver = existingTargetDoc is null || existingTargetClassNode is null
+                ? (newClassNamespace == null ? $"global::{targetClassName}" : $"global::{newClassNamespace}.{targetClassName}")
+                : targetType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? targetClassName;
             string receiver;
             if (forwarderReceiver != null)
             {
@@ -1625,9 +1632,12 @@ public class MemberMoveEngine
             {
                 // New target class: no source field can hold it. The moved members are methods that use no source instance
                 // state (RequireKeepModeEligible, RequireNoUnmovedDependencies), so a fresh instance is equivalent.
-                // The namespace is the one AddInstanceMoveStructuralEditsAsync writes the new class file into.
-                var newClassNamespace = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString();
                 receiver = newClassNamespace == null ? $"new global::{targetClassName}()" : $"new global::{newClassNamespace}.{targetClassName}()";
+            }
+            else if (membersToMove.All(m => m.Modifiers.Any(SyntaxKind.StaticKeyword)))
+            {
+                // Every moved member is static: the instance receiver is never used, so no source field is needed.
+                receiver = staticReceiver;
             }
             else
             {
@@ -1648,7 +1658,8 @@ public class MemberMoveEngine
             var deprecated = oldMember == MoveMemberOldMember.keepAsDeprecatedWrapper;
             var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
             keptMembers = membersToMove.ToHashSet();
-            forwarderText = m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, receiver, deprecated, targetClassName, eol);
+            // A static member cannot be called through an instance receiver, so it forwards to the type-qualified target.
+            forwarderText = m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, m.Modifiers.Any(SyntaxKind.StaticKeyword) ? staticReceiver : receiver, deprecated, targetClassName, eol);
         }
 
         var (texts, newFiles, _) = await AddInstanceMoveStructuralEditsAsync(editsByDocument, document, root, classNode, membersToMove, targetClassName, existingTargetDoc, existingTargetClassNode, true, _workspaceManager, cancellationToken, keptMembers, forwarderText);
