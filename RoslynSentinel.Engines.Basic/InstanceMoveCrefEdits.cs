@@ -20,26 +20,15 @@ public sealed record InstanceMoveCrefEditsResult(IReadOnlyDictionary<DocumentId,
 /// </summary>
 public static class InstanceMoveCrefEdits
 {
-    // TODO: share the reference loop with MemberRefactoringEngine.CollectStaticMoveReferenceEditsAsync
     /// <summary>
-    /// Collects one minimal cref edit per reference location of the moved symbols that lies inside a cref, grouped by
-    /// document. Bare-name insertions inside the moved members themselves are skipped: those members move together,
-    /// so their bare crefs still resolve at the destination (the qualify step handles them).
+    /// Enumerates the SymbolFinder reference locations of the given symbols, each paired with its document's syntax
+    /// root. Locations without a file path, or whose document has no syntax root, are skipped. Roots are cached per
+    /// document for the whole call. Candidate locations are not filtered: each caller decides how to treat them.
     /// </summary>
-    /// <remarks>
-    /// <paramref name = "membersToMove"/> and <paramref name = "movedSymbols"/> must come from the same solution snapshot
-    /// as <paramref name = "solution"/>: spans are compared by value. The source document's entry in EditsByDocument
-    /// includes edits inside the moved members; the consumer must route those into the moved block text, not the source remainder.
-    /// </remarks>
-    public static async Task<InstanceMoveCrefEditsResult> CollectRetargetEditsAsync(Solution solution, DocumentId sourceDocumentId, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IReadOnlyList<ISymbol> movedSymbols, string targetClassName, CancellationToken cancellationToken)
+    internal static async IAsyncEnumerable<(ReferenceLocation Location, SyntaxNode Root)> EnumerateReferenceLocationsAsync(Solution solution, IEnumerable<ISymbol> symbols, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var movedSpans = membersToMove.Select(m => m.FullSpan).ToList();
-        var sourceFilePath = solution.GetDocument(sourceDocumentId)?.FilePath;
-        var editsByDocument = new Dictionary<DocumentId, List<TextChange>>();
         var rootsByDocument = new Dictionary<DocumentId, SyntaxNode?>();
-        var skippedCandidates = 0;
-        var countedCandidateCrefs = new HashSet<(DocumentId, int)>();
-        foreach (var symbol in movedSymbols)
+        foreach (var symbol in symbols)
         {
             var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
             foreach (var location in references.SelectMany(r => r.Locations))
@@ -61,51 +50,75 @@ public static class InstanceMoveCrefEdits
                     continue;
                 }
 
-                var span = location.Location.SourceSpan;
-                var refToken = documentRoot.FindToken(span.Start, findInsideTrivia: true);
-                var isCref = refToken.Parent?.AncestorsAndSelf().Any(n => n is CrefSyntax) == true;
-                TextChange? edit = null;
-                var insideMovedMember = false;
-                if (isCref)
+                yield return (location, documentRoot);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Collects one minimal cref edit per reference location of the moved symbols that lies inside a cref, grouped by
+    /// document. Bare-name insertions inside the moved members themselves are skipped: those members move together,
+    /// so their bare crefs still resolve at the destination (the qualify step handles them).
+    /// </summary>
+    /// <remarks>
+    /// <paramref name = "membersToMove"/> and <paramref name = "movedSymbols"/> must come from the same solution snapshot
+    /// as <paramref name = "solution"/>: spans are compared by value. The source document's entry in EditsByDocument
+    /// includes edits inside the moved members; the consumer must route those into the moved block text, not the source remainder.
+    /// </remarks>
+    public static async Task<InstanceMoveCrefEditsResult> CollectRetargetEditsAsync(Solution solution, DocumentId sourceDocumentId, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IReadOnlyList<ISymbol> movedSymbols, string targetClassName, CancellationToken cancellationToken)
+    {
+        var movedSpans = membersToMove.Select(m => m.FullSpan).ToList();
+        var sourceFilePath = solution.GetDocument(sourceDocumentId)?.FilePath;
+        var editsByDocument = new Dictionary<DocumentId, List<TextChange>>();
+        var skippedCandidates = 0;
+        var countedCandidateCrefs = new HashSet<(DocumentId, int)>();
+        await foreach (var (location, documentRoot) in EnumerateReferenceLocationsAsync(solution, movedSymbols, cancellationToken))
+        {
+            var document = location.Document;
+            var span = location.Location.SourceSpan;
+            var refToken = documentRoot.FindToken(span.Start, findInsideTrivia: true);
+            var isCref = refToken.Parent?.AncestorsAndSelf().Any(n => n is CrefSyntax) == true;
+            TextChange? edit = null;
+            var insideMovedMember = false;
+            if (isCref)
+            {
+                edit = MoveMemberTextEdits.BuildReferenceEdit(documentRoot, span, targetClassName);
+                insideMovedMember = sourceFilePath != null
+                    && string.Equals(document.FilePath, sourceFilePath, StringComparison.OrdinalIgnoreCase)
+                    && movedSpans.Any(s => s.Contains(span));
+            }
+
+            if (location.IsCandidateLocation)
+            {
+                // Bare crefs inside moved members move with them and still resolve; not a skip.
+                var bareInsideMovedMember = insideMovedMember && edit != null && edit.Value.Span.Length == 0;
+                if (isCref && !bareInsideMovedMember && countedCandidateCrefs.Add((document.Id, span.Start)))
                 {
-                    edit = MoveMemberTextEdits.BuildReferenceEdit(documentRoot, span, targetClassName);
-                    insideMovedMember = sourceFilePath != null
-                        && string.Equals(document.FilePath, sourceFilePath, StringComparison.OrdinalIgnoreCase)
-                        && movedSpans.Any(s => s.Contains(span));
+                    skippedCandidates++;
                 }
 
-                if (location.IsCandidateLocation)
-                {
-                    // Bare crefs inside moved members move with them and still resolve; not a skip.
-                    var bareInsideMovedMember = insideMovedMember && edit != null && edit.Value.Span.Length == 0;
-                    if (isCref && !bareInsideMovedMember && countedCandidateCrefs.Add((document.Id, span.Start)))
-                    {
-                        skippedCandidates++;
-                    }
+                continue;
+            }
 
-                    continue;
-                }
+            if (edit == null)
+            {
+                continue;
+            }
 
-                if (edit == null)
-                {
-                    continue;
-                }
+            if (insideMovedMember && edit.Value.Span.Length == 0)
+            {
+                continue;
+            }
 
-                if (insideMovedMember && edit.Value.Span.Length == 0)
-                {
-                    continue;
-                }
+            if (!editsByDocument.TryGetValue(document.Id, out var documentEdits))
+            {
+                documentEdits = new List<TextChange>();
+                editsByDocument[document.Id] = documentEdits;
+            }
 
-                if (!editsByDocument.TryGetValue(document.Id, out var documentEdits))
-                {
-                    documentEdits = new List<TextChange>();
-                    editsByDocument[document.Id] = documentEdits;
-                }
-
-                if (!documentEdits.Any(e => e.Span == edit.Value.Span))
-                {
-                    documentEdits.Add(edit.Value);
-                }
+            if (!documentEdits.Any(e => e.Span == edit.Value.Span))
+            {
+                documentEdits.Add(edit.Value);
             }
         }
 

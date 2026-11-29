@@ -906,41 +906,36 @@ public class MemberMoveEngine
     {
         var movedSpans = membersToMove.Select(m => m.FullSpan).ToList();
         var editsByDocument = new Dictionary<DocumentId, List<TextChange>>();
-        foreach (var symbol in memberSymbols)
+        await foreach (var (location, documentRoot) in InstanceMoveCrefEdits.EnumerateReferenceLocationsAsync(solution, memberSymbols, cancellationToken))
         {
-            var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
-            foreach (var location in references.SelectMany(r => r.Locations).Where(l => !l.IsCandidateLocation && l.Document.FilePath != null))
+            if (location.IsCandidateLocation)
             {
-                var document = location.Document;
-                var documentRoot = await document.GetSyntaxRootAsync(cancellationToken);
-                if (documentRoot == null)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                var span = location.Location.SourceSpan;
-                var edit = MoveMemberTextEdits.BuildReferenceEdit(documentRoot, span, qualifierName);
-                if (edit == null)
-                {
-                    continue;
-                }
+            var document = location.Document;
+            var span = location.Location.SourceSpan;
+            var edit = MoveMemberTextEdits.BuildReferenceEdit(documentRoot, span, qualifierName);
+            if (edit == null)
+            {
+                continue;
+            }
 
-                var insideMovedMember = document.Id == sourceDocumentId && movedSpans.Any(s => s.Contains(span));
-                if (insideMovedMember && edit.Value.Span.Length == 0)
-                {
-                    continue;
-                }
+            var insideMovedMember = document.Id == sourceDocumentId && movedSpans.Any(s => s.Contains(span));
+            if (insideMovedMember && edit.Value.Span.Length == 0)
+            {
+                continue;
+            }
 
-                if (!editsByDocument.TryGetValue(document.Id, out var documentEdits))
-                {
-                    documentEdits = new List<TextChange>();
-                    editsByDocument[document.Id] = documentEdits;
-                }
+            if (!editsByDocument.TryGetValue(document.Id, out var documentEdits))
+            {
+                documentEdits = new List<TextChange>();
+                editsByDocument[document.Id] = documentEdits;
+            }
 
-                if (!documentEdits.Any(e => e.Span == edit.Value.Span))
-                {
-                    documentEdits.Add(edit.Value);
-                }
+            if (!documentEdits.Any(e => e.Span == edit.Value.Span))
+            {
+                documentEdits.Add(edit.Value);
             }
         }
 
