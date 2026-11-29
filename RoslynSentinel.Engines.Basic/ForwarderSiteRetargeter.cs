@@ -1,7 +1,11 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -14,9 +18,280 @@ public sealed record SiteRetargetResult(IReadOnlyList<SiteEdit> Edits, IReadOnly
 
 public static class ForwarderSiteRetargeter
 {
-    public static Task<SiteRetargetResult> RetargetAsync(Solution solution, string? solutionRoot, INamedTypeSymbol oldClass, IReadOnlyList<ForwarderMethod> forwarders, Dictionary<string, string>? callSiteFixups, IReadOnlyList<IntroductionPlan> plannedIntroductions, CancellationToken cancellationToken)
+    public static async Task<SiteRetargetResult> RetargetAsync(Solution solution, string? solutionRoot, INamedTypeSymbol oldClass, IReadOnlyList<ForwarderMethod> forwarders, Dictionary<string, string>? callSiteFixups, IReadOnlyList<IntroductionPlan> plannedIntroductions, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
-        // TODO implement (Step 8)
+        var edits = new List<SiteEdit>();
+        var unresolved = new List<UnresolvedSite>();
+        var fixups = CallSiteFixupMap.Parse(callSiteFixups, solutionRoot);
+        var seen = new HashSet<(DocumentId DocumentId, TextSpan Span)>();
+        foreach (var forwarder in forwarders)
+        {
+            var references = await SymbolFinder.FindReferencesAsync(forwarder.Symbol, solution, cancellationToken);
+            foreach (var location in references.SelectMany(r => r.Locations))
+            {
+                if (!location.Location.IsInSource || location.Document.FilePath is null)
+                {
+                    continue;
+                }
+
+                // Cascaded references (overrides, interface members) can report one site twice.
+                if (!seen.Add((location.Document.Id, location.Location.SourceSpan)))
+                {
+                    continue;
+                }
+
+                await RetargetSiteAsync(location, forwarder, oldClass, plannedIntroductions, fixups, edits, unresolved, cancellationToken);
+            }
+        }
+
+        return new SiteRetargetResult(edits, unresolved);
+    }
+
+    private static async Task RetargetSiteAsync(ReferenceLocation location, ForwarderMethod forwarder, INamedTypeSymbol oldClass, IReadOnlyList<IntroductionPlan> plannedIntroductions, CallSiteFixupMap fixups, List<SiteEdit> edits, List<UnresolvedSite> unresolved, CancellationToken cancellationToken)
+    {
+        var document = location.Document;
+        var filePath = document.FilePath!;
+        var span = location.Location.SourceSpan;
+        // UnresolvedSite.Line and RewrittenCallSite.Line are the 1-based line of the referenced NAME (the MoveMember preview convention).
+        var line = location.Location.GetLineSpan().StartLinePosition.Line + 1;
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        if (root is null || model is null)
+        {
+            unresolved.Add(new UnresolvedSite(filePath, line, forwarder.Symbol.Name, RetargetRefusalReason.NoCandidateIntroducible, Array.Empty<string>()));
+            return;
+        }
+
+        // findInsideTrivia so a doc-comment cref yields the cref node, not the whole member declaration.
+        var referenceNode = root.FindNode(span, findInsideTrivia: true);
+        var name = referenceNode.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault(n => n.Identifier.Span == span);
+        var memberAccess = name?.Parent is MemberAccessExpressionSyntax parentAccess && parentAccess.Name == name ? parentAccess : referenceNode.Parent as MemberAccessExpressionSyntax;
+        // The MoveMember convention, so the de-duplication key of the engine matches the introducer's rows.
+        var callExpression = memberAccess?.ToString() ?? referenceNode.ToString();
+
+        void Refuse(RetargetRefusalReason reason, IReadOnlyList<string>? relatedNames = null)
+        {
+            unresolved.Add(new UnresolvedSite(filePath, line, callExpression, reason, relatedNames ?? Array.Empty<string>()));
+        }
+
+        if (IsInsideOldClass(model, referenceNode, oldClass, cancellationToken))
+        {
+            Refuse(RetargetRefusalReason.InsideOldClass);
+            return;
+        }
+
+        if (IsInsideCref(root, span))
+        {
+            Refuse(RetargetRefusalReason.DocCommentReference);
+            return;
+        }
+
+        if (name is null)
+        {
+            Refuse(RetargetRefusalReason.NonSimpleReceiver);
+            return;
+        }
+
+        if (IsNameOfUse(model, referenceNode, cancellationToken))
+        {
+            Refuse(RetargetRefusalReason.NameOfUse);
+            return;
+        }
+
+        if (name.Parent is MemberBindingExpressionSyntax || (memberAccess is not null && ReceiverChainHasBinding(memberAccess.Expression)))
+        {
+            Refuse(RetargetRefusalReason.ConditionalAccess);
+            return;
+        }
+
+        SyntaxNode siteNode = memberAccess is not null ? memberAccess : name;
+        if (!(siteNode.Parent is InvocationExpressionSyntax invocation && invocation.Expression == siteNode))
+        {
+            Refuse(RetargetRefusalReason.MethodGroup);
+            return;
+        }
+
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (forwarder.ReceiverKind == ForwarderReceiverKind.StaticType)
+        {
+            // A static forwarder needs no receiver: only the qualifier (or a bare name) is re-pointed at the target type.
+            var qualifierPosition = memberAccess is not null ? memberAccess.Expression.SpanStart : name.SpanStart;
+            var targetClassName = forwarder.TargetType.ToMinimalDisplayString(model, qualifierPosition);
+            var qualifierEdit = MoveMemberTextEdits.BuildReferenceEdit(root, span, targetClassName);
+            if (qualifierEdit is not { } qualifierChange)
+            {
+                Refuse(RetargetRefusalReason.NonSimpleReceiver);
+                return;
+            }
+
+            edits.Add(new SiteEdit(document.Id, qualifierChange, new RewrittenCallSite(filePath, line, sourceText.ToString(qualifierChange.Span), qualifierChange.NewText ?? string.Empty)));
+            return;
+        }
+
+        // An instance forwarder needs an explicit, simple receiver to replace (a bare call has an implicit this).
+        if (memberAccess is null || !memberAccess.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleMemberAccessExpression) || !IsSimpleReceiver(memberAccess.Expression))
+        {
+            Refuse(RetargetRefusalReason.NonSimpleReceiver);
+            return;
+        }
+
+        var newReceiver = ResolveInstanceReceiver(model, name, memberAccess, forwarder, plannedIntroductions, fixups, filePath, line, cancellationToken, out var refusal, out var relatedNames);
+        if (newReceiver is null)
+        {
+            Refuse(refusal, relatedNames);
+            return;
+        }
+
+        var receiverExpression = memberAccess.Expression;
+        edits.Add(new SiteEdit(document.Id, new TextChange(receiverExpression.Span, newReceiver), new RewrittenCallSite(filePath, line, receiverExpression.ToString(), newReceiver)));
+    }
+
+    private static string? ResolveInstanceReceiver(SemanticModel model, SimpleNameSyntax name, MemberAccessExpressionSyntax memberAccess, ForwarderMethod forwarder, IReadOnlyList<IntroductionPlan> plannedIntroductions, CallSiteFixupMap fixups, string filePath, int line, CancellationToken cancellationToken, out RetargetRefusalReason refusal, out IReadOnlyList<string> relatedNames)
+    {
+        refusal = RetargetRefusalReason.NoCandidateIntroducible;
+        relatedNames = Array.Empty<string>();
+
+        // The lookup position is the receiver's SpanStart, not the member name's (see the comment on lookupPosition in MemberMoveEngine.PreviewInstanceMoveCallSitesAsync).
+        var candidates = ReceiverCandidateLookup.FindCandidates(model, memberAccess.Expression.SpanStart, forwarder.TargetType, cancellationToken).Select(s => s.Name).Distinct(StringComparer.Ordinal).ToList();
+        if (candidates.Count == 1)
+        {
+            return candidates[0];
+        }
+
+        if (candidates.Count == 0)
+        {
+            var plan = FindPlan(model, name, forwarder, plannedIntroductions, cancellationToken);
+            if (plan is not null)
+            {
+                return plan.FieldName;
+            }
+        }
+
+        // A fixup fills only a site the lookup left unresolved (none, or ambiguous); it never overwrites a resolved one.
+        if (fixups.Match(filePath, line) is { } fixup)
+        {
+            if (fixup.Value == CallSiteFixupMap.NewKeyword)
+            {
+                // A "new" receiver would construct a throwaway instance per call; it is not a receiver the retarget can name.
+                refusal = RetargetRefusalReason.NonSimpleReceiver;
+                return null;
+            }
+
+            return fixup.Value;
+        }
+
+        if (candidates.Count == 0)
+        {
+            refusal = RetargetRefusalReason.NoCandidateIntroducible;
+        }
+        else
+        {
+            refusal = RetargetRefusalReason.Ambiguous;
+            relatedNames = candidates;
+        }
+
+        return null;
+    }
+
+    private static IntroductionPlan? FindPlan(SemanticModel model, SyntaxNode siteNode, ForwarderMethod forwarder, IReadOnlyList<IntroductionPlan> plannedIntroductions, CancellationToken cancellationToken)
+    {
+        // The introducer plans a field on the innermost type declaration that holds the site.
+        var holderDeclaration = siteNode.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        if (holderDeclaration is null || model.GetDeclaredSymbol(holderDeclaration, cancellationToken) is not INamedTypeSymbol holder)
+        {
+            return null;
+        }
+
+        return plannedIntroductions.FirstOrDefault(p => SameType(p.HolderType, holder) && SameType(p.NewEngineType, forwarder.TargetType));
+    }
+
+    private static bool IsInsideOldClass(SemanticModel model, SyntaxNode node, INamedTypeSymbol oldClass, CancellationToken cancellationToken)
+    {
+        foreach (var typeDeclaration in node.AncestorsAndSelf().OfType<TypeDeclarationSyntax>())
+        {
+            if (model.GetDeclaredSymbol(typeDeclaration, cancellationToken) is INamedTypeSymbol symbol && SameType(symbol, oldClass))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsInsideCref(SyntaxNode root, TextSpan span)
+    {
+        return root.FindToken(span.Start, findInsideTrivia: true).Parent?.AncestorsAndSelf().Any(n => n is CrefSyntax) == true;
+    }
+
+    private static bool IsNameOfUse(SemanticModel model, SyntaxNode node, CancellationToken cancellationToken)
+    {
+        foreach (var invocation in node.Ancestors().OfType<InvocationExpressionSyntax>())
+        {
+            // nameof binds to no symbol; a user method that happens to be called nameof does.
+            if (invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } && model.GetSymbolInfo(invocation, cancellationToken).Symbol is null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool ReceiverChainHasBinding(ExpressionSyntax receiver)
+    {
+        // Walks only the receiver chain (a.b.M, a.b().M, a.b[0].M); a binding inside an argument does not make the call conditional.
+        var current = receiver;
+        while (true)
+        {
+            switch (current)
+            {
+                case MemberBindingExpressionSyntax:
+                case ElementBindingExpressionSyntax:
+                    return true;
+                case MemberAccessExpressionSyntax access:
+                    current = access.Expression;
+                    break;
+                case InvocationExpressionSyntax invocation:
+                    current = invocation.Expression;
+                    break;
+                case ElementAccessExpressionSyntax elementAccess:
+                    current = elementAccess.Expression;
+                    break;
+                case ParenthesizedExpressionSyntax parenthesized:
+                    current = parenthesized.Expression;
+                    break;
+                default:
+                    return false;
+            }
+        }
+    }
+
+    private static bool IsSimpleReceiver(ExpressionSyntax receiver)
+    {
+        // An identifier, this, or a chain of identifiers joined by '.' (_engine, this.Engine, Fixture.Engine); anything else (a call, an indexer, a cast) is not.
+        return receiver switch
+        {
+            IdentifierNameSyntax => true,
+            ThisExpressionSyntax => true,
+            MemberAccessExpressionSyntax access => access.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleMemberAccessExpression) && access.Name is IdentifierNameSyntax && IsSimpleReceiver(access.Expression),
+            _ => false,
+        };
+    }
+
+    private static bool SameType(ITypeSymbol? left, ITypeSymbol? right)
+    {
+        if (left is null || right is null)
+        {
+            return false;
+        }
+
+        if (SymbolEqualityComparer.Default.Equals(left, right))
+        {
+            return true;
+        }
+
+        // Symbols of one type seen through two compilations compare unequal (see ReceiverCandidateLookup), so fall back to the fully-qualified name.
+        var format = SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted);
+        return string.Equals(left.ToDisplayString(format), right.ToDisplayString(format), StringComparison.Ordinal);
     }
 }
