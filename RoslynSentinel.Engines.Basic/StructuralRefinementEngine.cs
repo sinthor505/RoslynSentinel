@@ -108,11 +108,6 @@ public class StructuralRefinementEngine
     /// </summary>
     public async Task<DocumentEditResult> SafeDeleteSymbolAsync(FilePathWrapper filePath, int line, int column, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("DeleteUnusedSymbol"))
-        {
-            throw new ToolFeatureDisabledException("DeleteUnusedSymbol");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -343,11 +338,6 @@ public class StructuralRefinementEngine
     /// </summary>
     public async Task<DocumentEditResult> SafeDeleteSymbolAsync(FilePathWrapper filePath, ISymbol symbol, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("DeleteUnusedSymbol"))
-        {
-            throw new ToolFeatureDisabledException("DeleteUnusedSymbol");
-        }
-
         RequireDeletableDeclaration(symbol);
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

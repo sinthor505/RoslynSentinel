@@ -1688,11 +1688,6 @@ public class StructuralRefactoringEngine
     private readonly SentinelConfiguration _config = new SentinelConfiguration();
     public async Task<DocumentEditResult> ConvertExpressionBodyAsync(FilePathWrapper filePath, string memberName, string direction, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ConvertExpressionBody"))
-        {
-            throw new ToolFeatureDisabledException("ConvertExpressionBody");
-        }
-
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 

@@ -774,11 +774,6 @@ public class SignatureEditEngine
     // TODO a MethodSignature option could replace this (params toggle, no call-site rewrite); no production caller
     public async Task<DocumentEditResult> AddRemoveParamsAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
-        if (!(_config ?? new SentinelConfiguration()).IsFeatureEnabled("AddRemoveParams"))
-        {
-            throw new ToolFeatureDisabledException("AddRemoveParams");
-        }
-
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
