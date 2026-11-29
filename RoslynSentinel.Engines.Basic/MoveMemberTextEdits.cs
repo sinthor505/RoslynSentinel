@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -452,5 +453,38 @@ public static class MoveMemberTextEdits
         }
 
         return lineText.Substring(0, count);
+    }
+
+    /// <summary>
+    /// Applies each document's edits to that document's ORIGINAL text (taken from <paramref name = "knownTexts"/> when
+    /// already loaded) and returns the new full text keyed by file path. Documents with no edits are omitted.
+    /// </summary>
+    public static async Task<DocumentChangeSet> MaterializeDocumentEditsAsync(Solution solution, Dictionary<DocumentId, List<TextChange>> editsByDocument, Dictionary<DocumentId, SourceText> knownTexts, CancellationToken cancellationToken) => (await MaterializeDocumentEditsWithAppliedEditsAsync(solution, editsByDocument, knownTexts, cancellationToken)).Texts;
+
+    // TODO replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
+    /// <summary>
+    /// The single definition of "apply each document's edits to its ORIGINAL text": returns the new full text keyed by file
+    /// path (<c>Texts</c>) together with the exact edits applied to produce each of those texts (<c>AppliedEdits</c>, same
+    /// keys, positions in the document's original text). Both dictionaries are built in the same loop, so the recorded edits
+    /// can never differ from the ones that made the text. Documents with no edits or no file path are omitted from both.
+    /// </summary>
+    public static async Task<(DocumentChangeSet Texts, Dictionary<FilePathWrapper, IReadOnlyList<TextChange>> AppliedEdits)> MaterializeDocumentEditsWithAppliedEditsAsync(Solution solution, Dictionary<DocumentId, List<TextChange>> editsByDocument, Dictionary<DocumentId, SourceText> knownTexts, CancellationToken cancellationToken)
+    {
+        var result = new DocumentChangeSet();
+        var appliedEdits = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>();
+        foreach (var (documentId, edits) in editsByDocument)
+        {
+            var document = solution.GetDocument(documentId);
+            if (document?.FilePath == null || edits.Count == 0)
+            {
+                continue;
+            }
+
+            var originalText = knownTexts.TryGetValue(documentId, out var known) ? known : await document.GetTextAsync(cancellationToken);
+            result[document.FilePath] = MoveMemberTextEdits.ApplyChanges(originalText, edits);
+            appliedEdits[document.FilePath] = edits.ToList();
+        }
+
+        return (result, appliedEdits);
     }
 }
