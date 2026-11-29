@@ -1,7 +1,7 @@
 # Engines report typed facts; the tool layer names tools and writes the text
 
-**Status:** DRAFT 2026-11-29. plan-design phase 8: 0 of 81 questions open (readiness review rounds 1-3 done: fixes applied, Q109-Q125
-settled; Q89 moved to the tool-list review session, Q93-Q96 deferred to before Phase 5 ends). Next: readiness review round 4. Phase 3 of
+**Status:** DRAFT 2026-11-29. plan-design phase 8: 0 of 82 questions open (readiness review rounds 1-4 done: fixes applied, Q109-Q126
+settled; Q89 moved to the tool-list review session, Q93-Q96 deferred to before Phase 5 ends). Next: readiness review round 5. Phase 3 of
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md); design only, no implementation steps.
 
 ## Motivation
@@ -145,7 +145,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - Hidden warnings: several test projects set `WarningLevel` 0 or 1 (`Tests.Battery.Basic`, `Tests.Git`, `Tests.Tools.Basic` at 0;
     `Tests.Basic`, `Tests` at 1), which hides obsolete warnings there.
   - Run time: nothing reads `[Obsolete]` in schema, description or doc generation. Tool results serialize through reflection
-    (`SharedJsonOptions.cs:19`), which does not skip obsolete members; `[JsonIgnore]` is the only per-member wire control.
+    (`SharedJsonOptions.cs:19`; corrected 2026-11-29: the wire options are `SentinelToolFactory.WireSerializerOptions`,
+    `SentinelToolFactory.cs:73-83`, see D-Q125), which does not skip obsolete members; `[JsonIgnore]` is the only per-member wire control.
   - Callable-check members: 67 non-test members in 23 files take a `Func<string, bool>` check (Common, Engines.Basic, Server.Advanced,
     Tools.Basic). Engines.Basic: `EditImpactAnalyzer.cs:79, 334, 566, 607` and static `:659, :750, :840`; `CompilerErrorLookupHelper.cs:204, 277,
     1026`; `BuildEngine.cs:46, 187, 202, 238`; `SymbolNavigationEngine.cs:163` (constructor) and static `:2832, :2869, :2947`;
@@ -562,14 +563,16 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     classes in their own pass (D-Q78). Residual: an envelope built by hand for a fact-carrying type; the `HintsRendered` check (D-Q121) catches
     it in the `SuccessData` setter (D-Q124), the tool-level pins (Q73) on the error path. Overlap: the builder is the first piece of
     `plan_shared_tool_execution_pipeline.md` (reshape list). Rejected: A (pins plus a best-effort marshaller check, B as a follow-up; the pilot
-    would build the hand-written fold twice), C (pins only).
+    would build the hand-written fold twice), C (pins only). Amended 2026-11-29: the builder finds the applier through
+    `IResultHintApplier<TResult>` (D-Q122) and accepts every result type (Q126).
   - **D-Q118 (A): one render entry point; per-type `ApplyHints` in the area renderer.** `Impl.Core` exposes `Render(IReadOnlyList<IEngineHint>)`
     returning the sentences in fact order, nulls dropped. The mapper joins and appends them to the exception message (D-Q100). Each fact-carrying
     result type has an `ApplyHints` in its area's renderer class in `Impl.Basic` (example: `DocTrailerHintRendering.ApplyHints(DocCloseResult r)
     => r with { Error = ..., HintsRendered = true }`), called by the builder (D-Q117). "The `GitHintText.Apply<T>` shape" means only an explicit
     call on the concrete type; Phase 4.1c decides whether Git results switch to copies or keep being filled in place. The entry points work over
     `IHasEngineHints` and the exception base, not `IOperationResult`/`IOperationError`. Rejected: B (one generic `Apply<T>` with a placement
-    registered per renderer).
+    registered per renderer). Amended 2026-11-29 (D-Q122): `ApplyHints` is an implementation of `IResultHintApplier<TResult>`
+    (`TResult ApplyHints(TResult result)`) on the area renderer class, not a static method.
   - **D-Q119: the per-type method is named `ApplyHints`** (plural: a result can carry several facts). Replaces "`Apply`" in D-Q60, D-Q109 and the
     Proposal section.
   - **D-Q120: the marshaller stays unaware of the tool surface** (owner question; planner answer, no objection raised). Only the code that
@@ -608,10 +611,26 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     a `ResultError`) escapes it; the pins cover that. Premise (hypothesis, the 4.1 plan verifies): tests build Debug and the launched server
     Release; otherwise the switch is an explicit static flag that the test setup turns on. Rejected: B (marshaller only, server-level tests
     only).
+    Cite corrected 2026-11-29: `SuccessData` is declared on the two-parameter base `SentinelCallToolResult<TSuccess, TError>` as an `init`
+    auto-property (`SentinelCallToolResult.cs:339-342`); the check needs a backing field and a custom `init` accessor, which also runs on
+    deserialization and on every object initializer (the 4.1 plan confirms deserialization does not hit it with unrendered facts).
   - **D-Q125: a central serializer guard keeps the fact members off the wire.** `SharedJsonOptions` (`Common`, `SharedJsonOptions.cs:19`,
     which serializes tool results) gets a type-info modifier that drops the `IHasEngineHints` members (`EngineHints`, `HintsRendered`) from
     every type, so a forgotten `[JsonIgnore]` is harmless; a test serializes every `IHasEngineHints` type and asserts neither key appears.
     Complements D-Q65's schema test, which does not check serialized responses. Rejected: B (the test only).
+    Anchor corrected 2026-11-29 (readiness round 4; the decision stands): `SharedJsonOptions` does not carry tool results on the wire (its
+    `Default` serves `LargeResultHelper` and `PersistentWorkspaceManager`, `Compact` the stamps, echo and path rewriter). The known wire
+    options are `SentinelToolFactory.WireSerializerOptions` (`SentinelToolFactory.cs:73-83`, built from `McpJsonUtilities.DefaultOptions`;
+    passed to `ToolResultMarshaller.MarshalAsync`, `:91`; used by `LargeResultOffloadFilter.cs:268`); which options the SDK uses for a result
+    the marshaller skips is unverified. So the modifier goes on every options object that serializes tool results; the 4.1 plan inventories
+    them first, and the serialization test runs through the real tool-call path, not against one options object.
+- **2026-11-29, readiness review round 4 (same reviewer):** "ready after one fix". Round-3 items fixed. F1, the D-Q125 anchor, corrected
+  above; F2, the `SuccessData` cite, corrected in D-Q124's note; F3 became Q126; F4, two stale references to the static-looking `ApplyHints`,
+  got amendment notes in D-Q117 and D-Q118.
+- **2026-11-29, Q126 (implementer default, stated here): one fold path.** The shared result builder accepts every result type
+  (`Build<T>(T result, Func<T, ErrorFold?> error) where T : class`) and calls an applier only when `T` implements `IHasEngineHints`, so
+  `DocumentationTools.ToToolResult` goes entirely, including the three non-fact types (`DocReadResult`, `DocWriteResult`, `DocListResult`),
+  and no second fold path stays beside it.
 
 ## Current design
 
@@ -645,7 +664,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     shared result builder in `Impl.Core`, which calls the type's `ApplyHints` (D-Q117, D-Q119); `ApplyHints` returns a copy with the text
     filled in and `HintsRendered = true`, the facts kept; facts present and not rendered is a forgotten render (D-Q121). One render entry point
     returns the sentences (D-Q118). `ApplyHints` is found through `IResultHintApplier<TResult>` (D-Q122); the `*Impl` passes the error rule
-    (`ErrorFold`) to the builder (D-Q123); the check runs in the `SuccessData` setter (D-Q124); `SharedJsonOptions` drops the fact members
+    (`ErrorFold`) to the builder (D-Q123); the check runs in the `SuccessData` setter (D-Q124); every tool-result serializer options object drops the fact members
     centrally (D-Q125). The marshaller stays unaware of the tool surface (D-Q120). Throw sites attach facts through an `init`
     property on the exception base; wrapping constructors copy them (D-Q110).
   - Phase 4.0 splits `ToolErrorMapper` out of `ToolException.cs` (`ToStructuredDetail` stays in `Common`); 4.1b inventories every
@@ -696,7 +715,8 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
   and `HintsRendered` properties, never serialized (C2). The engine sets `EngineHints`; nothing clears it; an empty list means "no next step".
   `ApplyHints` returns a `with` copy with the text filled in and `HintsRendered = true` (unchanged if already rendered). A result with facts and
   `HintsRendered == false` assigned to `SuccessData` is a forgotten render (Debug throws, Release logs a warning) (D-Q109, D-Q121, D-Q124,
-  D-Q108). `SharedJsonOptions` drops both members from every type, so a forgotten `[JsonIgnore]` cannot leak them (D-Q125).
+  D-Q108). Every serializer options object that carries tool results (known: `SentinelToolFactory.WireSerializerOptions`) drops both members
+  from every type, so a forgotten `[JsonIgnore]` cannot leak them (D-Q125).
 - **Fact records.** Public, per area, beside the code that emits them (D-Q65). Each area has a key enum named for the situation, never for a
   tool (D-Q37); a fact is built with its key as an enum literal at the construction site (Q97). One test checks that no fact type is reachable
   from a wire schema (D-Q65).
@@ -817,8 +837,8 @@ fact types become public, the key-to-slot map moves to the Git renderer in `Impl
    type is reachable from a wire schema (D-Q65); no render context means all callable (D-Q99); the discovery test records the first-scan time
    (Q104); assigning a result with facts and `HintsRendered == false` to `SuccessData` throws in a Debug test run (D-Q121, D-Q124); a fact
    with no renderer is omitted with a warning (D-Q113); the shared result builder calls `ApplyHints` for every fact-carrying type (D-Q117);
-   every `IHasEngineHints` type has exactly one `IResultHintApplier` (D-Q122); serializing every `IHasEngineHints` type yields neither
-   `engineHints` nor `hintsRendered` (D-Q125).
+   every `IHasEngineHints` type has exactly one `IResultHintApplier` (D-Q122); a tool response carrying an `IHasEngineHints` result, taken through
+   the real tool-call path, contains neither `engineHints` nor `hintsRendered` (D-Q125).
 5. Per site, the plan states whether the next step is at the end of the message today; the three `DocTrailerEngine` sites are checked first
    (D-Q100; for results, placement is the renderer's choice, D-Q112).
 6. Test class names, fixtures and the restricted-surface fake are settled by the 4.1 plan's own grounding (D-Q116).
@@ -993,7 +1013,7 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
   the caller may not have (today's behaviour, not a regression). Set per call at one point beside `ToolCallContext` (D-Q99). Code that
   builds its envelope through the shared result builder cannot skip rendering (D-Q117); an envelope built by hand for a fact-carrying type is caught by the
   `HintsRendered` check in the `SuccessData` setter (D-Q121, D-Q124), or on the error-fold path by the tool-level pins. The fact members
-  never reach the wire: `SharedJsonOptions` drops them centrally (D-Q125).
+  never reach the wire: the tool-result serializer options drop them centrally (D-Q125; the 4.1 plan inventories every such options object).
 - **Hot path.** The mapper renders on the error path only; `ApplyHints` returns at once on an empty list; the scan runs once per process (Q104).
 - **Temporary duplication.** The role table beside the hand-kept tool lists until the tool-list review (D-Q102); shims and `[Obsolete]`
   warnings (CS0618) during the migration (D-Q81, D-Q83); Advanced projects on shims until their pass (D-Q78).
