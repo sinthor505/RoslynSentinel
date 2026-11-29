@@ -17,7 +17,8 @@ public class MemberExtractionEngine
         _workspaceManager = workspaceManager;
     }
 
-    public async Task<MemberExtractionResult> ExtractAsync(FilePathWrapper filePath, string className, IReadOnlyList<string> methodNames, string targetClassName, ExtractionErrorPolicy errorPolicy, CancellationToken cancellationToken = default)
+    // stripAttributes follows cancellationToken so existing positional callers keep compiling.
+    public async Task<MemberExtractionResult> ExtractAsync(FilePathWrapper filePath, string className, IReadOnlyList<string> methodNames, string targetClassName, ExtractionErrorPolicy errorPolicy, CancellationToken cancellationToken = default, string? stripAttributes = null)
     {
         var original = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var (sourceDocument, sourceDeclaration, sourceSymbol) = await LocateSourceClassAsync(original, filePath, className, cancellationToken);
@@ -37,7 +38,7 @@ public class MemberExtractionEngine
         }
 
         var roots = ResolveRoots(sourceDeclaration, sourceDeclaration.SyntaxTree.GetRoot(cancellationToken), filePath, methodNames, errorPolicy, warnings);
-        var forwarded = await BuildForwardedSolutionAsync(original, sourceDocument.Id, sourceSymbol, className, sentinelName, roots, targetClassName, implFieldName, eol, cancellationToken);
+        var forwarded = await BuildForwardedSolutionAsync(original, sourceDocument.Id, sourceSymbol, className, sentinelName, roots, targetClassName, implFieldName, eol, ParseAttributeNames(stripAttributes), cancellationToken);
 
         var checkedSolution = await CheckSharedStateAndMarkCompanionsAsync(forwarded, sourceDocument.Id, filePath, className, sentinelName, targetClassName, roots, eol, warnings, cancellationToken);
         var restored = await RenameSentinelBackAsync(checkedSolution, sourceDocument.Id, sentinelName, className, cancellationToken);
@@ -317,13 +318,17 @@ public class MemberExtractionEngine
         return names;
     }
 
+    // Comma-separated attribute names as written in source (with or without the "Attribute" suffix; case-sensitive); blank entries are ignored.
+    private static IReadOnlySet<string> ParseAttributeNames(string? stripAttributes) =>
+        (stripAttributes ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal);
+
     // S1 renames the class to the sentinel, S2 adds the Impl document, S3 forwards the roots, S4 prunes what this call orphaned.
-    private static async Task<Solution> BuildForwardedSolutionAsync(Solution original, DocumentId sourceDocument, INamedTypeSymbol sourceSymbol, string className, string sentinelName, IReadOnlyList<string> roots, string targetClassName, string implFieldName, string eol, CancellationToken cancellationToken)
+    private static async Task<Solution> BuildForwardedSolutionAsync(Solution original, DocumentId sourceDocument, INamedTypeSymbol sourceSymbol, string className, string sentinelName, IReadOnlyList<string> roots, string targetClassName, string implFieldName, string eol, IReadOnlySet<string> stripAttributeNames, CancellationToken cancellationToken)
     {
         var renamed = await ExtractionSolutionOps.RenameTypeAsync(original, sourceSymbol, sentinelName, cancellationToken);
         var documents = new[] { sourceDocument };
         var baseline = await ExtractionSolutionOps.FindUnreferencedMembersAsync(renamed, documents, cancellationToken);
-        var withImpl = await ExtractionSolutionOps.AddImplDocumentAsync(renamed, sourceDocument, sentinelName, targetClassName, roots, cancellationToken);
+        var withImpl = await ExtractionSolutionOps.AddImplDocumentAsync(renamed, sourceDocument, sentinelName, targetClassName, roots, cancellationToken, stripAttributeNames);
         var forwarded = await ExtractionSolutionOps.ForwardMethodsAsync(withImpl, sourceDocument, sentinelName, roots, targetClassName, implFieldName, eol, cancellationToken);
         return await ExtractionSolutionOps.PruneAsync(forwarded, documents, baseline, cancellationToken);
     }

@@ -52,6 +52,35 @@ public sealed class ExtractClassWithForwardersToolTests
     }
 
     [Test]
+    public async Task Tool_StripAttributes_RemovesListedAttributeFromImplOnly()
+    {
+        const string source = """
+            namespace N;
+
+            public class Tool
+            {
+                [Marker("x")]
+                public int Valid() => 1;
+            }
+            """;
+        const string attribute = """
+            using System;
+
+            namespace N;
+
+            public class MarkerAttribute : Attribute { public MarkerAttribute(string tag) { } }
+            """;
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", source), ("Marker.cs", attribute));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", stripAttributes: "Marker");
+
+        Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Tool.cs"), Does.Contain("[Marker(\"x\")]"), "The source forwarder keeps its attributes.");
+        Assert.That(workspace.ReadText("ToolImpl.cs"), Does.Not.Contain("Marker"), "The listed attribute is removed from the Impl.");
+    }
+
+    [Test]
     public async Task Tool_RefusalMapsToTargetIneligibleCode()
     {
         const string staticSource = """

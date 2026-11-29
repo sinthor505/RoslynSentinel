@@ -9,8 +9,8 @@ namespace RoslynSentinel.Engines.Basic;
 
 internal static class ExtractionSolutionOps
 {
-    // TODO owner design (2026-11-29): replace this hardcoded set with a tool parameter listing the attribute names to strip from the Impl (Produces is repo-specific, not general)
-    // TODO Impl copy cosmetics (LIVE dry run on NamedArgumentsTools): [Produces] stays on the Impl method, the Impl method's attribute and signature lines keep a doubled indent, and `using System.ComponentModel;` stays though every [Description] was stripped
+    // General (MCP SDK) attributes always stripped from the Impl; repo-specific names come from the caller's stripAttributes list.
+    // TODO Impl copy cosmetics: `using System.ComponentModel;` stays though every [Description] was stripped (no using pruning yet)
     internal static readonly IReadOnlySet<string> ToolsOnlyAttributeNames = new HashSet<string> { "McpServerToolType", "McpServerTool", "Description" };
 
     internal static string NewSentinelName(string typeName, IReadOnlySet<string> takenNames)
@@ -88,7 +88,7 @@ internal static class ExtractionSolutionOps
         return result;
     }
 
-    internal static async Task<Solution> AddImplDocumentAsync(Solution solution, DocumentId sourceDocument, string sentinelName, string targetClassName, IReadOnlyList<string> rootMethodNames, CancellationToken cancellationToken)
+    internal static async Task<Solution> AddImplDocumentAsync(Solution solution, DocumentId sourceDocument, string sentinelName, string targetClassName, IReadOnlyList<string> rootMethodNames, CancellationToken cancellationToken, IReadOnlySet<string>? stripAttributeNames = null)
     {
         var document = solution.GetDocument(sourceDocument) ?? throw new InvalidOperationException("The source document is not part of the solution.");
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax ?? throw new InvalidOperationException($"Document '{document.Name}' has no C# syntax tree.");
@@ -105,7 +105,7 @@ internal static class ExtractionSolutionOps
         var sourceText = await document.GetTextAsync(cancellationToken);
         var allText = sourceText.ToString();
         var eol = allText.Contains("\r\n") ? "\r\n" : allText.Contains('\n') ? "\n" : "\r\n";
-        var implClass = StripToolsOnlyAttributes(TrimToReachable(sentinel, model, rootMethodNames));
+        var implClass = StripToolsOnlyAttributes(TrimConstructorTails(TrimToReachable(sentinel, model, rootMethodNames)), stripAttributeNames ?? new HashSet<string>());
         var classText = RetargetSentinelName(implClass, sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd();
         var fileText = BuildImplFileText(root, sentinel, classText, eol);
         var added = document.Project.AddDocument(targetClassName + ".cs", SourceText.From(fileText, sourceText.Encoding ?? Encoding.UTF8), document.Folders, path);
@@ -200,7 +200,8 @@ internal static class ExtractionSolutionOps
         return sb.Append("namespace ").Append(ns.Name).Append(eol).Append('{').Append(eol).Append(classText).Append(eol).Append('}').Append(eol).ToString();
     }
 
-    private static bool IsToolsOnlyAttribute(AttributeSyntax attribute)
+    // True when the attribute's simple name is in the always-stripped set or in the caller's list; a name matches with or without the "Attribute" suffix.
+    private static bool IsStrippedAttribute(AttributeSyntax attribute, IReadOnlySet<string> callerNames)
     {
         var simple = attribute.Name switch
         {
@@ -216,19 +217,23 @@ internal static class ExtractionSolutionOps
         }
 
         const string suffix = "Attribute";
-        return ToolsOnlyAttributeNames.Contains(id) || (id.EndsWith(suffix, StringComparison.Ordinal) && ToolsOnlyAttributeNames.Contains(id[..^suffix.Length]));
+        var bare = id.EndsWith(suffix, StringComparison.Ordinal) ? id[..^suffix.Length] : id;
+        return Listed(ToolsOnlyAttributeNames) || Listed(callerNames);
+
+        bool Listed(IReadOnlySet<string> names) => names.Contains(id) || names.Contains(bare) || names.Contains(bare + suffix);
     }
 
-    // Removes tools-only attributes from the class, its methods and their parameters: a mixed list loses just the matching attributes, a fully matching list is removed.
-    private static ClassDeclarationSyntax StripToolsOnlyAttributes(ClassDeclarationSyntax cls)
+    // Removes the always-stripped and caller-listed attributes from the class, its methods and their parameters: a mixed list loses just the matching attributes, a fully matching list is removed.
+    private static ClassDeclarationSyntax StripToolsOnlyAttributes(ClassDeclarationSyntax cls, IReadOnlySet<string> callerNames)
     {
-        var mixed = cls.DescendantNodes().OfType<AttributeListSyntax>().Where(l => l.Attributes.Any(IsToolsOnlyAttribute) && !l.Attributes.All(IsToolsOnlyAttribute)).ToList();
+        bool Stripped(AttributeSyntax attribute) => IsStrippedAttribute(attribute, callerNames);
+        var mixed = cls.DescendantNodes().OfType<AttributeListSyntax>().Where(l => l.Attributes.Any(Stripped) && !l.Attributes.All(Stripped)).ToList();
         cls = cls.ReplaceNodes(mixed, (original, _) =>
         {
             var kept = original.Attributes;
             for (var i = kept.Count - 1; i >= 0; i--)
             {
-                if (IsToolsOnlyAttribute(kept[i]))
+                if (Stripped(kept[i]))
                 {
                     kept = kept.RemoveAt(i);
                 }
@@ -236,8 +241,43 @@ internal static class ExtractionSolutionOps
 
             return original.WithAttributes(kept);
         });
-        var whole = cls.DescendantNodes().OfType<AttributeListSyntax>().Where(l => l.Attributes.All(IsToolsOnlyAttribute)).ToList();
-        return cls.RemoveNodes(whole, SyntaxRemoveOptions.KeepLeadingTrivia) ?? cls;
+        var annotation = new SyntaxAnnotation("StrippedAttributeList");
+        var whole = cls.DescendantNodes().OfType<AttributeListSyntax>().Where(l => l.Attributes.All(Stripped)).ToList();
+        cls = cls.ReplaceNodes(whole, (original, _) => original.WithAdditionalAnnotations(annotation));
+        while (cls.GetAnnotatedNodes(annotation).FirstOrDefault() is AttributeListSyntax list)
+        {
+            // The next token has its own indentation, so the removed list's leading trivia (indent, comments) is handed to it instead of being kept beside it.
+            var next = list.GetLastToken().GetNextToken();
+            if (!next.IsKind(SyntaxKind.None))
+            {
+                var nextIsPlain = next.LeadingTrivia.All(t => t.IsKind(SyntaxKind.WhitespaceTrivia) || t.IsKind(SyntaxKind.EndOfLineTrivia));
+                cls = cls.ReplaceToken(next, next.WithLeadingTrivia(nextIsPlain ? list.GetLeadingTrivia() : list.GetLeadingTrivia().AddRange(next.LeadingTrivia)));
+                list = (AttributeListSyntax)cls.GetAnnotatedNodes(annotation).First();
+            }
+
+            cls = cls.RemoveNode(list, SyntaxRemoveOptions.KeepNoTrivia) ?? cls;
+        }
+
+        return cls;
+    }
+
+    // Dropping a constructor's assignments can leave a blank line before its closing brace; keep only the brace's indentation.
+    private static ClassDeclarationSyntax TrimConstructorTails(ClassDeclarationSyntax cls)
+    {
+        var bodies = cls.Members.OfType<ConstructorDeclarationSyntax>().Select(c => c.Body).OfType<BlockSyntax>().ToList();
+        return cls.ReplaceNodes(bodies, (original, _) =>
+        {
+            var close = original.CloseBraceToken;
+            var leading = close.LeadingTrivia;
+            if (!close.GetPreviousToken().TrailingTrivia.Any(SyntaxKind.EndOfLineTrivia) || !leading.Any(SyntaxKind.EndOfLineTrivia)
+                || !leading.All(t => t.IsKind(SyntaxKind.WhitespaceTrivia) || t.IsKind(SyntaxKind.EndOfLineTrivia)))
+            {
+                return original;
+            }
+
+            var indent = leading[^1].IsKind(SyntaxKind.WhitespaceTrivia) ? SyntaxFactory.TriviaList(leading[^1]) : default;
+            return original.WithCloseBraceToken(close.WithLeadingTrivia(indent));
+        });
     }
 
     // Keeps the members reachable from the roots (overloads of the named methods plus every constructor); fields that constructors only assign are dropped with those assignments.

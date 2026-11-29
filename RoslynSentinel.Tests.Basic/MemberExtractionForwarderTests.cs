@@ -119,6 +119,29 @@ public class MemberExtractionForwarderTests
         }
         """;
 
+    // Repo-specific attributes on a method and its parameters: only a caller-supplied stripAttributes list removes them from the Impl.
+    private const string RepoAttributesTool = """
+        namespace N;
+
+        public class Tool
+        {
+            [Produces("json")]
+            public string Run([Consumes("path")] string path, [ToolOption("dry")] bool dry = false) => path;
+        }
+        """;
+
+    private const string RepoAttributeDefinitions = """
+        using System;
+
+        namespace N;
+
+        public class ProducesAttribute : Attribute { public ProducesAttribute(string tag) { } }
+
+        public class ConsumesAttribute : Attribute { public ConsumesAttribute(string tag) { } }
+
+        public class ToolOptionAttribute : Attribute { public ToolOptionAttribute(string tag) { } }
+        """;
+
     private const string AttributesSource = """
         using System;
 
@@ -264,6 +287,48 @@ public class MemberExtractionForwarderTests
         AssertImplAssignmentIsLast(cls.Members.OfType<ConstructorDeclarationSyntax>().Single(), new[] { "a", "@event" });
 
         await AssertNoErrorsAsync(s3, ct);
+    }
+
+    [TestCase(null, false)]
+    [TestCase("Produces,Consumes,ToolOption", true)]
+    [TestCase("ProducesAttribute, ConsumesAttribute ,ToolOptionAttribute", true)]
+    public async Task Extract_StripAttributes_RemovesListedAttributesFromImplOnly(string? stripAttributes, bool stripped)
+    {
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", RepoAttributesTool), ("Attrs.cs", RepoAttributeDefinitions));
+        var ct = CancellationToken.None;
+        var engine = new MemberExtractionEngine(workspace.Manager);
+        var sourcePath = workspace.PathOf("Tool.cs");
+        var implPath = workspace.PathOf("ToolImpl.cs");
+
+        var result = await engine.ExtractAsync(new FilePathWrapper(sourcePath), "Tool", new[] { "Run" }, "ToolImpl", ExtractionErrorPolicy.rejectAll, ct, stripAttributes);
+
+        var texts = new Dictionary<string, string>();
+        foreach (var (path, text) in result.Changes)
+        {
+            texts[path.Absolute] = text.ToString();
+        }
+
+        // The wrapper in the source keeps every attribute.
+        var sourceAttributes = CSharpSyntaxTree.ParseText(texts[sourcePath]).GetRoot().DescendantNodes().OfType<AttributeSyntax>().Select(a => a.Name.ToString()).ToList();
+        Assert.That(sourceAttributes, Is.EquivalentTo(new[] { "Produces", "Consumes", "ToolOption" }));
+
+        var implRoot = CSharpSyntaxTree.ParseText(texts[implPath]).GetRoot();
+        var implAttributes = implRoot.DescendantNodes().OfType<AttributeSyntax>().Select(a => a.Name.ToString()).ToList();
+        if (!stripped)
+        {
+            Assert.That(implAttributes, Is.EquivalentTo(new[] { "Produces", "Consumes", "ToolOption" }));
+            return;
+        }
+
+        Assert.That(implAttributes, Is.Empty);
+        var run = implRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == "Run");
+        Assert.That(run.ParameterList.ToString(), Is.EqualTo("(string path, bool dry = false)"));
+
+        // The method keeps the class-member indent, directly under the opening brace, instead of the removed list's indent plus its own.
+        var lines = texts[implPath].Split('\n').Select(l => l.TrimEnd('\r')).ToList();
+        var runLine = lines.FindIndex(l => l.Contains("public string Run("));
+        Assert.That(lines[runLine], Does.Match("^ {4}public string Run\\("));
+        Assert.That(lines[runLine - 1].Trim(), Is.EqualTo("{"));
     }
 
     private static (string Body, string[] Roots) Shape(string shape) => shape switch
