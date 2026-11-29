@@ -81,7 +81,7 @@ public class McpTasksHarnessTests
     public async Task PlainCall_ReturnsNormalResult_NoTaskInvolved()
     {
         var result = await _client.CallToolAsync(
-            "Features",
+            "AnalyzerRules",
             new Dictionary<string, object?> { ["reason"] = "test message", ["action"] = "list" }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
@@ -96,7 +96,7 @@ public class McpTasksHarnessTests
         // supports it, which is what makes CallToolAsTaskAsync inject the tasks capability.
         var requestParams = new CallToolRequestParams
         {
-            Name = "Features",
+            Name = "AnalyzerRules",
             Arguments = ToArguments(new Dictionary<string, object?> { ["reason"] = "test message", ["action"] = "list", ["delaySeconds"] = 5 }),
         };
 
@@ -113,14 +113,14 @@ public class McpTasksHarnessTests
         // stamps the arguments as sent into each response, so differing arguments would
         // legitimately make the two responses differ.
         var syncResult = await _client.CallToolAsync(
-            "Features",
+            "AnalyzerRules",
             new Dictionary<string, object?> { ["reason"] = "test message", ["action"] = "list", ["delaySeconds"] = 3 }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
         var polledResult = await _client.CallToolWithPollingAsync(
             new CallToolRequestParams
             {
-                Name = "Features",
+                Name = "AnalyzerRules",
                 Arguments = ToArguments(new Dictionary<string, object?> { ["reason"] = "test message", ["action"] = "list", ["delaySeconds"] = 3 }),
             },
             cancellationToken: TestContext.CurrentContext.CancellationToken);
@@ -137,7 +137,7 @@ public class McpTasksHarnessTests
     {
         var requestParams = new CallToolRequestParams
         {
-            Name = "Features",
+            Name = "AnalyzerRules",
             Arguments = ToArguments(new Dictionary<string, object?> { ["reason"] = "test message", ["action"] = "list", ["delaySeconds"] = 15 }),
         };
 

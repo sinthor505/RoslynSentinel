@@ -46,7 +46,7 @@ public static class ChainEvalToolSurface
         new(
             new[]
             {
-                "Features", "McpServerStatus", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
+                "AnalyzerRules", "McpServerStatus", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
                 "ListWorkspaceSolutions", "LoadSolution", "CreateProject", "SplitProjectByFolder",
             },
             StringComparer.OrdinalIgnoreCase);
@@ -200,7 +200,7 @@ public class ChainEvalToolSurfaceTests
             Assert.That(names, Does.Not.Contain("LoadSolution"), "LoadSolution must be hidden");
             Assert.That(names, Does.Not.Contain("CreateProject"), "CreateProject must be hidden");
             Assert.That(names, Does.Not.Contain("SplitProjectByFolder"), "SplitProjectByFolder must be hidden");
-            Assert.That(names, Does.Not.Contain("Features"), "Features must be hidden");
+            Assert.That(names, Does.Not.Contain("AnalyzerRules"), "AnalyzerRules must be hidden");
             Assert.That(names, Does.Not.Contain("McpServerStatus"), "McpServerStatus must be hidden");
         });
     }

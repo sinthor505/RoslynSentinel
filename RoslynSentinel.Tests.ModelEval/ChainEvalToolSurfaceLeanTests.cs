@@ -23,7 +23,7 @@ public class ChainEvalToolSurfaceLeanTests
 {
     private static readonly string[] LegacyHiddenNames =
     [
-        "Features", "McpServerStatus", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
+        "AnalyzerRules", "McpServerStatus", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
         "ListWorkspaceSolutions", "LoadSolution", "CreateProject", "SplitProjectByFolder",
     ];
 
