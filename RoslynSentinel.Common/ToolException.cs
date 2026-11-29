@@ -77,16 +77,28 @@ public sealed class ToolNotFoundException : ToolException
     }
 
     /// <summary>What kind of target was not found ("document", "class", "interface", "member", ...); null when the throw site did not say.</summary>
-    public string? MissingTargetKind { get; }
+    public string? MissingTargetKind
+    {
+        get;
+    }
 
     /// <summary>The name the caller supplied that did not resolve; null when the throw site did not supply it.</summary>
-    public string? MissingTargetName { get; }
+    public string? MissingTargetName
+    {
+        get;
+    }
 
     /// <summary>Candidates that made the lookup fail to pick one, for structured retry hints; null when the throw site did not supply them.</summary>
-    public IReadOnlyList<AmbiguousCandidate>? Candidates { get; }
+    public IReadOnlyList<AmbiguousCandidate>? Candidates
+    {
+        get;
+    }
 
     /// <summary>Set when the not-found cause is a snippet that did not match; null otherwise.</summary>
-    public RoslynSentinel.Common.SnippetFailureDetail? Snippet { get; }
+    public RoslynSentinel.Common.SnippetFailureDetail? Snippet
+    {
+        get;
+    }
 
     /// <summary>Candidates (when set) followed by snippet detail (when set) as structured-detail objects; null when neither is set.</summary>
     public override IReadOnlyList<object>? StructuredDetail
@@ -187,10 +199,16 @@ public sealed class ToolAmbiguousMatchException : ToolException
     }
 
     /// <summary>Candidates that made the lookup ambiguous, for structured retry hints; null when the throw site did not supply them.</summary>
-    public IReadOnlyList<AmbiguousCandidate>? Candidates { get; }
+    public IReadOnlyList<AmbiguousCandidate>? Candidates
+    {
+        get;
+    }
 
     /// <summary>Set when the ambiguity came from a snippet match; null otherwise.</summary>
-    public RoslynSentinel.Common.SnippetFailureDetail? Snippet { get; }
+    public RoslynSentinel.Common.SnippetFailureDetail? Snippet
+    {
+        get;
+    }
 
     /// <summary>Candidates as objects with the snippet detail appended when set; null when there is neither.</summary>
     public override IReadOnlyList<object>? StructuredDetail
@@ -221,7 +239,10 @@ public sealed class ToolTargetIneligibleException : ToolException
     }
 
     /// <summary>Name of the tool or route that can do the job instead; null when none is known.</summary>
-    public string? SuggestedTool { get; }
+    public string? SuggestedTool
+    {
+        get;
+    }
 }
 
 /// <summary>
@@ -256,7 +277,10 @@ public sealed class DiffApplyException : ToolException
     }
 
     /// <summary>Hunks that could not be applied, for structured retry hints; null when the throw site did not supply them.</summary>
-    public IReadOnlyList<DiffHunkFailure>? FailedHunks { get; }
+    public IReadOnlyList<DiffHunkFailure>? FailedHunks
+    {
+        get;
+    }
 
     /// <summary>Failed hunks as objects; null when there are none.</summary>
     public override IReadOnlyList<object>? StructuredDetail => FailedHunks is { Count: > 0 } hunks ? hunks.Cast<object>().ToList() : null;
@@ -294,7 +318,10 @@ public sealed class ToolFeatureDisabledException : ToolException
     }
 
     /// <summary>The configuration feature key that is switched off (e.g. "IDE0011").</summary>
-    public string FeatureName { get; }
+    public string FeatureName
+    {
+        get;
+    }
 }
 
 /// <summary>
@@ -309,87 +336,6 @@ public sealed class SessionHaltedException : ToolException
 
     public SessionHaltedException(string message) : base(message)
     {
-    }
-}
-
-/// <summary>
-/// Builds a <see cref="ResultError"/> from a caught exception without asserting a cause that may
-/// not be true. Replaces the old per-tool pattern of appending a fixed "Check that the solution is
-/// loaded and the file path is valid" sentence to every exception regardless of type. Call this
-/// from every MCP tool method's catch block instead of hand-rolling the mapping.
-/// ToResultError is the single exception-to-ResultError translator; it reads the exception's
-/// StructuredDetail (IOperationError) and attaches it to the result.
-/// </summary>
-public static class ToolErrorMapper
-{
-    /// <summary>
-    /// The single exception-to-ResultError translator. Reads the exception's StructuredDetail
-    /// (IOperationError) and attaches it when present.
-    /// </summary>
-    /// <param name="ex">The caught exception.</param>
-    /// <param name="workspaceManager">
-    /// Unused by the classification itself (callers now throw <see cref="SolutionNotLoadedException"/>
-    /// directly instead of returning null from a chokepoint property); kept for call-site compatibility.
-    /// </param>
-    /// <param name="context">Short label prefixed to the message (e.g. "ApplyDiff diff apply for 'Foo.cs'").</param>
-    public static ResultError ToResultError(Exception ex, ISolutionProvider workspaceManager, string context)
-    {
-        // Error-policy side channel, text-neutral: records the missing-target kind on the ambient call context.
-        if (ex is ToolNotFoundException notFound)
-            ToolCallContext.Current?.RecordMissingTarget(notFound.MissingTargetKind);
-        var (code, message) = ToCodeAndMessage(ex, workspaceManager, context);
-        // The structured payload (ambiguous candidates, snippet failure detail, failed diff hunks) is
-        // small and capped by the engine, far under the offload threshold, and ToResultError is
-        // synchronous, so it is inlined rather than offloaded.
-        var detail = (ex as IOperationError)?.StructuredDetail;
-        // Detail carries ex.Message only when Message does not already embed it (ToCodeAndMessage
-        // currently always does, so Detail is normally null) - avoids sending the same text twice.
-        var extraDetail = ex.Message.Length > 0 && !message.Contains(ex.Message, StringComparison.Ordinal) ? ex.Message : null;
-        if (detail is { Count: > 0 })
-            return new ResultError(code, message, extraDetail, StructuredDetail: detail);
-        return new ResultError(code, message, extraDetail);
-    }
-
-    /// <summary>
-    /// Structured detail for an ambiguous-match failure: the candidates as objects, or null when there are none.
-    /// Shared by every ambiguity mapping so the wire shape is defined in one place.
-    /// </summary>
-    public static IReadOnlyList<object>? ToStructuredDetail(IReadOnlyList<AmbiguousCandidate>? candidates)
-    {
-        if (candidates is not { Count: > 0 })
-            return null;
-        return candidates.Cast<object>().ToList();
-    }
-
-    /// <summary>
-    /// Same mapping as <see cref="ToResultError"/>, for the handful of tool methods that return a
-    /// bare <see cref="string"/> instead of a <see cref="SentinelCallToolResult{T}"/> (e.g. <c>Produces(DataTag.ResultOnly)</c>
-    /// methods in <c>GenerationTools</c>) and so have nowhere to put a structured <see cref="ResultError"/>.
-    /// </summary>
-    public static string ToErrorMessage(Exception ex, ISolutionProvider workspaceManager, string context)
-    {
-        var (_, message) = ToCodeAndMessage(ex, workspaceManager, context);
-        return message;
-    }
-
-    private static (string Code, string Message) ToCodeAndMessage(Exception ex, ISolutionProvider workspaceManager, string context)
-    {
-        if (ex is ToolException toolEx)
-        {
-            return (toolEx.ErrorCode, $"{context} failed: {toolEx.Message}");
-        }
-
-        if (ex is OperationCanceledException)
-        {
-            return (ToolErrorCode.Cancelled, $"{context} was cancelled before it finished. Data: {ex.Message}");
-        }
-
-        if (ex is TimeoutException)
-        {
-            return (ToolErrorCode.TimedOut, $"{context} timed out before it finished. Data: {ex.Message}");
-        }
-
-        return (ToolErrorCode.Exception, $"{context} failed unexpectedly ({ex.GetType().Name}). Data: {ex.Message}");
     }
 }
 
@@ -409,6 +355,7 @@ public sealed class GlobSyntaxException : ToolException
     }
 }
 
+// TODO area exceptions (BatchEditFailure, DiffApplyException, ToolBatchEditException) take their area namespaces in their area plans (D-Q3)
 /// <summary>One failed edit inside a rejected batch: its position in the batch, the target it named, and the failure.</summary>
 public sealed record BatchEditFailure(int Index, string Target, string ErrorCode, string Message);
 
@@ -430,7 +377,10 @@ public sealed class ToolBatchEditException : ToolException
     }
 
     /// <summary>The failed edits, in batch order.</summary>
-    public IReadOnlyList<BatchEditFailure> Failures { get; }
+    public IReadOnlyList<BatchEditFailure> Failures
+    {
+        get;
+    }
 
     /// <summary>The failed edits as objects; null when there are none.</summary>
     public override IReadOnlyList<object>? StructuredDetail => Failures.Count == 0 ? null : Failures.Cast<object>().ToList();
