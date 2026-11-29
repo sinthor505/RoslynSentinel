@@ -40,12 +40,14 @@ public class WorkspaceReadNavigationTools
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetFileOutline", ReadOnly = true)]
     [Produces(DataTag.Report)]
-    [Description("Returns a structural outline of a file's types and members with 1-based line ranges (no bodies).")]
+    [Description("Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet on overloads (no bodies).")]
     public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutlineTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
+        [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")] [Consumes(DataTag.ContainingType, required: false)] string? containingType = null,
+        [Description(ToolParams.ListAllKindValues)] [ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
         CancellationToken cancellationToken = default)
-        => _impl.GetFileOutline(reason, filePath, cancellationToken);
+        => _impl.GetFileOutline(reason, filePath, containingType: containingType, kind: kind, cancellationToken: cancellationToken);
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListAll", ReadOnly = true)]

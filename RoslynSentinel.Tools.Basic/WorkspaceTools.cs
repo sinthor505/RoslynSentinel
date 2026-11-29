@@ -329,8 +329,8 @@ public class WorkspaceTools
 
     // Non-tool delegator: the GetFileOutline [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutlineTool(
-        ToolCallReason reason, string filePath, CancellationToken cancellationToken = default)
-        => _readNavTools.GetFileOutlineTool(reason, filePath, cancellationToken);
+        ToolCallReason reason, string filePath, string? containingType = null, ListAllKind kind = ListAllKind.all, CancellationToken cancellationToken = default)
+        => _readNavTools.GetFileOutlineTool(reason, filePath, containingType, kind, cancellationToken);
 
     // Non-tool delegator: the ListAll [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<SentinelCallToolResult<object>> ListAllTool(
