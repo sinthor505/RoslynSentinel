@@ -3,9 +3,6 @@ using System.Text.Json;
 
 namespace RoslynSentinel.Common;
 
-/// <summary>One parameter of a tool's input schema, as read by <see cref="ToolSignatureCatalog"/>.</summary>
-public sealed record ToolParameterSpec(string Name, bool Required, string JsonType, IReadOnlyList<string>? EnumValues);
-
 /// <summary>
 /// Read-only lookup of tool names and their input-schema parameters. Pure model with no MCP types:
 /// built once from tool InputSchema objects and immutable afterwards, so reads are thread-safe.
@@ -25,7 +22,10 @@ public sealed class ToolSignatureCatalog
     }
 
     /// <summary>A catalog with no tools.</summary>
-    public static ToolSignatureCatalog Empty { get; } = new(
+    public static ToolSignatureCatalog Empty
+    {
+        get;
+    } = new(
         new Dictionary<string, IReadOnlyList<ToolParameterSpec>>(StringComparer.Ordinal).ToFrozenDictionary(StringComparer.Ordinal),
         Array.Empty<string>(),
         new Dictionary<string, FrozenSet<string>>(StringComparer.Ordinal).ToFrozenDictionary(StringComparer.Ordinal));
