@@ -1,0 +1,37 @@
+using System.Collections.Generic;
+
+namespace RoslynSentinel.Engines.Basic;
+
+public sealed record ForwarderRetargetResult(DocumentChangeSet Changes, IReadOnlyList<RewrittenCallSite> Retargeted, IReadOnlyList<UnresolvedSite> Unresolved, IReadOnlyList<ForwarderDisposition> Forwarders, IReadOnlyList<string> RefusedMembers, IReadOnlyList<IntroducedField> IntroducedFields, IReadOnlyList<RemovedHolderField> RemovedHolderFields);
+
+/// <summary>A call site the retarget could not rewrite. Line is the 1-based line of the referenced name; RelatedNames are the candidate field names for Ambiguous and the missing type name for MissingInitializerTemplate.</summary>
+public sealed record UnresolvedSite(string FilePath, int Line, string CallExpression, RetargetRefusalReason Reason, IReadOnlyList<string> RelatedNames);
+
+public sealed record ForwarderDisposition(string ForwarderName, string TargetType, ForwarderDispositionKind Kind, int RemainingReferences, bool ObsoleteAdded);
+
+public sealed record IntroducedField(FilePathWrapper FilePath, string HolderType, string FieldName, string FieldType);
+
+public sealed record RemovedHolderField(FilePathWrapper FilePath, string HolderType, string FieldName);
+
+public enum RetargetRefusalReason
+{
+    NoCandidateIntroducible,
+    Ambiguous,
+    NonSimpleReceiver,
+    MethodGroup,
+    NameOfUse,
+    ConditionalAccess,
+    DocCommentReference,
+    InsideOldClass,
+    HolderNotSupported,
+    MissingInitializerTemplate,
+    OverlappingEdit,
+}
+
+public enum ForwarderDispositionKind
+{
+    Removed,
+    KeptUnresolvedCallers,
+    KeptReferencesRemain,
+    KeptRemovalNotRequested,
+}
