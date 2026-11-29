@@ -259,6 +259,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   `ActivatorUtilities.CreateInstance<T>(CreateProvider(workspaceManager), workspaceManager)`).
 - Done when: `Build` 0 errors.
 - Effort: S, lane `implementer`
+- Done: 8a35d4dd
 
 ### Step 7 - ForwarderShapeReader body (D1)
 - Files: `RoslynSentinel.Engines.Basic/ForwarderShapeReader.cs`
@@ -275,6 +276,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   reused. Each overload is resolved from its own body. `RefusedMembers` is passed through to `ForwarderRetargetResult` by Step 11. No tuples.
 - Done when: `Build` 0 errors. (Behaviour tests T3, T4, T10 in Step 14.)
 - Effort: M, lane `implementer-senior` (semantic matching, no behaviour feedback until Step 14)
+- Done: 320a1c3b (an entry in `memberNames` matching no method is listed in `RefusedMembers` as its text; an empty non-null `memberNames` selects nothing)
 
 ### Step 8 - ForwarderSiteRetargeter body
 - Files: `RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs`
@@ -294,6 +296,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   (here and in Step 9) is `memberAccess?.ToString() ?? referenceNode.ToString()` of the referencing node (the MoveMember convention), so the de-duplication key in Step 11 matches.
 - Done when: `Build` 0 errors. (Tests T1, T2, T5-T9 in Step 13.)
 - Effort: M, lane `implementer-senior`
+- Done: 86f095d9 (`FilePath` in `RewrittenCallSite`/`UnresolvedSite` is the absolute document path, as in the MoveMember preview rows; static forwarders skip receiver lookup and fixups)
 
 ### Step 9 - FixtureFieldIntroducer body (D2, D19)
 - Files: `RoslynSentinel.Engines.Basic/FixtureFieldIntroducer.cs`
@@ -312,6 +315,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   text; return `IntroductionPlan` rows so Step 8 can resolve against the planned names.
 - Done when: `Build` 0 errors. (Tests T14-T17b in Step 15.)
 - Effort: M, lane `implementer-senior`
+- Done: c09ab996 (a site in a nested or derived type of the holder, and a holder with a second old field needing the same engine type, are refused `HolderNotSupported`; `HolderNotSupported` is checked before `MissingInitializerTemplate`)
 
 ### Step 10 - ForwarderCleanup body (D5, D17, D18)
 - Files: `RoslynSentinel.Engines.Basic/ForwarderCleanup.cs`, `RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs` (make `AddObsolete` at `:585` `internal static`, no other change)
@@ -327,6 +331,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   document. Return the final `Solution`.
 - Done when: `Build` 0 errors. (Tests T18, T19 in Step 16.)
 - Effort: M, lane `implementer-senior`
+- Done: 7f6ebcdd (kind precedence: remaining references decide `KeptUnresolvedCallers`/`KeptReferencesRemain` first, `KeptRemovalNotRequested` only at zero references with `removeForwarders` false; an old field is removed only when every reference is a plain `f = <creation|identifier|literal|default>;` assignment statement; `ForwarderName` is the bare name, `Name(ParamType, ...)` when the class has several overloads of it)
 
 ### Step 11 - Orchestrator body
 - Files: `RoslynSentinel.Engines.Basic/ForwarderRetargetEngine.cs`
@@ -344,6 +349,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   introducer is not run.
 - Done when: `Build` 0 errors. (Tests T20, T21 in Step 16.)
 - Effort: M, lane `implementer-senior`
+- Done: 30f5832a (two zero-width inserts at the same position count as overlapping; the overlap row's `CallExpression` is rebuilt from the original document)
 
 ### Step 12 - Tool-layer impl method and result DTO
 - Files: `RoslynSentinel.Tools.Basic/CoreRefactoringImpl.cs`, `RoslynSentinel.Tools.Basic/RetargetForwarderCallersResult.cs` (new)
