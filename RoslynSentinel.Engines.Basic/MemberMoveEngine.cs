@@ -1149,6 +1149,7 @@ public class MemberMoveEngine
     /// written into an existing target (empty for a brand-new class file): the data MovePositionMap needs to map
     /// source positions into the trial text.
     /// </summary>
+    // TODO Q8: carried tuple return; consider a result record
     public static async Task<(Dictionary<DocumentId, SourceText> Texts, DocumentChangeSet NewFiles, List<MovedMemberRegion> MovedRegions)> AddInstanceMoveStructuralEditsAsync(Dictionary<DocumentId, List<TextChange>> editsByDocument, Document sourceDocument, CompilationUnitSyntax root, ClassDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string targetClassName, Document? targetDocument, ClassDeclarationSyntax? targetClassNode, bool createNewClassFile, IEolResolver eolResolver, CancellationToken cancellationToken,
         // Deliberate deviation from the token-last rule: an existing test caller passes the token positionally, so the keep-mode parameters were appended after it instead of before.
         ISet<MemberDeclarationSyntax>? keptMembers = null, Func<MemberDeclarationSyntax, string>? forwarderText = null)

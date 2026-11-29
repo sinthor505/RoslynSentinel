@@ -10,7 +10,6 @@ namespace RoslynSentinel.Engines.Basic;
 
 public class MemberRefactoringEngine
 {
-
     public MemberRefactoringEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine, ValidationEngine validationEngine, SentinelConfiguration? config = null)
     {
         _staticConversionEngine = new StaticConversionEngine(workspaceManager);
