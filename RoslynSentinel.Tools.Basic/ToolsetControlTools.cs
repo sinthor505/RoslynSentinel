@@ -24,7 +24,7 @@ public class ToolsetControlTools
     [Description("Switches an on-demand toolset on or off (tools/list_changed refreshes your tool list). " +
         "declarations = Declaration, ParameterEdit, ModifyEnum, SyncTypeAndFilename, TypedMember. " +
         "moveExtract = MoveType, MoveAllTypesToFiles, ChangeNamespace, Extract*, Inline*, Introduce*, WrapRange, InvertAssignments, ConvertAnonymousToNamed, SyncInterface, SummaryComment, DeleteUnusedSymbol, PreviewRenameImpact, ApplyDiff, ApplyUnifiedDiff, NamedArguments, QualifyCrefs. " +
-        "projectAdmin = CreateProject, SplitProjectByFolder, ListSolutionItems, ListWorkspaceSolutions, ListProjectFrameworkTargets, Features, ProjectDoc, GetWorkspaceHealth, GetOperationDetail, RetryFailedChanges, GetTypeInfo, QuerySymbolRelationships, GetBestInsertionPoint. " +
+        "projectAdmin = CreateProject, SplitProjectByFolder, ListSolutionItems, ListWorkspaceSolutions, ListProjectFrameworkTargets, AnalyzerRules, ProjectDoc, GetWorkspaceHealth, GetOperationDetail, RetryFailedChanges, GetTypeInfo, QuerySymbolRelationships, GetBestInsertionPoint. " +
         "testCategories = TagTestCategories (dry run by default). " +
         "modelEval = SubAgent (Advanced only). " +
         "git = GitRemote (branch, checkout, push, fetch, pull, tag, stash, worktree, config). Already on the startup surface, no enable needed: SemanticFindReplace, InspectSymbol, MoveMember, UsingDirective, GetDiagnostics.")]
