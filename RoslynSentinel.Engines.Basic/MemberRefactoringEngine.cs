@@ -9,19 +9,6 @@ using RoslynSentinel.Common;
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>
-/// The outcome of a MoveMember run. <paramref name = "AppliedEdits"/> holds, per EXISTING file in
-/// <paramref name = "Changes"/>, the exact <see cref = "TextChange"/>s the route applied to that file's ORIGINAL text to
-/// produce the proposed text (the write chokepoint passes them on as its collateral-change tripwire input, see
-/// CollateralChangeGuard). A file with no entry is unchecked; a brand-new file (new-class route) has no original text
-/// and so never has an entry. Null when a producer does not report edits.
-/// </summary>
-public record MoveMemberResult(DocumentChangeSet Changes, List<SkippedCallSite> SkippedCallSites, List<CallSiteLedgerEntry>? PendingLedgerEntries = null, string? PendingLedgerOperationName = null, List<AppliedCallSiteFixup>? AppliedFixups = null, IReadOnlyList<string>? Notes = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? AppliedEdits = null, List<RewrittenCallSite>? RewrittenCallSites = null);
-/// <summary>
-/// One bare same-class call (`M(x)` in a remaining member of the source class) that a remove-mode instance move rewrote to
-/// `this.<field>.M(x)`. <paramref name = "Line"/> is the 1-based line in the ORIGINAL source text. The MoveMember tool reports each one as a finding.
-/// </summary>
-public record RewrittenCallSite(string FilePath, int Line, string OldText, string NewText);
-/// <summary>
 /// One call site rewritten from a caller-supplied callSiteFixups entry (not an auto-resolved one).
 /// <paramref name = "Line"/> is the 1-based line in the PROPOSED (post-rewrite, post-normalization)
 /// content, so it lines up with the compile gate's diagnostics - the MoveMember tool uses it to tell
