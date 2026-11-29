@@ -1,6 +1,6 @@
 # Plan: Split MemberRefactoringEngine into six focused engines (migration-first)
 
-**Status:** APPROVED 2026-11-29. Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
+**Status:** IN PROGRESS 2026-11-29. Steps 1 and 17 done (7c76b618, a2db0d38, 533e3a0e, 9daa4b4b, 760fd1ec, fb114ede). Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
 
 ## Problem
 
@@ -245,6 +245,7 @@ Two implementing agents at most; they share `bin/obj`, so a pair touches disjoin
   code but depends on 1a, so it waits for 1a's result.
 
 ### Step 1 - Port the async handling of the engine's ExtractMethodAsync to the live path, then delete it (Q1)
+- Done: 1a 7c76b618 (tests), a2db0d38 (port); 1b 533e3a0e, 9daa4b4b, 760fd1ec. The ResultStatusTests ExtractMethodResult case was deleted, not retargeted (MsAugmentResult status is already covered).
 Settled 2026-11-29 (Q1): port, then delete. Q2 and Q3 keep two other candidates; `ReplaceMemberAsync` and `AddMemberAsync`
 are live (below) and move unchanged. Facts the two slices rest on (re-verify with `Search(mode: callers)` at slice start):
 - The engine's `ExtractMethodAsync` (MemberRefactoringEngine.cs:5085-5304) has no production caller; the live tool path is
@@ -836,6 +837,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: L
 
 ### Step 17 - Drop the unread MemberRefactoringEngine from AdvancedRefactoringTools
+- Done: fb114ede
 - Files: `RoslynSentinel.Tools.Advanced/AdvancedRefactoringTools.cs`
 - Depends on: none (independent; can pair with any step touching other files)
 - Effect: text-neutral
