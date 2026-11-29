@@ -103,7 +103,7 @@ public enum ToolScope
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum FeaturesAction
+public enum AnalyzerRulesAction
 {
     list, get, update
 }

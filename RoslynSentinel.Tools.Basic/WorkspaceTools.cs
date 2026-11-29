@@ -74,21 +74,21 @@ public class WorkspaceTools
         _symbolRelationship = new SymbolRelationshipImpl(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager, logger);
         _readNavTools = new WorkspaceReadNavigationTools(readNav, _symbolNavigation, _symbolRelationship);
     }
-    [McpServerTool(Name = "Features")]
+    [McpServerTool(Name = "AnalyzerRules")]
     [Produces(DataTag.Report)]
-    [Description("Queries or updates feature flags.")]
-    public Task<SentinelCallToolResult<object>> McpServerFeaturesTool(
+    [Description("Queries or updates analyzer rules that produce findings.")]
+    public Task<SentinelCallToolResult<object>> AnalyzerRulesTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("list: all flags. get: flags named in names. update: batch-updates flags in enabled.")]
-        FeaturesAction action,
-        [Description("Required for action=get: flag names to look up.")]
+        [Description("list: all rules with category, description and enabled state. get: rules named in names. update: batch-updates rules in enabled.")]
+        AnalyzerRulesAction action,
+        [Description("Required for action=get: rule names to look up.")]
         List<string>? names = null,
-        [Description("Required for action=update: [{Key, Value}] pairs to apply.")]
+        [Description("Required for action=update: [{Key, Value}] pairs to apply (Key = rule name, Value = true to enable). Rule names come from action=list.")]
         List<KeyValuePair<string, bool>>? enabled = null,
         [Description("Test-only: delay before acting.")]
         int delaySeconds = 0,
         CancellationToken cancellationToken = default)
-        => _healthMisc.Features(reason, action, names, enabled, delaySeconds, cancellationToken);
+        => _healthMisc.AnalyzerRules(reason, action, names, enabled, delaySeconds, cancellationToken);
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListSolutionItems", ReadOnly = true)]
     [Produces(DataTag.FileList)]

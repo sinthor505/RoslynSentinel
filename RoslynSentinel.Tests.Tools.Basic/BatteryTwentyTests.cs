@@ -69,41 +69,41 @@ public class BatteryTwentyTests
         _workspaceManager.SetTestSolution(solution);
     }
 
-    // --- McpServerFeaturesControlTool (consolidated: list, update, get) ---
+    // --- AnalyzerRulesTool (consolidated: list, update, get) ---
 
     [Test]
-    public async Task Features_List_ReturnsList()
+    public async Task AnalyzerRules_List_ReturnsList()
     {
-        var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.list);
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.list);
         Assert.That(result.IsError, Is.False); Assert.That(result.SuccessData, Is.Not.Null); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("LargeTypes"));
     }
 
     [Test]
-    public async Task Features_UpdateEmpty_ReturnsResult()
+    public async Task AnalyzerRules_UpdateEmpty_ReturnsEmptyList()
     {
-        var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.update, enabled: new List<KeyValuePair<string, bool>>());
-        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("\"Updated 0 features.\""));
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.update, enabled: new List<KeyValuePair<string, bool>>());
+        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Is.EqualTo("[]"));
     }
 
     [Test]
-    public async Task Features_GetEmptyNames_ReturnsInvalidArgument()
+    public async Task AnalyzerRules_GetEmptyNames_ReturnsInvalidArgument()
     {
-        var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.get, names: new List<string>());
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string>());
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Is.EqualTo("Features: 'names' is required for action=get (the feature names to look up). Use action=list to return every flag."));
+        Assert.That(result.ErrorData.Message, Is.EqualTo("AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule."));
     }
 
     [Test]
-    public async Task Features_GetWithNames_ReturnsOnlyThoseFlags()
+    public async Task AnalyzerRules_GetWithNames_ReturnsOnlyThoseRules()
     {
-        var listed = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.list);
+        var listed = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.list);
         var flags = (List<AnalyzerRuleStatus>)listed.SuccessData!;
         Assert.That(flags.Count, Is.GreaterThanOrEqualTo(2));
         var first = flags[0].Name;
         var other = flags[1].Name;
 
-        var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.get, names: new List<string> { first });
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { first });
         Assert.That(result.IsError, Is.False);
         var json = System.Text.Json.JsonSerializer.Serialize(result.SuccessData);
         Assert.That(json, Does.Contain("\"" + first + "\""));
@@ -111,9 +111,47 @@ public class BatteryTwentyTests
     }
 
     [Test]
-    public async Task Features_GetWithFeatureName_ReturnsResult()
+    public async Task AnalyzerRules_GetUnknownName_ReturnsInvalidArgumentNamingTheName()
     {
-        var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.list);
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { "NoSuchRule" });
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
+        Assert.That(result.ErrorData.Message, Does.Contain("AnalyzerRules(action: list)"));
+        Assert.That(result.ErrorData.Message, Does.Not.Contain("must"));
+        Assert.That(result.ErrorData.Message, Does.Not.Contain("do not"));
+    }
+
+    [Test]
+    public async Task AnalyzerRules_UpdateUnknownName_AppliesNothing()
+    {
+        var updates = new List<KeyValuePair<string, bool>> { new("LargeTypes", false), new("NoSuchRule", true) };
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.update, enabled: updates);
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
+
+        var after = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { "LargeTypes" });
+        var rows = (List<AnalyzerRuleStatus>)after.SuccessData!;
+        Assert.That(rows.Single().Enabled, Is.True);
+    }
+
+    [Test]
+    public async Task AnalyzerRules_UpdateKnownName_ReturnsUpdatedRow()
+    {
+        var updates = new List<KeyValuePair<string, bool>> { new("LargeTypes", false) };
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.update, enabled: updates);
+        Assert.That(result.IsError, Is.False);
+        var rows = (List<AnalyzerRuleStatus>)result.SuccessData!;
+        Assert.That(rows.Count, Is.EqualTo(1));
+        Assert.That(rows[0].Name, Is.EqualTo("LargeTypes"));
+        Assert.That(rows[0].Enabled, Is.False);
+    }
+
+    [Test]
+    public async Task AnalyzerRules_GetWithFeatureName_ReturnsResult()
+    {
+        var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.list);
         var features = result.SuccessData as System.Collections.IEnumerable;
         Assert.That(features, Is.Not.Null);
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("LargeTypes"));

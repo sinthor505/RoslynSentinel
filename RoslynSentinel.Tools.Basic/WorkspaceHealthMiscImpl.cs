@@ -54,13 +54,37 @@ public class WorkspaceHealthMiscImpl
         _logger = logger;
     }
 
-    private string UpdateFeaturesInternal(List<KeyValuePair<string, bool>> updates)
+    private List<AnalyzerRuleStatus> UpdateRulesInternal(List<KeyValuePair<string, bool>> updates)
     {
+        if (updates.Count == 0)
+        {
+            // GetRuleStatuses with an empty filter returns every rule, so an empty update returns no rows.
+            return [];
+        }
+
         _config.BatchUpdateRuleStatus(updates);
-        return $"Updated {updates.Count} features.";
+        return _config.GetRuleStatuses(updates.Select(update => update.Key).Distinct(StringComparer.Ordinal).ToList());
     }
 
-    public async Task<SentinelCallToolResult<object>> Features(ToolCallReason reason, FeaturesAction action,
+    /// <summary>Returns an InvalidArgument error naming the unknown rule names, or null when every name is a known rule.</summary>
+    private static SentinelCallToolResult<object>? UnknownRuleNamesError(IEnumerable<string> names)
+    {
+        var unknown = names.Where(name => !AnalyzerRuleCatalog.IsKnown(name)).Select(name => $"'{name}'").Distinct().ToList();
+        if (unknown.Count == 0)
+        {
+            return null;
+        }
+
+        var valid = string.Join(", ", AnalyzerRuleCatalog.All.Select(rule => rule.Name));
+        return new SentinelCallToolResult<object>
+        {
+            IsError = true,
+            ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
+                $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}. Rule names are also returned by AnalyzerRules(action: list).")
+        };
+    }
+
+    public async Task<SentinelCallToolResult<object>> AnalyzerRules(ToolCallReason reason, AnalyzerRulesAction action,
         List<string>? names = null, List<KeyValuePair<string, bool>>? enabled = null,
         int delaySeconds = 0, CancellationToken cancellationToken = default)
     {
@@ -71,20 +95,31 @@ public class WorkspaceHealthMiscImpl
                 await Task.Delay(TimeSpan.FromSeconds(delaySeconds), cancellationToken).ConfigureAwait(false);
             }
 
-            if (action == FeaturesAction.get && (names is null || names.TrueForAll(string.IsNullOrWhiteSpace)))
+            if (action == AnalyzerRulesAction.get && (names is null || names.TrueForAll(string.IsNullOrWhiteSpace)))
             {
                 return new SentinelCallToolResult<object>
                 {
                     IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "Features: 'names' is required for action=get (the feature names to look up). Use action=list to return every flag.")
+                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule.")
                 };
+            }
+
+            // Validate before touching the config so an unknown name applies nothing.
+            if (action == AnalyzerRulesAction.get && UnknownRuleNamesError(names!) is { } unknownGet)
+            {
+                return unknownGet;
+            }
+
+            if (action == AnalyzerRulesAction.update && UnknownRuleNamesError((enabled ?? []).Select(update => update.Key)) is { } unknownUpdate)
+            {
+                return unknownUpdate;
             }
 
             return action switch
             {
-                FeaturesAction.list => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses() },
-                FeaturesAction.get => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses(names) },
-                FeaturesAction.update => new SentinelCallToolResult<object> { IsError = false, SuccessData = UpdateFeaturesInternal(enabled ?? []) },
+                AnalyzerRulesAction.list => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses() },
+                AnalyzerRulesAction.get => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses(names) },
+                AnalyzerRulesAction.update => new SentinelCallToolResult<object> { IsError = false, SuccessData = UpdateRulesInternal(enabled ?? []) },
                 _ => new SentinelCallToolResult<object>
                 {
                     IsError = true,
@@ -94,11 +129,11 @@ public class WorkspaceHealthMiscImpl
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Features ({Action}) failed", action);
+            _logger.LogError(ex, "AnalyzerRules ({Action}) failed", action);
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "Features")
+                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AnalyzerRules")
             };
         }
     }
