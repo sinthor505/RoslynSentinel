@@ -174,7 +174,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Change: first, full-sentence pins through `DocumentationTools` against today's text (no tool-level pin exists, Q73); then
   `DocumentationTools` gets its `DocumentationImpl` (slice 1 of D-Q85, one `ExtractClassWithForwarders` call); then `DocTrailerEngine` (3 hint
   sites at `:312`, `:406`, `:812`, no throws, one consumer) reports facts and the `Impl` layer writes the text (results implement
-  `IHasEngineHints`, D-Q109); then a defect slice for the pilot's policy wording ("then correct the ID" `:312`, "then retry with the exact ID"
+  `IHasEngineHints` with `HintsRendered`, D-Q109, D-Q121; a shared result builder in `Impl.Core` replaces `DocumentationTools.ToToolResult`
+  and calls each type's `ApplyHints`, D-Q117, D-Q118); then a defect slice for the pilot's policy wording ("then correct the ID" `:312`, "then retry with the exact ID"
   `:406`, D-Q55). Proves the pattern and creates the shared tool-layer homes, `RoslynSentinel.Impl.Core` and `RoslynSentinel.Impl.Basic`
   (D-Q79, D-Q49, D-Q66), on the smallest area.
 - Done when: golden pins through the tool unchanged by the move slice; no `ToolCallHint` and no bare tool name in `DocTrailerEngine`
@@ -293,7 +294,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Doc: to be written after Phase 6, if still wanted.
 - Depends on: Phase 6
 - Effect: text-neutral (no wire pin on type names; `ErrorPolicyKindRatchetTests.cs:115-120` matches a literal).
-- Change: rename the 23 classes once the family's final home is known.
+- Change: rename the 24 classes once the family's final home is known.
 - Effort: M
 
 ## Out of scope
