@@ -260,7 +260,7 @@ public class Fan
     [Category("ResourceSafetyEngine")] // sentinel:auto-category
     public async Task DetectMemoryLeaks_ReturnsEmpty_WhenFeatureDisabled()
     {
-        _config.SetFeatureStatus("MemoryLeaks", false);
+        _config.SetRuleStatus("MemoryLeaks", false);
         SetSource(@"
 public class Pub { public event System.EventHandler Tick; }
 public class Sub { public Sub(Pub p) { p.Tick += Handle; } private void Handle(object s, System.EventArgs e) { } }");
@@ -272,7 +272,7 @@ public class Sub { public Sub(Pub p) { p.Tick += Handle; } private void Handle(o
     [Category("ResourceSafetyEngine")] // sentinel:auto-category
     public async Task DetectMemoryLeaks_Flags_ExternalSubscriptionWithoutIDisposable()
     {
-        _config.SetFeatureStatus("MemoryLeaks", true);
+        _config.SetRuleStatus("MemoryLeaks", true);
         SetSource(@"
 public class Clock { public event System.EventHandler Tick; }
 public class Dashboard
@@ -293,7 +293,7 @@ public class Dashboard
     [Category("ResourceSafetyEngine")] // sentinel:auto-category
     public async Task DetectMemoryLeaks_NoFlag_WhenClassImplementsIDisposableWithUnsubscribe()
     {
-        _config.SetFeatureStatus("MemoryLeaks", true);
+        _config.SetRuleStatus("MemoryLeaks", true);
         SetSource(@"
 public class Button { public event System.EventHandler Click; }
 public class Form : System.IDisposable

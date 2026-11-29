@@ -2603,7 +2603,7 @@ public class AntiPatternEngine
 
     public async Task<List<LargeTypeReport>> FindLargeTypesAsync(int maxLines = 500, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("LargeTypes"))
+        if (!_config.IsRuleEnabled("LargeTypes"))
         {
             return new List<LargeTypeReport>();
         }
@@ -2629,7 +2629,7 @@ public class AntiPatternEngine
 
     public async Task<List<LargeMethodReport>> FindLargeMethodsAsync(int maxLines = 50, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("LargeMethods"))
+        if (!_config.IsRuleEnabled("LargeMethods"))
         {
             return new List<LargeMethodReport>();
         }
@@ -2656,7 +2656,7 @@ public class AntiPatternEngine
 
     public async Task<List<DuplicateMethodGroup>> FindDuplicateMethodsAsync(int minStatements = 5, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("DuplicateMethods"))
+        if (!_config.IsRuleEnabled("DuplicateMethods"))
         {
             return new List<DuplicateMethodGroup>();
         }
@@ -2686,7 +2686,7 @@ public class AntiPatternEngine
 
     public async Task<List<InterfaceCandidateReport>> FindInterfaceExtractionCandidatesAsync(int minPublicMethods = 3, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("UnusedInterfaces"))
+        if (!_config.IsRuleEnabled("UnusedInterfaces"))
         {
             return new List<InterfaceCandidateReport>();
         }
@@ -2712,7 +2712,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> DetectLongParameterListsAsync(int threshold = 5, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("LongParameterLists"))
+        if (!_config.IsRuleEnabled("LongParameterLists"))
         {
             return new List<string>();
         }
@@ -3016,7 +3016,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> AnalyzeSemaphoreUsageAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("SemaphoreLeaks"))
+        if (!_config.IsRuleEnabled("SemaphoreLeaks"))
         {
             return new List<string>();
         }
@@ -3129,7 +3129,7 @@ public class AntiPatternEngine
     private static bool HasExitStatement(StatementSyntax body) => body.DescendantNodes().OfType<BreakStatementSyntax>().Any() || body.DescendantNodes().OfType<ReturnStatementSyntax>().Any() || body.DescendantNodes().OfType<ThrowStatementSyntax>().Any() || body.DescendantNodes().OfType<GotoStatementSyntax>().Any();
     public async Task<List<string>> DetectMismatchedAwaitAsync(string? filePath = null, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("MismatchedAwait"))
+        if (!_config.IsRuleEnabled("MismatchedAwait"))
         {
             return new List<string>();
         }
@@ -3346,7 +3346,7 @@ public class AntiPatternEngine
     private static bool IsTestFile(string? filePath) => filePath != null && (filePath.Contains(".Tests.", StringComparison.OrdinalIgnoreCase) || filePath.Contains("Tests\\", StringComparison.OrdinalIgnoreCase) || filePath.Contains("Tests/", StringComparison.OrdinalIgnoreCase) || filePath.Contains("TestFactory", StringComparison.OrdinalIgnoreCase) || filePath.Contains("TestHelper", StringComparison.OrdinalIgnoreCase));
     public async Task<List<string>> CheckForEmptyCatchBlocksAsync(string? filePath = null, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("EmptyCatchBlocks"))
+        if (!_config.IsRuleEnabled("EmptyCatchBlocks"))
         {
             return new List<string>();
         }
@@ -3386,7 +3386,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> FindLargeSwitchStatementsAsync(int threshold = 10, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("LargeSwitchStatements"))
+        if (!_config.IsRuleEnabled("LargeSwitchStatements"))
         {
             return new List<string>();
         }
@@ -3408,7 +3408,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> CheckForRedundantCastAsync(string? filePath = null, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("RedundantCasts"))
+        if (!_config.IsRuleEnabled("RedundantCasts"))
         {
             return new List<string>();
         }
@@ -3440,7 +3440,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> DetectReflectionUsageAsync(string? filePath = null, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("ReflectionUsage"))
+        if (!_config.IsRuleEnabled("ReflectionUsage"))
         {
             return new List<string>();
         }
@@ -3466,7 +3466,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> FindPossibleDeadlocksAsync(string? projectName = null, string? filePath = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("Deadlocks"))
+        if (!_config.IsRuleEnabled("Deadlocks"))
         {
             return new List<string>();
         }

@@ -43,7 +43,7 @@ public class FeatureToggleTests
         Assert.That(result1.Any(s => s.Contains("[MULTI_TYPE]")), Is.True);
 
         // Act 2: Disable
-        _config.SetFeatureStatus("MultiTypeFile", false);
+        _config.SetRuleStatus("MultiTypeFile", false);
         var result2 = await _structureEngine.FindStructuralSmellsAsync();
 
         // Assert
@@ -62,7 +62,7 @@ public class FeatureToggleTests
         Assert.That(result1.Count, Is.GreaterThan(0));
 
         // Act 2: Disable
-        _config.SetFeatureStatus("BoxingAllocation", false);
+        _config.SetRuleStatus("BoxingAllocation", false);
         var result2 = await _perfEngine.FindBoxingAllocationsAsync("Test.cs");
 
         // Assert
@@ -80,10 +80,10 @@ public class FeatureToggleTests
         };
 
         // Act
-        _config.BatchUpdateFeatureStatus(updates);
+        _config.BatchUpdateRuleStatus(updates);
 
         // Assert
-        Assert.That(_config.IsFeatureEnabled("MultiTypeFile"), Is.False);
-        Assert.That(_config.IsFeatureEnabled("BoxingAllocation"), Is.False);
+        Assert.That(_config.IsRuleEnabled("MultiTypeFile"), Is.False);
+        Assert.That(_config.IsRuleEnabled("BoxingAllocation"), Is.False);
     }
 }

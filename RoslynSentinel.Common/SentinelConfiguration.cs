@@ -127,17 +127,17 @@ public class SentinelConfiguration
         _features["EPC35"] = true; // Block unnecessarily in async
     }
 
-    public bool IsFeatureEnabled(string featureName)
+    public bool IsRuleEnabled(string featureName)
     {
         return _features.TryGetValue(featureName, out var enabled) && enabled;
     }
 
-    public void SetFeatureStatus(string featureName, bool enabled)
+    public void SetRuleStatus(string featureName, bool enabled)
     {
         _features[featureName] = enabled;
     }
 
-    public void BatchUpdateFeatureStatus(List<KeyValuePair<string, bool>> updates)
+    public void BatchUpdateRuleStatus(List<KeyValuePair<string, bool>> updates)
     {
         foreach (var update in updates)
         {
@@ -145,7 +145,7 @@ public class SentinelConfiguration
         }
     }
 
-    public List<KeyValuePair<string, bool>> GetFeatureStatuses(List<string>? filter = null)
+    public List<KeyValuePair<string, bool>> GetRuleStatuses(List<string>? filter = null)
     {
         var source = filter == null || filter.Count == 0
             ? _features 

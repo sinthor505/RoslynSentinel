@@ -884,7 +884,7 @@ public class PerformanceEngine
 
     public async Task<List<PerformanceIssueReport>> OptimizeResourceDisposalAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!(_config?.IsFeatureEnabled("ResourceDisposal") ?? true))
+        if (!(_config?.IsRuleEnabled("ResourceDisposal") ?? true))
         {
             return new List<PerformanceIssueReport>();
         }
@@ -934,7 +934,7 @@ public class PerformanceEngine
 
     public async Task<List<PerformanceIssueReport>> DetectInefficientStringComparisonsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!(_config?.IsFeatureEnabled("InefficientStringComparison") ?? true))
+        if (!(_config?.IsRuleEnabled("InefficientStringComparison") ?? true))
         {
             return new List<PerformanceIssueReport>();
         }
@@ -976,7 +976,7 @@ public class PerformanceEngine
 
     public async Task<List<PerformanceIssueReport>> FindBoxingAllocationsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!(_config?.IsFeatureEnabled("BoxingAllocation") ?? true))
+        if (!(_config?.IsRuleEnabled("BoxingAllocation") ?? true))
         {
             return new List<PerformanceIssueReport>();
         }

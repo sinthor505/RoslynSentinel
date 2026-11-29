@@ -166,12 +166,12 @@ public class SolutionStructureEngine
                 // Skip Roslyn source-generator output -> file names are always mismatched and contain generated types
                 bool isGeneratedFile = (document.FilePath ?? document.Name).EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase);
                 var types = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(t => t is ClassDeclarationSyntax || t is InterfaceDeclarationSyntax || t is RecordDeclarationSyntax || t is StructDeclarationSyntax || t is EnumDeclarationSyntax).ToList();
-                if (!isGeneratedFile && (typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.MultiType) && _config.IsFeatureEnabled("MultiTypeFile") && types.Count > 1)
+                if (!isGeneratedFile && (typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.MultiType) && _config.IsRuleEnabled("MultiTypeFile") && types.Count > 1)
                 {
                     results.Add($"[MULTI_TYPE] File '{document.Name}' in project '{project.Name}' contains {types.Count} type declarations.");
                 }
 
-                if (!isGeneratedFile && (typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.NameMismatch) && _config.IsFeatureEnabled("NameMismatch") && types.Count > 0)
+                if (!isGeneratedFile && (typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.NameMismatch) && _config.IsRuleEnabled("NameMismatch") && types.Count > 0)
                 {
                     // AppHost projects intentionally use Aspire resource-name constants whose file
                     // names don't correspond to class names -> skip to avoid hundreds of false positives.
@@ -187,7 +187,7 @@ public class SolutionStructureEngine
                     }
                 }
 
-                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.NameofCandidate) && _config.IsFeatureEnabled("UnboundNameof"))
+                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.NameofCandidate) && _config.IsRuleEnabled("UnboundNameof"))
                 {
                     var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
                     if (semanticModel != null)
@@ -211,7 +211,7 @@ public class SolutionStructureEngine
                     }
                 }
 
-                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.LegacyGuardClause) && _config.IsFeatureEnabled("ModernGuardClauses"))
+                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.LegacyGuardClause) && _config.IsRuleEnabled("ModernGuardClauses"))
                 {
                     var ifs = root.DescendantNodes().OfType<IfStatementSyntax>();
                     foreach (var ifStmt in ifs)
@@ -257,7 +257,7 @@ public class SolutionStructureEngine
                 if (typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.Verbosity)
                 {
                     // Target-typed new
-                    if (_config.IsFeatureEnabled("RedundantTypeSpecification"))
+                    if (_config.IsRuleEnabled("RedundantTypeSpecification"))
                     {
                         var objCreations = root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>();
                         foreach (var oce in objCreations)
@@ -292,7 +292,7 @@ public class SolutionStructureEngine
                     }
                 }
 
-                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.ThreadSafety) && _config.IsFeatureEnabled("ThreadSafety"))
+                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.ThreadSafety) && _config.IsRuleEnabled("ThreadSafety"))
                 {
                     var locks = root.DescendantNodes().OfType<LockStatementSyntax>();
                     foreach (var lockStmt in locks)
@@ -317,7 +317,7 @@ public class SolutionStructureEngine
                     }
                 }
 
-                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.TimeAbstraction) && _config.IsFeatureEnabled("TimeAbstraction"))
+                if ((typeFilter == StructuralSmellType.All || typeFilter == StructuralSmellType.TimeAbstraction) && _config.IsRuleEnabled("TimeAbstraction"))
                 {
                     // Report DateTime.Now/UtcNow/Today in all non-static, non-generated classes.
                     // Static classes genuinely cannot inject TimeProvider, so they're skipped.

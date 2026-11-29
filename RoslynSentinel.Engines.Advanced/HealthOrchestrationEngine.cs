@@ -91,7 +91,7 @@ public class HealthOrchestrationEngine
                 // 3. Performance (Respect Toggles)
                 if (targetEngines.Contains(HealthEngineType.Performance))
                 {
-                    if (_config.IsFeatureEnabled("BoxingAllocation") && filePath is not null)
+                    if (_config.IsRuleEnabled("BoxingAllocation") && filePath is not null)
                     {
                         engineTasks.Add(Task.Run(async () =>
                         {
@@ -100,7 +100,7 @@ public class HealthOrchestrationEngine
                         }, cts.Token));
                     }
 
-                    if (_config.IsFeatureEnabled("InefficientStringComparison") && filePath is not null)
+                    if (_config.IsRuleEnabled("InefficientStringComparison") && filePath is not null)
                     {
                         engineTasks.Add(Task.Run(async () =>
                         {
@@ -113,7 +113,7 @@ public class HealthOrchestrationEngine
                 // 4. Safety (Respect Toggles)
                 if (targetEngines.Contains(HealthEngineType.Safety))
                 {
-                    if (_config.IsFeatureEnabled("AsyncVoidUsage"))
+                    if (_config.IsRuleEnabled("AsyncVoidUsage"))
                     {
                         engineTasks.Add(Task.Run(async () =>
                         {
@@ -122,7 +122,7 @@ public class HealthOrchestrationEngine
                         }, cts.Token));
                     }
 
-                    if (_config.IsFeatureEnabled("EmptyCatchBlocks"))
+                    if (_config.IsRuleEnabled("EmptyCatchBlocks"))
                     {
                         engineTasks.Add(Task.Run(async () =>
                         {

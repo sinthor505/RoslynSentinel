@@ -58,7 +58,7 @@ public class ResourceSafetyEngine
 
     public async Task<List<string>> DetectMemoryLeaksAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("MemoryLeaks"))
+        if (!_config.IsRuleEnabled("MemoryLeaks"))
         {
             return new List<string>();
         }

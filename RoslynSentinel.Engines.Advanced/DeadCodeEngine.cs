@@ -288,7 +288,7 @@ public class DeadCodeEngine
 
     public async Task<List<string>> FindUninstantiatedTypesAsync(string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("UninstantiatedTypes"))
+        if (!_config.IsRuleEnabled("UninstantiatedTypes"))
         {
             return new List<string>();
         }
@@ -361,7 +361,7 @@ public class DeadCodeEngine
 
     public async Task<List<string>> FindUnusedInterfacesAsync(string? projectName = null, CancellationToken cancellationToken = default)
     {
-        if (!_config.IsFeatureEnabled("UnusedInterfaces"))
+        if (!_config.IsRuleEnabled("UnusedInterfaces"))
         {
             return new List<string>();
         }

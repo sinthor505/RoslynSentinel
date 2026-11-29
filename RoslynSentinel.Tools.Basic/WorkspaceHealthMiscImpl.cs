@@ -55,7 +55,7 @@ public class WorkspaceHealthMiscImpl
 
     private string UpdateFeaturesInternal(List<KeyValuePair<string, bool>> updates)
     {
-        _config.BatchUpdateFeatureStatus(updates);
+        _config.BatchUpdateRuleStatus(updates);
         return $"Updated {updates.Count} features.";
     }
 
@@ -81,8 +81,8 @@ public class WorkspaceHealthMiscImpl
 
             return action switch
             {
-                FeaturesAction.list => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetFeatureStatuses() },
-                FeaturesAction.get => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetFeatureStatuses(names) },
+                FeaturesAction.list => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses() },
+                FeaturesAction.get => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses(names) },
                 FeaturesAction.update => new SentinelCallToolResult<object> { IsError = false, SuccessData = UpdateFeaturesInternal(enabled ?? []) },
                 _ => new SentinelCallToolResult<object>
                 {
