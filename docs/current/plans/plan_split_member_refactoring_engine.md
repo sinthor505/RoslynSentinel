@@ -1,6 +1,6 @@
 # Plan: Split MemberRefactoringEngine into six focused engines (migration-first)
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-7 and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c); Step 8 partial (612f4cd2), move held for an owner decision. Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
+**Status:** IN PROGRESS 2026-11-29. Steps 1-7, 9-13 and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c; 9-13: 03cd9d33..a6d07ed1); Step 8 partial (612f4cd2), move held for an owner decision. Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
 
 ## Problem
 
@@ -593,6 +593,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 9 - MemberEditEngine (member add/insert/replace/remove)
+- Done: 03cd9d33, dbceed75
 - Files: `MemberRefactoringEngine.cs`; new `MemberEditEngine.cs`; DI file; `TestEngines.cs`
 - Depends on: Step 4 (parse guards out), Step 3 (anchor message and `PreferTypeOverOwnConstructors` out)
 - Effect: text-neutral
@@ -630,6 +631,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 10 - Inject StructuralRefinementEngine into MemberEditEngine by DI
+- Done: ec4a6db4
 - Files: `MemberEditEngine.cs`; `TestEngines.cs` (Tests.Support.Basic)
 - Depends on: Step 9
 - Effect: behaviour-changing (internal only): per-call `new StructuralRefinementEngine(...)` becomes one
@@ -650,6 +652,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: S
 
 ### Step 11 - MemberMoveEngine (move cluster)
+- Done: 12a89ef9, d391960a (AddInstanceMoveStructuralEditsAsync added as a third root). TestFactoryResolveTests follow-up: f027a555.
 - Files: `MemberRefactoringEngine.cs`; new `MemberMoveEngine.cs`; DI file; `TestEngines.cs`
 - Depends on: Steps 2, 3, 5 (the move cluster calls `StaticConversionReferenceCollector` only, which stays; Step 5 is not strictly required but removes `MakeMethodStaticAsync` from the cluster boundary), 6 (base-type edits leave), 9 (`ConvertMethodToPropertyAsync` leaves, Q2), 1b (`ExtractMethodAsync` and its `DisplayTypeForExtractedSignature` copy are deleted, Q1)
 - Effect: text-neutral (the old-class forwarder keeps `virtual` because `ForwardMethod` keeps every modifier except `async`, ExtractionSolutionOps.cs:479-525, so until Step 14d the old-class test subclasses still intercept; R11, resolved)
@@ -708,6 +711,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 12 - Share the cref/static reference loop (pull-in e)
+- Done: 12fa3a5b
 - Files: `InstanceMoveCrefEdits.cs`, `MemberMoveEngine.cs`
 - Depends on: Step 11
 - Effect: text-neutral intended; behaviour-sensitive (the two loops differ)
@@ -725,6 +729,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: S
 
 ### Step 13 - Mark the forwarders [Obsolete]
+- Done: 26676518, b3203481, a6d07ed1. MemberRefactoringEngine.cs is now 384 lines (43 [Obsolete] forwarders).
 - Files: `MemberRefactoringEngine.cs`, `BasicRefactoringEngine.cs` (already marked in Step 8)
 - Depends on: Steps 5-11 and Step 1b (so the class holds only forwarders)
 - Effect: text-neutral (adds CS0618 warnings, the migration worklist)
