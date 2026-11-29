@@ -1,6 +1,6 @@
 # Plan: GetFileOutline nests members under their type, takes scope filters and shows overload signatures
 
-**Status:** APPROVED 2026-11-29. 15 steps (two split a/b) nest GetFileOutline, add containingType/kind filters and overload signature/contextSnippet across GetFileOutline, ListAll and Search; D1-D16 settled, readiness review clean.
+**Status:** IN PROGRESS 2026-11-29. Steps 1-6 done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba); 7-15 left.
 
 ## Problem
 
@@ -152,6 +152,10 @@ Settled implementer defaults:
 - 2026-11-29 Run mode (implement-plan): owner away, Batched. Staleness check clean (only docs commits since
   2b7470d6; no dirty files in the plan's areas; peers c7 and e5 busy elsewhere). Batches: A = Steps 1-6,
   B = Steps 7-9b (D14 gate), C = Steps 10-13, D = Steps 14a-14b; Step 15 by the dispatcher.
+- 2026-11-29 Step 6 walk time baseline (D16): median 1113 ms of 3 passes (1433, 1113, 1102 ms) over 663
+  production files / 11,097 declarations, measured at 038e41ba (T14, before the snippet picker).
+- 2026-11-29 Steps 1-6 done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba). T1 passes: D4 premise
+  holds. Step 1's test pages by count rather than a small `maxUnitChars` budget (same coverage).
 
 ## Current design
 
@@ -227,6 +231,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 <!-- Lanes: implementer tier D1 (3 files, 10 edits), test-writer. Pairs touch disjoint files. -->
 
 ### Step 1 - Pager test for indexed sibling hints
+- Done: 43cbdbd9
 - Files: `RoslynSentinel.Tests.Server/SequencePagerTests.cs`
 - Depends on: none. Pairs with: Step 2.
 - Effect: text-neutral (test only).
@@ -238,6 +243,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: test-writer. Effort: S.
 
 ### Step 2 - Move the outline walk to Engines.Basic
+- Done: 1ac6645a
 - Files: `RoslynSentinel.Engines.Basic/OutlineWalker.cs` (new), `RoslynSentinel.Engines.Basic/OutlineDeclaration.cs` (new),
   `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs`
 - Depends on: none. Pairs with: Step 1.
@@ -260,6 +266,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer. Effort: S.
 
 ### Step 3 - Common DTO skeleton
+- Done: cb6cc67a
 - Files: `RoslynSentinel.Common/OutlineItem.cs`, `RoslynSentinel.Common/OutlineTypeItem.cs` (new), `RoslynSentinel.Common/FileOutlineResult.cs`
 - Depends on: none. Pairs with: Step 4.
 - Effect: text-neutral (new fields are null and omitted).
@@ -277,6 +284,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer. Effort: S.
 
 ### Step 4 - One kind-name definition
+- Done: e636db3a
 - Files: `RoslynSentinel.Engines.Basic/OutlineKinds.cs` (new), `RoslynSentinel.Engines.Basic/OutlineWalker.cs`,
   `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs`
 - Depends on: Step 2. Pairs with: Step 3.
@@ -293,6 +301,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer. Effort: S.
 
 ### Step 5 - Walker and grouper contract skeleton; SolutionSymbolEntry fields
+- Done: 9ab6a5de
 - Files: `RoslynSentinel.Engines.Basic/OutlineWalker.cs`, `RoslynSentinel.Engines.Basic/OutlineGrouper.cs` (new),
   `RoslynSentinel.Common/SolutionSymbolEntry.cs`
 - Depends on: Steps 3, 4. Pairs with: Step 6.
@@ -317,6 +326,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer. Effort: S.
 
 ### Step 6 - Measurement tests (baseline run)
+- Done: 038e41ba
 - Files: `RoslynSentinel.Tests.Basic/OutlineMeasurementTests.cs` (new), `RoslynSentinel.Tests.Tools.Basic/SearchNamespaceDocCommentIdTests.cs`
 - Depends on: Step 2. Pairs with: Step 5.
 - Effect: text-neutral (tests only).
