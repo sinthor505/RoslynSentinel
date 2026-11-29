@@ -1,10 +1,10 @@
 # Plan: GetFileOutline nests members under their type, takes scope filters and shows overload signatures
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-13 done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba, 2aa4b9c6, 3cf0ac63, 86d97c22, 985c2c83, c9691def, 3cf420d3, 4d825fdc, 56ffd48f, 4e848b2a); D14 gate passed; 14a, 14b, 15 left.
+**Status:** IMPLEMENTED 2026-11-29. 43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba, 2aa4b9c6, 3cf0ac63, 86d97c22, 985c2c83, c9691def, 3cf420d3, 4d825fdc, 56ffd48f, 4e848b2a, 161c38ef, e3674d91, 50d486c1; D14 gate passed (nested 0.67-0.69 x flat); full run at 50d486c1: 12,701 tests, 0 failed.
 
 ## Problem
 
-From [proposal_get_file_outline_nesting_filters_signatures.md](../proposals/proposal_get_file_outline_nesting_filters_signatures.md):
+From [proposal_get_file_outline_nesting_filters_signatures.md](../../proposals/proposal_get_file_outline_nesting_filters_signatures.md):
 `GetFileOutline` returns flat rows that repeat `container` on every member, has no way to scope to one
 type or kind, and gives overloads no parameter list, so they differ only by line range.
 
@@ -480,6 +480,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer. Effort: S.
 
 ### Step 14a - Tool-level tests
+- Done: 161c38ef
 - Files: `RoslynSentinel.Tests.Tools.Basic/GetFileOutlineNestedShapeTests.cs` (new),
   `RoslynSentinel.Tests.Tools.Basic/EnvelopePageResultDisplayPathTests.cs` (new)
 - Depends on: Step 13. Pairs with: Step 14b.
@@ -489,6 +490,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: test-writer. Effort: S.
 
 ### Step 14b - End-to-end paging test
+- Done: e3674d91
 - Files: `RoslynSentinel.Tests.Server/GetFileOutlinePagingTests.cs` (new)
 - Depends on: Step 13. Pairs with: Step 14a.
 - Effect: text-neutral (test only).
@@ -497,6 +499,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: test-writer. Effort: M.
 
 ### Step 15 - Goldens, generated docs, stub check
+- Done: 50d486c1 (also raised the claude-lean total schema budgets 50000 -> 51000: measured 50530 after Step 11)
 - Files: tool-surface golden files under `RoslynSentinel.Tests.Harness/ToolSurfaceGolden/` and `RoslynSentinel.Tests.ModelEval/ToolSurfaceGolden/`, `docs/generated/architecture_tools.md`
 - Depends on: Steps 14a, 14b.
 - Effect: text-neutral (recorded expectations).

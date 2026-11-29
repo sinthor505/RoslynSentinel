@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## GetFileOutline nests members, takes scope filters and shows overload signatures - resolved (2026-11-29)
+
+GetFileOutline: nest members, scope filters, overload signatures (2026-11-29) - APPROVED plan, 15 steps: walk moved to Engines.Basic, overload `signature`/`contextSnippet` in GetFileOutline/ListAll/Search, nested `types` paged per type, `containingType`/`kind` filters; D14 gate (>= 20% smaller JSON) before the wire change; run `/implement-plan` in a fresh chat; effort M - [plan](plans/closed/plan_get_file_outline_nesting_filters_signatures.md)
+
+Evidence: 50d486c1 and the 17 step commits listed in plans/closed/plan_get_file_outline_nesting_filters_signatures.md; D14 nested 0.67-0.69 x flat; full run at 50d486c1 12,701 tests, 0 failed
+
 ## ReadFilePagingLoopTests nightly failure - resolved (2026-11-29)
 
 - `WholeFileRead_FollowedByNextOffsetAlone_...` failed only in the scheduled nightly run (d29dca79-20261128-060002-62836): its pinned page
