@@ -147,7 +147,7 @@ public class SearchNamespaceDocCommentIdTests
     {
         var ns = FirstNamespace("namespace global::A { }");
 
-        Assert.That(WorkspaceReadNavigationImpl.NamespaceDocCommentId(ns), Is.EqualTo("N:A"));
+        Assert.That(OutlineWalker.NamespaceDocCommentId(ns), Is.EqualTo("N:A"));
     }
 
     [Test]
@@ -155,7 +155,7 @@ public class SearchNamespaceDocCommentIdTests
     {
         var ns = FirstNamespace("namespace A . B { }");
 
-        Assert.That(WorkspaceReadNavigationImpl.NamespaceDocCommentId(ns), Is.EqualTo("N:A.B"));
+        Assert.That(OutlineWalker.NamespaceDocCommentId(ns), Is.EqualTo("N:A.B"));
     }
 
     [Test]
@@ -164,7 +164,7 @@ public class SearchNamespaceDocCommentIdTests
         var inner = CSharpSyntaxTree.ParseText("namespace Outer { namespace Inner { } }").GetRoot()
             .DescendantNodes().OfType<NamespaceDeclarationSyntax>().Single(n => n.Name.ToString() == "Inner");
 
-        Assert.That(WorkspaceReadNavigationImpl.NamespaceDocCommentId(inner), Is.EqualTo("N:Outer.Inner"));
+        Assert.That(OutlineWalker.NamespaceDocCommentId(inner), Is.EqualTo("N:Outer.Inner"));
     }
 
     [Test]
@@ -174,8 +174,8 @@ public class SearchNamespaceDocCommentIdTests
             .DescendantNodes().OfType<ClassDeclarationSyntax>().First();
         var compilationUnit = CSharpSyntaxTree.ParseText("namespace A { }").GetRoot();
 
-        Assert.That(WorkspaceReadNavigationImpl.NamespaceDocCommentId(classNode), Is.Null);
-        Assert.That(WorkspaceReadNavigationImpl.NamespaceDocCommentId(compilationUnit), Is.Null);
+        Assert.That(OutlineWalker.NamespaceDocCommentId(classNode), Is.Null);
+        Assert.That(OutlineWalker.NamespaceDocCommentId(compilationUnit), Is.Null);
     }
 
     [Test]
