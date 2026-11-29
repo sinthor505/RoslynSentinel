@@ -10,11 +10,6 @@ namespace RoslynSentinel.Engines.Basic;
 /// <summary>Syntax-tree walk that produces the outline entries shared by GetFileOutline and ListAll.</summary>
 public static class OutlineWalker
 {
-    /// <summary>Walks a document's syntax tree and extracts the same outline entries GetFileOutlineTool returns for one file -> shared with ListAllTool, which runs this across every document in the solution.</summary>
-    public static List<OutlineItem> ExtractItems(SyntaxNode root)
-    {
-        return ExtractDeclarations(root).Select(e => e.Item).ToList();
-    }
 
     /// <summary>docCommentId (N:Full.Qualified.Name) for a namespace declaration node, or null for any other node. The full name is the dotted names of the node and every enclosing namespace declaration, outermost first (so a nested `namespace B` in `namespace A` is N:A.B); a `global::` prefix is dropped.</summary>
     public static string? NamespaceDocCommentId(SyntaxNode node)
@@ -40,7 +35,7 @@ public static class OutlineWalker
         return "N:" + string.Join(".", parts);
     }
 
-    /// <summary>Same walk as <see cref="ExtractItems"/> but also yields the declaring syntax node of each item -> lets ListAll derive node-based data (e.g. a namespace's full docCommentId) without widening <see cref="OutlineItem"/>, which GetFileOutline serializes.</summary>
+    /// <summary>Walks the outline declarations and also yields the declaring syntax node of each item -> lets ListAll derive node-based data (e.g. a namespace's full docCommentId) without widening <see cref="OutlineItem"/>, which GetFileOutline serializes.</summary>
     public static List<OutlineDeclaration> ExtractDeclarations(SyntaxNode root)
     {
         var items = new List<OutlineDeclaration>();
