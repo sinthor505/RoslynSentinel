@@ -1,7 +1,7 @@
 # Engines report typed facts; the tool layer names tools and writes the text
 
-**Status:** DRAFT 2026-11-28. plan-design phase 5 next (34 owner decisions settled; Q89 deferred to the 4.1 plan, Q93-Q96 deferred to before Phase 5
-ends; roadmap changes applied): 0 of 54 questions open. Next: design review, the Proposal section, readiness review. Phase 3 of
+**Status:** DRAFT 2026-11-28. plan-design phase 7: 0 of 64 questions open (design review done, groups 7 and 8 settled; Q103-Q105 implementer
+defaults; Q89 moved to the tool-list review session, Q93-Q96 deferred to before Phase 5 ends). Next: the Proposal section, then the readiness review. Phase 3 of
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md); design only, no implementation steps.
 
 ## Motivation
@@ -446,6 +446,44 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   (a tool of role R is exposed whenever a tool that can emit R is), a shrink-only ratchet from Phase 4.1b, the live check logging gaps and
   listing them in `McpServerStatus`, R8 fixed first.
 
+- **2026-11-28, design review (plan-design phase 5).** Items 1-7 checked; result: items 3, 5, 7 pass; item 1 gap (renderer contract and
+  result slot unnamed, default Q103); item 2 gaps (Git hints, Q101; the role table beside the existing lists, Q102; the scanned assembly list,
+  default Q105); item 4 failure (render context on `ToolCallContext` adds tool-surface code to `Common`, Q99); item 5 hot-path check (default
+  Q104); item 6 gap (where the rendered sentence goes, Q100). Item 7: the simplest version that meets the target is facts on the exception, the
+  mapper renders, renderers name tools directly; roles (item 2, C6 ladder), shims (D-Q81), reflection discovery (about 29 `new` test sites) and
+  the ambient context (146 static call sites) each answer a recorded constraint; the enabling refactors are already early steps (4.0, 4.1 pins
+  and `DocumentationImpl`, 4.1b `ValidateAndApplyHelper` cut).
+- **2026-11-28, Group 7 = A (owner): Q99, Q100, Q101, Q102.**
+  - **D-Q99: the render context lives in `Impl.Core`, not on `ToolCallContext`.** Reopens D-Q62 in part: an `AsyncLocal` ambient in
+    `Impl.Core` (implementer default name `HintRenderContext.Current`) holds the callable check; the server sets and clears it beside
+    `ToolCallContext` (`AgentIdentityCapture.cs:87`, `:101`); no context means everything is callable. D-Q62's other parts stand (ambient, not
+    explicit). `Common` gains nothing. Consequence: the mapper renders exception facts only once it sits in `Impl.Core` (4.1b); Phase 4.1
+    needs results only. Rejected: B (`Func` on `ToolCallContext`, item-4 exception), C (surface object on `ToolCallContext`).
+  - **D-Q100: append only.** The rendered next-step sentence is appended after the diagnosis. Each area plan counts its sites whose next-step
+    text is not at the end today; those get a re-order slice after the move slice that changes their pins (the D-Q55 pattern). The 4.1 pilot
+    checks the three `DocTrailerEngine` sites first. Rejected: B (two-part message), C (placement on the fact, against C5).
+  - **D-Q101: Git hints converge, in a small plan after Phase 4.1b and before Phase 5 ends.** `GitHint` implements `IEngineHint`, keys are
+    renamed to situations, `GitHintText` renders through roles with the callable check, the decorator stays (D-Q60); the Git goldens pin the
+    output on the full surface. Roadmap item added. Rejected: B (leave, item-2 exception), C (inside the 4.1 pilot).
+  - **D-Q102: the role table beside the existing tool lists is an owner-approved, bounded item-2 exception.** Each area plan that adds a role
+    checks the lists of [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md); the
+    tool-list review session (TODO.md, 2026-11-28, which also takes Q89) removes the duplicates. Rejected: B (the 4.1 plan replaces one list).
+
+- **2026-11-28, Group 8 = A (owner): Q106, Q107, Q108** (owner question: can carrying and building the hint keep more out of `Common`?).
+  Building is already outside `Common` (renderers, roles, render context, the mapper from 4.1b); what stays is the carrier (`IEngineHint`, the
+  slot on the exception base and on results), facts emitted by `Common` code, and until Phase 6 `ToolCallHint`, the catalog and
+  `ActiveToolSurface`.
+  - **D-Q106: no kernel project below `Common` in this proposal.** A project holding the exception base, `IEngineHint` and the result contract
+    is the only way to move the carrier out of `Common`; it is recorded as an option for the Phase 6 proposal (whether `Common` ends as a
+    kernel or dissolves). Rejected: B (create it before Phase 4.1).
+  - **D-Q107: move a shared builder up before converting it, when no `Common` code calls it.** Phase 5 rule: such a builder moves to
+    `Engines.Core` first, so its fact records are born outside `Common`; a builder that `Common` still calls is converted in place. Evidence:
+    `DocumentLookup.RequireDocument` has no caller in `Common` (text search 2026-11-28: only its declaration, `DocumentLookup.cs:295`);
+    `FileNotFoundMessage` is called by `DocumentLookup.Describe` (`:123`). Corrects D-Q50's example ("`RequireDocument`: Phase 6"); clause 3
+    stands. Rejected: B (convert everything in place).
+  - **D-Q108: the result-side slot stays uniform (confirms D-Q37 and the Q103 default).** One `EngineHints` slot on the result contract lets a
+    generic check catch hints that no `Apply` rendered. Rejected: B (per-area properties, no generic check).
+
 ## Current design
 
 - **Built:**
@@ -469,9 +507,14 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - `Engines.Advanced` loses its `Engines.Basic` reference through Phase 5: helpers move to `Engines.Core`, hubs get interfaces (D-Q43).
   - The tool layer maps each situation key to a shared role; the role's tools are tried in order with `ActiveToolSurface.IsCallable`, and the
     next-step sentence is omitted when none is callable (D-Q52, D-Q63, D-Q64).
+  - The render context is an `Impl.Core` ambient beside `ToolCallContext`, not on it (D-Q99, reopens D-Q62 in part); the rendered sentence is
+    appended, and sites with mid-message next steps get re-order slices (D-Q100); Git's hints converge onto `IEngineHint` and roles after 4.1b
+    (D-Q101).
+  - `Common` keeps only the carrier (D-Q106 defers a kernel project to Phase 6); a shared builder with no `Common` caller moves to
+    `Engines.Core` before it is converted (D-Q107); results keep one uniform slot (D-Q108).
 - **Left out:** moving every sentence to the tool layer; a second exception hierarchy; a branch that severs the Advanced projects; `*Impl`
   extraction as a prerequisite; an interface per engine; a text-search ratchet as the main ledger.
-- **Exceptions to the design checklist:** none so far.
+- **Exceptions to the design checklist:** one, D-Q102 (item 2: the role table beside the existing tool lists, bounded by the tool-list review).
   - Known text defects get their own slice after the move slice (D-Q55); `StructuredDetail` stays (D-Q56); `EngineError` folds into the
     exception family (D-Q57); an exception-channel pilot (Phase 4.1b) precedes Phase 4.2 (D-Q67); the `ToolException` rename waits until
     after Phase 6 (D-Q59).
@@ -480,8 +523,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - Text-neutral means identical output on the full surface; a restricted surface may switch or drop a sentence naming an uncallable tool
     (D-Q92).
   - Facts carry their key as an enum literal at construction; renderers name tools only through roles (Q97, Q98).
-- **Deferred:** the role table's future (Q89, Phase 4.1 plan); dead-end checks, test and live (Q93-Q96, before Phase 5 ends).
+- **Deferred:** the role table's future (Q89, moved 2026-11-28 from the Phase 4.1 plan to the tool-list review session, owner); dead-end checks, test and live (Q93-Q96, before Phase 5 ends).
 - **Still open:** none.
+- **Progress since the decisions:** D-Q85 slices 2-5 are built (roadmap Phase 5.1 complete, 2026-11-28); slice 1 (`DocumentationTools`) stays
+  in the Phase 4.1 plan.
 
 ## Proposal
 
@@ -532,7 +577,7 @@ Numbers are fixed for the session. Rounds settle one group at a time, in the ord
 Group 2, vocabulary: settled (D-Q52, D-Q63, D-Q64) except
 - **Q89:** when and how the role-to-tools table of D-Q52 gives way to the `[ToolRole]` attribute of `proposal_tool_role_attribute.md`
   (first area plan, a later sweep, or never), and whether the table replaces `ToolsetCatalog.ToolsBySet` and the other three classifications in
-  the same plan. Can be settled by the Phase 4.1 plan.
+  the same plan. Moved 2026-11-28 (owner) to the tool-list review session (TODO.md); the 4.1 plan starts from the table.
 
 Groups 3, 4 and 5 settled. Q89 deferred to the Phase 4.1 plan (owner, 2026-11-28).
 
@@ -543,6 +588,9 @@ Group 6, dead-end checks (owner request 2026-11-28; DEFERRED 2026-11-28, owner, 
 - **Q95:** the live check: when it runs, where it reports, and how it treats R8 (runtime-enabled tools counted as not callable).
 - **Q96:** whether tool-layer code may still name a tool directly (`ToolCallHint.Call` with a literal) once the rollout ends, or all
   tool naming goes through roles so the check sees it.
+
+Group 7, design review: settled 2026-11-28 (D-Q99, D-Q100, D-Q101, D-Q102). Group 8, what stays in `Common`: settled 2026-11-28 (D-Q106,
+D-Q107, D-Q108).
 
 ### Investigations
 
@@ -558,6 +606,13 @@ Group 6, dead-end checks (owner request 2026-11-28; DEFERRED 2026-11-28, owner, 
   (`new BuildHint(BuildHintKey.SolutionNotBuilt)`), never computed or passed through variables, so a static emitter map stays possible.
 - **Q98 (guardrail for group 6):** fact renderers name tools only through roles (D-Q52), never with a direct `ToolCallHint.Call` and a literal
   tool name. Existing direct naming in the tool layer (Git, the `*Impl` classes) stays until Q96 is settled.
+- **Q103 (item 1):** renderer contract `IEngineHintRenderer<TFact> where TFact : IEngineHint`, one method returning the sentence or null
+  (null = omit); discovery (D-Q61) finds closed implementations. The result-side slot is a `[JsonIgnore]` member `EngineHints` on
+  `IOperationResult` (`Common/IOperationResult.cs:15`), empty by default; the exception base uses the same member name. The 4.1 plan confirms
+  which result types implement `IOperationResult`.
+- **Q104 (item 5, hot path):** the renderer scan is lazy and cached once per process; no reflection per call; the mapper renders only on the
+  error path; `Apply` returns at once on an empty list. The 4.1 plan's discovery test records the first-scan time (no gate).
+- **Q105 (item 2):** the scanned assembly list is one constant in `Impl.Core`; the coverage test reads the same constant.
 - **Q69:** engine tests assert facts (typed fields); full-sentence text pins live at the tool level only. An engine-direct test that pins hint
   text today moves or changes its assert in the slice that moves the text.
 

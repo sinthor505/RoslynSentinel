@@ -136,6 +136,11 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
 - Not yet on the snapshot: the live per-host hint catalog, `WriteToolAdviceHelper.IsExposed` (a second
   startup-only rule) and population of the collection by the controller (stage F); see
   [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md).
+- Hand-kept tool lists: facts about tools beyond the method and `[McpServerTool]` live in separate tables, each with its own guard or none:
+  `ToolsetCatalog.ToolsBySet`/`Summaries` (sets), `ToolClassRegistry` (modes, claude-lean names and classes), `ErrorPolicyIntentTable`
+  (lookup or edit), `WriteToolAdviceHelper` (oversize-edit advice), `FailureRouter` (failure -> producing tool via `[Produces]`),
+  `SubAgentChildServerLauncher.ExcludedToolClasses`. What each stores, its readers and guards, and what reflection could derive instead:
+  [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md).
 
 ### Request pipeline (`WithRequestFilters` in `AddRoslynSentinelToolsBasic`)
 
@@ -287,6 +292,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | Add a tool | The two registration places above (class, then the `ToolClassRegistry.cs` mode entry and table row); then `McpServerStatus` to confirm it is active |
 | Change which tools a mode exposes | `ToolClassRegistry.cs` (both dictionaries; Advanced is its own map) |
 | Expose a tool in claude-lean | `ClaudeLeanToolNames` (always on) or `ToolsetCatalog.ToolsBySet` (on demand) |
+| Add or rename a tool: which hand-kept lists to update | [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md) (about ten tables; `ErrorPolicyIntentTable` and the toolset catalog fail a test when missed, `WriteToolAdviceHelper` and the claude-lean lists do not) |
 | Persist a source edit | `ValidateAndApplyHelper.ValidateAndApplyAsync` -> `ApplyProposedChangesAsync` |
 | Get the line ending for engine-built text | `IEolResolver.ResolveEol(path, preImageText)` / `await workspace.ResolveEolAsync(document, ct)`; never a `"\n"` literal or `DetectDominantEol` on the source |
 | Add request-level behaviour, or change a tool response or its paging | [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md): a filter sees text only, the marshaller sees the typed result |

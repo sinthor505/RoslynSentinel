@@ -186,6 +186,15 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Done when: pins through the tool unchanged; the converted site carries a fact, not tool text.
 - Effort: S to M
 
+### Phase 4.1c - Git hints converge onto the fact channel (layering proposal, D-Q101)
+- Doc: a small plan, written after Phase 4.1b.
+- Depends on: Phase 4.1b; must finish before Phase 5 ends.
+- Effect: text-neutral on the full surface (D-Q92); the Git goldens pin it.
+- Change: `GitHint` implements `IEngineHint`; `GitHintKey` values renamed to situations (today call-shaped, `GitStatusCall`); `GitHintText`
+  renders through roles with the callable check; `GitHintApplyingOperations` stays (D-Q60).
+- Done when: no direct `ToolCallHint.Call` with a tool literal in the Git renderers; goldens unchanged.
+- Effort: M
+
 ### Phase 4.2 - Build/RunTest extraction
 - Doc: to be written from the on-hold draft (its S1-S24 inventory, Q33-Q38).
 - Depends on: Phase 4.1b; ordered against `plan_stateless_http_toolset_enablement.md` Step 5 and the JSON toolsets plan (both edit
@@ -212,7 +221,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effect: text-neutral per plan.
 - Change: first the shared builders (`FileNotFoundMessage`/`RequireDocument`, `DeclarationNotFoundDetail`, `SnippetErrorFormatter`, the
   callable-check channel), then the concentrated files of Appendix A. No file is broken up first: converting about 20 lines in a 6,000-line file
-  does not need it.
+  does not need it. A shared builder that no `Common` code calls moves to `Engines.Core` before it is converted, so its facts are born outside
+  `Common` (layering proposal D-Q107; `RequireDocument` qualifies).
 - Done when: no `ToolCallHint` use and no callable check below the tool layer; `Engines.Advanced` no longer references `Engines.Basic` (helpers
   in `Engines.Core`, hubs behind interfaces, layering proposal D-Q43); `EngineError` folded into the exception family (D-Q57).
 - Effort: a few M plans
@@ -260,7 +270,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effect: text-neutral per plan.
 - Change: tool-layer code moves up (result delivery 17 files, tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);
   hosting pieces, migration support, line-ending policy, single-consumer DTOs and the telemetry slice move to their users; `PersistentWorkspaceManager`
-  (3,957 lines, 18 interfaces) is taken apart last, under its own proposal.
+  (3,957 lines, 18 interfaces) is taken apart last, under its own proposal. Option to weigh in that proposal (layering proposal D-Q106): a
+  kernel project below `Common` (exception base, `IEngineHint`, result contract), so `Common` dissolves instead of shrinking to a kernel.
 - Done when: Common holds the shared kernel only (configuration, result contract, error types, paths, DTOs).
 - Effort: L (several plans)
 
