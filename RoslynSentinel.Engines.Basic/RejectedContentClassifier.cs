@@ -30,23 +30,9 @@ public static class RejectedContentClassifier
             return RejectedContentShape.FileLevel;
         }
 
-        // Intentionally mirrors MemberRefactoringEngine.DetectMultipleMemberDeclarations: that method is
-        // internal and returns a message rather than a count, so the same probe is repeated here.
-        var probe = SyntaxFactory.ParseCompilationUnit("class __SentinelMemberCountProbe__\n{\n" + content + "\n}\n");
-        if (probe.Members.Count != 1 || probe.Members[0] is not ClassDeclarationSyntax probeClass)
+        return MemberSnippetParser.CountCompleteMembers(content) switch
         {
-            return RejectedContentShape.Unspecified;
-        }
-
-        var members = probeClass.Members;
-        if (members.Any(m => m is IncompleteMemberSyntax))
-        {
-            return RejectedContentShape.Unspecified;
-        }
-
-        return members.Count switch
-        {
-            0 => RejectedContentShape.Unspecified,
+            null or 0 => RejectedContentShape.Unspecified,
             1 => RejectedContentShape.SingleMember,
             _ => RejectedContentShape.MultipleMembers,
         };
