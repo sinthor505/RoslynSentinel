@@ -237,8 +237,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `CoreRefactoringTools` (several constructors). New classes stay in `Tools.Basic`, built with `new` in the wrapper's constructor; `AdminTools`,
   `ServerStatusTools`, `ToolsetControlTools` wait for Phase 6.
 - Done when: every Basic tool class except the three named forwards to an `*Impl`.
-- Status: slice 2 done (`NamedArgumentsImpl`, `SemanticFindReplaceImpl`); slice 3 done (escaped parameter names, wrapper-field collision as the
-  typed refusal `WrapperFieldNameTaken`, duplicated-companion warnings for properties and cref-only private helpers). Left from slice 3, in INBOX:
+- Status: slice 2 done (`NamedArgumentsImpl`, `SemanticFindReplaceImpl`); slice 3 done (escaped parameter names, wrapper-field collision handled by
+  a fresh field name (`_target_` plus 8 random characters) with a `WrapperFieldRenamed` warning, duplicated-companion warnings for properties and cref-only private helpers). Left from slice 3, in INBOX:
   the `[Produces]` copy (owner design: a parameter listing attribute names to strip) and escaped method and type-parameter names. Slices 4-5 open.
 - Effort: M
 

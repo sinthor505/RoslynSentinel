@@ -15,7 +15,8 @@ public enum ExtractionWarningKind
 {
     HashIfRegion,
     DuplicatedCompanion,
-    LeftBehindMember
+    LeftBehindMember,
+    WrapperFieldRenamed
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -28,8 +29,7 @@ public enum ExtractionRefusalReason
     SharedMutableState,
     UnsupportedMethodShape,
     UnsupportedSourceShape,
-    TargetAlreadyExists,
-    WrapperFieldNameTaken
+    TargetAlreadyExists
 }
 
 public record ExtractionWarning(ExtractionWarningKind Kind, string MemberName, FilePathWrapper FilePath, int Line, string Detail);
@@ -64,7 +64,6 @@ public sealed class ExtractionRefusedException : ToolException
         ExtractionRefusalReason.UnsupportedMethodShape => $"A listed method is an iterator, ref-returning, abstract, extern, or a partial method without a body: {detail}",
         ExtractionRefusalReason.UnsupportedSourceShape => $"The source class is partial, nested, generic, or has a base list: {detail}",
         ExtractionRefusalReason.TargetAlreadyExists => $"The target class or file already exists: {detail}",
-        ExtractionRefusalReason.WrapperFieldNameTaken => $"The source class already has a member or constructor parameter with the name of the wrapper field the extraction adds: {detail}",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown extraction refusal reason.")
     };
 }

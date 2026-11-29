@@ -23,16 +23,21 @@ public class MemberExtractionEngine
         var (sourceDocument, sourceDeclaration, sourceSymbol) = await LocateSourceClassAsync(original, filePath, className, cancellationToken);
         var takenNames = await CollectTypeNamesAsync(original, cancellationToken);
         RefuseUnsupportedClassShape(sourceDeclaration, sourceSymbol, className);
-        RefuseWrapperFieldNameTaken(sourceSymbol, className, targetClassName);
         RefuseExistingTarget(original, sourceDocument, targetClassName, takenNames);
+        var (implFieldName, takenFieldName) = ResolveWrapperFieldName(sourceSymbol, targetClassName);
 
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         var eol = await _workspaceManager.ResolveEolAsync(sourceDocument, cancellationToken);
         var sentinelName = ExtractionSolutionOps.NewSentinelName(className, takenNames);
         var warnings = new List<ExtractionWarning>();
+        if (takenFieldName is not null)
+        {
+            var classLine = sourceDeclaration.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+            warnings.Add(new ExtractionWarning(ExtractionWarningKind.WrapperFieldRenamed, implFieldName, filePath, classLine, $"'{className}' already has a member or constructor parameter named '{takenFieldName}', the default name of the field that holds '{targetClassName}'; the field is named '{implFieldName}' instead."));
+        }
 
         var roots = ResolveRoots(sourceDeclaration, sourceDeclaration.SyntaxTree.GetRoot(cancellationToken), filePath, methodNames, errorPolicy, warnings);
-        var forwarded = await BuildForwardedSolutionAsync(original, sourceDocument.Id, sourceSymbol, className, sentinelName, roots, targetClassName, eol, cancellationToken);
+        var forwarded = await BuildForwardedSolutionAsync(original, sourceDocument.Id, sourceSymbol, className, sentinelName, roots, targetClassName, implFieldName, eol, cancellationToken);
 
         var checkedSolution = await CheckSharedStateAndMarkCompanionsAsync(forwarded, sourceDocument.Id, filePath, className, sentinelName, targetClassName, roots, eol, warnings, cancellationToken);
         var restored = await RenameSentinelBackAsync(checkedSolution, sourceDocument.Id, sentinelName, className, cancellationToken);
@@ -244,24 +249,26 @@ public class MemberExtractionEngine
         }
     }
 
-    // The name of the field that holds the extracted class in the source class; refusal and emission both use it.
-    private static string WrapperFieldName(string targetClassName) => "_" + char.ToLowerInvariant(targetClassName[0]) + targetClassName[1..];
-
-    // The extraction adds the wrapper field and assigns it in the constructor, so a member (or constructor parameter) of that name would collide or shadow it.
-    private static void RefuseWrapperFieldNameTaken(INamedTypeSymbol symbol, string className, string targetClassName)
+    // The name of the field that holds the extracted class in the source class: "_" + lower-first target name, or that base name plus "_" and a random
+    // suffix when a member or constructor parameter of the source already has it (a field of that name would collide, a parameter would shadow it).
+    // TakenBase is the base name that was taken, or null when the base name is used.
+    private static (string FieldName, string? TakenBase) ResolveWrapperFieldName(INamedTypeSymbol symbol, string targetClassName)
     {
-        var fieldName = WrapperFieldName(targetClassName);
-        var member = symbol.GetMembers(fieldName).FirstOrDefault(m => !m.IsImplicitlyDeclared);
-        if (member is not null)
+        var baseName = "_" + char.ToLowerInvariant(targetClassName[0]) + targetClassName[1..];
+        var taken = new HashSet<string>(symbol.GetMembers().Where(m => !m.IsImplicitlyDeclared).Select(m => m.Name), StringComparer.Ordinal);
+        taken.UnionWith(symbol.InstanceConstructors.Where(c => !c.IsImplicitlyDeclared).SelectMany(c => c.Parameters).Select(p => p.Name));
+        if (!taken.Contains(baseName))
         {
-            throw new ExtractionRefusedException(ExtractionRefusalReason.WrapperFieldNameTaken, $"'{className}' already declares a {member.Kind.ToString().ToLowerInvariant()} named '{fieldName}', the name of the field that would hold '{targetClassName}'; rename that member, or choose another targetClassName.");
+            return (baseName, null);
         }
 
-        var hasConstructorParameter = symbol.InstanceConstructors.Where(c => !c.IsImplicitlyDeclared).SelectMany(c => c.Parameters).Any(p => p.Name == fieldName);
-        if (hasConstructorParameter)
+        string candidate;
+        do
         {
-            throw new ExtractionRefusedException(ExtractionRefusalReason.WrapperFieldNameTaken, $"A constructor of '{className}' already has a parameter named '{fieldName}', the name of the field that would hold '{targetClassName}'; rename that parameter, or choose another targetClassName.");
+            candidate = baseName + "_" + ExtractionSolutionOps.NewRandomSuffix();
         }
+        while (taken.Contains(candidate));
+        return (candidate, baseName);
     }
 
     private static void RefuseExistingTarget(Solution solution, Document sourceDocument, string targetClassName, IReadOnlySet<string> takenNames)
@@ -311,13 +318,12 @@ public class MemberExtractionEngine
     }
 
     // S1 renames the class to the sentinel, S2 adds the Impl document, S3 forwards the roots, S4 prunes what this call orphaned.
-    private static async Task<Solution> BuildForwardedSolutionAsync(Solution original, DocumentId sourceDocument, INamedTypeSymbol sourceSymbol, string className, string sentinelName, IReadOnlyList<string> roots, string targetClassName, string eol, CancellationToken cancellationToken)
+    private static async Task<Solution> BuildForwardedSolutionAsync(Solution original, DocumentId sourceDocument, INamedTypeSymbol sourceSymbol, string className, string sentinelName, IReadOnlyList<string> roots, string targetClassName, string implFieldName, string eol, CancellationToken cancellationToken)
     {
         var renamed = await ExtractionSolutionOps.RenameTypeAsync(original, sourceSymbol, sentinelName, cancellationToken);
         var documents = new[] { sourceDocument };
         var baseline = await ExtractionSolutionOps.FindUnreferencedMembersAsync(renamed, documents, cancellationToken);
         var withImpl = await ExtractionSolutionOps.AddImplDocumentAsync(renamed, sourceDocument, sentinelName, targetClassName, roots, cancellationToken);
-        var implFieldName = WrapperFieldName(targetClassName);
         var forwarded = await ExtractionSolutionOps.ForwardMethodsAsync(withImpl, sourceDocument, sentinelName, roots, targetClassName, implFieldName, eol, cancellationToken);
         return await ExtractionSolutionOps.PruneAsync(forwarded, documents, baseline, cancellationToken);
     }

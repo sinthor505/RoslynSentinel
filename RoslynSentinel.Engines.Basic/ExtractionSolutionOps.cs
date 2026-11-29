@@ -15,21 +15,27 @@ internal static class ExtractionSolutionOps
 
     internal static string NewSentinelName(string typeName, IReadOnlySet<string> takenNames)
     {
-        const string alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
         while (true)
         {
-            var chars = new char[8];
-            for (var i = 0; i < chars.Length; i++)
-            {
-                chars[i] = alphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(alphabet.Length)];
-            }
-
-            var candidate = typeName + "_" + new string(chars);
+            var candidate = typeName + "_" + NewRandomSuffix();
             if (!takenNames.Contains(candidate))
             {
                 return candidate;
             }
         }
+    }
+
+    // Eight random characters from 0-9a-z; the sentinel class name and a renamed wrapper field both append it.
+    internal static string NewRandomSuffix()
+    {
+        const string alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
+        var chars = new char[8];
+        for (var i = 0; i < chars.Length; i++)
+        {
+            chars[i] = alphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(alphabet.Length)];
+        }
+
+        return new string(chars);
     }
 
     internal static Task<Solution> RenameTypeAsync(Solution solution, INamedTypeSymbol type, string newName, CancellationToken cancellationToken)

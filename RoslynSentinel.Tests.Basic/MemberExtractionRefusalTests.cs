@@ -77,16 +77,6 @@ public class MemberExtractionRefusalTests
         }
         """;
 
-    // The wrapper field for target "Target" is "_target"; the source already declares a member of that name.
-    private const string WrapperFieldTakenSourceText = """
-        public class S
-        {
-            private readonly object _target = new object();
-
-            public int M() => _target.GetHashCode();
-        }
-        """;
-
     private const string ClassNotFoundSourceText = """
         public class S
         {
@@ -103,7 +93,6 @@ public class MemberExtractionRefusalTests
         yield return new TestCaseData(ExtractionRefusalReason.TargetAlreadyExists, PlainSourceText, "S", new[] { "M" }, TargetDocumentText, ExtractionErrorPolicy.rejectAll).SetName("TargetAlreadyExists");
         yield return new TestCaseData(ExtractionRefusalReason.ListedMemberNotMethod, ListedPropertySourceText, "S", new[] { "Prop" }, null, ExtractionErrorPolicy.rejectAll).SetName("ListedMemberNotMethod");
         yield return new TestCaseData(ExtractionRefusalReason.UnsupportedMethodShape, IteratorSourceText, "S", new[] { "Items" }, null, ExtractionErrorPolicy.rejectAll).SetName("UnsupportedMethodShape");
-        yield return new TestCaseData(ExtractionRefusalReason.WrapperFieldNameTaken, WrapperFieldTakenSourceText, "S", new[] { "M" }, null, ExtractionErrorPolicy.rejectAll).SetName("WrapperFieldNameTaken");
     }
 
     [TestCaseSource(nameof(RefusalCases))]

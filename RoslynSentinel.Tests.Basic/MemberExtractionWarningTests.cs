@@ -1,5 +1,7 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -36,6 +38,56 @@ public class MemberExtractionWarningTests
             public int M() => Count + 1;
 
             public int Keep() => 2;
+        }
+        """;
+
+    // For target "Target" the default wrapper field name is "_target": here a member of the source already has it.
+    private const string WrapperFieldMemberTakenSourceText = """
+        public class S
+        {
+            private readonly object _target;
+
+            public S(object target)
+            {
+                _target = target;
+            }
+
+            public int M() => 1;
+
+            public int Keep() => _target.GetHashCode();
+        }
+        """;
+
+    // A constructor parameter has the default wrapper field name.
+    private const string WrapperFieldParameterTakenSourceText = """
+        public class S
+        {
+            private readonly object _held;
+
+            public S(object _target)
+            {
+                _held = _target;
+            }
+
+            public int M() => 1;
+
+            public int Keep() => _held.GetHashCode();
+        }
+        """;
+
+    private const string WrapperFieldFreeSourceText = """
+        public class S
+        {
+            private readonly object _held;
+
+            public S(object held)
+            {
+                _held = held;
+            }
+
+            public int M() => 1;
+
+            public int Keep() => _held.GetHashCode();
         }
         """;
 
@@ -186,6 +238,87 @@ public class MemberExtractionWarningTests
             "the non-private property kept in the source must carry ObsoleteAttribute");
         Assert.That(HasObsoleteAttribute(FindProperty(texts[implPath], "Count")), Is.False,
             "the Impl copy of the property must not carry ObsoleteAttribute");
+    }
+
+    [TestCaseSource(nameof(WrapperFieldTakenCases))]
+    public async Task WrapperFieldNameTaken_UsesFreshNameAndWarns(string sourceText)
+    {
+        using var workspace = InMemoryWorkspace.Create(("S.cs", sourceText));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+        var engine = new MemberExtractionEngine(workspace.Manager);
+        var sourcePath = workspace.PathOf("S.cs");
+
+        var result = await engine.ExtractAsync(new FilePathWrapper(sourcePath), "S", new[] { "M" }, "Target", ExtractionErrorPolicy.rejectAll, ct);
+
+        var renamed = result.Warnings.Where(w => w.Kind == ExtractionWarningKind.WrapperFieldRenamed).ToList();
+        Assert.That(renamed, Has.Count.EqualTo(1));
+        var fieldName = renamed[0].MemberName;
+        Assert.That(fieldName, Does.Match("^_target_[0-9a-z]{8}$"));
+        Assert.That(renamed[0].Detail, Does.Contain("'_target'"));
+        Assert.That(renamed[0].Detail, Does.Contain($"'{fieldName}'"));
+
+        var source = SourceClass(ChangeTexts(result)[sourcePath]);
+        var field = source.Members.OfType<FieldDeclarationSyntax>().Single(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fieldName));
+        Assert.That(field.Declaration.Type.ToString(), Is.EqualTo("Target"));
+        var assignment = LastConstructorAssignment(source);
+        Assert.That(assignment.Left.ToString(), Is.EqualTo(fieldName));
+        Assert.That((assignment.Right as ObjectCreationExpressionSyntax)?.Type.ToString(), Is.EqualTo("Target"));
+
+        await AssertAppliedCompilesAsync(s0, result, ct);
+    }
+
+    [Test]
+    public async Task WrapperFieldNameFree_KeepsPlainNameWithoutWarning()
+    {
+        using var workspace = InMemoryWorkspace.Create(("S.cs", WrapperFieldFreeSourceText));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+        var engine = new MemberExtractionEngine(workspace.Manager);
+        var sourcePath = workspace.PathOf("S.cs");
+
+        var result = await engine.ExtractAsync(new FilePathWrapper(sourcePath), "S", new[] { "M" }, "Target", ExtractionErrorPolicy.rejectAll, ct);
+
+        Assert.That(result.Warnings.Where(w => w.Kind == ExtractionWarningKind.WrapperFieldRenamed), Is.Empty);
+        var source = SourceClass(ChangeTexts(result)[sourcePath]);
+        Assert.That(source.Members.OfType<FieldDeclarationSyntax>().SelectMany(f => f.Declaration.Variables).Select(v => v.Identifier.Text), Does.Contain("_target"));
+        Assert.That(LastConstructorAssignment(source).Left.ToString(), Is.EqualTo("_target"));
+
+        await AssertAppliedCompilesAsync(s0, result, ct);
+    }
+
+    private static IEnumerable<TestCaseData> WrapperFieldTakenCases()
+    {
+        yield return new TestCaseData(WrapperFieldMemberTakenSourceText).SetName("WrapperFieldTakenByMember");
+        yield return new TestCaseData(WrapperFieldParameterTakenSourceText).SetName("WrapperFieldTakenByConstructorParameter");
+    }
+
+    private static ClassDeclarationSyntax SourceClass(string sourceText) =>
+        CSharpSyntaxTree.ParseText(sourceText).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single(c => c.Identifier.Text == "S");
+
+    private static AssignmentExpressionSyntax LastConstructorAssignment(ClassDeclarationSyntax cls)
+    {
+        var last = cls.Members.OfType<ConstructorDeclarationSyntax>().Single().Body!.Statements.Last();
+        return (AssignmentExpressionSyntax)((ExpressionStatementSyntax)last).Expression;
+    }
+
+    // The change set applied to the original solution must compile without errors.
+    private static async Task AssertAppliedCompilesAsync(Solution original, MemberExtractionResult result, CancellationToken ct)
+    {
+        var solution = original;
+        var projectId = solution.Projects.Single().Id;
+        foreach (var (path, text) in result.Changes)
+        {
+            var sourceText = SourceText.From(text.ToString());
+            var documentId = solution.GetDocumentIdsWithFilePath(path.Absolute).SingleOrDefault();
+            solution = documentId is null
+                ? solution.AddDocument(DocumentId.CreateNewId(projectId), Path.GetFileName(path.Absolute), sourceText, filePath: path.Absolute)
+                : solution.WithDocumentText(documentId, sourceText);
+        }
+
+        var compilation = await solution.Projects.Single().GetCompilationAsync(ct);
+        var errors = compilation!.GetDiagnostics(ct).Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToList();
+        Assert.That(errors, Is.Empty, "the applied change set must compile without errors");
     }
 
     [TestCaseSource(nameof(SharedMutableFieldCases))]
