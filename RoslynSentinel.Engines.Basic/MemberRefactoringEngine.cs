@@ -8,9 +8,6 @@ using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Engines.Basic;
 
-public record PreviewCallSite(FilePathWrapper FilePath, int Line, string CallExpression, CallSiteStatus Status, string? BlockReason, string? SuggestedFix, IReadOnlyList<string> Candidates);
-public record SkippedCallSite(FilePathWrapper FilePath, int LineNumber, string Reason);
-
 /// <summary>
 /// The outcome of a MoveMember run. <paramref name = "AppliedEdits"/> holds, per EXISTING file in
 /// <paramref name = "Changes"/>, the exact <see cref = "TextChange"/>s the route applied to that file's ORIGINAL text to
