@@ -114,7 +114,7 @@ public static class MemberEditEffectFacts
             return tree.DescendantNodes().OfType<EnumMemberDeclarationSyntax>().Select(m => m.Identifier.Text).ToList();
         }
 
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations(source)
+        var members = MemberSnippetParser.TrySplitMemberDeclarations(source)
             ?? new[] { SyntaxFactory.ParseMemberDeclaration(source)! };
         var names = new List<string>();
         foreach (var member in members)

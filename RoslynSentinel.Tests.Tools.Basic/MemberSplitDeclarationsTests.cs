@@ -15,7 +15,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void TrySplit_TwoMethods_ReturnsBothInSourceOrder()
     {
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations("void A() { }\r\nvoid B() { }");
+        var members = MemberSnippetParser.TrySplitMemberDeclarations("void A() { }\r\nvoid B() { }");
 
         Assert.That(members, Is.Not.Null);
         Assert.That(members!.Select(NameOf), Is.EqualTo(new[] { "A", "B" }));
@@ -25,7 +25,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void TrySplit_FieldThenMethod_ReturnsBoth()
     {
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations("private int _a;\r\nvoid M() { }");
+        var members = MemberSnippetParser.TrySplitMemberDeclarations("private int _a;\r\nvoid M() { }");
 
         Assert.That(members, Is.Not.Null);
         Assert.That(members!.Select(NameOf), Is.EqualTo(new[] { "_a", "M" }));
@@ -35,7 +35,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void TrySplit_MethodThenHelper_ReturnsBoth()
     {
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations("public void Run() { Helper(); }\r\nprivate void Helper() { }");
+        var members = MemberSnippetParser.TrySplitMemberDeclarations("public void Run() { Helper(); }\r\nprivate void Helper() { }");
 
         Assert.That(members, Is.Not.Null);
         Assert.That(members!.Select(NameOf), Is.EqualTo(new[] { "Run", "Helper" }));
@@ -45,7 +45,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void TrySplit_ThreeDeclarations_ReturnsAllThreeInOrder()
     {
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations("void A() { }\r\nvoid B() { }\r\nvoid C() { }");
+        var members = MemberSnippetParser.TrySplitMemberDeclarations("void A() { }\r\nvoid B() { }\r\nvoid C() { }");
 
         Assert.That(members, Is.Not.Null);
         Assert.That(members!.Select(NameOf), Is.EqualTo(new[] { "A", "B", "C" }));
@@ -59,7 +59,7 @@ public class MemberSplitDeclarationsTests
     {
         var separator = string.Concat(Enumerable.Repeat("\r\n", blankLines + 1));
 
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations("void A() { }" + separator + "void B() { }");
+        var members = MemberSnippetParser.TrySplitMemberDeclarations("void A() { }" + separator + "void B() { }");
 
         Assert.That(members, Is.Not.Null);
         Assert.That(members!.Select(NameOf), Is.EqualTo(new[] { "A", "B" }));
@@ -70,7 +70,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void TrySplit_DocCommentOnSecondMember_IsKeptInItsLeadingTrivia()
     {
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations("void A() { }\r\n/// <summary>Adds B.</summary>\r\nvoid B() { }");
+        var members = MemberSnippetParser.TrySplitMemberDeclarations("void A() { }\r\n/// <summary>Adds B.</summary>\r\nvoid B() { }");
 
         Assert.That(members, Is.Not.Null);
         Assert.That(members!.Count, Is.EqualTo(2));
@@ -86,14 +86,14 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void TrySplit_NotACleanMemberList_ReturnsNull(string source)
     {
-        Assert.That(MemberRefactoringEngine.TrySplitMemberDeclarations(source), Is.Null);
+        Assert.That(MemberSnippetParser.TrySplitMemberDeclarations(source), Is.Null);
     }
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public void ParseNew_OneValidMember_ReturnsOneElement()
     {
-        var members = MemberRefactoringEngine.ParseNewMemberDeclarations("void A() { }");
+        var members = MemberSnippetParser.ParseNewMemberDeclarations("void A() { }");
 
         Assert.That(members, Has.Count.EqualTo(1));
     }
@@ -102,7 +102,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_OneMalformedMember_ThrowsInvalidArgumentWithSingleDeclarationText()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.ParseNewMemberDeclarations("public int Broken("));
+        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("public int Broken("));
 
         Assert.That(ex!.Message, Does.StartWith("newMemberSource is invalid: The source does not parse as a single valid declaration"));
     }
@@ -111,7 +111,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_ThreeDeclarationsSecondMalformed_NamesDeclarationTwoAndItsName()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.ParseNewMemberDeclarations("void A() { }\r\nvoid B( { }\r\nvoid C() { }"));
+        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B( { }\r\nvoid C() { }"));
 
         Assert.That(ex!.Message, Does.Contain("declaration 2"));
         Assert.That(ex.Message, Does.Contain("Method 'B'"));
@@ -121,7 +121,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_StrayClosingBraceAfterTwoDeclarations_NamesExtraBrace()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { }\r\n}"));
+        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { }\r\n}"));
 
         Assert.That(ex!.Message, Does.Contain("extra or unbalanced '}'"));
     }
@@ -130,7 +130,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_ValidMethodThenBodyFragment_ThrowsTrailingDeclarationMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.ParseNewMemberDeclarations("void A() { }\r\nreturn 1;"));
+        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nreturn 1;"));
 
         Assert.That(ex!.Message, Does.StartWith("newMemberSource is invalid: "));
         Assert.That(ex.Message, Does.Not.Contain("declaration 2"));
@@ -140,7 +140,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_UnparsableSingleSource_ThrowsDefaultMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.ParseNewMemberDeclarations("   "));
+        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("   "));
 
         Assert.That(ex!.Message, Is.EqualTo("Failed to parse new member."));
     }
@@ -149,7 +149,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_UnparsableSingleSource_ThrowsCallerSuppliedMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.ParseNewMemberDeclarations("   ", "Cannot edit: invalid member source."));
+        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("   ", "Cannot edit: invalid member source."));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot edit: invalid member source."));
     }
@@ -158,7 +158,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_ListMissingClosingBrace_ThrowsNotAListMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { "));
+        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { "));
 
         Assert.That(ex!.Message, Does.Contain("member declarations but does not parse as a list"));
     }
@@ -167,19 +167,19 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void DescribeAddedMembers_OneMember_ReturnsKindAndName()
     {
-        var members = MemberRefactoringEngine.ParseNewMemberDeclarations("void A() { }");
+        var members = MemberSnippetParser.ParseNewMemberDeclarations("void A() { }");
 
-        Assert.That(MemberRefactoringEngine.DescribeAddedMembers(members), Is.EqualTo("Method 'A'"));
+        Assert.That(MemberSnippetParser.DescribeAddedMembers(members), Is.EqualTo("Method 'A'"));
     }
 
     [Test]
     [Category("RefactoringStructuralTools")]
     public void DescribeAddedMembers_TwoMembers_ReturnsCountAndEachDescription()
     {
-        var members = MemberRefactoringEngine.TrySplitMemberDeclarations("void A() { }\r\nprivate int _b;");
+        var members = MemberSnippetParser.TrySplitMemberDeclarations("void A() { }\r\nprivate int _b;");
 
         Assert.That(members, Is.Not.Null);
-        Assert.That(MemberRefactoringEngine.DescribeAddedMembers(members!), Is.EqualTo("2 members: Method 'A', Field '_b'"));
+        Assert.That(MemberSnippetParser.DescribeAddedMembers(members!), Is.EqualTo("2 members: Method 'A', Field '_b'"));
     }
 
     [Test]

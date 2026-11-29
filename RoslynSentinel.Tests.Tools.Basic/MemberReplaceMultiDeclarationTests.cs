@@ -308,7 +308,7 @@ public class MemberReplaceMultiDeclarationTests
     [Test]
     public void SplitMemberDeclarations_ReturnsEveryDeclarationInSourceOrder()
     {
-        var declarations = MemberRefactoringEngine.SplitMemberDeclarations("public int A() => 1;\n\nprivate string _b = \"b\";\n\npublic int C { get; set; }");
+        var declarations = MemberSnippetParser.SplitMemberDeclarations("public int A() => 1;\n\nprivate string _b = \"b\";\n\npublic int C { get; set; }");
 
         Assert.That(declarations.Select(d => d.Kind()), Is.EqualTo(new[]
         {
@@ -321,8 +321,8 @@ public class MemberReplaceMultiDeclarationTests
     [Test]
     public void SplitMemberDeclarations_RejectsAMalformedDeclarationAndAStrayBrace()
     {
-        Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.SplitMemberDeclarations("public int A() => 1;\n\npublic int B( => 2;"));
-        Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.SplitMemberDeclarations("public int A() => 1;\n}"));
-        Assert.Throws<ToolInvalidArgumentException>(() => MemberRefactoringEngine.SplitMemberDeclarations("return 5;"));
+        Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("public int A() => 1;\n\npublic int B( => 2;"));
+        Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("public int A() => 1;\n}"));
+        Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("return 5;"));
     }
 }
