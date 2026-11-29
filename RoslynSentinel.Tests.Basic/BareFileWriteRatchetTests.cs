@@ -35,6 +35,8 @@ public class BareFileWriteRatchetTests
         ["RoslynSentinel.Common/LargeResultHelper.cs::StoreWrappedJsonAsync"] = 1, // used by StoreEnvelopeAsync
         // Migration ledger state file (server state).
         ["RoslynSentinel.Common/MigrationLedger.cs::SaveAsync"] = 1,
+        // Analyzer rule store: disabled rule names under .roslynsentinel/analyzer-rules.json (server state, not a workspace source file; IO errors are logged, never thrown).
+        ["RoslynSentinel.Common/AnalyzerRuleStore.cs::Save"] = 1,
         // Undo and operation blobs (server state, not workspace files).
         ["RoslynSentinel.Common/OperationBlobWriter.cs::WriteAsync"] = 1,
         ["RoslynSentinel.Common/OperationBlobWriter.cs::WriteValidationFailureAsync"] = 1,
