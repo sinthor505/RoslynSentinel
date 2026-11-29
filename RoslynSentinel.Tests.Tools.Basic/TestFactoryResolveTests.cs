@@ -47,6 +47,22 @@ public class TestFactoryResolveTests
     private static T FieldOfType<T>(object instance) where T : class =>
         FindFieldOfType<T>(instance) ?? throw new AssertionException($"{instance.GetType().Name} holds no field of type {typeof(T).Name}.");
 
+    // The value of the named instance field declared on the instance's type or a base type; fails when absent or null.
+    private static object FieldValue(object instance, string fieldName)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        for (var type = instance.GetType(); type != null; type = type.BaseType)
+        {
+            var field = type.GetField(fieldName, flags);
+            if (field is not null)
+            {
+                return field.GetValue(instance) ?? throw new AssertionException($"{instance.GetType().Name}.{fieldName} is null.");
+            }
+        }
+
+        throw new AssertionException($"{instance.GetType().Name} has no field '{fieldName}'.");
+    }
+
     // Like Holds, a field holding an *Impl object is searched too (a tool class forwards to its Impl, which holds the engines).
     private static T? FindFieldOfType<T>(object instance) where T : class
     {
@@ -280,9 +296,13 @@ public class TestFactoryResolveTests
         var validation = TestEngines.ValidationEngine(_wm);
         var engine = TestEngines.MemberRefactoringEngine(_wm, navigation, validation);
         Assert.That(engine, Is.TypeOf<MemberRefactoringEngine>());
-        Assert.That(Holds(engine, _wm), Is.True);
-        Assert.That(Holds(engine, navigation), Is.True, "the explicit navigation engine must be the one the engine holds");
-        Assert.That(Holds(engine, validation), Is.True, "the explicit validation engine must be the one the engine holds");
+        Assert.That(Holds(FieldValue(engine, "_staticConversionEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_declarationModifierEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_signatureEditEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_memberEditEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_memberMoveEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_declarationModifierEngine"), navigation), Is.True, "the explicit navigation engine must be the one the engine holds");
+        Assert.That(Holds(FieldValue(engine, "_memberMoveEngine"), validation), Is.True, "the explicit validation engine must be the one the engine holds");
     }
 
     [Test]
@@ -293,10 +313,79 @@ public class TestFactoryResolveTests
         var config = TestEngines.SentinelConfiguration();
         var engine = TestEngines.MemberRefactoringEngine(_wm, navigation, validation, config);
         Assert.That(engine, Is.TypeOf<MemberRefactoringEngine>());
+        Assert.That(Holds(FieldValue(engine, "_staticConversionEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_declarationModifierEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_signatureEditEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_memberEditEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_memberMoveEngine"), _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_declarationModifierEngine"), navigation), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_memberMoveEngine"), validation), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_signatureEditEngine"), config), Is.True, "the explicit configuration must be the one the signature edit engine holds");
+        Assert.That(Holds(FieldValue(FieldValue(engine, "_memberEditEngine"), "_structuralRefinementEngine"), config), Is.True, "the explicit configuration must be the one the member edit engine's structural refinement engine holds");
+    }
+
+    [Test]
+    public void StaticConversionEngine_ManagerOnly()
+    {
+        var engine = TestEngines.StaticConversionEngine(_wm);
+        Assert.That(engine, Is.TypeOf<StaticConversionEngine>());
         Assert.That(Holds(engine, _wm), Is.True);
-        Assert.That(Holds(engine, navigation), Is.True);
-        Assert.That(Holds(engine, validation), Is.True);
+    }
+
+    [Test]
+    public void DeclarationModifierEngine_ManagerAndNavigation()
+    {
+        var navigation = TestEngines.SymbolNavigationEngine(_wm);
+        var engine = TestEngines.DeclarationModifierEngine(_wm, navigation);
+        Assert.That(engine, Is.TypeOf<DeclarationModifierEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+        Assert.That(Holds(engine, navigation), Is.True, "the explicit navigation engine must be the one the engine holds");
+    }
+
+    [Test]
+    public void SignatureEditEngine_ManagerOnly()
+    {
+        var engine = TestEngines.SignatureEditEngine(_wm);
+        Assert.That(engine, Is.TypeOf<SignatureEditEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+    }
+
+    [Test]
+    public void SignatureEditEngine_ManagerAndConfig()
+    {
+        var config = TestEngines.SentinelConfiguration();
+        var engine = TestEngines.SignatureEditEngine(_wm, config);
+        Assert.That(engine, Is.TypeOf<SignatureEditEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
         Assert.That(Holds(engine, config), Is.True, "the explicit configuration must be the one the engine holds");
+    }
+
+    [Test]
+    public void MemberEditEngine_ManagerOnly()
+    {
+        var engine = TestEngines.MemberEditEngine(_wm);
+        Assert.That(engine, Is.TypeOf<MemberEditEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+    }
+
+    [Test]
+    public void MemberEditEngine_ManagerAndConfig()
+    {
+        var config = TestEngines.SentinelConfiguration();
+        var engine = TestEngines.MemberEditEngine(_wm, config);
+        Assert.That(engine, Is.TypeOf<MemberEditEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+        Assert.That(Holds(FieldValue(engine, "_structuralRefinementEngine"), config), Is.True, "the explicit configuration must be the one the structural refinement engine holds");
+    }
+
+    [Test]
+    public void MemberMoveEngine_ManagerAndValidation()
+    {
+        var validation = TestEngines.ValidationEngine(_wm);
+        var engine = TestEngines.MemberMoveEngine(_wm, validation);
+        Assert.That(engine, Is.TypeOf<MemberMoveEngine>());
+        Assert.That(Holds(engine, _wm), Is.True);
+        Assert.That(Holds(engine, validation), Is.True, "the explicit validation engine must be the one the engine holds");
     }
 
     [Test]
