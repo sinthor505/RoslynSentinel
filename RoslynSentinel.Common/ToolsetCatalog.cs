@@ -51,7 +51,7 @@ public static class ToolsetCatalog
             [ToolSetName.projectAdmin] =
             [
                 "CreateProject", "SplitProjectByFolder", "ListSolutionItems", "ListWorkspaceSolutions",
-                "ListProjectFrameworkTargets", "Features", "ProjectDoc", "GetWorkspaceHealth", "GetOperationDetail",
+                "ListProjectFrameworkTargets", "AnalyzerRules", "ProjectDoc", "GetWorkspaceHealth", "GetOperationDetail",
                 "RetryFailedChanges", "GetTypeInfo", "QuerySymbolRelationships",
                 "GetBestInsertionPoint",
             ],

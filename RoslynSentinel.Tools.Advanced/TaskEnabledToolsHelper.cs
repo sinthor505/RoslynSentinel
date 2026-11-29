@@ -15,7 +15,7 @@ namespace RoslynSentinel.Tools.Advanced;
 public static class TaskEnabledToolsHelper
 {
     /// <summary>Tool names that may run as a task when the calling client declares the tasks capability.</summary>
-    public static readonly FrozenSet<string> Names = new[] { "Asyncify", "AsyncifyLoop", "BulkComment", "Features" }
+    public static readonly FrozenSet<string> Names = new[] { "Asyncify", "AsyncifyLoop", "BulkComment", "AnalyzerRules" }
         .ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>
