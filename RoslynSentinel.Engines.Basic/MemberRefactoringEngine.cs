@@ -466,8 +466,6 @@ public class MemberRefactoringEngine
         return (EditOutcome.Modified, null, result);
     }
 
-    public record MethodParameterInfo(string ParamName, string ParamType, string? DefaultValue);
-
     /// <summary>
     /// Sets an enum's complete member list in one pass -> covers add, remove, and reorder.
     /// <paramref name = "values"/> is a comma-separated "Name[=IntValue]" list (or a JSON array of

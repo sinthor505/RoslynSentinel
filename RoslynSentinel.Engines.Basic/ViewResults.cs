@@ -41,7 +41,7 @@ public record SummaryCommentViewResult(string? SummaryText, string? Message = nu
 /// See docs/current/blockers/blocking_error_membershaped_success_types_not_unified.md's
 /// resolution notes for why this diverges from the originally planned single shared record.
 /// </summary>
-public record MethodSignatureViewResult(IReadOnlyList<MemberRefactoringEngine.MethodParameterInfo> Parameters);
+public record MethodSignatureViewResult(IReadOnlyList<MethodParameterInfo> Parameters);
 
 /// <summary>
 /// Result shape for ConstructorParameter(operation: view) - lists a class's constructor
