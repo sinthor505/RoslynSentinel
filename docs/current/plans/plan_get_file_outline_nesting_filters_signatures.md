@@ -1,6 +1,6 @@
 # Plan: GetFileOutline nests members under their type, takes scope filters and shows overload signatures
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-9b done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba, 2aa4b9c6, 3cf0ac63, 86d97c22, 985c2c83); D14 gate passed; 10-15 left.
+**Status:** IN PROGRESS 2026-11-29. Steps 1-13 done (43cbdbd9, 1ac6645a, cb6cc67a, e636db3a, 9ab6a5de, 038e41ba, 2aa4b9c6, 3cf0ac63, 86d97c22, 985c2c83, c9691def, 3cf420d3, 4d825fdc, 56ffd48f, 4e848b2a); D14 gate passed; 14a, 14b, 15 left.
 
 ## Problem
 
@@ -415,6 +415,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: test-writer. Effort: M.
 
 ### Step 10 - GetFileOutline builds the nested shape
+- Done: c9691def
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs`, `RoslynSentinel.Common/FileOutlineResult.cs`
 - Depends on: Steps 7, 8, 9b (D14 gate).
 - Effect: behaviour-changing - GetFileOutline returns `namespace` + `types` and pages per type; `symbols` leaves the wire.
@@ -434,6 +435,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer. Effort: S.
 
 ### Step 11 - Tool parameters
+- Done: 3cf420d3
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`, `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`
 - Depends on: Step 10. Pairs with: Step 12.
 - Effect: behaviour-changing - GetFileOutline schema gains `containingType` and `kind`.
@@ -450,6 +452,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: implementer. Effort: S.
 
 ### Step 12 - Move the typed test reads to Types
+- Done: 4d825fdc
 - Files: `RoslynSentinel.Tests.Tools.Basic/OutlineEnumMemberTests.cs`, `RoslynSentinel.Tests.Tools.Basic/FileBareNameAutoResolveTests.cs`,
   `RoslynSentinel.Tests.Tools.Advanced/ComprehensiveToolTests.cs`
 - Depends on: Step 10. Pairs with: Step 11.
@@ -462,6 +465,7 @@ Decision entries. A D14 miss at Step 9b stops the plan before the wire change (S
 - Lane: test-writer. Effort: S.
 
 ### Step 13 - Remove Symbols; collapse the page Path
+- Done: 56ffd48f, 4e848b2a (ExtractItems deletion split into its own slice: a fourth file exceeded D1)
 - Files: `RoslynSentinel.Common/FileOutlineResult.cs`, `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs`,
   `RoslynSentinel.Tools.Basic/EnvelopePageResult.cs`
 - Depends on: Steps 11, 12.
