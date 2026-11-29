@@ -1684,8 +1684,6 @@ public class StructuralRefactoringEngine
             };
         }
     }
-
-    private readonly SentinelConfiguration _config = new SentinelConfiguration();
     public async Task<DocumentEditResult> ConvertExpressionBodyAsync(FilePathWrapper filePath, string memberName, string direction, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

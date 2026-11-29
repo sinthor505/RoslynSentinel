@@ -86,4 +86,44 @@ public class FeatureToggleTests
         Assert.That(_config.IsRuleEnabled("MultiTypeFile"), Is.False);
         Assert.That(_config.IsRuleEnabled("BoxingAllocation"), Is.False);
     }
+
+    [Test]
+    public void EveryCatalogRule_RoundTripsThroughSetAndGet()
+    {
+        foreach (var rule in AnalyzerRuleCatalog.All)
+        {
+            Assert.That(_config.IsRuleEnabled(rule.Name), Is.True, rule.Name);
+            _config.SetRuleStatus(rule.Name, false);
+            Assert.That(_config.IsRuleEnabled(rule.Name), Is.False, rule.Name);
+            _config.SetRuleStatus(rule.Name, true);
+            Assert.That(_config.IsRuleEnabled(rule.Name), Is.True, rule.Name);
+        }
+
+        var statuses = _config.GetRuleStatuses();
+        Assert.That(statuses.Count, Is.EqualTo(AnalyzerRuleCatalog.All.Count));
+        Assert.That(statuses.Select(s => s.Name).ToList(), Is.EqualTo(AnalyzerRuleCatalog.All.Select(r => r.Name).ToList()));
+        for (var i = 0; i < statuses.Count; i++)
+        {
+            Assert.That(statuses[i].Category, Is.EqualTo(AnalyzerRuleCatalog.All[i].Category));
+            Assert.That(statuses[i].Description, Is.EqualTo(AnalyzerRuleCatalog.All[i].Description));
+            Assert.That(statuses[i].Enabled, Is.True);
+        }
+    }
+
+    [Test]
+    public void UnknownName_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => _config.IsRuleEnabled("NoSuchRule"));
+        Assert.Throws<ArgumentException>(() => _config.SetRuleStatus("NoSuchRule", false));
+        Assert.Throws<ArgumentException>(() => _config.GetRuleStatuses(new List<string> { "NoSuchRule" }));
+        Assert.Throws<ArgumentException>(() => _config.IsRuleEnabled("ExtractMethod"));
+
+        var batch = new List<KeyValuePair<string, bool>>
+        {
+            new("MultiTypeFile", false),
+            new("NoSuchRule", false)
+        };
+        Assert.Throws<ArgumentException>(() => _config.BatchUpdateRuleStatus(batch));
+        Assert.That(_config.IsRuleEnabled("MultiTypeFile"), Is.True, "A failed batch must apply nothing.");
+    }
 }

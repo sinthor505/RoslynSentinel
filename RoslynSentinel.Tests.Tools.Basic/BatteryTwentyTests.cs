@@ -75,7 +75,7 @@ public class BatteryTwentyTests
     public async Task Features_List_ReturnsList()
     {
         var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.list);
-        Assert.That(result.IsError, Is.False); Assert.That(result.SuccessData, Is.Not.Null); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("ExtractMethod"));
+        Assert.That(result.IsError, Is.False); Assert.That(result.SuccessData, Is.Not.Null); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("LargeTypes"));
     }
 
     [Test]
@@ -98,10 +98,10 @@ public class BatteryTwentyTests
     public async Task Features_GetWithNames_ReturnsOnlyThoseFlags()
     {
         var listed = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.list);
-        var flags = (List<KeyValuePair<string, bool>>)listed.SuccessData!;
+        var flags = (List<AnalyzerRuleStatus>)listed.SuccessData!;
         Assert.That(flags.Count, Is.GreaterThanOrEqualTo(2));
-        var first = flags[0].Key;
-        var other = flags[1].Key;
+        var first = flags[0].Name;
+        var other = flags[1].Name;
 
         var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.get, names: new List<string> { first });
         Assert.That(result.IsError, Is.False);
@@ -116,7 +116,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.McpServerFeaturesTool(reason: "test message", FeaturesAction.list);
         var features = result.SuccessData as System.Collections.IEnumerable;
         Assert.That(features, Is.Not.Null);
-        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("ExtractMethod"));
+        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("LargeTypes"));
     }
 
     // --- List (consolidated: projects, files, dependencies) ---
