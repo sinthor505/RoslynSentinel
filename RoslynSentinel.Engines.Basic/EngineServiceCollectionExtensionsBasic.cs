@@ -59,6 +59,7 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<StaticConversionEngine>();
         services.AddSingleton<DeclarationModifierEngine>();
         services.AddSingleton<SignatureEditEngine>();
+        services.AddSingleton<MemberEditEngine>();
         services.AddSingleton<MemberExtractionEngine>();
         services.AddSingleton<StructuralRefinementEngine>();
         // Explicit factory: the callable predicate comes from ActiveToolSurface when the host registered one (null in test hosts = every tool callable).
