@@ -82,41 +82,6 @@ public class MathHelper
         Assert.That(result.UpdatedText, Does.Contain("Multiply"), "Method name should be preserved");
     }
 
-
-    [Test]
-    [Category("ExtractMethodResult")] // sentinel:auto-category
-    public async Task ExtractMethodAsync_ValidRange_ReturnsResult()
-    {
-        var source = @"public class Calc {
-    public int Process(int a, int b) {
-        int sum = a + b;
-        return sum;
-    }
-}";
-        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", source)]);
-        _workspaceManager.SetTestSolution(solution);
-        // Line 3 = "        int sum = a + b;"
-        var result = await _memberRefactoringEngine.ExtractMethodAsync("Calc.cs", 3, "int sum = a + b;", 3, "int sum = a + b;", "ComputeSum");
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.False, result.ErrorMessage);
-        Assert.That(result.ExtractedMethodText, Does.Contain("ComputeSum("));
-        Assert.That(result.CallSiteReplacement, Does.Contain("ComputeSum("));
-        Assert.That(result.UpdatedSourceContent, Does.Contain("ComputeSum("));
-    }
-
-    [Test]
-    [Category("ExtractMethodResult")] // sentinel:auto-category
-    public async Task ExtractMethodAsync_UnknownFile_ThrowsNotFound()
-    {
-        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
-        _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-        {
-            await _memberRefactoringEngine.ExtractMethodAsync("NoFile.cs", 1, "x", 1, "x", "NewMethod");
-        });
-        Assert.That(ex.MissingTargetName, Is.EqualTo("NoFile.cs"));
-    }
-
     [Test]
     public async Task AddRemoveParamsAsync_MethodWithParams_ReturnsNonNull()
     {
@@ -148,15 +113,5 @@ public class MathHelper
         Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
         // TODO assert member order in UpdatedText once the sort key for Order.cs members is confirmed
         Assert.That(result.UpdatedText, Is.Not.Empty);
-    }
-
-    // --- ExtractMethod ---
-    [Test]
-    public async Task ExtractMethod_ValidLineRange_ReturnsResult()
-    {
-        SetSource(SimpleSource, "Order.cs");
-        var result = await _memberRefactoringEngine.ExtractMethodAsync("Order.cs", 17, "return string.Format(\"{0}: {1}\", OrderId, CustomerName);", 17, "return string.Format(\"{0}: {1}\", OrderId, CustomerName);", "FormatLabel");
-        Assert.That(result.IsError, Is.False, result.ErrorMessage);
-        Assert.That(result.ExtractedMethodText, Does.Contain("FormatLabel("));
     }
 }

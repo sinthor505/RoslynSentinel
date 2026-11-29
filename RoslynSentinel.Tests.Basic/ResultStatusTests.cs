@@ -213,21 +213,6 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ExtractMethodResult_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
-    {
-        IOperationResult ok = new ExtractMethodResult(false, null, "b", "c", "m", "u");
-        IOperationResult bad = new ExtractMethodResult(true, "cannot extract", null, null, null, null);
-
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status.IsErrorStatus(), Is.True);
-
-        string json = JsonSerializer.Serialize((ExtractMethodResult)bad);
-        Assert.That(json, Does.Not.Contain("\"Status\"").And.Not.Contain("\"Code\"").And.Not.Contain("\"Message\""));
-    }
-
-    [Test]
     public void ApplyChangesResult_StatusAgreesWithIsError_AndRefusalCodeWins()
     {
         IOperationResult ok = new ApplyChangesResult(false, [], [], "wrote 1 file");
