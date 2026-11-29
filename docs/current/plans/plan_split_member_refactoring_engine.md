@@ -1,6 +1,6 @@
 # Plan: Split MemberRefactoringEngine into six focused engines (migration-first)
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-7, 9-13, 15a and 17 done, Step 14 done except the Step 8 sites (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c; 9-13: 03cd9d33..a6d07ed1; 14: aecaf1f7..da5110f6); Step 8 partial (612f4cd2), move held for an owner decision. Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
+**Status:** IN PROGRESS 2026-11-29. Steps 1-14, 15a and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c; 8: 612f4cd2, 8ce315bb, db6af286; 9-13: 03cd9d33..a6d07ed1; 14: aecaf1f7..da5110f6, db6af286); Steps 16, 18 and 19 wait on the RetargetForwarderCallers tool (Q10). Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
 
 ## Problem
 
@@ -544,7 +544,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 8 - Pull-in a: BasicRefactoringEngine.ChangeSignatureAsync into SignatureEditEngine
-- Partial: 612f4cd2 (14 private static closure members widened to internal static; BasicRefactoringEngine gained a _signatureEditEngine field). Move 8a-8e held: the keep-mode MoveMember dry run fails CS0026 x14 because it forwards static members through `this._signatureEditEngine` (TOOL-GAP, INBOX 2026-11-29). Owner decision pending.
+- Done: 612f4cd2 (8-pre: 14 closure members widened to internal static, `_signatureEditEngine` field), 8ce315bb (owner route B 2026-11-29: keep-mode MoveMember now forwards static members to the type-qualified target instead of `this._field`, the CS0026 blocker), db6af286 (8a-8d: 16 members moved with keepAsDeprecatedWrapper; plain `[Obsolete("Use SignatureEditEngine.X")]` on the two public forwarders, the 14 helper forwarders keep RSDEPRECATED; ratchet key moved).
 - Files: `BasicRefactoringEngine.cs`, `SignatureEditEngine.cs`, DI file, `TestEngines.cs`
 - Depends on: Step 7 (the target class must exist; `ExtractClassWithForwarders` requires a missing target, so this step
   uses `MoveMember` into the existing class)
@@ -742,7 +742,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: S
 
 ### Step 14 - Move production consumers (38 sites in 4 files, plus constructors)
-- Done except the Step 8 sites: aecaf1f7 (14b), 7054eada (14a), b8a09298 (14c), da5110f6 (14d; the three MoveMemberAsync test subclasses now derive from MemberMoveEngine), f4999fea (Q8 TODO, blank line). Left for Step 8: CoreRefactoringImpl.cs ~289 ChangeSignatureAsync and ~299 GetChangeSignatureTargetShapeAsync, each with a `// TODO Step 8` marker. Production CS0618 count is back to 0 (warnings 53 -> 15).
+- Done: aecaf1f7 (14b), 7054eada (14a), b8a09298 (14c), da5110f6 (14d; the three MoveMemberAsync test subclasses now derive from MemberMoveEngine), f4999fea (Q8 TODO, blank line), db6af286 (the two Step 8 sites in CoreRefactoringImpl call SignatureEditEngine, taken as an optional trailing constructor parameter of CoreRefactoringImpl and CoreRefactoringTools). Production CS0618 count is back to 0 (warnings 53 -> 15).
 - Files: `RefactoringStructuralImpl.cs` (27 sites), `RefactoringSignatureImpl.cs` (8), `CodeTransformTools.cs` (2), `CoreRefactoringImpl.cs` (1 `MemberRefactoringEngine` site plus 2 `BasicRefactoringEngine` sites: `GetChangeSignatureTargetShapeAsync` at :297 and the `ChangeSignatureAsync` call), `CoreRefactoringTools.cs`, `TestTools.cs`
 - Depends on: Step 13 (CS0618 worklist), Steps 5-11
 - Effect: text-neutral
