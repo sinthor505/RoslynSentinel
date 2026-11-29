@@ -243,8 +243,10 @@ public class MemberRefactoringEngine
     /// with no namespace (global namespace). If the file has multiple namespaces and namespaceName
     /// wasn't given, that's ambiguous and reported as such rather than guessed.
     /// </summary>
+    [Obsolete("Use MemberEditEngine.AddTopLevelTypeAsync")]
     public Task<DocumentEditResult> AddTopLevelTypeAsync(FilePathWrapper filePath, string newTypeSource, string? namespaceName = null, CancellationToken cancellationToken = default) => _memberEditEngine.AddTopLevelTypeAsync(filePath, newTypeSource, namespaceName, cancellationToken);
 
+    [Obsolete("Use MemberEditEngine.RemoveMemberAsync")]
     public Task<DocumentEditResult> RemoveMemberAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, Func<string, bool>? isToolActive = null, CancellationToken cancellationToken = default) => _memberEditEngine.RemoveMemberAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, isToolActive, cancellationToken);
 
     /// <summary>
@@ -253,6 +255,7 @@ public class MemberRefactoringEngine
     /// Class/Interface/Struct/Record/Enum declaration of that name does. The tool layer uses this to skip its member-oriented
     /// caller/implementation precheck, since the type route has its own usage check. Never throws; false when the file or name does not resolve.
     /// </summary>
+    [Obsolete("Use MemberEditEngine.IsTypeRemovalTargetAsync")]
     public Task<bool> IsTypeRemovalTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default) => _memberEditEngine.IsTypeRemovalTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
 
     /// <summary>
@@ -261,6 +264,7 @@ public class MemberRefactoringEngine
     /// uses this to skip its name-based caller/implementation precheck and to opt the post-removal lookup into local
     /// functions. Never throws; false when the file or name does not resolve.
     /// </summary>
+    [Obsolete("Use MemberEditEngine.IsLocalFunctionRemovalTargetAsync")]
     public Task<bool> IsLocalFunctionRemovalTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default) => _memberEditEngine.IsLocalFunctionRemovalTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
 
     /// <summary>
@@ -269,6 +273,7 @@ public class MemberRefactoringEngine
     /// declaration still resolves (possibly an overload or another same-named member), or null
     /// when the check cannot run. Uses all candidate kinds so removed type declarations are seen. An ambiguous lookup (several same-named declarations) counts as still present.
     /// </summary>
+    [Obsolete("Use MemberEditEngine.IsDeclarationStillPresentAsync")]
     public Task<bool?> IsDeclarationStillPresentAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default, bool includeLocalFunctions = false) => _memberEditEngine.IsDeclarationStillPresentAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions);
 
     /// <summary>
@@ -299,6 +304,7 @@ public class MemberRefactoringEngine
     // with the pre-image plus AppliedEdits, and both come from this method). Deliberate deviation: the other
     // engine methods are not virtual. Do not override it in production code.
 
+    [Obsolete("Use MemberMoveEngine.MoveMemberAsync")]
     public virtual Task<MoveMemberResult> MoveMemberAsync(FilePathWrapper filePath, string className, string[] memberNames, string targetClassName, FilePathWrapper? targetFilePath = null, CancellationToken cancellationToken = default, bool autoResolveCallSites = true, Dictionary<string, string>? callSiteFixups = null, IReadOnlyDictionary<string, string>? fieldMap = null, MoveMemberOldMember oldMember = MoveMemberOldMember.remove, string? forwarderReceiver = null) => _memberMoveEngine.MoveMemberAsync(filePath, className, memberNames, targetClassName, targetFilePath, cancellationToken, autoResolveCallSites, callSiteFixups, fieldMap, oldMember, forwarderReceiver);
 
     /// <summary>
@@ -311,6 +317,7 @@ public class MemberRefactoringEngine
     /// written into an existing target (empty for a brand-new class file): the data MovePositionMap needs to map
     /// source positions into the trial text.
     /// </summary>
+    [Obsolete("Use MemberMoveEngine.AddInstanceMoveStructuralEditsAsync")]
     public static Task<(Dictionary<DocumentId, SourceText> Texts, DocumentChangeSet NewFiles, List<MovedMemberRegion> MovedRegions)> AddInstanceMoveStructuralEditsAsync(Dictionary<DocumentId, List<TextChange>> editsByDocument, Document sourceDocument, CompilationUnitSyntax root, ClassDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string targetClassName, Document? targetDocument, ClassDeclarationSyntax? targetClassNode, bool createNewClassFile, IEolResolver eolResolver, CancellationToken cancellationToken,
         // Deliberate deviation from the token-last rule: an existing test caller passes the token positionally, so the keep-mode parameters were appended after it instead of before.
         ISet<MemberDeclarationSyntax>? keptMembers = null, Func<MemberDeclarationSyntax, string>? forwarderText = null) => MemberMoveEngine.AddInstanceMoveStructuralEditsAsync(editsByDocument, sourceDocument, root, classNode, membersToMove, targetClassName, targetDocument, targetClassNode, createNewClassFile, eolResolver, cancellationToken, keptMembers, forwarderText);
@@ -318,11 +325,13 @@ public class MemberRefactoringEngine
     /// <summary>
     /// Converts a method with no parameters to a property.
     /// </summary>
+    [Obsolete("Use MemberEditEngine.ConvertMethodToPropertyAsync")]
     public Task<DocumentEditResult> ConvertMethodToPropertyAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default) => _memberEditEngine.ConvertMethodToPropertyAsync(filePath, methodName, cancellationToken);
 
     /// <summary>
     /// Makes a method static if it doesn't access any instance members.
     /// </summary>
+    [Obsolete("Use StaticConversionEngine.MakeMethodStaticAsync")]
     public Task<DocumentEditResult> MakeMethodStaticAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default) => _staticConversionEngine.MakeMethodStaticAsync(filePath, methodName, cancellationToken);
 
     /// <summary>
@@ -346,6 +355,7 @@ public class MemberRefactoringEngine
     /// recorded in <paramref name="silentFallbacks"/> (file, line) -> the method it would bind to, so the caller can refuse the move
     /// when the site cannot be rewritten.
     /// </summary>
+    [Obsolete("Use MemberMoveEngine.PreviewInstanceMoveCallSitesAsync")]
     public Task<List<PreviewCallSite>> PreviewInstanceMoveCallSitesAsync(FilePathWrapper filePath, string className, string[] memberNames, string targetClassName, FilePathWrapper? targetFilePath = null, CancellationToken cancellationToken = default, Dictionary<(string FilePath, int Line), string>? silentFallbacks = null) => _memberMoveEngine.PreviewInstanceMoveCallSitesAsync(filePath, className, memberNames, targetClassName, targetFilePath, cancellationToken, silentFallbacks);
 
     private const string CallerFixupAnnotationKind = "RoslynSentinel.MoveMember.CallerFixup";
@@ -355,8 +365,10 @@ public class MemberRefactoringEngine
     private readonly MemberEditEngine _memberEditEngine;
     private readonly MemberMoveEngine _memberMoveEngine;
 
+    [Obsolete("Use DeclarationModifierEngine.AddBaseTypeAsync")]
     public Task<DocumentEditResult> AddBaseTypeAsync(FilePathWrapper filePath, string typeName, string baseTypeName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.AddBaseTypeAsync(filePath, typeName, baseTypeName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
+    [Obsolete("Use DeclarationModifierEngine.RemoveBaseTypeAsync")]
     public Task<DocumentEditResult> RemoveBaseTypeAsync(FilePathWrapper filePath, string typeName, string baseTypeName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => _declarationModifierEngine.RemoveBaseTypeAsync(filePath, typeName, baseTypeName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     /// <summary>
@@ -366,5 +378,6 @@ public class MemberRefactoringEngine
     /// against the original text via <see cref="AttributeTextEditBuilder.TryApply"/> (so a nested type and its containing
     /// type compose); overlapping spans are rejected with a message naming both edits. AppliedEditIndexes lists the edits applied.
     /// </summary>
+    [Obsolete("Use DeclarationModifierEngine.ApplyBaseTypeBatchAsync")]
     public Task<DocumentEditResult> ApplyBaseTypeBatchAsync(FilePathWrapper filePath, IReadOnlyList<(int Index, string TypeName, string BaseTypeName, AddRemoveAction Action, string? ContextSnippet, string? LineBefore, string? LineAfter)> edits, CancellationToken cancellationToken = default) => _declarationModifierEngine.ApplyBaseTypeBatchAsync(filePath, edits, cancellationToken);
 }
