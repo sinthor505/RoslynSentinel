@@ -1,0 +1,1040 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.FindSymbols;
+using Microsoft.CodeAnalysis.Formatting;
+using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Engines.Basic;
+
+public class MemberEditEngine
+{
+    private readonly IWorkspaceManager _workspaceManager;
+    private readonly SentinelConfiguration? _config;
+
+    public MemberEditEngine(IWorkspaceManager workspaceManager, SentinelConfiguration? config = null)
+    {
+        _workspaceManager = workspaceManager;
+        _config = config ?? new SentinelConfiguration();
+    }
+
+    public async Task<DocumentEditResult> InsertMemberAfterAsync(FilePathWrapper filePath, string containerName, string afterMemberName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member after the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+        }
+
+        BaseTypeDeclarationSyntax? container = null;
+        var typeCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, containerName, cancellationToken)
+            .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+            .ToList();
+        container = SyntaxTargetResolver.ResolveBySnippetOrThrow(typeCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as BaseTypeDeclarationSyntax;
+
+        if (container == null)
+        {
+            throw new ToolNotFoundException(await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+        }
+
+        if (container is not TypeDeclarationSyntax typeDecl)
+        {
+            // Fallback: append (also covers enum containers, which AddMemberAsync rejects loudly
+            // rather than silently no-op'ing - see docs/current/issue_member_add_silent_persistence.md).
+            return await AddMembersAsync(filePath, containerName, newMemberSource, null, null, null, cancellationToken);
+        }
+
+        var newMembers = MemberSnippetParser.ParseNewMemberDeclarations(newMemberSource, "Cannot edit: invalid member source.");
+        var insertedDescription = MemberSnippetParser.DescribeAddedMembers(newMembers);
+        var insertIndex = ResolveInsertAnchorIndex(filePath, typeDecl, containerName, "insertAfterMemberName", afterMemberName, newMemberNames: newMembers.Select(SyntaxTargetResolver.GetMemberName).OfType<string>().ToList()) + 1;
+        var updatedText = await RoslynFormattingHelper.InsertMemberDeclarationsAndFormatInsertionAsync(document, root!, typeDecl, insertIndex, newMembers, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+        await AddMemberCallBindingCheck.RequireKeepsBindingsAsync(solution, document, typeDecl, newMembers, insertIndex, updatedText, cancellationToken);
+
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = $"// Added {insertedDescription}.",
+            UpdatedText = updatedText
+        };
+    }
+
+    public async Task<DocumentEditResult> InsertMemberBeforeAsync(FilePathWrapper filePath, string containerName, string beforeMemberName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member before the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+        }
+
+        BaseTypeDeclarationSyntax? container = null;
+        var typeCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, containerName, cancellationToken)
+            .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+            .ToList();
+        container = SyntaxTargetResolver.ResolveBySnippetOrThrow(typeCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as BaseTypeDeclarationSyntax;
+
+        if (container == null)
+        {
+            throw new ToolNotFoundException(await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+        }
+
+        if (container is not TypeDeclarationSyntax typeDecl)
+        {
+            // Fallback: append (also covers enum containers, which AddMemberAsync rejects loudly
+            // rather than silently no-op'ing - see docs/current/issue_member_add_silent_persistence.md).
+            return await AddMembersAsync(filePath, containerName, newMemberSource, null, null, null, cancellationToken);
+        }
+
+        var newMembers = MemberSnippetParser.ParseNewMemberDeclarations(newMemberSource, "Cannot edit: invalid member source.");
+        var insertedDescription = MemberSnippetParser.DescribeAddedMembers(newMembers);
+        var insertIndex = ResolveInsertAnchorIndex(filePath, typeDecl, containerName, "insertBeforeMemberName", beforeMemberName, newMemberNames: newMembers.Select(SyntaxTargetResolver.GetMemberName).OfType<string>().ToList());
+        var updatedText = await RoslynFormattingHelper.InsertMemberDeclarationsAndFormatInsertionAsync(document, root!, typeDecl, insertIndex, newMembers, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+        await AddMemberCallBindingCheck.RequireKeepsBindingsAsync(solution, document, typeDecl, newMembers, insertIndex, updatedText, cancellationToken);
+
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = $"// Added {insertedDescription}.",
+            UpdatedText = updatedText
+        };
+    }
+
+    /// <summary>
+    /// Index in <paramref name="typeDecl"/>'s direct members of the insert anchor named <paramref name="anchorName"/>.
+    /// Throws <see cref="ToolNotFoundException"/> when no direct member has that name and <see cref="ToolAmbiguousMatchException"/>
+    /// (with candidates) when several do: addMember's contextSnippet/lineBefore/lineAfter locate the container, so an overloaded
+    /// anchor cannot be narrowed. Nothing is written in either case.
+    /// </summary>
+    private static int ResolveInsertAnchorIndex(FilePathWrapper filePath, TypeDeclarationSyntax typeDecl, string containerName, string anchorParam, string anchorName, IReadOnlyCollection<string>? newMemberNames = null)
+    {
+        var members = typeDecl.Members;
+        var matches = Enumerable.Range(0, members.Count)
+            .Where(i => SyntaxTargetResolver.GetMemberName(members[i]) == anchorName)
+            .ToList();
+        if (matches.Count == 1)
+        {
+            return matches[0];
+        }
+
+        if (matches.Count == 0)
+        {
+            var names = members.Select(SyntaxTargetResolver.GetMemberName).OfType<string>().Distinct().ToList();
+            var unnamed = members.Count(m => SyntaxTargetResolver.GetMemberName(m) is null);
+            throw new ToolNotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(anchorParam, anchorName, "container", containerName, names, unnamed, newMemberNames), MissingTargetKinds.Member, anchorName);
+        }
+
+        var candidates = new List<AmbiguousCandidate>();
+        foreach (var index in matches.Take(10))
+        {
+            var member = members[index];
+            var lines = member.ToString().Split('\n').Select(l => l.Trim()).ToList();
+            var headerIndex = Math.Max(0, lines.FindIndex(l => l.Length > 0 && !l.StartsWith('[')));
+            var header = lines[headerIndex];
+            var shown = header.Length > 100 ? header.Substring(0, 100) + "..." : header;
+            var line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1 + headerIndex;
+            candidates.Add(new AmbiguousCandidate(filePath.ToString(), line, member.Kind().ToString().Replace("Declaration", string.Empty).ToLowerInvariant(), shown, containerName, shown, null, true));
+        }
+
+        var described = string.Join("; ", candidates.Select(c => $"line {c.Line} `{c.Signature}`"));
+        throw new ToolAmbiguousMatchException(
+            $"Cannot edit: member '{anchorName}' ({anchorParam}) matches {matches.Count} members of container '{containerName}': {described}. "
+            + "An insert anchor must be a unique member name, and addMember cannot narrow an overloaded anchor (contextSnippet/lineBefore/lineAfter locate the container, not the anchor). "
+            + $"Next: pick a uniquely named neighbouring member as the anchor ({ToolCallHint.Call("Member", ("operation", "view"), ("containerName", containerName))} lists the members), or omit both anchors to append.",
+            candidates);
+    }
+
+    // TODO drop RequireSingleDeclaration once the typed callers move to AddMembersAsync
+    /// <summary>Guard for the typed callers AddFieldAsync/AddPropertyAsync, which keep accepting exactly one declaration.</summary>
+    private static void RequireSingleDeclaration(string source)
+    {
+        if (MemberSnippetParser.DetectMultipleMemberDeclarations(source, "addMember") is { } issue)
+        {
+            throw new ToolInvalidArgumentException($"newMemberSource is invalid: {issue}");
+        }
+    }
+
+    public async Task<DocumentEditResult> AddFieldAsync(FilePathWrapper filePath, string containerName, string fieldName, string fieldType, string accessibility = "private", bool isReadonly = false, bool isStatic = false, string? initializer = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, bool isConst = false, CancellationToken cancellationToken = default)
+    {
+        if (isConst)
+        {
+            // const fields are implicitly static and need a compile-time initializer, so isStatic/isReadonly are ignored here and refused by the tool layer.
+            if (string.IsNullOrWhiteSpace(initializer))
+            {
+                throw new ArgumentException("A const field needs an initializer.");
+            }
+
+            var constSource = $"{accessibility} const {fieldType} {fieldName} = {initializer};";
+            RequireSingleDeclaration(constSource);
+            return await AddMemberAsync(filePath, containerName, constSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        }
+
+        var parts = new System.Text.StringBuilder();
+        parts.Append(accessibility);
+        if (isStatic)
+        {
+            parts.Append(" static");
+        }
+
+        if (isReadonly)
+        {
+            parts.Append(" readonly");
+        }
+
+        parts.Append($" {fieldType} {fieldName}");
+        if (initializer != null)
+        {
+            parts.Append($" = {initializer}");
+        }
+
+        parts.Append(';');
+        var source = parts.ToString();
+        RequireSingleDeclaration(source);
+        return await AddMemberAsync(filePath, containerName, source, contextSnippet, lineBefore, lineAfter, cancellationToken);
+    }
+
+    public async Task<DocumentEditResult> SortMembersAsync(FilePathWrapper filePath, string containerName, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var container = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(c => c.Identifier.Text == containerName).ToList() ?? new List<TypeDeclarationSyntax>(), "Type", containerName);
+        if (container == null)
+        {
+            // Deviation from the factory doc: the only tool that reaches this (ApplyClassCodeTransform sort_members) names the parameter className, so the retry hint says className, not this method's containerName.
+            throw MemberRefactoringNotFound.Type(containerName, root, filePath.ToString(), "className");
+        }
+
+        static int CategoryOf(MemberDeclarationSyntax m) => m switch
+        {
+            FieldDeclarationSyntax => 0,
+            ConstructorDeclarationSyntax => 1,
+            DestructorDeclarationSyntax => 2,
+            PropertyDeclarationSyntax => 3,
+            IndexerDeclarationSyntax => 4,
+            EventDeclarationSyntax or EventFieldDeclarationSyntax => 5,
+            MethodDeclarationSyntax => 6,
+            OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax => 7,
+            ClassDeclarationSyntax or RecordDeclarationSyntax or StructDeclarationSyntax or InterfaceDeclarationSyntax or EnumDeclarationSyntax => 8,
+            _ => 9
+        };
+        static bool IsStatic(MemberDeclarationSyntax m) => m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.StaticKeyword));
+        var sorted = container.Members.OrderBy(CategoryOf).ThenBy(m => IsStatic(m) ? 0 : 1).ThenBy(m => SyntaxTargetResolver.GetMemberName(m) ?? "").ToList();
+        if (sorted.SequenceEqual(container.Members))
+        {
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.AlreadyInTargetState,
+                FilePath = filePath,
+                UpdatedText = (await document.GetTextAsync(cancellationToken)).ToString(),
+                Message = "Members are already sorted - nothing to change."
+            };
+        }
+
+        var newContainer = container.WithMembers(SyntaxFactory.List(sorted));
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root!, container, newContainer, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
+        };
+    }
+
+    public async Task<DocumentEditResult> AddPropertyAsync(FilePathWrapper filePath, string containerName, string propertyName, string propertyType, string accessibility = "public", bool hasSetter = true, bool isInit = false, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        var setter = hasSetter ? (isInit ? " init;" : " set;") : "";
+        var source = $"{accessibility} {propertyType} {propertyName} {{ get;{setter} }}";
+        RequireSingleDeclaration(source);
+        return await AddMemberAsync(filePath, containerName, source, contextSnippet, lineBefore, lineAfter, cancellationToken);
+    }
+
+    /// <summary>
+    /// Member(replace) for a local-function target: newMemberSource must be exactly one local function statement (nothing after it, no
+    /// access modifiers, no diagnostics). Replaces through the same formatting path and AlreadyInTargetState check as members.
+    /// </summary>
+    private async Task<DocumentEditResult> ReplaceLocalFunctionAsync(FilePathWrapper filePath, Document document, SyntaxNode root, LocalFunctionStatementSyntax target, string newSource, string memberName, string? snippetWarning, string? shadowedLocalFunctionHint, CancellationToken cancellationToken)
+    {
+        var owner = DescribeLocalFunctionOwner(target);
+        var trimmed = newSource.Trim();
+        var parsed = SyntaxFactory.ParseStatement(trimmed);
+        var hasAccessModifier = parsed is LocalFunctionStatementSyntax parsedLocal && parsedLocal.Modifiers.Any(m =>
+            m.IsKind(SyntaxKind.PublicKeyword) || m.IsKind(SyntaxKind.PrivateKeyword) || m.IsKind(SyntaxKind.ProtectedKeyword) || m.IsKind(SyntaxKind.InternalKeyword));
+        if (parsed is not LocalFunctionStatementSyntax newLocal || parsed.FullSpan.Length != trimmed.Length || parsed.GetDiagnostics().Any() || hasAccessModifier)
+        {
+            throw new ToolInvalidArgumentException($"'{memberName}' is a local function inside {owner}; newMemberSource must be exactly one local function statement (no access modifiers, no extra declarations).");
+        }
+
+        var description = $"local function '{newLocal.Identifier.ValueText}' inside {owner}";
+        var replacedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, target, newLocal,
+            await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken,
+            RoslynFormattingHelper.TriviaEditIntent.PreserveOld);
+        if (string.Equals(replacedText, root.ToFullString(), StringComparison.Ordinal))
+        {
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.AlreadyInTargetState,
+                FilePath = filePath,
+                Message = $"// No change: the member already matches the requested declaration ({description}).",
+                UpdatedText = root.ToFullString()
+            };
+        }
+
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = $"// Replaced with {description}.",
+            UpdatedText = replacedText,
+            Warnings = ReplaceWarnings(snippetWarning, shadowedLocalFunctionHint)
+        };
+    }
+
+    /// <summary>"Type.Member" naming the type and member that hold a local function; a part is omitted when absent.</summary>
+    private static string DescribeLocalFunctionOwner(LocalFunctionStatementSyntax localFunction)
+    {
+        var ownerMember = localFunction.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+        var ownerType = localFunction.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var memberName = ownerMember == null ? null : SyntaxTargetResolver.GetMemberName(ownerMember);
+        return string.Join(".", new[] { ownerType?.Identifier.ValueText, memberName }.Where(part => !string.IsNullOrEmpty(part)));
+    }
+
+    /// <summary>Warnings for a Member(replace) response: the snippet-resolution warning and the shadowed local function hint, when present.</summary>
+    private static string[]? ReplaceWarnings(string? snippetWarning, string? shadowedLocalFunctionHint)
+    {
+        var warnings = new List<string>();
+        if (snippetWarning != null) warnings.Add(snippetWarning);
+        if (shadowedLocalFunctionHint != null) warnings.Add(shadowedLocalFunctionHint);
+        return warnings.Count == 0 ? null : warnings.ToArray();
+    }
+
+    public async Task<DocumentEditResult> ReplaceMemberAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
+    {
+        var (_, document, root, member, snippetWarning, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+
+        // A local function has its own grammar (one local function statement), so it is checked before the member-shaped rules below.
+        if (member is LocalFunctionStatementSyntax localFunction)
+        {
+            return await ReplaceLocalFunctionAsync(filePath, document, root, localFunction, newSource, memberName, snippetWarning, shadowedLocalFunctionHint, cancellationToken);
+        }
+
+        // Must run before the ContainsDiagnostics check below: a multi-member source always has
+        // parse diagnostics (the 2nd declaration is skipped-token trivia on the 1st), so checking
+        // diagnostics first misreported it as "not a valid member declaration".
+        // TODO the tool layer (Step 6) still calls this single-declaration path; ReplaceMemberWithAdditionsAsync takes N declarations when exactly one matches the target by name and kind
+        var multipleMembersIssue = MemberSnippetParser.DetectMultipleMemberDeclarations(newSource, "replace", memberName);
+        if (multipleMembersIssue != null)
+        {
+            throw new ToolInvalidArgumentException(multipleMembersIssue);
+        }
+
+        // A stray '}' would otherwise land in the generic message below; the specific check says what to remove.
+        var braceIssue = MemberSnippetParser.DetectUnbalancedClosingBrace(newSource);
+        if (braceIssue != null)
+        {
+            throw new ToolInvalidArgumentException(braceIssue);
+        }
+
+        var newMember = SyntaxFactory.ParseMemberDeclaration(newSource);
+        if (newMember == null || newMember.ContainsDiagnostics)
+        {
+            throw new ToolInvalidArgumentException("newMemberSource is not a valid member declaration. Provide the full member (signature + body, e.g. 'private decimal Foo() { ... }'), " +
+                "not just a statement or method body fragment.");
+        }
+
+        var trailingIssue = MemberSnippetParser.DetectTrailingUnparsedDeclaration(newSource, newMember);
+        if (trailingIssue != null)
+        {
+            throw new ToolInvalidArgumentException($"newMemberSource is invalid: {trailingIssue}");
+        }
+
+        // A type declaration written over a non-type target (e.g. a same-named constructor) would produce CS0542; refuse it.
+        if (newMember is BaseTypeDeclarationSyntax && member is not BaseTypeDeclarationSyntax)
+        {
+            throw new ToolInvalidArgumentException($"newMemberSource declares a type, but Member(replace) replaces members, not types. To replace a type use {ToolCallHint.Call("ReplaceSnippet")} or {ToolCallHint.Call("ApplyDiff")}."); // hint-ok: Member(replace) here is prose describing the operation, not a call to make
+        }
+
+        // A doc comment in newMemberSource replaces the old one; with none, PreserveOld keeps the old leading trivia.
+        var mergedLeading = MergeLeadingTriviaForReplace(member, newMember);
+        var replacedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, member,
+            mergedLeading.HasValue ? newMember.WithLeadingTrivia(mergedLeading.Value) : newMember,
+            await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken,
+            mergedLeading.HasValue ? RoslynFormattingHelper.TriviaEditIntent.ReplaceLeading : RoslynFormattingHelper.TriviaEditIntent.PreserveOld);
+        if (string.Equals(replacedText, root.ToFullString(), StringComparison.Ordinal))
+        {
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.AlreadyInTargetState,
+                FilePath = filePath,
+                Message = $"// No change: the member already matches the requested declaration ({MemberSnippetParser.DescribeParsedMember(newMember)}).",
+                UpdatedText = root.ToFullString()
+            };
+        }
+
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = $"// Replaced with {MemberSnippetParser.DescribeParsedMember(newMember)}.",
+            UpdatedText = replacedText,
+            Warnings = ReplaceWarnings(snippetWarning, shadowedLocalFunctionHint)
+        };
+    }
+
+    /// <summary>
+    /// Loads the committed solution and resolves the single member that Member(replace) targets (memberName, container filter and
+    /// contextSnippet/lineBefore/lineAfter), shared by <see cref="ReplaceMemberAsync"/> and <see cref="ReplaceMemberWithAdditionsAsync"/>.
+    /// The anchor is resolved against the file as it is now, so it can only ever name an existing member, never one being added.
+    /// </summary>
+    private async Task<(Solution Solution, Document Document, SyntaxNode Root, SyntaxNode Member, string? SnippetWarning, string? ShadowedLocalFunctionHint)> ResolveReplaceTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, CancellationToken cancellationToken)
+    {
+        // excludeInterfaceMembers: false -- replace must be able to target an interface's own
+        // member declaration (e.g. ISolutionProvider.CurrentSolution), not just implementers.
+        // See docs/current/blockers/blocking_error_member_replace_interface_notfound.md.
+        // PreferNonInterfaceMember still runs unconditionally below: the old resolver's
+        // excludeInterfaceMembers only gated whether interface members entered the candidate pool
+        // at all, not whether the implementer-preference narrowing ran once both were present.
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot replace the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+        }
+
+        // Local functions are opt-in here; a member or type of the same name in the container wins over them (types count).
+        var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
+        var memberMatches = SyntaxTargetResolver.FilterByContainingType(SyntaxTargetResolver.PreferNonInterfaceMember(allNameCandidates
+            .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))
+            .ToList()), containerName);
+        var typeMatches = SyntaxTargetResolver.FilterByContainingType(allNameCandidates
+            .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+            .ToList(), containerName);
+        var combined = memberMatches.Concat(typeMatches).ToList();
+        var shadowedLocalFunctionHint = SyntaxTargetResolver.BuildShadowedLocalFunctionHint(combined, sourceText);
+        var kept = SyntaxTargetResolver.PreferMembersOverLocalFunctions(combined);
+        var memberCandidates = memberMatches.Where(kept.Contains).ToList();
+        var resolved = SyntaxTargetResolver.ResolveBySnippetWithWarning(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "replace", memberName), trustSingleCandidate: true, filePath: document.FilePath ?? string.Empty);
+        var member = resolved.Candidate?.Node;
+        if (member == null)
+        {
+            throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
+        }
+
+        return (solution, document, root, member, resolved.Warning, shadowedLocalFunctionHint);
+    }
+
+    /// <summary>
+    /// Member(replace) for a newMemberSource that holds several declarations: exactly one declaration with the target's name AND member
+    /// kind replaces the target, and the others are added after it in source order, in one write (one <c>UpdatedText</c>, so one compile
+    /// gate and one changeId). Zero or two-plus same-name same-kind declarations are rejected with the multi-declaration message of
+    /// <see cref="MemberSnippetParser.DetectMultipleMemberDeclarations"/>. Each declaration keeps the silent-drop guard (a malformed declaration, a stray '}'
+    /// or an incomplete member rejects the whole call, nothing is written). A source with zero or one declaration takes the
+    /// <see cref="ReplaceMemberAsync"/> path unchanged, so its messages and outcomes are the same as before.
+    /// The anchor (contextSnippet/lineBefore/lineAfter) only resolves the target in the file as it is now, so it cannot name an added member.
+    /// </summary>
+    public async Task<DocumentEditResult> ReplaceMemberWithAdditionsAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
+    {
+        var multipleMembersIssue = MemberSnippetParser.DetectMultipleMemberDeclarations(newSource, "replace", memberName);
+        if (multipleMembersIssue == null)
+        {
+            // One declaration, a fragment or unparsable text: the single-declaration path owns the diagnosis and the messages.
+            return await ReplaceMemberAsync(filePath, memberName, newSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        }
+
+        var (solution, document, root, resolvedTarget, snippetWarning, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+
+        if (resolvedTarget is LocalFunctionStatementSyntax localTarget)
+        {
+            throw new ToolInvalidArgumentException($"'{memberName}' is a local function inside {DescribeLocalFunctionOwner(localTarget)}, so extra declarations cannot follow it. newMemberSource must be exactly one local function statement.");
+        }
+
+        // Every declaration is parsed and guarded before anything is built, so a bad one rejects the whole call.
+        var declarations = MemberSnippetParser.SplitMemberDeclarations(newSource);
+
+        if (resolvedTarget is not MemberDeclarationSyntax target || target.Parent is not TypeDeclarationSyntax container)
+        {
+            throw new ToolTargetIneligibleException($"'{memberName}' is not a member of a class, struct, record or interface, so additional declarations cannot be added after it. Replace it with one declaration, or add the other declarations with {ToolCallHint.Call("Member", ("operation", "addMember"))}.");
+        }
+
+        var targetName = SyntaxTargetResolver.GetMemberName(target);
+        var matches = declarations
+            .Where(d => d.Kind() == target.Kind() && string.Equals(SyntaxTargetResolver.GetMemberName(d), targetName, StringComparison.Ordinal))
+            .ToList();
+        if (matches.Count != 1)
+        {
+            throw new ToolInvalidArgumentException($"{multipleMembersIssue} Matching: replace-with-additions needs exactly one declaration of kind {target.Kind().ToString().Replace("Declaration", string.Empty)} named '{targetName}' to replace the target, and newMemberSource has {matches.Count}.");
+        }
+
+        var replacement = matches[0];
+        var additions = declarations.Where(d => !ReferenceEquals(d, replacement)).ToList();
+        var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
+
+        // Step 1: the replacement, formatted exactly as ReplaceMemberAsync does (a doc comment in the source replaces the old one).
+        var mergedLeading = MergeLeadingTriviaForReplace(target, replacement);
+        var replacedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, target,
+            mergedLeading.HasValue ? replacement.WithLeadingTrivia(mergedLeading.Value) : replacement,
+            eol, cancellationToken,
+            mergedLeading.HasValue ? RoslynFormattingHelper.TriviaEditIntent.ReplaceLeading : RoslynFormattingHelper.TriviaEditIntent.PreserveOld);
+
+        // Step 2: the additions go after the replaced member through the AddMembersAsync insertion path. They are inserted into the
+        // text step 1 produced (a document that holds the replacement), so one UpdatedText comes out and the replacement is in place
+        // when the additions are bound-checked.
+        var replacedSolution = solution.WithDocumentText(document.Id, SourceText.From(replacedText));
+        var replacedDocument = replacedSolution.GetDocument(document.Id)!;
+        var replacedRoot = await replacedDocument.GetSyntaxRootAsync(cancellationToken);
+        var targetIndex = container.Members.IndexOf(target);
+        var replacedContainerMatches = replacedRoot?.DescendantNodes().OfType<TypeDeclarationSyntax>()
+            .Where(t => t.SpanStart == container.SpanStart && t.Kind() == container.Kind() && t.Identifier.ValueText == container.Identifier.ValueText)
+            .ToList() ?? new List<TypeDeclarationSyntax>();
+        var replacedContainer = NameTargetLookup.RequireSingle(replacedContainerMatches, "type", container.Identifier.ValueText);
+        if (replacedRoot == null || replacedContainer == null || targetIndex < 0 || replacedContainer.Members.Count != container.Members.Count)
+        {
+            throw new InvalidOperationException($"ReplaceMemberWithAdditionsAsync: could not locate '{container.Identifier.ValueText}' after replacing '{memberName}'; nothing was written. This is a bug in the replace-with-additions path.");
+        }
+
+        var insertIndex = targetIndex + 1;
+        var updatedText = await RoslynFormattingHelper.InsertMemberDeclarationsAndFormatInsertionAsync(replacedDocument, replacedRoot, replacedContainer, insertIndex, additions, eol, cancellationToken);
+
+        // The binding check covers what the additions can capture. It only matters when an added name already exists somewhere in the
+        // solution as it is now (a name absent there has no existing call to capture, and the replaced member's own calls to a new
+        // helper are the point of the call). The replaced text is the baseline so the replacement itself is not compared.
+        var addedNames = additions.Select(AddMemberCallBindingCheck.CheckedNameOf).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        foreach (var addedName in addedNames)
+        {
+            if (await AddMemberCallBindingCheck.NameAppearsAsync(solution, addedName, cancellationToken))
+            {
+                await AddMemberCallBindingCheck.RequireKeepsBindingsAsync(replacedSolution, replacedDocument, replacedContainer, additions, insertIndex, updatedText, cancellationToken);
+                break;
+            }
+        }
+
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = $"// Replaced with {MemberSnippetParser.DescribeParsedMember(replacement)}; added {MemberSnippetParser.DescribeAddedMembers(additions)} after it.",
+            UpdatedText = updatedText,
+            Warnings = ReplaceWarnings(snippetWarning, shadowedLocalFunctionHint)
+        };
+    }
+
+    // Leading trivia for a replace whose newMemberSource carries a doc comment, or null to keep the old trivia (PreserveOld).
+    private static SyntaxTriviaList? MergeLeadingTriviaForReplace(SyntaxNode oldNode, SyntaxNode newNode)
+    {
+        static bool IsDocComment(SyntaxTrivia trivia) =>
+            trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+        var newLeading = newNode.GetLeadingTrivia().ToList();
+        var newDocStart = newLeading.FindIndex(IsDocComment);
+        if (newDocStart < 0)
+        {
+            return null;
+        }
+
+        var oldLeading = oldNode.GetLeadingTrivia().ToList();
+        var oldDocStart = oldLeading.FindIndex(IsDocComment);
+        var keepCount = oldDocStart >= 0 ? oldDocStart : oldLeading.Count;
+        if (oldDocStart < 0)
+        {
+            // No old doc comment: drop only the final indentation, keeping blank lines and comments.
+            while (keepCount > 0 && oldLeading[keepCount - 1].IsKind(SyntaxKind.WhitespaceTrivia))
+            {
+                keepCount--;
+            }
+        }
+
+        // Directives in the dropped part (e.g. #region/#endregion) would be lost with it, so keep the old trivia instead.
+        if (oldLeading.Skip(keepCount).Any(trivia => trivia.IsDirective))
+        {
+            return null;
+        }
+
+        return SyntaxFactory.TriviaList(oldLeading.Take(keepCount).Concat(newLeading.Skip(newDocStart)));
+    }
+
+    // TODO fold the AddMemberAsync wrapper into callers once TypedMember callers move to AddMembersAsync
+    public Task<DocumentEditResult> AddMemberAsync(FilePathWrapper filePath, string containerName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        return AddMembersAsync(filePath, containerName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
+    }
+
+    /// <summary>Adds one or more member declarations in one write: all new members are inserted together and bound-checked once.</summary>
+    public async Task<DocumentEditResult> AddMembersAsync(FilePathWrapper filePath, string containerName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            throw new ToolInvalidArgumentException("Cannot parse file.");
+        }
+
+        BaseTypeDeclarationSyntax? container = null;
+        var typeCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, containerName, cancellationToken)
+            .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+            .ToList();
+        container = SyntaxTargetResolver.ResolveBySnippetOrThrow(typeCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as BaseTypeDeclarationSyntax;
+
+        if (container == null)
+        {
+            throw new ToolNotFoundException(await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+        }
+
+        if (container is EnumDeclarationSyntax)
+        {
+            throw new ToolTargetIneligibleException($"Cannot add a member to enum \"{containerName}\" via AddMember: enum members " +
+                "are not MemberDeclarationSyntax and use comma-separated syntax, not this method's " +
+                "member grammar. Use ModifyEnumAsync instead.");
+        }
+
+        if (container is not TypeDeclarationSyntax typeContainer)
+        {
+            throw new NotSupportedException(
+                $"AddMembersAsync: unhandled container type {container.GetType().Name} for \"{containerName}\". " +
+                "This is a bug - every BaseTypeDeclarationSyntax subtype must resolve to a TypeDeclarationSyntax here; " +
+                "silently returning the container unchanged would falsely report success.");
+        }
+
+        var newMembers = MemberSnippetParser.ParseNewMemberDeclarations(newMemberSource);
+        var addedDescription = MemberSnippetParser.DescribeAddedMembers(newMembers);
+        var updatedText = await RoslynFormattingHelper.InsertMemberDeclarationsAndFormatInsertionAsync(document, root!, typeContainer, typeContainer.Members.Count, newMembers, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+        await AddMemberCallBindingCheck.RequireKeepsBindingsAsync(solution, document, typeContainer, newMembers, typeContainer.Members.Count, updatedText, cancellationToken);
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = $"// Added {addedDescription}.",
+            UpdatedText = updatedText
+        };
+    }
+
+    /// <summary>
+    /// Adds a brand-new top-level type declaration (enum/class/record/struct/interface) to a file,
+    /// for the case AddMemberAsync can't handle: there is no existing BaseTypeDeclarationSyntax to
+    /// target because the type being added doesn't exist yet. It resolves to the file's namespace
+    /// (NamespaceDeclarationSyntax or FileScopedNamespaceDeclarationSyntax) when namespaceName is
+    /// null and exactly one namespace is present, or to the CompilationUnitSyntax itself for a file
+    /// with no namespace (global namespace). If the file has multiple namespaces and namespaceName
+    /// wasn't given, that's ambiguous and reported as such rather than guessed.
+    /// </summary>
+    public async Task<DocumentEditResult> AddTopLevelTypeAsync(FilePathWrapper filePath, string newTypeSource, string? namespaceName = null, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
+        if (root == null)
+        {
+            throw new ToolInvalidArgumentException("Cannot parse file.");
+        }
+
+        var newType = SyntaxFactory.ParseMemberDeclaration(newTypeSource);
+        if (newType is not BaseTypeDeclarationSyntax)
+        {
+            throw new ToolInvalidArgumentException(newType == null ? "Failed to parse new type." : "newTypeSource did not parse as a type declaration (enum/class/record/struct/interface).");
+        }
+
+        var trailingIssue = MemberSnippetParser.DetectTrailingUnparsedDeclaration(newTypeSource, newType);
+        if (trailingIssue != null)
+        {
+            throw new ToolInvalidArgumentException($"newTypeSource is invalid: {trailingIssue}");
+        }
+
+        //newType = newType.WithAddedByComment("AddTopLevelType");
+
+        var namespaces = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().ToList();
+        BaseNamespaceDeclarationSyntax? targetNamespace;
+        if (namespaceName != null)
+        {
+            targetNamespace = namespaces.FirstOrDefault(n => n.Name.ToString() == namespaceName);
+            if (targetNamespace == null)
+            {
+                throw MemberRefactoringNotFound.Namespace(namespaceName, root, filePath.ToString());
+            }
+        }
+        else if (namespaces.Count <= 1)
+        {
+            targetNamespace = namespaces.FirstOrDefault();
+        }
+        else
+        {
+            // TODO not a lookup miss: several namespaces and no namespaceName is an ambiguous target but is coded NotFound; code it Ambiguous or InvalidArgument (a tool-level branch on the code may depend on it)
+            throw new ToolNotFoundException($"File has {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(n => n.Name.ToString()))}); pass namespaceName to disambiguate.", MissingTargetKinds.Namespace);
+        }
+
+        if (targetNamespace != null)
+        {
+            var newNamespace = targetNamespace.AddMembers(newType);
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.Modified,
+                FilePath = filePath,
+                Message = $"// Added {MemberSnippetParser.DescribeParsedMember(newType)}.",
+                UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, targetNamespace, newNamespace, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
+            };
+        }
+
+        // No namespace in the file at all -> append directly to the compilation unit.
+        // ReplaceNodeAndFormatReplacementAsync needs oldNode to be a strict descendant of the tracked root,
+        // which the root itself never is, so format the freshly-built root directly instead.
+        var newRoot = root.AddMembers(newType.WithAdditionalAnnotations(Formatter.Annotation));
+        var formattedDoc = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = $"// Added {MemberSnippetParser.DescribeParsedMember(newType)}.",
+            UpdatedText = (await formattedDoc.GetTextAsync(cancellationToken)).ToString()
+        };
+    }
+
+    public async Task<DocumentEditResult> RemoveMemberAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, Func<string, bool>? isToolActive = null, CancellationToken cancellationToken = default)
+    {
+        // excludeInterfaceMembers: false -- remove must be able to target an interface's own
+        // member declaration, not just implementers. Same rationale as ReplaceMemberAsync above.
+        // PreferNonInterfaceMember still runs unconditionally below: the old resolver's
+        // excludeInterfaceMembers only gated whether interface members entered the candidate pool
+        // at all, not whether the implementer-preference narrowing ran once both were present.
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+        }
+
+        SyntaxNode? member;
+        List<SyntaxNodeCandidate>? typeKindCandidatesForHint = null;
+        var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
+        var (removalCandidates, shadowedLocalFunctionHint) = BuildRemovalCandidates(allNameCandidates, memberName, containerName, sourceText);
+        member = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "remove", memberName))?.Node;
+
+        // Member(remove) only ever operates on class-level members (methods, properties,
+        // fields, etc.) -- Class/Interface/Struct/Record/Enum/EnumMember are excluded from
+        // memberCandidates above by design. Type-level declarations are routed in the member == null
+        // branch below: Member(remove) sends Class/Interface/Struct/Record/Enum to
+        // StructuralRefinementEngine.SafeDeleteSymbolAsync (EnumMember is still refused);
+        // see docs/current/blockers/blocking_error_member_remove_skipprecheck_targetnotfound_ambiguous_symbol.md.
+        // When the exclusion is *why* nothing resolved, surface that explicitly instead of
+        // the generic "Member not found" -- the name did resolve, just to a kind this
+        // operation cannot touch, and this holds regardless of skipPrecheck since both the
+        // precheck (FindCallersAsync, which does resolve type declarations) and this removal
+        // path see the same name; only skipPrecheck determines whether the caller ever sees
+        // this more specific message or the earlier caller-list refusal instead.
+        if (member == null)
+        {
+            typeKindCandidatesForHint = allNameCandidates
+                .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)
+                .ToList();
+        }
+
+        if (member == null)
+        {
+            if (typeKindCandidatesForHint is { Count: > 0 })
+            {
+                var deletableTypeCandidates = typeKindCandidatesForHint
+                    .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+                    .ToList();
+                if (deletableTypeCandidates.Count > 0)
+                {
+                    var deletableNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(
+                        SyntaxTargetResolver.FilterByContainingType(deletableTypeCandidates, containerName),
+                        sourceText, contextSnippet, lineBefore, lineAfter,
+                        (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node;
+                    if (deletableNode != null)
+                    {
+                        var deleteSemanticModel = await document.GetSemanticModelAsync(cancellationToken);
+                        var typeSymbol = deleteSemanticModel?.GetDeclaredSymbol(deletableNode, cancellationToken);
+                        if (typeSymbol != null)
+                        {
+                            var structuralEngine = _config is null
+                                ? new StructuralRefinementEngine(_workspaceManager)
+                                : new StructuralRefinementEngine(_workspaceManager, _config);
+                            return await structuralEngine.SafeDeleteSymbolAsync(filePath, typeSymbol, cancellationToken);
+                        }
+                    }
+                }
+
+                var kindNames = string.Join(", ", typeKindCandidatesForHint.Select(c => c.Kind).Distinct());
+                var typeRemovalHints = new List<string>();
+                if (isToolActive?.Invoke("DeleteUnusedSymbol") == true)
+                    typeRemovalHints.Add($"use {ToolCallHint.Call("DeleteUnusedSymbol")}");
+                if (isToolActive?.Invoke("ReplaceSnippet") == true)
+                    typeRemovalHints.Add($"edit the file's raw text with {ToolCallHint.Call("ReplaceSnippet")}");
+                if (isToolActive?.Invoke("ApplyDiff") == true)
+                    typeRemovalHints.Add($"edit the file's raw text with {ToolCallHint.Call("ApplyDiff")}");
+                var typeRemovalHint = typeRemovalHints.Count == 0
+                    ? "To remove an unreferenced type declaration, edit the file directly with the tools available to you."
+                    : $"To remove an unreferenced type declaration, {string.Join(" or ", typeRemovalHints)}.";
+                throw new ToolNotFoundException($"'{memberName}' is a type-level declaration ({kindNames}) that Member(remove) could not delete here. " +
+                    "Member(remove) deletes classes, interfaces, structs, records and enums that resolve to a symbol in the loaded solution, " +
+                    $"but it cannot delete an enum member through this route: remove one with {ToolCallHint.Call("ModifyEnum")} instead. " +
+                    typeRemovalHint, MissingTargetKinds.Member, memberName); // hint-ok: Member(remove) in the message above is prose describing the operation, not a call to make
+            }
+
+            throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
+        }
+
+        // Check for usages using SymbolFinder before removing
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (semanticModel != null)
+        {
+            var symbol = semanticModel.GetDeclaredSymbol(member, cancellationToken);
+            if (symbol != null)
+            {
+                var references = await Microsoft.CodeAnalysis.FindSymbols.SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+                // Self-references inside the removed member's own span (e.g. a recursive helper) do not block its removal.
+                var memberTree = member.SyntaxTree;
+                var memberSpan = member.Span;
+                var usageLocations = references.SelectMany(r => r.Locations).Where(l =>
+                    !(l.Location.SourceTree == memberTree && memberSpan.Contains(l.Location.SourceSpan))).ToList();
+                var usageCount = usageLocations.Count;
+                if (usageCount > 0 && member is LocalFunctionStatementSyntax usedLocalFunction)
+                {
+                    // Search cannot resolve a local function by name, so the usage lines go in the message instead of a
+                    // Search(mode: references) hint; a local function's usages are all in its enclosing member, this file.
+                    const int maxListedLines = 10;
+                    var usageLines = usageLocations
+                        .Select(l => l.Location.GetLineSpan().StartLinePosition.Line + 1)
+                        .Distinct()
+                        .OrderBy(line => line)
+                        .ToList();
+                    var listedLines = string.Join(", ", usageLines.Take(maxListedLines));
+                    var moreLines = usageLines.Count > maxListedLines ? $" and {usageLines.Count - maxListedLines} more" : string.Empty;
+                    throw new ToolTargetIneligibleException($"Cannot remove local function '{memberName}' inside {DescribeLocalFunctionOwner(usedLocalFunction)} - it has {usageCount} usages (semantic references), at {(usageLines.Count == 1 ? "line" : "lines")} {listedLines}{moreLines} of this file. Update or remove those usages, then retry.");
+                }
+
+                if (usageCount > 0)
+                {
+                    throw new ToolTargetIneligibleException($"Cannot remove member '{memberName}' - it has {usageCount} usages in the solution (counted as semantic references by SymbolFinder, so a doc-comment cref counts). Call {ToolCallHint.Call("Search", ("mode", "references"), ("query", memberName))} to list them, update or remove those usages, then retry.");
+                }
+            }
+        }
+
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = "// Member removed.",
+            Warnings = shadowedLocalFunctionHint is null ? null : new[] { shadowedLocalFunctionHint },
+            UpdatedText = await RoslynFormattingHelper.RemoveNodePreservingTriviaAsync(document, root, member, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken: cancellationToken)
+        };
+    }
+
+    /// <summary>
+    /// True when RemoveMemberAsync would route <paramref name="memberName"/> to StructuralRefinementEngine.SafeDeleteSymbolAsync:
+    /// no class-level member candidate survives the same filtering RemoveMemberAsync applies, and at least one
+    /// Class/Interface/Struct/Record/Enum declaration of that name does. The tool layer uses this to skip its member-oriented
+    /// caller/implementation precheck, since the type route has its own usage check. Never throws; false when the file or name does not resolve.
+    /// </summary>
+    public async Task<bool> IsTypeRemovalTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
+        if (document == null)
+            return false;
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+            return false;
+
+        var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken);
+        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(allNameCandidates
+            .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))
+            .ToList());
+        // Same-named constructors are dropped by PreferTypeOverOwnConstructors, shared with RemoveMemberAsync
+        // (no snippets passed, same reason as there).
+        memberCandidates = SyntaxTargetResolver.PreferTypeOverOwnConstructors(allNameCandidates, memberCandidates, memberName, containerName, null, null, null);
+        if (SyntaxTargetResolver.FilterByContainingType(memberCandidates, containerName).Count > 0)
+            return false;
+
+        var deletableTypeCandidates = allNameCandidates
+            .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+            .ToList();
+        return SyntaxTargetResolver.FilterByContainingType(deletableTypeCandidates, containerName).Count > 0;
+    }
+
+    /// <summary>
+    /// True when RemoveMemberAsync would remove a local function for <paramref name="memberName"/>: the same candidate
+    /// filtering and local-function precedence, and the chosen node is a LocalFunctionStatementSyntax. The tool layer
+    /// uses this to skip its name-based caller/implementation precheck and to opt the post-removal lookup into local
+    /// functions. Never throws; false when the file or name does not resolve.
+    /// </summary>
+    public async Task<bool> IsLocalFunctionRemovalTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
+        if (document == null)
+            return false;
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+            return false;
+
+        var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
+        var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, memberName, containerName, sourceText);
+        if (removalCandidates.Count == 0)
+            return false;
+        try
+        {
+            var node = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+                (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node;
+            return node is LocalFunctionStatementSyntax;
+        }
+        catch (ToolException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The member candidates RemoveMemberAsync chooses from, after the container filter and the local-function precedence:
+    /// a local function yields to any member or type of the same name in that container. Also returns the shadowed-local-function
+    /// hint built before the precedence was applied (null when no local function was shadowed).
+    /// </summary>
+    private static (List<SyntaxNodeCandidate> Candidates, string? ShadowedLocalFunctionHint) BuildRemovalCandidates(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, SourceText sourceText)
+    {
+        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(allNameCandidates
+            .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))
+            .ToList());
+        // Snippets are not passed: a snippet quoting the type's own declaration line must still remove the type
+        // (it would match no constructor). containerName = the type reaches the constructor instead.
+        memberCandidates = SyntaxTargetResolver.PreferTypeOverOwnConstructors(allNameCandidates, memberCandidates, memberName, containerName, null, null, null);
+        var memberMatches = SyntaxTargetResolver.FilterByContainingType(memberCandidates, containerName);
+        var typeMatches = SyntaxTargetResolver.FilterByContainingType(allNameCandidates
+            .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+            .ToList(), containerName);
+        var combined = memberMatches.Concat(typeMatches).ToList();
+        var shadowedHint = SyntaxTargetResolver.BuildShadowedLocalFunctionHint(combined, sourceText);
+        var kept = SyntaxTargetResolver.PreferMembersOverLocalFunctions(combined);
+        return (memberMatches.Where(kept.Contains).ToList(), shadowedHint);
+    }
+
+    /// <summary>
+    /// Repeats the name lookup used by RemoveMemberAsync against the committed document after a
+    /// removal. Returns false when the lookup finds no declaration (removed), true when a
+    /// declaration still resolves (possibly an overload or another same-named member), or null
+    /// when the check cannot run. Uses all candidate kinds so removed type declarations are seen. An ambiguous lookup (several same-named declarations) counts as still present.
+    /// </summary>
+    public async Task<bool?> IsDeclarationStillPresentAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default, bool includeLocalFunctions = false)
+    {
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
+        if (document == null)
+        {
+            return null;
+        }
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var allCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: includeLocalFunctions);
+            var filtered = SyntaxTargetResolver.FilterByContainingType(allCandidates, containerName);
+            if (includeLocalFunctions)
+            {
+                // Same precedence as RemoveMemberAsync: a surviving member or type of that name hides a local function.
+                filtered = SyntaxTargetResolver.PreferMembersOverLocalFunctions(filtered);
+            }
+            var node = SyntaxTargetResolver.ResolveBySnippetOrThrow(filtered, sourceText, contextSnippet, lineBefore, lineAfter,
+                (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node;
+            return node != null;
+        }
+        catch (ToolAmbiguousMatchException)
+        {
+            return true;
+        }
+        catch (ToolException)
+        {
+            return false;
+        }
+    }
+
+    // TODO no production caller; does not rewrite M() invocations, so a tool needs a call-site rewrite first
+    /// <summary>
+    /// Converts a method with no parameters to a property.
+    /// </summary>
+    public async Task<DocumentEditResult> ConvertMethodToPropertyAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var methodNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [], "Method", methodName);
+
+        if (methodNode != null && !methodNode.ParameterList.Parameters.Any())
+        {
+            ArrowExpressionClauseSyntax? arrow = null;
+            if (methodNode.ExpressionBody != null)
+            {
+                arrow = methodNode.ExpressionBody;
+            }
+            else if (methodNode.Body?.Statements.Count == 1 && methodNode.Body.Statements[0] is ReturnStatementSyntax ret)
+            {
+                arrow = SyntaxFactory.ArrowExpressionClause(ret.Expression!);
+            }
+
+            if (arrow != null)
+            {
+                var propertyNode = SyntaxFactory.PropertyDeclaration(methodNode.ReturnType, methodNode.Identifier)
+                    .WithModifiers(methodNode.Modifiers)
+                    .WithExpressionBody(arrow)
+                    .WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
+
+                return new DocumentEditResult
+                {
+                    Outcome = EditOutcome.Modified,
+                    FilePath = filePath,
+                    UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root!, methodNode, propertyNode, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
+                };
+            }
+        }
+
+        if (methodNode != null)
+        {
+            throw new ToolTargetIneligibleException($"Could not convert method to property: methods with parameters cannot become properties. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see its parameters; remove them first or keep it a method.");
+        }
+
+        if (methodNode == null)
+        {
+            throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
+        }
+
+        throw new ToolTargetIneligibleException($"Could not convert method to property: the method body must be a single return statement or an expression body. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see the body and reduce it to one return statement first.");
+    }
+}
