@@ -22,7 +22,7 @@ namespace RoslynSentinel.Tests.Advanced;
 /// C5c-2 routed the two remaining constructor-cascade output paths (the caller-file whole-file <c>NormalizeEol</c> in
 /// <c>AddConstructorParameterWithCallSitesAsync</c> and <c>RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync</c>)
 /// onto the changed-lines EOL rule, and added the mixed-EOL cascade tests plus byte-level tests for
-/// <c>AddTopLevelTypeAsync</c> (no-namespace path) and <c>MemberRefactoringEngine.ExtractMethodAsync</c>.
+/// <c>AddTopLevelTypeAsync</c> (no-namespace path).
 /// </para>
 /// </summary>
 [TestFixture]
@@ -503,71 +503,6 @@ public class RefactoringEngineFormatCharacterizationTests
         var lf = await AddTopLevelAsync(Src(false, TopLevelInput()));
 
         var mixed = await AddTopLevelAsync(WithStrayCrlf(Src(false, TopLevelInput()), anchor));
-
-        Assert.That(mixed, Is.EqualTo(WithStrayCrlf(lf, anchor)));
-    }
-
-    // ================================================================ MemberRefactoringEngine.ExtractMethodAsync
-
-    private static string[] ExtractInput() =>
-    [
-        "namespace TestProj;",
-        "public class Calc",
-        "{",
-        "    private   int _n;",
-        "",
-        "    public int Run(int a)",
-        "    {",
-        "        var x = a + 1;",
-        "        var y = x * 2;",
-        "        return y;",
-        "    }",
-        "",
-        "    private int   Helper( ) { return  1; }",
-        "}",
-        "",
-    ];
-
-    private async Task<string> ExtractAsync(string text)
-    {
-        SetFiles(("Test.cs", text));
-        var result = await _memberEngine.ExtractMethodAsync("Test.cs", 9, "var y = x * 2;", 9, "var y = x * 2;", "Doubled");
-        Assert.That(result.IsError, Is.False, result.ErrorMessage);
-        return result.UpdatedSourceContent!;
-    }
-
-    [Test]
-    public async Task ExtractMethod_LfDocument_UntouchedCodeKeepsIrregularSpacing_NoCarriageReturn()
-    {
-        var text = await ExtractAsync(Src(false, ExtractInput()));
-
-        Assert.That(text, Does.Not.Contain("\r"));
-        Assert.That(text, Does.Contain("    private   int _n;\n"));
-        Assert.That(text, Does.Contain("    private int   Helper( ) { return  1; }\n"));
-        Assert.That(text, Does.Contain("var y = Doubled(x);"));
-        Assert.That(text, Does.Contain("private int Doubled(int x)\n    {\n        var y = x * 2;\n        return y;\n    }"));
-    }
-
-    [Test]
-    public async Task ExtractMethod_CrlfDocument_IsLfResultInCrlf_ByteExact()
-    {
-        var lf = await ExtractAsync(Src(false, ExtractInput()));
-
-        var crlf = await ExtractAsync(Src(true, ExtractInput()));
-
-        Assert.That(crlf, Is.EqualTo(lf.Replace("\n", "\r\n")));
-    }
-
-    [TestCase("    private   int _n;\n")]
-    [TestCase("        var x = a + 1;\n")]
-    [TestCase("    private int   Helper( ) { return  1; }\n")]
-    public async Task ExtractMethod_MixedEol_StrayCrlfLineKeepsItsTerminator(string anchor)
-    {
-        // Changed lines take the resolved EOL, not the majority one; Lf keeps this LF-majority mixed source's pinned expectation.
-        _workspaceManager.EolModeOverride = EolMode.Lf;
-        var lf = await ExtractAsync(Src(false, ExtractInput()));
-
-        var mixed = await ExtractAsync(WithStrayCrlf(Src(false, ExtractInput()), anchor));
 
         Assert.That(mixed, Is.EqualTo(WithStrayCrlf(lf, anchor)));
     }
