@@ -1,7 +1,7 @@
 # Engines report typed facts; the tool layer names tools and writes the text
 
-**Status:** DRAFT 2026-11-29. plan-design phase 8: 0 of 77 questions open (readiness review rounds 1 and 2 done: fixes applied, Q109-Q121
-settled; Q89 moved to the tool-list review session, Q93-Q96 deferred to before Phase 5 ends). Next: readiness review round 3. Phase 3 of
+**Status:** DRAFT 2026-11-29. plan-design phase 8: 0 of 81 questions open (readiness review rounds 1-3 done: fixes applied, Q109-Q125
+settled; Q89 moved to the tool-list review session, Q93-Q96 deferred to before Phase 5 ends). Next: readiness review round 4. Phase 3 of
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md); design only, no implementation steps.
 
 ## Motivation
@@ -199,7 +199,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   blueprint; `Tools.Advanced`, `Tools.Experimental` and `Engines.Advanced` keep compiling against the old signatures (Q81) until their own pass.
   No branch.
 - **2026-11-27, Q79 = B (owner). D-Q79: the layer project is the `*Impl` layer.** It holds the render function, the hint builders and the
-  shared tool-side helpers, and the 12 Basic `*Impl` classes move into it as their own mechanical split after the pilot. Nothing waits for that
+  shared tool-side helpers, and the 12 Basic `*Impl` classes (18 plus `DocumentationImpl` since Phase 5.1) move into it as their own mechanical split after the pilot. Nothing waits for that
   split. Limit: the layer cannot take text out of an engine unless that engine site changes to report a fact. Renderers are per-area classes,
   not additions to the three `*Impl` classes over 1,500 lines. Owner follow-up (extract the remaining 18 Basic tools): Q85.
 
@@ -402,7 +402,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - **D-Q87: `Impl.Core` references `Common` only.** It holds the mapper, the render entry points over `IOperationError`/`IOperationResult`,
     discovery, the role enum and table (D-Q52), renderers for facts emitted by `Common`, and later `ToolCallHint`. Renderers for Engines.Basic
     facts live in `Impl.Basic`, for Engines.Advanced facts in `Impl.Advanced`. `Tools.Advanced` references `Impl.Basic` (as it references
-    `Engines.Basic` today), so the Basic renderers are present in its outputs.
+    `Engines.Basic` today), so the Basic renderers are present in its outputs. Amended 2026-11-29 (D-Q118): the entry point is
+    `Render(IReadOnlyList<IEngineHint>)` over `IHasEngineHints` and the exception base, not over `IOperationError`/`IOperationResult`.
   - **D-Q66: Phase 4.1 creates `Impl.Core` and `Impl.Basic`.** `Impl.Core` gets the entry points, discovery and roles; `Impl.Basic`'s first
     resident is the `DocTrailerEngine` renderer, so no renderer ever lives in `Tools.*`. `DocumentationImpl` is created in `Tools.Basic`
     (`ExtractClassWithForwarders` is same-project) and moves with the others in Phase 5.2. Rejected: B (`Impl.Core` only).
@@ -508,7 +509,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     `EngineHints` property. `Apply` returns a `with` copy with the text filled in and `EngineHints` emptied, so an empty list means rendered. A
     result that reaches the marshaller with hints still in it is a forgotten `Apply`: tests fail on it, production logs a warning. D-Q108's
     generic check stands, through this interface. Rejected: B (the slot on `IOperationResult` across about 70 types, plus a rendered flag).
-    Amended 2026-11-29 by D-Q121: the list is never emptied; a `HintsRendered` flag marks rendering.
+    Amended 2026-11-29 by D-Q121, D-Q124: the list is never emptied; a `HintsRendered` flag marks rendering (the rejected B was a flag on
+    every `IOperationResult` type; the flag itself is now adopted on `IHasEngineHints` only); the check runs in the `SuccessData` setter,
+    not the marshaller.
   - **D-Q110: a throw site attaches facts through an `init` property on the exception base.** Shape:
     `throw new ToolNotFoundException(msg) { EngineHints = [new DocHint(DocHintKey.IdNotFound)] }`; no subclass constructor changes. A wrapping
     constructor copies the inner exception's hints (makes the Q58 default concrete). Rejected: B (an optional constructor parameter through
@@ -557,7 +560,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     D-Q61) and runs it, so the hint step cannot be skipped by code that uses the builder. The pilot replaces `DocumentationTools.ToToolResult`
     with it. Only fact-carrying types need it, so there is no sweep: each area plan routes its own results through it, the Advanced tool
     classes in their own pass (D-Q78). Residual: an envelope built by hand for a fact-carrying type; the `HintsRendered` check (D-Q121) catches
-    it when the result reaches the marshaller, the tool-level pins (Q73) on the error path. Overlap: the builder is the first piece of
+    it in the `SuccessData` setter (D-Q124), the tool-level pins (Q73) on the error path. Overlap: the builder is the first piece of
     `plan_shared_tool_execution_pipeline.md` (reshape list). Rejected: A (pins plus a best-effort marshaller check, B as a follow-up; the pilot
     would build the hand-written fold twice), C (pins only).
   - **D-Q118 (A): one render entry point; per-type `ApplyHints` in the area renderer.** `Impl.Core` exposes `Render(IReadOnlyList<IEngineHint>)`
@@ -572,12 +575,43 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - **D-Q120: the marshaller stays unaware of the tool surface** (owner question; planner answer, no objection raised). Only the code that
     writes a sentence needs the callable check, and with D-Q117 that is the builder reading the render context (D-Q99). The marshaller is in
     `Common`, which must not see the render context; it is skipped in `passthrough`/`off` and for tools the factory did not build, and it never
-    sees folded errors, so it would be a second, partial render point. Its only role is the `HintsRendered` check, which needs no surface.
+    sees folded errors, so it would be a second, partial render point. (The `HintsRendered` check moved from the marshaller to the
+    `SuccessData` setter, D-Q124.)
   - **D-Q121: a `HintsRendered` flag marks rendering; `EngineHints` is never emptied.** Reopens D-Q109 in part. `IHasEngineHints` carries
     `EngineHints` (set by the engine, never cleared; an empty list means "no next step") and `bool HintsRendered` (set to `true` only by
     `ApplyHints`), both `[JsonIgnore]`. The forgotten-render check is `EngineHints.Count > 0 && !HintsRendered`: tests fail, production logs a
     warning. Why (owner): emptying gave one property two meanings and lost the facts after rendering, so tool-level tests could not assert which
-    fact was rendered and logs could not record it. Exceptions need no flag: the mapper is the only route to the wire.
+    fact was rendered and logs could not record it. Exceptions carry no flag; every exception-to-wire route is inventoried in 4.1b and either
+    renders hints or is listed as an accepted gap (D-Q111). `ApplyHints` returns its input unchanged when `HintsRendered` is already `true`, so a
+    second call cannot append the sentence twice. Where the check runs: D-Q124.
+
+- **2026-11-29, readiness review round 3 (same reviewer):** "ready after fixes". Earlier findings fixed. Three mechanism gaps (Q122-Q124) and
+  stale wording (P:202 count, D-Q87 and D-Q109 without amendment notes, Q103 without `HintsRendered`, an Alternatives row naming `Apply`,
+  roadmap 4.1 "Done when", `ApplyHints` idempotence, D-Q121's "only route" claim), fixed here. Q125 raised by the owner's wire-risk question.
+- **2026-11-29, Q122-Q125 = A (owner, dialog).**
+  - **D-Q122: `ApplyHints` is found through an interface.** `IResultHintApplier<TResult> where TResult : IHasEngineHints`, one method
+    `TResult ApplyHints(TResult result)`, in `Impl.Core`; area renderer classes in `Impl.Basic` implement it; the D-Q61 discovery scan (same
+    assembly list, Q105) finds them. A coverage test asserts every `IHasEngineHints` type has exactly one applier. No applier at run time: the
+    builder logs a warning and returns the result unrendered, so the `HintsRendered` check reports it. Rejected: B (a static method found by
+    name through reflection; fails silently on a typo or signature change).
+  - **D-Q123: the `*Impl` passes the error rule to the builder.** Shape:
+    `Build(r, error: x => x.Error is null ? null : new ErrorFold(ToolErrorCode.InvalidArgument, x.Error))`, with `ErrorFold` a small named
+    record (code, message). The builder runs `ApplyHints` first, then the rule, so the error message already holds the next-step sentence;
+    `null` means success (`SuccessData = result`). The per-type knowledge in today's `DocumentationTools.ToToolResult` (`:645-693`) moves
+    into these rules; result types gain no members, so the wire is untouched (C2). The `ProjectDoc(action: "list")` sentence that
+    `ToToolResult` writes itself is tool-layer text and stays as direct naming until Q96 is settled (Q98 binds fact renderers only). A wrong
+    rule that returns `null` for an error is caught by the tool-level pins, which assert `IsError` and the message (Q73). Rejected: B (results
+    implement an interface supplying code and message; an implicit public member would put it on the wire).
+  - **D-Q124: the forgotten-render check runs in the `SentinelCallToolResult<T>.SuccessData` setter** (`Common`, which sees
+    `IHasEngineHints`): a fact-carrying object with `HintsRendered == false` throws in Debug builds and logs a warning in Release. It catches
+    hand-built envelopes everywhere, tool-level tests included; the marshaller check is dropped. A hand-built error fold (DTO text copied into
+    a `ResultError`) escapes it; the pins cover that. Premise (hypothesis, the 4.1 plan verifies): tests build Debug and the launched server
+    Release; otherwise the switch is an explicit static flag that the test setup turns on. Rejected: B (marshaller only, server-level tests
+    only).
+  - **D-Q125: a central serializer guard keeps the fact members off the wire.** `SharedJsonOptions` (`Common`, `SharedJsonOptions.cs:19`,
+    which serializes tool results) gets a type-info modifier that drops the `IHasEngineHints` members (`EngineHints`, `HintsRendered`) from
+    every type, so a forgotten `[JsonIgnore]` is harmless; a test serializes every `IHasEngineHints` type and asserts neither key appears.
+    Complements D-Q65's schema test, which does not check serialized responses. Rejected: B (the test only).
 
 ## Current design
 
@@ -610,7 +644,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - Only fact-carrying results implement `IHasEngineHints` (D-Q109, reopens D-Q108 in part); the `*Impl` builds their envelope through a
     shared result builder in `Impl.Core`, which calls the type's `ApplyHints` (D-Q117, D-Q119); `ApplyHints` returns a copy with the text
     filled in and `HintsRendered = true`, the facts kept; facts present and not rendered is a forgotten render (D-Q121). One render entry point
-    returns the sentences (D-Q118). The marshaller stays unaware of the tool surface (D-Q120). Throw sites attach facts through an `init`
+    returns the sentences (D-Q118). `ApplyHints` is found through `IResultHintApplier<TResult>` (D-Q122); the `*Impl` passes the error rule
+    (`ErrorFold`) to the builder (D-Q123); the check runs in the `SuccessData` setter (D-Q124); `SharedJsonOptions` drops the fact members
+    centrally (D-Q125). The marshaller stays unaware of the tool surface (D-Q120). Throw sites attach facts through an `init`
     property on the exception base; wrapping constructors copy them (D-Q110).
   - Phase 4.0 splits `ToolErrorMapper` out of `ToolException.cs` (`ToStructuredDetail` stays in `Common`); 4.1b inventories every
     exception-to-wire-text route (D-Q111).
@@ -658,8 +694,9 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
   `EngineError`/`EngineErrorCode` fold into the family (D-Q57). The family keeps its name until after Phase 6 (D-Q59).
 - **Results.** A result type that carries facts implements `IHasEngineHints` (`Common`) and declares its own `[JsonIgnore]` `EngineHints`
   and `HintsRendered` properties, never serialized (C2). The engine sets `EngineHints`; nothing clears it; an empty list means "no next step".
-  `ApplyHints` returns a `with` copy with the text filled in and `HintsRendered = true`. A result with facts and `HintsRendered == false` at the
-  marshaller is a forgotten render (tests fail, production logs a warning) (D-Q109, D-Q121, D-Q108).
+  `ApplyHints` returns a `with` copy with the text filled in and `HintsRendered = true` (unchanged if already rendered). A result with facts and
+  `HintsRendered == false` assigned to `SuccessData` is a forgotten render (Debug throws, Release logs a warning) (D-Q109, D-Q121, D-Q124,
+  D-Q108). `SharedJsonOptions` drops both members from every type, so a forgotten `[JsonIgnore]` cannot leak them (D-Q125).
 - **Fact records.** Public, per area, beside the code that emits them (D-Q65). Each area has a key enum named for the situation, never for a
   tool (D-Q37); a fact is built with its key as an enum literal at the construction site (Q97). One test checks that no fact type is reachable
   from a wire schema (D-Q65).
@@ -701,8 +738,9 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
   hypothesis of the 4.1b plan). The 4.1b plan first inventories every route from an exception to wire text (`ToErrorMessage`,
   `BatchEditFailure` per-item messages, `ToolException.cs:413`); each renders hints or is listed as an accepted gap (D-Q111).
 - **Results:** the `*Impl` turns a fact-carrying result into its envelope (success or error fold) through the shared result builder in
-  `Impl.Core`; the builder finds and calls the type's `ApplyHints`, which lives in the area's renderer class and returns a copy with the
-  text filled in and `HintsRendered = true` (D-Q60 as amended, D-Q117, D-Q118, D-Q119, D-Q121). Adoption is per area: only fact-carrying
+  `Impl.Core`; the builder finds the type's `IResultHintApplier<TResult>` (D-Q122) and calls its `ApplyHints`, which lives in the area's
+  renderer class and returns a copy with the text filled in and `HintsRendered = true`; then it applies the error rule the `*Impl` passed
+  (`ErrorFold` or null for success, D-Q123) (D-Q60 as amended, D-Q117, D-Q118, D-Q119, D-Q121). Adoption is per area: only fact-carrying
   types need the builder. Git's decorator stays; 4.1c decides whether Git results switch to copies. Append-only (D-Q100) binds exception messages; for a result, where the
   sentence goes is the renderer's choice, since `ApplyHints` fills fields of a known type (D-Q112).
 - **`FromException`** of `plan_shared_tool_execution_pipeline.md`, if built, calls the mapper; the 134 tool-level catches stay (D-Q51).
@@ -777,8 +815,10 @@ fact types become public, the key-to-slot map moves to the Git renderer in `Impl
 3. One restricted-surface test per site kind: the sentence switches to the next callable tool of its role or is dropped (D-Q92, D-Q63).
 4. Infrastructure tests, written once in 4.1 (results) and 4.1b (exceptions): every `IEngineHint` type has exactly one renderer (D-Q61); no fact
    type is reachable from a wire schema (D-Q65); no render context means all callable (D-Q99); the discovery test records the first-scan time
-   (Q104); a result reaching the marshaller with facts and `HintsRendered == false` fails the test run (D-Q121); a fact with no renderer is
-   omitted with a warning (D-Q113); the shared result builder calls `ApplyHints` for every fact-carrying type (D-Q117).
+   (Q104); assigning a result with facts and `HintsRendered == false` to `SuccessData` throws in a Debug test run (D-Q121, D-Q124); a fact
+   with no renderer is omitted with a warning (D-Q113); the shared result builder calls `ApplyHints` for every fact-carrying type (D-Q117);
+   every `IHasEngineHints` type has exactly one `IResultHintApplier` (D-Q122); serializing every `IHasEngineHints` type yields neither
+   `engineHints` nor `hintsRendered` (D-Q125).
 5. Per site, the plan states whether the next step is at the end of the message today; the three `DocTrailerEngine` sites are checked first
    (D-Q100; for results, placement is the renderer's choice, D-Q112).
 6. Test class names, fixtures and the restricted-surface fake are settled by the 4.1 plan's own grounding (D-Q116).
@@ -841,7 +881,11 @@ Follows from the measured size (Motivation). No item is pending any more (items 
 | Render context on `ToolCallContext` in `Common` | Adds tool-surface code to `Common` | D-Q99 |
 | Renderers registered in a static slot at DI time | About 29 test sites build `*Impl` with `new` and would lose rendering | D-Q61 |
 | Render results in the marshaller or a filter | The marshaller has no surface and is skipped in `passthrough`/`off`; filters see text only | D-Q60 |
-| Per-area fact properties on results with no shared interface | Loses the generic check for a forgotten `Apply` | D-Q108 |
+| Per-area fact properties on results with no shared interface | Loses the generic check for a forgotten render | D-Q108 |
+| Find `ApplyHints` as a static method by name | Fails silently on a typo or signature change | D-Q122 |
+| Results supply their own error code and message through an interface | An implicit public member would change the wire | D-Q123 |
+| The forgotten-render check only in the marshaller | Tool-level tests never reach it; skipped in `passthrough`/`off` | D-Q124 |
+| Only a serialization test for the fact members | Catches a forgotten `[JsonIgnore]` late instead of making it harmless | D-Q125 |
 | A forgotten-render guard of pins plus a best-effort marshaller check, shared builder later | The pilot would build the hand-written fold twice; a builder makes the step impossible to skip | D-Q117 |
 | One generic `Apply<T>` with a placement registered per renderer | More machinery than a per-type `ApplyHints` for one pilot | D-Q118 |
 | A surface-aware marshaller that renders | `Common` must not see the render context; skipped in `passthrough`/`off`; never sees folded errors | D-Q120 |
@@ -894,7 +938,7 @@ Group 6, dead-end checks (owner request 2026-11-28; DEFERRED 2026-11-28, owner, 
 
 Group 7, design review: settled 2026-11-28 (D-Q99, D-Q100, D-Q101, D-Q102). Group 8, what stays in `Common`: settled 2026-11-28 (D-Q106,
 D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q109 to D-Q116). Round 2 (Q117-Q121): settled
-2026-11-29 (D-Q117 to D-Q121).
+2026-11-29 (D-Q117 to D-Q121). Round 3 (Q122-Q125): settled 2026-11-29 (D-Q122 to D-Q125).
 
 ### Investigations
 
@@ -912,8 +956,9 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
   tool name. Existing direct naming in the tool layer (the `*Impl` classes) stays until Q96 is settled; Git's exemption ends with Phase 4.1c
   (D-Q112).
 - **Q103 (item 1):** renderer contract `IEngineHintRenderer<TFact> where TFact : IEngineHint`, one method returning the sentence or null
-  (null = omit); discovery (D-Q61) finds closed implementations. Result side: replaced 2026-11-29 by D-Q109 (`IHasEngineHints`, implemented
-  only by fact-carrying results, each with its own `[JsonIgnore]` `EngineHints`); the exception base uses the same member name (D-Q110).
+  (null = omit); discovery (D-Q61) finds closed implementations. Result side: replaced 2026-11-29 by D-Q109 and D-Q121 (`IHasEngineHints`,
+  implemented only by fact-carrying results, each with its own `[JsonIgnore]` `EngineHints` and `HintsRendered`; found by
+  `IResultHintApplier<TResult>`, D-Q122); the exception base uses the same `EngineHints` name (D-Q110).
 - **Q104 (item 5, hot path):** the renderer scan is lazy and cached once per process; no reflection per call; the mapper renders only on the
   error path; `ApplyHints` returns at once on an empty list. The 4.1 plan's discovery test records the first-scan time (no gate).
 - **Q105 (item 2):** the scanned assembly list is one constant in `Impl.Core`; the coverage test reads the same constant.
@@ -947,7 +992,8 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
 - **Ambient state.** The render context is an `AsyncLocal`; a missing set means "all callable", so a server path that forgets it names a tool
   the caller may not have (today's behaviour, not a regression). Set per call at one point beside `ToolCallContext` (D-Q99). Code that
   builds its envelope through the shared result builder cannot skip rendering (D-Q117); an envelope built by hand for a fact-carrying type is caught by the
-  `HintsRendered` check at the marshaller (D-Q121), or on the error-fold path by the tool-level pins.
+  `HintsRendered` check in the `SuccessData` setter (D-Q121, D-Q124), or on the error-fold path by the tool-level pins. The fact members
+  never reach the wire: `SharedJsonOptions` drops them centrally (D-Q125).
 - **Hot path.** The mapper renders on the error path only; `ApplyHints` returns at once on an empty list; the scan runs once per process (Q104).
 - **Temporary duplication.** The role table beside the hand-kept tool lists until the tool-list review (D-Q102); shims and `[Obsolete]`
   warnings (CS0618) during the migration (D-Q81, D-Q83); Advanced projects on shims until their pass (D-Q78).

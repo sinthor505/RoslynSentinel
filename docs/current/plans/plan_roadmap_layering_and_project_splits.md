@@ -179,7 +179,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `:406`, D-Q55). Proves the pattern and creates the shared tool-layer homes, `RoslynSentinel.Impl.Core` and `RoslynSentinel.Impl.Basic`
   (D-Q79, D-Q49, D-Q66), on the smallest area.
 - Done when: golden pins through the tool unchanged by the move slice; no `ToolCallHint` and no bare tool name in `DocTrailerEngine`
-  (`DocumentationTools`/`DocumentationImpl` may still name tools).
+  (`DocumentationTools`/`DocumentationImpl` may still name tools); `DocumentationTools.ToToolResult` replaced by the shared result builder;
+  the pilot's results carry `HintsRendered`, and the applier-coverage, `SuccessData`-check and serialization-guard tests pass (D-Q122,
+  D-Q124, D-Q125).
 - Effort: S
 
 ### Phase 4.1b - Pilot: the exception channel (layering proposal, D-Q67)
