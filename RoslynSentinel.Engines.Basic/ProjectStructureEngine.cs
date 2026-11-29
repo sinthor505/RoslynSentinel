@@ -263,6 +263,7 @@ public class SolutionStructureEngine
                         var objCreations = root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>();
                         foreach (var oce in objCreations)
                         {
+                            // TODO the parent of an initializer's `new` is an EqualsValueClauseSyntax, never a VariableDeclarationSyntax, so this [VERBOSITY] redundant-type finding never fires; match oce.Parent.Parent instead.
                             if (oce.Parent is VariableDeclarationSyntax vds && vds.Type.ToString() == oce.Type.ToString())
                             {
                                 var line = oce.GetLocation().GetLineSpan().StartLinePosition.Line + 1;

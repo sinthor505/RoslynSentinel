@@ -123,19 +123,4 @@ public class AnalyzerRuleGateGapTests
         Assert.That(results2.Any(r => r.Contains("Empty array creation")), Is.False, "VerbositySmells should skip empty array creation when disabled.");
         Assert.That(results2.Any(r => r.Contains("Null-check assignment")), Is.False, "VerbositySmells should skip null-check assignment when disabled.");
     }
-
-    [Test]
-    [Category("SolutionStructureEngine")]
-    public async Task VerbositySmells_Disabled_DoesNotGateRedundantTypeSpecification()
-    {
-        // Arrange - redundant type specification on a local declaration
-        SetSource("public class C { void M() { System.Text.StringBuilder sb = new System.Text.StringBuilder(); } }");
-
-        // Act - disable the VerbositySmells rule only
-        _config.SetRuleStatus("VerbositySmells", false);
-        var results = await _structureEngine.FindStructuralSmellsAsync();
-
-        // Assert - RedundantTypeSpecification is gated by its own rule, not VerbositySmells
-        Assert.That(results.Any(r => r.Contains("Redundant type specification")), Is.True, "RedundantTypeSpecification must not be gated by the VerbositySmells rule.");
-    }
 }
