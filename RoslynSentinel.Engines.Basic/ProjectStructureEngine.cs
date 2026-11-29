@@ -271,23 +271,26 @@ public class SolutionStructureEngine
                         }
                     }
 
-                    var arrayCreations = root.DescendantNodes().OfType<ArrayCreationExpressionSyntax>().Where(a => a.Initializer?.Expressions.Count == 0);
-                    foreach (var ace in arrayCreations)
+                    if (_config.IsRuleEnabled("VerbositySmells"))
                     {
-                        var line = ace.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-                        results.Add($"[VERBOSITY] Empty array creation in '{document.Name}' (Line {line}). Use '[]' (collection expression) instead.");
-                    }
-
-                    var ifs = root.DescendantNodes().OfType<IfStatementSyntax>();
-                    foreach (var ifStmt in ifs)
-                    {
-                        if (ifStmt.Condition is BinaryExpressionSyntax be && be.IsKind(SyntaxKind.EqualsExpression) && be.Right.IsKind(SyntaxKind.NullLiteralExpression))
+                        var arrayCreations = root.DescendantNodes().OfType<ArrayCreationExpressionSyntax>().Where(a => a.Initializer?.Expressions.Count == 0);
+                        foreach (var ace in arrayCreations)
                         {
-                            var assignment = ifStmt.Statement is ExpressionStatementSyntax es && es.Expression is AssignmentExpressionSyntax asgn ? asgn : null;
-                            if (assignment != null && assignment.Left.ToString() == be.Left.ToString())
+                            var line = ace.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                            results.Add($"[VERBOSITY] Empty array creation in '{document.Name}' (Line {line}). Use '[]' (collection expression) instead.");
+                        }
+
+                        var ifs = root.DescendantNodes().OfType<IfStatementSyntax>();
+                        foreach (var ifStmt in ifs)
+                        {
+                            if (ifStmt.Condition is BinaryExpressionSyntax be && be.IsKind(SyntaxKind.EqualsExpression) && be.Right.IsKind(SyntaxKind.NullLiteralExpression))
                             {
-                                var line = ifStmt.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-                                results.Add($"[VERBOSITY] Null-check assignment in '{document.Name}' (Line {line}). Use '??=' (null-coalescing assignment) instead.");
+                                var assignment = ifStmt.Statement is ExpressionStatementSyntax es && es.Expression is AssignmentExpressionSyntax asgn ? asgn : null;
+                                if (assignment != null && assignment.Left.ToString() == be.Left.ToString())
+                                {
+                                    var line = ifStmt.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                                    results.Add($"[VERBOSITY] Null-check assignment in '{document.Name}' (Line {line}). Use '??=' (null-coalescing assignment) instead.");
+                                }
                             }
                         }
                     }

@@ -11,6 +11,7 @@ public class AnalyzerRuleGateGapTests
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
     private AntiPatternEngine _antiPatternEngine;
+    private SolutionStructureEngine _structureEngine;
 
     [SetUp]
     public void Setup()
@@ -18,6 +19,7 @@ public class AnalyzerRuleGateGapTests
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
         _config = Battery.Basic.TestEngines.SentinelConfiguration();
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
+        _structureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
     }
 
     [TearDown]
@@ -99,5 +101,41 @@ public class AnalyzerRuleGateGapTests
 
         // Assert - the candidate is still reported; the gate must not key on UnusedInterfaces
         Assert.That(result.Count, Is.GreaterThan(0), "InterfaceExtractionCandidates must not be gated by the UnusedInterfaces rule.");
+    }
+
+    [Test]
+    [Category("SolutionStructureEngine")]
+    public async Task VerbositySmells_ShouldRespectDisabledToggle()
+    {
+        // Arrange - empty array creation and null-check assignment
+        SetSource("public class C { int[] a = new int[] { }; string s; void M() { if (s == null) s = \"x\"; } }");
+
+        // Act 1: Enabled (Default)
+        var results1 = await _structureEngine.FindStructuralSmellsAsync();
+        Assert.That(results1.Any(r => r.Contains("Empty array creation")), Is.True, "VerbositySmells should report empty array creation when enabled.");
+        Assert.That(results1.Any(r => r.Contains("Null-check assignment")), Is.True, "VerbositySmells should report null-check assignment when enabled.");
+
+        // Act 2: Disable
+        _config.SetRuleStatus("VerbositySmells", false);
+        var results2 = await _structureEngine.FindStructuralSmellsAsync();
+
+        // Assert
+        Assert.That(results2.Any(r => r.Contains("Empty array creation")), Is.False, "VerbositySmells should skip empty array creation when disabled.");
+        Assert.That(results2.Any(r => r.Contains("Null-check assignment")), Is.False, "VerbositySmells should skip null-check assignment when disabled.");
+    }
+
+    [Test]
+    [Category("SolutionStructureEngine")]
+    public async Task VerbositySmells_Disabled_DoesNotGateRedundantTypeSpecification()
+    {
+        // Arrange - redundant type specification on a local declaration
+        SetSource("public class C { void M() { System.Text.StringBuilder sb = new System.Text.StringBuilder(); } }");
+
+        // Act - disable the VerbositySmells rule only
+        _config.SetRuleStatus("VerbositySmells", false);
+        var results = await _structureEngine.FindStructuralSmellsAsync();
+
+        // Assert - RedundantTypeSpecification is gated by its own rule, not VerbositySmells
+        Assert.That(results.Any(r => r.Contains("Redundant type specification")), Is.True, "RedundantTypeSpecification must not be gated by the VerbositySmells rule.");
     }
 }
