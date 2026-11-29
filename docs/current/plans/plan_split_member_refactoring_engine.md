@@ -1,6 +1,6 @@
 # Plan: Split MemberRefactoringEngine into six focused engines (migration-first)
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1 and 17 done (7c76b618, a2db0d38, 533e3a0e, 9daa4b4b, 760fd1ec, fb114ede). Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
+**Status:** IN PROGRESS 2026-11-29. Steps 1-4 and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0). Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
 
 ## Problem
 
@@ -332,6 +332,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: S
 
 ### Step 2 - Lift the records, CallSiteFixupMap and the parameter-info records to their own files
+- Done: 68fb0b62, d15487bf, e5269ee5, 6cd3e2e3, e2c07b62. 2c used CreateFile plus one ReplaceSnippet batch (MoveType could not update the qualified ViewResults.cs references).
 - Files: `RoslynSentinel.Engines.Basic/MemberRefactoringEngine.cs`; new files `PreviewCallSite.cs`,
   `SkippedCallSite.cs`, `MoveMemberResult.cs`, `RewrittenCallSite.cs`, `AppliedCallSiteFixup.cs`,
   `CallSiteFixupMap.cs`, `ConstructorParameterInfo.cs`, `MethodParameterInfo.cs` (all new, same folder)
@@ -361,6 +362,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 3 - Shared static helpers: Materialize helpers (to MoveMemberTextEdits), PreferTypeOverOwnConstructors, BuildInsertAnchorNotFoundMessage, attribute-name helper
+- Done: c8296172, accca8db, 3025932e. PreferTypeOverOwnConstructors went to SyntaxTargetResolver. ModifyModifier is not in the claude-lean mode, so accessibility changes used a ReplaceSnippet on the declaration prefix (applies to later ModifyModifier steps too).
 - Files: `MemberRefactoringEngine.cs`, `MoveMemberTextEdits.cs`, `SyntaxTargetResolver.cs`, `MemberRefactoringNotFound.cs`, `AttributeTextEditBuilder.cs`
 - Depends on: Step 2 (same source file, line numbers shift)
 - Effect: text-neutral
@@ -393,6 +395,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Effort: M
 
 ### Step 4 - MemberSnippetParser and the RejectedContentClassifier dedup
+- Done: 8d48fa29 (4a+4b, 43 sites in one MoveMember, senior), 9c7d7b2a, 723944ca, a4bb5ad0. New test file MemberSnippetParserCountTests.cs.
 - Files: `MemberRefactoringEngine.cs`, new `MemberSnippetParser.cs`, `RejectedContentClassifier.cs`, `MemberEditEffectFacts.cs`
 - Depends on: Step 2 (line numbers only). It does not depend on Step 3: the parser members call none of the Step 3
   helpers (`BuildInsertAnchorNotFoundMessage`, `PreferTypeOverOwnConstructors`, `GetAttributeName`).
