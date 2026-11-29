@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
+using RoslynSentinel.Impl.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 

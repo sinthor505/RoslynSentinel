@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Impl.Core;
 
 namespace RoslynSentinel.Tools.Advanced;
 [McpServerToolType]

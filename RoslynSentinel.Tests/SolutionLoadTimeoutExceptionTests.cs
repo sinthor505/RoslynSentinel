@@ -1,3 +1,4 @@
+using RoslynSentinel.Impl.Core;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

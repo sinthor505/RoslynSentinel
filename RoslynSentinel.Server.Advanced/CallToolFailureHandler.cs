@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
+using RoslynSentinel.Impl.Core;
 
 namespace RoslynSentinel.Server.Advanced;
 

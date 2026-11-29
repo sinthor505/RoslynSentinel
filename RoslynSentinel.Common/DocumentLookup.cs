@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Impl.Core;
 
 namespace RoslynSentinel.Common;
 

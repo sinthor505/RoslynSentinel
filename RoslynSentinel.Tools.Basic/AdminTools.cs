@@ -3,6 +3,7 @@ using System.ComponentModel;
 using RoslynSentinel.Common;
 
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Impl.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 

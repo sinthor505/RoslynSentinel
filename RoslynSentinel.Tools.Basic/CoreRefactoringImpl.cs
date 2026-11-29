@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Impl.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 
