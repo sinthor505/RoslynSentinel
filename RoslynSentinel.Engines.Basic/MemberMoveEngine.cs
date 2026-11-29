@@ -2050,24 +2050,7 @@ public class MemberMoveEngine
                     continue;
                 }
 
-                // destinationType was resolved from the semantic model of whichever document first
-                // matched targetClassName - almost always a DIFFERENT Project/Compilation than
-                // refCompilation whenever the destination class lives in a different project from the
-                // call site (e.g. AntiPatternEngine in RoslynSentinel.Engines.Advanced vs. a call site in
-                // RoslynSentinel.Tests.Advanced). INamedTypeSymbol instances are compilation-scoped:
-                // SymbolEqualityComparer.Default.Equals(typeFromCompilationA, typeFromCompilationB)
-                // is false for "the same" type seen through two different compilations, even when one
-                // references the other's assembly directly, because they are genuinely distinct symbol
-                // objects. Every sibling field/property/parameter/local of the destination type at the
-                // call site therefore compared unequal and the site was misclassified as
-                // NoCandidateIntroducible despite an in-scope, correctly-typed, correctly-initialized
-                // candidate existing. Resolving destinationType's counterpart symbol IN refCompilation
-                // (via its fully-qualified metadata name) before comparing fixes this: same-compilation
-                // moves are unaffected (the round-trip is a no-op), and cross-project moves now compare
-                // two symbols that both belong to refCompilation. See
-                // docs/current/blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md.
-                var destinationTypeMetadataName = destinationType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted));
-                var destinationTypeInRefCompilation = (ITypeSymbol?)refCompilation?.GetTypeByMetadataName(destinationTypeMetadataName) ?? destinationType;
+                // The cross-compilation resolution of destinationType (metadata-name re-lookup) lives in ReceiverCandidateLookup.FindCandidates.
                 // LookupSymbols must be called at a position that reflects general lexical/member
                 // scope, not refNode.SpanStart itself: refNode is the referenced member's own
                 // identifier token (e.g. "AnalyzeSemaphoreUsageAsync" in "_engine.AnalyzeSemaphoreUsageAsync(...)"),
@@ -2080,74 +2063,8 @@ public class MemberMoveEngine
                 // own SpanStart (falling back to refNode's when there is no member-access receiver,
                 // e.g. a bare identifier call) evaluates lexical scope correctly.
                 var lookupPosition = memberAccess?.Expression.SpanStart ?? refNode?.SpanStart;
-                // The type-identity comparison below must not rely solely on SymbolEqualityComparer
-                // across a compilation boundary: destinationType was bound in the destination class's
-                // OWN document/project compilation, while every field/property/parameter/local found
-                // by LookupSymbols here is bound in refSemanticModel's compilation (a DIFFERENT
-                // Project/Compilation whenever the destination class lives in another project, e.g.
-                // AntiPatternEngine in RoslynSentinel.Engines.Advanced vs. a call site in
-                // RoslynSentinel.Tests.Advanced). destinationTypeInRefCompilation above re-resolves it
-                // by metadata name so the SymbolEqualityComparer path can succeed, but as a
-                // compilation-independent guarantee this also falls back to comparing fully-qualified
-                // display names directly - a check that cannot be defeated by any cross-compilation
-                // symbol-identity subtlety, since it never compares ITypeSymbol instances against each
-                // other at all. See
-                // docs/current/blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md.
-                bool IsDestinationType(ISymbol s)
-                {
-                    var candidateType = GetSymbolType(s);
-                    if (candidateType == null)
-                    {
-                        return false;
-                    }
-
-                    if (SymbolEqualityComparer.Default.Equals(candidateType, destinationTypeInRefCompilation))
-                    {
-                        return true;
-                    }
-
-                    var candidateTypeName = candidateType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted));
-                    return string.Equals(candidateTypeName, destinationTypeMetadataName, StringComparison.Ordinal);
-                }
-
-                // LookupSymbols surfaces a field/property by NAME as soon as it is lexically visible,
-                // which for a nested class includes every instance member declared on its enclosing
-                // type(s) - C# nested classes see enclosing-type member names in scope for lookup
-                // purposes, but (unlike VB.NET/Java inner classes) hold no implicit outer-instance
-                // reference, so referencing an outer instance field/property unqualified is always
-                // CS0120 ("An object reference is required..."), never a valid rewrite target. Without
-                // this check, a same-named/same-typed field declared on an outer or unrelated type
-                // (reachable only by name, not by instance) was picked as the "resolved" receiver for
-                // an already-correctly-compiling call site, corrupting it. See
-                // docs/current/blockers/blocking_error_movemember_batch_false_cs0120_cross_nested_class.md.
-                // A static candidate member needs no instance and is always fine; an instance candidate
-                // is only usable unqualified if it is declared on the call site's own enclosing type or
-                // one of that type's base types.
-                var enclosingTypeAtCallSite = lookupPosition == null ? null : refSemanticModel?.GetEnclosingSymbol(lookupPosition.Value, cancellationToken)?.ContainingType;
-                bool IsReachableUnqualified(ISymbol s)
-                {
-                    if (s.IsStatic)
-                    {
-                        return true;
-                    }
-
-                    if (enclosingTypeAtCallSite == null)
-                    {
-                        return false;
-                    }
-
-                    for (var t = enclosingTypeAtCallSite; t != null; t = t.BaseType)
-                    {
-                        if (SymbolEqualityComparer.Default.Equals(t, s.ContainingType))
-                        {
-                            return true;
-                        }
-                    }
-
-                    return false;
-                }
-
-                var candidates = refSemanticModel == null || lookupPosition == null ? new List<string>() : refSemanticModel.LookupSymbols(lookupPosition.Value).Where(s => (s is IFieldSymbol || s is IPropertySymbol || s is IParameterSymbol || s is ILocalSymbol) && IsDestinationType(s) && IsReachableUnqualified(s)).Select(s => s.Name).Distinct().ToList();
+                // The type-identity comparison and the unqualified-reachability check (CS0120 guard) live in ReceiverCandidateLookup.FindCandidates.
+                var candidates = refSemanticModel == null || lookupPosition == null ? new List<string>() : ReceiverCandidateLookup.FindCandidates(refSemanticModel, lookupPosition.Value, destinationType, cancellationToken).Select(s => s.Name).Distinct().ToList();
                 if (candidates.Count == 0)
                 {
                     // SuggestedFix on a non-Valid row is human-facing prep-step prose, never a receiver
@@ -2229,15 +2146,6 @@ public class MemberMoveEngine
         var kindNote = targetType.IsStatic ? " (it is static)" : targetType.IsAbstract ? " (it is abstract)" : "";
         throw new ToolInvalidArgumentException($"{newKeys.Count} callSiteFixups key(s) use the value \"new\": {keyList}. \"new\" means a zero-argument constructor call only ('new {name}()'), " + $"but '{name}' has no accessible constructor callable with zero arguments{kindNote}. Its constructor(s): {signatures}. " + $"Pass a full receiver expression instead, e.g. \"{example}\", or the name of an existing in-scope field/property of type '{name}'. " + "Supply ALL constructor arguments explicitly, including configuration/options arguments: omitting an optional one can compile but silently change behavior. " + "No changes were made.");
     }
-
-    private static ITypeSymbol? GetSymbolType(ISymbol symbol) => symbol switch
-    {
-        IFieldSymbol f => f.Type,
-        IPropertySymbol p => p.Type,
-        IParameterSymbol pa => pa.Type,
-        ILocalSymbol l => l.Type,
-        _ => null
-    };
 
     private static string FormatConstructorSignature(IMethodSymbol constructor, string typeName)
     {
