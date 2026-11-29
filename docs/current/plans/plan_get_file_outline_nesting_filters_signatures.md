@@ -149,6 +149,9 @@ Settled implementer defaults:
   (explore-tier2 sonnet, three rounds: 14 findings, then N1-N5, all fixed).
 - Q16: a type with no members serializes `members: []` and `memberCount: 0` (never omitted, so hint paths
   stay valid, I1 caveat); it gets no paging hint.
+- 2026-11-29 Run mode (implement-plan): owner away, Batched. Staleness check clean (only docs commits since
+  2b7470d6; no dirty files in the plan's areas; peers c7 and e5 busy elsewhere). Batches: A = Steps 1-6,
+  B = Steps 7-9b (D14 gate), C = Steps 10-13, D = Steps 14a-14b; Step 15 by the dispatcher.
 
 ## Current design
 
