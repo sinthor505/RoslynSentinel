@@ -1,0 +1,129 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace RoslynSentinel.Engines.Basic;
+
+/// <summary>Syntax-tree walk that produces the outline entries shared by GetFileOutline and ListAll.</summary>
+public static class OutlineWalker
+{
+    /// <summary>Walks a document's syntax tree and extracts the same outline entries GetFileOutlineTool returns for one file -> shared with ListAllTool, which runs this across every document in the solution.</summary>
+    public static List<OutlineItem> ExtractItems(SyntaxNode root)
+    {
+        return ExtractDeclarations(root).Select(e => e.Item).ToList();
+    }
+
+    /// <summary>docCommentId (N:Full.Qualified.Name) for a namespace declaration node, or null for any other node. The full name is the dotted names of the node and every enclosing namespace declaration, outermost first (so a nested `namespace B` in `namespace A` is N:A.B); a `global::` prefix is dropped.</summary>
+    public static string? NamespaceDocCommentId(SyntaxNode node)
+    {
+        if (node is not BaseNamespaceDeclarationSyntax)
+        {
+            return null;
+        }
+
+        var parts = new List<string>();
+        foreach (var declaration in node.AncestorsAndSelf().OfType<BaseNamespaceDeclarationSyntax>())
+        {
+            var written = string.Concat(declaration.Name.ToString().Where(c => !char.IsWhiteSpace(c)));
+            if (written.StartsWith("global::", StringComparison.Ordinal))
+            {
+                written = written.Substring("global::".Length);
+            }
+
+            parts.Add(written);
+        }
+
+        parts.Reverse();
+        return "N:" + string.Join(".", parts);
+    }
+
+    /// <summary>Same walk as <see cref="ExtractItems"/> but also yields the declaring syntax node of each item -> lets ListAll derive node-based data (e.g. a namespace's full docCommentId) without widening <see cref="OutlineItem"/>, which GetFileOutline serializes.</summary>
+    public static List<OutlineDeclaration> ExtractDeclarations(SyntaxNode root)
+    {
+        var items = new List<OutlineDeclaration>();
+        foreach (var node in root.DescendantNodes())
+        {
+            string? kind = null;
+            string? name = null;
+            string? container = null;
+            switch (node)
+            {
+                case BaseNamespaceDeclarationSyntax ns:
+                    kind = "namespace";
+                    name = ns.Name.ToString();
+                    break;
+                case ClassDeclarationSyntax cls:
+                    kind = "class";
+                    name = cls.Identifier.Text;
+                    container = (cls.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (cls.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case InterfaceDeclarationSyntax iface:
+                    kind = "interface";
+                    name = iface.Identifier.Text;
+                    container = (iface.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (iface.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case MethodDeclarationSyntax method:
+                    kind = "method";
+                    name = method.Identifier.Text;
+                    container = (method.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case PropertyDeclarationSyntax prop:
+                    kind = "property";
+                    name = prop.Identifier.Text;
+                    container = (prop.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                // Struct/record/enum, and enum members, constructors, and fields were never
+                // covered here -> a file containing only these (e.g. a pure enum file) produced
+                // an outline with nothing but a "namespace" entry, silently implying the file had
+                // no commentable/editable members at all. Confirmed live: an agent asked to add
+                // summary comments to every member skipped OrderStatus.cs's enum entirely because
+                // GetFileOutlineTool gave no indication OrderStatus existed, then SummaryCommentTool also
+                // failed once the agent tried it anyway (separate gap, see GetMemberName).
+                case StructDeclarationSyntax @struct:
+                    kind = "struct";
+                    name = @struct.Identifier.Text;
+                    container = (@struct.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (@struct.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case RecordDeclarationSyntax record:
+                    kind = "record";
+                    name = record.Identifier.Text;
+                    container = (record.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (record.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case EnumDeclarationSyntax @enum:
+                    kind = "enum";
+                    name = @enum.Identifier.Text;
+                    container = (@enum.Parent as BaseNamespaceDeclarationSyntax)?.Name.ToString() ?? (@enum.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case EnumMemberDeclarationSyntax enumMember:
+                    kind = "enum member";
+                    // The type is part of the name so the model never retypes the member alone.
+                    var parentEnum = enumMember.Parent as EnumDeclarationSyntax;
+                    name = parentEnum is null
+                        ? enumMember.Identifier.Text
+                        : $"{parentEnum.Identifier.Text}.{enumMember.Identifier.Text}";
+                    container = parentEnum?.Identifier.Text;
+                    break;
+                case ConstructorDeclarationSyntax ctor:
+                    kind = "constructor";
+                    name = ctor.Identifier.Text;
+                    container = (ctor.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case FieldDeclarationSyntax field:
+                    kind = "field";
+                    name = field.Declaration.Variables.FirstOrDefault()?.Identifier.Text;
+                    container = (field.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+            }
+
+            if (kind == null || name == null)
+            {
+                continue;
+            }
+
+            var span = node.GetLocation().GetLineSpan();
+            items.Add(new OutlineDeclaration(new OutlineItem(Kind: kind, Name: name, Container: container, StartLine: span.StartLinePosition.Line + 1, EndLine: span.EndLinePosition.Line + 1), node));
+        }
+
+        return items;
+    }
+}
