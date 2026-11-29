@@ -112,6 +112,9 @@ public static class TestEngines
     public static StaticConversionEngine StaticConversionEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<StaticConversionEngine>(CreateProvider(workspaceManager), workspaceManager);
 
+    public static DeclarationModifierEngine DeclarationModifierEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine) =>
+        ActivatorUtilities.CreateInstance<DeclarationModifierEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine);
+
     public static MsToolAugmentEngine MsToolAugmentEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<MsToolAugmentEngine>(CreateProvider(workspaceManager), workspaceManager);
 
