@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Impl.Core;
@@ -329,16 +330,7 @@ public class WholeFileWriteImpl
                     return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{nonCs}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
                 }
 
-                if (namespaceHandling == MoveFileNamespaceHandling.update)
-                {
-                    var supported = $"MoveFile: namespaceHandling '{namespaceHandling}' is not supported yet; only 'keep' is supported in this version, apart from 'copyAndObsolete'. Nothing was moved.";
-                    var option = _activeToolSurface is null || _activeToolSurface.IsCallable("ChangeNamespace")
-                        ? ToolCallHint.Next("ChangeNamespace", "changes the namespace of files, after a move with namespaceHandling keep.")
-                        : $"ChangeNamespace (changes the namespace of files, after a move with namespaceHandling keep) is in the moveExtract toolset: {ToolCallHint.Call("McpToolsetControl", ("toolSet", "moveExtract"), ("enabled", "true"))} enables it.";
-                    return MoveFileError(ToolErrorCode.NotImplemented, $"{supported} {option}");
-                }
-
-                if (dryRun)
+                if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete && dryRun)
                 {
                     // The copyAndObsolete engine has no dry-run mode, so a dry run would write.
                     return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Options: dryRun with namespaceHandling keep, or run copyAndObsolete without dryRun. Nothing was moved.");
@@ -387,6 +379,24 @@ public class WholeFileWriteImpl
                 return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: project '{fileless}' has no project file on disk, so the needed edge cannot be added to it. Nothing was moved. Options: leave {MoveFileParameterNames.AddProjectReferences} and {MoveFileParameterNames.AddInternalsVisibleTo} false and add the edge by hand.");
             }
 
+            // update: the namespace change is planned on the post-move candidate and merged into the plan, so everything below applies it as part of the one move change set.
+            var updateOutsideFiles = new List<FilePathWrapper>();
+            var updateFindings = new List<Finding>();
+            string? updateSummary = null;
+            if (namespaceHandling == MoveFileNamespaceHandling.update)
+            {
+                var composed = await ComposeNamespaceUpdateAsync(plan, solution, gateEdges, addProjectReferences, addInternalsVisibleTo, cancellationToken);
+                if (composed.Plan is not { } updatedPlan)
+                {
+                    return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = composed.Error };
+                }
+
+                plan = updatedPlan;
+                updateOutsideFiles = composed.OutsideFiles;
+                updateFindings = composed.Findings;
+                updateSummary = composed.Summary;
+            }
+
             var apply = gateEdges.Count > 0
                 ? await ApplyWithEdgeGateAsync(plan, gateEdges, addProjectReferences, addInternalsVisibleTo, dryRun, gateFacts, cancellationToken)
                 : await ApplyMoveAsync(plan, plan.Changes, dryRun, null, cancellationToken);
@@ -432,7 +442,18 @@ public class WholeFileWriteImpl
                 }
             }
 
-            var description = $"{(apply.DryRun ? "Would move" : "Moved")} {movesText}; the text moved unchanged (namespaceHandling keep).";
+            // The source folders a folder-pair move emptied are removed once the write stands (a dry run only reports them). UndoChange needs no folder record: restoring a
+            // moved file writes it back, and the write creates its parent directory.
+            var emptiedFolders = FindEmptiedSourceFolders(plan);
+            var removedFolders = apply.DryRun ? emptiedFolders : RemoveFolders(emptiedFolders);
+            var (planFacts, folderFindings, removedRoots) = ResolveSourceFolderFacts(plan.Facts, removedFolders, apply.DryRun);
+
+            var description = $"{(apply.DryRun ? "Would move" : "Moved")} {movesText}; {updateSummary ?? "the text moved unchanged (namespaceHandling keep)."}";
+            if (removedRoots.Count > 0)
+            {
+                description += $" {(apply.DryRun ? "Would remove" : "Removed")} the emptied source folder(s) {string.Join(", ", removedRoots.Select(r => $"'{r}'"))}.";
+            }
+
             // The kept-namespace fact is also in the description (callers read it there); every fact is lifted to a finding below.
             foreach (var kept in plan.Facts.Where(f => f.Kind == MoveFactKind.KeptNamespace && f.Detail is not null))
             {
@@ -446,6 +467,7 @@ public class WholeFileWriteImpl
             }
 
             var affectedFiles = plan.Moves.SelectMany(m => new[] { m.Source, m.Destination }).ToList();
+            affectedFiles.AddRange(updateOutsideFiles);
             if (!apply.DryRun && gateFacts.Any(f => f.Kind == MoveFactKind.CsprojEdgeAdded))
             {
                 // The gate wrote these project files in the same change as the move.
@@ -458,7 +480,7 @@ public class WholeFileWriteImpl
                 }
             }
 
-            var findings = (apply.Findings ?? []).Concat(LiftMoveFacts(plan.Facts.Concat(gateFacts).ToList())).ToList();
+            var findings = (apply.Findings ?? []).Concat(LiftMoveFacts(planFacts.Concat(gateFacts).ToList())).Concat(folderFindings).Concat(updateFindings).ToList();
             return new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
@@ -517,6 +539,202 @@ public class WholeFileWriteImpl
                     ? FindingSeverity.Warning
                     : FindingSeverity.Info))
             .ToList();
+
+    // The source folders a folder-pair move empties, deepest first: each folder on the path from a moved file's folder up to its pair's source root whose every remaining
+    // entry is a moved file or an already-emptied subfolder, and that no destination lands in. A file the move did not take (a non-moved file, obj/bin), or a pre-existing empty
+    // subfolder, keeps its folder and every parent. Works before the write (dry run) and after it (the moved files are gone).
+    private static List<string> FindEmptiedSourceFolders(MoveSetPlanResult plan)
+    {
+        var emptied = new List<string>();
+        if (plan.SourceFolders is not { Count: > 0 } sourceFolders)
+        {
+            return emptied;
+        }
+
+        static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        static bool IsUnder(string path, string folder) => path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+        var roots = sourceFolders.Select(Normalize).ToList();
+        var movedSources = new HashSet<string>(plan.Moves.Where(m => m.FromFolderPair).Select(m => Normalize(m.Source.Absolute)), StringComparer.OrdinalIgnoreCase);
+        var destinations = plan.Moves.Select(m => Normalize(m.Destination.Absolute)).ToList();
+        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in movedSources)
+        {
+            foreach (var root in roots.Where(r => IsUnder(source, r)))
+            {
+                for (var folder = Path.GetDirectoryName(source); folder is not null && (string.Equals(folder, root, StringComparison.OrdinalIgnoreCase) || IsUnder(folder, root)); folder = Path.GetDirectoryName(folder))
+                {
+                    candidates.Add(folder);
+                }
+            }
+        }
+
+        var removed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var folder in candidates.OrderByDescending(f => f.Length))
+        {
+            if (!Directory.Exists(folder) || destinations.Any(d => IsUnder(d, folder)))
+            {
+                continue;
+            }
+
+            var holdsOther = Directory.EnumerateFileSystemEntries(folder)
+                .Any(entry => Directory.Exists(entry) ? !removed.Contains(Normalize(entry)) : !movedSources.Contains(Normalize(entry)));
+            if (!holdsOther)
+            {
+                removed.Add(folder);
+                emptied.Add(folder);
+            }
+        }
+
+        return emptied;
+    }
+
+    // Deletes the folders (deepest first, as FindEmptiedSourceFolders orders them) and returns those actually removed. A folder that gained an entry since the check, or that
+    // cannot be deleted, stays; the move itself already stands, so this never fails the call.
+    private List<string> RemoveFolders(List<string> folders)
+    {
+        var removed = new List<string>();
+        foreach (var folder in folders)
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: false);
+                removed.Add(folder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "MoveFile left the emptied source folder '{Folder}' in place.", folder);
+            }
+        }
+
+        return removed;
+    }
+
+    // The planner's EmptySourceFolderLeft fact assumes a folder is never removed. A source root that was (or, in a dry run, would be) removed becomes an Info finding naming it
+    // and its emptied subfolders; a root that stays keeps the fact with the reason.
+    private static (List<MoveFact> Facts, List<Finding> RemovedFindings, List<string> RemovedRoots) ResolveSourceFolderFacts(IReadOnlyList<MoveFact> planFacts, List<string> removedFolders, bool dryRun)
+    {
+        static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var removed = new HashSet<string>(removedFolders.Select(Normalize), StringComparer.OrdinalIgnoreCase);
+        var facts = new List<MoveFact>(planFacts.Count);
+        var findings = new List<Finding>();
+        var removedRoots = new List<string>();
+        foreach (var fact in planFacts)
+        {
+            if (fact.Kind != MoveFactKind.EmptySourceFolderLeft)
+            {
+                facts.Add(fact);
+                continue;
+            }
+
+            var root = Normalize(fact.Subject);
+            var subfolders = removed.Count(folder => folder.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+            var subfolderText = subfolders > 0 ? $" and {subfolders} emptied subfolder(s)" : string.Empty;
+            if (removed.Contains(root))
+            {
+                removedRoots.Add(fact.Subject);
+                findings.Add(new Finding("MoveFile", $"{(dryRun ? "would remove" : "removed")} the source folder '{fact.Subject}'{subfolderText}: the move emptied it. UndoChange restores the folder with its files.", FindingSeverity.Info));
+            }
+            else
+            {
+                facts.Add(fact with { Detail = $"the source folder '{fact.Subject}' is left in place: it still holds a file or folder the move did not take.{(subfolders > 0 ? $" {(dryRun ? "Would remove" : "Removed")} {subfolders} emptied subfolder(s) inside it." : string.Empty)}" });
+            }
+        }
+
+        return (facts, findings, removedRoots);
+    }
+
+    // namespaceHandling update (plan D6, thin composition): the ChangeNamespace planner reads the documents of a solution, so it runs on the candidate the move set produces (moved files at
+    // their destinations, sources removed, plus the edge gate's added references when those toggles are on), and its rewrite of the moved files and of the callers outside the set is merged
+    // into the plan's changes. The returned plan then goes through the one apply every MoveFile path shares: one compile check, one change set, one UndoChange. Nothing is written here.
+    // A result with a null Plan carries the refusal in Error.
+    private async Task<(MoveSetPlanResult? Plan, List<FilePathWrapper> OutsideFiles, List<Finding> Findings, string? Summary, ResultError? Error)> ComposeNamespaceUpdateAsync(
+        MoveSetPlanResult plan, Solution committed, IReadOnlyList<NeededProjectEdge> gateEdges, bool addProjectReferences, bool addInternalsVisibleTo, CancellationToken cancellationToken)
+    {
+        var outsideFiles = new List<FilePathWrapper>();
+        var findings = new List<Finding>();
+        ResultError Refused(string message) => new(ToolErrorCode.InvalidArgument, message);
+
+        // The planner's kept-namespace facts say the opposite of what this mode does.
+        var factsWithoutKept = plan.Facts.Where(f => f.Kind != MoveFactKind.KeptNamespace).ToList();
+        var baseline = gateEdges.Count > 0 ? MoveSetEdgeAnalyzer.AugmentBaseline(committed, gateEdges, addProjectReferences, addInternalsVisibleTo) : committed;
+        var candidate = (await ValidationEngine.ValidateChangesAgainstBaselineAsync(committed, baseline, plan.Changes, plan.DeletePaths, cancellationToken)).Candidate;
+
+        var moves = new List<NamespaceMove>();
+        foreach (var move in plan.Moves.Where(m => IsCSharpPath(m.Destination.Absolute)))
+        {
+            var documentId = candidate.GetDocumentIdsWithFilePath(move.Destination.Absolute).FirstOrDefault();
+            if (documentId is null || candidate.GetDocument(documentId) is not { } document || await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
+            {
+                continue;
+            }
+
+            // TODO ChangeNamespaceEngine derives a file's declared namespace privately (DeclaredNamespacesAsync); expose a planner entry that takes only destination paths and drop this copy.
+            var declared = root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+                .Where(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
+                .Select(node => string.Join(".", node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(ns => ns.Name.ToString())))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .ToList();
+            if (declared.Count == 0)
+            {
+                findings.Add(new Finding("MoveFile", $"'{move.Destination.Absolute}' declares no top-level type, so it was left out of the namespace update.", FindingSeverity.Info));
+                continue;
+            }
+
+            if (FolderNamespace.Expected(document.Project, move.Destination) is not { } target)
+            {
+                return (null, outsideFiles, findings, null, new ResultError(ToolErrorCode.PreconditionNotMet, $"MoveFile: project '{document.Project.Name}' has no project file path, so the namespace its folders give '{move.Destination.Absolute}' cannot be derived. Options: use namespaceHandling keep, then ChangeNamespace with newNamespace. Nothing was moved."));
+            }
+
+            // A file whose types sit in several namespaces is passed with one that differs from the target, so the planner's own refusal for it fires.
+            moves.Add(new NamespaceMove(move.Destination, declared.FirstOrDefault(ns => !string.Equals(ns, target, StringComparison.Ordinal)) ?? declared[0], target));
+        }
+
+        if (moves.Count == 0)
+        {
+            return (plan with { Facts = factsWithoutKept }, outsideFiles, findings, "no moved .cs file declares a type, so no namespace was updated (namespaceHandling update).", null);
+        }
+
+        var targets = moves.GroupBy(m => m.NewNamespace, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
+        if (targets.Count > 1)
+        {
+            var described = targets.Take(5).Select(g => $"'{g.Key}' ({g.Count()} file(s), for example '{g.OrderBy(m => m.FilePath).First().FilePath.Absolute}')");
+            return (null, outsideFiles, findings, null, Refused($"MoveFile: namespaceHandling update gives every moved .cs file the namespace its destination folder gives, and the planner changes one namespace per call; the files expect {targets.Count} different namespaces: {string.Join(", ", described)}{(targets.Count > 5 ? $" and {targets.Count - 5} more" : string.Empty)}. Options: one MoveFile call per destination namespace, or namespaceHandling keep. Nothing was moved."));
+        }
+
+        var rewrite = await ChangeNamespaceEngine.PlanAsync(new ChangeNamespaceRequest(moves), candidate, cancellationToken);
+        if (rewrite.Refusal is { } refusal)
+        {
+            return (null, outsideFiles, findings, null, refusal with { Message = $"MoveFile: namespaceHandling update could not plan the namespace change: {refusal.Message} Nothing was moved." });
+        }
+
+        var merged = new DocumentChangeSet();
+        merged.Merge(plan.Changes);
+        foreach (var file in rewrite.Files)
+        {
+            merged[file.FilePath] = file.NewText;
+            if (!plan.Changes.ContainsKey(file.FilePath))
+            {
+                outsideFiles.Add(file.FilePath);
+            }
+        }
+
+        // A workspace document's text carries no BOM and the write is verbatim: a caller outside the set gets the BOM of its file on disk put back (the moved files already carry theirs).
+        merged = await MoveFileCopyAndObsolete.WithDiskBomsAsync(merged, outsideFiles, cancellationToken);
+        findings.AddRange(rewrite.Facts.Select(fact => new Finding("MoveFile", fact, FindingSeverity.Info)));
+
+        var changedFiles = moves.Count(m => !string.Equals(m.OldNamespace, m.NewNamespace, StringComparison.Ordinal));
+        var summary = changedFiles == 0
+            ? "every moved .cs file already declares the namespace its destination folder gives, so no namespace changed (namespaceHandling update)."
+            : $"{changedFiles} moved .cs file(s) now declare '{targets[0].Key}', the namespace their destination folder gives (namespaceHandling update): {rewrite.Files.Count} file(s) rewritten, {rewrite.Files.Sum(f => f.ReferencesRewritten)} reference(s) updated{(outsideFiles.Count > 0 ? $", {outsideFiles.Count} of them outside the move set" : string.Empty)}.";
+        if (rewrite.DanglingUsings is { Count: > 0 } dangling)
+        {
+            summary += $" {dangling.Count} using directive(s) of the old namespace bound to nothing after the move ({dangling.Count(d => d.Resolution == DanglingUsingResolution.Removed)} removed, the rest are global usings left as written).";
+        }
+
+        return (plan with { Changes = merged, Facts = factsWithoutKept }, outsideFiles, findings, summary, null);
+    }
 
     private static SentinelCallToolResult<AppliedChangeSummary> MoveFileError(string errorCode, string message) =>
         new()

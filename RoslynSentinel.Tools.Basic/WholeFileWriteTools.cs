@@ -40,13 +40,13 @@ public class WholeFileWriteTools
 
     [McpServerTool(Name = "MoveFile")]
     [Produces(DataTag.ResultOnly)]
-    [Description("Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and undoable via UndoChange. A pair may name a folder (its contents land at the destination path, subfolders kept, a same-name file refuses); a single move is a list of one, up to 200 files, one build check, one undo. Fails if a source is missing or binary, or a destination exists.")]
+    [Description("Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and undoable via UndoChange. A pair may name a folder (its contents land at the destination path, subfolders kept, a same-name file refuses, source folders it empties are removed); a single move is a list of one, up to 200 files, one build check, one undo. Fails if a source is missing or binary, or a destination exists.")]
     public Task<SentinelCallToolResult<AppliedChangeSummary>> MoveFileTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         // Deliberate deviation from the single-path pattern (plan P9): a list parameter cannot carry the [Consumes]/[ExternalInputRequired] tags (they tag top-level
         // parameters only), so each pair's two paths are validated here and the item schema text rides on the FileMovePair properties ([BatchItemField]).
         [Description(ToolParams.MoveFileMoves)] List<FileMovePair> moves,
-        [Description("keep: the text moves unchanged, a .cs namespace stays as written. copyAndObsolete (.cs): copies the file with the folder-derived namespace, marks the old types [Obsolete], migrates callers best effort; refused when the namespace would not change or a type is partial across files. update: not supported yet. Non-.cs files accept only keep.")] MoveFileNamespaceHandling namespaceHandling,
+        [Description("keep: the text moves unchanged, a .cs namespace stays as written. copyAndObsolete (.cs): copies the file with the folder-derived namespace, marks the old types [Obsolete], migrates callers best effort; refused when the namespace would not change or a type is partial across files. update (.cs): moved files take the namespace their folder gives and callers follow, in the same change (one namespace per call). Non-.cs files accept only keep.")] MoveFileNamespaceHandling namespaceHandling,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         // Owner exception to the mandatory-parameter rule (plan D3, R3): both default to false so the tool never widens project references or visibility unasked.
         [Description(ToolParams.AddProjectReferences)] bool addProjectReferences = false,

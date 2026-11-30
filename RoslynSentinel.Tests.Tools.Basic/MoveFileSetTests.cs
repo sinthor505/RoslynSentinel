@@ -224,6 +224,74 @@ public sealed class MoveFileSetTests
         }
     }
 
+    // Heavy fixture: the folder removal follows a real apply and the undo restores through the real chokepoint.
+    [Test]
+    public async Task MoveFolderPair_RemovesEmptiedSourceFolders_UndoChangeRestoresFolderAndFilesAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = await LoadAsync(fixture);
+        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools = BuildTools(manager, workspaceTools);
+        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderGone", "One.md"), "# One\r\n");
+        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderGone", "Nested", "Two.md"), "# Two\r\n");
+        var source = PathIn(fixture, "docs", "FolderGone");
+        var destination = PathIn(fixture, "docs", "FolderLanded");
+        var oneBytes = File.ReadAllBytes(Path.Combine(source, "One.md"));
+        var twoBytes = File.ReadAllBytes(Path.Combine(source, "Nested", "Two.md"));
+
+        var moved = await MoveSetAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
+
+        Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
+        Assert.That(File.Exists(Path.Combine(destination, "Nested", "Two.md")), Is.True, "The files landed at the destination.");
+        Assert.That(Directory.Exists(Path.Combine(source, "Nested")), Is.False, "The emptied subfolder is removed.");
+        Assert.That(Directory.Exists(source), Is.False, "The emptied source folder is removed.");
+        Assert.That(moved.Findings!.Select(finding => finding.Message), Has.Some.Contain("removed the source folder"));
+        Assert.That(moved.Findings!.Select(finding => finding.Message), Has.None.Contain("is left in place"));
+
+        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!);
+
+        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(File.ReadAllBytes(Path.Combine(source, "One.md")), Is.EqualTo(oneBytes), "The folder and its file are back.");
+        Assert.That(File.ReadAllBytes(Path.Combine(source, "Nested", "Two.md")), Is.EqualTo(twoBytes), "The subfolder and its file are back.");
+        Assert.That(File.Exists(Path.Combine(destination, "One.md")), Is.False, "The moved copies are deleted by the undo.");
+        Assert.That(File.Exists(Path.Combine(destination, "Nested", "Two.md")), Is.False);
+    }
+
+    [Test]
+    public async Task MoveFolderPair_FolderStillHoldingSomething_IsKeptAsync()
+    {
+        // A pre-existing empty subfolder is not one the move emptied, so it stays and keeps its parent; the subfolder the move did empty is removed.
+        using var fixture = new TestSolutionFixture();
+        using var manager = await LoadAsync(fixture);
+        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderKeep", "One.md"), "# One\r\n");
+        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderKeep", "Nested", "Two.md"), "# Two\r\n");
+        var source = PathIn(fixture, "docs", "FolderKeep");
+        Directory.CreateDirectory(Path.Combine(source, "AlreadyEmpty"));
+
+        var result = await MoveSetAsync(BuildTools(manager), [(source, PathIn(fixture, "docs", "FolderKept"))], MoveFileNamespaceHandling.keep);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(Directory.Exists(Path.Combine(source, "AlreadyEmpty")), Is.True, "A folder the move did not empty stays.");
+        Assert.That(Directory.Exists(source), Is.True, "The parent of a kept folder stays.");
+        Assert.That(Directory.Exists(Path.Combine(source, "Nested")), Is.False, "The subfolder the move emptied is removed.");
+        Assert.That(result.Findings!.Select(finding => finding.Message), Has.Some.Contain("is left in place"));
+    }
+
+    [Test]
+    public async Task MoveFolderPair_DryRun_ReportsFolderRemovalWithoutRemovingAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = await LoadAsync(fixture);
+        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderDry", "One.md"), "# One\r\n");
+        var source = PathIn(fixture, "docs", "FolderDry");
+
+        var result = await MoveSetAsync(BuildTools(manager), [(source, PathIn(fixture, "docs", "FolderDryMoved"))], MoveFileNamespaceHandling.keep, dryRun: true);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(Directory.Exists(source), Is.True, "A dry run removes nothing.");
+        Assert.That(result.Findings!.Select(finding => finding.Message), Has.Some.Contain("would remove the source folder"));
+    }
+
     // Heavy fixture: the verbatim bytes are only observable through the real write chokepoint (same reason as MoveFileTests byte tests).
     [Test]
     public async Task MoveSet_CrlfLfBom_ByteIdenticalAsync()
@@ -331,19 +399,88 @@ public sealed class MoveFileSetTests
     }
 
     [Test]
-    public async Task NamespaceHandling_Update_IsNotImplemented_AndHintNamesChangeNamespaceAsync()
+    public async Task NamespaceHandling_Update_SetsFolderNamespaces_UpdatesCallers_OneUndoRestoresEverythingAsync()
     {
-        // The tool is built with no active tool surface, so the hint is the ToolCallHint.Next branch.
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateMe.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateMe\r\n{\r\n}\r\n");
-        var source = PathIn(fixture, CoreFolder, "UpdateMe.cs");
-        var hint = ToolCallHint.Next("ChangeNamespace", "changes the namespace of files, after a move with namespaceHandling keep.");
+        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools = BuildTools(manager, workspaceTools);
+        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateOne.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateOne\r\n{\r\n}\r\n");
+        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateTwo.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateTwo\r\n{\r\n}\r\n");
+        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateCaller.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateCaller\r\n{\r\n    public UpdateOne? One { get; set; }\r\n\r\n    public UpdateTwo? Two { get; set; }\r\n}\r\n");
+        var pairs = new List<(string Source, string Destination)>
+        {
+            (PathIn(fixture, CoreFolder, "UpdateOne.cs"), PathIn(fixture, CoreFolder, "Moved", "UpdateOne.cs")),
+            (PathIn(fixture, CoreFolder, "UpdateTwo.cs"), PathIn(fixture, CoreFolder, "Moved", "UpdateTwo.cs")),
+        };
+        var caller = PathIn(fixture, CoreFolder, "UpdateCaller.cs");
+        var originals = pairs.Select(pair => pair.Source).Append(caller).ToDictionary(path => path, path => File.ReadAllBytes(path));
+        var errorsBefore = await CountErrorsAsync(manager);
 
-        var result = await MoveSetAsync(BuildTools(manager), [(source, PathIn(fixture, CoreFolder, "UpdateMoved.cs"))], MoveFileNamespaceHandling.update);
+        var result = await MoveSetAsync(tools, pairs, MoveFileNamespaceHandling.update);
 
-        AssertRefused(result, ToolErrorCode.NotImplemented, "not supported yet", hint);
-        Assert.That(File.Exists(source), Is.True);
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.ChangeId, Is.Not.Null.And.Not.Empty, "One change covers the moves and the namespace update.");
+        foreach (var (source, destination) in pairs)
+        {
+            Assert.That(File.Exists(source), Is.False, $"The source is gone: {source}");
+            Assert.That(File.ReadAllText(destination), Does.Contain("namespace ContosoOrders.Core.Moved;"), $"The namespace matches the folder: {destination}");
+        }
+
+        Assert.That(File.ReadAllText(caller), Does.Contain("ContosoOrders.Core.Moved"), "The caller outside the set follows the moved types.");
+        Assert.That(result.SuccessData.AffectedFiles.Select(file => file.Absolute), Does.Contain(Path.GetFullPath(caller)).IgnoreCase, "The rewritten caller is among the affected files.");
+        Assert.That(await CountErrorsAsync(manager), Is.LessThanOrEqualTo(errorsBefore), "The update adds no compiler error.");
+
+        var undone = await workspaceTools.UndoChangeTool(reason: "test message", result.SuccessData.ChangeId!);
+
+        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        foreach (var (path, bytes) in originals)
+        {
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(bytes), $"One undo restores the original bytes: {path}");
+        }
+
+        foreach (var (_, destination) in pairs)
+        {
+            Assert.That(File.Exists(destination), Is.False, $"The destination is gone: {destination}");
+        }
+    }
+
+    [Test]
+    public async Task NamespaceHandling_Update_FilesExpectingDifferentNamespaces_RefusesAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = await LoadAsync(fixture);
+        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "SplitA.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class SplitA\r\n{\r\n}\r\n");
+        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "SplitB.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class SplitB\r\n{\r\n}\r\n");
+        var first = PathIn(fixture, CoreFolder, "SplitA.cs");
+        var second = PathIn(fixture, CoreFolder, "SplitB.cs");
+
+        var result = await MoveSetAsync(
+            BuildTools(manager),
+            [(first, PathIn(fixture, CoreFolder, "MovedA", "SplitA.cs")), (second, PathIn(fixture, CoreFolder, "MovedB", "SplitB.cs"))],
+            MoveFileNamespaceHandling.update);
+
+        AssertRefused(result, ToolErrorCode.InvalidArgument, "2 different namespaces", "ContosoOrders.Core.MovedA", "ContosoOrders.Core.MovedB");
+        Assert.That(File.Exists(first), Is.True, "Nothing was moved.");
+        Assert.That(File.Exists(second), Is.True);
+    }
+
+    [Test]
+    public async Task NamespaceHandling_Update_DryRun_PlansWithoutWritingAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = await LoadAsync(fixture);
+        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateDry.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateDry\r\n{\r\n}\r\n");
+        var source = PathIn(fixture, CoreFolder, "UpdateDry.cs");
+        var destination = PathIn(fixture, CoreFolder, "MovedDry", "UpdateDry.cs");
+
+        var result = await MoveSetAsync(BuildTools(manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: true);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.DryRun, Is.True);
+        Assert.That(result.SuccessData.Description, Does.Contain("ContosoOrders.Core.MovedDry"));
+        Assert.That(File.Exists(source), Is.True, "The source is untouched.");
+        Assert.That(File.Exists(destination), Is.False, "The destination was not created.");
     }
 
     // Reflection pin: the constants that name the parameters in findings must match the tool's real parameter and the wire (camelCase) names.
