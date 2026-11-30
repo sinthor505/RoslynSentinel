@@ -10,13 +10,16 @@ namespace RoslynSentinel.Common;
 public record ReadEnvelope
 {
     /// <summary>Envelope shape version. Bump when fields are added/removed/repurposed.</summary>
-    public int SchemaVersion { get; init; } = 2;
+    public int SchemaVersion { get; init; } = 3;
 
     /// <summary>Total lines in the unit being read: the file on disk for file reads (not the returned slice), or the member itself for member reads (see <see cref="ReadEnvelopeBuilder.BuildForMember"/>).</summary>
     public int LineCount { get; init; }
 
-    /// <summary>Total bytes in the unit being read: the file on disk for file reads (not the returned slice), or the member itself for member reads.</summary>
-    public long ByteCount { get; init; }
+    /// <summary>Total bytes of the file on disk (not the returned slice). Set by file-level reads; null for member reads.</summary>
+    public long? ByteCount { get; init; }
+
+    /// <summary>Total characters (UTF-16 chars, string Length) of the member being read. Set by member reads; null for file reads.</summary>
+    public long? CharCount { get; init; }
 
     /// <summary>Total lines in the whole file on disk, always. Equals <see cref="LineCount"/> for file reads; for member reads it is the size of the file the member sits in.</summary>
     public int TotalLinesInFile { get; init; }
@@ -81,17 +84,17 @@ public static class ReadEnvelopeBuilder
     /// Builds the envelope for a read of one whole member (method/constructor) located at
     /// <paramref name="memberFromLine"/>..<paramref name="memberToLine"/> (1-based, inclusive) in a file of
     /// <paramref name="fileLineCount"/> lines. The member is returned in full, so the result is always complete
-    /// with no continuation offset; <see cref="ReadEnvelope.LineCount"/>/<see cref="ReadEnvelope.ByteCount"/>
+    /// with no continuation offset; <see cref="ReadEnvelope.LineCount"/>/<see cref="ReadEnvelope.CharCount"/>
     /// describe the member (not the file), <see cref="ReadEnvelope.TotalLinesInFile"/> gives the file's size, and
     /// the returned range gives the member's position in the file.
     /// </summary>
-    public static ReadEnvelope BuildForMember(int fileLineCount, int memberFromLine, int memberToLine, long memberByteCount)
+    public static ReadEnvelope BuildForMember(int fileLineCount, int memberFromLine, int memberToLine, long memberCharCount)
     {
         return new ReadEnvelope
         {
             LineCount = memberToLine - memberFromLine + 1,
             TotalLinesInFile = fileLineCount,
-            ByteCount = memberByteCount,
+            CharCount = memberCharCount,
             IsComplete = true,
             ReturnedFromLine = memberFromLine,
             ReturnedToLine = memberToLine,

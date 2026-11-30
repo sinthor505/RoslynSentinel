@@ -365,7 +365,7 @@ public class WorkspaceReadNavigationImpl
                             localFileText.Lines.Count,
                             memberFromLine: localSourceStartLine,
                             memberToLine: localSpan.EndLinePosition.Line + 1,
-                            memberByteCount: localChars);
+                            memberCharCount: localChars);
                         var localOwner = DescribeLocalFunctionContainer(localFunction).Owner;
                         return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                         {
@@ -429,7 +429,7 @@ public class WorkspaceReadNavigationImpl
                 fileLineCount,
                 memberFromLine: sourceStartLine,
                 memberToLine: methodSpan.EndLinePosition.Line + 1,
-                memberByteCount: methodChars);
+                memberCharCount: methodChars);
 
             return new SentinelCallToolResult<MethodSourceResult, ResultError>()
             {
