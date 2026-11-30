@@ -69,7 +69,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly ConcurrentDictionary<string, (DateTime Timestamp, string Content)> _internalChanges = new(PathComparison.Comparer);
     // While the workspace is stale, UndoChange (the only exactRestore caller) is refused like any other
     // source write. Flip to true to let undo through, since it writes back a pre-image this server captured
-    // itself. See docs/current/proposals/proposal_workspace_reload_failure_visibility.md slice 3.
+    // itself. See docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md slice 3.
     private const bool AllowExactRestoreWhenWorkspaceStale = false;
 
     /// <summary>Per-instance EOL mode override; the effective mode is this, else <see cref="EolPolicyOptions.Mode"/>. Lets tests pick a mode without touching the static.</summary>
@@ -2378,7 +2378,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         // A failed reload leaves the loaded solution possibly out of sync with disk, so refuse source
         // edits until a reload succeeds. Structural targets stay allowed so the file that broke the
         // reload can be repaired. exactRestore (undo) is refused too unless AllowExactRestoreWhenWorkspaceStale is set.
-        // See docs/current/proposals/proposal_workspace_reload_failure_visibility.md slice 3.
+        // See docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md slice 3.
         var reloadFailure = Volatile.Read(ref _reloadFailure);
         if (reloadFailure is not null && !(exactRestore && AllowExactRestoreWhenWorkspaceStale))
         {

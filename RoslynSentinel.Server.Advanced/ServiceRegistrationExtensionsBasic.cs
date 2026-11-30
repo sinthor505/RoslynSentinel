@@ -896,7 +896,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // workspaceStale / workspaceStaleReason / workspaceStaleRecovery onto the first text block of every
         // response, so a caller sees why source edits are refused. State is read AFTER next returns, so a
         // LoadSolution that just cleared the failure is not stamped. Advanced reuses this registration via
-        // AddRoslynSentinelToolsBasic. See docs/current/proposals/proposal_workspace_reload_failure_visibility.md (slice 3).
+        // AddRoslynSentinelToolsBasic. See docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md (slice 3).
         filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(

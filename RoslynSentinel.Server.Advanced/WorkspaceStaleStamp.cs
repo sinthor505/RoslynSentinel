@@ -9,7 +9,7 @@ namespace RoslynSentinel.Server.Advanced;
 /// onto a tool response's first text block while the workspace is stale after a failed reload. Modelled on
 /// <see cref="HaltStamp"/>, so a caller learns the recovery call without a discovery round trip; the halt
 /// stamp covers breakers, this one covers the sticky reload failure that refuses source edits. See
-/// docs/current/proposals/proposal_workspace_reload_failure_visibility.md (slice 3).
+/// docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md (slice 3).
 /// </summary>
 internal static class WorkspaceStaleStamp
 {
