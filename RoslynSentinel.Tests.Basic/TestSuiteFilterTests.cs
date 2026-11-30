@@ -56,6 +56,39 @@ public class TestSuiteFilterTests
     }
 
     [Test]
+    public void Compose_FastWithExactSingleTestFilter_KeepsTheFilterWithoutTheExclusion()
+    {
+        const string exact = "FullyQualifiedName=RoslynSentinel.Tests.Basic.SomeOutOfProcessTests.RunsGit";
+
+        Assert.That(TestSuiteFilter.Compose(exact, TestSuite.fast), Is.EqualTo(exact));
+        Assert.That(TestSuiteFilter.Compose("  " + exact + " ", TestSuite.fast), Does.Not.Contain("TestCategory"));
+    }
+
+    [TestCase("FullyQualifiedName~Foo")]
+    [TestCase("Name=Foo")]
+    [TestCase("FullyQualifiedName=A.B.Foo|FullyQualifiedName=A.B.Bar")]
+    [TestCase("FullyQualifiedName=A.B.Foo&Category=X")]
+    [TestCase("FullyQualifiedName=A.B.Foo.Method(1,2)")]
+    [TestCase("FullyQualifiedName!=A.B.Foo")]
+    [TestCase("FullyQualifiedName=")]
+    [TestCase("fullyqualifiedname=A.B.Foo")]
+    public void Compose_FastWithBroadFilter_KeepsTheExclusion(string filter)
+    {
+        Assert.That(TestSuiteFilter.IsExactSingleTestFilter(filter), Is.False);
+        Assert.That(TestSuiteFilter.Compose(filter, TestSuite.fast), Is.EqualTo($"({filter})&TestCategory!=OutOfProcess"));
+    }
+
+    [Test]
+    public void ExactSingleTestFilter_SkipsTheFastSuiteClausesInTheZeroMatchHintAndAllSkippedNote()
+    {
+        UseRunTestCatalog();
+        const string exact = "FullyQualifiedName=A.B.Foo.Method";
+
+        Assert.That(TestSuiteFilter.ZeroMatchHint(TestSuite.fast, exact, totalCount: 0), Does.Contain("nothing was verified").And.Not.Contain("OutOfProcess"));
+        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.fast, exact, 0, 0, 1), Is.Null);
+    }
+
+    [Test]
     public void Compose_Full_PassesTheFilterThroughUnchanged()
     {
         Assert.That(TestSuiteFilter.Compose("FullyQualifiedName~Foo", TestSuite.full), Is.EqualTo("FullyQualifiedName~Foo"));

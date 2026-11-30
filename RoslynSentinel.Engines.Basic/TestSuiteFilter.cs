@@ -21,10 +21,12 @@ public static class TestSuiteFilter
     /// <summary>
     /// full: the filter unchanged (possibly null). fast: <see cref="ExcludeOutOfProcess"/> when no filter is given,
     /// otherwise <c>(filter)&amp;TestCategory!=OutOfProcess</c> so an alternation in the caller's filter keeps its meaning.
+    /// An exact single-test filter (see <see cref="IsExactSingleTestFilter"/>) is returned unchanged on the fast suite too:
+    /// naming one test is an explicit request to run it, even when it is an [Explicit] or OutOfProcess test.
     /// </summary>
     public static string? Compose(string? filter, TestSuite suite)
     {
-        if (suite == TestSuite.full)
+        if (suite == TestSuite.full || IsExactSingleTestFilter(filter))
         {
             return filter;
         }
@@ -32,6 +34,28 @@ public static class TestSuiteFilter
         return string.IsNullOrWhiteSpace(filter)
             ? ExcludeOutOfProcess
             : $"({filter.Trim()})&{ExcludeOutOfProcess}";
+    }
+
+    private const string ExactNamePrefix = "FullyQualifiedName=";
+
+    /// <summary>
+    /// True for a filter that is exactly one <c>FullyQualifiedName=&lt;name&gt;</c> clause: the trimmed filter starts with
+    /// that prefix (ordinal, equals form only), has a non-empty name, and contains none of <c>| &amp; ~ ! ( )</c>, so no
+    /// alternation, conjunction, contains form, negation or grouping. The <c>Name=</c> and <c>~</c> forms can match several
+    /// tests and keep the OutOfProcess exclusion; a parameterized test name carries parentheses and so keeps it too
+    /// (conservative: the exclusion is dropped only when the filter surely names one test).
+    /// </summary>
+    public static bool IsExactSingleTestFilter(string? filter)
+    {
+        if (string.IsNullOrWhiteSpace(filter))
+        {
+            return false;
+        }
+
+        var trimmed = filter.Trim();
+        return trimmed.StartsWith(ExactNamePrefix, StringComparison.Ordinal)
+            && trimmed.Length > ExactNamePrefix.Length
+            && trimmed.IndexOfAny(['|', '&', '~', '!', '(', ')']) < 0;
     }
 
     /// <summary>
@@ -53,7 +77,7 @@ public static class TestSuiteFilter
             + ToolCallHint.Call("Search", ("mode", "method"), ("query", "<TestMethodName>"))
             + ", or drop the filter.";
 
-        if (suite != TestSuite.fast)
+        if (suite != TestSuite.fast || IsExactSingleTestFilter(filter))
         {
             return hint;
         }
@@ -90,7 +114,7 @@ public static class TestSuiteFilter
     /// </summary>
     public static string? AllSkippedNote(TestSuite suite, string? filter, int passedCount, int failedCount, int skippedCount, ToolScope scope = ToolScope.solution, string? scopeName = null)
     {
-        if (suite != TestSuite.fast || string.IsNullOrWhiteSpace(filter) || passedCount != 0 || failedCount != 0 || skippedCount == 0)
+        if (suite != TestSuite.fast || string.IsNullOrWhiteSpace(filter) || IsExactSingleTestFilter(filter) || passedCount != 0 || failedCount != 0 || skippedCount == 0)
         {
             return null;
         }
