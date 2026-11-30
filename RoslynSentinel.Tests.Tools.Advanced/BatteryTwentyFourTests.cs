@@ -19,7 +19,6 @@ public class BatteryTwentyFourTests
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
     private BasicRefactoringEngine _refactoringEngine;
-    private MemberRefactoringEngine _memberRefactoringEngine;
     private StructuralRefactoringEngine _advancedStructuralEngine;
     private MappingEngine _mappingEngine;
     private SemanticRefactoringEngine _semanticRefactoringEngine;
@@ -53,7 +52,6 @@ public class BatteryTwentyFourTests
         _diffEngine = Battery.Basic.TestEngines.DiffEngine();
         _validationEngine = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
         _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(_workspaceManager, _symbolNavigationEngine, _validationEngine);
         _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
         _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
         _semanticRefactoringEngine = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);

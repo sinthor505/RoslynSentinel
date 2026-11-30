@@ -61,7 +61,7 @@ public class MakeStaticRewritesCallersTests
             "    }"));
         var (workspace, engine) = CreateInMemoryTestFixture(("Helper.cs", helper), ("Consumer.cs", consumer));
 
-        var result = await engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
+        var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
 
         Assert.That(result.HandledIndexes, Is.EquivalentTo(new[] { 0 }));
         Assert.That(result.Changes.Count, Is.EqualTo(2), "Helper (modifier) and Consumer (receiver)");
@@ -79,7 +79,7 @@ public class MakeStaticRewritesCallersTests
         var consumer = Lines(eol, ConsumerLines("    public string Run(string x) => _helper.Normalize(x);"));
         var (workspace, engine) = CreateInMemoryTestFixture(("Helper.cs", Lines(eol, HelperLines())), ("Consumer.cs", consumer));
 
-        var result = await engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
+        var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
 
         Assert.That(result.Notes, Has.Some.Contain("_helper").And.Contain("no longer read"));
         Assert.That(TextOf(result, "Consumer.cs"), Does.Contain("private readonly Helper _helper;"), "The unused field is reported, never deleted");
@@ -95,7 +95,7 @@ public class MakeStaticRewritesCallersTests
             "    public int Size(string x) => _helper.Length(x);"));
         var (workspace, engine) = CreateInMemoryTestFixture(("Helper.cs", Lines(eol, HelperLines())), ("Consumer.cs", consumer));
 
-        var result = await engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
+        var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
 
         var consumerText = result.Changes.Single(kv => kv.Key.ToString().Contains("Consumer.cs")).Value;
         Assert.Multiple(() =>
@@ -114,7 +114,7 @@ public class MakeStaticRewritesCallersTests
         var source = Lines(eol, "namespace Example;", "", "public class Counter", "{", "    private int _count;", "", "    public int Next() => _count + 1;", "}");
         var (workspace, engine) = CreateInMemoryTestFixture(("Counter.cs", source));
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Counter.cs", "Next")], CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Counter.cs", "Next")], CancellationToken.None));
 
         Assert.That(ex!.Message, Does.Contain("instance field '_count'").And.Contain("Counter.cs:7"));
     }
@@ -125,7 +125,7 @@ public class MakeStaticRewritesCallersTests
         const string eol = "\n";
         var (workspace, engine) = CreateInMemoryTestFixture(("Helper.cs", Lines(eol, HelperLines())));
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Describe")], CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Describe")], CancellationToken.None));
 
         Assert.That(ex!.Message, Does.Contain("instance method (implicit this) 'Normalize'").And.Contain("Helper.cs:7"));
     }
@@ -139,7 +139,7 @@ public class MakeStaticRewritesCallersTests
             "    public string Run(string x) => _helper.Normalize(x) + _helper.Describe(x);"));
         var (workspace, engine) = CreateInMemoryTestFixture(("Helper.cs", helper), ("Consumer.cs", consumer));
 
-        var result = await engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize"), Request(workspace, 1, "Helper.cs", "Describe")], CancellationToken.None);
+        var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize"), Request(workspace, 1, "Helper.cs", "Describe")], CancellationToken.None);
 
         Assert.That(result.HandledIndexes, Is.EquivalentTo(new[] { 0, 1 }));
         AssertOnlySpansChanged(helper, TextOf(result, "Helper.cs"),
@@ -157,7 +157,7 @@ public class MakeStaticRewritesCallersTests
         var consumer = Lines(eol, ConsumerLines("    public string? Run(string x) => _helper?.Normalize(x);"));
         var (workspace, engine) = CreateInMemoryTestFixture(("Helper.cs", Lines(eol, HelperLines())), ("Consumer.cs", consumer));
 
-        var result = await engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
+        var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
 
         AssertOnlySpansChanged(consumer, TextOf(result, "Consumer.cs"), new ContentSpan("_helper?.Normalize(x)", "Helper.Normalize(x)"));
         Assert.That(result.Notes, Has.Some.Contain("null-conditional call"));
@@ -173,7 +173,7 @@ public class MakeStaticRewritesCallersTests
             "    public string? Run(string x) => GetHelper()?.Normalize(x);"));
         var (workspace, engine) = CreateInMemoryTestFixture(("Helper.cs", Lines(eol, HelperLines())), ("Consumer.cs", consumer));
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None));
 
         Assert.That(ex!.Message, Does.Contain("null-conditional receiver").And.Contain("Consumer.cs:"));
     }
@@ -185,7 +185,7 @@ public class MakeStaticRewritesCallersTests
         var source = Lines(eol, "namespace Example;", "", "public class Box", "{", "    public int Value;", "", "    public static int Twice(int n) => n * 2;", "}");
         var (workspace, engine) = CreateInMemoryTestFixture(("Box.cs", source));
 
-        var result = await engine.ConvertMembersToStaticAsync([Request(workspace, 0, "Box.cs", "Value"), Request(workspace, 1, "Box.cs", "Twice")], CancellationToken.None);
+        var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Box.cs", "Value"), Request(workspace, 1, "Box.cs", "Twice")], CancellationToken.None);
 
         // TODO caller is not told why a request was skipped (Notes stays empty)
         Assert.That(result.HandledIndexes, Is.Empty);
@@ -257,13 +257,12 @@ public class MakeStaticRewritesCallersTests
         Assert.That(workingAfter, Is.EqualTo(workingBefore), "Everything outside the allowed edits must be byte-identical");
     }
 
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine) CreateInMemoryTestFixture(params (string relativePath, string content)[] files)
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateInMemoryTestFixture(params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return (workspace, TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validationEngine));
+        return (workspace, TestEngines.MemberMoveEngine(workspace.Manager, validationEngine));
     }
 
     private readonly record struct ContentSpan(string OldContent, string NewContent);

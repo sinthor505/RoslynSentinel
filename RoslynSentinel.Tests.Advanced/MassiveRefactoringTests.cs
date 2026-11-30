@@ -15,7 +15,6 @@ public class MassiveRefactoringTests
     private IWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private AdvancedRefactoringEngine _advancedRefactoringEngine;
-    private MemberRefactoringEngine _memberRefactoringEngine;
     private RefactoringStructuralTools _refactoringStructuralTools;
     private RefactoringSignatureTools _refactoringSignatureTools;
     private AdvancedRefactoringTools _advancedRefactoringTools;
@@ -42,11 +41,8 @@ public class MassiveRefactoringTests
         var logicOpt = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         var modernization = Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
         var nav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-
         _basicRefactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
         _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(_workspaceManager, nav, validation, config);
         _structuralRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
 
         _refactoringStructuralTools = Battery.Basic.TestTools.RefactoringStructuralTools(Battery.Basic.TestTools.RefactoringStructuralImpl(
