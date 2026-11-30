@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
@@ -108,6 +109,7 @@ public class RefactoringSignatureService
             projectName, docCommentId, cancellationToken, RetryRename);
         // The shared resolver also repairs a method id written without its parameter list (one method of that name is used and
         // the note says so; several overloads come back as an InvalidArgument error listing every full id).
+        // TODO migrate to Hints (typed hints slot)
         string? docCommentIdNote = resolution.Note;
 
         if (!resolution.Resolved)
@@ -258,6 +260,7 @@ public class RefactoringSignatureService
         // fileRenamed is the first move; any further moves (same-named partial files in different folders) are named in the note.
         var fileRenamed = fileMoves.Count == 0 ? null : new RenameSymbolFileRenamed(RelativeOrAbsolute(fileMoves[0].From), RelativeOrAbsolute(fileMoves[0].To));
         var fileRenameNotes = fileMoves.Skip(1).Select(m => $"Also renamed '{RelativeOrAbsolute(m.From)}' to '{RelativeOrAbsolute(m.To)}'.").Concat(skippedMoveNotes).ToList();
+        // TODO migrate to Hints (typed hints slot)
         string? fileRenameNote = fileRenameNotes.Count == 0 ? null : string.Join(" ", fileRenameNotes);
 
         // Residual mentions: return only a small summary (owner ruling D2); the full rows are stored once as an Envelope
@@ -268,19 +271,19 @@ public class RefactoringSignatureService
         {
             string? detailResultId = await ResidualMentionDetailStore.StoreAsync(residualMentions, _workspaceManager.GetSolutionRoot(), cancellationToken);
             residualView = ResidualMentionSummarizer.Summarize(residualMentions, result.OldName, detailResultId);
+            // TODO migrate to Hints (typed hints slot)
             residualNote = ResidualMentionSummarizer.Note(result.OldName, residualMentions.Count, detailResultId is not null);
         }
 
-        // H2 R3: a model followed a RenameSymbol with an edit of a call site the rename had already rewritten (stale oldContent). Quote the
-        // rewritten lines the way the rename lift summary does (up to 5 per file) and say they are done. RenameSymbol returns anonymous
-        // SuccessData with no summary text, so this is its own field. Not for a dry run: nothing was rewritten.
-        string? callSitesNote = null;
+        // H2 R3: a model followed a RenameSymbol with an edit of a call site the rename had already rewritten (stale oldContent). The
+        // rewritten call sites are returned as typed rows (RewrittenFileSites, up to 5 per file) in callSites, and the result carries a
+        // DoNotRepeat hint saying they are done. Not for a dry run: nothing was rewritten.
+        IReadOnlyList<RewrittenFileSites>? callSites = null;
         if (!apply.DryRun)
         {
             // READCHOKEPOINT-CAST: the committed solution still holds the pre-rename texts here (read before the apply above).
-            var rewrittenLines = RenameLifter.DescribeRewrittenLines(
-                await RenameLifter.RewrittenLinesAsync(committedForMoves, result.PendingChanges, cancellationToken, fileMoves.ToDictionary(m => m.From, m => m.To)));
-            callSitesNote = rewrittenLines.Length == 0 ? null : rewrittenLines + "\n" + RenameLifter.AlreadyUpdatedSentence;
+            var sites = await RenameLifter.RewrittenCallSitesAsync(committedForMoves, result.PendingChanges, cancellationToken, fileMoves.ToDictionary(m => m.From, m => m.To), solutionRoot);
+            callSites = sites.Count == 0 ? null : sites;
 
             // H3: remember the old and new text of each rewritten line, so a later ReplaceSnippet whose oldContent still has the old text is told so.
             // The written files' older rows are stale now (this write replaced them), so forget them first.
@@ -298,6 +301,8 @@ public class RefactoringSignatureService
         return new SentinelCallToolResult<object>
         {
             IsError = false,
+            Hints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)],
+            // TODO SuccessData is an anonymous object; give it a named result type (dto-conventions 1a)
             SuccessData = new
             {
                 changeId = apply.ChangeId,
@@ -318,7 +323,7 @@ public class RefactoringSignatureService
                 docCommentIdNote,
                 fileRenamed,
                 fileRenameNote,
-                callSitesNote
+                callSites
             }
         };
     }
