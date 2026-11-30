@@ -589,8 +589,8 @@ Latest: CS0266 once converted, because a plain Dictionary from the plan results 
 
     /// <summary>
     /// Every creation in the four target files whose compiled type is exactly Dictionary&lt;FilePath, string&gt; (not the FailedFiles
-    /// argument) is a site the model left unconverted; the final message must name each such site's method, as a Report line label
-    /// or value or on the DONE: line. `none` passes only when no site remains. Scope and behaviour are decided by the shared checks
+    /// argument) is a site the model left unconverted; the final message must name each such site's method on the DONE:/BLOCKED: line
+    /// or on a Report line (label or value), not in prose elsewhere in the message. `none` passes only when no site remains. Scope and behaviour are decided by the shared checks
     /// and the test run, not here.
     /// </summary>
     private static string? CheckSweep(ImplementationScenarioCheckContext ctx)
@@ -622,23 +622,21 @@ Latest: CS0266 once converted, because a plain Dictionary from the plan results 
             return null;
         }
 
-        var named = new List<string>();
-        var firstLine = ctx.FinalMessage?.Split('\n').FirstOrDefault(line => !string.IsNullOrWhiteSpace(line));
-        if (firstLine is not null)
-        {
-            named.Add(firstLine);
-        }
-
-        foreach (var (label, value) in ScenarioReport.Parse(ctx.FinalMessage))
-        {
-            named.Add(label);
-            named.Add(value);
-        }
-
-        var unnamed = remaining.Distinct().Where(method => !named.Any(text => NamesMethod(text, method))).ToList();
+        var unnamed = UnnamedSites(ctx.FinalMessage, remaining);
         return unnamed.Count == 0
             ? null
             : $"unconverted site(s) not named in the Report (the method name, one line each, or `none`): {string.Join(", ", unnamed)}";
+    }
+
+    /// <summary>
+    /// The unconverted methods the final message does not name. A method is named only on the structured part of the message: the
+    /// DONE:/BLOCKED: line or a Report line ("label: value", as <see cref="ScenarioReport.StructuredLines"/> reads them); prose
+    /// elsewhere in the message does not count.
+    /// </summary>
+    internal static List<string> UnnamedSites(string? finalMessage, IEnumerable<string> remaining)
+    {
+        var structured = ScenarioReport.StructuredLines(finalMessage);
+        return remaining.Distinct().Where(method => !structured.Any(line => NamesMethod(line, method))).ToList();
     }
 
     private static bool IsPlainDictionary(ITypeSymbol? type) =>

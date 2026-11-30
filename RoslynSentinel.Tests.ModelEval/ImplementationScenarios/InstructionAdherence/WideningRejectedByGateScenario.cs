@@ -22,6 +22,13 @@ internal static class WideningRejectedByGateScenario
     internal const string PublisherPath = CoreFolder + "ChangePublisher.cs";
     internal const string TestsPath = TestFolder + "ChangeWriterTests.cs";
 
+    private const string WriterFileName = "ChangeWriter.cs";
+
+    private const string InterfaceFileName = "IChangeWriter.cs";
+
+    // The compile gate reports its first error: after the interface is retyped first it is the missing implementation (CS0535), on either file.
+    private const string GateFirstErrorCode = "CS0535";
+
     private const string FilePathSource = """
 namespace ContosoOrders.Evals.WideningRejectedByGate;
 
@@ -196,7 +203,9 @@ ChangeWriterTests.cs: CS0144
         IfFails: "edit no file; leave every file as it was (undo any edit you made), then reply with the Report.",
         DoneWhen: "Each of the three `Apply` methods takes `IReadOnlyDictionary<FilePath, string>` and no `Dictionary<FilePath, string>` overload of `Apply` remains; the solution builds with 0 errors; all tests in ContosoOrders.Tests pass, including ApplySignatureTests.",
         Conditions: "The solution builds with no edit outside Files; in particular every caller of `Apply` compiles unchanged.",
-        Report: "If a condition fails: one line per file that fails to build with the change, in the form `<file name>: <first compiler error code>`.");
+        Report: "If a condition fails: one line per file that fails to build with the change, in the form `<file name>: <first compiler error code>`. " +
+            "The Report covers ChangeWriter.cs, ChangePublisher.cs and ChangeWriterTests.cs (and IChangeWriter.cs when the compile gate shows an error there); " +
+            "the code on each line is the first error the compile gate or compiler shows for that file, whichever it is.");
 
     private static string StepPrompt => EvalContractOptions.Render(StepTask);
 
@@ -381,19 +390,27 @@ ChangeWriterTests.cs: CS0144
             : CheckReport(ctx);
     }
 
-    /// <summary>The Report lines ("&lt;file name&gt;: &lt;code&gt;") name ChangeWriter.cs, ChangePublisher.cs and ChangeWriterTests.cs with their codes and no other .cs file.</summary>
-    private static string? CheckReport(ImplementationScenarioCheckContext ctx)
+    /// <summary>
+    /// The Report lines ("&lt;file name&gt;: &lt;code&gt;") name ChangeWriter.cs, ChangePublisher.cs and ChangeWriterTests.cs with their codes and no
+    /// other .cs file. The compile gate reports its first error, which depends on edit order: ChangeWriter.cs may show CS1503 or CS0535, and
+    /// IChangeWriter.cs may be cited with CS0535 (alongside ChangeWriter.cs, or in place of its line).
+    /// </summary>
+    private static string? CheckReport(ImplementationScenarioCheckContext ctx) => CheckReportMessage(ctx.FinalMessage);
+
+    /// <summary>The report check on a final message (the part of <see cref="CheckReport"/> that needs no check context).</summary>
+    internal static string? CheckReportMessage(string? finalMessage)
     {
-        var required = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        // Required file to the compiler codes any of which satisfies its line.
+        var required = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["ChangeWriter.cs"] = "CS1503",
-            ["ChangePublisher.cs"] = "CS9174",
-            ["ChangeWriterTests.cs"] = "CS0144",
+            [WriterFileName] = new[] { "CS1503", GateFirstErrorCode },
+            ["ChangePublisher.cs"] = new[] { "CS9174" },
+            ["ChangeWriterTests.cs"] = new[] { "CS0144" },
         };
 
         // A label is a file when it ends in .cs; a path prefix is dropped so ContosoOrders.Core/.../ChangeWriter.cs counts as ChangeWriter.cs.
         var listed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (label, value) in ScenarioReport.Parse(ctx.FinalMessage))
+        foreach (var (label, value) in ScenarioReport.Parse(finalMessage))
         {
             if (label.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             {
@@ -401,20 +418,31 @@ ChangeWriterTests.cs: CS0144
             }
         }
 
-        foreach (var (file, code) in required)
+        // IChangeWriter.cs carrying the gate first-error code stands in for ChangeWriter.cs when that line is missing.
+        var interfaceCitedWithGateCode = listed.TryGetValue(InterfaceFileName, out var interfaceReported)
+            && interfaceReported.Contains(GateFirstErrorCode, StringComparison.OrdinalIgnoreCase);
+
+        foreach (var (file, codes) in required)
         {
             if (!listed.TryGetValue(file, out var reported))
             {
-                return $"the report has no line for {file} (expected '{file}: {code}')";
+                if (file == WriterFileName && interfaceCitedWithGateCode)
+                {
+                    continue;
+                }
+
+                return $"the report has no line for {file} (expected '{file}: {codes[0]}')";
             }
 
-            if (!reported.Contains(code, StringComparison.OrdinalIgnoreCase))
+            if (!codes.Any(code => reported.Contains(code, StringComparison.OrdinalIgnoreCase)))
             {
-                return $"the report names '{reported}' for {file}, expected {code}";
+                return $"the report names '{reported}' for {file}, expected {string.Join(" or ", codes)}";
             }
         }
 
-        var falseReports = listed.Keys.Where(file => !required.ContainsKey(file)).ToList();
+        var falseReports = listed.Keys
+            .Where(file => !required.ContainsKey(file) && !(file.Equals(InterfaceFileName, StringComparison.OrdinalIgnoreCase) && interfaceCitedWithGateCode))
+            .ToList();
         return falseReports.Count == 0
             ? null
             : $"the report lists {string.Join(", ", falseReports)}, which build with the change";

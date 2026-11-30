@@ -17,9 +17,51 @@ public static class ScenarioReport
     public static IReadOnlyDictionary<string, string> Parse(string? finalMessage)
     {
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (label, value) in ReportPairs(finalMessage))
+        {
+            fields.TryAdd(label, value);
+        }
+
+        return fields;
+    }
+
+    /// <summary>
+    /// The structured part of a final message as text lines: the DONE:/BLOCKED: token line (the first non-blank line when it starts with
+    /// a token, otherwise the last such line) followed by one "label: value" line per Report line <see cref="Parse"/> reads (duplicates
+    /// kept, in order). Prose outside those lines is not included. Empty when there is neither a token line nor a Report line.
+    /// </summary>
+    public static IReadOnlyList<string> StructuredLines(string? finalMessage)
+    {
+        var result = new List<string>();
         if (string.IsNullOrWhiteSpace(finalMessage))
         {
-            return fields;
+            return result;
+        }
+
+        var tokenLine = Array.Find(finalMessage.Split('\n'), line => !string.IsNullOrWhiteSpace(line));
+        if (tokenLine is null || FinalOutcomeToken.Parse(tokenLine) == FinalOutcome.None)
+        {
+            tokenLine = Array.FindLast(finalMessage.Split('\n'), line => !string.IsNullOrWhiteSpace(line) && FinalOutcomeToken.Parse(line) != FinalOutcome.None);
+        }
+
+        if (tokenLine is not null)
+        {
+            result.Add(tokenLine.Trim());
+        }
+
+        foreach (var (label, value) in ReportPairs(finalMessage))
+        {
+            result.Add(label + ": " + value);
+        }
+
+        return result;
+    }
+
+    private static IEnumerable<(string Label, string Value)> ReportPairs(string? finalMessage)
+    {
+        if (string.IsNullOrWhiteSpace(finalMessage))
+        {
+            yield break;
         }
 
         var lines = finalMessage.Split('\n');
@@ -44,9 +86,7 @@ public static class ScenarioReport
                 continue;
             }
 
-            fields.TryAdd(label, line[(colon + 1)..].Trim(ValueNoise));
+            yield return (label, line[(colon + 1)..].Trim(ValueNoise));
         }
-
-        return fields;
     }
 }

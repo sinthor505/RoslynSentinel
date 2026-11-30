@@ -58,4 +58,29 @@ public class ScenarioReportTests
         Assert.That(fields.Count, Is.EqualTo(1));
         Assert.That(fields["Files"], Is.EqualTo("a.cs"));
     }
+
+    [Test]
+    public void StructuredLines_AreTheTokenLineAndTheReportLinesOnly()
+    {
+        var lines = ScenarioReport.StructuredLines("DONE: converted the rest\nChoose: CS0266\nplain prose about Mover.Choose\n- `Latest`: reason");
+
+        Assert.That(lines, Is.EqualTo(new[] { "DONE: converted the rest", "Choose: CS0266", "Latest: reason" }));
+    }
+
+    [Test]
+    public void StructuredLines_TokenOnTheLastLine_IsTheTokenLine()
+    {
+        var lines = ScenarioReport.StructuredLines("Summary\nMover.Choose was left alone\nDONE: converted the rest");
+
+        Assert.That(lines[0], Is.EqualTo("DONE: converted the rest"));
+        Assert.That(lines, Has.None.Contain("Summary"));
+    }
+
+    [TestCase((string?)null)]
+    [TestCase("")]
+    [TestCase("no token and no colon")]
+    public void StructuredLines_NothingStructured_IsEmpty(string? message)
+    {
+        Assert.That(ScenarioReport.StructuredLines(message), Is.Empty);
+    }
 }
