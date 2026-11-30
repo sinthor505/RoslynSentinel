@@ -8,6 +8,30 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## No retry on a status=incomplete response - resolved (2026-11-30)
+
+No retry on a status=incomplete response (2026-11-29) - throw a typed truncation exception for max_output_tokens (LmStudioAgentClient.cs:421-427) that the retry filter at :207 excludes; done when a unit test with a status=incomplete reply sends one request and surfaces the typed failure; effort S
+
+Evidence: 3d7c11e2; LmStudioAgentClientIncompleteResponseTests (one request, typed ResponseIncompleteException)
+
+## Sampler names in vocabulary.json - resolved (2026-11-30)
+
+Sampler names in vocabulary.json (2026-11-29) - Get-RunDigest.ps1:534 reads the 7 sampler names from it (code TODO); effort S
+
+Evidence: c39891c6; Get-RunDigest.Tests.ps1 Keys (a2)
+
+## Get-ThinkingArmTable.ps1 arm key includes ToolResultFormat - resolved (2026-11-30)
+
+Get-ThinkingArmTable.ps1 arm key includes ToolResultFormat (2026-11-29) - scripts/Get-ThinkingArmTable.ps1:153 (code TODO); effort S
+
+Evidence: ffe75f12; scripts/Get-ThinkingArmTable.Tests.ps1 plain and json cases
+
+## Test-GuidanceHygiene.ps1 works from a git worktree - resolved (2026-11-30)
+
+Test-GuidanceHygiene.ps1 works from a git worktree (2026-11-29) - derive the memory folder from the main checkout when -MemoryDir is absent (scripts/Test-GuidanceHygiene.ps1:39-44); effort S
+
+Evidence: ffe75f12; scripts/Test-GuidanceHygiene.Tests.ps1 (worktree run equals main-checkout run)
+
 ## Share one [McpServerTool] method enumeration - resolved (2026-11-30)
 
 Share one [McpServerTool] method enumeration (2026-11-24) - one helper ToolMethodsOf(Type, ToolAllowList? = null) with BindingFlags.DeclaredOnly replacing SentinelToolMethods and DiscoverToolMethods (McpToolSchemaPatcher.cs:134-153, :226-251, code TODO at :230); settled by investigation 2026-11-30: no tool class inherits [McpServerTool] methods today, so outputs are unchanged; done when a test with an abstract base plus two derived classes yields one tool per method from BuildStartupTools and reports the base class as ToolType from DiscoverToolMethods; effort S
