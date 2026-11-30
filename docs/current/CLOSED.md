@@ -8,6 +8,48 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## UndoChange restores multi-item files to their first BeforeSource - resolved (2026-11-30)
+
+UndoChange restores multi-item files to their first BeforeSource (2026-11-24) - restore the first item's BeforeSource per file instead of the last (WorkspaceFileEditImpl.cs:455, code TODO) and drop the AsyncifyTools stamping workaround; done when a two-item single-file change set undoes back to the original text (test); effort S
+
+Evidence: 8fbaaf00; UndoChangeTests.UndoChange_TwoItemsForOneFile_RestoresTheFirstItemsBeforeSourceAsync; AsyncifyToolsTests (stamping removed) green
+
+## ChangeSignature rewrites doc-comment crefs - resolved (2026-11-30)
+
+ChangeSignature rewrites doc-comment crefs (2026-11-29) - update cref parameter lists with the new signature instead of skipping them as not-simple-invocation call sites (CoreRefactoringImpl.cs:276, SignatureEditEngine.cs:1117); done when the cref binds after the change and the build is warning-free; effort M
+
+Evidence: d4981ca5; ChangeSignatureCallBindingTests Cref_* (2) green; ref readonly to in mapping untested
+
+## Batch mid-line ReplaceSnippet reindent test - resolved (2026-11-30)
+
+Batch mid-line ReplaceSnippet reindent test (2026-11-29) - add a batchEdits case whose snippet starts at a token, not the line start, to ReplaceSnippetReindentTests (near :100); if the next line comes out over-indented fix NewContentIndenter.IndentsFromShift mid-line branch (Engines.Core/SnippetMatching/NewContentIndenter.cs), else close the item; effort S
+
+Evidence: 96baf3bc; ReplaceSnippet_Batch_MidLineOldContent_NextLinesNotOverIndentedAsync passes, so NewContentIndenter needs no change (the test is the evidence)
+
+## ReplaceRange compile rejection names the resolved range - resolved (2026-11-30)
+
+ReplaceRange compile rejection names the resolved range (2026-11-29) - add 'lines a-b' and the lastLineText resolution note to the rejection headline (WorkspaceFileEditImpl.cs:2194-2205 StandardCompileRejectionHeadline); done when a rejected ReplaceRange with an ambiguous lastLineText names the range it resolved; effort S
+
+Evidence: 8fbaaf00, 5bd44dc3; ReplaceRangeTests.ReplaceRange_AmbiguousLastAnchorWithBreakingCompileReplacement_RejectionNamesTheResolvedRangeAndNoteAsync
+
+## Top-level type shown as its namespace in ambiguity lists - resolved (2026-11-30)
+
+Top-level type shown as its namespace in ambiguity lists (2026-11-29) - drop the ContainingNamespace fallback at SymbolNavigationEngine.cs:3667, :1898, :2797, :3747 (BuildAmbiguousCandidates and siblings; code TODO at :3666); effort S
+
+Evidence: 0dd1a732; AmbiguousCandidateTopLevelTypeTests (2); containingType is string.Empty for a top-level type, DTO unchanged
+
+## RedundantTypeSpecification finding fires - resolved (2026-11-30)
+
+RedundantTypeSpecification finding fires (2026-11-29) - fix the oce.Parent check in FindStructuralSmellsAsync (ProjectStructureEngine.cs:266) to walk EqualsValueClauseSyntax; done when 'Foo x = new Foo()' yields the [VERBOSITY] finding in a unit test and RunTest shows no new golden failures; effort S
+
+Evidence: 8485e4f5; MassiveStructuralTests.StructuralSmells_RedundantTypeSpecification (3 cases); fast run of Tests, Tests.Advanced, Tests.Tools.Advanced, Tests.Battery.* green at 96baf3bc
+
+## Dry-run note must not name an undeclared parameter - resolved (2026-11-30)
+
+Dry-run note must not name an undeclared parameter (2026-11-29) - AppliedChangeSummary.Note (Common/AppliedChangeSummary.cs:127, code TODO at :122) mentions returnDiff only for tools that declare it; done when a ChangeNamespace dryRun note has no returnDiff clause and a returnDiff tool's note keeps it (test on both); effort S
+
+Evidence: 7f6bd6d1; AppliedChangeSummaryFromTests (4 new), ChangeNamespaceToolTests.DryRun_ReturnsFileCountsAndWritesNothing; Tests.Basic and Tests.Tools.Basic green at 96baf3bc
+
 ## GetWorkspaceHealth passes the callable check to its verification builds - resolved (2026-11-30)
 
 GetWorkspaceHealth passes the callable check to its verification builds (2026-11-29) - hand RunFullBuildAsync/RunQuickBuildAsync the active-surface isCallable (WorkspaceHealthMiscImpl.cs:191-193); done when the zero-project message omits tools missing from the surface (test); effort S
