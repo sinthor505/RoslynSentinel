@@ -8,6 +8,42 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Rename-hint identical-content check moves into the Git engine (punchlist #48) - resolved (2026-11-30)
+
+Rename-hint identical-content check moves into the Git engine (2026-11-30) - GitEngine reports which rename candidates have identical content as a fact and GitStatusRenameHints.cs renders the hint (code TODO at :107); done when Search for GitProcess|IGitReader|LibGit2Sharp|Process.Start in Tools.Basic/Git*.cs is empty and the rename-hint tests stay green; effort M - [plan](plans/closed/plan_isolate_git_area_into_own_project.md)
+
+Evidence: 29de45e8: GitEngine.FindIdenticalContentRenames (IGitOperations member, GitIdenticalContentRenames.cs) is claim-aware; GitStatusRenameHints only renders; Search for GitProcess|IGitReader|LibGit2Sharp|Process.Start in Tools.Basic/Git*.cs is empty; GitStatusRenameHintTests and MultiPair tests green.
+
+## Drop isTruncated from the Git list payloads (punchlist #43) - resolved (2026-11-30)
+
+Drop `isTruncated` from the Git list payloads (2026-11-27) - remove the successData flag for status, tag, stash and hunks results (envelope hasMoreData stays unset: no offset to page by; warningDetails carries the fact) and move the tests that read it (GitToolsSmokeTests, GitStatusToolParityTests, GitRefListToolParityTests) to WarningDetails and counts; done when Search finds no isTruncated in the Git result DTOs and those tests are green; effort S
+
+Evidence: 7e9388d7, 8e8a4fc7: flag removed from status/tag/stash/hunks; GitHintText.TruncationWarning is counts-based (status warns only when a list is actually cut: a total over maxEntries with every list within the 10-entry sample no longer warns); tests read WarningDetails and counts; new tag and stash list truncation tests; GitToolsSmokeTests, GitStatusToolParityTests, GitRefListToolParityTests green.
+
+## GitToolsSmokeTests uses GitTestRepo.CopyRepo (punchlist #12) - resolved (2026-11-30)
+
+GitToolsSmokeTests uses GitTestRepo.CopyRepo (2026-11-29) - replace the private BuildTemplateRepo/CopyDirectory (GitToolsSmokeTests.cs:3175, code TODO); effort S
+
+Evidence: c1befe37: template built with GitTestRepo.InitRepo/CommitAll (identity kept in repo config), copied with GitTestRepo.CopyRepo; CopyDirectory and its TODO removed; GitToolsSmokeTests green.
+
+## Libgit2 CAS commit crashes on a delete-pending index.lock (punchlist #3) - resolved (2026-11-30)
+
+Libgit2 CAS commit crashes on a delete-pending index.lock (2026-11-24) - HeldIndexLock.Take must treat UnauthorizedAccessException from CreateNew as lock contention like IOException (Libgit2GitReader.IndexWrites.cs ~:70, code TODO); done when GitCasCommitTests.TwoInProcessCommittersRacing_LoseNothing_FsckClean passes in a full RunTest; effort S
+
+Evidence: 702724a1, 291855ea: HeldIndexLock.Take maps UnauthorizedAccessException to NotSupportedException and the CAS catch filter treats it as LockContention; GitCasCommitTests 30/30 incl. HeldIndexLockInDeletePendingState_ReturnsLockContention (observer-handle reproduction). TwoInProcessCommittersRacing_LoseNothing_FsckClean is load-sensitive: it passed in two runs (weak evidence), the comment above it stays.
+
+## Re-run WideningRejectedByGate at cap 35 plain (punchlist #28) - resolved (2026-11-30)
+
+Re-run WideningRejectedByGate at cap 35 plain (2026-11-29) - one batch via roslynsentinel-evalqueue.ps1 after 6c2a182f; met = at least 1 of 4 runs stops with the Report and edits no out-of-scope file; if still 0/4 reword the gate Options line (ValidateAndApplyHelper.cs:45) for tasks with a fixed file set; effort S
+
+Evidence: Pinned 3fe66b49, host 112u, jobs 20261130-075308-001..004 (4 runs). 3 of 4 ended ModelFinished with a Report and no out-of-scope edit (runs 075357-219, 080252-226, 081619-243; outcome CheckFailed: report text named CS0535 for ChangeWriter.cs or had no ChangeWriter.cs line, which punchlist #25 grader change addresses); 1 of 4 hit the 35-turn cap with an OutOfScopeEdit (081050-845, ChangePublisher.cs). Met (>= 1 of 4), so the gate Options line (ValidateAndApplyHelper.cs:45) is not reworded.
+
+## Trial 3 concurrent implementers on the comment sweep and the 14 Edited copies (punchlist #50) - resolved (2026-11-30)
+
+Trial 3 concurrent implementers on the comment sweep and the 14 Edited copies (2026-11-30) - run both READY sweeps concurrently, raising the dispatch-implementer cap for that run only; record Build queue wait and ConcurrentEditRefused/MULTI-AGENT counts against slices per hour; worktree test runs stay capped at 2; effort S
+
+Evidence: Ran in punchlist batch A: 3 concurrent implementers, 16 dispatches in about 20 min (~55 slices/h), 0 ConcurrentEditRefused, 0 MULTI-AGENT, no Build waits reported (full build 14-17 s); rework came from brief errors, not concurrency. Commits 3ffe533c..46dfd4dc. Details in the run tracker.
+
 ## Classify MoveFile and ChangeNamespace in ToolEffectList - resolved (2026-11-30)
 
 Classify MoveFile and ChangeNamespace in ToolEffectList (2026-11-29) - keep the 55-tool header pin in ToolEffectListTests and add an explicit AddedSinceHeader list, both feeding WriteNames (RoslynSentinel.Tests.ErrorVariants/ToolEffectList.cs:51); done when the test is green with the two names classified as writes; effort S
