@@ -28,7 +28,7 @@ public static class TestEnginesAdvanced
     /// for the parameters the call site did NOT pass shares the caller's manager rather than a second PersistentWorkspaceManager.
     /// Shared with TestToolsAdvanced (same assembly).
     /// </summary>
-    internal static ServiceProvider CreateProvider(IWorkspaceManager? workspaceManager = null)
+    public static ServiceProvider CreateProvider(IWorkspaceManager? workspaceManager = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();

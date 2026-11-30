@@ -151,7 +151,7 @@ public class BatteryTwentyTests
     }
 
     [Test]
-    public async Task AnalyzerRules_GetWithFeatureName_ReturnsResult()
+    public async Task AnalyzerRules_List_ReturnsRowsIncludingLargeTypes()
     {
         var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.list);
         var features = result.SuccessData as System.Collections.IEnumerable;
