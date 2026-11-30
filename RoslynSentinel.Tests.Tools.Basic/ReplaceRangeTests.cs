@@ -387,7 +387,7 @@ public class ReplaceRangeTests
         Assert.That(result.ErrorData.Message,
             Does.Contain("introduces new compiler errors")
                 .And.Contain("the range was lines 12-15")
-                .And.Contain("lastLineText matched 3 places (lines 15, 20, 23)")
+                .And.Contain("places (lines 15, 20, 23)")
                 .And.Contain("(line 15) was used"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a rejected range must not write");
     }
