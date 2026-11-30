@@ -25,7 +25,6 @@ public static class EditOutcomeExtensions
         ResultStatus.NotFound => ToolErrorCode.NotFound,
         ResultStatus.InvalidInput => ToolErrorCode.InvalidArgument,
         ResultStatus.NotApplicable => ToolErrorCode.TargetIneligible,
-        ResultStatus.FeatureDisabled => ToolErrorCode.FeatureDisabled,
         ResultStatus.Failed or ResultStatus.PartialFailure => ToolErrorCode.Exception,
         _ => ToolErrorCode.Exception
     };

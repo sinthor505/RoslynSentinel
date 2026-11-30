@@ -25,9 +25,6 @@ public enum ResultStatus
     /// <summary>The target exists but the operation cannot be applied to it.</summary>
     NotApplicable,
 
-    /// <summary>The operation is disabled in this server configuration.</summary>
-    FeatureDisabled,
-
     /// <summary>The operation was cancelled before it finished.</summary>
     Cancelled,
 
@@ -59,7 +56,6 @@ public static class ResultStatusExtensions
         ToolErrorCode.Ambiguous => ResultStatus.Ambiguous,
         ToolErrorCode.InvalidArgument => ResultStatus.InvalidInput,
         ToolErrorCode.TargetIneligible or ToolErrorCode.PreconditionNotMet or ToolErrorCode.ConfigurationInvalid => ResultStatus.NotApplicable,
-        ToolErrorCode.FeatureDisabled => ResultStatus.FeatureDisabled,
         ToolErrorCode.Cancelled => ResultStatus.Cancelled,
         ToolErrorCode.TimedOut or ToolErrorCode.SolutionLoadTimeout => ResultStatus.TimedOut,
         _ => ResultStatus.Failed

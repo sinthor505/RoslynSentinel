@@ -24,7 +24,6 @@ public class ResultStatusTests
     [TestCase(ToolErrorCode.InvalidArgument, ResultStatus.InvalidInput)]
     [TestCase(ToolErrorCode.TargetIneligible, ResultStatus.NotApplicable)]
     [TestCase(ToolErrorCode.PreconditionNotMet, ResultStatus.NotApplicable)]
-    [TestCase(ToolErrorCode.FeatureDisabled, ResultStatus.FeatureDisabled)]
     [TestCase(ToolErrorCode.Cancelled, ResultStatus.Cancelled)]
     [TestCase(ToolErrorCode.TimedOut, ResultStatus.TimedOut)]
     [TestCase(ToolErrorCode.SolutionLoadTimeout, ResultStatus.TimedOut)]
