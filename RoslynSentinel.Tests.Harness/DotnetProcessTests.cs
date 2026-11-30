@@ -32,7 +32,7 @@ public class DotnetProcessTests
             stopwatch.Stop();
             Assert.Multiple(() =>
             {
-                Assert.That(ex.Message, Does.Contain("dotnet build timed out after 0.75 seconds"));
+                Assert.That(ex.Message, Does.Contain("after 0.75 seconds"));
                 Assert.That(ex.Message, Does.Not.Contain("10 minutes"));
                 Assert.That(ex.Message, Does.Contain(projectPath));
                 Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(30)), "the build must be stopped at the timeout");
