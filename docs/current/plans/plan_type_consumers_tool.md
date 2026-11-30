@@ -1,6 +1,6 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-10, 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-14, 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
@@ -567,6 +567,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: description wording carries no policy words ("must", "stop"); project names are full project
   names, matched case-insensitively (Q31).
 - Effort: S
+- Done: 3a9a0ff4. Notes: TypeConsumers description 1166 characters, SuggestTypePlacement 207; `McpProgressAdapter` is in Common (reachable); `ToolErrorMapper` and `ProgressNotificationValue` are referenced fully qualified (no using added); the `TypePlacementImpl` class summary still says "Skeleton only" (stale).
 
 ### Step 12 - DI registration
 - Files: `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`,
@@ -580,6 +581,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: `Build` 0 errors.
 - Defaults: mirror the `TestCategoryTagging` lines exactly.
 - Effort: S
+- Done: af1e83ce. Note: `DependencyInjectionTests.DynamicDiscovery_...` only clears with Step 13 (the test registers classes by registry mode, so it needs the registry rows).
 
 ### Step 13 - Registry, toolset catalog and McpToolsetControl description
 - Files: `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs`, `RoslynSentinel.Common/ToolsetCatalog.cs`,
@@ -600,6 +602,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: mirror every table row that holds `SymbolRelationshipTools`; a missing table named by
   `ToolClassTableTests` output is added the same way; a name placed elsewhere is a RESCOPE.
 - Effort: S
+- Done: c1f7397d
 
 ### Step 14 - ErrorPolicyIntentTable and test factory
 - Files: `RoslynSentinel.Common/ErrorPolicyIntentTable.cs`, `RoslynSentinel.Tests.Support.Basic/TestTools.cs`.
@@ -617,6 +620,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: `Fixed(L)` for both; a `TestFactoryResolveTests` failure naming the new class gets a `[TestCase]`
   beside the others (`TestFactoryResolveTests.cs:438`) in this step.
 - Effort: S
+- Done: 88bbe932
 
 ### Step 15 - Tool tests
 - Files (new): `RoslynSentinel.Tests.Tools.Basic/TypePlacementToolsTests.cs`.
