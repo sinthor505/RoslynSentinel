@@ -75,11 +75,10 @@ public sealed class MemberRefactoringMissTargetTests
     private static RefactoringStructuralTools StructuralTools(InMemoryWorkspace workspace) =>
         Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-    private static MemberRefactoringEngine CreateEngine(InMemoryWorkspace workspace)
+    private static DeclarationModifierEngine CreateModifierEngine(InMemoryWorkspace workspace)
     {
         var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validation);
+        return Battery.Basic.TestEngines.DeclarationModifierEngine(workspace.Manager, symbolNav);
     }
 
     // Runs one refused call: the result is a NotFound error whose text passes the candidate or no-candidate check, and the file is untouched.
@@ -161,7 +160,7 @@ public sealed class MemberRefactoringMissTargetTests
     {
         // Engine-direct: the tool's modifier parameter is an enum, so a misspelt modifier cannot reach this site through it.
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await CreateEngine(workspace).RemoveModifierAsync(workspace.PathOf(FileName), "ApplyDiscount", "statik");
+        var result = await CreateModifierEngine(workspace).RemoveModifierAsync(workspace.PathOf(FileName), "ApplyDiscount", "statik");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));
         var message = result.Message ?? string.Empty;
         AssertCandidate(message, "static", "modifier");
