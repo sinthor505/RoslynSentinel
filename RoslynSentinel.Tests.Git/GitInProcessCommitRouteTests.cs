@@ -16,7 +16,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// attribute, a branch that moved while the commit was built. Off: the route is not entered, its counters do not move and the CLI commits.
 /// </summary>
 // KNOWN FLAKE on full/parallel runs (spawns git): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
-// Suspected cause: pipe EOF reads starved under load. Fix pointer: GitProcess.TryRun dedicated reader threads and GitTestRepo (docs/current/issues/issue_process_spawn_test_flake.md).
+// Suspected cause: pipe EOF reads starved under load. Fix pointer: GitProcess.TryRun dedicated reader threads and GitTestRepo (docs/current/issues/closed/issue_process_spawn_test_flake.md).
 [TestFixture]
 [NonParallelizable] // GIT_TRACE2_EVENT is a process-wide variable: no other fixture's git process may start while a trace window is open.
 [Category("OutOfProcess")] // starts git processes; excluded from RunTest suite "fast" (the default), run with suite "full"
