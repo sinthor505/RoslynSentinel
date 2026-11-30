@@ -358,22 +358,6 @@ public sealed class MoveFileTests
     }
 
     [TestCase(MoveFileNamespaceHandling.update)]
-    public async Task MoveFile_CsFileWithANamespaceHandlingOtherThanKeep_FailsAsNotYetSupportedAsync(MoveFileNamespaceHandling handling)
-    {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Pending.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Pending\r\n{\r\n}\r\n");
-        var source = PathIn(fixture, CoreFolder, "Pending.cs");
-        var destination = PathIn(fixture, CoreFolder, "PendingMoved.cs");
-
-        var result = await MoveAsync(BuildTools(manager), source, destination, handling);
-
-        AssertRefused(result, ToolErrorCode.NotImplemented, "not supported yet", "only 'keep' is supported", handling.ToString());
-        Assert.That(File.Exists(source), Is.True);
-        Assert.That(File.Exists(destination), Is.False);
-    }
-
-    [TestCase(MoveFileNamespaceHandling.update)]
     [TestCase(MoveFileNamespaceHandling.copyAndObsolete)]
     public async Task MoveFile_NonCsFileWithANamespaceHandlingOtherThanKeep_FailsAsync(MoveFileNamespaceHandling handling)
     {

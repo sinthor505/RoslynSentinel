@@ -684,7 +684,7 @@ public class WholeFileWriteImpl
 
             if (FolderNamespace.Expected(document.Project, move.Destination) is not { } target)
             {
-                return (null, outsideFiles, findings, null, new ResultError(ToolErrorCode.PreconditionNotMet, $"MoveFile: project '{document.Project.Name}' has no project file path, so the namespace its folders give '{move.Destination.Absolute}' cannot be derived. Options: use namespaceHandling keep, then ChangeNamespace with newNamespace. Nothing was moved."));
+                return (null, outsideFiles, findings, null, new ResultError(ToolErrorCode.PreconditionNotMet, $"MoveFile: project '{document.Project.Name}' has no project file path, so the namespace its folders give '{move.Destination.Absolute}' cannot be derived. Options: use namespaceHandling keep, then {ToolCallHint.Call("ChangeNamespace")}. Nothing was moved."));
             }
 
             // A file whose types sit in several namespaces is passed with one that differs from the target, so the planner's own refusal for it fires.
