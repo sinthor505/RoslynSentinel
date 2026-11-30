@@ -100,4 +100,16 @@ internal sealed record GitHookOptions
 
     /// <summary>Locates <c>sh.exe</c>; null uses <see cref="GitShellLocator.Locate"/> for the git on PATH.</summary>
     internal Func<ShLocateResult>? LocateShell { get; init; }
+
+    /// <summary>The ceiling for a launched hook; null uses <see cref="GitHooks.HookTimeout"/> (30 s).</summary>
+    internal TimeSpan? HookTimeout
+    {
+        get; init;
+    }
+
+    /// <summary>Called with the process id of a hook whose process tree was killed after running past the ceiling (on a thread-pool thread, after the entry left the running set); null does nothing. Exceptions it throws are swallowed.</summary>
+    internal Action<int>? OnHookTimedOut
+    {
+        get; init;
+    }
 }

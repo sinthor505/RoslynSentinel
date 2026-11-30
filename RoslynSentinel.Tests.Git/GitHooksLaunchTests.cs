@@ -182,6 +182,60 @@ public class GitHooksLaunchTests
     }
 
     [Test]
+    public void HookRunningPastTheCeiling_IsKilledAndLeavesTheRunningSet()
+    {
+        var repo = RepoWithMarkerHook("hang", "sleep 60", out var marker);
+        using var timedOut = new ManualResetEventSlim(false);
+        var timedOutProcessId = 0;
+        var options = new GitHookOptions
+        {
+            HookTimeout = TimeSpan.FromSeconds(1.5),
+            OnHookTimedOut = processId =>
+            {
+                timedOutProcessId = processId;
+                timedOut.Set();
+            },
+        };
+
+        var result = Launch(repo, options: options);
+
+        Assert.That(result.Outcome, Is.EqualTo(HookLaunchOutcome.Launched), result.Detail);
+        var processId = result.ProcessId!.Value;
+        Assert.That(GitHooks.IsRunning(processId), Is.True, "the hook is tracked while it runs inside the ceiling");
+
+        Assert.That(timedOut.Wait(TimeSpan.FromSeconds(8)), Is.True, "the ceiling must fire and report the timeout");
+        Assert.That(timedOutProcessId, Is.EqualTo(processId));
+        Assert.That(GitHooks.IsRunning(processId), Is.False, "a timed-out hook leaves the running set");
+        Assert.That(ProcessIsGoneWithin(processId, TimeSpan.FromSeconds(5)), Is.True, "the hook's process was killed");
+        Assert.That(File.Exists(marker), Is.False, "the killed hook never reached its marker");
+    }
+
+    private static bool ProcessIsGoneWithin(int processId, TimeSpan timeout)
+    {
+        var clock = Stopwatch.StartNew();
+        do
+        {
+            try
+            {
+                using var process = Process.GetProcessById(processId);
+                if (process.HasExited)
+                {
+                    return true;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return true;
+            }
+
+            Thread.Sleep(50);
+        }
+        while (clock.Elapsed < timeout);
+
+        return false;
+    }
+
+    [Test]
     public void NoHook_IsNotFound()
     {
         var repo = NewRepo(_root, "nohook");

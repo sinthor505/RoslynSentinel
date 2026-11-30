@@ -33,6 +33,12 @@ namespace RoslynSentinel.Git;
 /// <see cref="Running"/> and disposed by its Exited event (which .NET raises after the child exited AND both pipes reached EOF, so a hook's detached grandchild that inherited the pipes keeps the
 /// object alive until it ends: one small object per such hook). Nothing waits for the hook and its output is not logged.
 /// </para>
+/// <para>
+/// Ceiling: a launched hook has <see cref="HookTimeout"/> (30 s) to finish. When sh.exe is still running then, its whole process tree is killed, its entry leaves <see cref="Running"/> and the timeout is
+/// reported through <see cref="GitHookOptions.OnHookTimedOut"/> and a Debug line; a hook that exits sooner cancels the timer (the Exited path), and the timer never throws. A hook whose work is long
+/// (the repository's own post-commit starts <c>scripts/Start-ServerPrebuild.ps1</c>, which starts a fully detached worker with Start-Process and returns at once) must detach its own worker the same way:
+/// the worker is an orphan, not a child of sh.exe, so the ceiling only ever hits a stuck starter. An sh.exe that already exited (its detached grandchild still holds the pipes) is left to the Exited path.
+/// </para>
 /// </summary>
 internal static class GitHooks
 {
@@ -45,6 +51,15 @@ internal static class GitHooks
     private static readonly string[] ShellInterpreters = ["sh", "bash", "dash"];
 
     private static readonly ConcurrentDictionary<int, Process> Running = new();
+
+    /// <summary>How long a launched hook may run before its process tree is killed (the ceiling of the class comment); <see cref="GitHookOptions.HookTimeout"/> overrides it for a test.</summary>
+    internal static readonly TimeSpan HookTimeout = TimeSpan.FromSeconds(30);
+
+    // One pending ceiling timer per running hook, keyed like Running; removed and disposed by AbandonProcess or by the timer itself.
+    private static readonly ConcurrentDictionary<int, Timer> Deadlines = new();
+
+    /// <summary>Whether a hook process with this id is still tracked (launched, not exited, not timed out, not abandoned).</summary>
+    internal static bool IsRunning(int processId) => Running.ContainsKey(processId);
 
     /// <summary>Where git would find hook <paramref name="hookName"/> for the repository containing <paramref name="workingDirectory"/>; see the class comment for the rules and declines.</summary>
     internal static HookPathResult ResolveHookPath(string workingDirectory, string hookName, GitHookOptions? options = null)
@@ -132,7 +147,7 @@ internal static class GitHooks
         var shell = (options.LocateShell ?? (() => GitShellLocator.Locate()))();
         return shell.Path is null
             ? new HookLaunchResult(HookLaunchOutcome.ShNotFound, Detail: shell.Detail)
-            : Start(shell.Path, path.Path!, path.WorkTreeRoot!, arguments ?? [], options.AmbientEnvironment);
+            : Start(shell.Path, path.Path!, path.WorkTreeRoot!, arguments ?? [], options);
     }
 
     /// <summary>
@@ -386,7 +401,7 @@ internal static class GitHooks
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Kept in Running and disposed by OnExited; disposing earlier would close the output pipes under a running hook.")]
-    private static HookLaunchResult Start(string shell, string hookFile, string workTreeRoot, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string>? ambient)
+    private static HookLaunchResult Start(string shell, string hookFile, string workTreeRoot, IReadOnlyList<string> arguments, GitHookOptions options)
     {
         Process? process = null;
         try
@@ -406,7 +421,7 @@ internal static class GitHooks
                 startInfo.ArgumentList.Add(argument);
             }
 
-            PrepareChildEnvironment(startInfo.Environment, ambient, shell);
+            PrepareChildEnvironment(startInfo.Environment, options.AmbientEnvironment, shell);
             process = Process.Start(startInfo);
             if (process is null)
             {
@@ -420,6 +435,7 @@ internal static class GitHooks
             process.BeginErrorReadLine();
             process.StandardInput.Close();
             Running[processId] = process;
+            ArmDeadline(process, processId, options.HookTimeout ?? HookTimeout, options.OnHookTimedOut); // before Exited can fire, so AbandonProcess always finds and disposes the timer
             process.EnableRaisingEvents = true;
             process.Exited += OnExited;
             return new HookLaunchResult(HookLaunchOutcome.Launched, processId);
@@ -439,6 +455,42 @@ internal static class GitHooks
         }
     }
 
+    // Starts the one-shot ceiling timer for a running hook. The timer is created disabled and registered before it is armed, so even a tiny timeout finds its entry; it holds the Process only until it
+    // fires or AbandonProcess (the Exited path) disposes it.
+    private static void ArmDeadline(Process process, int processId, TimeSpan timeout, Action<int>? onTimedOut)
+    {
+        var timer = new Timer(_ => OnDeadline(process, processId, onTimedOut), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        Deadlines[processId] = timer;
+        timer.Change(timeout, Timeout.InfiniteTimeSpan);
+    }
+
+    // Timer callback on a thread-pool thread: must never throw (an unhandled exception there ends the server), so everything is caught.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Timer callback on a thread-pool thread: an escaping exception would end the process.")]
+    private static void OnDeadline(Process process, int processId, Action<int>? onTimedOut)
+    {
+        try
+        {
+            if (Deadlines.TryRemove(processId, out var timer))
+            {
+                timer.Dispose();
+            }
+
+            // Already abandoned or exited: sh.exe finished (the Exited event is only waiting for pipes a detached grandchild holds), so there is nothing to kill.
+            if (!Running.TryGetValue(processId, out var tracked) || !ReferenceEquals(tracked, process) || process.HasExited)
+            {
+                return;
+            }
+
+            AbandonProcess(process); // removes the entry, kills the tree, disposes
+            Debug.WriteLine($"[RoslynSentinel.GitHooks] hook process {processId} still running after its ceiling; process tree killed (timed out).");
+            onTimedOut?.Invoke(processId);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[RoslynSentinel.GitHooks] hook timeout handling failed for process {processId}: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     // Best effort: forget the process, kill it if a failed launch left it running, release its handles.
     private static void AbandonProcess(Process? process)
     {
@@ -449,7 +501,13 @@ internal static class GitHooks
 
         try
         {
-            Running.TryRemove(process.Id, out _);
+            var processId = process.Id;
+            Running.TryRemove(processId, out _);
+            if (Deadlines.TryRemove(processId, out var deadline))
+            {
+                deadline.Dispose();
+            }
+
             if (!process.HasExited)
             {
                 process.Kill(entireProcessTree: true);
