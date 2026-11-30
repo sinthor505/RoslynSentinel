@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Mid-load wait flakes - resolved (2026-11-30)
+
+Mid-load wait flakes (2026-11-29) - cause found (inferred, not reproduced): ResolveFromWire (PersistentWorkspaceManager.cs:3799) and GetCurrentSolutionAsync (:2123) wait a fixed SolutionLoadWait.DefaultTimeout of 30 s while a contended load can take up to DefaultLoadTimeout (120 s in tests); LoadSolutionWaitTests are fixed test-side (fa48bf52, 10 consecutive filtered runs green); remaining: owner decision whether both waits follow DefaultLoadTimeout (product behaviour change, code TODO in SolutionLoadStatusTests.cs:~88), then done when the two tests pass 20 consecutive parallel full runs of Tests.Tools.Basic (morning checklist); effort M
+
+Evidence: 1c8249aa: ResolveFromWire and GetCurrentSolutionAsync waits now follow PersistentWorkspaceManager.DefaultLoadTimeout (120 s in tests) instead of the fixed 30 s. Verification: 20 consecutive filtered runs (one worktree, Tests.Tools.Basic) of SolutionLoadStatusTests.ResolveFromWire_MidLoad_WaitsAndResolves and LoadSolutionWaitTests.LoadSolution_ForceReloadMidLoad_WaitsThenReloads all green (20/20, 2 tests each); this replaces the full-parallel-run verification by owner ruling. Code TODO and INBOX line removed.
+
 ## ReplaceRange arm shows no ReplaceSnippet text (punchlist #52) - resolved (2026-11-30)
 
 ReplaceRange arm shows no ReplaceSnippet text (2026-11-30) - eval re-run pending: text strip landed (82b6a3df, arm ROSLYNSENTINEL_MODELEVAL_EDIT_ARM=ReplaceRange); re-run OrderPricingRefactor on that arm via evalqueue; met = the arm score is recorded beside the 2026-11-23 three-arm result; effort S - [eval](evals/eval_edit_tool_three_arm_2026_11_23.md)
