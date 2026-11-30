@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Battery.Basic;
@@ -12,57 +11,22 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// </summary>
 internal static class GitCommitMessageTestSupport
 {
-    /// <summary>Runs git and returns exit code, raw stdout bytes and stderr; throws TimeoutException (process killed) after 60 s.</summary>
+    /// <summary>Runs git and returns exit code, raw stdout bytes and stderr; throws TimeoutException (process tree killed) after 60 s.</summary>
     internal static (int ExitCode, byte[] Output, string Error) RunGitBytes(string workingDirectory, IReadOnlyList<string> args)
     {
-        var startInfo = new ProcessStartInfo("git")
+        var environment = new Dictionary<string, string?>
         {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false,
-            CreateNoWindow = true,
+            ["GIT_CONFIG_COUNT"] = "3",
+            ["GIT_CONFIG_KEY_0"] = "gc.auto",
+            ["GIT_CONFIG_VALUE_0"] = "0",
+            ["GIT_CONFIG_KEY_1"] = "maintenance.auto",
+            ["GIT_CONFIG_VALUE_1"] = "false",
+            ["GIT_CONFIG_KEY_2"] = "commit.gpgsign",
+            ["GIT_CONFIG_VALUE_2"] = "false",
         };
-        foreach (var arg in args)
-        {
-            startInfo.ArgumentList.Add(arg);
-        }
 
-        foreach (var (name, value) in GitTestEnvironment.NonInteractive)
-        {
-            startInfo.Environment[name] = value;
-        }
-
-        startInfo.Environment["GIT_CONFIG_COUNT"] = "3";
-        startInfo.Environment["GIT_CONFIG_KEY_0"] = "gc.auto";
-        startInfo.Environment["GIT_CONFIG_VALUE_0"] = "0";
-        startInfo.Environment["GIT_CONFIG_KEY_1"] = "maintenance.auto";
-        startInfo.Environment["GIT_CONFIG_VALUE_1"] = "false";
-        startInfo.Environment["GIT_CONFIG_KEY_2"] = "commit.gpgsign";
-        startInfo.Environment["GIT_CONFIG_VALUE_2"] = "false";
-
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Process.Start returned null for git.");
-        process.StandardInput.Close();
-        var stdErr = Task.Factory.StartNew(() => process.StandardError.ReadToEnd(), TaskCreationOptions.LongRunning);
-        var stdOut = Task.Factory.StartNew(
-            () =>
-            {
-                using var buffer = new MemoryStream();
-                process.StandardOutput.BaseStream.CopyTo(buffer);
-                return buffer.ToArray();
-            },
-            TaskCreationOptions.LongRunning);
-
-        if (!process.WaitForExit(TimeSpan.FromSeconds(60)))
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"git {string.Join(' ', args.Select(a => a.Length > 40 ? a[..40] + "..." : a))} did not exit within 60 s.");
-        }
-
-        Task.WaitAll([stdOut, stdErr], TimeSpan.FromSeconds(10));
-        return (process.ExitCode, stdOut.Result, stdErr.Result);
+        var result = GitTestProcess.Run(workingDirectory, args, TimeSpan.FromSeconds(60), extraEnvironment: environment, captureStdOutBytes: true);
+        return (result.ExitCode!.Value, result.StdOutBytes!, result.StdErr);
     }
 
     /// <summary>

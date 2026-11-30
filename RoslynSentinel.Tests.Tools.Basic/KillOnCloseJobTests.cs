@@ -17,6 +17,7 @@ public class KillOnCloseJobTests
     {
         var startInfo = new ProcessStartInfo("powershell.exe")
         {
+            RedirectStandardInput = true,
             UseShellExecute = false,
             CreateNoWindow = true,
         };
@@ -24,7 +25,9 @@ public class KillOnCloseJobTests
         startInfo.ArgumentList.Add("-NonInteractive");
         startInfo.ArgumentList.Add("-Command");
         startInfo.ArgumentList.Add("Start-Sleep -Seconds 60");
-        return Process.Start(startInfo) ?? throw new InvalidOperationException("Process.Start returned null.");
+        var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Process.Start returned null.");
+        process.StandardInput.Close();
+        return process;
     }
 
     private static void KillIfRunning(Process? process)

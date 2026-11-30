@@ -338,10 +338,11 @@ public class BuildIsolationTests
             </Project>
             """);
 
-        var startInfo = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true };
+        var startInfo = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true };
         startInfo.ArgumentList.Add("build");
         startInfo.ArgumentList.Add(project);
         using var slowBuild = Process.Start(startInfo)!;
+        slowBuild.StandardInput.Close();
         try
         {
             // Give the dotnet CLI a moment to appear, then the wait loop itself must see it.

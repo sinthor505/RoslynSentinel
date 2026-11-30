@@ -18,6 +18,7 @@ public class ChildProcessCaptureTests
             {
                 FileName = "cmd.exe",
                 Arguments = arguments,
+                RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -25,6 +26,7 @@ public class ChildProcessCaptureTests
             },
         };
         process.Start();
+        process.StandardInput.Close();
         return process;
     }
 
