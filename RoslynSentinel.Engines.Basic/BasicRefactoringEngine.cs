@@ -161,96 +161,6 @@ public class BasicRefactoringEngine
         };
     }
 
-    /// <summary>
-    /// The method or constructor ChangeSignatureAsync would edit for these arguments (null when none matches), resolved exactly as ChangeSignatureAsync does:
-    /// an ambiguous name or an unmatched snippet throws the usual typed error.
-    /// </summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.FindChangeSignatureTargetAsync instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-
-    /// <summary>
-    /// How many parameters the method or constructor ChangeSignatureAsync would edit declares today, whether it is a constructor, and each parameter's declared type text and
-    /// name in order (null when the target is not found), read from the committed solution. Call it before the change is applied; the tool uses it to say whether a change
-    /// removed a parameter and to refuse an entry that asks to retype or rename a kept parameter.
-    /// </summary>
-    [Obsolete("Use SignatureEditEngine.GetChangeSignatureTargetShapeAsync")]
-    public Task<(int ParameterCount, bool IsConstructor, IReadOnlyList<(string Type, string Name)> Parameters)?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) => this._signatureEditEngine.GetChangeSignatureTargetShapeAsync(filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-
-    [Obsolete("Use SignatureEditEngine.ChangeSignatureAsync")]
-    public Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto) => this._signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters, contextSnippet, lineBefore, lineAfter, cancellationToken, oldSignature);
-
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.IsCommentTrivia instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static bool IsCommentTrivia(SyntaxTrivia trivia) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.IsCommentTrivia(trivia);
-
-    // True when a line end sits in an item's own trivia or in a separator's trivia, i.e. the list is laid out over several lines.
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.HasLineBreakBetweenItems instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static bool HasLineBreakBetweenItems<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.HasLineBreakBetweenItems<TNode>(list);
-
-    // True when RebuildListKeepingLayout must carry the list's own trivia over: two or more items with a line break between them or after the open parenthesis, or one
-    // item after such a break (`f(\n    a)`). Anything else is a single-line list, rebuilt with the default separators and formatted.
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.ListKeepsLayout instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static bool ListKeepsLayout<TNode>(SeparatedSyntaxList<TNode> list) where TNode : SyntaxNode => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.ListKeepsLayout<TNode>(list);
-
-    // The layout part of a trivia list: comments and the whitespace in front of them are removed; with dropFollowingLineEnd the line end that closed a
-    // single-line comment goes too (leading trivia, where that line end belongs to the comment's line); trailing trivia keeps its line end.
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.WithoutComments instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static List<SyntaxTrivia> WithoutComments(SyntaxTriviaList trivia, bool dropFollowingLineEnd) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.WithoutComments(trivia, dropFollowingLineEnd);
-
-    // Collects each comment of a trailing trivia list together with the whitespace in front of it, so a comment can be re-attached after a comma.
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.AddCommentsWithIndent instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static void AddCommentsWithIndent(SyntaxTriviaList trivia, List<SyntaxTrivia> into) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.AddCommentsWithIndent(trivia, into);
-
-    /// <summary>
-    /// Rebuilds an argument or parameter list for ChangeSignatureAsync. A list that fits on one line (or has fewer than two items) is rebuilt with the default
-    /// ", " separators exactly as before. A multi-line list keeps its layout by position: the leading/trailing trivia and the separator layout of slot i
-    /// (indentation, line ends) go to the item now at position i, an unchanged slot keeps its trivia verbatim, a new item copies its neighbours' layout, and an
-    /// item's own comments travel with it. The line ends come from the existing trivia, never from a literal. <paramref name="items"/> pairs each new node with
-    /// the index it had in <paramref name="current"/>, or -1 for an added one.
-    /// </summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.RebuildListKeepingLayout instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static SeparatedSyntaxList<TNode> RebuildListKeepingLayout<TNode>(SeparatedSyntaxList<TNode> current, IReadOnlyList<(TNode Node, int SourceIndex)> items) where TNode : SyntaxNode => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.RebuildListKeepingLayout<TNode>(current, items);
-
-    /// <summary>
-    /// Preflight for ChangeSignatureAsync: an existing parameter that is absent from the new list is removed, and a removed parameter the body still uses would
-    /// leave CS0103 behind after the apply. Finds the uses by symbol identity (a same-named local or member does not count; nameof, lambdas and local functions
-    /// capturing it do) in the body, expression body and constructor initializer, and returns a refusal naming the parameter and the 1-based lines, or null when
-    /// no removed parameter is used. A declaration without a body (abstract, interface, extern, partial) has no uses. Never rewrites anything.
-    /// </summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.RefuseWhenRemovedParameterIsStillUsed instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, BaseMethodDeclarationSyntax methodDecl, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.RefuseWhenRemovedParameterIsStillUsed(semanticModel, methodDecl, originalParams, keptIndexes, methodName, cancellationToken);
-
-    /// <summary>The same check over explicit scopes (a primary constructor's parameters are in scope in the whole type declaration). No scopes means no uses.</summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.RefuseWhenRemovedParameterIsStillUsed instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, IReadOnlyList<SyntaxNode> scopes, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.RefuseWhenRemovedParameterIsStillUsed(semanticModel, scopes, originalParams, keptIndexes, methodName, cancellationToken);
-
-    /// <summary>
-    /// The final gate of ChangeSignatureAsync: applies the planned file texts to a trial solution, captures every call of the changed
-    /// member's name there and in the original, and refuses the whole change (before anything is written) when a call would bind to a
-    /// different method than the plan accounts for, or when the check itself cannot run. Skipped only when the trial has compile errors of
-    /// its own: the write's compile gate reports those with their real cause, and unbound calls would only add noise.
-    /// </summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.RequireSignatureChangeKeepsCallBindingsAsync instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IMethodSymbol? changedMethod, string methodName, ParameterListSyntax newParameterList, string declarationPath, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<(string FilePath, int Line)> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.RequireSignatureChangeKeepsCallBindingsAsync(solution, changedMethod, methodName, newParameterList, declarationPath, trialChanges, wrapperMode, plannedSites, skippedSites, cancellationToken);
-
-    /// <summary>True for the nameof(...) operator (not a method that happens to be called nameof): the name is not bound to a symbol and the whole expression is a constant.</summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.IsNameofInvocation instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static bool IsNameofInvocation(InvocationExpressionSyntax invocation, SemanticModel semanticModel) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.IsNameofInvocation(invocation, semanticModel);
-
-    /// <summary>The nearest enclosing node that carries an argument list a ChangeSignature call site could be: an invocation, an object creation (`new T(...)` or target-typed `new(...)`) with an argument list, a constructor initializer, or a primary-constructor base call.</summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.FindNearestCall instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static SyntaxNode? FindNearestCall(SyntaxToken token) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.FindNearestCall(token);
-
-    /// <summary>True when <paramref name="token"/> names the thing <paramref name="call"/> calls (the callee of an invocation, the `new` keyword or type of a creation, the `this`/`base` keyword of an initializer, the base type of a primary-constructor base call), not one of its arguments.</summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.IsCalleeToken instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static bool IsCalleeToken(SyntaxNode call, SyntaxToken token) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.IsCalleeToken(call, token);
-
-    /// <summary>
-    /// The target-typed `new(...)` calls (their `new` keyword) that bind to <paramref name="constructor"/>, in C# documents where
-    /// SymbolFinder did not already report a location (<paramref name="alreadyFound"/>).
-    /// </summary>
-    [global::System.Obsolete("Deprecated wrapper: call SignatureEditEngine.FindTargetTypedConstructorCallsAsync instead.", DiagnosticId = "RSDEPRECATED")]
-    internal static Task<List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>> FindTargetTypedConstructorCallsAsync(Solution solution, IMethodSymbol constructor, IEnumerable<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)> alreadyFound, CancellationToken cancellationToken) => global::RoslynSentinel.Engines.Basic.SignatureEditEngine.FindTargetTypedConstructorCallsAsync(solution, constructor, alreadyFound, cancellationToken);
-
     public async Task<DocumentChangeSet> MoveTypeToFileAsync(FilePathWrapper filePath, string typeName, string? targetFolder = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -2055,7 +1965,7 @@ public class BasicRefactoringEngine
     }
 }
 /// <summary>
-/// One entry in the desired end-state parameter list for <see cref="BasicRefactoringEngine.ChangeSignatureAsync"/>.
+/// One entry in the desired end-state parameter list for <see cref="SignatureEditEngine.ChangeSignatureAsync"/>.
 /// The list's position expresses the new order; an original parameter simply omitted from the list is a removal.
 /// </summary>
 public abstract record SignatureParameterSpec;
