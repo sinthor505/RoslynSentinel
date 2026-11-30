@@ -8,6 +8,24 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Classify MoveFile and ChangeNamespace in ToolEffectList - resolved (2026-11-30)
+
+Classify MoveFile and ChangeNamespace in ToolEffectList (2026-11-29) - keep the 55-tool header pin in ToolEffectListTests and add an explicit AddedSinceHeader list, both feeding WriteNames (RoslynSentinel.Tests.ErrorVariants/ToolEffectList.cs:51); done when the test is green with the two names classified as writes; effort S
+
+Evidence: c73f1139; ToolEffectListTests and NextTurnDecisionTests green (57 passed, run a4e0df1a)
+
+## Move the 14 private Edited copies onto ScenarioTemplateEdits.ReplaceExactly - resolved (2026-11-30)
+
+Move the 14 private Edited copies onto ScenarioTemplateEdits.ReplaceExactly (2026-11-29) - CRLF-aware form at ChangeSetTypeFromSpecScenario.cs:460; implementer-sweep; code TODO at ScenarioTemplateEdits.cs:8; effort S
+
+Evidence: 3ffe533c, 550d2135, 1dc20c52, b27ad19b (TODO removed); ImplementationScenarioGoldenTests, ScenarioCatalogFreshnessTests, ScenarioClassifierTests green (78 passed, run 5e85a05a)
+
+## Comment sweep after moves and removals - resolved (2026-11-30)
+
+Comment sweep after moves and removals (2026-11-29) - fix dead doc paths (issue_process_spawn_test_flake, proposal_workspace_reload_failure_visibility, plan_slip_focused_scenario_variants, now under closed/) and comments naming removed statics (HiddenSchemaParams, validator SchemaCache; INBOX 2026-11-24 04:57 list: HiddenParametersParityTests, ToolSchemaPatchPipelineTests, ToolSurfaceControllerTests, ToolSurfaceControllerWiringTests, ToolSurfaceParameterTests, McpToolsetControlTests, EvalToolSchemaVisibilityTests, RunTestOnFixtureTests, StopAdherenceControlRunTestTests, WideningGateMessageTests); done when Search(text) finds none of the old strings and docs/generated/modeleval_scenarios.md is regenerated; effort S
+
+Evidence: e3cc4b85, 895016ae, a4e0df1a, 5e85a05a, 5254a5e6, b27ad19b, def220c5; Search finds no old doc paths or HiddenSchemaParams/SchemaCache mentions; ScenarioCatalogFreshnessTests green (catalog unchanged: it does not list Source strings); run 5e85a05a green
+
 ## McpServerStatus provenance fields (punchlist #34, stale) - resolved (2026-11-30)
 
 McpServerStatus provenance fields (2026-11-29) - expose hiddenParameterGroups and unmatchedHideRules (stage D Steps 14-15; ToolSurfaceController.cs:329 already computes UnmatchedHideRules); raise the ClaudeLeanSchemaBudgetTests budget if the ~470 chars of headroom are not enough; effort M - [plan](plans/closed/plan_tool_surface_controller_stage_d.md)
