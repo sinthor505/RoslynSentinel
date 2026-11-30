@@ -1,6 +1,6 @@
 # Plan: Split MemberRefactoringEngine into six focused engines (migration-first)
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-14, 15a and 17 done (Step 1: 7c76b618..760fd1ec; 17: fb114ede; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c; 8: 612f4cd2, 8ce315bb, db6af286; 9-13: 03cd9d33..a6d07ed1; 14: aecaf1f7..da5110f6, db6af286); Steps 16, 18 and 19 wait on the RetargetForwarderCallers tool (Q10). Split the 6,120-line `MemberRefactoringEngine` into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine` (owner decisions Q1-Q13 below), keeping the old class as `[Obsolete]` forwarders until every caller has moved; Steps 1-15 and 17 may start now, Steps 16, 18 and 19 are blocked on the `RetargetForwarderCallers` tool (Q10).
+**Status:** IMPLEMENTED 2026-11-29. Steps 1-19 done (1: 7c76b618..760fd1ec; 2-4: 68fb0b62..a4bb5ad0; 5-7: f5fce138..2d76010c; 8: 612f4cd2, 8ce315bb, db6af286; 9-13: 03cd9d33..a6d07ed1; 14: aecaf1f7..db6af286; 15a report; 16: 7eb6f69e, 62dcc659, 44edd161..14f25c3a; 17: fb114ede; 18: 5d169af8, ba86890a, c2a4a377; 19: verification only). The 6,120-line `MemberRefactoringEngine` is split into `MemberMoveEngine`, `MemberEditEngine`, `MemberSnippetParser`, `SignatureEditEngine`, `DeclarationModifierEngine` and `StaticConversionEngine`; the old class and all forwarders are deleted. Steps 16 and 18 ran on the `RetargetForwarderCallers` tool (Q10) plus `implementer` slices for local- and helper-held `engine` receivers (Step 15b prep was not needed).
 
 ## Problem
 
@@ -36,7 +36,7 @@ Evidence of cost:
   `ExtractMethodAsync` is ported to the live path and deleted, `ConvertMethodToPropertyAsync` and
   `AddRemoveParamsAsync` are kept (unused) in a named engine with a TODO.
 
-Related: [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md) (this plan
+Related: [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md) (this plan
 is independent of it, see Execution rules), `proposal_extract_class_with_forwarding_members_tool.md` (the tool
 this plan uses), `finding_tool_surface_usage_review.md` (dead-code evidence, line ~275).
 
@@ -139,7 +139,7 @@ Each entry settles the Risks entry named in brackets, which is marked "Settled 2
 - **Q9 (2026-11-29) - The `MaterializeDocumentEdits*` helpers go into `MoveMemberTextEdits` [R14].** No new
   `DocumentEditMaterializer` class.
 - **Q10 (2026-11-29) - Steps 16 and 18 wait for a new tool, `RetargetForwarderCallers` [R5].** It is designed separately
-  (`docs/current/proposals/proposal_retarget_forwarder_callers_tool.md`, being written; then a plan-design session) and
+  (`docs/current/proposals/closed/proposal_retarget_forwarder_callers_tool.md`, being written; then a plan-design session) and
   replaces the hand-made `ReplaceSnippet` receiver batches. Steps 1-15 and 17 proceed. The tool is easier to build after
   Step 11, because its reusable lookup (the receiver-candidate lookup in `PreviewInstanceMoveCallSitesAsync`) lives in
   the move cluster.
@@ -830,10 +830,11 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Lane: `explore-tier1` (15a), `implementer` (15b)
 - Effort: M
 
-### Step 16 - Test sweep slices (receiver retarget) - BLOCKED on the Q10 tool
+### Step 16 - Test sweep slices (receiver retarget)
+- Done: 7eb6f69e (16a, 228 sites, 14 files), 62dcc659 (16b, 53 sites, 13 files), 44edd161, d8c28658, 01bf408e, e7a57b69, 9a6fae0f, c452275c, 14f25c3a (16c: local and helper-held `engine` receivers and the factory calls retyped by seven `implementer` slices; one `RetargetForwarderCallers` call with `callSiteFixups` for the nine `ConvertMembersToStaticAsync` sites). Actual size M (est L); the tool did 281 of about 400 sites.
 - Files: the 11 test files above, the files holding the other receivers (15a) and the 54 factory-site files
 - Depends on: Step 15, and the `RetargetForwarderCallers` tool (Q10: designed in
-  `docs/current/proposals/proposal_retarget_forwarder_callers_tool.md`, then a plan-design session, then built). Status:
+  `docs/current/proposals/closed/proposal_retarget_forwarder_callers_tool.md`, then a plan-design session, then built). Status:
   blocked; the dispatcher does not start this step until the tool exists and its tool-driven slice shape is written back here.
 - Effect: text-neutral
 - Change: for each slice (derived from the 15a matrix; the earlier 12-15 slice estimate rested on the 221-line
@@ -863,7 +864,8 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Lane: `implementer`
 - Effort: S
 
-### Step 18 - Remove forwarders and the old class - BLOCKED on the Q10 tool (via Step 16)
+### Step 18 - Remove forwarders and the old class
+- Done: 5d169af8 (test factories), ba86890a (16 BasicRefactoringEngine forwarders via removeForwarders), c2a4a377 (class, file and DI line deleted). `docs/known-impl-namespace-users.txt` had no entry for the file; `LayeringRatchetTests` passed. Actual size S.
 - Files: `MemberRefactoringEngine.cs`, `BasicRefactoringEngine.cs`, DI file, `TestEngines.cs`, `RoslynSentinel.Engines.Basic` consumers
 - Depends on: Steps 14, 16, 17 (Step 16 is blocked on Q10, so this step is too)
 - Effect: text-neutral
@@ -882,7 +884,8 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
 - Lane: `implementer` (sequential slices of up to 15 removals)
 - Effort: M
 
-### Step 19 - Leftover search, solution build and full test run - BLOCKED on the Q10 tool (via Step 18)
+### Step 19 - Leftover search, solution build and full test run
+- Done 2026-11-29: no skeleton `NotImplementedException` in the new engines; no `Obsolete("Use ...")` forwarder left in `Engines.Basic`; the 12 carried TODOs plus the Q2, Q3, Q8 and Step 5d ones are present (27 `TODO` lines in the six new files). `scripts/build.ps1 -Flavor Solution`: 0 errors, 3 CS0618 warnings in `Tests.Server` that are in the baseline with line numbers shifted by one (not this plan). Full run: 14 projects, about 13,200 tests; 4 failures in Tests.Tools.Basic under parallel load (`Close_AmbiguousId_RefusesWithoutWriting`, two `RunAsync_*RootExitsWhileGrandchildHoldsPipe*`, `LoadSolution_ForceReloadMidLoad_WaitsThenReloads`) all passed when re-run alone, so they are load flakes, not this plan.
 - Files: none (verification)
 - Depends on: Step 18 (blocked on Q10)
 - Effect: text-neutral
@@ -907,7 +910,7 @@ are live (below) and move unchanged. Facts the two slices rest on (re-verify wit
   `MemberMoveEngine` into their own class, which would also make the receiver-candidate lookup (~5622-5770) a reusable
   piece for the Q10 tool. Pointer: Decision Q7 and R7.
 - Designing and building the `RetargetForwarderCallers` tool (Q10): its design is
-  `docs/current/proposals/proposal_retarget_forwarder_callers_tool.md` and a later plan-design session; this plan only
+  `docs/current/proposals/closed/proposal_retarget_forwarder_callers_tool.md` and a later plan-design session; this plan only
   waits on it (Steps 16, 18, 19).
 - New tools wrapping `ConvertMethodToPropertyAsync` or `AddRemoveParamsAsync` (kept unused by Q2 and Q3; a
   `MethodSignature` option for `AddRemoveParamsAsync` is a TODO, not a step).
