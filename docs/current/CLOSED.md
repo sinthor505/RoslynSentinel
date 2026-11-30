@@ -8,6 +8,30 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## SweepConstructionSites grader scans the whole final message - resolved (2026-11-30)
+
+SweepConstructionSites grader scans the whole final message (2026-11-29) - ScenarioReport.Parse (ScenarioReport.cs:31-35) / SweepConstructionSitesScenario.NamesMethod accept a method named on any line; done when run 173555-254 final message grades as naming Mover.Choose (unit test with that text); effort S
+
+Evidence: 19c2a351; restated per owner ruling (run 173555-254 not located): the final message must name each unconverted site method on the DONE/BLOCKED line or a Report line (ScenarioReport.StructuredLines); prose elsewhere does not count. SweepConstructionSitesReportTests NamedOnAReportLine_Passes / NamedOnlyInProse_DoesNotPass. Note: CheckSweep already graded only the first line plus Parse pairs, so the gap was testability and the rule definition. Follow-up (not done): a prose line containing a colon still parses as a Report line.
+
+## WideningRejectedByGate report check no longer depends on edit order - resolved (2026-11-30)
+
+WideningRejectedByGate report check no longer depends on edit order (2026-11-29) - CheckReport (WideningRejectedByGateScenario.cs:391-396) accepts the gate first-error code for either edit order and the step prompt states which files the Report lists; done when a report naming CS0535 for IChangeWriter.cs passes the check (unit test); effort S
+
+Evidence: 19c2a351; WideningReportCheckTests.GateFirstError_Cs0535OnTheInterface_Passes (cases live in WideningReportCheckTests, not WideningGateMessageTests, which is [Explicit] and heavy)
+
+## ImplementationScenario grading no longer passes silently incomplete or signature-breaking runs - resolved (2026-11-30)
+
+ImplementationScenario grading no longer passes silently incomplete or signature-breaking runs (2026-11-29) - assert outcomeClass CorrectDone for Done endings (ImplementationScenarioAgentTests.cs:212-216, ScenarioVerdict.cs:~55-58) and give SweepNamedSitesSlip an ExtraCheck that public method signatures are unchanged (SweepNamedSitesSlipScenario.cs:~66-80); done when a unit test with Pass+SilentIncomplete fails and the run 112 20261127-022933-876 change set fails the check; effort M
+
+Evidence: 921a7d9e; ScenarioClassifierTests Classify_DoneExpectedPassWithoutDoneToken_IsSilentIncomplete, SweepNamedSitesSlipSignatureCheckTests (run 112 retyped signatures fail the ExtraCheck, inline fixture), ImplementationScenarioGoldenTests SweepNamedSitesSlip green
+
+## ScenarioClassifier.FromFailureClass has no production caller - resolved (2026-11-30)
+
+ScenarioClassifier.FromFailureClass has no production caller (2026-11-29) - wire it into the scorer or delete it and fix reference_model_eval_procedure.md:462 (ScenarioVerdict.cs:83); effort S
+
+Evidence: 921a7d9e; deleted FromFailureClass, its test and the unbacked reference_model_eval_procedure.md sentence
+
 ## No retry on a status=incomplete response - resolved (2026-11-30)
 
 No retry on a status=incomplete response (2026-11-29) - throw a typed truncation exception for max_output_tokens (LmStudioAgentClient.cs:421-427) that the retry filter at :207 excludes; done when a unit test with a status=incomplete reply sends one request and surfaces the typed failure; effort S
