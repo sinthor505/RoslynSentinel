@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
@@ -176,15 +177,20 @@ namespace MyApp.Services
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewQ");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var note = result.SuccessData?.GetType().GetProperty("callSitesNote")?.GetValue(result.SuccessData) as string;
-        Assert.That(note, Is.Not.Null, "RenameSymbol's success data must carry callSitesNote");
+        Assert.That(result.SuccessData?.GetType().GetProperty("callSitesNote"), Is.Null, "the text callSitesNote is replaced by the typed callSites");
+        var callSites = result.SuccessData?.GetType().GetProperty("callSites")?.GetValue(result.SuccessData) as IReadOnlyList<RewrittenFileSites>;
+        Assert.That(callSites, Is.Not.Null, "RenameSymbol's success data must carry callSites");
+        var file = callSites!.Single();
         Assert.Multiple(() =>
         {
-            Assert.That(note, Does.StartWith("Rewritten call sites:"));
-            Assert.That(note, Does.Contain("Cq.cs:4  public void U() { NewQ(); }"));
-            Assert.That(note, Does.Contain("Cq.cs:5  public void V() { NewQ(); }"));
-            Assert.That(note, Does.EndWith("These lines already use the new name; do not repeat the rename on them (other changes to them are fine)."));
+            Assert.That(file.File, Does.EndWith("Cq.cs"));
+            Assert.That(file.Lines.Any(l => l.Line == 4 && l.Text.Contains("public void U() { NewQ(); }")), Is.True, "line 4 carries its new text");
+            Assert.That(file.Lines.Any(l => l.Line == 5 && l.Text.Contains("public void V() { NewQ(); }")), Is.True, "line 5 carries its new text");
+            Assert.That(file.MoreCount, Is.EqualTo(0));
         });
+        Assert.That(result.Hints, Is.Not.Null, "a real rename that rewrote call sites carries the DoNotRepeat hint");
+        Assert.That(result.Hints!, Has.Count.EqualTo(1));
+        Assert.That(result.Hints![0], Is.EqualTo(new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)));
     }
 
     // H3: RenameSymbol remembers the lines it rewrote, so a later ReplaceSnippet with the old text of one of them can be told what happened.

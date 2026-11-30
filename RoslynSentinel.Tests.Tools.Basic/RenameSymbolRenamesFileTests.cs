@@ -300,7 +300,7 @@ public class RenameSymbolRenamesFileTests
     }
 
     [Test]
-    public async Task RenameSymbol_FileMoved_CallSitesNoteNamesThePostMoveFileAsync()
+    public async Task RenameSymbol_FileMoved_CallSitesNameThePostMoveFileAsync()
     {
         using var h = new Harness(
             ("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 1;\r\n}\r\n"),
@@ -309,12 +309,15 @@ public class RenameSymbolRenamesFileTests
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
-        var note = Json(rename).GetProperty("callSitesNote").GetString();
+        var files = Json(rename).GetProperty("callSites").EnumerateArray()
+            .Select(group => Path.GetFileName(group.GetProperty("file").GetString()!))
+            .ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(note, Does.Contain("  StandardCalc.cs:2"), "the moved file is named by its new name");
-            Assert.That(note, Does.Not.Contain("  Calc.cs:"), "the pre-move file name must not appear");
-            Assert.That(note, Does.Contain("  User.cs:4"), "an unmoved file keeps its name");
+            Assert.That(files, Does.Contain("StandardCalc.cs"), "the moved file is named by its new name");
+            Assert.That(files, Does.Not.Contain("Calc.cs"), "the pre-move file name must not appear");
+            Assert.That(files, Does.Contain("User.cs"), "an unmoved file keeps its name");
+            Assert.That(rename.Hints?.Select(hint => hint.Kind), Does.Contain(ResponseHintKind.DoNotRepeat));
         });
     }
 
