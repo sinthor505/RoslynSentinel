@@ -161,4 +161,54 @@ public class GitShellLocatorTests
         var second = Touch("g7", "bin", "sh.exe");
         Assert.That(Other(GitShellLocator.Locate(git, () => null).Path!), Is.EqualTo(Other(second)).IgnoreCase);
     }
+
+    [Test]
+    public void Ucrt64Layout_FindsTheShTwoLevelsUp()
+    {
+        var git = Touch("g8", "ucrt64", "bin", "git.exe");
+        var sh = Touch("g8", "usr", "bin", "sh.exe");
+
+        Assert.That(Other(GitShellLocator.Locate(git, () => null).Path!), Is.EqualTo(Other(sh)).IgnoreCase);
+    }
+
+    [Test]
+    public void LauncherBypass_CmdGitExeWithARealExecutableBeside_ReturnsTheRealOne()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("The launcher layout is Windows-only.");
+        }
+
+        var launcher = Touch("g9", "cmd", "git.exe");
+        var real = Touch("g9", "ucrt64", "bin", "git.exe");
+        Touch("g9", "mingw64", "bin", "git.exe");
+
+        Assert.That(GitProcess.PreferRealExecutableBesideLauncher(launcher), Is.EqualTo(real).IgnoreCase, "ucrt64 is probed before mingw64");
+    }
+
+    [Test]
+    public void LauncherBypass_FallsBackToMingw64_AndKeepsTheLauncherWhenNoRealExecutableExists()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("The launcher layout is Windows-only.");
+        }
+
+        var onlyMingw = Touch("g10a", "cmd", "git.exe");
+        var mingw = Touch("g10a", "mingw64", "bin", "git.exe");
+        Assert.That(GitProcess.PreferRealExecutableBesideLauncher(onlyMingw), Is.EqualTo(mingw).IgnoreCase);
+
+        var alone = Touch("g10b", "cmd", "git.exe");
+        Assert.That(GitProcess.PreferRealExecutableBesideLauncher(alone), Is.EqualTo(alone));
+    }
+
+    [Test]
+    public void LauncherBypass_LeavesAnExecutableOutsideACmdFolderAlone()
+    {
+        var shim = Touch("g11", "shims", "git.exe");
+        Touch("g11", "ucrt64", "bin", "git.exe");
+
+        Assert.That(GitProcess.PreferRealExecutableBesideLauncher(shim), Is.EqualTo(shim));
+        Assert.That(GitProcess.PreferRealExecutableBesideLauncher("git"), Is.EqualTo("git"), "the bare-name fallback passes through");
+    }
 }
