@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
@@ -147,5 +149,73 @@ public class CreateProjectOwnWritesTests
 
         var solutionText = await File.ReadAllTextAsync(fixture.SolutionPath);
         Assert.That(solutionText, Does.Contain("A&B Core.csproj"), "dotnet sln add should have added the project to the solution");
+    }
+
+    [Test]
+    public async Task CreateProject_Restore_FakeDelegateTargetsTheNewCsprojAndMessageCarriesTheRestoreFact()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var restoredPaths = new List<string>();
+        var config = Basic.TestEngines.SentinelConfiguration();
+        var impl = new WorkspaceProjectManagementImpl(
+            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            (path, _, _) =>
+            {
+                restoredPaths.Add(path);
+                return Task.FromResult(new SolutionRestoreResult(true, true, false, 0, "", TimeSpan.FromSeconds(1)));
+            });
+
+        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+
+        var expectedCsproj = Path.Combine(fixture.SolutionDirectory, "Extra", "Extra.csproj");
+        Assert.That(restoredPaths, Has.Count.EqualTo(1), "the fake restore should run exactly once, for the new project");
+        Assert.That(restoredPaths[0], Is.EqualTo(expectedCsproj).IgnoreCase, "the restore must target the new project file, not the solution");
+        Assert.That(result.IsError, Is.False, "a succeeded restore must not fail the creation");
+        var edit = (ProjectEditResult)result.SuccessData!;
+        Assert.That(edit.Message, Does.Contain("Restored project 'Extra' first"), "the message should carry the restore sentence for success");
+    }
+
+    [Test]
+    public async Task CreateProject_Restore_FailedRestoreDoesNotFailCreationAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var config = Basic.TestEngines.SentinelConfiguration();
+        var impl = new WorkspaceProjectManagementImpl(
+            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))));
+
+        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+
+        var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
+        Assert.That(File.Exists(Path.Combine(projectDir, "Extra.csproj")), Is.True, "a failed restore must not undo the project file");
+        Assert.That(Directory.Exists(projectDir), Is.True, "a failed restore must not undo the project directory");
+        Assert.That(result.IsError, Is.False, "a failed restore must not fail the creation");
+        var edit = (ProjectEditResult)result.SuccessData!;
+        Assert.That(edit.Message, Does.Contain("Restore of project 'Extra' ended with exit code 1"), "the message should carry the failure note");
+    }
+
+    [Test]
+    public async Task CreateProject_Restore_ThrowingRestoreDoesNotFailCreationAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var config = Basic.TestEngines.SentinelConfiguration();
+        var impl = new WorkspaceProjectManagementImpl(
+            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"));
+
+        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+
+        var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
+        Assert.That(File.Exists(Path.Combine(projectDir, "Extra.csproj")), Is.True, "a throwing restore must not undo the project file");
+        Assert.That(Directory.Exists(projectDir), Is.True, "a throwing restore must not undo the project directory");
+        Assert.That(result.IsError, Is.False, "a throwing restore must not fail the creation");
+        var edit = (ProjectEditResult)result.SuccessData!;
+        Assert.That(edit.Message, Does.Contain("Restore of project 'Extra' could not run"), "the message should carry the could-not-run note");
     }
 }
