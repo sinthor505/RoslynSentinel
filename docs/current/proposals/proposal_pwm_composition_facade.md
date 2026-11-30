@@ -1,0 +1,234 @@
+# Turn PersistentWorkspaceManager into a facade that composes named roles
+
+**Status:** PROPOSED 2026-11-30. Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass.
+
+## Motivation
+
+`RoslynSentinel.Common/PersistentWorkspaceManager.cs` (PWM) is 3,984 lines, 128 methods, and implements `IDisposable`
+plus 17 interfaces (`PersistentWorkspaceManager.cs:26`). `plan_split_persistent_workspace_manager.md` moves the easy
+pieces out (about 400 lines); its deferred follow-ups F1-F7 reach about 1,450 lines at best, with the remaining code
+split across partial files rather than given boundaries. Line numbers below are from HEAD on 2026-11-30 and shift as
+that plan lands.
+
+Why the class resists splitting (from two read-only investigations on 2026-11-30, session e4):
+
+1. **State with no boundary.** `_workspace`, `_solutionLock`, `CurrentSolution`, `_workspaceVersion` and the load
+   timestamps are plain fields read and written at about 100 sites; `_workspaceVersion` is passed by `ref` to
+   `Interlocked.Increment` at six sites. A helper that needs this state must reach back into the class, which is why
+   `MoveMember` and `ExtractClassWithForwarders` refuse the clusters (plan Q13 probe).
+2. **Change tracking with mixed roles.** Seven collections look like one mechanism but do five jobs:
+   echo admission (`_internalChanges`, `_knownFileHashes`), work queue (`_pendingChanges`), drift visibility list
+   (`_externalChanges`), per-agent observed content (`_observedHashes`), encoding and guard state
+   (`_knownFileBomPresence`, `_foldRefusedFiles`). Only echo admission is duplicated. The rollout comment at
+   `PersistentWorkspaceManager.cs:58-66` calls `_externalChanges` a suppression mechanism, but since the write latch was
+   removed (comment at 2449) it is the list `AdminTools` and the Build drift hint read.
+3. **Lock rules live in comments.** Order is edge gate -> `_solutionLock` -> OS write lock -> `FilePathLock`; no
+   inversion or re-entry was found, but about 12 members assume a held lock with no `Locked` suffix (only
+   `SwapInFreshWorkspaceLocked` has one). `_solutionLock` is held across a full MSBuild reload in the debounce (~1822)
+   and across OS-lock waits of up to 10 s, so every read through `GetCurrentSolutionAsync` (2124-2146) stalls behind it.
+4. **Policy inline in the mechanism.** `ApplyProposedChangesCoreAsync` (2345-3005, ~660 lines) carries the refusal
+   guards (halt, stale workspace, ledger, EOL, stale read, fold pending, concurrent edit and others; 11 in total per the
+   plan's design review, full list not re-verified here) as one method.
+5. **Roles reached by cast, not by DI.** Only `ISolutionProvider`, `IWorkspaceManager` and `IWorkspaceReader` are
+   registered, as forwards to the PWM singleton (`RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs:43-45`).
+   The other 14 interfaces are reached by casting the instance: `HaltInfo` from four casts
+   (`RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs:865-868`), six `(IWorkspaceReader)_workspaceManager`
+   casts (`SymbolRelationshipService.cs:267`, `ForwarderRetargetEngine.cs:24`, `RefactoringStructuralService.cs:101`,
+   `CoreRefactoringService.cs:60,83`, `RefactoringSignatureService.cs:200`), three casts to `IScopedOperationLedger`
+   (`IdleRestartMonitor.cs:82`, `CoreRefactoringService.cs:706`, `WorkspaceFileEditService.cs:532`). Seven sites use
+   `as`/`is` (`WholeFileWriteService.cs:924`, `EditAttributionFindings.cs:88`, `WriteRefusal.cs:72`,
+   `WorkspaceFileEditService.cs:538,609,705`, `SolutionLoadState.cs:135`): if a role moved to another object they would
+   silently return null and disable the feature. Four places resolve the concrete type
+   (`ServiceRegistrationExtensionsBasic.cs`, 17 hits; `LargeResultOffloadFilter.cs:27`; `BreakerFilters.cs:94`;
+   `ToolResultMarshaller.cs:71`).
+6. **Defects found on the way** (INBOX, 2026-11-30 16:32): BOM-only change dropped and BOM state never refreshed on
+   write; delete-fold keeps the hash baseline (hypothesis); renames ignore the old path; `_pendingChanges`
+   snapshot-then-clear race (hypothesis); unnested lock release in the chokepoint `finally` (2947-2954).
+
+A prior attempt to consume only the narrow interfaces was abandoned (owner): callers then had to instantiate several
+objects or new types implementing a subset of interfaces, and finding which type supplied a capability needed a
+cheat-sheet. The design below keeps a single object to construct and to discover from.
+
+## Proposal
+
+### Target shape (decided)
+
+PWM stays the one object a host or test creates. It implements only the workspace API proper and exposes every other
+role as a named property:
+
+```csharp
+public sealed class PersistentWorkspaceManager
+    : IWorkspaceManager, ISolutionProvider, IWorkspaceReader, IWorkspaceMutator, IDisposable
+{
+    public WorkspaceBreakers Breakers { get; }            // .Mutation, .Orientation, .Unrecoverable
+    public IScopedOperationLedger OperationLedger { get; }
+    public IRateLimiter RateLimiter { get; }
+    public ISymbolResolver Symbols { get; }
+    public IObservedContentLedger ObservedContent { get; }
+    public WorkspaceLoadTracker LoadTracking { get; }     // reload failure, background reload, edge gate
+    public EditAttributionGuard EditAttribution { get; }  // attribution ledger, edit effects
+}
+```
+
+- **Construction:** one constructor builds every role. Tests replace one role through an internal overload taking a
+  roles record (`defaults with { OperationLedger = fake }`); no subset types.
+- **Discovery:** `pwm.` lists every capability. `services.AddPersistentWorkspace()` registers PWM and every role
+  interface (`sp => sp.GetRequiredService<PersistentWorkspaceManager>().OperationLedger`, ...); that method is the
+  in-code cheat-sheet. Host and test helpers (`Tests.Support.Basic/TestEngines.cs:42`) call the same method.
+- **Consumer rule:** production engines and tools inject the narrow interface they need; the hub is for hosts, tests
+  and orchestration code. This is a convention, not enforced.
+- **Placement:** helpers in `RoslynSentinel.Common/Workspace/`, namespace `RoslynSentinel.Common`, `internal` unless a
+  property exposes them (plan Q16).
+
+### Helper rules (decided)
+
+- A helper owns its fields outright and exposes intention-named methods. Passing a shared `readonly` collection into a
+  helper constructor is allowed only as a migration slice; the field moves into the helper in a later slice.
+- Fields that are reassigned or are value types (`_workspace`, `CurrentSolution`, `_workspaceVersion`, timestamps,
+  watcher flags) cannot be shared by reference; they live in `WorkspaceKernel` or in the helper that owns them.
+- Tests that reflect on private field names (`CreateFileDeleteFileTests.cs:494,588,669,735` on `_knownFileHashes`,
+  `FoldPendingGuardTests.cs:393-394` on `_foldRefusedFiles`, `WorkspaceDebounceReloadTests.cs:273` on
+  `ReloadWorkspaceFromDiskAsync`) get a test seam on the helper in the slice that moves the field.
+
+### Phases
+
+Each phase leaves a green, shippable state. Size tags: S, M, L, DS (needs a design session).
+
+**P0 - Defect fixes (S-M, independent).** Fix the five INBOX defects in a small plan before any restructuring. The two
+hypotheses (delete-fold baseline, pending-queue race) get a failing test first. Not blocked by anything below.
+
+**P1 - DI step zero (M, no PWM change).** Add `AddPersistentWorkspace()` registering all 17 interfaces as forwards to
+the singleton. Replace casts with constructor injection in slices, `as`/`is` sites first (they fail silently). Give
+`FakeWorkspaceManager` the five interfaces it lacks today (`IWorkspaceReloadFailureProvider`,
+`IEditAttributionLedgerProvider`, `IEditEffectIndexProvider`, `IEdgeGateLeaseSource`, `IBackgroundReloadSource`) or a
+role property for each. After P1 no consumer depends on PWM implementing a role interface.
+
+**P2 - Roles that are ready now (S-M, public-API exception).** Re-point registrations and remove the interfaces from
+PWM for the roles that already have their own object or no typed consumer: the three breakers (`_mutationBreaker`,
+`_orientationBreaker`, `_unrecoverableBreaker`), `IScopedOperationLedger` (`_ledger`), `IRateLimiter`
+(`ToolCallRateLimiter`), `ISymbolResolver` (`SymbolResolver`; move `ResolveFromWire`/`ResolveFromWireAsync`/`CountLines`,
+3789-3865, into it), `IObservedContentLedger` (`ObservedHashLedger`, plan Step 8). 7 of 17 interfaces; removes the
+forwarders at 3715-3787 and 3874-3937.
+
+**P3 - Kernel with lock API and lock-free reads (L, DS, behaviour change).** `WorkspaceKernel` owns `_workspace`,
+`Solution`, version, `_solutionLock` and load timestamps (plan deferred Step 6), plus:
+- **Lock API.** `EnterWriteAsync(...)` returns a write scope that takes `_solutionLock` then the OS lock and releases
+  them nested in reverse order (fixes the unnested `finally`). Members that need the lock take the scope as a
+  parameter, so code without it cannot call them. The scope must survive `await`, so it is a class or plain struct,
+  not a `ref struct`.
+- **Lock-free reads (owner preference).** The immutable `Solution` is published with a volatile write at swap and
+  fold; `GetCurrentSolutionAsync` and the read API wait for load, then read it without `_solutionLock`. Reads during a
+  reload see the previous solution instead of stalling. Writers keep the lock; the chokepoint's version and stale-read
+  checks already run under it.
+
+**P4 - State helpers (M-L, DS for FileBaseline).**
+- `FileBaseline`: `_knownFileHashes` and `_knownFileBomPresence` as one entry per path (`Hash`, `HasBom`), plus a
+  pre-write registry of expected hashes and delete markers. It retires `_internalChanges`: the hash gate today only
+  sees Changed/Created events (`PersistentWorkspaceManager.cs:1430`) and a new file has no baseline until after the write
+  (2768), so registration before the write is what covers own deletes and creates. `RegisterOwnWrites` becomes one call.
+- `PendingFoldQueue`: `_pendingChanges` with `Enqueue`, atomic `DrainSnapshot`, `Requeue`.
+- `DriftList`: `_externalChanges` with add, list, acknowledge by path.
+- `ObservedHashLedger`: plan Step 8.
+- `WorkspaceLoadTracker`: load state, reload failure, `_unfoldedFiles`, `_foldRefusedFiles`, `_foldedAtUtc` (plan
+  deferred Step 12; reads the kernel).
+- One path-key type for all helpers; today the same file is keyed by `FilePathWrapper`, `PathComparison.Comparer` and
+  `OrdinalIgnoreCase`.
+
+**P5 - Kernel-dependent role interfaces (M, public-API exception).** Move `IWorkspaceReloadFailureProvider`,
+`IBackgroundReloadSource`, `IEdgeGateLeaseSource` to `LoadTracking` and `IEditAttributionLedgerProvider`,
+`IEditEffectIndexProvider` to `EditAttribution` (plan deferred Step 13). PWM is down to the 4 core interfaces.
+
+**P6 - Role helpers (L, DS for the watcher).** `SolutionReader` (2009-2197), `SolutionLoader` plus
+`WorkspaceStartupMaintenance` (927-1245; plan deferred Step 14), `DebouncedFileWatcher` (1277-1541; plan F2, Q5 still
+open), `DocumentFolder` (fold-on-read, flush, in-memory updates), `ReloadCoordinator` (debounce, reload, open, swap,
+retry; the swap itself becomes a kernel operation). `OnFileSystemChanged` reduces to: own echo per `FileBaseline` ->
+ignore; else enqueue and add to the drift list.
+
+**P7 - Write chokepoint as a pipeline (L, DS).** `WriteChokepoint` keeps the serialised core: lock order, version bump,
+in-memory update, baseline record, cache invalidation. The guards become ordered stages in three phases: pre-lock
+(halt, EOL pre-pass), in-lock (stale read, fold pending, concurrent edit, revalidation), post-write (edit attribution,
+edit effects). Refusal codes and text stay identical; the order is behaviour and is pinned by a test before the move
+(plan F3).
+
+### End state
+
+PWM holds the kernel and the role objects, wires them in its constructor, disposes them in order, implements 4
+interfaces as forwarders and keeps one or two short orchestrations. Estimated 300-500 lines (estimate from the member
+ranges, not measured).
+
+### Mapping to the current plan's follow-ups
+
+| Plan follow-up | Phase here |
+| --- | --- |
+| F1 `ExternalChangeTracker`/`FileHashBaseline` | P4 (`FileBaseline`, `DriftList`, `PendingFoldQueue`) |
+| F2 `DebouncedFileWatcher` | P6 |
+| F3 chokepoint stages, long-method splits | P7, P6 |
+| F4 cleanup (`_sessionHalted`, `AllowExactRestoreWhenWorkspaceStale`) | unchanged, any time |
+| F5 remove `_compilationCache` | unchanged, before P3 |
+| F6 kernel and stateful helpers | P3, P4, P5 |
+| F7 partial files | replaced by P6/P7 helpers; not needed |
+
+## Alternatives considered, not pursued
+
+- **Consume only the narrow interfaces, no hub** (tried earlier, abandoned): many objects or subset types to construct,
+  no way to find which type supplies a capability.
+- **Factory returning several objects or a record of roles:** solves construction, but callers still pass several
+  objects around and the `as` casts remain.
+- **Same namespace or folder only:** helps browsing, does not answer "which type implements `IFoo`". The folder is kept
+  for cohesion; a separate namespace adds little.
+- **One helper or one per-file `FileStateStore` holding all change-tracking collections:** atomic per-file updates and
+  one path key, but the queue needs drain semantics, the observed ledger is per agent and survives reloads, and
+  fold-refused state is cleared with the load tracker; it would recreate a small god class.
+- **Shared dictionaries passed into helper constructors as the end state:** two owners of one mutable structure, rules
+  still spread; kept only as a migration slice.
+- **Partial files only (plan F7):** about 1,450 lines with no new boundaries; superseded by P6/P7.
+- **Extend `ExtractClassWithForwarders` first** (plan Q21 option B): parked; it fully handles none of the clusters and
+  has one consumer (evidence in the plan's Q21 entry).
+
+## Open questions
+
+1. Property names and grouping on the hub (`Breakers` as one object vs three properties; whether `LoadTracking` and
+   `EditAttribution` expose the helper type or narrow interfaces).
+2. Whether the hub properties also go on `IWorkspaceManager`, so a consumer holding the interface can reach a role
+   without the concrete type. Recommendation: no; consumers inject the role.
+3. Lock-free reads: which readers, if any, rely on reading the solution under `_solutionLock` for consistency with a
+   following write. Not traced.
+4. Pre-write registry semantics: multiple writers to one path, writes outside the chokepoint (`CreateProject` uses
+   `RegisterOwnWrites`, `ProjectStructureEngine.cs:1854`), registry expiry without a time window.
+5. Whether `PathComparison.Comparer` and `OrdinalIgnoreCase` actually differ on the supported platforms. Not checked.
+6. Whether `CompilationWarmupCoordinator.OnSolutionReloaded`/`OnWorkspaceSwapped`, called under `_solutionLock`
+   (3598-3606, ~1827), re-enter the manager. Not checked; P3 must know.
+7. Test host registrations in `RoslynSentinel.Tests.Server` and the full list of tests typed on the concrete class (31 of
+   196 references read). P1 sizing depends on both.
+8. Which test seams (`SetTestSolution`, `SetTestSolutionRoot`, `SetTestEditAttributionLedger`, `Add*ForTest`) survive once
+   tests can construct helpers directly.
+
+## Cost / risk
+
+- **Public API:** P2 and P5 remove 13 interfaces from PWM; each needs an explicit owner exception like the plan's F5.
+  P1 first makes that removal invisible to consumers.
+- **Behaviour changes:** lock-free reads (P3) and retiring `_internalChanges` (P4) change timing and drift noise. No
+  test pins `_internalChanges` today, so its removal will not turn the suite red by itself; P4 adds echo-suppression
+  tests first.
+- **Tooling:** the stateful clusters are hand-authored (plan Q13: `MoveMember` refuses them; TOOL-GAP recorded there).
+  Expect several `implementer-senior`-sized slices in P3, P4 and P7.
+- **Coupling that breaks silently:** the `as`/`is` sites (P1), reflection on field names, the ratchets keyed
+  `PersistentWorkspaceManager.cs::<member>` (`FirstMatchRatchetTests.cs:150`, `WhitespaceRatchetTests.cs:30`,
+  `PathComparisonRatchetTests.cs:207`), and the constructor shape used by `ActivatorUtilities` (`TestEngines.cs:53`).
+- **Sequencing:** starts after `plan_split_persistent_workspace_manager.md` closes (same file). The warm-up plan's hook
+  calls move unchanged with their enclosing members.
+- **Docs:** `reference_file_watcher_and_drift_detection.md` already disagrees with the source in four places (watch
+  patterns omit `*.props`/`*.targets`; handler order omits the no-baseline branch at 1469-1476; it says the
+  persisting-mismatch path is untested, but `FoldPendingGuardTests.cs:428` covers it; the `_knownFileBomPresence`
+  comment claims a per-write update); `reference_architecture_map.md` changes with P3 and P7.
+
+## Related
+
+- `docs/current/plans/plan_split_persistent_workspace_manager.md` (easy wins; F1-F7, Q13 probe, Q21 decision)
+- `docs/current/plans/plan_background_compilation_warmup.md` (hooks in the ctor, swap and reload paths)
+- `docs/current/plans/plan_roadmap_layering_and_project_splits.md` Phase 6 (kernel project below `Common`, D-Q106)
+- `docs/current/proposals/proposal_extract_class_with_forwarding_members_tool.md`
+- `docs/current/ideas/closed/idea_external_drift_hard_blocker.md:179-189` (origin of the staged hash-gate rollout)
+- `docs/current/references/reference_file_watcher_and_drift_detection.md`, `reference_architecture_map.md`
+- `docs/current/INBOX.md` lines dated 2026-11-30 16:32 (defects for P0)
+- Memory: `feedback_common_not_a_junk_drawer`, `project_pwm_composition_redesign_design`
