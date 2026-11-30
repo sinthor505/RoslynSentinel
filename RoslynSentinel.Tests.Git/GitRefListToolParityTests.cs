@@ -310,7 +310,7 @@ public class GitRefListToolParityTests
             Assert.That(result.Entries[1].Message, Does.Contain("日本語"));
             Assert.That(result.Entries[3].Message, Does.Contain("baseline"), "the WIP subject carries the commit subject");
             Assert.That(truncated.Entries, Has.Count.EqualTo(2));
-            Assert.That(truncated.IsTruncated, Is.True);
+            Assert.That(truncated.TotalCount, Is.EqualTo(4));
         });
     }
 

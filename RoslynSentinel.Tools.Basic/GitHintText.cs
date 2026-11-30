@@ -247,18 +247,26 @@ internal static class GitHintText
     {
         return result switch
         {
-            GitStatusResult { IsTruncated: true } s =>
+            GitStatusResult s when IsStatusCapped(s) =>
                 $"Status is truncated: {s.TotalStagedCount} staged, {s.TotalUnstagedCount} unstaged and {s.TotalUntrackedCount} untracked entries in total, " +
                 $"and each list shows only its first {Math.Max(s.Staged.Count, Math.Max(s.Unstaged.Count, s.Untracked.Count))}. " +
                 "stagedByStatus and unstagedByStatus hold the per-status counts; maxEntries (up to 5000) lists every entry.",
-            GitTagResult { IsTruncated: true } t =>
+            GitTagResult t when t.TotalCount > t.Tags.Count =>
                 $"Tag list is truncated: {t.Tags.Count} of {t.TotalCount} tags returned; count (up to 100) returns more.",
-            GitStashResult { IsTruncated: true } s =>
+            GitStashResult s when s.TotalCount > s.Entries.Count =>
                 $"Stash list is truncated: {s.Entries.Count} of {s.TotalCount} entries returned; count (up to 100) returns more.",
-            GitHunksResult { IsTruncated: true } h =>
+            GitHunksResult h when h.TotalHunks > h.Hunks.Count =>
                 $"Hunk list is truncated: {h.Hunks.Count} of {h.TotalHunks} hunks listed; count (up to 100) lists more. The fingerprint still covers the whole file diff.",
             _ => null,
         };
+    }
+
+    // The engine sets the Total*Count fields only on the capped branch, so a total above the listed count means the lists were cut.
+    private static bool IsStatusCapped(GitStatusResult s)
+    {
+        return (s.TotalStagedCount ?? 0) > s.Staged.Count
+            || (s.TotalUnstagedCount ?? 0) > s.Unstaged.Count
+            || (s.TotalUntrackedCount ?? 0) > s.Untracked.Count;
     }
 }
 

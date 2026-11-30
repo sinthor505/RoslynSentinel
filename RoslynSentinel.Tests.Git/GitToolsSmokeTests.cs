@@ -1041,7 +1041,7 @@ public class GitToolsSmokeTests
         // Default (50): 60 entries is over the threshold, so the result is truncated to a sample.
         var defaultResult = await _gitTools.GitTool(reason: "default status", GitOperation.status);
         var truncated = (GitStatusResult)defaultResult.SuccessData!;
-        Assert.That(truncated.IsTruncated, Is.True);
+        Assert.That(defaultResult.WarningDetails, Is.Not.Null);
         Assert.That(truncated.TotalUntrackedCount, Is.EqualTo(60), "counts stay complete when truncated");
         Assert.That(truncated.Untracked, Has.Count.EqualTo(10));
         Assert.That(defaultResult.WarningDetails, Does.Contain("truncated").And.Contain("60 untracked").And.Contain("maxEntries"));
@@ -1051,16 +1051,15 @@ public class GitToolsSmokeTests
         var bigResult = await _gitTools.GitTool(reason: "status with larger cap", GitOperation.status, maxEntries: 100);
         Assert.That(!bigResult.IsError, Is.True, bigResult.ErrorData?.Message);
         var full = (GitStatusResult)bigResult.SuccessData!;
-        Assert.That(full.IsTruncated, Is.False);
         Assert.That(bigResult.WarningDetails, Is.Null);
         Assert.That(full.Untracked, Has.Count.EqualTo(60), "maxEntries: 100 must return every one of the 60 entries");
         Assert.That(full.Untracked, Does.Contain("bulk00.txt").And.Contain("bulk59.txt"));
 
         // Boundary: total == maxEntries is not truncated; one fewer is.
-        var exact = (GitStatusResult)(await _gitTools.GitTool(reason: "exact cap", GitOperation.status, maxEntries: 60)).SuccessData!;
-        Assert.That(exact.IsTruncated, Is.False);
-        var under = (GitStatusResult)(await _gitTools.GitTool(reason: "cap below total", GitOperation.status, maxEntries: 59)).SuccessData!;
-        Assert.That(under.IsTruncated, Is.True);
+        var exact = await _gitTools.GitTool(reason: "exact cap", GitOperation.status, maxEntries: 60);
+        Assert.That(exact.WarningDetails, Is.Null);
+        var under = await _gitTools.GitTool(reason: "cap below total", GitOperation.status, maxEntries: 59);
+        Assert.That(under.WarningDetails, Is.Not.Null);
     }
 
     [TestCase(0)]
@@ -1935,7 +1934,23 @@ public class GitToolsSmokeTests
         var tags = (GitTagResult)result.SuccessData!;
         Assert.That(tags.Tags, Is.Empty);
         Assert.That(tags.TotalCount, Is.EqualTo(0));
-        Assert.That(tags.IsTruncated, Is.False);
+        Assert.That(result.WarningDetails, Is.Null);
+    }
+
+    [Test]
+    public async Task Git_Tag_List_CountBelowTotal_WarnsTruncatedFromCountsAsync()
+    {
+        RunGit(_repoDir, "tag", "v1");
+        RunGit(_repoDir, "tag", "v2");
+        RunGit(_repoDir, "tag", "v3");
+
+        var result = await _gitRemote.GitRemoteTool(reason: "list two of three tags", GitRemoteOperation.tag, action: GitAction.list, count: 2);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var tags = (GitTagResult)result.SuccessData!;
+        Assert.That(tags.Tags, Has.Count.EqualTo(2));
+        Assert.That(tags.TotalCount, Is.EqualTo(3));
+        Assert.That(result.WarningDetails, Does.Contain("2 of 3 tags"), "the envelope warning is computed from the counts now that the payload carries no flag");
     }
 
     [Test]
@@ -2123,7 +2138,23 @@ public class GitToolsSmokeTests
         var stash = (GitStashResult)result.SuccessData!;
         Assert.That(stash.Entries, Is.Empty);
         Assert.That(stash.TotalCount, Is.EqualTo(0));
-        Assert.That(stash.IsTruncated, Is.False);
+        Assert.That(result.WarningDetails, Is.Null);
+    }
+
+    [Test]
+    public async Task Git_Stash_List_CountBelowTotal_WarnsTruncatedFromCountsAsync()
+    {
+        MakeOneStashEntry();
+        MakeOneStashEntry();
+        MakeOneStashEntry();
+
+        var result = await _gitRemote.GitRemoteTool(reason: "list two of three stash entries", GitRemoteOperation.stash, action: GitAction.list, count: 2);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var stash = (GitStashResult)result.SuccessData!;
+        Assert.That(stash.Entries, Has.Count.EqualTo(2));
+        Assert.That(stash.TotalCount, Is.EqualTo(3));
+        Assert.That(result.WarningDetails, Does.Contain("2 of 3 entries"));
     }
 
     [Test]
@@ -2677,7 +2708,8 @@ public class GitToolsSmokeTests
         var hunks = (GitHunksResult)result.SuccessData!;
         Assert.That(hunks.Path, Is.EqualTo("a.txt"));
         Assert.That(hunks.TotalHunks, Is.EqualTo(3));
-        Assert.That(hunks.IsTruncated, Is.False);
+        Assert.That(hunks.Hunks, Has.Count.EqualTo(hunks.TotalHunks));
+        Assert.That(result.WarningDetails, Is.Null);
         Assert.That(hunks.Fingerprint, Is.Not.Null.And.Not.Empty);
         Assert.That(hunks.Hunks.Select(h => h.Index), Is.EqualTo(new[] { 1, 2, 3 }));
         Assert.That(hunks.Hunks.Select(h => h.NewStart), Is.EqualTo(new[] { 3, 16, 27 }));
@@ -2718,7 +2750,8 @@ public class GitToolsSmokeTests
         var cappedHunks = (GitHunksResult)capped.SuccessData!;
         Assert.That(cappedHunks.Hunks, Has.Count.EqualTo(1));
         Assert.That(cappedHunks.TotalHunks, Is.EqualTo(3));
-        Assert.That(cappedHunks.IsTruncated, Is.True);
+        Assert.That(cappedHunks.TotalHunks, Is.GreaterThan(cappedHunks.Hunks.Count));
+        Assert.That(capped.WarningDetails, Does.Contain("truncated"));
         Assert.That(cappedHunks.Fingerprint, Is.EqualTo(all.Fingerprint), "the fingerprint covers the whole file diff, not the listed subset.");
     }
 

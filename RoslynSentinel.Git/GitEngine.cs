@@ -425,7 +425,6 @@ public class GitEngine : IGitOperations
             IsError = false,
             Tags = all.Take(take).ToList(),
             TotalCount = all.Count,
-            IsTruncated = all.Count > take,
         };
     }
 
@@ -835,7 +834,6 @@ public class GitEngine : IGitOperations
             IsError = false,
             Entries = all.Take(take).ToList(),
             TotalCount = all.Count,
-            IsTruncated = all.Count > take,
         };
     }
 
@@ -1652,7 +1650,6 @@ public class GitEngine : IGitOperations
             Path = path,
             Fingerprint = diff.Fingerprint,
             TotalHunks = diff.Hunks.Count,
-            IsTruncated = diff.Hunks.Count > limit,
             Hunks = diff.Hunks.Take(limit).Select(ToHunkEntry).ToList(),
             Note = $"Pass hunkIds with this hunkFingerprint to {GitHintTokens.Inline(GitHintKey.GitStagePathCall)}, or lineRange. " +
                    "Hunks are zero-context: adjacent edits are separate hunks.",
@@ -1881,7 +1878,6 @@ public class GitEngine : IGitOperations
             Staged = status.Staged,
             Unstaged = status.Unstaged,
             Untracked = status.Untracked,
-            IsTruncated = status.IsTruncated,
             TotalStagedCount = status.TotalStagedCount,
             TotalUnstagedCount = status.TotalUnstagedCount,
             TotalUntrackedCount = status.TotalUntrackedCount,
@@ -2193,7 +2189,6 @@ public class GitEngine : IGitOperations
                 IsError = false,
                 Branch = branch,
                 IsClean = isClean,
-                IsTruncated = true,
                 InProgress = snapshot.InProgress,
                 TotalStagedCount = staged.Count,
                 TotalUnstagedCount = unstaged.Count,

@@ -470,12 +470,12 @@ public class GitStatusToolParityTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(truncated.IsTruncated, Is.True);
+            Assert.That(truncated.TotalUnstagedCount, Is.GreaterThan(truncated.Unstaged.Count));
             Assert.That(truncated.TotalUnstagedCount, Is.EqualTo(12));
             Assert.That(truncated.TotalUntrackedCount, Is.EqualTo(12));
             Assert.That(truncated.Unstaged, Has.Count.EqualTo(10));
             Assert.That(truncated.UnstagedByStatus, Is.EqualTo(new Dictionary<string, int> { ["modified"] = 12 }));
-            Assert.That(exact.IsTruncated, Is.False);
+            Assert.That(exact.TotalUnstagedCount, Is.Null, "the Total*Count fields are set only when the lists were capped");
             Assert.That(exact.Unstaged, Has.Count.EqualTo(12));
             Assert.That(tiny.Unstaged, Has.Count.EqualTo(3), "the sample is capped by maxEntries when that is below 10");
         });

@@ -10,10 +10,6 @@ public record GitHunksResult : GitResult
     {
         get; set;
     }
-    public bool IsTruncated
-    {
-        get; set;
-    }
     public List<GitHunkEntry> Hunks { get; set; } = [];
     public string? Note
     {
