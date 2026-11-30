@@ -1,6 +1,6 @@
 # RetargetForwarderCallers: move callers of an old class's forwarders onto the engine the forwarder delegates to
 
-**Status:** APPROVED 2026-11-29. Plan: plans/plan_retarget_forwarder_callers_tool.md (the plan supersedes this doc's anchors and counts, which are stale; Step 21 of the plan corrects them).
+**Status:** IMPLEMENTED 2026-11-29. Built by plan_retarget_forwarder_callers_tool (plans/closed/): d28557ec..033daa29; anchors and counts corrected.
 
 ## Motivation
 
@@ -9,12 +9,12 @@ class as temporary `[Obsolete("Use X.Method")]` forwarders (`M(...) => _newEngin
 removes them last (plan Step 18). Between those two points every caller of every forwarder has to move to the new
 engine. No tool does that.
 
-Measured on 2026-11-29 (`Search`, text mode, pattern `_memberRefactoringEngine\.`): 259 matches, of which 38 are in
-production projects and 221 in test projects (218 in `RoslynSentinel.Tests.Basic`, 3 in `RoslynSentinel.Tests.Tools.Basic`).
-The plan adds about 24 call sites that use another receiver name and about 54 fixture field or `SetUp` factory lines
-in about 38 files (brief figures, not re-measured here; the plan's Step 15a is the measurement step). Production sites
-are in `RefactoringStructuralImpl`, `RefactoringSignatureImpl`, `CoreRefactoringImpl` (for example
-`CoreRefactoringImpl.cs:620`) and `CodeTransformTools`.
+Corrected 2026-11-29 (HEAD 06fc275f, `plan_retarget_forwarder_callers_tool` grounding; the 259/38/221 first measured here were stale):
+0 production sites remain (split-plan Step 14 moved them); 341 test call sites on `MemberRefactoringEngine` in 33 files
+(217 on `_memberRefactoringEngine`, 102 `engine`, 11 `CreateEngine(workspace).X`, 10 `_memberEngine`, 1 static), plus 54
+`BasicRefactoringEngine.ChangeSignatureAsync` sites in 14 files. 15 holder files keep the engine in a private field
+(227 sites); helper-, tuple- and local-held holders (about 114 sites) stay manual. The built tool's dry run on the repo
+matched this census (retargeted 228 and 53; see the plan's Step 20).
 
 The plan's own estimate for the manual route is 12-15 hand-made `ReplaceSnippet` receiver batches, "a lower bound"
 (plan Step 16 text and risk R5). Owner decision Q10 (plan, 2026-11-29) makes Steps 16, 18 and 19 wait for this tool
@@ -30,8 +30,8 @@ scope at that site. Survey of the tool surface (each claim checked against sourc
 | --- | --- |
 | `RenameSymbol` | One name to one name; call shape and receiver are untouched. |
 | `ChangeSignature` / `MethodSignature` | Parameters only. `ChangeSignature` does update call sites solution-wide, but only for the parameter list (tool description, `CoreRefactoringTools.cs:35`); it cannot change a receiver or retype. |
-| `ConstructorParameter` with `callSiteFixups` | Adds a parameter and threads an expression to every constructor call (`RefactoringSignatureImpl.cs:480-530` region; `ConstructorCallSiteFinder.FindAsync`, `ConstructorCallSiteFinder.cs:96`). No retype of an existing parameter ([finding](../findings/finding_constructorparameter_methodsignature_no_retype_operation.md)), and it cannot see reflective callers such as `ActivatorUtilities.CreateInstance<RefactoringStructuralImpl>(...)` at `RoslynSentinel.Tests.Support.Basic/TestTools.cs:62-67`. |
-| `MoveMember` | An instance move rewrites receivers but also moves the member bodies. Keep modes (`keepDelegator`, `keepAsDeprecatedWrapper`) deliberately leave callers alone: `MemberRefactoringEngine.cs:4549-4553` does `rows = rows.Take(0).ToList()` when `oldMember != remove`, and the closed keep-mode proposal records it as a decision ([proposal](./closed/proposal_movemember_keep_delegator_and_same_class_calls.md), open question 1, line 262). |
+| `ConstructorParameter` with `callSiteFixups` | Adds a parameter and threads an expression to every constructor call (`RefactoringSignatureImpl.cs:480-530` region; `ConstructorCallSiteFinder.FindAsync`, `ConstructorCallSiteFinder.cs:96`). No retype of an existing parameter ([finding](../../findings/finding_constructorparameter_methodsignature_no_retype_operation.md)), and it cannot see reflective callers such as `ActivatorUtilities.CreateInstance<RefactoringStructuralImpl>(...)` at `RoslynSentinel.Tests.Support.Basic/TestTools.cs:62-67`. |
+| `MoveMember` | An instance move rewrites receivers but also moves the member bodies. Keep modes (`keepDelegator`, `keepAsDeprecatedWrapper`) deliberately leave callers alone: `MemberRefactoringEngine.cs:4549-4553` does `rows = rows.Take(0).ToList()` when `oldMember != remove`, and the closed keep-mode proposal records it as a decision ([proposal](proposal_movemember_keep_delegator_and_same_class_calls.md), open question 1, line 262). |
 | `Inline` | `InlineMethodAsync` (`AdvancedStructuralEngine.cs:2077`) replaces call sites with the method body and then removes the declaration. A forwarder body `_impl.M(x)` reads an instance field, so a call site whose receiver is another object is refused as "instance member of another instance" (`ThrowIfInlinedNamesDoNotRebind`, `:1966-1969`), and a non-plain receiver is refused at `:1971-1974`. Not run live against a forwarder; the refusal is read from source. Also, `Engines.Basic` cannot see `Engines.Advanced` (CLAUDE.md layering), so the shared lookup could not be reused from there. |
 | `SemanticFindReplace` | Modes are `invertBoolean`, `replaceConstruction` (`new T(...)` only) and `removeNullForgiving` (plan Step 16 text). No receiver mode. |
 | `ReplaceSnippet` / `ApplyDiff` | One site (or one exact text) at a time; no replace-all. This is the 12-15-slice route the plan wants to avoid. |
@@ -123,8 +123,8 @@ Only the receiver span is edited (an instance forwarder: replace `memberAccess.E
   (`IsDestinationType` `:5708`, which falls back to a fully-qualified-name comparison because the symbol comes from a
   different compilation), and filters out instance members that are only name-visible from a nested class
   (`IsReachableUnqualified` `:5739`, against CS0120). Outcomes are `Valid`, `NoCandidateIntroducible` and `Ambiguous`.
-  Both filters exist because of closed defects: [candidate lookup misses sibling field](../blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md)
-  and [false CS0120 across nested classes](../blockers/closed/blocking_error_movemember_batch_false_cs0120_cross_nested_class.md).
+  Both filters exist because of closed defects: [candidate lookup misses sibling field](../../blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md)
+  and [false CS0120 across nested classes](../../blockers/closed/blocking_error_movemember_batch_false_cs0120_cross_nested_class.md).
   The lookup is inline in a 355-line method with local functions, so it must first be extracted into a helper. The plan
   excludes splitting that method (Out of scope), so this extraction is this tool's work, not the plan's.
 - Receiver-only edit: `new TextChange(receiverSpan, newReceiver)` with `receiverSpan = memberAccess.Expression.Span`
@@ -179,18 +179,18 @@ This is a planning requirement recorded here so the plan-design session does not
   bodies, which is not wanted here (the bodies already moved). Changing the decision would couple two unrelated behaviours.
 - **`Inline` on each forwarder.** Refuses an instance-field body at a foreign receiver (see survey), deletes the declaration
   as part of the same call, and lives in a project `Engines.Basic` cannot reference.
-- **Generalize [`RedirectCalls`](./proposal_redirect_calls_tool.md).** See the comparison below; the receiver choice needs an
+- **Generalize [`RedirectCalls`](../proposal_redirect_calls_tool.md).** See the comparison below; the receiver choice needs an
   in-scope semantic lookup, which a syntactic call-shape remap does not have.
 - **A new `SemanticFindReplace` mode.** It would fit the "replace-all" shape, but that tool is match-and-substitute; the
   inputs here (which old class, per-member target discovered from the forwarder body, in-scope candidate lookup,
   `callSiteFixups` precedence) belong with the move cluster, which owns that machinery. Not pursued; revisit only if the
   placement question (open question 3) goes the other way.
-- **`ChangeSymbolType`** ([proposal](./proposal_changesymboltype_tool.md), unimplemented). Rewrites references when a
+- **`ChangeSymbolType`** ([proposal](../proposal_changesymboltype_tool.md), unimplemented). Rewrites references when a
   declaration's type changes; it is not a receiver retarget and does not pick a different object.
 
 ### How this differs from `RedirectCalls`
 
-[`proposal_redirect_calls_tool.md`](./proposal_redirect_calls_tool.md) is also unimplemented and covers a different rewrite:
+[`proposal_redirect_calls_tool.md`](../proposal_redirect_calls_tool.md) is also unimplemented and covers a different rewrite:
 
 | | `RedirectCalls` (proposed) | `RetargetForwarderCallers` (this) |
 | --- | --- | --- |
@@ -269,13 +269,13 @@ real forwarder (read from source only).
 
 ## Related
 
-- Plan: [plan_split_member_refactoring_engine](../plans/plan_split_member_refactoring_engine.md) (Q10, risk R5, Steps 2, 11, 13, 16, 18, 19).
-- [proposal_redirect_calls_tool](./proposal_redirect_calls_tool.md) - different rewrite, compared above.
-- [proposal_changesymboltype_tool](./proposal_changesymboltype_tool.md) - declaration retype, unimplemented.
-- [finding_constructorparameter_methodsignature_no_retype_operation](../findings/finding_constructorparameter_methodsignature_no_retype_operation.md).
-- [blocking_error_movemember_no_retype_tool_for_di_chain_call_sites](../blockers/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md) - the constructor-threading precedent; `callSiteFixups` shipped, retype did not.
-- [proposal_movemember_keep_delegator_and_same_class_calls](./closed/proposal_movemember_keep_delegator_and_same_class_calls.md) - keep modes leave callers untouched.
-- Closed defects behind the lookup filters: [candidate lookup misses sibling field](../blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md), [false CS0120 across nested classes](../blockers/closed/blocking_error_movemember_batch_false_cs0120_cross_nested_class.md).
+- Plan: [plan_split_member_refactoring_engine](../../plans/plan_split_member_refactoring_engine.md) (Q10, risk R5, Steps 2, 11, 13, 16, 18, 19).
+- [proposal_redirect_calls_tool](../proposal_redirect_calls_tool.md) - different rewrite, compared above.
+- [proposal_changesymboltype_tool](../proposal_changesymboltype_tool.md) - declaration retype, unimplemented.
+- [finding_constructorparameter_methodsignature_no_retype_operation](../../findings/finding_constructorparameter_methodsignature_no_retype_operation.md).
+- [blocking_error_movemember_no_retype_tool_for_di_chain_call_sites](../../blockers/blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md) - the constructor-threading precedent; `callSiteFixups` shipped, retype did not.
+- [proposal_movemember_keep_delegator_and_same_class_calls](proposal_movemember_keep_delegator_and_same_class_calls.md) - keep modes leave callers untouched.
+- Closed defects behind the lookup filters: [candidate lookup misses sibling field](../../blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md), [false CS0120 across nested classes](../../blockers/closed/blocking_error_movemember_batch_false_cs0120_cross_nested_class.md).
 - Memory `project_caller_fixup_tool_audit_idea` (an audit, not started, 2026-09-14 note): asks which breaking tools could share a
   caller-fixer. This tool is a concrete second instance: its extracted receiver lookup is the candidate shared fixer for any
   tool that must pick a receiver. The audit should be re-opened when this ships, with this tool as an input; this proposal

@@ -8,6 +8,24 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RetargetForwarderCallers: move callers of an old class's forwarders onto the engine the forwarder delegates to - resolved (2026-11-29)
+
+RetargetForwarderCallers: move callers of an old class's forwarders onto the engine the forwarder delegates to - [doc](proposals/closed/proposal_retarget_forwarder_callers_tool.md)
+
+Evidence: IMPLEMENTED 2026-11-29. Built by plan_retarget_forwarder_callers_tool (plans/closed/): d28557ec..033daa29; anchors and counts corrected.
+
+## Plan: build the RetargetForwarderCallers tool (receiver-only caller migration onto the engine a forwarder delegates to) - resolved (2026-11-29)
+
+Plan: build the RetargetForwarderCallers tool (receiver-only caller migration onto the engine a forwarder delegates to) - [doc](plans/closed/plan_retarget_forwarder_callers_tool.md)
+
+Evidence: IMPLEMENTED 2026-11-29. Steps 1-21: d28557ec, 56037aa4, 903b580b, b1c4e9d7, 8a35d4dd, 320a1c3b, 86f095d9, c09ab996, 7f6ebcdd, 30f5832a, 87072b10, 0f846e9d, 340d9691, fe273ac4, 96c0d815, 5c868815, 0d01cd0c, 033daa29; live dry runs on the repo matched the census.
+
+## RetargetForwarderCallers tool - resolved (2026-11-29)
+
+RetargetForwarderCallers tool for the MemberRefactoringEngine split (2026-11-29) - 21 steps, receiver-only caller retarget with fixture-field introduction and forwarder removal; unblocks split-plan Steps 16, 18, 19; effort L - [plan](plans/closed/plan_retarget_forwarder_callers_tool.md)
+
+Evidence: a1bad1a5..033daa29 (Steps 1-20: d28557ec, 56037aa4, 903b580b, b1c4e9d7, 8a35d4dd, 320a1c3b, 86f095d9, c09ab996, 7f6ebcdd, 30f5832a, 87072b10, 0f846e9d, 340d9691, fe273ac4, 96c0d815, 5c868815, 033daa29); live dry run on the repo matched the census (MemberRefactoringEngine 228 retargeted, BasicRefactoringEngine 53); split-plan Steps 16, 18, 19 can now use the tool
+
 ## Roadmap Phase 4.0 namespace-first pilot on the hint machinery - resolved (2026-11-29)
 
 Roadmap Phase 4.0: namespace-first pilot on the hint machinery and the ToolErrorMapper split (2026-11-29) - 11 steps, `ToolCallHint` and the catalog into `RoslynSentinel.Impl.Core.Hints`, mapper into `Impl.Core`, layering ratchet; effort M - [plan](plans/plan_namespace_first_pilot_hint_machinery.md)

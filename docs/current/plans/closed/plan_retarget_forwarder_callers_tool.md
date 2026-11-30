@@ -1,6 +1,6 @@
 # Plan: build the RetargetForwarderCallers tool (receiver-only caller migration onto the engine a forwarder delegates to)
 
-**Status:** APPROVED 2026-11-29. 21 steps build `RetargetForwarderCallers` (receiver-only caller migration with field introduction and forwarder removal); independent review clean at 784324e9.
+**Status:** IMPLEMENTED 2026-11-29. Steps 1-21: d28557ec, 56037aa4, 903b580b, b1c4e9d7, 8a35d4dd, 320a1c3b, 86f095d9, c09ab996, 7f6ebcdd, 30f5832a, 87072b10, 0f846e9d, 340d9691, fe273ac4, 96c0d815, 5c868815, 0d01cd0c, 033daa29; live dry runs on the repo matched the census.
 
 ## Problem
 
@@ -10,7 +10,7 @@ between, and no tool does a receiver-only retarget (re-measured 2026-11-29 at HE
 call sites on `MemberRefactoringEngine` in 33 files, plus 54 on `BasicRefactoringEngine.ChangeSignatureAsync`; the proposal's
 259/38/221 are stale). Owner decided to build the tool (that plan's Q10); its Steps 16, 18 and 19 wait for it.
 
-Source: [proposal_retarget_forwarder_callers_tool](../proposals/proposal_retarget_forwarder_callers_tool.md).
+Source: [proposal_retarget_forwarder_callers_tool](../../proposals/closed/proposal_retarget_forwarder_callers_tool.md).
 
 Intake (owner-confirmed 2026-11-29):
 - Goal: one tool call retargets every resolvable caller site; the receiver expression is the only thing edited.
@@ -423,6 +423,8 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   Dispatcher then: edits `ClaudeLeanModeTests.ClaudeAdvancedBaseline` (`RoslynSentinel.Tests.Server/ClaudeLeanModeTests.cs:45`, one list entry; the claude mode includes `CoreRefactoringTools`, `ToolClassRegistry.cs:269`), regenerates the
   tool-surface goldens (`ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1`; `RoslynSentinel.Tests.Harness/ToolSurfaceGolden/` and `RoslynSentinel.Tests.ModelEval/ToolSurfaceGolden/`, the files that list `ExtractClassWithForwarders`) and
   `docs/generated` (`ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1`, `scripts/Generate-ArchitectureMap.ps1`); a regenerating run writes the files and fails once, rerun to confirm green.
+- Added in practice (plan gap found in Batch C): the `McpToolsetControl` description in `RoslynSentinel.Tools.Basic/ToolsetControlTools.cs` must also name the new tool
+  (`McpToolsetControlTests.Catalog_EveryToolIsDeclared_AndTheDescriptionNamesEverySetAndTool`); done in 5c868815.
 - Done when: `Build` 0 errors; T26 green (`ErrorPolicyIntentTableTests.EveryDeclaredTool_HasATableEntry`, the golden tests, `ArchitectureDocFreshnessTests`, `ClaudeLeanModeTests`, `ClaudeLeanSchemaBudgetTests`, `McpToolsetControlTests`).
 - Effort: S, lane `implementer`, then dispatcher edit and regeneration
 - Done: 5c868815 (committed with Step 18; `McpToolsetControlTools.cs` description also had to name the tool, `Catalog_EveryToolIsDeclared_AndTheDescriptionNamesEverySetAndTool`; the `ToolsetCatalog.cs` entry landed earlier inside 662d2855)
@@ -457,6 +459,13 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   Step 16, not this plan), FAIL (the tool errors or proposes edits outside the named files: blocker doc).
 - Done when: both dry runs recorded in this plan (counts per reason, outcome class) and compared with the census.
 - Effort: S
+- Done 2026-11-29, in the implementing session (the new method on `CoreRefactoringTools` appeared after `McpToolsetControl(moveExtract)` without a fresh chat), served sha 033daa29.
+  Outcome class **MATCH** for both runs; both validated (`dry_run_ok`, no new compiler errors). Templates must be fully qualified
+  (`global::RoslynSentinel.Tests.Battery.Basic.TestEngines.X({arg1})`): the first attempt with `Basic.TestEngines.X(...)` failed the compile gate (CS0234/CS0103) because the receiver text is resolved inside each holder's own namespace.
+  - `MemberRefactoringEngine.cs`: retargeted 228 (census 227); unresolved 125 = `HolderNotSupported` 102 + `NonSimpleReceiver` 11 + `InsideOldClass` 12 (113 holder-side, census about 114); 19 fields introduced, 13 old holder fields removed, 14 holder files.
+  - `BasicRefactoringEngine.cs`: retargeted 53 (census 54); unresolved 2 (`DocCommentReference` 1, `HolderNotSupported` 1); 13 fields introduced, 13 old holder fields removed.
+  - Finding fixed in 033daa29: the first run removed 0 old holder fields because `ForwarderCleanup` only treated creation/identifier/literal/default right-hand sides as removable, while every real fixture assigns the old engine from a factory call; an invocation is now removable (D17).
+  - Note for split-plan Step 18: holders that still use a member that stays on the old class keep their old field; the unresolved list and `Search(mode: callers)` on the kept forwarders give the manual worklist.
 
 ### Step 21 - Docs and close
 - Files: `docs/current/proposals/proposal_retarget_forwarder_callers_tool.md`, `docs/current/TODO.md`, this plan
