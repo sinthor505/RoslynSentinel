@@ -14,8 +14,8 @@ public class AdminToolsLedgerTests
     private const string FileA = "C:\\fake\\Caller1.cs";
     private const string FileB = "C:\\fake\\Caller2.cs";
 
-    private IWorkspaceManager _workspaceManager;
-    private AdminTools _tools;
+    private IWorkspaceManager _workspaceManager = null!;
+    private AdminTools _tools = null!;
 
     [SetUp]
     public void SetUp()

@@ -52,7 +52,7 @@ public class MoveMemberToolCollateralRefusalTests
     "}");
 
     private IWorkspaceManager _workspaceManager;
-    private string _projectDir;
+    private string? _projectDir;
 
     [SetUp]
     public void Setup()

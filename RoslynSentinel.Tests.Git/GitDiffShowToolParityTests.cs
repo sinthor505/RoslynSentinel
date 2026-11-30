@@ -80,7 +80,7 @@ public class GitDiffShowToolParityTests
     }
 
     /// <summary>git with extra environment variables on this child only (author and committer dates), failing on a non-zero exit.</summary>
-    private static string RunGitEnv(string directory, IReadOnlyDictionary<string, string> environment, params string[] args)
+    private static string RunGitEnv(string directory, IReadOnlyDictionary<string, string?> environment, params string[] args)
     {
         var result = GitTestProcess.Run(directory, args, Timeout, noSystemConfig: true, extraEnvironment: environment);
         if (result.ExitCode != 0)
@@ -94,8 +94,8 @@ public class GitDiffShowToolParityTests
     private static string Commit(string directory, string message, string? authorDate = null)
     {
         var environment = authorDate is null
-            ? new Dictionary<string, string>()
-            : new Dictionary<string, string> { ["GIT_AUTHOR_DATE"] = authorDate, ["GIT_COMMITTER_DATE"] = authorDate };
+            ? new Dictionary<string, string?>()
+            : new Dictionary<string, string?> { ["GIT_AUTHOR_DATE"] = authorDate, ["GIT_COMMITTER_DATE"] = authorDate };
         RunGitEnv(directory, environment, [.. Identity, "commit", "--quiet", "--allow-empty", "--allow-empty-message", "-m", message]);
         return RunGit(directory, "rev-parse", "HEAD");
     }
@@ -856,7 +856,7 @@ public class GitDiffShowToolParityTests
         Commit(_repo, "", "2022-01-01T12:00:00+0100"); // an empty message
         Write(_repo, "a.txt", "5\n");
         RunGit(_repo, "add", "-A");
-        RunGitEnv(_repo, new Dictionary<string, string> { ["GIT_AUTHOR_NAME"] = "Émile Zürich", ["GIT_AUTHOR_EMAIL"] = "e@example.com", ["GIT_COMMITTER_NAME"] = "C", ["GIT_COMMITTER_EMAIL"] = "c@example.com" },
+        RunGitEnv(_repo, new Dictionary<string, string?> { ["GIT_AUTHOR_NAME"] = "Émile Zürich", ["GIT_AUTHOR_EMAIL"] = "e@example.com", ["GIT_COMMITTER_NAME"] = "C", ["GIT_COMMITTER_EMAIL"] = "c@example.com" },
             [.. Identity, "commit", "--quiet", "-m", "non-ASCII author"]);
 
         var utc = await ShowBothAsync(_repo, "HEAD~4");

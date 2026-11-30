@@ -29,7 +29,6 @@ public class ActiveToolSurfaceLiveTests
     {
         // Process-static: the profile and explicit hidden list, the hidden-name registry, and the validator's schema cache.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
     }
 
     // Builds a claude-lean host (not started), the same way ToolSurfaceControllerTests.BuildHarness does.

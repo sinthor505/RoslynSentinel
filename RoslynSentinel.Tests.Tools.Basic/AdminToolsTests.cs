@@ -17,8 +17,8 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [Category("McpServerStopConfirmation")] // sentinel:auto-category
 public class AdminToolsTests
 {
-    private IWorkspaceManager _workspaceManager;
-    private AdminTools _tools;
+    private IWorkspaceManager _workspaceManager = null!;
+    private AdminTools _tools = null!;
 
     [SetUp]
     public void Setup()

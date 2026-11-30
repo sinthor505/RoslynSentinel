@@ -46,7 +46,8 @@ public class AddMemberCallBindingTests
 
     private async Task<string> CurrentTextAsync(string fileName)
     {
-        var document = _workspaceManager.CurrentSolution!.Projects.SelectMany(p => p.Documents).Single(d => d.Name == fileName);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var document = solution.Projects.SelectMany(p => p.Documents).Single(d => d.Name == fileName);
         return (await document.GetTextAsync()).ToString();
     }
 
@@ -169,7 +170,7 @@ public class AddMemberCallBindingTests
             "    public void Save(long v) { }",
             "    public void Run() => Save(1);",
             "}")));
-        var solution = _workspaceManager.CurrentSolution!;
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
 
         Assert.That(await AddMemberCallBindingCheck.NameAppearsAsync(solution, "Unused"), Is.False, "A name in no document cannot be captured");
         Assert.That(await AddMemberCallBindingCheck.NameAppearsAsync(solution, "Save"), Is.True, "A name in a document must be checked");
@@ -208,7 +209,7 @@ public class AddMemberCallBindingTests
             "    public void Save(int v) { }",
             "}");
         SetFiles(("T.cs", source));
-        var solution = _workspaceManager.CurrentSolution!;
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var document = solution.Projects.Single().Documents.Single(d => d.Name == "T.cs");
         var root = await document.GetSyntaxRootAsync();
         var container = root!.DescendantNodes().OfType<ClassDeclarationSyntax>().Single();

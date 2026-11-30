@@ -116,7 +116,7 @@ public class GitLogToolParityTests
     }
 
     /// <summary>git with extra environment variables on this child only (identity and dates), failing on a non-zero exit.</summary>
-    private static string RunGitEnv(string directory, IReadOnlyDictionary<string, string> environment, params string[] args)
+    private static string RunGitEnv(string directory, IReadOnlyDictionary<string, string?> environment, params string[] args)
     {
         var result = GitTestProcess.Run(directory, args, TimeSpan.FromSeconds(60), noSystemConfig: true, extraEnvironment: environment);
         if (result.ExitCode != 0)
@@ -133,7 +133,7 @@ public class GitLogToolParityTests
     {
         var file = Path.Combine(_root, $"message{_messageFiles++}.txt");
         File.WriteAllBytes(file, (encoding ?? Utf8).GetBytes(message));
-        var environment = new Dictionary<string, string>();
+        var environment = new Dictionary<string, string?>();
         if (authorName is not null)
         {
             environment["GIT_AUTHOR_NAME"] = authorName;
@@ -553,7 +553,7 @@ public class GitLogToolParityTests
         Commit(_repo, "main 1\n", committerDate: Utc(1));
         Write(_repo, "main.txt", "m2\n");
         Commit(_repo, "main 2\n", committerDate: Utc(3));
-        RunGitEnv(_repo, new Dictionary<string, string> { ["GIT_COMMITTER_DATE"] = Utc(3), ["GIT_AUTHOR_DATE"] = Utc(3) },
+        RunGitEnv(_repo, new Dictionary<string, string?> { ["GIT_COMMITTER_DATE"] = Utc(3), ["GIT_AUTHOR_DATE"] = Utc(3) },
             "-c", "user.name=Test", "-c", "user.email=test@example.com", "merge", "--quiet", "--no-ff", "-m", "merge side", "side");
         Write(_repo, "main.txt", "m3\n");
         Commit(_repo, "after merge, older than its parent\n", committerDate: Utc(-100)); // skew: newer parent, older child
@@ -579,7 +579,7 @@ public class GitLogToolParityTests
         }
 
         RunGit(_repo, "checkout", "--quiet", mainBranch);
-        RunGitEnv(_repo, new Dictionary<string, string> { ["GIT_COMMITTER_DATE"] = Utc(2) },
+        RunGitEnv(_repo, new Dictionary<string, string?> { ["GIT_COMMITTER_DATE"] = Utc(2) },
             "-c", "user.name=Test", "-c", "user.email=test@example.com", "merge", "--quiet", "--no-ff", "-m", "octopus", "one", "two", "three");
 
         var result = await BothBackendsAsync(_repo, count: 100);
@@ -622,7 +622,7 @@ public class GitLogToolParityTests
         RunGit(_repo, "checkout", "--quiet", mainBranch);
         Write(_repo, "a.txt", "2\n");
         Commit(_repo, "main change\n", committerDate: Utc(2));
-        RunGitEnv(_repo, new Dictionary<string, string> { ["GIT_COMMITTER_DATE"] = Utc(3) },
+        RunGitEnv(_repo, new Dictionary<string, string?> { ["GIT_COMMITTER_DATE"] = Utc(3) },
             "-c", "user.name=Test", "-c", "user.email=test@example.com", "merge", "--quiet", "--no-ff", "-m", "merge side", "side");
         Write(_repo, "a.txt", "3\n");
         Commit(_repo, "tip change\n", committerDate: Utc(4));

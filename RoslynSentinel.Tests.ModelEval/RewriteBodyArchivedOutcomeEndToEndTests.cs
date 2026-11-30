@@ -38,7 +38,9 @@ public sealed class RewriteBodyArchivedOutcomeEndToEndTests
         Assert.That(text, Does.Contain(RunDirectoryArchive.UnfinishedOutcome), "the rewrite must not have happened before TearDown ends");
     }
 
+#pragma warning disable CS0618 // NUnit OrderAttribute is deprecated; replace with DependsOnTest when this ordered flow is redesigned.
     [Test, Order(1)]
+#pragma warning restore CS0618
     public void BodyArchivesWhileUnfinished()
     {
         _runDirectory = Path.Combine(Path.GetTempPath(), "RewriteBodyArchivedOutcomeEndToEndTests_" + Guid.NewGuid().ToString("N"));
@@ -47,7 +49,9 @@ public sealed class RewriteBodyArchivedOutcomeEndToEndTests
         PendingArchivedOutcomes.Register(TestContext.CurrentContext.Test.ID, _runDirectory, null);
     }
 
+#pragma warning disable CS0618 // NUnit OrderAttribute is deprecated; replace with DependsOnTest when this ordered flow is redesigned.
     [Test, Order(2)]
+#pragma warning restore CS0618
     public void AfterTestRewrote_AfterTearDown_WithTheRealOutcome()
     {
         Assert.That(_runDirectory, Is.Not.Null, "BodyArchivesWhileUnfinished must have run first");

@@ -72,7 +72,7 @@ public class GitRefListToolParityTests
     private static readonly string[] Identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
 
     /// <summary>git with extra environment variables on this child only (committer date), failing on a non-zero exit.</summary>
-    private static string RunGitEnv(string directory, IReadOnlyDictionary<string, string> environment, params string[] args)
+    private static string RunGitEnv(string directory, IReadOnlyDictionary<string, string?> environment, params string[] args)
     {
         var result = GitTestProcess.Run(directory, args, Timeout, noSystemConfig: true, extraEnvironment: environment);
         if (result.ExitCode != 0)
@@ -114,7 +114,7 @@ public class GitRefListToolParityTests
             args = [.. args, "-m", message];
         }
 
-        RunGitEnv(where, committerDate is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["GIT_COMMITTER_DATE"] = committerDate }, args);
+        RunGitEnv(where, committerDate is null ? new Dictionary<string, string?>() : new Dictionary<string, string?> { ["GIT_COMMITTER_DATE"] = committerDate }, args);
     }
 
     /// <summary>Branch list through the libgit2-only and the CLI-only reader; asserts identical DTOs and returns the CLI-backed result.</summary>

@@ -196,7 +196,7 @@ public class GitCasCommitTests
         Assert.That(committed.Count, Is.EqualTo(2 * RaceIterations));
         Assert.That(CommitCount(dir), Is.EqualTo(initialCount + 2 * RaceIterations));
         var reachable = RunGit(dir, "rev-list", "HEAD").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
-        Assert.That(committed, Is.All.Matches<string>(reachable.Contains), "every Committed hash must be reachable from the tip.");
+        Assert.That(committed, Is.All.Matches<string>(x => x is not null && reachable.Contains(x)), "every Committed hash must be reachable from the tip.");
         Assert.That(RunGit(dir, "ls-tree", "-r", "--name-only", "HEAD").Split('\n').Length, Is.EqualTo(1 + 2 * RaceIterations));
         Assert.That(Reflog(dir, "HEAD"), Has.Length.EqualTo(CommitCount(dir)), "HEAD's reflog gets one entry per commit.");
         Assert.That(Reflog(dir, "refs/heads/master"), Has.Length.EqualTo(CommitCount(dir)));
@@ -267,7 +267,7 @@ public class GitCasCommitTests
         var expectedTotal = initialCount + RaceIterations + cliSuccesses;
         Assert.That(CommitCount(dir), Is.EqualTo(expectedTotal), "total commits must be the initial ones plus the successes of both sides.");
         var reachable = RunGit(dir, "rev-list", "HEAD").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
-        Assert.That(committed, Is.All.Matches<string>(reachable.Contains));
+        Assert.That(committed, Is.All.Matches<string>(x => x is not null && reachable.Contains(x)));
         Assert.That(Reflog(dir, "HEAD"), Has.Length.EqualTo(expectedTotal));
         Assert.That(Reflog(dir, "refs/heads/master"), Has.Length.EqualTo(expectedTotal));
         AssertNoLockLeft(dir);

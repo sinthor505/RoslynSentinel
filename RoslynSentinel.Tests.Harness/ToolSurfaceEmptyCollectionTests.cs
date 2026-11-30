@@ -79,7 +79,6 @@ public class ToolSurfaceEmptyCollectionTests
     {
         // Both Configure calls read the environment, which SetUp has cleared, so they land on the built-in defaults.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
         ReplaceSnippetOptions.Configure([]);
     }
 

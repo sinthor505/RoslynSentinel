@@ -49,7 +49,8 @@ public class WorkspaceRefreshTests
             Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.SucceededFiles, Does.Contain(tempFile));
 
-            var doc = _manager.CurrentSolution!.Projects
+            var currentSolution = await _manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+            var doc = currentSolution.Projects
                 .SelectMany(p => p.Documents)
                 .FirstOrDefault(d => string.Equals(d.FilePath, tempFile, StringComparison.OrdinalIgnoreCase));
 
@@ -92,7 +93,8 @@ public class WorkspaceRefreshTests
             Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.SucceededFiles, Does.Contain(newFilePath));
 
-            var doc = _manager.CurrentSolution!.Projects
+            var currentSolution = await _manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+            var doc = currentSolution.Projects
                 .SelectMany(p => p.Documents)
                 .FirstOrDefault(d => string.Equals(d.FilePath, newFilePath, StringComparison.OrdinalIgnoreCase));
 
@@ -147,7 +149,7 @@ public class WorkspaceRefreshTests
             // After ApplyProposedChangesAsync returns the lock must be free.
             // GetCurrentSolutionAsync should not block.
             var sw = Stopwatch.StartNew();
-            var branchedTask = _manager.GetCurrentSolutionAsync(CancellationToken.None);
+            var branchedTask = _manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
             var completed = await Task.WhenAny(branchedTask, Task.Delay(TimeSpan.FromSeconds(2)));
             sw.Stop();
 

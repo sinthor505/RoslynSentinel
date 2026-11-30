@@ -39,7 +39,6 @@ public class ToolSurfaceParameterTests
     {
         // Process-static: the profile and explicit hidden list, the hidden-name registry, and the validator's schema cache.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
     }
 
     private sealed class Harness : IDisposable
@@ -197,7 +196,6 @@ public class ToolSurfaceParameterTests
 
         // There is no reset between the hosts: the per-host snapshot alone must decide host B's row.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
         using var hostB = BuildHarness();
         var rowB = hostB.Host.Services.GetRequiredService<ToolSurfaceController>().Current.Find("ReplaceSnippet");
 

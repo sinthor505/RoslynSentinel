@@ -213,6 +213,7 @@ public class DiagnosticEngineTests
             new AnalyzerImageReference(ImmutableArray.Create<DiagnosticAnalyzer>(new TestWarningSuppressor())));
     }
 
+#pragma warning disable RS1036, RS1038, RS1041 // Test-only suppressor loaded in-process via AnalyzerImageReference; it is never shipped as a compiler extension.
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     private sealed class TestWarningSuppressor : DiagnosticSuppressor
     {
@@ -229,4 +230,5 @@ public class DiagnosticEngineTests
             }
         }
     }
+#pragma warning restore RS1036, RS1038, RS1041
 }

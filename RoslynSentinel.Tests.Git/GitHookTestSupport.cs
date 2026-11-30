@@ -42,11 +42,11 @@ internal static class GitHookTestSupport
     internal static string Canon(string path) => Path.TrimEndingDirectorySeparator(LongPath(path.Replace('/', '\\')));
 
     /// <summary>The path git prints for <c>hooks/&lt;name&gt;</c>, run in <paramref name="workTreeRoot"/> (ground truth for the resolver).</summary>
-    internal static string GitSays(string workTreeRoot, string hookName, IReadOnlyDictionary<string, string>? extraEnvironment = null) =>
+    internal static string GitSays(string workTreeRoot, string hookName, IReadOnlyDictionary<string, string?>? extraEnvironment = null) =>
         Canon(RunGitWithEnvironment(workTreeRoot, extraEnvironment, "rev-parse", "--path-format=absolute", "--git-path", "hooks/" + hookName));
 
     /// <summary>Runs git with extra environment variables on THAT child only (never this process) and returns trimmed stdout; throws on a non-zero exit.</summary>
-    internal static string RunGitWithEnvironment(string workingDirectory, IReadOnlyDictionary<string, string>? extraEnvironment, params string[] args)
+    internal static string RunGitWithEnvironment(string workingDirectory, IReadOnlyDictionary<string, string?>? extraEnvironment, params string[] args)
     {
         if (extraEnvironment is null || extraEnvironment.Count == 0)
         {

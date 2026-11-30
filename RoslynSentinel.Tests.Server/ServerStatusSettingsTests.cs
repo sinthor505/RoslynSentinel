@@ -112,7 +112,7 @@ public class ServerStatusSettingsTests
     {
         var configuration = StatusConfiguration(McpServerStatusSettingsListing.nonDefault);
 
-        var rows = Rows(configuration).ToDictionary(r => r.Flag ?? r.Env);
+        var rows = Rows(configuration).ToDictionary(r => r.Flag ?? r.Env!);
         Assert.That(rows.Keys, Is.EquivalentTo(new[]
         {
             "--test-fixture-status-count", "TESTFIXTURE_STATUS_NAME", "TESTFIXTURE_STATUS_EXTERNAL",
@@ -138,7 +138,7 @@ public class ServerStatusSettingsTests
     {
         var configuration = StatusConfiguration(McpServerStatusSettingsListing.all);
 
-        var rows = Rows(configuration).ToDictionary(r => r.Flag ?? r.Env);
+        var rows = Rows(configuration).ToDictionary(r => r.Flag ?? r.Env!);
         Assert.That(rows.Keys, Is.EquivalentTo(new[]
         {
             "--test-fixture-status-count", "--test-fixture-status-switch",

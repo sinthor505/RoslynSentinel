@@ -50,7 +50,9 @@ public sealed class MoveSetEdgeAnalyzerTests
         var plan = PlanOf(Move("Src", "Mover.cs", "Dest"));
 
         var accepted = await MoveSetEdgeAnalyzer.AnalyzeAsync(plan, solution, CancellationToken.None);
+#pragma warning disable CS0618 // This test deliberately pins the obsolete FindCycleEdgesAsync wrapper until it is removed.
         var cyclic = await MoveSetEdgeAnalyzer.FindCycleEdgesAsync(plan, solution, CancellationToken.None);
+#pragma warning restore CS0618
 
         Assert.That(accepted, Is.Empty);
         Assert.That(Shape(cyclic), Is.EquivalentTo(new[] { (ProjectEdgeKind.ProjectReference, "Dest", "Lib") }));

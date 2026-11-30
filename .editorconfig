@@ -270,3 +270,23 @@ dotnet_naming_style.begins_with_i.required_prefix = I
 dotnet_naming_style.begins_with_i.required_suffix = 
 dotnet_naming_style.begins_with_i.word_separator = 
 dotnet_naming_style.begins_with_i.capitalization = pascal_case
+
+# Test projects: overrides on top of [*.cs] above (later section wins).
+[RoslynSentinel.Tests*/**.cs]
+dotnet_analyzer_diagnostic.category-Style.severity = none
+dotnet_analyzer_diagnostic.category-Design.severity = none
+dotnet_analyzer_diagnostic.category-Performance.severity = none
+dotnet_diagnostic.SYSLIB1045.severity = none
+dotnet_diagnostic.AsyncFixer02.severity = none
+dotnet_diagnostic.NUnit2045.severity = none
+dotnet_diagnostic.NUnit2046.severity = none
+dotnet_diagnostic.IDE0059.severity = none
+dotnet_diagnostic.CS8602.severity = none
+dotnet_diagnostic.CS8604.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.UseNamedArgs.severity = none
+dotnet_style_coalesce_expression = true:none
+dotnet_style_prefer_compound_assignment = true:none
+dotnet_style_prefer_inferred_tuple_names = false
+csharp_prefer_braces = true:suggestion
+csharp_style_prefer_labeled_jump_statements = true

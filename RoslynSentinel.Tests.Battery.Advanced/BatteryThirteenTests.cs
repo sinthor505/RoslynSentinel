@@ -73,7 +73,7 @@ public class Calc {
         Assert.That(reports.Any(r => r.MethodName == "Add"), Is.True);
     }
 
-    public AntiPatternEngine _antiPatternEngine;
+    public AntiPatternEngine _antiPatternEngine = null!;
 }
 
 // ════════════════════════════════════════════════════════════════════════════════

@@ -398,7 +398,7 @@ public class GitToolsSmokeTests
             Assert.That(result, Is.Not.Null);
             Assert.That(!result.IsError, Is.True);
             Assert.That(result.SuccessData, Is.Not.Null);
-            var status = (GitStatusResult)result.SuccessData;
+            var status = (GitStatusResult)result.SuccessData!;
             Assert.That(!status.IsError, Is.True, status.Error);
             Assert.That(status.IsClean, Is.False, "the other repo has an uncommitted change and should not report clean.");
             Assert.That(status.Unstaged.Select(s => s.Path), Does.Contain("OTHER.md"));

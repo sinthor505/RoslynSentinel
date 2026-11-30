@@ -653,7 +653,7 @@ public class WholeFileWriteImpl
     {
         var outsideFiles = new List<FilePathWrapper>();
         var findings = new List<Finding>();
-        ResultError Refused(string message) => new(ToolErrorCode.InvalidArgument, message);
+        static ResultError Refused(string message) => new(ToolErrorCode.InvalidArgument, message);
 
         // The planner's kept-namespace facts say the opposite of what this mode does.
         var factsWithoutKept = plan.Facts.Where(f => f.Kind != MoveFactKind.KeptNamespace).ToList();

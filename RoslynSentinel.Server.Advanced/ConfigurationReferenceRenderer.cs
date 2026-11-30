@@ -99,9 +99,9 @@ public static class ConfigurationReferenceRenderer
                 types = ex.Types;
             }
 
-            foreach (var type in types.Where(t => t is not null).OrderBy(t => t!.FullName, StringComparer.Ordinal))
+            foreach (var type in types.OfType<Type>().OrderBy(t => t.FullName, StringComparer.Ordinal))
             {
-                var attribute = type!.GetCustomAttribute<StartupSettingGroupAttribute>();
+                var attribute = type.GetCustomAttribute<StartupSettingGroupAttribute>();
                 if (attribute is not null)
                 {
                     titles.TryAdd(type.Name, attribute.Title);

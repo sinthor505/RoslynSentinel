@@ -48,7 +48,7 @@ public class GitHooksGlobalConfigTests
 
     private void SetGlobal(string value) => File.WriteAllText(_globalFile, $"[core]\n\thooksPath = {value.Replace('\\', '/')}\n");
 
-    private Dictionary<string, string> GitGlobalEnvironment() => new() { ["GIT_CONFIG_GLOBAL"] = _globalFile };
+    private Dictionary<string, string?> GitGlobalEnvironment() => new() { ["GIT_CONFIG_GLOBAL"] = _globalFile };
 
     private void AssertMatchesGit(string workTreeRoot)
     {

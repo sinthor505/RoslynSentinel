@@ -92,7 +92,10 @@ public static class ChildProcessCapture
         // Disposed on every path (start failure, cancellation, normal return).
         using var process = new Process { StartInfo = CreateStartInfo(request) };
         process.Start();
+#pragma warning disable AsyncFixer04
+        // Fire and forget on purpose: FeedStdInAsync swallows pipe/dispose failures and always closes stdin, so it cannot fault unobserved or delay the wait.
         _ = FeedStdInAsync(process, request.StdInBytes);
+#pragma warning restore AsyncFixer04
 
         return await RunCoreAsync(
             process, request.EffectiveTimeout, cancellationToken, request.DrainGrace ?? DefaultDrainGrace, request.CaptureStdOutBytes)
@@ -114,10 +117,13 @@ public static class ChildProcessCapture
         var stderr = new StringBuilder();
         var stdoutBytes = captureStdOutBytes ? new MemoryStream() : null;
         using var readCts = new CancellationTokenSource();
+#pragma warning disable AsyncFixer04
+        // The pumps are awaited through DrainAsync(reads, ...) on every non-cancelled path; the cancelled path cancels readCts first.
         var stdoutPump = stdoutBytes is null
             ? PumpAsync(process.StandardOutput, stdout, readCts.Token)
             : PumpBytesAsync(process.StandardOutput.BaseStream, stdoutBytes, readCts.Token);
         var reads = Task.WhenAll(stdoutPump, PumpAsync(process.StandardError, stderr, readCts.Token));
+#pragma warning restore AsyncFixer04
 
         try
         {

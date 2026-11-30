@@ -52,7 +52,8 @@ public class AddMembersAsyncTests
 
     private async Task<string> CurrentTextAsync(string fileName)
     {
-        var document = _workspaceManager.CurrentSolution!.Projects.SelectMany(p => p.Documents).Single(d => d.Name == fileName);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var document = solution.Projects.SelectMany(p => p.Documents).Single(d => d.Name == fileName);
         return (await document.GetTextAsync()).ToString();
     }
 

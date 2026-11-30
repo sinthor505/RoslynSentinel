@@ -72,7 +72,6 @@ public class ToolManifestListToolsTests
     {
         // Same reset as ToolSurfaceParityTests; both Configure calls read the environment, which SetUp has cleared.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
         ReplaceSnippetOptions.Configure([]);
     }
 

@@ -39,7 +39,6 @@ public class SchemaHiddenParametersTests
     {
         // The profile and explicit hidden list are process-static, so reset them between tests.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
     }
 
     private static async Task<T> WithClientAsync<T>(string[] startupArgs, Func<McpClient, Task<T>> action)
@@ -309,7 +308,11 @@ public class SchemaHiddenParametersTests
         var union = await ListInputSchemasAsync("--schema-profile=lean", "--hide-params=validateOnApply,dryRun");
 
         Assert.That(
-            SchemaOptions.EffectiveHiddenParameters(),
+            ParameterSurface.FromStartup().Options.Visibility
+                .Where(r => r.Action == ParameterVisibility.Hide)
+                .Select(r => r.Parameter)
+                .Distinct()
+                .ToArray(),
             Is.EqualTo(new[] { "autoStage", "returnDiff", "validateOnApply", "lineBefore", "lineAfter", "dryRun" }),
             "The Lean list comes first, then the explicit names not already in it; validateOnApply appears once.");
 

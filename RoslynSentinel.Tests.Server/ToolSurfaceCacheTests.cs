@@ -41,7 +41,6 @@ public class ToolSurfaceCacheTests
     {
         // Process-static: the profile and the explicit hidden list. Hosts built after this read them at build time.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
     }
 
     // Runs one in-process host and client for the action, then stops the host. The host is exposed so the action can

@@ -130,7 +130,7 @@ public class ResponseGatedProcessExitTests
         var gate = Create(out var exited, out _);
         gate.ExpectResponseTo(new RequestId("stop-1"));
 
-        Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
             gate.ObserveOutgoingAsync(Response(new RequestId("stop-1")), () => throw new InvalidOperationException("transport closed")));
         await exited.Task.WaitAsync(Wait);
 

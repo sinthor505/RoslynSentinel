@@ -65,7 +65,6 @@ public class ToolSurfaceParityTests
         // Same reset as HiddenParametersParityTests, plus ReplaceSnippetOptions (its limits appear in the ReplaceSnippet schema text).
         // Both Configure calls read the environment, which SetUp has cleared, so they land on the built-in defaults.
         SchemaOptions.Configure([]);
-        SchemaOptions.ConfigureHiddenParameters([]);
         ReplaceSnippetOptions.Configure([]);
     }
 
