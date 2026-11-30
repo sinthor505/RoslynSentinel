@@ -8,6 +8,48 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## GetWorkspaceHealth passes the callable check to its verification builds - resolved (2026-11-30)
+
+GetWorkspaceHealth passes the callable check to its verification builds (2026-11-29) - hand RunFullBuildAsync/RunQuickBuildAsync the active-surface isCallable (WorkspaceHealthMiscImpl.cs:191-193); done when the zero-project message omits tools missing from the surface (test); effort S
+
+Evidence: 2a460127; wiring done, test pins the ProjectCount>0 gate and the lean-surface quick build; the zero-project message cannot be reached through GetWorkspaceHealth (non-virtual BuildEngine, same solution read) so the message text stays pinned by the engine-level lean-surface tests
+
+## Zero-match hint appears once in a RunTest result - resolved (2026-11-30)
+
+Zero-match hint appears once in a RunTest result (2026-11-29) - stop writing ZeroMatchHint into TestRunResult.Detail (TestRunEngine.cs:305) and keep the tool StatusMessage copy (WorkspaceBuildTestImpl.cs:549-551); check first whether Detail reaches successData; done when a zero-match RunTest result carries the hint once; effort S
+
+Evidence: 63d423a1, 45922c83; Detail did reach successData (twice); RunTestIncompleteHintTests zero-match test counts the hint sentence once across StatusMessage and successData. The status headline and hint both open with "No test matched the filter" (separate redundancy, not part of this item)
+
+## Competing-build refusal names fullBuildThrowaway once - resolved (2026-11-30)
+
+Competing-build refusal names fullBuildThrowaway once (2026-11-29) - remove the Options sentence RunVerificationBuildAsync appends (WorkspaceBuildTestImpl.cs:341-347); done when the refusal text has one fullBuildThrowaway mention (test on the message); effort S
+
+Evidence: 63d423a1; BuildVerificationNotRunTests one-occurrence test. Note: only the competing-build BuildNotRunException names fullBuildThrowaway; the gate-busy, zero-projects and worktree refusals now carry no level hint
+
+## RunTest rejected-filter error offers a corrected filter, not Build - resolved (2026-11-30)
+
+RunTest rejected-filter error offers a corrected filter, not Build (2026-11-29) - in WorkspaceBuildTestImpl.cs:543 skip the Next: Build(quickBuild) hint when the detail is the adapter-rejected-filter one (TestRunEngine.cs:519) and name RunTest with a corrected filter instead; done when a RunTest with filter 'FullyQualifiedName~(Foo' on a fixture returns no Build hint; effort S
+
+Evidence: 63d423a1; WorkspaceBuildTestImpl.IncompleteRunMessage plus RunTestIncompleteHintTests (rejected-filter detail names RunTest, no Build hint; other details keep it)
+
+## Test for the NUnit rejected-filter branch - resolved (2026-11-30)
+
+Test for the NUnit rejected-filter branch (2026-11-29) - drive RunOneProjectAsync's invalidFilterDetail path end to end (TestRunEngine.cs:658, code TODO); effort M
+
+Evidence: 48e4c1a8; RunTestRejectedFilterEndToEndTests (generated hermetic NUnit project, real dotnet test, malformed filter reaches invalidFilterDetail; control test) green in worktree run 8755fa72
+
+## CreateProject restore test - resolved (2026-11-30)
+
+CreateProject restore test (2026-11-29) - add a fixture covering the CreateProject restore branch and the ProjectEditResult.Message fact (WorkspaceProjectManagementImpl.cs:891, code TODO); effort M
+
+Evidence: 09924dd6, 4358ce1b; three CreateProjectOwnWritesTests with an injected restore delegate (target csproj, Message restore fact, failed and throwing restore do not fail creation); green in worktree runs
+
+## CreateProjectAsync passes arguments safely - resolved (2026-11-30)
+
+CreateProjectAsync passes arguments safely (2026-11-29) - replace the powershell -Command string with an argument list for dotnet new (ProjectStructureEngine.cs:1790, code TODO at :1787); done when a test creates a project whose name and path contain a space and a quote and no shell parses them; effort S
+
+Evidence: 8755fa72; CreateProjectOwnWritesTests apostrophe+space and ampersand names (green in worktree run 4358ce1b); double-quote name not tested (owner ruling: only if creatable)
+
 ## Rename-hint identical-content check moves into the Git engine (punchlist #48) - resolved (2026-11-30)
 
 Rename-hint identical-content check moves into the Git engine (2026-11-30) - GitEngine reports which rename candidates have identical content as a fact and GitStatusRenameHints.cs renders the hint (code TODO at :107); done when Search for GitProcess|IGitReader|LibGit2Sharp|Process.Start in Tools.Basic/Git*.cs is empty and the rename-hint tests stay green; effort M - [plan](plans/closed/plan_isolate_git_area_into_own_project.md)
