@@ -76,10 +76,9 @@ public sealed class MoveMemberFileMissTests
         Assert.That(ex.Message, Does.Not.Contain("You MUST"));
     }
 
-    private static MemberRefactoringEngine CreateEngine(InMemoryWorkspace workspace)
+    private static MemberMoveEngine CreateEngine(InMemoryWorkspace workspace)
     {
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validation);
+        return Battery.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation);
     }
 }

@@ -21,20 +21,19 @@ public class MoveMemberCallBindingTests
 
     private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
 
-    private static (MemberRefactoringEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
+    private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
     {
         var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return (Battery.Basic.TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validation), validation);
+        return (Battery.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
     }
 
-    private static async Task<string> RefusalMessageAsync(MemberRefactoringEngine engine, InMemoryWorkspace workspace, string sourceFile, string className, string[] memberNames, string targetClassName, string targetFile, MoveMemberOldMember oldMember = MoveMemberOldMember.remove)
+    private static async Task<string> RefusalMessageAsync(MemberMoveEngine engine, InMemoryWorkspace workspace, string sourceFile, string className, string[] memberNames, string targetClassName, string targetFile, MoveMemberOldMember oldMember = MoveMemberOldMember.remove)
     {
         var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.MoveMemberAsync(workspace.PathOf(sourceFile), className, memberNames, targetClassName, workspace.PathOf(targetFile), CancellationToken.None, oldMember: oldMember));
         return error!.Message;
     }
 
-    private static Task<MoveMemberResult> MoveAsync(MemberRefactoringEngine engine, InMemoryWorkspace workspace, string sourceFile, string className, string[] memberNames, string targetClassName, string targetFile, MoveMemberOldMember oldMember = MoveMemberOldMember.remove)
+    private static Task<MoveMemberResult> MoveAsync(MemberMoveEngine engine, InMemoryWorkspace workspace, string sourceFile, string className, string[] memberNames, string targetClassName, string targetFile, MoveMemberOldMember oldMember = MoveMemberOldMember.remove)
     => engine.MoveMemberAsync(workspace.PathOf(sourceFile), className, memberNames, targetClassName, workspace.PathOf(targetFile), CancellationToken.None, oldMember: oldMember);
 
     private static string FileName(FilePathWrapper path) => Path.GetFileName(path.ToString());
@@ -94,11 +93,10 @@ public class MoveMemberCallBindingTests
         Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
     }
 
-    private static (MemberRefactoringEngine Engine, ValidationEngine Validation) CreateEngine(FakeWorkspaceManager manager)
+    private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(FakeWorkspaceManager manager)
     {
         var validation = Battery.Basic.TestEngines.ValidationEngine(manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return (Battery.Basic.TestEngines.MemberRefactoringEngine(manager, symbolNav, validation), validation);
+        return (Battery.Basic.TestEngines.MemberMoveEngine(manager, validation), validation);
     }
 
     [Test]

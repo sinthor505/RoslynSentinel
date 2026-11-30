@@ -218,10 +218,9 @@ public class MoveMemberCarriesUsingsTests
 
     private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
 
-    private static (MemberRefactoringEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
+    private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
     {
         var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return (Battery.Basic.TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validation), validation);
+        return (Battery.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
     }
 }
