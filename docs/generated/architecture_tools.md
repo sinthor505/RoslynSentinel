@@ -102,6 +102,8 @@
 | TestCategoryTaggingTools | TagTestCategories | claude-lean (on demand), TestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
 | ToolsetControlTools | McpToolsetControl | claude-lean | - | Switches an on-demand toolset on or off (tools/list_changed refreshes your tool list). declarations = Declaration,... |
 | TypedMemberTools | TypedMember | Claude, claude-lean (on demand), Refactor, RefactoringStructural | - | Generates a typed property or field in an existing type. |
+| TypePlacementTools | SuggestTypePlacement | claude-lean (on demand), TypePlacement, Workspace | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
+| TypePlacementTools | TypeConsumers | claude-lean (on demand), TypePlacement, Workspace | - | Finds the consumers of each type declared in a project and suggests where each type belongs. |
 | WholeFileWriteTools | ApplyDiff | Claude, claude-lean (on demand), WholeFileWrite | - | Applies or validates a change set as either full file contents (changesetFormat=files) or a unified diff... |
 | WholeFileWriteTools | ApplyUnifiedDiff | Claude, claude-lean (on demand), WholeFileWrite | - | Applies or validates a unified diff against a single file; mismatched hunk lines are re-anchored nearby. |
 | WholeFileWriteTools | DeleteFile | Claude, claude-lean, WholeFileWrite | - | Deletes a file from disk; fails if it doesn't exist. |
