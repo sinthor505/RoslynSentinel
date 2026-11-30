@@ -817,7 +817,7 @@ public class ScanTools
 
     [McpServerTool(Name = "DescribeScanDetectors", ReadOnly = true)]
     [Produces(DataTag.Report)]
-    [Description("Lists available scan detectors with their id, domain, and scope requirements.")]
+    [Description("Lists available scan detectors with their id, domain, and scope requirements. A detector gated by analyzer rules also lists them in rules, each with its enabled state (see AnalyzerRules).")]
     public Task<SentinelCallToolResult<object>> DescribeScanDetectorsTool([Description(ToolParams.Reason)] ToolCallReason reason, [Description("Filter by domain (async/concurrency/config/convention/correctness/dead-code/misc/performance/security/structure). Omit for all.")][ToolOption(ToolOptionTag.Domain)] string? domain = null, [Description("Look up one detector by exact id. Omit for all.")][ToolOption(ToolOptionTag.Detector)] string? detector = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
