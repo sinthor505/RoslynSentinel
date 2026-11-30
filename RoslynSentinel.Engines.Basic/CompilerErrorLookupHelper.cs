@@ -718,6 +718,7 @@ public static class CompilerErrorLookupHelper
                     ("containerName", callerType ?? "<the type that contains the call>"),
                     ("newMemberSource", $"<declaration of {name}>"));
                 // A surface that hides ReplaceSnippet (the ReplaceRange eval arm) must not be told to use it; null keeps today's text.
+                // hint-ok: names the owning tool of the newMemberSource parameter in prose; it is not a call to make
                 var sameEditTargets = isToolActive is null || isToolActive("ReplaceSnippet")
                     ? "the same newContent for ReplaceSnippet, the same newMemberSource for Member"
                     : "the same newMemberSource for Member";

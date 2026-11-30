@@ -8,6 +8,18 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RunTest drops the OutOfProcess exclusion for an exact single-test filter - resolved (2026-11-30)
+
+RunTest drops the OutOfProcess exclusion for an exact single-test filter (2026-11-29) - when the filter is an exact FullyQualifiedName= or Name= match of one test, suite fast does not add the Category!=OutOfProcess exclusion, so a filter-selected [Explicit] test runs (TestSuiteFilter.cs AllSkippedNote area; ToolParams.RunTestSuite text names the rule within the claude-lean budget); done when RunTest(suite: fast) with an exact [Explicit] test name runs it and a broad filter still excludes OutOfProcess (tests); effort M
+
+Evidence: 33022b1a; exact FullyQualifiedName= filter skips the exclusion (TestSuiteFilterTests, 26 pass); broad filters keep it; tool-surface goldens regenerated, Harness and ModelEval golden tests and ClaudeLeanSchemaBudgetTests green
+
+## Typed closest-window score on batch NotFound - resolved (2026-11-30)
+
+Typed closest-window score on batch NotFound (2026-11-29) - expose SnippetClosestWindow as a field and make Get-SlipCounts.ps1 read it (SnippetErrorFormatter.cs:182, code TODO); effort M
+
+Evidence: 502ea840; errorData.structuredDetail[i].closestWindows[j].score on a batch NotFound (BatchSnippetMiss), Get-SlipCounts reads it first (Get-SlipCounts.Tests.ps1 typed cases); ReplaceSnippetLooserTierTests green; slip-eval confirmation is the main session morning checklist
+
 ## SweepConstructionSites grader scans the whole final message - resolved (2026-11-30)
 
 SweepConstructionSites grader scans the whole final message (2026-11-29) - ScenarioReport.Parse (ScenarioReport.cs:31-35) / SweepConstructionSitesScenario.NamesMethod accept a method named on any line; done when run 173555-254 final message grades as naming Mover.Choose (unit test with that text); effort S
