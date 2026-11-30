@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Impl.Core.Hints;
 
 namespace RoslynSentinel.Tools.Advanced;
 
@@ -33,7 +34,10 @@ public class ScanTools
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<ScanTools> _logger;
-    public ScanTools(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, BasicRefactoringEngine refactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger<ScanTools> logger)
+    // The shared singleton the engines read, so a rule update through AnalyzerRules is seen here too. The fallback only
+    // applies to a hand-built ScanTools: a private default instance would ignore runtime updates, as in the engines' own ctors.
+    private readonly SentinelConfiguration _config;
+    public ScanTools(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, BasicRefactoringEngine refactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger<ScanTools> logger, SentinelConfiguration? config = null)
     {
         _securityEngine = securityEngine;
         _antiPatternEngine = antiPatternEngine;
@@ -55,6 +59,7 @@ public class ScanTools
         _workspaceManager = workspaceManager;
         _logger = logger;
         _resourceSafetyEngine = resourceSafetyEngine;
+        _config = config ?? new SentinelConfiguration();
     }
 
     [McpServerTool(Name = "RunScanDetector")]
@@ -62,6 +67,35 @@ public class ScanTools
     [Description("Dispatches a named scan detector across a file, project, or solution.")]
     public async Task<SentinelCallToolResult<object>> RunScanDetectorTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.DetectorName)] DetectorId detector, [Description("Some detectors require a specific scope - see DescribeScanDetectors.")][ExternalInputRequired(DataTag.Scope)] ToolScope scope, [Description("Required when scope=file.")][Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Description("Required when scope=project. Also the root type name for duplicate_blocks_in_hierarchy.")][Consumes(DataTag.ProjectName, required: false)] string? scopeName = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
+    {
+        var result = await RunScanDetectorCoreAsync(detector, scope, filePath, scopeName, cancellationToken);
+        if (result.IsError)
+        {
+            return result;
+        }
+
+        // The engines already return an empty result of the right type for a disabled rule; this only says so.
+        var disabledRules = ScanDetectorRuleMap.RulesFor(detector).Where(rule => !_config.IsRuleEnabled(rule)).ToList();
+        if (disabledRules.Count == 0)
+        {
+            return result;
+        }
+
+        var note = DisabledRulesNote(disabledRules);
+        return result with { WarningDetails = string.IsNullOrEmpty(result.WarningDetails) ? note : result.WarningDetails + " " + note };
+    }
+
+    // Facts and options only: which rules are disabled, that their findings are absent, and the call that re-enables them.
+    private static string DisabledRulesNote(IReadOnlyList<string> disabledRules)
+    {
+        var enabledUpdates = "[" + string.Join(", ", disabledRules.Select(rule => "{\"Key\": \"" + rule + "\", \"Value\": true}")) + "]";
+        var reEnable = ToolCallHint.Call("AnalyzerRules", ("action", "update"), ("enabled", enabledUpdates));
+        var subject = disabledRules.Count == 1 ? "Disabled analyzer rule" : "Disabled analyzer rules";
+        var findings = disabledRules.Count == 1 ? "Its findings are" : "Their findings are";
+        return $"{subject}: {string.Join(", ", disabledRules)}. {findings} absent from this result. Re-enable with {reEnable}.";
+    }
+
+    private async Task<SentinelCallToolResult<object>> RunScanDetectorCoreAsync(DetectorId detector, ToolScope scope, string? filePath, string? scopeName, CancellationToken cancellationToken)
     {
         //string? resolvedFilePath = scope == "file" ? scopeName : null;
         string? projectName = scope == ToolScope.project ? scopeName : null;
@@ -807,13 +841,19 @@ public class ScanTools
                 entries = entries.Where(e => e.Id == detectorEnum);
             }
 
-            return Task.FromResult(new SentinelCallToolResult<object>() { IsError = false, SuccessData = entries.ToList() });
+            return Task.FromResult(new SentinelCallToolResult<object>() { IsError = false, SuccessData = entries.Select(WithRuleStates).ToList() });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "DescribeScanDetectors failed");
             return Task.FromResult(new SentinelCallToolResult<object>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "DescribeScanDetectors") });
         }
+    }
+
+    private ScanDescriptor WithRuleStates(ScanDescriptor descriptor)
+    {
+        var ruleNames = ScanDetectorRuleMap.RulesFor(descriptor.Id);
+        return ruleNames.Count == 0 ? descriptor : descriptor with { Rules = _config.GetRuleStatuses(ruleNames.ToList()) };
     }
 
     [McpServerTool(Name = "AnalyzeMethod", ReadOnly = true)]
@@ -888,7 +928,8 @@ public class ScanTools
         return scopeName;
     }
 
-    internal sealed record ScanDescriptor(DetectorId Id, string Domain, string ScopeHint, string Description);
+    // Rules is null in the static table; DescribeScanDetectors fills it for a detector that has gating analyzer rules (ScanDetectorRuleMap).
+    internal sealed record ScanDescriptor(DetectorId Id, string Domain, string ScopeHint, string Description, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AnalyzerRuleStatus>? Rules = null);
     internal static readonly ScanDescriptor[] scan_descriptors = [ // async (20)
     new(DetectorId.async_in_constructor, "async", "file", "Finds constructors that call async methods or contain await expressions. Constructors cannot be async."), new(DetectorId.async_over_sync, "async", "file", "Finds async methods with no real await - wraps only completed tasks (async over sync anti-pattern)."), new(DetectorId.async_void_without_try_catch, "async", "file|solution", "Finds async void methods whose body is not wrapped in a try/catch. Unhandled exceptions crash the process."), new(DetectorId.blocking_calls_in, "async", "file", "Finds .Result/.Wait()/.GetAwaiter().GetResult() inside async methods - deadlock risk."), new(DetectorId.cancellation_token_not_forwarded, "async", "file|solution", "Finds async methods that have a CancellationToken parameter but don't forward it to awaitable callees."), new(DetectorId.configure_await_missing, "async", "file", "Finds awaits missing .ConfigureAwait(false) in library code."), new(DetectorId.inconsistent_async_suffix, "async", "any", "Finds async methods not ending with 'Async', and non-async methods that end with 'Async'."), new(DetectorId.mismatched_await, "async", "any", "Detects Task-returning method calls that are not awaited (potential fire-and-forget bugs)."), new(DetectorId.missing_cancellation_tokens, "async", "any", "Finds async Task/ValueTask methods lacking CancellationToken but calling cancellable methods."), new(DetectorId.sequential_independent_awaits, "async", "file|solution", "Detects consecutive independent awaits that could be parallelized with Task.WhenAll."), new(DetectorId.task_delay_usage, "async", "file", "Detects Task.Delay() usage patterns."), new(DetectorId.task_delay_zero_usage, "async", "file", "Detects redundant Task.Delay(0) calls."), new(DetectorId.task_run_in, "async", "file", "Detects 'await Task.Run(...)' patterns in server-side code - wasteful thread pool allocation."), new(DetectorId.task_void_usage, "async", "file", "Detects dangerous async void methods that can crash the process on unhandled exceptions."), new(DetectorId.task_when_all_usage, "async", "file", "Detects sequential awaits that could be parallelized with Task.WhenAll."), new(DetectorId.task_yield_usage, "async", "file", "Detects Task.Yield() calls."), new(DetectorId.unawaited_fire_and_forget, "async", "any", "Finds Task-returning method calls not awaited (fire-and-forget). Exceptions are silently swallowed."), new(DetectorId.unawaited_dispose, "async", "file|solution", "Detects DisposeAsync() calls that are not awaited - async cleanup finishes after the method returns."), new(DetectorId.unobserved_task_in_field, "async", "file|solution", "Finds Task/ValueTask assigned to fields without being awaited - silent failure risk."), new(DetectorId.value_task_misuse, "async", "file", "Detects invalid ValueTask usage: double-await, deferred-await, .Result access."), // concurrency (8)
  new(DetectorId.cas_loop_without_backoff, "concurrency", "any", "Detects CAS loops using Interlocked.CompareExchange with no back-off - can pin a CPU core under contention."), new(DetectorId.check_then_act_on_dictionary, "concurrency", "any", "Detects ContainsKey()+Add() race on Dictionary/ConcurrentDictionary outside a lock. Use GetOrAdd()/TryAdd()."), new(DetectorId.concurrent_collection_opportunities, "concurrency", "file", "Finds lock-protected List/Dictionary fields that could use ConcurrentDictionary or ImmutableDictionary."), new(DetectorId.double_checked_locking, "concurrency", "any", "Detects DCL pattern where the lazily-initialized field is not declared volatile (memory model violation)."), new(DetectorId.possible_deadlocks, "concurrency", "any", "Detects potential deadlock patterns."), new(DetectorId.semaphore_usage, "concurrency", "file", "Finds SemaphoreSlim usage with potentially missing Release() calls."), new(DetectorId.unsafe_lazy_init, "concurrency", "file", "Detects unsafe lazy initialization (if (_field == null) { _field = new X(); }) without volatile or Lazy<T>."), new(DetectorId.unsafe_lazy_init_thread, "concurrency", "any", "Detects DCL-style unsafe lazy init: non-volatile field, non-atomic check-then-set outside a lock."), // config (3)
