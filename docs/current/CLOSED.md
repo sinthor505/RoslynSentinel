@@ -8,6 +8,30 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Git hint golden pins and git version (INBOX 2026-11-24 18:40) - resolved (2026-11-29)
+
+GitHint*GoldenTests pin git stderr verbatim; a different git version or init.defaultBranch can fail them with no hint-text change.
+
+Evidence: owner decision 2026-11-29: recorded as a gotcha in references/reference_known_failing_tests.md (compare git version and default branch first); pins not normalized.
+
+## ExtractMethod builds a non-async method (INBOX 2026-11-27 13:10) - resolved (2026-11-29)
+
+ExtractMethod did not mark an extraction containing await as async, so the compile gate refused it.
+
+Evidence: commit a2db0d38 ported the async handling (MsToolAugmentEngine.cs:1742-1808); the whole-body selector half moved to TODO.md as "ExtractMethod whole-body selector".
+
+## ExtractClassWithForwarders wrapper-field collision and companion warnings (INBOX 2026-11-28 16:47 x2) - resolved (2026-11-29)
+
+The wrapper field _<target> had no collision check, and duplicated companions warned for only some members.
+
+Evidence: commits fd8ed6af (WrapperFieldRenamed fresh name plus warning, MemberExtractionEngine.cs:37, test MemberExtractionWarningTests.cs:254) and ef3f0745 (properties covered, any non-private duplicate warns, MemberExtractionEngine.cs:487, test :232); not re-run live.
+
+## AppliedChangeSummary.Status stale doc comment (INBOX 2026-11-29 23:10) - resolved (2026-11-29)
+
+The Status doc said an operation whose refactoring feature is disabled in SentinelConfiguration reports a status.
+
+Evidence: commits 6e46d156 and 71c9c328 (2026-11-29) cleaned the comment; AppliedChangeSummary.cs:39-52 no longer mentions it.
+
 ## Stage E/F startup-surface leftovers (INBOX 2026-11-24 04:57 and 06:53) - resolved (2026-11-29)
 
 Stage E Steps 17-18 (ActiveToolSurface.IsCallable not counting runtime-toolset tools) and the stale ActiveToolTypes comment in ServerStdio.cs.

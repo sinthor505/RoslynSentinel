@@ -46,3 +46,8 @@ The single `docs/known-failing-tests.txt` / `docs/known-build-warnings.txt` name
   -Filter "FullyQualifiedName~<Class>"`); if they pass, record the run as this flake and move on. A
   timeout that repeats when the test runs alone is a real regression. Do not add `[NonParallelizable]`
   for it: the victims change from run to run, and the attribute lengthens the serial tail.
+- `GitHint*GoldenTests` (`RoslynSentinel.Tests.Git`: `GitHintSinkGoldenTests`, `GitHintTableGoldenTests`,
+  `GitHintInlineGoldenCommitMiscTests`, `GitHintTableGoldenHunksTests`) pin git stderr text and mixed
+  LF/CRLF verbatim, plus a hard-coded `master` in the pull hint. A failure there with no hint-text change
+  usually means a different git version or `init.defaultBranch`: compare `git --version` and the
+  configured default branch before editing the hint code (owner decision 2026-11-29, todo review).
