@@ -124,18 +124,21 @@ public static class McpToolSchemaPatcher
     }
 
     /// <summary>
-    /// The <see cref="McpServerToolAttribute"/> methods of <paramref name="toolType"/> that <paramref name="allowList"/>
+    /// The <see cref="McpServerToolAttribute"/> methods <paramref name="toolType"/> itself declares (a base class's tool
+    /// method belongs to the base type, so it is not listed again for each derived type) that <paramref name="allowList"/>
     /// keeps, in reflection order (instance, static; public, then non-public), each with its tool name
-    /// (the attribute's <c>Name</c>, else the method name). A null allow list keeps every tool.
+    /// (the attribute's <c>Name</c>, else the method name). A null allow list keeps every tool. The one enumeration
+    /// shared by the startup population (<see cref="ToolSurfaceController.BuildStartupTools"/>) and
+    /// <see cref="DiscoverToolMethods"/>.
     /// </summary>
     /// <param name="toolType">The tool class to enumerate.</param>
     /// <param name="allowList">Optional allow list; a tool whose name it rejects is skipped. Null means no filtering.</param>
     /// <returns>The kept tool methods with their tool names, lazily enumerated.</returns>
-    internal static IEnumerable<(MethodInfo Method, string ToolName)> SentinelToolMethods(
+    internal static IEnumerable<(MethodInfo Method, string ToolName)> ToolMethodsOf(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods)] Type toolType,
-        ToolAllowList? allowList)
+        ToolAllowList? allowList = null)
     {
-        foreach (var toolMethod in toolType.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+        foreach (var toolMethod in toolType.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
         {
             var toolAttribute = toolMethod.GetCustomAttribute<McpServerToolAttribute>();
             if (toolAttribute is null)
@@ -227,22 +230,13 @@ public static class McpToolSchemaPatcher
     {
         var discovered = new List<(string ToolName, Type ToolType, MethodInfo Method)>();
 
-        // TODO this enumeration and SentinelToolMethods both walk a type's [McpServerTool] methods and derive the tool name; they differ in
-        // BindingFlags.DeclaredOnly (here yes, SentinelToolMethods no), so a shared helper needs that difference decided (a base-class tool method
-        // would be listed once per derived type there) before they can share one loop.
         foreach (var assembly in assemblies.Distinct())
         {
             foreach (var type in assembly.GetTypes())
             {
-                foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                foreach (var (method, toolName) in ToolMethodsOf(type))
                 {
-                    var toolAttribute = method.GetCustomAttribute<McpServerToolAttribute>();
-                    if (toolAttribute is null)
-                    {
-                        continue;
-                    }
-
-                    discovered.Add((toolAttribute.Name ?? method.Name, type, method));
+                    discovered.Add((toolName, type, method));
                 }
             }
         }
