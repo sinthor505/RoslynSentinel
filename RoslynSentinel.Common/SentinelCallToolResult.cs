@@ -406,6 +406,12 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
         init => _findings = value;
     }
 
+    /// <summary>
+    /// Typed advice for the caller, kept apart from SuccessData; null when none; serialized inline, never paged or stored;
+    /// text must not embed absolute paths (WirePathRewriter leaves the <c>text</c> key verbatim).
+    /// </summary>
+    public IReadOnlyList<ResponseHint>? Hints { get; init; }
+
     /// <inheritdoc />
     public object WithAddedFindings(IReadOnlyList<Finding> extra) => this with { Findings = [.. Findings, .. extra] };
 
