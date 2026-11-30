@@ -1,12 +1,12 @@
 # Plan: Namespace-first pilot on the hint machinery and the ToolErrorMapper split (roadmap Phase 4.0)
 
-**Status:** APPROVED 2026-11-29. Roadmap Phase 4.0: 11 steps, 7 owner decisions, 7 new tests; readiness review clean at 06fc275f.
+**Status:** IMPLEMENTED 2026-11-29. 16c5ee31, 277db5d8, 8fe1a147, 122212ab, c5cd1b93, 371aaac3, 2dfec7e9, 2cf3fb2a, 32eb5f41. Roadmap Phase 4.0: 11 steps, 7 owner decisions, 7 new tests; readiness review clean at 06fc275f.
 
 ## Problem
 
-Roadmap Phase 4.0 ([plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md)): tool-layer types sit in `Common` and
+Roadmap Phase 4.0 ([plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md)): tool-layer types sit in `Common` and
 `Engines.Basic`, below the layer that should own them. The layering proposal
-([proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md), APPROVED 2026-11-29)
+([proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md), APPROVED 2026-11-29)
 settles the route: namespace first (D-Q82), so a later project move rewrites no references and a `using` of an `Impl` namespace below the `Impl`
 layer is a visible violation.
 
@@ -114,6 +114,7 @@ No contract skeleton: the only new types (`ToolErrorMapper.cs` and `ToolErrorDet
 stubs; no step leaves a `NotImplementedException`.
 
 ### Step 1 - Baseline
+- Done: baseline note under the scratch root (HEAD 0e927e7a; `Tests.Git` was excluded then because of the git-spawn hang fixed in 15a84b71).
 - Files: none (a result note under the scratch root, `plan_namespace_pilot\baseline.txt`).
 - Depends on: none
 - Effect: text-neutral
@@ -125,6 +126,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: main session, plain `Build` and `RunTest` calls. Effort: S
 
 ### Step 2 - Split `ToolParameterSpec` out of `ToolSignatureCatalog.cs`
+- Done: 16c5ee31
 - Files: `RoslynSentinel.Common/ToolSignatureCatalog.cs`, `RoslynSentinel.Common/ToolParameterSpec.cs` (new)
 - Depends on: 1
 - Effect: text-neutral
@@ -136,6 +138,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `implementer` (2 files). Effort: S
 
 ### Step 3 - Split `ToolErrorMapper` out of `ToolException.cs`
+- Done: 277db5d8
 - Files: `RoslynSentinel.Common/ToolException.cs`, `RoslynSentinel.Common/ToolErrorMapper.cs` (new), `docs/current/INBOX.md`
 - Depends on: 1
 - Effect: text-neutral
@@ -149,6 +152,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `implementer` (3 files). Effort: S
 
 ### Step 4 - Move `ToStructuredDetail` into `ToolErrorDetail`
+- Done: 8fe1a147
 - Files: `RoslynSentinel.Common/ToolErrorMapper.cs`, `RoslynSentinel.Common/ToolErrorDetail.cs` (new), callers: `RoslynSentinel.Common/ToolException.cs`
   (`:96`, `:200`), `RoslynSentinel.Engines.Basic/RefactoringToolHelpers.cs` (`:101`, `:179`, `:192`),
   `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs` (`:286`, `:399`)
@@ -165,6 +169,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `implementer-senior` (5 files over 3 projects, over the depth and sweep tiers). Effort: S
 
 ### Step 5 - Tests for `ToolErrorDetail`
+- Done: 122212ab
 - Files: `RoslynSentinel.Tests.Basic/ToolErrorDetailTests.cs` (new)
 - Depends on: 4
 - Effect: text-neutral (tests only)
@@ -176,6 +181,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `test-writer` (runs its own filtered `RunTest`; runs alone, before Step 6 starts). Effort: S
 
 ### Step 6 - Mapper namespace
+- Done: c5cd1b93 (33 files, 168 references; the dry run added a `using` to `DocumentLookup.cs` for its `cref` and left the other two cref-only files alone)
 - Files: `RoslynSentinel.Common/ToolErrorMapper.cs` plus its consumers (about 34 files at grounding, 175 to 189 references: Tools.Basic 16,
   Tools.Advanced 8, Tools.Experimental 1, Server 1, Common 3, Engines.Basic at most 1, tests 4; the dry run's `affectedFiles` is the
   authoritative list), rewritten by one tool call
@@ -191,6 +197,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `implementer-senior`. Effort: S
 
 ### Step 7 - Catalog namespace
+- Done: 371aaac3 (10 files)
 - Files: `RoslynSentinel.Common/ToolParameterSpec.cs`, `ToolSignatureCatalog.cs`, `ToolSignatureCatalogReflection.cs` plus consumers (about 9
   production files and 2 test files at grounding), rewritten by three tool calls
 - Depends on: 2, 6 (sequential: both renames edit the `using` lines of shared consumer files)
@@ -202,6 +209,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `implementer-senior`. Effort: S
 
 ### Step 8 - `ToolCallHint` namespace
+- Done: 2dfec7e9 (114 files, 553 references; 4 existing qualified calls were rewritten too, so "only using and namespace lines" held except those 4)
 - Files: `RoslynSentinel.Common/ToolCallHint.cs` plus consumers (115 files, 597 references per probe P1 at 2026-11-29: Common 21, Engines.Advanced
   11, Engines.Basic 28, then Server, Tools.*, tests; later counts differ, the dry run's `affectedFiles` is authoritative), rewritten by one tool call
 - Depends on: 7
@@ -215,6 +223,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `implementer-senior`. Effort: M
 
 ### Step 9 - Layering ratchet and baseline
+- Done: 2cf3fb2a (baseline 65 paths: Common 22, Engines.Advanced 11, Engines.Basic 31, Engines.Core 1, Git 0)
 - Files: `RoslynSentinel.Tests.Basic/LayeringRatchetTests.cs` (new), `docs/known-impl-namespace-users.txt` (new)
 - Depends on: 8
 - Effect: text-neutral (tests only)
@@ -242,6 +251,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: `test-writer` (runs its own filtered `RunTest`, which also produces the failure output the first baseline is copied from). Effort: M
 
 ### Step 10 - Docs: planned-layer note, roadmap and proposal corrections
+- Done: 32eb5f41
 - Files: `docs/current/references/reference_architecture_map.md`, `docs/current/plans/plan_roadmap_layering_and_project_splits.md`,
   `docs/current/proposals/proposal_engines_report_facts_tool_layer_writes_text.md`
 - Depends on: 9 (it counts and cites the baseline file)
@@ -258,6 +268,7 @@ stubs; no step leaves a `NotImplementedException`.
 - Lane: main session directly (3 non-C# files). Effort: S
 
 ### Step 11 - Verify and compare
+- Done: `Build` 0 errors, 15 warnings (baseline 15). Full `RunTest` at 32eb5f41 with `Tests.Git` included: 13,389 tests, 5 failed; all 5 passed on a rerun alone (a name-keyed-pick ratchet, two tool-catalog tests and the tools architecture doc freshness test saw a peer session's in-flight `RetargetForwarderCallers` work, and one new `ChildProcessCapture` drain-grace timing test ran under contention). Totals are not comparable with the Step 1 note (peers added and removed tests meanwhile); this plan's 7 new tests are in `RoslynSentinel.Tests.Basic`.
 - Files: none
 - Depends on: 5, 9, 10
 - Effect: text-neutral

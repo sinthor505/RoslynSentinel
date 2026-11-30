@@ -147,8 +147,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: DS
 
 ### Phase 4.0 - Namespace-first pilot on the hint machinery
-- Doc: [plan_namespace_first_pilot_hint_machinery.md](plan_namespace_first_pilot_hint_machinery.md) (APPROVED 2026-11-29, readiness review clean at
-  06fc275f; 11 steps).
+- Doc: [plan_namespace_first_pilot_hint_machinery.md](closed/plan_namespace_first_pilot_hint_machinery.md) (IMPLEMENTED 2026-11-29; readiness review
+  clean at 06fc275f; 11 steps).
 - Depends on: Phase 3
 - Effect: text-neutral.
 - Change: `ToolCallHint` and the signature catalog take their `RoslynSentinel.Impl.Core.<Area>` namespace while still in Common; a `using` of it

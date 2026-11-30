@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Roadmap Phase 4.0 namespace-first pilot on the hint machinery - resolved (2026-11-29)
+
+Roadmap Phase 4.0: namespace-first pilot on the hint machinery and the ToolErrorMapper split (2026-11-29) - 11 steps, `ToolCallHint` and the catalog into `RoslynSentinel.Impl.Core.Hints`, mapper into `Impl.Core`, layering ratchet; effort M - [plan](plans/plan_namespace_first_pilot_hint_machinery.md)
+
+Evidence: 16c5ee31, 277db5d8, 8fe1a147, 122212ab, c5cd1b93, 371aaac3, 2dfec7e9, 2cf3fb2a, 32eb5f41 (plan_namespace_first_pilot_hint_machinery, closed); LayeringRatchetTests 5 passed, baseline 65 paths
+
 ## GetFileOutline nests members, takes scope filters and shows overload signatures - resolved (2026-11-29)
 
 GetFileOutline: nest members, scope filters, overload signatures (2026-11-29) - APPROVED plan, 15 steps: walk moved to Engines.Basic, overload `signature`/`contextSnippet` in GetFileOutline/ListAll/Search, nested `types` paged per type, `containingType`/`kind` filters; D14 gate (>= 20% smaller JSON) before the wire change; run `/implement-plan` in a fresh chat; effort M - [plan](plans/closed/plan_get_file_outline_nesting_filters_signatures.md)
