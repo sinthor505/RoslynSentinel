@@ -6,7 +6,7 @@ namespace RoslynSentinel.Tools.Basic;
 
 /// <summary>
 /// Backs <see cref="TypePlacementTools"/>: validates the tool arguments, runs <see cref="TypeConsumersEngine"/>
-/// and shapes its result for the caller. Skeleton only; the bodies are implemented in a later step.
+/// and shapes its result for the caller.
 /// </summary>
 public class TypePlacementImpl
 {
