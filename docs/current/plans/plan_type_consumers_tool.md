@@ -1,6 +1,6 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-14, 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-15, 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932, aa2474a1). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
@@ -638,6 +638,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: `RunTest` of the class passes.
 - Defaults: as Step 6.
 - Effort: S
+- Done: aa2474a1 (6/6 green at 47a37b81; the property is `ErrorData.ErrorCode`, not `Code`)
 
 ### Step 16 - Generated artifacts and gates (dispatcher, plain calls)
 - Files: generated only: `docs/generated/architecture_tools.md`,
