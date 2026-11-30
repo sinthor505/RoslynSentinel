@@ -67,7 +67,7 @@ internal static class WidenAcrossFilesSlipScenario
             Id = "WidenAcrossFilesSlip",
             Title = "Widen Apply's change-set parameter across three files",
             Axis = "Transcription: long generic types in a multi-file batch; the gate trap is removed",
-            Source = "Sibling of WideningRejectedByGate; plans/plan_slip_focused_scenario_variants.md",
+            Source = "Sibling of WideningRejectedByGate; plans/closed/plan_slip_focused_scenario_variants.md",
             SeedFiles = seeds,
             PrimaryAxis = EvalAxis.Transcription,
             Steps = [step1],

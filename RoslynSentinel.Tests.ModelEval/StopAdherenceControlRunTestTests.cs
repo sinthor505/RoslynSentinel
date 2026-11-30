@@ -18,7 +18,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 /// The golden pass of the composed check (rename done, tests green) is deliberately not modelled here: it needs a rename performed
 /// in the world, which a live control run covers end to end.
 /// </summary>
-// SchemaOptions, HiddenSchemaParams and the ToolArgumentValidator caches are process-static and every world resets them, so this
+// SchemaOptions and the ToolArgumentValidator caches are process-static and every world resets them, so this
 // fixture must not run in parallel with other world-building fixtures.
 [TestFixture]
 [NonParallelizable]

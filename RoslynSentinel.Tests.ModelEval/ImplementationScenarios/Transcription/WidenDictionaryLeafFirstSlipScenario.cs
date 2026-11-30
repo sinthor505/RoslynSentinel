@@ -45,7 +45,7 @@ internal static class WidenDictionaryLeafFirstSlipScenario
             Id = "WidenDictionaryLeafFirstSlip",
             Title = "Widen two files' change-set parameters in a named leaf-first order",
             Axis = "Transcription: escape-heavy doc comments and crefs; the edit order is named",
-            Source = "Sibling of WidenToReadOnlyDictionary; plans/plan_slip_focused_scenario_variants.md",
+            Source = "Sibling of WidenToReadOnlyDictionary; plans/closed/plan_slip_focused_scenario_variants.md",
             PrimaryAxis = EvalAxis.Transcription,
             Steps = [step1],
         };

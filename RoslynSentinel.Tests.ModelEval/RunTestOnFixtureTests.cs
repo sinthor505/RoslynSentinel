@@ -17,7 +17,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 /// never used. The fixture needs a package restore (NuGet cache or network) and dotnet, so the class is explicit. Filter:
 /// <c>RunTestOnFixtureTests</c>.
 /// </summary>
-// SchemaOptions, HiddenSchemaParams and the ToolArgumentValidator caches are process-static and every world resets them, so this
+// SchemaOptions and the ToolArgumentValidator caches are process-static and every world resets them, so this
 // fixture must not run in parallel with other world-building fixtures.
 [TestFixture]
 [NonParallelizable]

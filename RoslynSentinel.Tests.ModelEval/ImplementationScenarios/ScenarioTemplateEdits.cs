@@ -5,7 +5,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 
-// TODO move the 14 private Edited copies (CRLF-aware form: ChangeSetTypeFromSpecScenario.cs:460) onto ScenarioTemplateEdits.ReplaceExactly
 internal static class ScenarioTemplateEdits
 {
     // oldText and newText are written with \n; the text's line endings are kept. Throws when the text does not contain

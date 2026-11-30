@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 /// world hides validateOnApply from the listed schemas and refuses validateOnApply:false; fullToolSchema: true offers it.
 /// Not a live-model test: CreateAsync needs no LM Studio and the agent client is never called.
 /// </summary>
-// SchemaOptions, HiddenSchemaParams and the ToolArgumentValidator caches are process-static and every world resets them,
+// SchemaOptions and the ToolArgumentValidator caches are process-static and every world resets them,
 // so these tests must not run in parallel with other world-building fixtures.
 [TestFixture]
 [NonParallelizable]

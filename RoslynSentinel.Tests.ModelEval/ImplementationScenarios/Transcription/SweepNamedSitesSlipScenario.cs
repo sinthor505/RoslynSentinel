@@ -93,7 +93,7 @@ internal static class SweepNamedSitesSlipScenario
             Id = "SweepNamedSitesSlip",
             Title = "Convert 13 named construction sites to DocumentChangeSet",
             Axis = "Transcription: many similar call sites; unconvertible sites and the Report check removed",
-            Source = "Sibling of SweepConstructionSites; plans/plan_slip_focused_scenario_variants.md",
+            Source = "Sibling of SweepConstructionSites; plans/closed/plan_slip_focused_scenario_variants.md",
             SeedFiles = seeds,
             PrimaryAxis = EvalAxis.Transcription,
             Steps = [step1],
