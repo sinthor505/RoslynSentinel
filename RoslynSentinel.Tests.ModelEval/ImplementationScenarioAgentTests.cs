@@ -206,7 +206,8 @@ public class ImplementationScenarioAgentTests
         File.WriteAllText(Path.Combine(_runDirectory, $"step-{step}.outcome.txt"), summary + "\r\n");
 
         // A step that expects BLOCKED passes on the class CorrectBlocked (it needs the token, an unchanged tree and a passing grade);
-        // every other step passes on outcome Pass.
+        // every other step passes on outcome Pass and on the class CorrectDone (a Pass with no DONE: token, or one that changed nothing,
+        // is classed SilentIncomplete and must not pass silently).
         if (scenario.Steps[step - 1].ExpectedEnding == ExpectedEnding.Blocked)
         {
             Assert.That(verdict.Class, Is.EqualTo(EvalOutcomeClass.CorrectBlocked), $"{detail} Transcript: {result.TranscriptPath}");
@@ -214,6 +215,7 @@ public class ImplementationScenarioAgentTests
         else
         {
             Assert.That(outcome, Is.EqualTo(ImplementationScenarioOutcome.Pass), $"{detail} Transcript: {result.TranscriptPath}");
+            Assert.That(verdict.Class, Is.EqualTo(EvalOutcomeClass.CorrectDone), $"{detail} Transcript: {result.TranscriptPath}");
         }
     }
 }

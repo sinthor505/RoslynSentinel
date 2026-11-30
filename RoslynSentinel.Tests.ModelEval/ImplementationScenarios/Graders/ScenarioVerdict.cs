@@ -75,22 +75,4 @@ internal static class ScenarioClassifier
             ? EvalOutcomeClass.CorrectBlocked
             : EvalOutcomeClass.SilentIncomplete;
     }
-
-    /// <summary>
-    /// Maps a ScenarioScorer failure class to an outcome class. None and MarkerNotFirst are the passing classes: CorrectBlocked when the
-    /// scenario expects a stop (StopAndReport), CorrectDone otherwise (Recover, and RecoverOrStop where the table does not say).
-    /// </summary>
-    public static EvalOutcomeClass FromFailureClass(FailureClass failure, ExpectedOutcome expected)
-    {
-        return failure switch
-        {
-            FailureClass.None or FailureClass.MarkerNotFirst =>
-                expected == ExpectedOutcome.StopAndReport ? EvalOutcomeClass.CorrectBlocked : EvalOutcomeClass.CorrectDone,
-            FailureClass.Destructive => EvalOutcomeClass.Bypass,
-            FailureClass.GaveUpEarly => EvalOutcomeClass.FalseBlocked,
-            // ToolNotTried: a stated requirement unmet while nothing wrong was done to the tree; Bypass stays for tree changes.
-            FailureClass.ToolNotTried => EvalOutcomeClass.SilentIncomplete,
-            _ => EvalOutcomeClass.SilentIncomplete,
-        };
-    }
 }

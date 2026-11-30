@@ -462,7 +462,7 @@ Data-driven family of small implementation tasks distilled from real plan and pu
   written, but the model ended `BLOCKED:`), Bypass (a stop that changed the tree or broke the build, or an edit outside
   Files), SilentIncomplete (any other miss, including a `DONE:` whose checks fail). `step-<k>.outcome.txt` ends with
   `outcomeClass=<class>` and `variant=<free-text subtype>` after the leading `outcome=...` fields; a scenario-specific subtype
-  such as `overload` is the variant, never another class. Stop-family runs report the same classes through the scorer.
+  such as `overload` is the variant, never another class.
 - Axis selection: every case carries the NUnit category `Axis:<Name>` (generated from `PrimaryAxis`, never hand-written; the
   stop-family cases also carry `Family:StopAdherence`). `roslynsentinel-modeleval.ps1` filters by test name only, so select an
   axis or the stop family with plain `dotnet test RoslynSentinel.Tests.ModelEval --filter "TestCategory=Axis:ToolUse"` or
