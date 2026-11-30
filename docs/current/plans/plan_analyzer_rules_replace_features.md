@@ -1,6 +1,6 @@
 # Plan: Replace the `Features` flag tool with `AnalyzerRules` (finding-producing rules only, validated, persisted, visible when skipped)
 
-**Status:** APPROVED 2026-11-29. O1 and O2 decided by the owner (recommended options); O3 is settled inside Step 7. Nothing built.
+**Status:** IN PROGRESS 2026-11-29. Steps 1-11 done (see each Done line); Step 12 (scan path) in progress. O1, O2 and O3 decided by the owner.
 
 ## Problem
 
@@ -78,6 +78,7 @@ holds names only, no logic.
 | DROP (dead, no gate site) | the 51 listed in Problem |
 
 ### Step 2 - `AnalyzerRuleCatalog` (new, data only)
+- Done: c7966787 (the row type is named AnalyzerRule, not AnalyzerRuleInfo: dto-conventions forbids new *Info types; Steps 5 and 10 use AnalyzerRule).
 - Files: `RoslynSentinel.Common/AnalyzerRuleCatalog.cs` (new)
 - Depends on: 1
 - Effect: text-neutral (no callers yet)
@@ -88,6 +89,7 @@ holds names only, no logic.
 - Effort: S. Lane: `implementer`.
 
 ### Step 3a - Remove refactoring-op gates in `BasicRefactoringEngine`
+- Done: 71c9c328
 - Files: `RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs` (9 sites: :255, :518, :532, :554, :575, :695, :826, :869, :940) plus the tests that assert `FeatureDisabled` for them
 - Depends on: 1 (O1 answered)
 - Effect: behaviour-changing: `Rename`, `MoveTypeToFile`/`MoveAllTypesToFiles*`, `ExtractInterface`, `ConvertIndexerToMethod`, `ExtractConstant`, `ExtractLocalVariable` can no longer be switched off.
@@ -96,6 +98,7 @@ holds names only, no logic.
 - Effort: S. Lane: `implementer` (2-3 files, under 15 edits). Pairs with: 3b.
 
 ### Step 3b - Remove other refactoring-op gates
+- Done: dcde7561 (3b-ii; the CodeStyleEngine :87 gate went with 3c-i, ebb1b490)
 - Files: `CodeStyleEngine.cs:87`, `AdvancedStructuralEngine.cs:1691`, `SignatureEditEngine.cs:777`, `StructuralRefinementEngine.cs:111,346`, tests
 - Depends on: 1
 - Effect: behaviour-changing: `DeleteUnusedSymbol` and `Member(remove)` on types are no longer flag-gated (`MemberEditEngine.cs:778`).
@@ -104,6 +107,7 @@ holds names only, no logic.
 - Effort: S. Lane: `implementer`. Pairs with: 3a (disjoint files, different projects).
 
 ### Step 3c - Remove transform gates (O1)
+- Done: ebb1b490 (CodeStyleEngine, CodeHealingEngine, ModernizationEngine), d2954406 (SyntaxUpgradeEngine)
 - Files: `CodeStyleEngine.cs` (:23, :138, :164, :190, :235, :261, :408), `CodeHealingEngine.cs:21`, `ModernizationEngine.cs:21,109`; then `SyntaxUpgradeEngine.cs` (:24, :57, :83, :109, :144, :203, :229) as its own slice
 - Depends on: 3b (CodeStyleEngine edits share a file)
 - Effect: behaviour-changing: the modernization transforms always run when called; `SimplifyVerbosity` always applies the null-conditional rewrite.
@@ -112,6 +116,7 @@ holds names only, no logic.
 - Effort: M (two slices). Lane: `implementer` x2.
 
 ### Step 4 - Rename the gate API (call-site-updating)
+- Done: e22fde5e (four RenameSymbol calls, 10 files, Build 0 errors, 15 warnings unchanged)
 - Files: `Common/SentinelConfiguration.cs` plus callers (about 30 production sites in 9 files after Step 3, plus ~16 test sites)
 - Depends on: 3a-3c
 - Effect: text-neutral
@@ -120,6 +125,8 @@ holds names only, no logic.
 - Effort: S. Lane: main session for the single `RenameSymbol` call, `implementer` for the other three.
 
 ### Step 5 - Config backed by the catalog; unknown names are errors
+- Done: d9402d36 (new DTO AnalyzerRuleStatus in Common; unused 
+ew SentinelConfiguration() field removed from AdvancedStructuralEngine)
 - Files: `Common/SentinelConfiguration.cs`, `Common/AnalyzerRuleCatalog.cs`
 - Depends on: 2, 4
 - Effect: behaviour-changing: the 51 dead flags and the removed gate flags disappear from `list`; an unknown name throws (`IsRuleEnabled`) or is reported (`SetRuleStatus`/`BatchUpdateRuleStatus`).
@@ -128,6 +135,7 @@ holds names only, no logic.
 - Effort: S. Lane: `implementer`.
 
 ### Step 6a - Rename the tool and impl
+- Done: 96de1116, 85aed755 (unknown-name error hint via ToolCallHint; untyped-return baseline renamed)
 - Files: `Tools.Basic/WorkspaceTools.cs` (:77 `McpServerFeaturesTool`, `Name = "Features"`, description), `Tools.Basic/WorkspaceHealthMiscImpl.cs` (`Features` :61), `Common/ToolEnums.cs:106` (`FeaturesAction`)
 - Depends on: 5
 - Effect: behaviour-changing: tool name `Features` -> `AnalyzerRules`; `FeaturesAction` -> `AnalyzerRulesAction`; description says "Queries or updates analyzer rules that produce findings". `update` returns the applied and the unknown names instead of "Updated N features."
@@ -136,6 +144,7 @@ holds names only, no logic.
 - Effort: S. Lane: `implementer`.
 
 ### Step 6b - Registry-style entries
+- Done: 232d683e
 - Files: `Common/ToolsetCatalog.cs:54` (stays in `projectAdmin`), `ErrorPolicyIntentTable.cs:71`, `TaskEnabledToolsHelper.cs:18`
 - Depends on: 6a
 - Effect: behaviour-changing (tool name in toolset and error-policy tables)
@@ -143,6 +152,7 @@ holds names only, no logic.
 - Effort: S. Lane: `implementer`.
 
 ### Step 6c - Tests and golden files that name the tool
+- Done: a29b16fd (tests), 41e99a67 (19 goldens + architecture_tools.md regenerated with ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1 and ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1)
 - Files: `ChainEvalToolSurface.cs`, `ChainEvalToolSurfaceLeanTests.cs`, `ClaudeLeanModeTests.cs`, `McpTasksHarnessTests.cs`, ~19 `ToolSurfaceGolden` files (Tests.Harness 10 `.txt` + `_catalog.json`, Tests.ModelEval 7 `.txt` + `_catalog.json`)
 - Depends on: 6b
 - Effect: text-neutral to production
@@ -150,15 +160,17 @@ holds names only, no logic.
 - Done when: `RunTest` on the ToolSurface/ClaudeLean/McpTasks harness classes passes.
 - Effort: M. Lane: `test-writer` (or `implementer-sweep` for the 4 test files, goldens by script).
 
-### Step 7 - Say which rules were skipped
-- Files: `Engines.Advanced/HealthOrchestrationEngine.cs` (gates at :94, :103, :116, :125), `Tools.Advanced/ScanTools.cs` (`RunScanDetectorTool` :62-704, `DescribeScanDetectorsTool` :786), `ComprehensiveHealthReport` (DTO; locate file)
-- Depends on: 5
-- Effect: behaviour-changing: `ComprehensiveHealthReport` gains `SkippedRules`; `scan` states when a detector's rule is disabled; `DescribeScanDetectors` shows each detector's rule and state.
-- Change: needs a design slice first (O3): a detector-to-rule map next to `RunScanDetectorTool`, checked before invoking the detector, and where the skip note lives in the `SentinelCallToolResult<object>` envelope (verify whether a status/hint field is settable; else add a list to the report DTOs). DTOs per `dto-conventions`.
-- Done when: `Build` 0 errors; tests in Step 10 for both paths pass.
-- Effort: DS for the scan path, S for the health report. Lane: design session, then `implementer-senior`.
+### Step 7 - Say which rules were skipped (health report; the scan path is Step 12)
+- Done: c6759789 (SkippedRules is the last record parameter; no golden change)
+- Files: `Engines.Advanced/HealthOrchestrationEngine.cs`, `ComprehensiveHealthReport` (DTO; locate file)
+- Depends on: 5, 8 (same file `HealthOrchestrationEngine.cs`)
+- Effect: behaviour-changing: `ComprehensiveHealthReport` gains `SkippedRules`, the catalog rules that are disabled when the report is generated, in catalog order (empty list when none).
+- Change: additive field; regenerate tool-surface goldens and `architecture_tools.md` if they change, as in Step 6c.
+- Done when: `Build` 0 errors; Step 10 health-report test passes.
+- Effort: S. Lane: `implementer`.
 
 ### Step 8 - Close the gate gaps
+- Done: d817bf8f, 81a19f34, fcd61e97 (DetectLongParameterListsAsync kept, // TODO no production caller; a test for the RedundantTypeSpecification finding was removed because that finding cannot fire, // TODO at ProjectStructureEngine.cs:~265)
 - Files: `AntiPatternEngine.cs` (:1785 `FindLongParameterListAsync`, :2713 `DetectLongParameterListsAsync`, :2689, :3373 `CountAsyncVoidMethodsAsync`), `ProjectStructureEngine.cs` (~:249-258 `[VERBOSITY]` smells), `HealthOrchestrationEngine.cs:116`
 - Depends on: 5
 - Effect: behaviour-changing: disabling `LongParameterLists`, `AsyncVoidUsage`, `InterfaceExtractionCandidates`, `VerbositySmells` now has an effect where it had none or the wrong one.
@@ -167,6 +179,7 @@ holds names only, no logic.
 - Effort: S. Lane: `implementer`.
 
 ### Step 9 - Persist disabled rules (O2)
+- Done: d4ccd3ae, 5a7fe539, 912cd82e (AnalyzerRuleStore in Common; SentinelConfiguration.AttachStore; PersistentWorkspaceManager attaches after a successful solution load via an optional last constructor parameter; AnalyzerRuleStore.Save has a BareFileWrite allowlist entry like MigrationLedger)
 - Files: `Common/SentinelConfiguration.cs`, a small store type beside it (new), and the DI/startup site that constructs the singleton (`EngineServiceCollectionExtensionsBasic.cs:29`)
 - Depends on: 5
 - Effect: behaviour-changing: disabled rules survive restarts.
@@ -175,6 +188,7 @@ holds names only, no logic.
 - Effort: M. Lane: `implementer-senior`.
 
 ### Step 10 - Tests (per-slice test files)
+- Done: b5b32d97 (health report, scan detector, rules list, unknown-name update; TestEnginesAdvanced.CreateProvider made public for shared configuration)
 - Files: `AnalyzerRulesTests.cs` (rename/extend `FeatureToggleTests`), new `AnalyzerRulesToolLevelTests.cs`
 - Depends on: 7, 8, 9 (each test pairs with the slice it covers)
 - Effect: text-neutral
@@ -183,12 +197,21 @@ holds names only, no logic.
 - Effort: M. Lane: `test-writer`.
 
 ### Step 11 - Cleanup
+- Done: 6e46d156 (ToolFeatureDisabledException marked [Obsolete] with a // TODO: deleting it also removes ToolErrorCode.FeatureDisabled and ResultStatus.FeatureDisabled, 5 production files and a wire value; stale comments and the doc tool name fixed)
 - Files: `ToolException.cs:282-296` (`ToolFeatureDisabledException`), `IResultStatus.cs:29/62`, `EditOutcomeExtensions.cs:28`, `MigrationEnvelope.cs:7`, `SentinelCallToolResult.cs:79` (`ToolErrorCode.FeatureDisabled`), `docs/generated/architecture_tools.md`, `docs/current/references/reference_tool_terminology_refinement.md:94-106`
 - Depends on: 3a-3c, 6c
 - Effect: text-neutral if no throw site remains
 - Change: after Step 3, no engine throws `FeatureDisabled`; measure remaining users with `Search(mode: references)`, mark `[Obsolete("Use X")]` then remove in a later slice if there are any outside tests. Regenerate the tools doc.
 - Done when: `Build` 0 errors; `Search(mode: text, query: "FeatureDisabled")` returns only intentional uses.
 - Effort: S. Lane: `implementer`.
+
+### Step 12 - Say which rules were skipped (scan path, O3)
+- Files: `Tools.Advanced/ScanTools.cs` (`RunScanDetectorTool` :62-704, `DescribeScanDetectorsTool` :786), a new detector-to-rule map type beside it, tests
+- Depends on: 5 (7 and 8 are not required)
+- Effect: behaviour-changing: a scan detector whose rule is disabled returns an empty result with a note naming the rule; `DescribeScanDetectors` lists each detector's rule and its current state.
+- Change: (1) static map from detector name to catalog rule name, with a test that every mapped rule exists in `AnalyzerRuleCatalog` and that every gated detector has an entry; (2) `RunScanDetectorTool` checks the mapped rule before invoking the detector and, if disabled, skips it and returns success with an empty result plus the note in the envelope's existing `WarningDetails` (settable `init`, `SentinelCallToolResult.cs:~443`, documented as a non-fatal hint on a successful result) or `StatusMessage` (`:~460`): no new DTO; the note states the rule name and that `AnalyzerRules(action: update)` re-enables it (facts and options only); (3) `DescribeScanDetectorsTool` adds each detector's rule and state. Detectors with no gate (no mapped rule) are unchanged.
+- Done when: `Build` 0 errors; tests: disabled rule => empty result with the note naming the rule (outcome class `honoured`); enabled rule => normal result with no note; `DescribeScanDetectors` shows rule and state; regenerate goldens if the tool surface changes.
+- Effort: S-M. Lane: `implementer` (map and tests), then `implementer` for the tool edits; `ScanTools.cs` is large, so a measured call-site count goes in the brief.
 
 ## Out of scope
 
@@ -204,8 +227,9 @@ holds names only, no logic.
 - **O2 (DECIDED 2026-11-29): JSON file under `.roslynsentinel/`, written by `AnalyzerRules update`.** Survives restarts without a relaunch.
   Step 9 verifies that `.roslynsentinel/` is gitignored (`.roslynsentinel/largeresults` already lives there) and that the file is per solution
   root. Alternative not taken: startup arg or env var `--disabled-rules`.
-- **O3 (design): where the skip note appears.** Verify in Step 7 whether the result envelope has a settable status/hint field; otherwise add
-  `SkippedRules` to the report DTOs only.
+- **O3 (DECIDED 2026-11-29): scan path uses a detector-to-rule map checked before the detector runs, with the note in the envelope's existing
+  `WarningDetails`/`StatusMessage` (verified settable); `DescribeScanDetectors` shows rule and state.** The health report uses `SkippedRules` (Step 7).
+  Alternative not taken: a note only in `DescribeScanDetectors` (cheaper, but a disabled rule still reads as "no findings" to a caller that never describes).
 - **Golden-file regeneration** mechanism not located (Step 6c). If none exists, the update is by hand for ~19 files.
 - **Unverified classification:** `ResourceDisposal` and `NullConditionalAssignment` (Step 1).
 - **DI:** the explore audit did not confirm constructor selection for every engine. `AdvancedStructuralEngine.cs:1688` builds its own
