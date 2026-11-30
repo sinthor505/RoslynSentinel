@@ -42,18 +42,22 @@
 		<RunCodeAnalysis>false</RunCodeAnalysis>
 		<!-- If using specific .NET code analysis metrics tools -->
 		<IsCodeAnalysisAnalyzersExecuted>false</IsCodeAnalysisAnalyzersExecuted>
+		<PlatformTarget>x64</PlatformTarget>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-	  <WarningLevel>1</WarningLevel>
+	  <WarningLevel>2</WarningLevel>
+	  <DebugType>full</DebugType>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-	  <WarningLevel>1</WarningLevel>
+	  <WarningLevel>2</WarningLevel>
+	  <DebugType>full</DebugType>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugVisualStudio|AnyCPU'">
-	  <WarningLevel>1</WarningLevel>
+	  <WarningLevel>2</WarningLevel>
+	  <DebugType>full</DebugType>
 	</PropertyGroup>
 
 </Project>

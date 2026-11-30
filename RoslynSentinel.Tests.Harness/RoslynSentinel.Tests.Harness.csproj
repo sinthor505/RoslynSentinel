@@ -11,18 +11,22 @@
     <IsCodeAnalysisAnalyzersExecuted>false</IsCodeAnalysisAnalyzersExecuted>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
     <Configurations>Debug;Release;DebugVisualStudio</Configurations>
+    <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <WarningLevel>1</WarningLevel>
+    <WarningLevel>2</WarningLevel>
+    <DebugType>full</DebugType>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-    <WarningLevel>1</WarningLevel>
+    <WarningLevel>2</WarningLevel>
+    <DebugType>full</DebugType>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugVisualStudio|AnyCPU'">
-    <WarningLevel>1</WarningLevel>
+    <WarningLevel>2</WarningLevel>
+    <DebugType>full</DebugType>
   </PropertyGroup>
 
   <!-- Model-free harness tests (SubAgent tool, PlanStepRunner, later the model-free ModelEval fixtures). Deliberately NOT named *.ModelEval/*.SubAgent/*.PlanStepRunner: scripts/Invoke-WorktreeTests.ps1 excludes those live projects whole, and every test here runs without a model host (punchlist #27). -->
