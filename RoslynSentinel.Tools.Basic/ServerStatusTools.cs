@@ -22,12 +22,14 @@ public class ServerStatusTools
     private readonly GitBackendWarmup _gitBackend;
     private readonly ToolLoopLatch? _loopLatch;
     private readonly ToolSurfaceController? _surface;
+    private readonly IWorkspaceWarmup? _warmup;
 
     /// <param name="toolsets">Present only in claude-lean, where McpToolsetControlTool can switch tools on at runtime.</param>
     /// <param name="toolTelemetry">Per-tool call counters; null (tests, hosts without the telemetry filter) omits the toolTelemetry field.</param>
     /// <param name="gitBackend">Source of the gitBackend block; null uses the process-wide <see cref="GitBackendWarmup.Shared"/> (tests inject one). Not DI-registered, so the optional default applies.</param>
     /// <param name="loopLatch">Per-agent loop latch state (proposal_loop_latch.md); reported as loopLatch only while --loop-latch is on. Null (tests, hosts without it) omits the field.</param>
     /// <param name="surface">Live tool collection snapshot; null (tests, modes without it) keeps the declared-versus-allowed answer.</param>
+    /// <param name="warmup">Background compilation warm-up; its Status feeds the compilationWarmup field. Null (tests, hosts without it) omits the field.</param>
     public ServerStatusTools(
         IWorkspaceManager workspaceManager,
         ActiveToolSurface activeToolSurface,
@@ -37,10 +39,12 @@ public class ServerStatusTools
         ToolTelemetry? toolTelemetry = null,
         GitBackendWarmup? gitBackend = null,
         ToolLoopLatch? loopLatch = null,
-        ToolSurfaceController? surface = null)
+        ToolSurfaceController? surface = null,
+        IWorkspaceWarmup? warmup = null)
     {
         _loopLatch = loopLatch;
         _surface = surface;
+        _warmup = warmup;
         _gitBackend = gitBackend ?? GitBackendWarmup.Shared;
         _toolTelemetry = toolTelemetry;
         _hostOptions = hostOptions;
@@ -229,7 +233,9 @@ public class ServerStatusTools
             // subscriptions/listen requests asking for tool-list notifications (2026-07-28 clients); null without ToolsetService.
             ToolListSubscriptionRequests: _toolsets?.ToolListSubscriptionRequests,
             // Always present: problems, halt state and the undeclared-env count; the lists ride with settings != none.
-            Configuration: BuildConfiguration(settings)
+            Configuration: BuildConfiguration(settings),
+            // Background compilation warm-up state; null when no IWorkspaceWarmup was injected.
+            CompilationWarmup: _warmup?.Status
         )
         };
     }
@@ -428,7 +434,9 @@ public sealed record McpServerStatusResult(
     int? ToolListChangedRaised = null,
     int? ToolListSubscriptionRequests = null,
     // Startup configuration registry state (problems, halt, undeclared env); lists only with settings != none.
-    McpServerStatusConfiguration? Configuration = null);
+    McpServerStatusConfiguration? Configuration = null,
+    // Background compilation warm-up state (IWorkspaceWarmup.Status); null when no warm-up is registered.
+    CompilationWarmupSnapshot? CompilationWarmup = null);
 /// <summary>
 /// One <see cref="McpServerToolAttribute"/>-carrying method discovered via reflection, as reported
 /// by McpServerStatusTool's <c>AllDeclaredTools</c>. Ground truth for "does this tool exist in this
