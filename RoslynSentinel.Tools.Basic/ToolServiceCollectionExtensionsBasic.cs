@@ -40,6 +40,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<WorkspaceProjectManagementImpl>();
         services.TryAddSingleton<WorkspaceHealthMiscImpl>();
         services.TryAddSingleton<TestCategoryTaggingImpl>();
+        services.TryAddSingleton<TypePlacementImpl>();
         services.TryAddSingleton<QualifyCrefsImpl>();
         services.TryAddSingleton<RefactoringSignatureImpl>();
         services.TryAddSingleton<RefactoringStructuralImpl>();
@@ -73,6 +74,7 @@ services.TryAddSingleton<EditSnippetsTools>();
         services.TryAddSingleton<SymbolNavigationTools>();
         services.TryAddSingleton<SymbolRelationshipTools>();
         services.TryAddSingleton<TestCategoryTaggingTools>();
+        services.TryAddSingleton<TypePlacementTools>();
         services.TryAddSingleton<ToolsetControlTools>();
         services.TryAddSingleton<TypedMemberTools>();
         services.TryAddSingleton<WholeFileWriteTools>();

@@ -54,6 +54,7 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<SemanticReplaceEngine>();
         services.AddSingleton<NamedArgumentsEngine>();
         services.AddSingleton<TestCategoryTaggingEngine>();
+        services.AddSingleton<TypeConsumersEngine>();
         services.AddSingleton<TestCategoryApplyEngine>();
         services.AddSingleton<StaticConversionEngine>();
         services.AddSingleton<DeclarationModifierEngine>();
