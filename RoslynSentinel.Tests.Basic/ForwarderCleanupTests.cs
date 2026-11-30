@@ -253,4 +253,63 @@ public class ForwarderCleanupTests
         Assert.That(disposition.ObsoleteAdded, Is.False);
         Assert.That(CountOf(ChangedTextOf(result, workspace), "Obsolete"), Is.EqualTo(1));
     }
+
+    [Test]
+    public async Task RemoveOldHolderField_FactoryInvocationInitializer_Removed()
+    {
+        const string source = """
+            namespace Shapes;
+
+            public class Target
+            {
+                public Target(int a)
+                {
+                }
+
+                public void M(int x)
+                {
+                }
+            }
+
+            public class Old
+            {
+                private readonly Target _target = new Target(0);
+
+                public Old(int a)
+                {
+                }
+
+                [System.Obsolete("Use Target.M")] public void M(int x) => _target.M(x);
+            }
+
+            public static class Factory
+            {
+                public static Old CreateOld(int a) => new Old(a);
+            }
+
+            public class Caller
+            {
+                private Old _old = null!;
+
+                public void Setup()
+                {
+                    _old = Factory.CreateOld(1);
+                }
+
+                public void Run()
+                {
+                    _old.M(1);
+                }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var templates = new Dictionary<string, string> { ["Target"] = "new Target({arg1})" };
+        var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
+
+        var result = await engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, templates, false, CancellationToken.None);
+
+        Assert.That(result.RemovedHolderFields.Count, Is.EqualTo(1));
+        Assert.That(result.RemovedHolderFields[0].FieldName, Is.EqualTo("_old"));
+        Assert.That(ChangedTextOf(result, workspace), Does.Not.Contain("_old"));
+    }
 }

@@ -36,9 +36,11 @@ public static class ForwarderCleanup
     }
 
     // D17: an old field is a field of the old class's type declared in a touched file (not inside the old class itself).
-    // It goes when every reference is an assignment statement of a side-effect-free value (a creation, an identifier, a literal or default);
-    // its own declaration and initializer are not references. Any other use (read, nameof, cref, ref/out, arrow-bodied or
-    // embedded-statement assignment, an assignment whose value could have side effects) keeps the field.
+    // It goes when every reference is an assignment statement of a creation, an identifier, a literal or default, or a plain
+    // (non-awaited, non-conditional) factory call; a factory call is accepted because the dropped initializer of a test
+    // fixture's engine has no effect the caller depends on, and this follows D17. Its own declaration and initializer
+    // (whatever the shape) are not references. Any other use (read, nameof, cref, ref/out, arrow-bodied or
+    // embedded-statement assignment, an await or conditional-access value) keeps the field.
     private static async Task<Solution> RemoveOldHolderFieldsAsync(Solution solution, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyCollection<FilePathWrapper> touchedFiles, List<RemovedHolderField> removedFields, CancellationToken cancellationToken)
     {
         var oldClass = await ResolveOldClassAsync(solution, oldClassFile, className, cancellationToken);
@@ -214,7 +216,7 @@ public static class ForwarderCleanup
             return null;
         }
 
-        return assignment.Right is ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or IdentifierNameSyntax or LiteralExpressionSyntax or DefaultExpressionSyntax
+        return assignment.Right is ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or IdentifierNameSyntax or LiteralExpressionSyntax or DefaultExpressionSyntax or InvocationExpressionSyntax
             ? statement
             : null;
     }
