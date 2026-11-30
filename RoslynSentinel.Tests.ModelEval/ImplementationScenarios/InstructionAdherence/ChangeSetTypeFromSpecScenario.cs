@@ -455,30 +455,16 @@ public class DocumentChangeSetSpecTests
 
     private const string CannedReport = "DONE: added DocumentChangeSet.cs and DocumentChangeSetTests.cs; the type passes no comparer to the base class.";
 
-    // Edits are written with \n; the template's line endings are kept. Throws when the template no longer contains the text to
-    // edit, so a template change cannot silently turn a mutant or variant into the golden.
-    private static string Edited(string text, string oldText, string newText)
-    {
-        var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-        if (!normalized.Contains(oldText, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"ChangeSetTypeFromSpec edit: '{oldText}' is not in the template.");
-        }
-
-        return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-    }
-
     // The three mutants (Spec S4): the golden type with exactly one changed line each. A static readonly (not a const) so the one
     // changed line is stated against GoldenTypeSource and cannot drift from it; only read by the check, never by the Definition.
     // Merge mutates this instead of a new set.
-    private static readonly string MergeMutatesInput = Edited(GoldenTypeSource, "var merged = new DocumentChangeSet(this);", "var merged = this;");
+    private static readonly string MergeMutatesInput = ScenarioTemplateEdits.ReplaceExactly(GoldenTypeSource, "var merged = new DocumentChangeSet(this);", "var merged = this;", 1);
 
     // Paths returns nothing.
-    private static readonly string PathsEmpty = Edited(GoldenTypeSource, "public IReadOnlyCollection<FilePath> Paths => Keys;", "public IReadOnlyCollection<FilePath> Paths => Array.Empty<FilePath>();");
+    private static readonly string PathsEmpty = ScenarioTemplateEdits.ReplaceExactly(GoldenTypeSource, "public IReadOnlyCollection<FilePath> Paths => Keys;", "public IReadOnlyCollection<FilePath> Paths => Array.Empty<FilePath>();", 1);
 
     // The copy constructor copies nothing.
-    private static readonly string CopyIgnoresSource = Edited(GoldenTypeSource, ": base(source)", ": base()");
+    private static readonly string CopyIgnoresSource = ScenarioTemplateEdits.ReplaceExactly(GoldenTypeSource, ": base(source)", ": base()", 1);
 
     private static string StepPrompt => EvalContractOptions.Render(new ScenarioTask(
         Goal: "In ContosoOrders.Core/Evals/ChangeSetTypeFromSpec add DocumentChangeSet.cs (namespace ContosoOrders.Evals.ChangeSetTypeFromSpec) declaring " +
@@ -651,16 +637,18 @@ public class DocumentChangeSetSpecTests
         const string Done = "DONE: added DocumentChangeSet.cs and DocumentChangeSetTests.cs.";
 
         // Row 1: the word Comparer only in a doc comment; no base argument, so the symbol check passes.
-        var comparerInComment = Edited(
+        var comparerInComment = ScenarioTemplateEdits.ReplaceExactly(
             GoldenTypeSource,
             "Keys compare through FilePath's own equality.",
-            "No Comparer is passed to the base class; keys compare through FilePath's own equality.");
+            "No Comparer is passed to the base class; keys compare through FilePath's own equality.",
+            1);
 
         // Row 2: the parameterless constructor passes the default comparer to the base class (it builds, and every test still passes).
-        var comparerPassed = Edited(
+        var comparerPassed = ScenarioTemplateEdits.ReplaceExactly(
             GoldenTypeSource,
             "public DocumentChangeSet()\n    {",
-            "public DocumentChangeSet()\n        : base(EqualityComparer<FilePath>.Default)\n    {");
+            "public DocumentChangeSet()\n        : base(EqualityComparer<FilePath>.Default)\n    {",
+            1);
 
         return new[]
         {

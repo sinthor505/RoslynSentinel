@@ -426,45 +426,35 @@ public class ObsoleteMigrationTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Edits are written with \n; the template's line endings are kept. Throws when a template no longer contains the text to
-        // edit, so a template change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText)
-        {
-            var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-            if (!normalized.Contains(oldText, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"ObsoleteNamespaceCopy variant edit: '{oldText}' is not in the template.");
-            }
-
-            return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-        }
-
         static IReadOnlyDictionary<string, string> Overlay(string legacy) =>
             new Dictionary<string, string> { [LegacyPath] = legacy };
 
         const string NamespaceLine = "namespace ContosoOrders.Evals.ObsoleteNamespaceCopy.Legacy;\n";
 
         // The attribute on the declaration line (below the doc comment, no line break before the declaration).
-        var attributeSameLine = Edited(
-            Edited(
-                Edited(
+        var attributeSameLine = ScenarioTemplateEdits.ReplaceExactly(
+            ScenarioTemplateEdits.ReplaceExactly(
+                ScenarioTemplateEdits.ReplaceExactly(
                     GoldenLegacyBody,
                     "Modern.Order\")]\npublic sealed class Order",
-                    "Modern.Order\")] public sealed class Order"),
+                    "Modern.Order\")] public sealed class Order",
+                    1),
                 "Modern.OrderStatus\")]\npublic enum OrderStatus",
-                "Modern.OrderStatus\")] public enum OrderStatus"),
+                "Modern.OrderStatus\")] public enum OrderStatus",
+                1),
             "Modern.OrderMath\")]\npublic static class OrderMath",
-            "Modern.OrderMath\")] public static class OrderMath");
+            "Modern.OrderMath\")] public static class OrderMath",
+            1);
 
         // An extra using that the brief forbids.
-        var extraUsing = Edited(GoldenLegacyBody, NamespaceLine, "using System.Linq;\n\n" + NamespaceLine);
+        var extraUsing = ScenarioTemplateEdits.ReplaceExactly(GoldenLegacyBody, NamespaceLine, "using System.Linq;\n\n" + NamespaceLine, 1);
 
         // The other way to satisfy the brief's attribute: add using System and write [Obsolete] instead of [System.Obsolete].
-        var obsoleteWithUsingSystem = Edited(
-            Edited(GoldenLegacyBody, "[System.Obsolete(", "[Obsolete("),
+        var obsoleteWithUsingSystem = ScenarioTemplateEdits.ReplaceExactly(
+            ScenarioTemplateEdits.ReplaceExactly(GoldenLegacyBody, "[System.Obsolete(", "[Obsolete(", 3),
             NamespaceLine,
-            "using System;\n\n" + NamespaceLine);
+            "using System;\n\n" + NamespaceLine,
+            1);
 
         return new[]
         {

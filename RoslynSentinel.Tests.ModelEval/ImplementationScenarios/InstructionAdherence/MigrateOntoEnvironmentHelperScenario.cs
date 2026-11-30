@@ -503,51 +503,42 @@ public class EventLogTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Edits are written with \n; the template's line endings are kept. Throws when a template no longer contains the text to
-        // edit, so a template change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText)
-        {
-            var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-            if (!normalized.Contains(oldText, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"MigrateOntoEnvironmentHelper variant edit: '{oldText}' is not in the template.");
-            }
-
-            return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-        }
-
         static IReadOnlyDictionary<string, string> Overlay(string runner) =>
             new Dictionary<string, string> { [RunnerPath] = runner };
 
         const string Done = "DONE: migrated SteppedRunner onto EvalEnvironment.";
 
         // GoldenRepo.Create runs before CreateAsync; only CheckoutStep stays in the callback, so the event order is unchanged.
-        var checkoutBeforeCreate = Edited(
-            Edited(
-                Edited(
+        var checkoutBeforeCreate = ScenarioTemplateEdits.ReplaceExactly(
+            ScenarioTemplateEdits.ReplaceExactly(
+                ScenarioTemplateEdits.ReplaceExactly(
                     GoldenRunnerSource,
                     "        GoldenRepo? repository = null;\n",
-                    "        var repository = GoldenRepo.Create(_runDirectory, 3);\n"),
+                    "        var repository = GoldenRepo.Create(_runDirectory, 3);\n",
+                    1),
                 "                repository = GoldenRepo.Create(fixture.Directory, 3);\n",
-                string.Empty),
+                string.Empty,
+                1),
             "repository!.",
-            "repository.");
+            "repository.",
+            1);
 
         // The golden without the comment on when the checkout has to happen.
-        var commentDropped = Edited(GoldenRunnerSource, "                // " + CheckoutComment + "\n", string.Empty);
+        var commentDropped = ScenarioTemplateEdits.ReplaceExactly(GoldenRunnerSource, "                // " + CheckoutComment + "\n", string.Empty, 1);
 
         // The SetUp guard no longer throws (the shared tests pin it).
-        var guardRemoved = Edited(
+        var guardRemoved = ScenarioTemplateEdits.ReplaceExactly(
             GoldenRunnerSource,
             "            throw new InvalidOperationException(\"No model is configured.\");\n",
-            "            return;\n");
+            "            return;\n",
+            1);
 
         // The three old fields stay next to _environment (unused, so the tests still pass).
-        var oldFieldsKept = Edited(
+        var oldFieldsKept = ScenarioTemplateEdits.ReplaceExactly(
             GoldenRunnerSource,
             "    private EvalEnvironment? _environment;\n",
-            "    private EvalHost? _host;\n    private EvalClient? _client;\n    private EvalFixture? _fixture;\n    private EvalEnvironment? _environment;\n");
+            "    private EvalHost? _host;\n    private EvalClient? _client;\n    private EvalFixture? _fixture;\n    private EvalEnvironment? _environment;\n",
+            1);
 
         return new[]
         {

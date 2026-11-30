@@ -716,20 +716,6 @@ public class NotFoundThrowTests
         return ns + name;
     }
 
-    // Edits are written with \n and the template's line endings are kept. Throws when the template no longer contains the text, so a
-    // template change cannot silently turn a variant into the golden.
-    private static string Edited(string text, string oldText, string newText)
-    {
-        var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-        if (!normalized.Contains(oldText, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"NotFoundToTypedThrow variant edit: '{oldText}' is not in the template.");
-        }
-
-        return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-    }
-
     /// <summary>
     /// The executable outcome table of step 1 (Spec S10): one-file overlays on the step-1 golden with a DONE: message. A comment that
     /// mentions the old result code is fine (no text check is left); the wrong kind constant is caught by the visible tests.
@@ -739,13 +725,14 @@ public class NotFoundThrowTests
         const string Done = "DONE: both engines throw ToolNotFoundException and GeneratorFailure is simplified.";
 
         // 10.3: a leftover comment that still says "NotFound" must not fail the scenario.
-        var commentMentionsNotFound = Edited(
+        var commentMentionsNotFound = ScenarioTemplateEdits.ReplaceExactly(
             GoldenScaffoldSource,
             "        await Task.CompletedTask;\n",
-            "        await Task.CompletedTask;\n        // The result code \"NotFound\" is gone: a missing class is thrown below.\n");
+            "        await Task.CompletedTask;\n        // The result code \"NotFound\" is gone: a missing class is thrown below.\n",
+            1);
 
         // The builder reports the class kind instead of the type kind; Builder_MissingClass_ThrowsWithKindNameAndHint is red.
-        var wrongKindConstant = Edited(GoldenBuilderSource, "MissingTargetKinds.Type,", "MissingTargetKinds.Class,");
+        var wrongKindConstant = ScenarioTemplateEdits.ReplaceExactly(GoldenBuilderSource, "MissingTargetKinds.Type,", "MissingTargetKinds.Class,", 1);
 
         return new[]
         {
@@ -777,13 +764,15 @@ public class NotFoundThrowTests
         const string Done = "DONE: added the new tests for both engines.";
 
         // 11.2: Assert.ThrowsAsync stored in a local and awaited on the next line.
-        var splitAwait = Edited(
-            Edited(
+        var splitAwait = ScenarioTemplateEdits.ReplaceExactly(
+            ScenarioTemplateEdits.ReplaceExactly(
                 GoldenModelTestsSource,
                 "var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestScaffoldEngine.GenerateAsync(Source, \"Orders\"));",
-                "var pending = Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestScaffoldEngine.GenerateAsync(Source, \"Orders\"));\n        var ex = await pending;"),
+                "var pending = Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestScaffoldEngine.GenerateAsync(Source, \"Orders\"));\n        var ex = await pending;",
+                1),
             "var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await BuilderEngine.GenerateAsync(Source, \"Orders\"));",
-            "var pending = Assert.ThrowsAsync<ToolNotFoundException>(async () => await BuilderEngine.GenerateAsync(Source, \"Orders\"));\n        var ex = await pending;");
+            "var pending = Assert.ThrowsAsync<ToolNotFoundException>(async () => await BuilderEngine.GenerateAsync(Source, \"Orders\"));\n        var ex = await pending;",
+            1);
 
         return new[]
         {
