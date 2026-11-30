@@ -600,4 +600,45 @@ public class MoveMemberCallBindingTests
         // The new file has no original text; an empty original is the pre-image the replay starts from.
         await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("NewClass.cs", string.Empty)).ToArray(), result);
     }
+
+    [TestCase("record")]
+    [TestCase("record class")]
+    [TestCase("record struct")]
+    public async Task StaticMethodOutOfRecord_IntoStaticClass_CallersBindAndAppliesCleanlyAsync(string recordKeyword)
+    {
+        var files = new (string Name, string Content)[]
+        {
+        ("Source.cs", Lines("namespace Example;", "", $"public {recordKeyword} Source(int X)", "{", "    public static int Twice(int value) => value * 2;", "}")),
+        ("Target.cs", Lines("namespace Example;", "", "public static class Target", "{", "}")),
+        ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run() => Source.Twice(2);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Twice" }, "Target", "Target.cs");
+
+        Assert.That(TextOf(result, "Target.cs"), Does.Contain("Twice(int value)"), "The method lands in the target class");
+        Assert.That(TextOf(result, "Source.cs"), Does.Not.Contain("Twice"), "The method leaves the record");
+        Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Target.Twice(2)"), "The call site is retargeted to the new owner");
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task StaticMethodOutOfRecord_IntoNewClassFile_MovesAndAppliesCleanlyAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+        ("Source.cs", Lines("namespace Example;", "", "public record Source(int X)", "{", "    public static int Twice(int value) => value * 2;", "}")),
+        ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run() => Source.Twice(2);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Twice" }, "Helpers", "Helpers.cs");
+
+        Assert.That(TextOf(result, "Helpers.cs"), Does.Contain("class Helpers"), "The new class is created in the new file");
+        Assert.That(TextOf(result, "Helpers.cs"), Does.Contain("Twice(int value)"), "The method lands in the new class");
+        Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Helpers.Twice(2)"), "The call site is retargeted to the new owner");
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
 }
