@@ -27,7 +27,7 @@ public class TestFactoryResolveTests
     public void DisposeManager() => _wm?.Dispose();
 
     // True when any instance field (public or private, any base class) of `instance` is exactly `expected`,
-    // or when a field holding an *Impl object (a tool class forwards to its Impl, which holds the engines) does.
+    // or when a field holding a *Service object (a tool class forwards to its Service, which holds the engines) does.
     private static bool Holds(object instance, object expected)
     {
         for (var type = instance.GetType(); type != null; type = type.BaseType)
@@ -35,7 +35,7 @@ public class TestFactoryResolveTests
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             var values = type.GetFields(flags).Select(f => f.GetValue(instance)).ToList();
             if (values.Any(v => ReferenceEquals(v, expected))
-                || values.Any(v => v is not null && v.GetType().Name.EndsWith("Impl", StringComparison.Ordinal) && Holds(v, expected)))
+                || values.Any(v => v is not null && v.GetType().Name.EndsWith("Service", StringComparison.Ordinal) && Holds(v, expected)))
             {
                 return true;
             }
@@ -76,7 +76,7 @@ public class TestFactoryResolveTests
                 return direct;
             }
 
-            foreach (var impl in values.Where(v => v is not null && v.GetType().Name.EndsWith("Impl", StringComparison.Ordinal)))
+            foreach (var impl in values.Where(v => v is not null && v.GetType().Name.EndsWith("Service", StringComparison.Ordinal)))
             {
                 var nested = FindFieldOfType<T>(impl!);
                 if (nested is not null)
