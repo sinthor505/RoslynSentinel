@@ -24,7 +24,9 @@
                  does not rewrite these forms, so a moved doc would leave them dead. Code spans and fences are skipped.
 
 .PARAMETER MemoryDir
-  Defaults to the Claude project memory directory derived from the repo root.
+  Defaults to the Claude project memory directory derived from the repo root. The default resolves via the
+  main checkout (git --git-common-dir), so running from a git worktree finds the same memory dir. All other
+  checks use -RepoRoot (the worktree's own files).
 #>
 [CmdletBinding()]
 param(
@@ -37,7 +39,11 @@ if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).
 $ErrorActionPreference = 'Stop'
 
 if (-not $MemoryDir) {
-    $slug = $RepoRoot -replace '[^A-Za-z0-9]', '-'
+    # Claude keys the memory dir by the main checkout, not by a git worktree; --git-common-dir points at <main>\.git.
+    $mainRoot = $RepoRoot
+    $common = & git -C $RepoRoot rev-parse --path-format=absolute --git-common-dir 2>$null
+    if ($LASTEXITCODE -eq 0 -and $common) { $mainRoot = Split-Path -Parent ($common | Select-Object -First 1).Trim() }
+    $slug = $mainRoot -replace '[^A-Za-z0-9]', '-'
     $projects = Join-Path $env:USERPROFILE '.claude\projects'
     $hit = Get-ChildItem $projects -Directory | Where-Object { $_.Name -ieq $slug } | Select-Object -First 1
     if (-not $hit) { throw "No memory dir found for slug '$slug' under $projects; pass -MemoryDir." }

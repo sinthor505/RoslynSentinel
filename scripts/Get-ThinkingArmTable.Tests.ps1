@@ -4,7 +4,7 @@
 # Run:  pwsh -NoProfile -File scripts\Get-ThinkingArmTable.Tests.ps1
 #       (exit code 0 = all passed, 1 = at least one failure)
 #
-# Plain assert script, same style as Get-SlipCounts.Tests.ps1. Writes a temp queue (two job JSONs and their run
+# Plain assert script, same style as Get-SlipCounts.Tests.ps1. Writes a temp queue (four job JSONs and their run
 # folders) under <scratch>\plan_design_modeleval_run_review_pipeline\armparity-<guid>, runs the script with
 # -JobFolder and -CsvPath, and deletes that folder in a finally block. No model and no LM Studio host is used.
 
@@ -44,6 +44,9 @@ function New-ParityJob([string]$Id, [hashtable]$JobEnv, [string]$RunFolder) {
 $expected = [ordered]@{
     'parity-a' = [ordered]@{ arm = 'on/-/-/-'; outcome = 'Pass'; outcomeClass = 'Clean'; turns = '2'; wallSeconds = '90' }
     'parity-b' = [ordered]@{ arm = 'baseline'; outcome = 'Fail'; outcomeClass = 'NotConverged'; turns = '2'; wallSeconds = '10' }
+    # TOOL_RESULT_FORMAT other than json adds a trailing /<format> to the arm key; json keeps it unchanged.
+    'parity-c' = [ordered]@{ arm = 'on/-/-/-/plain'; outcome = 'Pass'; outcomeClass = 'Clean'; turns = '2'; wallSeconds = '90' }
+    'parity-d' = [ordered]@{ arm = 'on/-/-/-'; outcome = 'Fail'; outcomeClass = 'NotConverged'; turns = '2'; wallSeconds = '10' }
 }
 
 try {
@@ -52,13 +55,17 @@ try {
     $runB = New-ParityRun 'run-b' 'Demo step 1: outcome=Fail, turns=2, started=2, wallTime=00:00:10, wallClockCap=45m, stopReason=TurnCapExceeded. no outcomeClass=NotConverged variant='
     New-ParityJob 'parity-a' @{ ROSLYNSENTINEL_MODELEVAL_THINKING = 'on' } $runA
     New-ParityJob 'parity-b' @{} $runB
+    $runC = New-ParityRun 'run-c' 'Demo step 1: outcome=Pass, turns=2, started=2, wallTime=00:01:30, wallClockCap=45m, stopReason=ModelFinished. ok outcomeClass=Clean variant='
+    $runD = New-ParityRun 'run-d' 'Demo step 1: outcome=Fail, turns=2, started=2, wallTime=00:00:10, wallClockCap=45m, stopReason=TurnCapExceeded. no outcomeClass=NotConverged variant='
+    New-ParityJob 'parity-c' @{ ROSLYNSENTINEL_MODELEVAL_THINKING = 'on'; ROSLYNSENTINEL_MODELEVAL_TOOL_RESULT_FORMAT = 'plain' } $runC
+    New-ParityJob 'parity-d' @{ ROSLYNSENTINEL_MODELEVAL_THINKING = 'on'; ROSLYNSENTINEL_MODELEVAL_TOOL_RESULT_FORMAT = 'json' } $runD
 
     & pwsh -NoProfile -File $armScript -JobFolder $jobsDir -CsvPath $csvPath | Out-Null
     $exitCode = $LASTEXITCODE
     Assert-That ($exitCode -eq 0) "child exit code is 0 (actual $exitCode)"
 
     $rows = @(Import-Csv -LiteralPath $csvPath)
-    Assert-That ($rows.Count -eq 2) "one CSV row per run (2, actual $($rows.Count))"
+    Assert-That ($rows.Count -eq 4) "one CSV row per run (4, actual $($rows.Count))"
     foreach ($id in $expected.Keys) {
         $matching = @($rows | Where-Object { $_.jobId -eq $id })
         if ($matching.Count -ne 1) { Assert-That $false "${id}: one row present"; continue }

@@ -10,7 +10,9 @@
     ROSLYNSENTINEL_MODELEVAL_THINKING, _THINKING_TRIGGERS, _THINKING_EFFORT and _REASONING_BUDGET, shown as
     THINKING/TRIGGERS/EFFORT/BUDGET with `-` for an unset value; a job with none of the four set is the `baseline` arm.
     When the job also sets ROSLYNSENTINEL_REASONING_REPLAY_FORM, the arm gets a trailing `/<form>` (a job with only
-    that variable set is `baseline/content`); a job without it keeps the arm key unchanged.
+    that variable set is `baseline/content`); a job without it keeps the arm key unchanged. Likewise, when the job sets
+    ROSLYNSENTINEL_MODELEVAL_TOOL_RESULT_FORMAT to a value other than `json`, the arm gets a trailing `/<format>`
+    (`plain` gives `.../plain`); `json` or an unset value keeps the arm key unchanged.
     With -GroupByTest the rows are split by the job's test name as well; a run whose outcome file starts with
     `<ScenarioId> step <n>:` (an ImplementationScenario run) is grouped by that ScenarioId instead, and the aggregate
     table's `test` column shows the group name.
@@ -150,7 +152,6 @@ function Read-Run([string]$transcriptPath) {
 $rows = New-Object System.Collections.Generic.List[object]
 foreach ($tr in @(Get-EvalTranscripts -Machine $Machine -PurposePattern $PurposePattern -JobFolder $JobFolder -QueueRoot $QueueRoot -Commit $Commit -HostsFile $HostsFile)) {
     $job = $tr.Job
-    # TODO add ToolResultFormat to the arm key
     $parts = @(
         (Get-EnvValue $job.env 'ROSLYNSENTINEL_MODELEVAL_THINKING'),
         (Get-EnvValue $job.env 'ROSLYNSENTINEL_MODELEVAL_THINKING_TRIGGERS'),
@@ -159,6 +160,8 @@ foreach ($tr in @(Get-EvalTranscripts -Machine $Machine -PurposePattern $Purpose
     $arm = if (@($parts | Where-Object { $_ -ne '-' }).Count -eq 0) { 'baseline' } else { $parts -join '/' }
     $formEnv = Get-EnvValue $job.env 'ROSLYNSENTINEL_REASONING_REPLAY_FORM'
     if ($formEnv -ne '-') { $arm = "$arm/$formEnv" }
+    $trf = Get-EnvValue $job.env 'ROSLYNSENTINEL_MODELEVAL_TOOL_RESULT_FORMAT'
+    if ($trf -ne '-' -and $trf -ne 'json') { $arm = "$arm/$trf" }
 
     $run = Read-Run $tr.TranscriptPath
     if ($null -eq $run) { continue }
