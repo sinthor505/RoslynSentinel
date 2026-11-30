@@ -21,14 +21,13 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [Category("PreviewCallSite")] // sentinel:auto-category
 public class PreviewInstanceMoveCallSitesTests
 {
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine) CreateInMemoryTestFixture(
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateInMemoryTestFixture(
         params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validationEngine);
+        var engine = TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
         return (workspace, engine);
     }
 
@@ -1139,8 +1138,7 @@ public class PreviewInstanceMoveCallSitesTests
 
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspaceManager, symbolNav, validationEngine);
+        var engine = TestEngines.MemberMoveEngine(workspaceManager, validationEngine);
 
         workspaceManager.SetTestSolution(solution);
 

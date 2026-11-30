@@ -1003,14 +1003,13 @@ public class MoveMemberPreservesUntouchedTextTests
     private static string BeforeTruncated(string s) =>
         s.Length > 70 ? s.Substring(0, 67) + "..." : s;
 
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine) CreateInMemoryTestFixture(
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateInMemoryTestFixture(
         params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validationEngine);
+        var engine = TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
         return (workspace, engine);
     }
 

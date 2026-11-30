@@ -50,12 +50,11 @@ public sealed class PreviewInstanceMoveOverloadRefusalTests
         }
         """;
 
-    private static MemberRefactoringEngine CreateEngine(InMemoryWorkspace workspace)
+    private static MemberMoveEngine CreateEngine(InMemoryWorkspace workspace)
     {
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validationEngine);
+        return TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
     }
 
     [Test]
