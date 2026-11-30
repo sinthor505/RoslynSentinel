@@ -8,6 +8,18 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## McpServerStatus provenance fields (punchlist #34, stale) - resolved (2026-11-30)
+
+McpServerStatus provenance fields (2026-11-29) - expose hiddenParameterGroups and unmatchedHideRules (stage D Steps 14-15; ToolSurfaceController.cs:329 already computes UnmatchedHideRules); raise the ClaudeLeanSchemaBudgetTests budget if the ~470 chars of headroom are not enough; effort M - [plan](plans/closed/plan_tool_surface_controller_stage_d.md)
+
+Evidence: Already built: McpServerStatusToolSurface has HiddenParameterGroups and UnmatchedHideRules (ServerStatusTools.cs:366-367, populated :180-183); tests McpServerStatusToolListingTests.cs:378 and :412; claude-lean budget unchanged at 51000 with about 470 chars headroom.
+
+## Re-scan offloads after the inline budget change (punchlist #42) - resolved (2026-11-30)
+
+Re-scan offloads after the inline budget change (2026-11-26) - batch slipsite-5e5a814c (pin 5e5a814c, 2026-11-27, 112 runs, hosts 112/113) is pinned after 27dcd63f; run `pwsh -NoProfile -File scripts\Find-OffloadedResults.ps1 -Since "2026-11-26 17:22"` (it scans arm runs too; time-zone basis unverified); met = 0 error-only failures cut at or under 40,960 chars and 0 non-detached offloads at or under 19,200 (pre-change baseline 25 and 116); a miss gets an INBOX line with run id, turn and tool; effort S - [plan](plans/closed/plan_inline_budget_classes.md)
+
+Evidence: Find-OffloadedResults.ps1 -Since "2026-11-26 17:22" over 278 runs: 0 non-detached offloads at or under 19,200 (baseline 116); 1 error-only cut at or under 40,960 (baseline 25): ReplaceRange 16,438 chars, run 20261127-010531-733 turn 3, recorded as an INBOX line; time-zone basis of -Since unverified.
+
 ## Q8-excepted tuple returns made public by the MemberRefactoringEngine split (INBOX 2026-11-29 03:01, 03:24 x2, 04:10) - accepted (2026-11-30)
 
 MaterializeDocumentEditsWithAppliedEditsAsync, GetConstructorParametersAsync, GetMethodParametersAsync, ApplyModifierBatchAsync, ApplyAttributeBatchAsync, ApplyBaseTypeBatchAsync and AddInstanceMoveStructuralEditsAsync return tuples and are public after the move.

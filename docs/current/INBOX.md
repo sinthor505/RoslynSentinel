@@ -11,3 +11,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-11-30 00:23 TypeConsumers has no downward-move analysis (a type moving to a project the declaring project references needs the type's outbound project dependencies plus the mirror of in-project propagation) - plans/plan_type_consumers_tool.md decision D7/D10, no known caller - no code spot
+- 2026-11-30 01:00 Offload re-scan (Find-OffloadedResults.ps1 -Since '2026-11-26 17:22', 278 runs) found 1 error-only failure cut at or under 40,960 chars: ReplaceRange 16,438 chars (kind fit, errorOnly) at run 20261127-010531-733 turn 3; non-detached offloads at or under 19,200: 0 - scratch offload-scans\20261130-005315\summary.txt - no code spot
