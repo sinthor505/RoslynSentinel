@@ -27,8 +27,7 @@ public class MemberAddExpressionBodyIndentTests
         const string alpha = "    public int Alpha() =>\r\n        1 + 1;";
         const string beta = "    public int Beta() =>\r\n        2 + 2;";
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Fixture(alpha, "", beta)));
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, TestEngines.ValidationEngine(workspace.Manager));
+        var engine = TestEngines.MemberEditEngine(workspace.Manager);
 
         var result = await engine.AddMemberAsync(workspace.PathOf(FixtureRelativePath), "ExprBodyTarget", "public int X() =>\r\n        1 + 2;");
 
@@ -42,8 +41,7 @@ public class MemberAddExpressionBodyIndentTests
         const string alpha = "    public int Alpha() =>\r\n        1 + 1;";
         const string beta = "    public int Beta() =>\r\n        2 + 2;";
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Fixture(alpha, "", beta)));
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, TestEngines.ValidationEngine(workspace.Manager));
+        var engine = TestEngines.MemberEditEngine(workspace.Manager);
 
         var result = await engine.InsertMemberAfterAsync(workspace.PathOf(FixtureRelativePath), "ExprBodyTarget", "Alpha", "public int X() =>\r\n        1 + 2;");
 

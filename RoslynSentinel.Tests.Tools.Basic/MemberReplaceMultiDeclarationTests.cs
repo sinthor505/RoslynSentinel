@@ -46,10 +46,9 @@ public class MemberReplaceMultiDeclarationTests
     }
     """;
 
-    private static MemberRefactoringEngine BuildEngine(InMemoryWorkspace workspace)
+    private static MemberEditEngine BuildEngine(InMemoryWorkspace workspace)
     {
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, TestEngines.ValidationEngine(workspace.Manager));
+        return TestEngines.MemberEditEngine(workspace.Manager);
     }
 
     private static string Normalize(string text) => text.Replace("\r\n", "\n").TrimEnd();

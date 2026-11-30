@@ -67,11 +67,9 @@ public class MemberInsertAfterEolTests
         return string.Join(eol, lines);
     }
 
-    private static MemberRefactoringEngine BuildEngine(IWorkspaceManager workspaceManager)
+    private static MemberEditEngine BuildEngine(IWorkspaceManager workspaceManager)
     {
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validationEng = TestEngines.ValidationEngine(workspaceManager);
-        return TestEngines.MemberRefactoringEngine(workspaceManager, symbolNav, validationEng);
+        return TestEngines.MemberEditEngine(workspaceManager);
     }
 
     private static async Task<DocumentEditResult> InsertAsync(string eol, string afterMember)
