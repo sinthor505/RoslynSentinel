@@ -257,22 +257,8 @@ public class GitPatchParityCorpusMoreTests
     }
 
     [Test]
-    [TestCase("diff.context", "1", false)]
-    [TestCase("diff.interHunkContext", "8", false)]
-    [TestCase("diff.algorithm", "patience", true)]
-    [TestCase("diff.indentHeuristic", "false", true)]
-    [TestCase("diff.noprefix", "true", true)]
-    // Declined: git ignores mnemonic prefixes for commit-vs-commit (a/ b/ stay), libgit2 applies them to a range too (c/ c/); staged agrees (c/ i/).
-    [TestCase("diff.mnemonicPrefix", "true", false)]
-    [TestCase("color.diff", "always", false)]
-    [TestCase("color.ui", "always", false)]
-    // Owner decision 2026-11-12: measure, then widen. auto (git colours only a terminal; the tool reads a pipe) and false print the same text as unset.
-    [TestCase("color.ui", "auto", true)]
-    [TestCase("color.ui", "false", true)]
-    [TestCase("diff.renames", "false", true)]
-    [TestCase("diff.external", "true", false)]
-    [TestCase("diff.wsErrorHighlight", "all", true)]
-    [TestCase("core.whitespace", "trailing-space", true)]
+    [TestCaseSource(nameof(Scenario14Rows))]
+    [Explicit("thorough variant; Scenario14_DiffAndColorConfig_OneRepoAsync covers the default run")]
     public async Task Scenario14_DiffAndColorConfigAsync(string key, string value, bool routed)
     {
         var dir = NewRepo("s14");
@@ -294,6 +280,70 @@ public class GitPatchParityCorpusMoreTests
         {
             RunGit(dir, "config", "--unset", key);
         }
+    }
+
+    // The (key, value, routed) rows shared by Scenario14_DiffAndColorConfigAsync and Scenario14_DiffAndColorConfig_OneRepoAsync (object[] rows so TestCaseSource keeps the old display names).
+    private static readonly object[][] Scenario14Rows =
+    [
+        ["diff.context", "1", false],
+        ["diff.interHunkContext", "8", false],
+        ["diff.algorithm", "patience", true],
+        ["diff.indentHeuristic", "false", true],
+        ["diff.noprefix", "true", true],
+        // Declined: git ignores mnemonic prefixes for commit-vs-commit (a/ b/ stay), libgit2 applies them to a range too (c/ c/); staged agrees (c/ i/).
+        ["diff.mnemonicPrefix", "true", false],
+        ["color.diff", "always", false],
+        ["color.ui", "always", false],
+        // Owner decision 2026-11-12: measure, then widen. auto (git colours only a terminal; the tool reads a pipe) and false print the same text as unset.
+        ["color.ui", "auto", true],
+        ["color.ui", "false", true],
+        ["diff.renames", "false", true],
+        ["diff.external", "true", false],
+        ["diff.wsErrorHighlight", "all", true],
+        ["core.whitespace", "trailing-space", true],
+    ];
+
+    // Cheaper variant of Scenario14_DiffAndColorConfigAsync: same rows, same PinStagedAndRangeAsync assertions per row, but ONE repository for all rows (the 14 per-row
+    // NewRepo/base-commit setups, ~13 git spawns each, are paid once) and each row's change differs ("changed <i>") so every row still produces a real diff against the previous
+    // commit. What it deliberately omits: a pristine repository per row (rows run on the history the earlier rows left, with their config key unset in between) and
+    // fail-fast reporting (a failing row is collected and named in the final assertion instead of stopping the test).
+    [Test]
+    public async Task Scenario14_DiffAndColorConfig_OneRepoAsync()
+    {
+        var dir = NewRepo("s14one");
+        var lines = NumberedLines(40, "d");
+        WriteLines(dir, "config.txt", lines);
+        CommitAll(dir, "base");
+
+        var failures = new List<string>();
+        for (var i = 0; i < Scenario14Rows.Length; i++)
+        {
+            var key = (string)Scenario14Rows[i][0];
+            var value = (string)Scenario14Rows[i][1];
+            var routed = (bool)Scenario14Rows[i][2];
+            var row = i;
+
+            RunGit(dir, "config", key, value);
+            try
+            {
+                await GitPatchParityCorpusTests.PinStagedAndRangeAsync("14_" + key + "=" + value, dir, routed, () =>
+                {
+                    lines[9] = "d line 010 changed " + row;
+                    lines[19] = "d line 020 changed " + row;
+                    WriteLines(dir, "config.txt", lines);
+                });
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                failures.Add(key + "=" + value + " (routed: " + routed + "): " + exception.Message);
+            }
+            finally
+            {
+                RunGit(dir, "config", "--unset", key);
+            }
+        }
+
+        Assert.That(failures, Is.Empty, "failing rows:\n" + string.Join("\n", failures));
     }
 
     [Test]

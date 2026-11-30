@@ -271,9 +271,11 @@ public class GitReaderEnvironmentTests
     /// Every method declines: the libgit2-only reader throws <see cref="NotSupportedException"/> whose message contains <paramref name="fragment"/>, the composite returns what the CLI-only reader
     /// returns (a real answer, except where <see cref="Probe.MayBeNull"/>), and the counters show declines only: no libgit2 answer, no failure.
     /// </summary>
-    private static FallbackGitReader AssertEveryMethodDeclines(string directory, string firstSha, string fragment)
+    private static FallbackGitReader AssertEveryMethodDeclines(string directory, string firstSha, string fragment, IReadOnlyCollection<string>? onlyLabels = null)
     {
-        var probes = Probes(firstSha);
+        // onlyLabels: walk just those probes (the representative-subset test); null walks every probe.
+        var probes = onlyLabels is null ? Probes(firstSha) : Probes(firstSha).Where(probe => onlyLabels.Contains(probe.Label)).ToArray();
+        Assert.That(probes, Has.Length.EqualTo(onlyLabels?.Count ?? probes.Length), "every label in the subset must name a probe");
         var libgit2 = new Libgit2GitReader();
         var cli = new CliGitReader();
         var composite = Composite();
@@ -380,17 +382,37 @@ public class GitReaderEnvironmentTests
     }
 
     [TestCaseSource(nameof(ScenarioNames))]
-    public void EnvironmentVariable_DeclinesEveryReaderMethod_AndTheCliAnswersWithGitsView(string scenario)
+    [Explicit("thorough variant; EnvironmentVariable_DeclinesRepresentativeReaderMethods covers the default run")]
+    public void EnvironmentVariable_DeclinesEveryReaderMethod_AndTheCliAnswersWithGitsView(string scenario) =>
+        AssertScenarioDeclines(scenario, onlyLabels: null, cloneSecondRepository: true);
+
+    // The decline is one shared guard (Libgit2GitReader.Open), so the cheap variant walks the full probe table for GIT_DIR only and a representative subset for every
+    // other variable. It deliberately omits, versus the thorough test: the other 29 probes per non-GIT_DIR scenario, and the second repository (e2 clone) for every
+    // scenario except GIT_DIR and GIT_INDEX_FILE, the only two whose Variables entry points at it.
+    [TestCaseSource(nameof(ScenarioNames))]
+    public void EnvironmentVariable_DeclinesRepresentativeReaderMethods(string scenario) =>
+        AssertScenarioDeclines(
+            scenario,
+            onlyLabels: scenario == "GIT_DIR" ? null : RepresentativeProbeLabels,
+            cloneSecondRepository: scenario is "GIT_DIR" or "GIT_INDEX_FILE");
+
+    // Head sha (the GIT_DIR visible probe), status (the GIT_INDEX_FILE one), a log walk, the boolean config read (the visible probe of every config scenario) and an index write.
+    private static readonly string[] RepresentativeProbeLabels = ["GetHeadSha(full)", "GetStatus", "GetLog", "GetBoolConfig(trailers)", "StageWholeFiles"];
+
+    private void AssertScenarioDeclines(string scenario, IReadOnlyCollection<string>? onlyLabels, bool cloneSecondRepository)
     {
         var (e1, firstSha) = Fixture("e1");
         var e2 = Path.Combine(_root, "e2");
-        RunGit(_root, "clone", "--quiet", e1, e2);
-        RunGit(e2, "config", "core.autocrlf", "false");
-        RunGit(e2, "config", "core.filemode", "false");
-        Write(e2, "only-in-e2.txt", "x\n");
-        CommitAll(e2, "second in e2");
-        Write(e2, "staged-in-e2.txt", "y\n");
-        RunGit(e2, "add", "staged-in-e2.txt");
+        if (cloneSecondRepository)
+        {
+            RunGit(_root, "clone", "--quiet", e1, e2);
+            RunGit(e2, "config", "core.autocrlf", "false");
+            RunGit(e2, "config", "core.filemode", "false");
+            Write(e2, "only-in-e2.txt", "x\n");
+            CommitAll(e2, "second in e2");
+            Write(e2, "staged-in-e2.txt", "y\n");
+            RunGit(e2, "add", "staged-in-e2.txt");
+        }
 
         var variables = Variables(scenario, e1, e2).ToArray();
         var cli = new CliGitReader();
@@ -406,7 +428,7 @@ public class GitReaderEnvironmentTests
                 Assert.That(Json(visible.Call(cli, e1)), Is.Not.EqualTo(without), $"{scenario} should change git's answer to {visible.Label}");
             }
 
-            var composite = AssertEveryMethodDeclines(e1, firstSha, variables[0].Name);
+            var composite = AssertEveryMethodDeclines(e1, firstSha, variables[0].Name, onlyLabels);
             if (scenario is "GIT_CONFIG_GLOBAL" or "GIT_CONFIG_SYSTEM" or "GIT_CONFIG_COUNT" or "GIT_CONFIG_PARAMETERS" or "XDG_CONFIG_HOME")
             {
                 Assert.That(composite.GetBoolConfig(e1, "roslynsentinel.commitTrailers", Timeout), Is.True, "the setting only git can see must reach the caller");

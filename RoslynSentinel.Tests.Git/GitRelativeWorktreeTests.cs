@@ -228,6 +228,7 @@ public class GitRelativeWorktreeTests
         });
     }
 
+    [Explicit("thorough variant; EveryReaderMethod_FallsBack_RepresentativeProbes covers the default run")]
     [TestCase(false)]
     [TestCase(true)]
     public void EveryReaderMethod_FallsBackToTheCli_WithTheCliOnlyAnswer_AndTheFallbackIsVisible(bool linkedWorktree)
@@ -237,28 +238,52 @@ public class GitRelativeWorktreeTests
 
         foreach (var probe in Probes())
         {
-            var logged = new ConcurrentQueue<string>();
-            var composite = new FallbackGitReader(new Libgit2GitReader(), cli, logged.Enqueue);
-
-            var viaComposite = Json(probe.Call(composite, dir));
-            var viaCli = Json(probe.Call(cli, dir));
-
-            Assert.Multiple(() =>
-            {
-                if (!probe.MayBeNull)
-                {
-                    Assert.That(viaCli, Is.Not.EqualTo("null"), probe.Label + ": the CLI must have a real answer for the comparison to mean anything");
-                }
-
-                Assert.That(viaComposite, Is.EqualTo(viaCli), probe.Label + ": composite differs from the CLI-only reader");
-                Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli), probe.Label);
-                Assert.That(composite.CliFallbackCount, Is.EqualTo(1), probe.Label);
-            Assert.That(composite.DeclineCount, Is.Zero, probe.Label + ": a repository libgit2 cannot open is a real failure, not a planned decline");
-                Assert.That(composite.Libgit2Count, Is.Zero, probe.Label + ": libgit2 must not have answered");
-                Assert.That(composite.FirstFallbackReason, Does.StartWith("LibGit2SharpException").And.Contain("relativeworktrees").IgnoreCase, probe.Label);
-                Assert.That(logged, Has.Count.EqualTo(1), probe.Label + ": the fallback is logged once, to the log sink");
-            });
+            AssertProbeFallsBackToTheCli(probe, dir, cli);
         }
+    }
+
+    // Cheaper counterpart: the same per-probe fallback assertions (CLI-only answer, fallback visible in the counters, first reason and log sink), but only a
+    // representative subset of the probe table: one HEAD read, the status read, the log read, a diff text read and an index write. It deliberately omits the
+    // other 29 probes (and the 'every IGitReader method' sweep); the thorough test still walks them all. A probe label missing from the table fails the test.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void EveryReaderMethod_FallsBack_RepresentativeProbes(bool linkedWorktree)
+    {
+        var dir = Dir(linkedWorktree);
+        var cli = new CliGitReader();
+        string[] representative = ["GetHeadSha(full)", "GetStatus", "GetLog", "GetPatchText", "StageWholeFiles"];
+        var probes = Probes().Where(p => representative.Contains(p.Label)).ToArray();
+        Assert.That(probes.Select(p => p.Label), Is.EquivalentTo(representative), "the representative probe labels must exist in the probe table");
+
+        foreach (var probe in probes)
+        {
+            AssertProbeFallsBackToTheCli(probe, dir, cli);
+        }
+    }
+
+    private static void AssertProbeFallsBackToTheCli(Probe probe, string dir, CliGitReader cli)
+    {
+        var logged = new ConcurrentQueue<string>();
+        var composite = new FallbackGitReader(new Libgit2GitReader(), cli, logged.Enqueue);
+
+        var viaComposite = Json(probe.Call(composite, dir));
+        var viaCli = Json(probe.Call(cli, dir));
+
+        Assert.Multiple(() =>
+        {
+            if (!probe.MayBeNull)
+            {
+                Assert.That(viaCli, Is.Not.EqualTo("null"), probe.Label + ": the CLI must have a real answer for the comparison to mean anything");
+            }
+
+            Assert.That(viaComposite, Is.EqualTo(viaCli), probe.Label + ": composite differs from the CLI-only reader");
+            Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli), probe.Label);
+            Assert.That(composite.CliFallbackCount, Is.EqualTo(1), probe.Label);
+            Assert.That(composite.DeclineCount, Is.Zero, probe.Label + ": a repository libgit2 cannot open is a real failure, not a planned decline");
+            Assert.That(composite.Libgit2Count, Is.Zero, probe.Label + ": libgit2 must not have answered");
+            Assert.That(composite.FirstFallbackReason, Does.StartWith("LibGit2SharpException").And.Contain("relativeworktrees").IgnoreCase, probe.Label);
+            Assert.That(logged, Has.Count.EqualTo(1), probe.Label + ": the fallback is logged once, to the log sink");
+        });
     }
 
     [TestCase(false)]

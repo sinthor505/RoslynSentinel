@@ -172,8 +172,11 @@ public class GitCommitMessageParityTests
 
     private static readonly string?[] FuzzAgents = ["claude-1", "agent: a:b", "  padded  ", "Tool-X", null, null];
 
-    [TestCase(20261111, 220)]
-    [TestCase(424242, 160)]
+    // Default run: 60 and 40 cases (the first cases of the same seeded sequences); the 220 and 160 case runs are Explicit (about 100 s of git spawns).
+    [TestCase(20261111, 60)]
+    [TestCase(424242, 40)]
+    [TestCase(20261111, 220, Explicit = true, Reason = "thorough variant; the 60/40 case runs cover the default run")]
+    [TestCase(424242, 160, Explicit = true, Reason = "thorough variant; the 60/40 case runs cover the default run")]
     public void RandomizedMessages_MatchGit(int seed, int cases)
     {
         // Deterministic differential fuzz (fixed seeds): messages built from a pool of lines that exercise every branch of trailer.c's block detection.

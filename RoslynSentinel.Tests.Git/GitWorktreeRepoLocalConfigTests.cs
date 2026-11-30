@@ -254,19 +254,36 @@ public class GitWorktreeRepoLocalConfigTests
             return text.Length is >= 4 and <= 40 ? text.Length : null;
         }));
 
+    [Explicit("thorough variant; RepoLocalSetting_RelevantProbesAgree covers the default run")]
     [TestCaseSource(nameof(SettingCases))]
-    public void RepoLocalSetting_LibgitVersusCli_InTheMainTreeAndALinkedWorktree(string key, string value)
+    public void RepoLocalSetting_LibgitVersusCli_InTheMainTreeAndALinkedWorktree(string key, string value) =>
+        WalkProbes(key, value, relevantLabels: null);
+
+    /// <summary>
+    /// Sets <paramref name="key"/> repo-local and compares libgit2 against the CLI in the main tree and the linked worktree for the probes in
+    /// <paramref name="relevantLabels"/> (null = every probe).
+    /// </summary>
+    private void WalkProbes(string key, string value, IReadOnlySet<string>? relevantLabels)
     {
         var cli = new CliGitReader();
         var differences = new List<string>();
         var actualValue = value.Replace("<excludesFile>", _excludesFile, StringComparison.Ordinal).Replace("<orderFile>", _orderFile, StringComparison.Ordinal);
         SetLocal(_repo, key, actualValue);
 
+        var allProbes = Probes();
+        if (relevantLabels is not null)
+        {
+            // A typo in the RelevantProbes table would silently drop a probe; fail loudly instead.
+            var unknown = relevantLabels.Except(allProbes.Select(p => p.Label)).ToArray();
+            Assert.That(unknown, Is.Empty, $"[{key}={value}] RelevantProbes names a probe label that does not exist: {string.Join(", ", unknown)}");
+            Assert.That(relevantLabels, Is.Not.Empty, $"[{key}={value}] RelevantProbes has no probes for this key");
+        }
+
         foreach (var (place, directory) in new[] { ("main", _repo), ("worktree", _wt) })
         {
             // Every libgit2 answer first, then every CLI answer, so the CLI's index refreshes cannot influence a libgit2 result of the same place.
             var lib = NewLibgit2Reader();
-            var probes = Probes();
+            var probes = relevantLabels is null ? allProbes : allProbes.Where(p => relevantLabels.Contains(p.Label)).ToArray();
             var libResults = new Dictionary<string, (string? Json, string? Failure)>();
             foreach (var probe in probes)
             {
@@ -300,6 +317,67 @@ public class GitWorktreeRepoLocalConfigTests
         }
 
         Assert.That(differences, Is.Empty, string.Join(Environment.NewLine, differences));
+    }
+
+    // Config key -> the probe labels that setting can plausibly affect, chosen from what each probe reads (status/diff machinery, abbreviated hashes, path
+    // matching, branch listing). A key missing here is walked against every probe. Probes that read no config at all (stashes, merge head, upstream, in-progress
+    // operation, commit messages, trailers) appear in no group; RepoLocalSetting_RelevantProbesAgree still walks them once, under core.autocrlf=input.
+    private static readonly Dictionary<string, HashSet<string>> RelevantProbes = BuildRelevantProbes();
+
+    private static Dictionary<string, HashSet<string>> BuildRelevantProbes()
+    {
+        string[] status = ["GetStatus", "GetStatus(pathspec)", "GetRepositoryStatus", "HasStagedChanges"];
+        string[] diffs = ["GetNameStatus(staged)", "GetPatchText(staged)", "GetNameStatus(range)", "GetCommitNameStatus", "GetCommitPatchText"];
+        string[] abbrev = ["GetHeadSha(short)", "GetCommitsSince", "GetLog", "GetLog(paths)", "GetCommitHeader", "GetHeadWithParents", "ResolveCommitAbbreviation", "ListStashes"];
+        string[] pathMatching = ["ListTrackedPaths", "ListIndexPathsMatching", "ListHeadPathsMatching"];
+        string[] ignored = ["FindIgnoredPaths"];
+
+        static HashSet<string> Union(params string[][] groups) => new(groups.SelectMany(g => g), StringComparer.Ordinal);
+
+        var eolSensitive = Union(status, diffs, ["ReadBlobAtHead"]);
+        var modeSensitive = Union(status, diffs);
+        return new Dictionary<string, HashSet<string>>(StringComparer.Ordinal)
+        {
+            ["core.autocrlf"] = eolSensitive,
+            ["core.safecrlf"] = eolSensitive,
+            ["core.eol"] = eolSensitive,
+            ["core.filemode"] = modeSensitive,
+            ["core.symlinks"] = modeSensitive,
+            ["core.ignorecase"] = Union(status, diffs, pathMatching, ignored, ["GetBoolConfig"]),
+            ["core.excludesFile"] = Union(status, ignored),
+            ["core.abbrev"] = Union(abbrev, diffs),
+            ["core.quotepath"] = Union(status, diffs, pathMatching, ["GetLog(paths)"]),
+            ["diff.renames"] = Union(status, diffs),
+            ["status.renames"] = Union(status, diffs),
+            ["diff.orderFile"] = Union(status, diffs),
+            ["branch.sort"] = Union(["ListBranches"]),
+        };
+    }
+
+    // The same settings as SettingCases, plus one extra case (core.autocrlf=input, allProbes) that walks every probe so each is still compared at least once.
+    private static IEnumerable<TestCaseData> RelevantSettingCases()
+    {
+        foreach (var settingCase in SettingCases())
+        {
+            yield return new TestCaseData(settingCase.Arguments[0], settingCase.Arguments[1], false).SetName($"RepoLocalSetting_RelevantProbes_{settingCase.Arguments[0]}={settingCase.Arguments[1]}");
+        }
+
+        yield return new TestCaseData("core.autocrlf", "input", true).SetName("RepoLocalSetting_RelevantProbes_core.autocrlf=input_AllProbes");
+    }
+
+    // Cheaper counterpart of RepoLocalSetting_LibgitVersusCli_InTheMainTreeAndALinkedWorktree: same assertions (libgit2 equals the CLI or declines, main tree and
+    // linked worktree), but only the probes the setting can plausibly affect (RelevantProbes). It deliberately omits the unrelated probes per setting; the
+    // allProbes case keeps every probe compared at least once, under core.autocrlf=input only. The thorough test remains for a full cross-product run.
+    [TestCaseSource(nameof(RelevantSettingCases))]
+    public void RepoLocalSetting_RelevantProbesAgree(string key, string value, bool allProbes)
+    {
+        IReadOnlySet<string>? labels = null;
+        if (!allProbes && RelevantProbes.TryGetValue(key, out var relevant))
+        {
+            labels = relevant;
+        }
+
+        WalkProbes(key, value, labels);
     }
 
     // Pins the third-party behavior Libgit2GitReader.ConfigValue works around. If this fails after a LibGit2Sharp/libgit2 upgrade, the managed Repository.Config now
