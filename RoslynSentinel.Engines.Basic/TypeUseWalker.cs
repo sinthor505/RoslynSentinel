@@ -211,9 +211,11 @@ public static class TypeUseWalker
             }
 
             // Compiler-generated types (anonymous types, the top-level-statements Program) have no stable key.
+            // Compare by assembly name, not symbol: a consumer project binds the declaring project through a
+            // retargeting assembly symbol that is never symbol-equal to the declaring compilation's source assembly.
             var definition = named.OriginalDefinition;
             if (definition.IsImplicitlyDeclared
-                || !SymbolEqualityComparer.Default.Equals(definition.ContainingAssembly, _declaringAssembly))
+                || !string.Equals(definition.ContainingAssembly?.Name, _declaringAssembly.Name, StringComparison.Ordinal))
             {
                 return;
             }

@@ -122,6 +122,34 @@ public sealed class TypeConsumersEngineTests
     }
 
     [Test]
+    public async Task Analyze_ConsumerBindsDeclaringProjectThroughRetargetingAssembly_StillCountsAsConsumer()
+    {
+        // Pins: a consumer whose reference set differs from the declaring project's (live MSBuild projects have
+        // different package sets) sees the declaring assembly as a non-source retargeting symbol, so uses must be
+        // matched by assembly name, not by symbol equality.
+        var solution = Build(
+            Project("Common", [], "Model.cs", "namespace Contracts; public class Leaf { public int Value => 1; }"),
+            Project("A", ["Common"], "Use.cs", "using Contracts; namespace ProjA; public static class AUse { public static int Run() => new Leaf().Value; }"));
+        var common = solution.Projects.Single(p => p.Name == "Common");
+        solution = solution.AddMetadataReference(common.Id, MetadataReference.CreateFromFile(typeof(System.Xml.Linq.XDocument).Assembly.Location));
+        solution = solution.AddMetadataReference(common.Id, MetadataReference.CreateFromFile(typeof(System.Net.Http.HttpClient).Assembly.Location));
+
+        // Guard: the fixture really reproduces the retargeting, otherwise this test proves nothing.
+        var commonCompilation = (await solution.Projects.Single(p => p.Name == "Common").GetCompilationAsync())!;
+        var consumerCompilation = (await solution.Projects.Single(p => p.Name == "A").GetCompilationAsync())!;
+        var leafSeenByConsumer = consumerCompilation.GetTypeByMetadataName("Contracts.Leaf")!;
+        Assert.That(
+            SymbolEqualityComparer.Default.Equals(leafSeenByConsumer.ContainingAssembly, commonCompilation.Assembly),
+            Is.False,
+            "Fixture did not produce a retargeting assembly symbol");
+
+        var result = await AnalyzeAsync(solution);
+
+        Assert.That(RowOf(result, "Leaf").Placement, Is.EqualTo(Placement.Moves));
+        Assert.That(RowOf(result, "Leaf").ExternalConsumers, Is.EqualTo(new[] { "A" }));
+    }
+
+    [Test]
     public async Task Analyze_TypeWithOnlyTestConsumer_IsTestOnly_AndCarriesTestConsumers()
     {
         // Pins: a type whose only consumer is a test project is TestOnly when includeTests is false, and still lists that
