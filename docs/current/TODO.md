@@ -11,6 +11,8 @@ In-flight slices.
 
 ## P2 Next
 
+- [READY] TypeConsumers and SuggestTypePlacement tools (2026-11-30) - two read-only projectAdmin tools that report the lowest project that sees every consumer of each type, built on one syntax-walk engine; plan APPROVED, run with /implement-plan in a fresh chat; follow-up plan_batch_type_moves is not yet designed; effort L - [plan](plans/plan_type_consumers_tool.md)
+
 Committed, not started.
 
 - [PARKED] Dead-end checks for hint roles (2026-11-28) - test and live check (startup and toolset enablement) that no exposed tool can emit a hint whose role has no callable tool; deferred by the owner until the first facts exist, must be designed before roadmap Phase 5 ends (needs R8 for the post-enablement check); effort M - [proposal](proposals/proposal_engines_report_facts_tool_layer_writes_text.md), [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
