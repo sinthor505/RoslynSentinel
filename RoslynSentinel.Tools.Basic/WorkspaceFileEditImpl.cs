@@ -452,8 +452,11 @@ public class WorkspaceFileEditImpl
                     continue;
                 }
 
-                // TODO UndoChange reverts multi-item files last-write-wins (the last item's BeforeSource is restored); AsyncifyTools makes every item of a file carry the first BeforeSource to compensate
-                revertChanges[item.FilePath] = item.BeforeSource!;
+                // Blob items are in write order (oldest first), so the first item of a multi-item file holds its pre-operation text; later items must not overwrite it.
+                if (!revertChanges.ContainsKey(item.FilePath))
+                {
+                    revertChanges[item.FilePath] = item.BeforeSource!;
+                }
             }
 
             ApplyChangesResult? revertResult = null;
@@ -2192,10 +2195,12 @@ public class WorkspaceFileEditImpl
                 : $"ReplaceRange replaced {rangeText} ({lineCount} line(s)) with {replacementLines} line(s).";
             // Same wording as ReplaceSnippet's note; ReplaceRange does not honour returnDiff, so that clause is left out.
             var indentNote = reindent.LinesAdjusted > 0 ? $"newContent indentation was adjusted to the file's on {reindent.LinesAdjusted} line(s)." : null;
+            // A rejected range names the lines it resolved to (and how an ambiguous lastLineText was resolved), so the caller can see which lines the failing newContent would have replaced.
+            var resolvedRangeNote = $"the range was {rangeText}" + (lastResolvedNote is null ? "" : $"; {lastResolvedNote}");
             // Near-miss correction and rename lift are tied to oldContent text and stay off; no edit memory (nothing to key on without oldContent).
             return await ApplyEditTailAsync(
                 "ReplaceRange", "replace_range", (string)targetPath, rangeChanges, editedSpans,
-                StandardCompileRejectionHeadline("ReplaceRange", "the anchors still match the file as it is now; fix newContent and send it again. "),
+                StandardCompileRejectionHeadline("ReplaceRange", $"the anchors still match the file as it is now ({resolvedRangeNote}); fix newContent and send it again. "),
                 [rangeNote, lastResolvedNote, indentNote], validateOnApply: true, returnDiff: false,
                 enableNearMissCorrection: false, enableRenameLift: false, editMemory: null, cancellationToken);
         }

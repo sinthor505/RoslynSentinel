@@ -374,6 +374,25 @@ public class ReplaceRangeTests
     }
 
     [Test]
+    public async Task ReplaceRange_AmbiguousLastAnchorWithBreakingCompileReplacement_RejectionNamesTheResolvedRangeAndNoteAsync()
+    {
+        using var workspace = CreateWorkspace();
+        var before = workspace.ReadText(TargetRelativePath);
+
+        // '}' is on lines 15, 20 and 23; the first at or after line 12 (public void A()) is line 15.
+        var result = await RangeAsync(workspace, "public void A()", "}", "    public int Bad() => MissingSymbol();");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData.Message,
+            Does.Contain("introduces new compiler errors")
+                .And.Contain("the range was lines 12-15")
+                .And.Contain("lastLineText matched 3 places (lines 15, 20, 23)")
+                .And.Contain("(line 15) was used"));
+        Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a rejected range must not write");
+    }
+
+    [Test]
     public async Task ReplaceRange_RangeThatRemovesTheLastType_IsRefusedByTheNoTypeLeftGuardAsync()
     {
         using var workspace = CreateWorkspace();

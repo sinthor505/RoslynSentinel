@@ -178,6 +178,50 @@ public class UndoChangeTests
         Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files"));
         Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(originalContent));
     }
+
+    [Test]
+    public async Task UndoChange_TwoItemsForOneFile_RestoresTheFirstItemsBeforeSourceAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
+
+        var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
+        var originalContent = await File.ReadAllTextAsync(targetFile);
+        var afterFirstItem = originalContent + "\n// first item\n";
+        var afterSecondItem = afterFirstItem + "\n// second item\n";
+        var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
+        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, afterSecondItem);
+
+        // Blob items are in write order: the first item's BeforeSource is the pre-operation text, the second's is the text after the first item.
+        var changeId = "change-two-items-one-file";
+        var dir = Path.Combine(fixture.SolutionDirectory, ".roslynsentinel", "operations");
+        Directory.CreateDirectory(dir);
+        var payload = new
+        {
+            toolName = "apply_diff",
+            changeId,
+            generatedUtc = DateTime.UtcNow.ToString("O"),
+            itemCount = 2,
+            items = new[]
+            {
+                new { FilePath = targetFile, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = originalContent },
+                new { FilePath = targetFile, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = afterFirstItem },
+            },
+        };
+        await File.WriteAllTextAsync(
+            Path.Combine(dir, $"apply_diff_20260101T000000Z_{changeId}.json"),
+            JsonSerializer.Serialize(payload, PrettyJson));
+        workspaceManager.ClearExternalFileChanges();
+
+        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+
+        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files"));
+        Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(originalContent), "the first (oldest) item's BeforeSource is the file's original text");
+    }
+
     [Test]
     public async Task UndoChange_NoOpRevert_ReportsDistinctlyFromRealRevertAsync()
     {
