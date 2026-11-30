@@ -284,4 +284,48 @@ public class SurfaceAwareHintsBuildTestingTests
 
         workspaceManager.Dispose();
     }
+
+    [Test]
+    public async Task GetWorkspaceHealth_QuickBuildLeanSurface_OneProjectBuildsAndEmptySolutionSkipsBuild()
+    {
+        // The zero-project message text is pinned by the engine-level lean-surface tests above; the isCallable
+        // pass-through in WorkspaceHealthMiscImpl is defensive, so this test pins only the verification gate.
+        var none = new HashSet<string>();
+        var assemblies = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)
+            .ToArray();
+        var activeClasses = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (_, className) in McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies))
+        {
+            activeClasses.Add(className);
+        }
+        var surface = new ActiveToolSurface("test", none, none, none, activeClasses, classModes: null, allowedToolNames: LeanSurface);
+
+        var withProjectManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        withProjectManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("Real", new[] { ("Real.cs", "namespace Real; public class C { }") }));
+        withProjectManager.SolutionPath = "C:/fake/Real.slnx";
+        var withProject = new WorkspaceHealthMiscImpl(withProjectManager, new SentinelConfiguration(),
+            TestEngines.BuildEngine(withProjectManager, TestEngines.DiagnosticEngine(withProjectManager)),
+            NullLogger<WorkspaceHealthMiscImpl>.Instance, surface);
+
+        var built = await withProject.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild);
+
+        Assert.That(built.IsError, Is.False);
+        Assert.That(built.SuccessData!.BuildVerification, Is.Not.Null);
+
+        var emptyManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        emptyManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
+        emptyManager.SolutionPath = "C:/fake/Empty.slnx";
+        var empty = new WorkspaceHealthMiscImpl(emptyManager, new SentinelConfiguration(),
+            TestEngines.BuildEngine(emptyManager, TestEngines.DiagnosticEngine(emptyManager)),
+            NullLogger<WorkspaceHealthMiscImpl>.Instance, surface);
+
+        var skipped = await empty.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild);
+
+        Assert.That(skipped.IsError, Is.False);
+        Assert.That(skipped.SuccessData!.BuildVerification, Is.Null);
+
+        withProjectManager.Dispose();
+        emptyManager.Dispose();
+    }
 }

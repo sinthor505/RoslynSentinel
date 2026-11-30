@@ -65,7 +65,7 @@ public class WorkspaceTools
             new SolutionStructureEngine(workspaceManager, config));
         _buildTest = new WorkspaceBuildTestImpl(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, activeToolSurface);
         _fileEdit = new WorkspaceFileEditImpl(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface);
-        _healthMisc = new WorkspaceHealthMiscImpl(workspaceManager, config, buildEngine, logger);
+        _healthMisc = new WorkspaceHealthMiscImpl(workspaceManager, config, buildEngine, logger, activeToolSurface);
 
         // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
         // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite

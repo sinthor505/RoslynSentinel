@@ -20,6 +20,11 @@ public class WorkspaceHealthMiscImpl
     private readonly BuildEngine _buildEngine;
     private readonly ILogger _logger;
 
+    // Which tools this server can serve, for the zero-project build hints; null (unit tests, hosts without a surface) = every tool callable.
+    private readonly ActiveToolSurface? _activeToolSurface;
+
+    private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
+
     public WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager)
     {
         _workspaceManager = workspaceManager;
@@ -46,12 +51,13 @@ public class WorkspaceHealthMiscImpl
     }
 
     public WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager, SentinelConfiguration config,
-        BuildEngine buildEngine, ILogger logger)
+        BuildEngine buildEngine, ILogger logger, ActiveToolSurface? activeToolSurface = null)
     {
         _workspaceManager = workspaceManager;
         _config = config;
         _buildEngine = buildEngine;
         _logger = logger;
+        _activeToolSurface = activeToolSurface;
     }
 
     private List<AnalyzerRuleStatus> UpdateRulesInternal(List<KeyValuePair<string, bool>> updates)
@@ -189,8 +195,8 @@ public class WorkspaceHealthMiscImpl
             if (verify != BuildVerifyLevel.noBuild && result.HasLoadedSolution && result.ProjectCount > 0)
             {
                 var (data, notRunFinding) = await WorkspaceBuildTestImpl.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestImpl.VerificationBuildLevel(verify))
-                    : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, 50, cancellationToken));
+                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestImpl.VerificationBuildLevel(verify), isCallable: CallableCheck)
+                    : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, 50, cancellationToken, isCallable: CallableCheck));
                 if (notRunFinding is not null)
                 {
                     buildFindings = [notRunFinding];
