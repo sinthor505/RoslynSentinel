@@ -103,12 +103,6 @@ public static class TestEngines
     public static BasicRefactoringEngine BasicRefactoringEngine(IWorkspaceManager workspaceManager, ILogger<BasicRefactoringEngine> logger, SentinelConfiguration config) =>
         ActivatorUtilities.CreateInstance<BasicRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager, logger, config);
 
-    public static MemberRefactoringEngine MemberRefactoringEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine, ValidationEngine validationEngine) =>
-        ActivatorUtilities.CreateInstance<MemberRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine, validationEngine);
-
-    public static MemberRefactoringEngine MemberRefactoringEngine(IWorkspaceManager workspaceManager, SymbolNavigationEngine symbolNavigationEngine, ValidationEngine validationEngine, SentinelConfiguration config) =>
-        ActivatorUtilities.CreateInstance<MemberRefactoringEngine>(CreateProvider(workspaceManager), workspaceManager, symbolNavigationEngine, validationEngine, config);
-
     public static StaticConversionEngine StaticConversionEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<StaticConversionEngine>(CreateProvider(workspaceManager), workspaceManager);
 
