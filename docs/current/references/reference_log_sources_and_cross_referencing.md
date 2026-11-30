@@ -80,7 +80,7 @@ reading it whole. `ModelAgentRunner` also writes a `Summary` block (run totals) 
 - `agent.log`: human-readable per-turn log with wall-clock timestamps. An argument or result longer than
   `AgentLogOffloadThresholdChars` (`ModelAgentRunner`) is written to `turn-<N>-<callIndex>-<ToolName>-<args|result>.json`
   beside it and the log line carries a stub; for arguments the stub is
-  `{"_offloaded":true,"_sizeBytes":...,"_file":"..."}`. `transcript.json` is unaffected and keeps everything inline.
+  `{"_offloaded":true,"_sizeChars":...,"_file":"..."}` (older logs say `_sizeBytes`, same value in chars). `transcript.json` is unaffected and keeps everything inline.
 - `step-<k>.outcome.txt`: the harness outcome line(s); the key=value tokens (`outcome=`, `stopReason=`,
   `outcomeClass=`, `wallTime=`) are the only source of the stop reason name (the transcript's `StopReason` is
   numeric). `EvalRunReader.ps1` parses it.

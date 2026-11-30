@@ -224,13 +224,12 @@ public class AsyncifyTools
 
             if (_logger.IsEnabled(LogLevel.Information))
             {
-                // TODO these logs say bytes but summaryJson.Length counts UTF-16 chars, the unit of the inline budget; relabel as chars
-                _logger.LogInformation("Summary JSON size: {SizeBytes} bytes", summaryJson.Length);
+                _logger.LogInformation("Summary JSON size: {SizeChars} chars", summaryJson.Length);
             }
 
             if (summaryJson.Length > LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default))
             {
-                _logger.LogWarning("Summary JSON size {SizeBytes} bytes exceeds expected limits. " +
+                _logger.LogWarning("Summary JSON size {SizeChars} chars exceeds expected limits. " +
                                    "This may indicate an issue with the summarization logic or unusually large data. " +
                                    "Consider reviewing the summary generation and applying stricter caps if necessary.",
                                    summaryJson.Length);

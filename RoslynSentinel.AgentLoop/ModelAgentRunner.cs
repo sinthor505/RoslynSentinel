@@ -1137,9 +1137,9 @@ public sealed class ModelAgentRunner
         Directory.CreateDirectory(transcriptDirectory);
         File.WriteAllText(sidecarPath, json);
 
-        // TODO _sizeBytes holds json.Length (UTF-16 chars), not bytes; rename to _sizeChars once agent-log readers are checked
+        // _sizeChars is json.Length (UTF-16 chars), the unit of the inline budget; older logs carry _sizeBytes with the same value.
         return kind == "args"
-            ? $$"""{"_offloaded":true,"_sizeBytes":{{json.Length}},"_file":"{{sidecarFileName}}"}"""
+            ? $$"""{"_offloaded":true,"_sizeChars":{{json.Length}},"_file":"{{sidecarFileName}}"}"""
             : $"[{json.Length / 1024.0:F1} KB offloaded -> {sidecarFileName}]";
     }
 

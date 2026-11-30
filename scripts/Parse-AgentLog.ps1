@@ -118,7 +118,8 @@ function Get-AgentLogFiles {
 }
 
 # Large tool args/results are offloaded by the runner to a file beside agent.log and the log line
-# carries a marker instead: args `{"_offloaded":true,"_sizeBytes":N,"_file":"turn-4-01-X-args.json"}`
+# carries a marker instead: args `{"_offloaded":true,"_sizeChars":N,"_file":"turn-4-01-X-args.json"}`
+# (logs written before 2026-11-30 carry `_sizeBytes` with the same value; the regex below ignores the size key)
 # and results `[2.3 KB offloaded -> turn-1-01-X-result.json]`. Returns the file name or $null.
 function Get-OffloadedFileName {
     param([string]$Text)

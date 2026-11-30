@@ -356,7 +356,7 @@ public class WorkspaceReadNavigationImpl
                     {
                         var localFunction = localFunctions[0];
                         var localSource = localFunction.ToFullString();
-                        var localBytes = System.Text.Encoding.UTF8.GetByteCount(localSource);
+                        var localChars = localSource.Length;
                         var localFileText = await document.GetTextAsync(cancellationToken);
                         _workspaceManager.RecordObserved(filePathResolved, localFileText.ToString());
                         var localSpan = localFunction.GetLocation().GetLineSpan();
@@ -365,7 +365,7 @@ public class WorkspaceReadNavigationImpl
                             localFileText.Lines.Count,
                             memberFromLine: localSourceStartLine,
                             memberToLine: localSpan.EndLinePosition.Line + 1,
-                            memberByteCount: localBytes);
+                            memberByteCount: localChars);
                         var localOwner = DescribeLocalFunctionContainer(localFunction).Owner;
                         return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                         {
@@ -414,11 +414,10 @@ public class WorkspaceReadNavigationImpl
             var method = matches[0];
 
             var methodSource = method.ToFullString();
-            // TODO methodBytes is a UTF-8 byte count while the inline budget is chars; measure methodSource.Length for consistency
-            var methodBytes = System.Text.Encoding.UTF8.GetByteCount(methodSource);
+            var methodChars = methodSource.Length;
             var attributes = ExtractAttributes(method);
             var signature = BuildSignature(method);
-            _logger.LogInformation("GetMethodSource: {SizeBytes} bytes for '{MethodName}'", methodBytes, methodName);
+            _logger.LogInformation("GetMethodSource: {SizeChars} chars for '{MethodName}'", methodChars, methodName);
             var fileText = await document.GetTextAsync(cancellationToken);
             _workspaceManager.RecordObserved(filePathResolved, fileText.ToString());
             var fileLineCount = fileText.Lines.Count;
@@ -430,7 +429,7 @@ public class WorkspaceReadNavigationImpl
                 fileLineCount,
                 memberFromLine: sourceStartLine,
                 memberToLine: methodSpan.EndLinePosition.Line + 1,
-                memberByteCount: methodBytes);
+                memberByteCount: methodChars);
 
             return new SentinelCallToolResult<MethodSourceResult, ResultError>()
             {
