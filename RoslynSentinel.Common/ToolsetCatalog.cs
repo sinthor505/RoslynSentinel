@@ -54,6 +54,7 @@ public static class ToolsetCatalog
                 "ListProjectFrameworkTargets", "AnalyzerRules", "ProjectDoc", "GetWorkspaceHealth", "GetOperationDetail",
                 "RetryFailedChanges", "GetTypeInfo", "QuerySymbolRelationships",
                 "GetBestInsertionPoint",
+                "TypeConsumers", "SuggestTypePlacement",
             ],
             [ToolSetName.testCategories] =
             [
@@ -75,7 +76,7 @@ public static class ToolsetCatalog
         {
             [ToolSetName.declarations] = "change declarations: modifiers, accessibility, attributes, base types, signatures, constructor parameters, enums, sync type and filename, TypedMember (generate a typed property or field)",
             [ToolSetName.moveExtract] = "move/extract/inline/introduce refactors, ExtractClassWithForwarders, RetargetForwarderCallers, ChangeNamespace, interface and doc sync, safe delete, rename preview, ApplyDiff, ApplyUnifiedDiff, NamedArguments, QualifyCrefs",
-            [ToolSetName.projectAdmin] = "projects and workspace: create/split projects, solution and framework listings, AnalyzerRules, ProjectDoc, workspace health, operation details, retry, type info, symbol relationships",
+            [ToolSetName.projectAdmin] = "projects and workspace: create/split projects, solution and framework listings, AnalyzerRules, ProjectDoc, workspace health, operation details, retry, type info, symbol relationships, type consumers and placement",
             [ToolSetName.testCategories] = "plan test-category attributes (NUnit/xUnit/MSTest) from the production types each test references (TagTestCategories, dry run by default, dryRun: false applies)",
             [ToolSetName.modelEval] = "dispatch a task to a local model in a child server (SubAgent, Advanced only)",
             [ToolSetName.git] = "git branch, checkout, push, fetch, pull, tag, stash, worktree and config (GitRemote)",

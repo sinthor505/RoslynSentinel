@@ -71,7 +71,7 @@ public static class ToolClassRegistry
     /// </summary>
     private static readonly string[] ClaudeLeanToolClasses =
     [
-        "WorkspaceTools", "WorkspaceReadNavigationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools",
+        "WorkspaceTools", "WorkspaceReadNavigationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools",
         "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "RefactoringSignatureTools",
         "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools",
         "SemanticFindReplaceTools", "NamedArgumentsTools", "TestCategoryTaggingTools", "QualifyCrefsTools",
@@ -87,7 +87,7 @@ public static class ToolClassRegistry
     /// </summary>
     public static readonly IReadOnlySet<string> ClaudeLeanOnDemandToolClasses = new HashSet<string>(
         [
-            "WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools", "TypedMemberTools",
+            "WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools", "TypedMemberTools",
             "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "RefactoringSignatureTools",
             "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools", "DeclarationTools", "ParameterEditTools",
             "SemanticFindReplaceTools", "NamedArgumentsTools", "TestCategoryTaggingTools", "QualifyCrefsTools", "SubAgentTools",
@@ -98,7 +98,7 @@ public static class ToolClassRegistry
     /// Tool classes registered by the Basic registration, in tools/list order. A new Tools.Basic tool class needs a row here
     /// (and a mode entry in <see cref="ModeToToolClasses"/>).
     /// </summary>
-    public static readonly IReadOnlyList<Type> BasicToolClassTypes = [typeof(ServerStatusTools), typeof(ToolsetControlTools), typeof(DeclarationTools), typeof(ParameterEditTools), typeof(SemanticFindReplaceTools), typeof(NamedArgumentsTools), typeof(TestCategoryTaggingTools), typeof(QualifyCrefsTools), typeof(WorkspaceTools), typeof(EditSnippetsTools), typeof(WorkspaceReadNavigationTools), typeof(DocumentationTools), typeof(SymbolNavigationTools), typeof(SymbolRelationshipTools), typeof(GitTools), typeof(GitRemoteTools), typeof(AdminTools), typeof(WholeFileWriteTools), typeof(RefactoringSignatureTools), typeof(RefactoringStructuralTools), typeof(TypedMemberTools), typeof(RefactoringExtractionDocsTools), typeof(CoreRefactoringTools)];
+    public static readonly IReadOnlyList<Type> BasicToolClassTypes = [typeof(ServerStatusTools), typeof(ToolsetControlTools), typeof(DeclarationTools), typeof(ParameterEditTools), typeof(SemanticFindReplaceTools), typeof(NamedArgumentsTools), typeof(TestCategoryTaggingTools), typeof(QualifyCrefsTools), typeof(WorkspaceTools), typeof(EditSnippetsTools), typeof(WorkspaceReadNavigationTools), typeof(DocumentationTools), typeof(SymbolNavigationTools), typeof(SymbolRelationshipTools), typeof(TypePlacementTools), typeof(GitTools), typeof(GitRemoteTools), typeof(AdminTools), typeof(WholeFileWriteTools), typeof(RefactoringSignatureTools), typeof(RefactoringStructuralTools), typeof(TypedMemberTools), typeof(RefactoringExtractionDocsTools), typeof(CoreRefactoringTools)];
 
     /// <summary>
     /// Tool classes registered by the Advanced registration, in tools/list order (after the Basic ones). A new Tools.Advanced or
@@ -248,7 +248,7 @@ public static class ToolClassRegistry
     public static readonly IReadOnlyDictionary<string, string[]> ModeToToolClasses =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Workspace"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools"],
+            ["Workspace"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools"],
             ["Admin"] = ["AdminTools"],
             ["WholeFileWrite"] = ["WholeFileWriteTools"],
             ["Refactor"] = ["RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools"],
@@ -266,7 +266,7 @@ public static class ToolClassRegistry
             ["NamedArguments"] = ["NamedArgumentsTools"],
             ["TestCategories"] = ["TestCategoryTaggingTools"],
             ["QualifyCrefs"] = ["QualifyCrefsTools"],
-            ["Claude"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "GitTools", "GitRemoteTools", "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools"],
+            ["Claude"] = ["WorkspaceTools", "WorkspaceReadNavigationTools", "DocumentationTools", "SymbolNavigationTools", "SymbolRelationshipTools", "TypePlacementTools", "GitTools", "GitRemoteTools", "RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools", "AdminTools", "WholeFileWriteTools"],
             ["SemanticFindReplace"] = ["SemanticFindReplaceTools"],
             [ClaudeLeanMode] = ClaudeLeanToolClasses,
             [ExperimentalMode] = ["CodeTransformTools"],
@@ -281,6 +281,7 @@ public static class ToolClassRegistry
             ["RefactorExtractionDocs"] = ["RefactoringExtractionDocsTools"],
             ["SymbolNavigation"] = ["SymbolNavigationTools"],
             ["SymbolRelationship"] = ["SymbolRelationshipTools"],
+            ["TypePlacement"] = ["TypePlacementTools"],
         };
 
     /// <summary>
