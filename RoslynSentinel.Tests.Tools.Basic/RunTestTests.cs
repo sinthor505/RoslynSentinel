@@ -13,7 +13,7 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 // The RunTest tests that load a solution time out under full/parallel-run load with the 30 s default (SolutionLoadTimeoutException; worktree run 9b00b68c-20261120-215553-56016 failed, passed alone), so they pass TestSolutionFixture.LoadTimeout.
 // Treat a timeout failure on a full run as a suspected flake; re-run the class alone first.
 // KNOWN FLAKE on full/parallel runs (spawns child processes through ChildProcessCapture): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
-// Suspected cause: ChildProcessCapture's pool-backed async pipe reads starved under load. Reference fix to copy if confirmed: GitProcess.TryRun dedicated reader threads (docs/current/issues/issue_process_spawn_test_flake.md).
+// Suspected cause: ChildProcessCapture's pool-backed async pipe reads starved under load. Reference fix to copy if confirmed: GitProcess.TryRun dedicated reader threads (docs/current/issues/closed/issue_process_spawn_test_flake.md).
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("TestRunResult")] // sentinel:auto-category
