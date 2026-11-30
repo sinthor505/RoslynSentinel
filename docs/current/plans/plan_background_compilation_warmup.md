@@ -1,6 +1,6 @@
 # Plan: warm project compilations in the background after LoadSolution
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-6 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd); Step 6 hook wiring landed at b38f0afd. Remaining: 4b, 8, 7, 9, 10, 11; Step 12 out-of-run.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-11 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd, c7de10cb, 1281dd37, e631fba3, 285f28ea, 23aec696); full suite 0 failures at 23aec696. Left: Step 12 (live A/B and reload experiment), owner, out-of-run: needs the server restarted from the committed result and the `.mcp.json` edit.
 
 ## Problem
 The first tool call that needs compilations after a load or restart pays for building all of them.
@@ -353,6 +353,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: M
 
 ### Step 4b - Production DI registration (pairs with Step 8)
+- Done: c7de10cb (no ProjectReference needed: `Engines.Core` visible transitively)
 - Files: `RoslynSentinel.Server.Advanced/CompilationWarmupServiceExtensions.cs` (new), `RoslynSentinel.Server.Advanced/ServerStdio.cs`,
   `RoslynSentinel.Server.Advanced/ServerHttp.cs`.
 - Depends on: Step 4 (Step 2 suffices to compile; Step 4 makes it work).
@@ -407,6 +408,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 7 - Manager wiring tests (pairs with Step 9)
+- Done: e631fba3 (4 tests pass)
 - Files: `RoslynSentinel.Tests/WorkspaceWarmupWiringTests.cs` (new).
 - Depends on: Steps 5 (the fake) and 6.
 - Effect: text-neutral.
@@ -418,6 +420,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: M
 
 ### Step 8 - McpServerStatus warm-up field (pairs with Step 4b)
+- Done: 1281dd37
 - Files: `RoslynSentinel.Tools.Basic/ServerStatusTools.cs` (439 lines).
 - Depends on: Step 1.
 - Effect: behaviour-changing: `McpServerStatus` gains a `compilationWarmup` block when a warm-up is registered.
@@ -430,6 +433,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 9 - Options and status tests (pairs with Step 7)
+- Done: 285f28ea (8 tests pass; options tests reset through `Configure` with empty args plus env restore, since `CompilationWarmupOptions` has no `Reset()`)
 - Files: `RoslynSentinel.Tests.Basic/CompilationWarmupOptionsTests.cs` (new), `RoslynSentinel.Tests.Server/ServerStatusCompilationWarmupTests.cs` (new).
 - Depends on: Steps 5 (the fake) and 8.
 - Effect: text-neutral.
@@ -439,6 +443,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: M
 
 ### Step 10 - Docs and INBOX (dispatcher)
+- Done: 23aec696 (only `configuration.md` regenerated; `architecture_projects.md` unchanged)
 - Files: `docs/generated/configuration.md`, `docs/current/INBOX.md`, `docs/current/TODO.md`.
 - Depends on: Steps 1, 4b and 9.
 - Effect: text-neutral.
@@ -448,6 +453,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 11 - Final verification (dispatcher)
+- Done: verified at 23aec696 on 2026-11-30: no stub, `Build` 0 errors and 0 warnings, full suite 0 failures (12 projects, 1,248 s; includes the schema-budget and wire-size tests). Skipped ratchet `LongMessagePins_NeverExceedTheBaseline` is unrelated (baseline in `docs/known-long-message-pins.txt`).
 - Files: none.
 - Depends on: Steps 1-10 (including 4b).
 - Effect: verification only.
