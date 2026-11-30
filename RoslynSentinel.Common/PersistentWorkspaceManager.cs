@@ -53,6 +53,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // today (see GetSolutionAsync), same as everywhere else in this class -- the split becomes real
     // once staged writes exist. Keyed by Task, not Compilation, so concurrent callers for the same
     // uncached project await the same in-flight build instead of racing separate ones.
+    // TODO _compilationCache has no production readers (GetCompilationAsync callers: 0); see docs/current/INBOX.md
     private readonly ConcurrentDictionary<ProjectId, Task<Compilation>> _compilationCache = new();
     // _internalChanges/_externalChanges are the older path-key + ~5s-freshness-window
     // self-write-suppression mechanism (see OnFileSystemChanged). _knownFileHashes (below) is a
@@ -408,14 +409,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private readonly IRepoProbe? _repoProbe;
 
+    private readonly IWorkspaceWarmup? _warmup;
+
     private readonly SentinelConfiguration? _analyzerRuleConfig;
 
-    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IScopedOperationLedger? ledger = null, ActiveToolSurface? activeToolSurface = null, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null)
+    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IScopedOperationLedger? ledger = null, ActiveToolSurface? activeToolSurface = null, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
     {
         _logger = logger;
         _ledger = ledger ?? new ScopedOperationLedgerEngine();
         _activeToolSurface = activeToolSurface;
         _repoProbe = repoProbe;
+        _warmup = warmup;
         _analyzerRuleConfig = analyzerRuleConfig;
         _unrecoverableBreaker = new UnrecoverableCircuitBreaker(logger);
         _mutationBreaker = new MutationCircuitBreaker(logger);
@@ -1095,6 +1099,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // Runtime state retention for operation and validation blobs; build instances are swept from BuildIsolation.GetArtifactsPath.
                 SweepRuntimeStateInBackground(GetSolutionRoot());
                 SeedEditEffectsInBackground(GetSolutionRoot());
+                if (CurrentSolution is { } warmSolution) { _warmup?.OnSolutionLoaded(warmSolution, _workspaceVersion); }
                 AttachAnalyzerRuleStore(GetSolutionRoot());
                 // Fire-and-forget: the repo probe is never awaited here and the load response does not depend on it (McpServerStatus is its only waiter).
                 // A null probe (no IRepoProbe registered) means no probe.
@@ -1820,6 +1825,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     {
                         // pruneInternalChanges: false keeps this path's existing behaviour (it never pruned).
                         SwapInFreshWorkspaceLocked(newWorkspace, newSolution, pruneInternalChanges: false);
+                        _warmup?.OnSolutionReloaded(newSolution, _workspaceVersion);
                         RecordBuildConfigFileHashes(changes);
                     }
                     catch
@@ -3522,6 +3528,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         try
         {
             SwapInFreshWorkspaceLocked(newWorkspace, newSolution, pruneInternalChanges: true);
+            _warmup?.OnSolutionReloaded(newSolution, _workspaceVersion);
         }
         catch
         {
@@ -3596,6 +3603,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         // ProjectIds are not stable across a full workspace recreation, so cached Compilations are unusable.
         _compilationCache.Clear();
+        _warmup?.OnWorkspaceSwapped();
 
         _lastLoadedAt = DateTime.UtcNow;
         Interlocked.Increment(ref _workspaceVersion);
@@ -3669,6 +3677,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     public void Dispose()
     {
         _disposed = true;
+        _warmup?.OnManagerDisposed();
 
         // A plain _debounceTimer.Dispose() does not wait for an already-running
         // OnDebounceTimerElapsed callback to finish, so that callback's finally block can still run
