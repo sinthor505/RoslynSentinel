@@ -74,6 +74,20 @@ public class ChangeSignatureCallBindingTests
         Assert.That(errors, Is.Empty, "The changed files must compile with zero errors: " + string.Join(Environment.NewLine, errors));
     }
 
+    // Parses with DocumentationMode.Diagnose (the default mode reports nothing about crefs) and fails on a cref that no longer binds (CS1574/CS1580) or is malformed (CS1584).
+    private static void AssertNoCrefDiagnostics(IReadOnlyList<(string Name, string Text)> files)
+    {
+        var frameworkDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var references = new[] { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Collections.dll", "System.Linq.dll" }
+            .Select(assembly => (MetadataReference)MetadataReference.CreateFromFile(Path.Combine(frameworkDir, assembly)))
+            .ToList();
+        var options = CSharpParseOptions.Default.WithDocumentationMode(DocumentationMode.Diagnose);
+        var trees = files.Select(file => CSharpSyntaxTree.ParseText(file.Text, options, path: file.Name)).ToList();
+        var compilation = CSharpCompilation.Create("ChangeSignatureCrefProof", trees, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var crefProblems = compilation.GetDiagnostics().Where(d => d.Id is "CS1574" or "CS1580" or "CS1584").Select(d => d.ToString()).ToList();
+        Assert.That(crefProblems, Is.Empty, "No doc-comment cref may stop binding after the change: " + string.Join(Environment.NewLine, crefProblems));
+    }
+
     // Saver has Save(int a, int b) (the one being reduced) and Save(int a, long c = 0); Caller.Run(Saver s) holds the given body lines.
     private static (string Name, string Content)[] OverloadFixture(params string[] bodyLines) => new[]
     {
@@ -651,5 +665,54 @@ public class ChangeSignatureCallBindingTests
         Assert.That(maker, Does.Contain("Widget other = new(5L);"), "The target-typed new of the other constructor is untouched");
         Assert.That(maker, Does.Contain("return new(\"a\", 1);"), "The changed constructor's target-typed new is rewritten");
         AssertCompiles(AfterChange(result, files));
+    }
+
+    [Test]
+    public async Task Cref_ReorderAndAddParameter_RewritesCrefParameterListsInBothFiles_NameOnlyCrefStays()
+    {
+        var files = new[]
+        {
+            ("Saver.cs", Lines("namespace Example;", "", "public class Saver", "{", "    /// <summary>Saves; see <see cref=\"Save(int, string)\"/> and <see cref=\"Saver.Save(int, string)\"/>.</summary>", "    public void Save(int a, string b) { }", "}")),
+            ("Other.cs", Lines("namespace Example;", "", "/// <summary>Uses <see cref=\"Saver.Save(int, string)\"/> and <see cref=\"Saver.Save\"/>.</summary>", "public class Other", "{", "    public void Run(Saver s) { s.Save(1, \"x\"); }", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var engine = CreateEngine(workspace);
+
+        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("c", "long", "0"));
+
+        Assert.That(result.Error, Is.Null, result.Error);
+        Assert.That(result.SkippedCallSites, Is.Empty, "A cref with a parameter list is rewritten, not skipped");
+        var saver = ChangedText(result, "Saver.cs");
+        var other = ChangedText(result, "Other.cs");
+        Assert.That(saver, Does.Contain("<see cref=\"Save(string, int, long)\"/>"), "The unqualified cref takes the new parameter types in order");
+        Assert.That(saver, Does.Contain("<see cref=\"Saver.Save(string, int, long)\"/>"), "The qualified cref takes the new parameter types in order");
+        Assert.That(other, Does.Contain("<see cref=\"Saver.Save(string, int, long)\"/>"), "A cref in a second file is rewritten too");
+        Assert.That(other, Does.Contain("<see cref=\"Saver.Save\"/>"), "A cref without a parameter list stays as written");
+        Assert.That(other, Does.Contain("s.Save(\"x\", 1, 0)"), "The call site is still migrated");
+        var after = AfterChange(result, files);
+        AssertCompiles(after);
+        AssertNoCrefDiagnostics(after);
+    }
+
+    [Test]
+    public async Task Cref_RefGenericAndNullableParameters_RewrittenAsCrefSyntax()
+    {
+        var files = new[]
+        {
+            ("Saver.cs", Lines("#nullable enable", "using System.Collections.Generic;", "", "namespace Example;", "", "public class Saver", "{", "    /// <summary>See <see cref=\"Save(List{string}, ref int, string)\"/>.</summary>", "    public void Save(List<string?> items, ref int count, string? name) { }", "}")),
+            ("Other.cs", Lines("namespace Example;", "", "/// <summary>Uses <see cref=\"Saver.Save(System.Collections.Generic.List{string}, ref int, string)\"/>.</summary>", "public class Other", "{", "    public void Run(Saver s) { int n = 0; s.Save(new System.Collections.Generic.List<string?>(), ref n, \"x\"); }", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var engine = CreateEngine(workspace);
+
+        // Drop the list, move name in front of the ref parameter: Save(string? name, ref int count).
+        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(2), new ExistingParameterSpec(1));
+
+        Assert.That(result.Error, Is.Null, result.Error);
+        Assert.That(result.SkippedCallSites, Is.Empty);
+        Assert.That(ChangedText(result, "Saver.cs"), Does.Contain("<see cref=\"Save(string, ref int)\"/>"), "The nullable annotation is dropped and ref is kept");
+        Assert.That(ChangedText(result, "Other.cs"), Does.Contain("<see cref=\"Saver.Save(string, ref int)\"/>"));
+        var after = AfterChange(result, files);
+        AssertNoCrefDiagnostics(after);
     }
 }

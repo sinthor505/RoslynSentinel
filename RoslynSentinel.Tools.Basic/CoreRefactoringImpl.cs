@@ -273,7 +273,6 @@ public class CoreRefactoringImpl
             var specs = new List<SignatureParameterSpec>();
             foreach (var p in parameters)
             {
-                // TODO A doc-comment cref to the method blocks the call as "not a simple invocation" (192009-439 T4)
                 if (p.originalIndex is int idx)
                 {
                     specs.Add(new ExistingParameterSpec(idx));

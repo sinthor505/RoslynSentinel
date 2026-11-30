@@ -1047,6 +1047,8 @@ public class SignatureEditEngine
         var documentByPath = new Dictionary<FilePathWrapper, Document> { [declPath] = document };
         var callSitePlansByPath = new Dictionary<FilePathWrapper, Dictionary<SyntaxNode, List<(int SrcIndex, ExpressionSyntax? Literal)>>> { [declPath] = new() };
         var skippedCallSites = new List<SkippedCallSite>();
+        // Doc-comment crefs with a parameter list that bind to the changed member: the original list and its replacement (the new signature's types), per file.
+        var crefListsByPath = new Dictionary<FilePathWrapper, Dictionary<CrefParameterListSyntax, CrefParameterListSyntax>>();
         var migratedCallSites = new List<RewrittenCallSite>();
         // File and line of every call site this change plans to rewrite; with skippedCallSites (the ones it leaves alone) it is the plan the call-binding check holds the result to.
         var plannedCallSiteLines = new List<(string FilePath, int Line)>();
@@ -1095,6 +1097,39 @@ public class SignatureEditEngine
                     }
 
                     var refLineNumber = refRoot.SyntaxTree.GetLineSpan(span, cancellationToken: cancellationToken).StartLinePosition.Line + 1;
+                    // A reference inside a doc comment is a cref, not a call: FindToken without findInsideTrivia would land on the token the comment is attached to. A cref
+                    // with a parameter list is rewritten from the new signature (it would stop binding, CS1574/CS1580); a name-only cref binds by name and stays as written.
+                    var crefToken = refRoot.FindToken(span.Start, findInsideTrivia: true);
+                    if (crefToken.Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstOrDefault() is { } crefMember && crefMember.Name.Span.Contains(crefToken.Span))
+                    {
+                        if (crefMember.Parameters is not { } crefParameters)
+                        {
+                            continue;
+                        }
+
+                        var crefSymbol = refSemanticModel.GetSymbolInfo(crefMember, cancellationToken).Symbol as IMethodSymbol;
+                        if (crefSymbol == null || !SymbolEqualityComparer.Default.Equals(crefSymbol.OriginalDefinition, declaredSymbol.OriginalDefinition))
+                        {
+                            continue;
+                        }
+
+                        var newCrefParameters = BuildCrefParameterList(crefParameters, parameters, originalParams, semanticModel, declaredParameterList.SpanStart);
+                        if (newCrefParameters == null)
+                        {
+                            skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "A doc-comment cref to the method has a parameter list that cannot be rewritten for the new signature (a parameter type cannot be written as a cref)."));
+                            continue;
+                        }
+
+                        if (!crefListsByPath.TryGetValue(refDocPath, out var crefLists))
+                        {
+                            crefLists = new();
+                            crefListsByPath[refDocPath] = crefLists;
+                        }
+
+                        crefLists[crefParameters] = newCrefParameters;
+                        continue;
+                    }
+
                     var token = refRoot.FindToken(span.Start);
                     // A constructor reference has no InvocationExpressionSyntax - its call sites are
                     // `new Foo(...)` (ObjectCreationExpressionSyntax) or `Foo x = new(...)`
@@ -1427,11 +1462,18 @@ public class SignatureEditEngine
                 nodes.Add(declaredParameterList);
             }
 
+            crefListsByPath.TryGetValue(path, out var crefListsInFile);
+            if (crefListsInFile != null)
+            {
+                nodes.AddRange(crefListsInFile.Keys);
+            }
+
             var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => rewritten switch
             {
                 ParameterListSyntax => parameterListKeepsLayout ? newParameterList.WithAdditionalAnnotations(memberAnnotation) : newParameterList.WithAdditionalAnnotations(Formatter.Annotation, memberAnnotation),
                 InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, plans[original]))).WithAdditionalAnnotations(Formatter.Annotation),
                 BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, plans[original]))).WithAdditionalAnnotations(Formatter.Annotation),
+                CrefParameterListSyntax => crefListsInFile![(CrefParameterListSyntax)original],
                 ConstructorInitializerSyntax init => RebuildInitializer(init, plans[original]),
                 PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.WithArgumentList(primaryBase.ArgumentList.WithArguments(RebuildArguments(primaryBase.ArgumentList.Arguments, plans[original]))).WithAdditionalAnnotations(Formatter.Annotation),
                 _ => rewritten
@@ -1779,6 +1821,68 @@ public class SignatureEditEngine
         PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.Type.Span.Contains(token.Span),
         _ => false,
     };
+
+    /// <summary>
+    /// The parameter list of a doc-comment cref (`&lt;see cref="M(int, string)"/&gt;`) rewritten for the changed signature: the types of the new parameters in new order, with
+    /// ref/out/in kept (a cref has no `this`/`params`/`scoped`), `{}` for generic arguments and no nullable-reference annotation (a cref has none). The text is parsed back
+    /// as a cref so the result is cref-valid syntax; the surrounding trivia of <paramref name="original"/> is kept. Null when a type cannot be written or parsed as a cref
+    /// (the caller then reports the cref as a skipped site rather than writing a broken one).
+    /// </summary>
+    internal static CrefParameterListSyntax? BuildCrefParameterList(CrefParameterListSyntax original, IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, SemanticModel declarationModel, int scopePosition)
+    {
+        var entries = new List<string>();
+        foreach (var spec in parameters)
+        {
+            TypeSyntax? type;
+            var modifier = string.Empty;
+            switch (spec)
+            {
+                case ExistingParameterSpec existing:
+                    var kept = originalParams[existing.OriginalIndex];
+                    type = kept.Type;
+                    modifier = kept.Modifiers.Any(SyntaxKind.RefKeyword) ? (kept.Modifiers.Any(SyntaxKind.ReadOnlyKeyword) ? "in " : "ref ")
+                        : kept.Modifiers.Any(SyntaxKind.OutKeyword) ? "out "
+                        : kept.Modifiers.Any(SyntaxKind.InKeyword) ? "in "
+                        : string.Empty;
+                    break;
+                case NewParameterSpec added:
+                    type = SyntaxFactory.ParseTypeName(added.Type.Trim());
+                    break;
+                default:
+                    return null;
+            }
+
+            if (type is null)
+            {
+                return null;
+            }
+
+            // A fresh node (the original is part of the model's tree, which speculative binding does not accept). A `T?` whose T is not a value type is
+            // an annotation a cref cannot carry; an element that does not bind is treated the same way.
+            var fresh = SyntaxFactory.ParseTypeName(type.ToString().Trim());
+            var annotations = fresh.DescendantNodesAndSelf().OfType<NullableTypeSyntax>()
+                .Where(nullable => declarationModel.GetSpeculativeTypeInfo(scopePosition, SyntaxFactory.ParseTypeName(nullable.ElementType.ToString()), SpeculativeBindingOption.BindAsTypeOrNamespace).Type is not { IsValueType: true })
+                .ToList();
+            if (annotations.Count > 0)
+            {
+                fresh = fresh.ReplaceNodes(annotations, (_, rewritten) => rewritten.ElementType);
+            }
+
+            entries.Add(modifier + fresh.ToString().Replace('<', '{').Replace('>', '}'));
+        }
+
+        var expected = "(" + string.Join(", ", entries) + ")";
+        var docTrivia = SyntaxFactory.ParseLeadingTrivia("/// <see cref=\"M" + expected + "\"/>\n");
+        var structure = docTrivia.Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>().FirstOrDefault();
+        var parsed = structure?.DescendantNodes().OfType<CrefParameterListSyntax>().FirstOrDefault();
+        if (parsed is null || parsed.ToFullString() != expected || parsed.ContainsDiagnostics
+            || parsed.DescendantTokens().Any(token => token.IsMissing) || parsed.DescendantTrivia().Any(trivia => trivia.IsKind(SyntaxKind.SkippedTokensTrivia)))
+        {
+            return null;
+        }
+
+        return parsed.WithLeadingTrivia(original.GetLeadingTrivia()).WithTrailingTrivia(original.GetTrailingTrivia());
+    }
 
     /// <summary>
     /// The target-typed `new(...)` calls (their `new` keyword) that bind to <paramref name="constructor"/>, in C# documents where
