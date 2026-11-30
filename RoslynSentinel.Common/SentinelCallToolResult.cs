@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
 

@@ -46,10 +46,10 @@ public class RejectedSnippetEditTests
     private static InMemoryWorkspace CreateWorkspace() =>
         InMemoryWorkspace.Create((PricingRelativePath, PricingSource), (CheckoutRelativePath, CheckoutSource));
 
-    private static WorkspaceFileEditImpl CreateImpl(InMemoryWorkspace workspace, ActiveToolSurface? surface = null) =>
+    private static WorkspaceFileEditService CreateService(InMemoryWorkspace workspace, ActiveToolSurface? surface = null) =>
         new(
             workspace.Manager,
-            TestTools.WorkspaceReadNavigationImpl(workspace.Manager),
+            TestTools.WorkspaceReadNavigationService(workspace.Manager),
             NullLogger.Instance,
             new ValidationEngine(workspace.Manager),
             TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -57,7 +57,7 @@ public class RejectedSnippetEditTests
             surface);
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(
-        WorkspaceFileEditImpl impl, InMemoryWorkspace workspace, string oldContent, string newContent) =>
+        WorkspaceFileEditService impl, InMemoryWorkspace workspace, string oldContent, string newContent) =>
         impl.ReplaceSnippet(
             new ToolCallReason("replace one snippet in the pricing calculator"),
             ProposedChangeAction.apply,
@@ -71,7 +71,7 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await ReplaceAsync(CreateImpl(workspace), workspace, OldDeclaration, RenamedDeclaration);
+        var result = await ReplaceAsync(CreateService(workspace), workspace, OldDeclaration, RenamedDeclaration);
 
         Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -90,7 +90,7 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await CreateImpl(workspace).ReplaceSnippet(
+        var result = await CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("rename the discount method through a batch edit"),
             ProposedChangeAction.apply,
             batchEdits:
@@ -124,7 +124,7 @@ public class RejectedSnippetEditTests
         await File.WriteAllTextAsync(existing, "x");
         try
         {
-            var result = await CreateImpl(workspace, surface).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y");
+            var result = await CreateService(workspace, surface).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y");
 
             Assert.That(result.IsError, Is.True);
             var message = result.ErrorData?.Message ?? string.Empty;
@@ -149,7 +149,7 @@ public class RejectedSnippetEditTests
         await File.WriteAllTextAsync(existing, "x");
         try
         {
-            var result = await CreateImpl(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y");
+            var result = await CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y");
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Contain("ReplaceSnippet"));
@@ -164,7 +164,7 @@ public class RejectedSnippetEditTests
     public async Task ReplaceSnippet_OldContentTakenFromRejectedNewContent_NotFoundCarriesTheNoteAsync()
     {
         using var workspace = CreateWorkspace();
-        var impl = CreateImpl(workspace);
+        var impl = CreateService(workspace);
 
         var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
         Assert.That(rejected.IsError, Is.True, "precondition: the first edit must be rejected by the gate");
@@ -185,7 +185,7 @@ public class RejectedSnippetEditTests
     public async Task ReplaceSnippetBatch_OldContentTakenFromRejectedNewContent_NotFoundCarriesTheNoteAsync()
     {
         using var workspace = CreateWorkspace();
-        var impl = CreateImpl(workspace);
+        var impl = CreateService(workspace);
 
         var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
         Assert.That(rejected.IsError, Is.True, "precondition: the first edit must be rejected by the gate");
@@ -203,17 +203,17 @@ public class RejectedSnippetEditTests
     }
 
     // The MCP pipeline builds a fresh tool-class instance per call, and the WorkspaceTools facade constructs its own
-    // WorkspaceFileEditImpl in its constructor (eval run 20261109-215824-979 T11 -> T12): the rejected-edit memory must
+    // WorkspaceFileEditService in its constructor (eval run 20261109-215824-979 T11 -> T12): the rejected-edit memory must
     // not live on the instance. Two separate instances over one workspace stand in for two calls.
     [Test]
     public async Task ReplaceSnippet_RejectedOnOneImplInstance_NoteFiresOnAFreshInstanceAsync()
     {
         using var workspace = CreateWorkspace();
 
-        var rejected = await ReplaceAsync(CreateImpl(workspace), workspace, OldDeclaration, RenamedDeclaration);
+        var rejected = await ReplaceAsync(CreateService(workspace), workspace, OldDeclaration, RenamedDeclaration);
         Assert.That(rejected.IsError, Is.True, "precondition: the first edit must be rejected by the gate");
 
-        var second = await ReplaceAsync(CreateImpl(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
+        var second = await ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
 
         Assert.That(second.IsError, Is.True);
         Assert.That(second.ErrorData!.Message, Does.Contain(RejectedOriginNote), second.ErrorData.Message);
@@ -225,15 +225,15 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
 
         // Rejected through the batch path on instance 1 ...
-        var rejected = await CreateImpl(workspace).ReplaceSnippet(
+        var rejected = await CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("rename the discount method through a batch edit"),
             ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = OldDeclaration, NewContent = RenamedDeclaration }]);
         Assert.That(rejected.IsError, Is.True, "precondition: the batch must be rejected by the gate");
 
         // ... explained on instance 2 (single edit) and instance 3 (batch).
-        var single = await ReplaceAsync(CreateImpl(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
-        var batch = await CreateImpl(workspace).ReplaceSnippet(
+        var single = await ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
+        var batch = await CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("anchor a batch edit on the rejected text"),
             ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = RenamedDeclaration, NewContent = "public decimal CalculateDiscountedTotal(decimal a) => a + 1;" }]);
@@ -249,7 +249,7 @@ public class RejectedSnippetEditTests
     public async Task ReplaceSnippet_OrdinaryTypoInOldContent_NotFoundHasNoRejectedEditNoteAsync()
     {
         using var workspace = CreateWorkspace();
-        var impl = CreateImpl(workspace);
+        var impl = CreateService(workspace);
 
         var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
         Assert.That(rejected.IsError, Is.True, "precondition: a rejected edit is on record for this file");
@@ -266,7 +266,7 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await ReplaceAsync(CreateImpl(workspace), workspace, RenamedDeclaration, "public decimal X(decimal a) => a;");
+        var result = await ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal X(decimal a) => a;");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Not.Contain(RejectedOriginNote));
@@ -276,7 +276,7 @@ public class RejectedSnippetEditTests
     public async Task ReplaceSnippet_SuccessfulWriteClearsTheRejectedEditMemoryForTheFileAsync()
     {
         using var workspace = CreateWorkspace();
-        var impl = CreateImpl(workspace);
+        var impl = CreateService(workspace);
         var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
         Assert.That(rejected.IsError, Is.True, "precondition: a rejected edit is on record for this file");
 

@@ -43,7 +43,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_Apply_RecordsOneRenamedEffectWithTheNamesAndTheDeclaringFile()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
         var result = await impl.RenameSymbol("rename Size", "InMemoryProject", "M:Emit.Widget.Size", "Dimension");
@@ -72,7 +72,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
         var result = await impl.RenameSymbol("dry run rename", "InMemoryProject", "M:Emit.Widget.Size", "Dimension", dryRun: true);
@@ -86,7 +86,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_UnresolvedSymbol_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
         var result = await impl.RenameSymbol("rename a missing symbol", "InMemoryProject", "M:Emit.Widget.NoSuchMethod", "Dimension");
@@ -100,7 +100,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_WithNoAmbientContext_StillRenames()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         ToolCallContext.Set(null);
 
         var result = await impl.RenameSymbol("rename with no context", "InMemoryProject", "M:Emit.Widget.Size", "Dimension");
@@ -114,7 +114,7 @@ public class EditEffectEmitterTests
     public async Task MemberRemove_Apply_RecordsARemovedEffectWithTheDocIdAndTheFile()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -146,7 +146,7 @@ public class EditEffectEmitterTests
     public async Task MemberRemove_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -166,7 +166,7 @@ public class EditEffectEmitterTests
     public async Task MemberRemove_RefusedBecauseTheMemberHasCallers_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -185,7 +185,7 @@ public class EditEffectEmitterTests
     public async Task MemberAdd_AddMember_RecordsAnAddedEffectWithTheContainerAndTheFile()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -215,7 +215,7 @@ public class EditEffectEmitterTests
     public async Task MemberAdd_AddTopLevelType_RecordsAnAddedEffectForTheType()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -236,7 +236,7 @@ public class EditEffectEmitterTests
     public async Task MemberAdd_DryRunAndUnparsableSource_RecordNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var dryRun = await impl.Member(
@@ -329,9 +329,9 @@ public class EditEffectUndoTests
         _fixture = null;
     }
 
-    private WorkspaceFileEditImpl NewEditImpl() => new(
+    private WorkspaceFileEditService NewEditService() => new(
         _workspaceManager,
-        Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+        Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
         NullLogger.Instance,
         Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
         Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -344,7 +344,7 @@ public class EditEffectUndoTests
         var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var impl = Battery.Basic.TestTools.RefactoringSignatureImpl(_workspaceManager);
+        var impl = Battery.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
 
         var rename = await impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
 
@@ -357,7 +357,7 @@ public class EditEffectUndoTests
         Assert.That(committed[0].NewName, Is.EqualTo("Build"));
         Assert.That(committed[0].ChangeId, Is.EqualTo(changeId), "the blob write stamped the effect with the change id");
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("undo the rename"), changeId);
+        var undo = await NewEditService().UndoChange(new ToolCallReason("undo the rename"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(index.Find("Create"), Is.Empty, "a reverted effect is excluded from lookups");
@@ -371,11 +371,11 @@ public class EditEffectUndoTests
         var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var impl = Battery.Basic.TestTools.RefactoringSignatureImpl(_workspaceManager);
+        var impl = Battery.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
         var rename = await impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("undo an unknown change"), "deadbeef");
+        var undo = await NewEditService().UndoChange(new ToolCallReason("undo an unknown change"), "deadbeef");
 
         Assert.That(undo.IsError, Is.True, "no blob exists for that id");
         Assert.That(((IEditEffectIndexProvider)_workspaceManager).EditEffects.Find("Create"), Has.Count.EqualTo(1));

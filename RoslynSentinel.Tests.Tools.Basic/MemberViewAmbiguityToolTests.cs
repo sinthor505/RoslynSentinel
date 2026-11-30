@@ -19,7 +19,7 @@ public class MemberViewAmbiguityToolTests
     private const string FileName = "MemberViewAmbig.cs";
 
     private IWorkspaceManager _workspaceManager = null!;
-    private RefactoringStructuralImpl _impl = null!;
+    private RefactoringStructuralService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -27,7 +27,7 @@ public class MemberViewAmbiguityToolTests
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var symbolNavigationEngine = TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = TestEngines.ValidationEngine(_workspaceManager);
-        _impl = TestTools.RefactoringStructuralImpl(
+        _impl = TestTools.RefactoringStructuralService(
             TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, TestEngines.SentinelConfiguration()),
             TestEngines.MemberEditEngine(_workspaceManager),
             TestEngines.DeclarationModifierEngine(_workspaceManager, symbolNavigationEngine),
@@ -36,7 +36,7 @@ public class MemberViewAmbiguityToolTests
             symbolNavigationEngine,
             _workspaceManager,
             validationEngine,
-            NullLogger<RefactoringStructuralImpl>.Instance);
+            NullLogger<RefactoringStructuralService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(FileName, Source)]);
         _workspaceManager.SetTestSolution(solution);

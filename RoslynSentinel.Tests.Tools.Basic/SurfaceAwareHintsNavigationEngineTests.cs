@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Basic;
@@ -31,31 +31,31 @@ public class SurfaceAwareHintsNavigationEngineTests
     [Test]
     public void TruncationRecoveryAdvice_NullSurface_MatchesHeadText()
     {
-        Assert.That(WorkspaceReadNavigationImpl.TruncationRecoveryAdvice(null), Is.EqualTo(FullTruncationAdvice));
+        Assert.That(WorkspaceReadNavigationService.TruncationRecoveryAdvice(null), Is.EqualTo(FullTruncationAdvice));
     }
 
     [Test]
     public void TruncationRecoveryAdvice_EverythingCallable_MatchesHeadText()
     {
-        Assert.That(WorkspaceReadNavigationImpl.TruncationRecoveryAdvice(_ => true), Is.EqualTo(FullTruncationAdvice));
+        Assert.That(WorkspaceReadNavigationService.TruncationRecoveryAdvice(_ => true), Is.EqualTo(FullTruncationAdvice));
     }
 
     [Test]
     public void NoMatchBrowseAdvice_NullSurface_MatchesHeadText()
     {
-        Assert.That(WorkspaceReadNavigationImpl.NoMatchBrowseAdvice(null), Is.EqualTo(FullNoMatchAdvice));
+        Assert.That(WorkspaceReadNavigationService.NoMatchBrowseAdvice(null), Is.EqualTo(FullNoMatchAdvice));
     }
 
     [Test]
     public void NoMatchBrowseAdvice_EverythingCallable_MatchesHeadText()
     {
-        Assert.That(WorkspaceReadNavigationImpl.NoMatchBrowseAdvice(_ => true), Is.EqualTo(FullNoMatchAdvice));
+        Assert.That(WorkspaceReadNavigationService.NoMatchBrowseAdvice(_ => true), Is.EqualTo(FullNoMatchAdvice));
     }
 
     [Test]
     public void TruncationRecoveryAdvice_LeanSurface_NamesOnlyCallableTools()
     {
-        var text = WorkspaceReadNavigationImpl.TruncationRecoveryAdvice(LeanSurface);
+        var text = WorkspaceReadNavigationService.TruncationRecoveryAdvice(LeanSurface);
         var expected = "For all callers/implementations of a symbol use " + ToolCallHint.Call("Search", ("mode", "references")) + "; for orientation use " + ToolCallHint.Call("ListSolutionItems") + " or " + ToolCallHint.Call("GetFileOutline") + ".";
 
         Assert.That(text, Is.EqualTo(expected));
@@ -70,7 +70,7 @@ public class SurfaceAwareHintsNavigationEngineTests
     [Test]
     public void NoMatchBrowseAdvice_LeanSurface_NamesOnlyCallableTools()
     {
-        var text = WorkspaceReadNavigationImpl.NoMatchBrowseAdvice(LeanSurface);
+        var text = WorkspaceReadNavigationService.NoMatchBrowseAdvice(LeanSurface);
         var expected = "Use " + ToolCallHint.Call("ListSolutionItems") + " to browse the solution's structure, or GetFileOutline to get the constructors, members, enums, fields, properties, etc of a file.";
 
         Assert.That(text, Is.EqualTo(expected));
@@ -86,7 +86,7 @@ public class SurfaceAwareHintsNavigationEngineTests
     [Test]
     public void Advice_NothingCallable_ReturnsEmptyText()
     {
-        Assert.That(WorkspaceReadNavigationImpl.TruncationRecoveryAdvice(_ => false), Is.EqualTo(""));
-        Assert.That(WorkspaceReadNavigationImpl.NoMatchBrowseAdvice(_ => false), Is.EqualTo(""));
+        Assert.That(WorkspaceReadNavigationService.TruncationRecoveryAdvice(_ => false), Is.EqualTo(""));
+        Assert.That(WorkspaceReadNavigationService.NoMatchBrowseAdvice(_ => false), Is.EqualTo(""));
     }
 }

@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the full-sentence text that each GitErrorDetails member renders (ErrorData.Message and ErrorData.Detail),
-// pinned through the tool classes (GitTools / GitRemoteTools), not GitImpl. Literals were captured from the pre-extraction
+// pinned through the tool classes (GitTools / GitRemoteTools), not GitService. Literals were captured from the pre-extraction
 // source; a changed literal is a wording change and needs a decision, not a quiet update.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]

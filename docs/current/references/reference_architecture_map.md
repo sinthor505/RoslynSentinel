@@ -13,10 +13,10 @@ pointers: open the cited file for detail, and trust the source over this doc if 
 
 ### Layers and projects (one-way: Common <- Git <- Engines <- Tools <- Server)
 
-Planned layer: `Impl` (layering proposal, D-Q49) sits between Engines and Tools. It is a namespace-only layer until Phase 4.1 creates
-`RoslynSentinel.Impl.Core`: the `RoslynSentinel.Impl.*` namespaces (`Impl.Core`, `Impl.Core.Hints`) already exist, but their types still live in
-`Common`. A `using` of an `Impl` namespace in `Common`, `Git` or `Engines.*` is a violation that `LayeringRatchetTests` counts;
-`docs/known-impl-namespace-users.txt` lists those below-layer users and only shrinks (Phases 5 and 6 drive it to zero). CLAUDE.md gains the
+Planned layer: `Service` (layering proposal, D-Q49) sits between Engines and Tools. It is a namespace-only layer until Phase 4.1 creates
+`RoslynSentinel.Services.Core`: the `RoslynSentinel.Services.*` namespaces (`Services.Core`, `Services.Core.Hints`) already exist, but their types still live in
+`Common`. A `using` of an `Service` namespace in `Common`, `Git` or `Engines.*` is a violation that `LayeringRatchetTests` counts;
+`docs/known-services-namespace-users.txt` lists those below-layer users and only shrinks (Phases 5 and 6 drive it to zero). CLAUDE.md gains the
 layer in the plan that creates the project.
 
 | Layer | Projects | Owns |
@@ -25,7 +25,7 @@ layer in the plan that creates the project.
 | Git | `RoslynSentinel.Git` | Git plumbing (`IGitReader` and its CLI/libgit2/fallback readers, `GitProcess`, hooks, commit routes, warmup), the Git engine `GitEngine` behind `IGitOperations` with its result DTOs and hint keys (no tool names; `Tools.Basic/GitHintText` renders hints), and the `Worktrees/` harness. Namespaces are `RoslynSentinel.Git` and, for the harness, `RoslynSentinel.Git.Worktrees`. The only `LibGit2Sharp` reference |
 | Engines.Core | `Engines.Core` | Engine logic shared by both engine flavors, one folder and one namespace per area (today `SnippetMatching/`, namespace `RoslynSentinel.Engines.Core.SnippetMatching`). References only `Common`. Admission rule (Q46): engine logic that both engine flavors use, or that an engine and a tool project use, with no MCP type, no tool name and no tool-surface check; a class with one flavor as its only user stays in that flavor; data types with users below the engines stay in `Common`. Snippet matching is a recorded exception to "no tool name" until roadmap Phase 5 removes its tool-surface text |
 | Engines | `Engines.Basic`, `Engines.Advanced` | Roslyn analysis/refactoring logic. Target: no MCP types. Today `Engines.Basic` still returns `SentinelCallToolResult<object>` (`RefactoringToolHelpers.cs`) and builds about 140 `ToolCallHint` values; the layering roadmap moves that text to the tool layer ([proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)) |
-| Tools | `Tools.Basic`, `Tools.Advanced`, `Tools.Experimental` | `[McpServerToolType]` classes plus the `*Impl` classes behind the Basic tools |
+| Tools | `Tools.Basic`, `Tools.Advanced`, `Tools.Experimental` | `[McpServerToolType]` classes plus the `*Service` classes behind the Basic tools |
 | Server | `Server.Advanced` (the only server project; the former `Server.Basic` was folded in) | Entry points, arg parsing, mode resolution, DI + request filters. No tool/engine logic |
 | Harness | `AgentLoop` (`RoslynSentinel.AgentLoop`, namespace `RoslynSentinel.Common.AgentLoop` kept), `Utilities.PlanStepRunner` | `AgentLoop`: the agent-loop harness (runner, transcript, `LmStudioAgentClient`, tool hosts, run archive); references only `Common`. `Utilities.PlanStepRunner`: plan-step runner exe; references only `Common`, `Git` (worktree harness) and `AgentLoop`. Consumers of `AgentLoop`: `Tools.Advanced` (SubAgent), `PlanStepRunner` and test projects; `ToolLoopLatch`, `LoopLatchOptions` and `ErrorPolicyDocument` stay in `Common` (server-side) |
 
@@ -36,8 +36,8 @@ not a fork. Tests: `Tests`, `Tests.Basic/Advanced`, `Tests.Tools.Basic/Advanced`
 PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,
 namespace `RoslynSentinel.Tests.Tools.Basic` kept).
 
-Tool-class shapes vary: some Basic tools are a thin class over an `*Impl` (e.g. `WorkspaceTools` ->
-`WorkspaceReadNavigationImpl`; `RefactoringStructuralTools` -> `RefactoringStructuralImpl`), others
+Tool-class shapes vary: some Basic tools are a thin class over an `*Service` (e.g. `WorkspaceTools` ->
+`WorkspaceReadNavigationService`; `RefactoringStructuralTools` -> `RefactoringStructuralService`), others
 hold engines and the workspace manager directly (e.g. `WholeFileWriteTools`).
 
 ### Startup flow (`Server.Advanced/ServerStdio.cs` `Startup`; Basic's is analogous)
@@ -222,7 +222,7 @@ Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatc
 
 Most tools reach it through `Common/ValidateAndApplyHelper.ValidateAndApplyAsync` (compile validation via
 `ValidationEngine`, collateral-change check, dry-run) rather than calling it raw. Direct callers as of 2026-10-04:
-`WholeFileWriteTools`, `WorkspaceFileEditImpl`, `WorkspaceProjectManagementImpl`, `MsToolAugmentEngine`,
+`WholeFileWriteTools`, `WorkspaceFileEditService`, `WorkspaceProjectManagementService`, `MsToolAugmentEngine`,
 `AsyncBatchEngine`, `AsyncifyTools`, `CommentingTools`. Find the current set with
 `FindReferences(symbolName: ApplyProposedChangesAsync, kind: callers)`.
 Nothing compiler-enforced stops a new `File.WriteAllText`, but `Tests.Basic/BareFileWriteRatchetTests.cs` fails one in production code

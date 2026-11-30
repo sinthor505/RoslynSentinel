@@ -18,7 +18,7 @@ public class ErrorPolicyInspectSymbolRouteTests
     private const string Source = "namespace Sample;\n// marker comment\npublic class Widget\n{\n    public int Run() => 1;\n}\n";
 
     private FakeWorkspaceManager _fake;
-    private SymbolNavigationImpl _symbols;
+    private SymbolNavigationService _symbols;
     private string _dir;
 
     [SetUp]
@@ -27,11 +27,11 @@ public class ErrorPolicyInspectSymbolRouteTests
         _dir = Path.Combine(Path.GetTempPath(), "ErrorPolicyInspectSymbolRoute_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
-        _symbols = new SymbolNavigationImpl(
+        _symbols = new SymbolNavigationService(
             Battery.Basic.TestEngines.SymbolNavigationEngine(_fake, NullLogger<SymbolNavigationEngine>.Instance),
             Battery.Basic.TestEngines.ImpactAnalyzer(_fake, NullLogger<ImpactAnalyzer>.Instance),
             _fake,
-            NullLogger<SymbolNavigationImpl>.Instance);
+            NullLogger<SymbolNavigationService>.Instance);
     }
 
     [TearDown]

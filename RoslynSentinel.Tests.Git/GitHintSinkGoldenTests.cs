@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Golden pins for the text that passes through each pass-through sink of GitImpl: the methods that copy Error and
+// Golden pins for the text that passes through each pass-through sink of GitService: the methods that copy Error and
 // ErrorDetail from one result into another. A sink that stops carrying a hint would change one of these literals.
 // Sinks 1-4 are pinned through the tool classes (GitTools / GitRemoteTools). Sink 5 (the index-changed HunkStale) is
 // reachable only through the afterHunkDiffLoaded constructor argument, so it is pinned on the engine behind

@@ -3,9 +3,9 @@ using System.Text.Json;
 
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Impl.Core.Hints;
+namespace RoslynSentinel.Services.Core.Hints;
 
 public static class ToolSignatureCatalogReflection
 {

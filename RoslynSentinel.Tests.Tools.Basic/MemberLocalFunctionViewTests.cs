@@ -26,7 +26,7 @@ public class MemberLocalFunctionViewTests
     private const string TwoLocalsSource = "public class Holder\n{\n    public void A()\n    {\n        void Helper() { }\n    }\n    public void B()\n    {\n        void Helper() { }\n    }\n}";
 
     private IWorkspaceManager _workspaceManager = null!;
-    private RefactoringStructuralImpl _impl = null!;
+    private RefactoringStructuralService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -34,7 +34,7 @@ public class MemberLocalFunctionViewTests
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var symbolNavigationEngine = TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = TestEngines.ValidationEngine(_workspaceManager);
-        _impl = TestTools.RefactoringStructuralImpl(
+        _impl = TestTools.RefactoringStructuralService(
             TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, TestEngines.SentinelConfiguration()),
             TestEngines.MemberEditEngine(_workspaceManager),
             TestEngines.DeclarationModifierEngine(_workspaceManager, symbolNavigationEngine),
@@ -43,7 +43,7 @@ public class MemberLocalFunctionViewTests
             symbolNavigationEngine,
             _workspaceManager,
             validationEngine,
-            NullLogger<RefactoringStructuralImpl>.Instance);
+            NullLogger<RefactoringStructuralService>.Instance);
     }
 
     [TearDown]

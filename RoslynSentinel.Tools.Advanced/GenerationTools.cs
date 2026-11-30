@@ -7,8 +7,8 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Advanced;
 

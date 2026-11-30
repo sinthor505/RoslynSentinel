@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// Plain DI-constructed implementation backing the build/test tools on WorkspaceTools. Method bodies moved
 /// verbatim from WorkspaceTools (Decision 7 step 2).
 /// </summary>
-public class WorkspaceBuildTestImpl
+public class WorkspaceBuildTestService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly DiagnosticEngine _diagnosticEngine;
@@ -23,7 +23,7 @@ public class WorkspaceBuildTestImpl
     // Which tools this server can serve, for the build zero-project hints; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public WorkspaceBuildTestImpl(IWorkspaceManager workspaceManager, DiagnosticEngine diagnosticEngine,
+    public WorkspaceBuildTestService(IWorkspaceManager workspaceManager, DiagnosticEngine diagnosticEngine,
         BuildEngine buildEngine, TestRunEngine testRunEngine, ILogger logger, ActiveToolSurface? activeToolSurface = null)
     {
         _workspaceManager = workspaceManager;
@@ -307,7 +307,7 @@ public class WorkspaceBuildTestImpl
             }
 
             var findings = new List<Finding>();
-            foreach (var (name, _, state) in WorkspaceProjectManagementImpl.AnalyzeRestoreState(csprojPaths))
+            foreach (var (name, _, state) in WorkspaceProjectManagementService.AnalyzeRestoreState(csprojPaths))
             {
                 // State is "assets missing", or "<csprojTicks>|<propsTicks>|<assetsTicks>|<mismatch reason>" for stale assets.
                 var cause = state == "assets missing"

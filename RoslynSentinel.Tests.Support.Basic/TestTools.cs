@@ -13,11 +13,11 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 
 public static class TestTools
 {
-    public static WorkspaceReadNavigationImpl WorkspaceReadNavigationImpl(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<WorkspaceReadNavigationImpl>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
+    public static WorkspaceReadNavigationService WorkspaceReadNavigationService(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<WorkspaceReadNavigationService>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
 
-    public static WorkspaceReadNavigationImpl WorkspaceReadNavigationImpl(IWorkspaceManager workspaceManager, ILogger<WorkspaceReadNavigationImpl> logger) =>
-        ActivatorUtilities.CreateInstance<WorkspaceReadNavigationImpl>(TestEngines.CreateProvider(workspaceManager), workspaceManager, logger);
+    public static WorkspaceReadNavigationService WorkspaceReadNavigationService(IWorkspaceManager workspaceManager, ILogger<WorkspaceReadNavigationService> logger) =>
+        ActivatorUtilities.CreateInstance<WorkspaceReadNavigationService>(TestEngines.CreateProvider(workspaceManager), workspaceManager, logger);
 
     /// <summary>
     /// Short form: only the workspace manager is explicit; the engines and helpers the 13-parameter constructor needs
@@ -31,7 +31,7 @@ public static class TestTools
     /// the ones the tool class holds.
     /// </summary>
     public static WorkspaceTools WorkspaceTools(
-        IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationImpl readNav, WriteToolAdviceHelper writeAdvice) =>
+        IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice) =>
         ActivatorUtilities.CreateInstance<WorkspaceTools>(
             TestEngines.CreateProvider(workspaceManager),
             workspaceManager, validationEngine, diffEngine, diagnosticEngine,
@@ -49,67 +49,67 @@ public static class TestTools
             TestEngines.CreateProvider(workspaceManager),
             workspaceManager, workspaceTools, validationEngine, diffEngine, logger, symbolNavigationEngine);
 
-    public static WorkspaceHealthMiscImpl WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<WorkspaceHealthMiscImpl>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
+    public static WorkspaceHealthMiscService WorkspaceHealthMiscService(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<WorkspaceHealthMiscService>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
 
-    public static WorkspaceHealthMiscImpl WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
-        ActivatorUtilities.CreateInstance<WorkspaceHealthMiscImpl>(TestEngines.CreateProvider(workspaceManager), workspaceManager, config);
+    public static WorkspaceHealthMiscService WorkspaceHealthMiscService(IWorkspaceManager workspaceManager, SentinelConfiguration config) =>
+        ActivatorUtilities.CreateInstance<WorkspaceHealthMiscService>(TestEngines.CreateProvider(workspaceManager), workspaceManager, config);
 
     /// <summary>
     /// All nine constructor arguments explicit (the only shape the tests use); the manager is the seventh argument.
     /// </summary>
-    public static RefactoringStructuralImpl RefactoringStructuralImpl(
+    public static RefactoringStructuralService RefactoringStructuralService(
         BasicRefactoringEngine refactoringEngine, MemberEditEngine memberEditEngine,
         DeclarationModifierEngine declarationModifierEngine, StaticConversionEngine staticConversionEngine,
         StructuralRefinementEngine structuralRefinementEngine, SymbolNavigationEngine symbolNavigationEngine,
         IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger) =>
-        ActivatorUtilities.CreateInstance<RefactoringStructuralImpl>(
+        ActivatorUtilities.CreateInstance<RefactoringStructuralService>(
             TestEngines.CreateProvider(workspaceManager),
             refactoringEngine, memberEditEngine, declarationModifierEngine, staticConversionEngine,
             structuralRefinementEngine, symbolNavigationEngine,
             workspaceManager, validationEngine, logger);
 
-    public static RefactoringStructuralTools RefactoringStructuralTools(RefactoringStructuralImpl impl) =>
+    public static RefactoringStructuralTools RefactoringStructuralTools(RefactoringStructuralService impl) =>
         ActivatorUtilities.CreateInstance<RefactoringStructuralTools>(TestEngines.CreateProvider(), impl);
 
-    public static TestCategoryTaggingTools TestCategoryTaggingTools(TestCategoryTaggingImpl impl) =>
+    public static TestCategoryTaggingTools TestCategoryTaggingTools(TestCategoryTaggingService impl) =>
         ActivatorUtilities.CreateInstance<TestCategoryTaggingTools>(TestEngines.CreateProvider(), impl);
 
     /// <summary>
     /// Short form: only the manager is explicit; the engines resolve from the fresh container, which shares the caller's
     /// manager. The non-generic ILogger parameter is not registered, so a NullLogger is passed.
     /// </summary>
-    public static RefactoringStructuralImpl RefactoringStructuralImpl(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<RefactoringStructuralImpl>(
-            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<RefactoringStructuralImpl>.Instance);
+    public static RefactoringStructuralService RefactoringStructuralService(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<RefactoringStructuralService>(
+            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<RefactoringStructuralService>.Instance);
 
-    /// <summary>Short form: the tool class over a short-form impl (see <see cref="RefactoringStructuralImpl(IWorkspaceManager)"/>).</summary>
+    /// <summary>Short form: the tool class over a short-form impl (see <see cref="RefactoringStructuralService(IWorkspaceManager)"/>).</summary>
     public static RefactoringStructuralTools RefactoringStructuralTools(IWorkspaceManager workspaceManager) =>
-        RefactoringStructuralTools(RefactoringStructuralImpl(workspaceManager));
+        RefactoringStructuralTools(RefactoringStructuralService(workspaceManager));
 
-    public static RefactoringExtractionDocsImpl RefactoringExtractionDocsImpl(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<RefactoringExtractionDocsImpl>(
-            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<RefactoringExtractionDocsImpl>.Instance);
+    public static RefactoringExtractionDocsService RefactoringExtractionDocsService(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<RefactoringExtractionDocsService>(
+            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<RefactoringExtractionDocsService>.Instance);
 
-    public static RefactoringSignatureImpl RefactoringSignatureImpl(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<RefactoringSignatureImpl>(
-            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<RefactoringSignatureImpl>.Instance);
+    public static RefactoringSignatureService RefactoringSignatureService(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<RefactoringSignatureService>(
+            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<RefactoringSignatureService>.Instance);
 
     /// <summary>Short form: the caller's workspace tools and manager are explicit; the engines resolve from the container.</summary>
     public static WholeFileWriteTools WholeFileWriteTools(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools) =>
         ActivatorUtilities.CreateInstance<WholeFileWriteTools>(
             TestEngines.CreateProvider(workspaceManager), workspaceManager, workspaceTools);
 
-    public static SymbolRelationshipImpl SymbolRelationshipImpl(
+    public static SymbolRelationshipService SymbolRelationshipService(
         DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine,
         IWorkspaceManager workspaceManager, ILogger logger) =>
-        ActivatorUtilities.CreateInstance<SymbolRelationshipImpl>(
+        ActivatorUtilities.CreateInstance<SymbolRelationshipService>(
             TestEngines.CreateProvider(workspaceManager), discoveryEngine, symbolNavigationEngine, workspaceManager, logger);
 
-    public static TestCategoryTaggingImpl TestCategoryTaggingImpl(
+    public static TestCategoryTaggingService TestCategoryTaggingService(
         TestCategoryTaggingEngine engine, TestCategoryApplyEngine applyEngine,
         IWorkspaceManager workspaceManager, ILogger logger) =>
-        ActivatorUtilities.CreateInstance<TestCategoryTaggingImpl>(
+        ActivatorUtilities.CreateInstance<TestCategoryTaggingService>(
             TestEngines.CreateProvider(workspaceManager), engine, applyEngine, workspaceManager, logger);
 
     /// <summary>
@@ -118,26 +118,26 @@ public static class TestTools
     public static CoreRefactoringTools CoreRefactoringTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<CoreRefactoringTools>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
 
-    /// <summary>Short form: the tool class over the short-form signature impl (see <see cref="RefactoringSignatureImpl(IWorkspaceManager)"/>).</summary>
+    /// <summary>Short form: the tool class over the short-form signature impl (see <see cref="RefactoringSignatureService(IWorkspaceManager)"/>).</summary>
     public static RefactoringSignatureTools RefactoringSignatureTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<RefactoringSignatureTools>(TestEngines.CreateProvider(workspaceManager), RefactoringSignatureImpl(workspaceManager));
+        ActivatorUtilities.CreateInstance<RefactoringSignatureTools>(TestEngines.CreateProvider(workspaceManager), RefactoringSignatureService(workspaceManager));
 
-    /// <summary>Short form: the tool class over the short-form extraction-docs impl (see <see cref="RefactoringExtractionDocsImpl(IWorkspaceManager)"/>).</summary>
+    /// <summary>Short form: the tool class over the short-form extraction-docs impl (see <see cref="RefactoringExtractionDocsService(IWorkspaceManager)"/>).</summary>
     public static RefactoringExtractionDocsTools RefactoringExtractionDocsTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<RefactoringExtractionDocsTools>(TestEngines.CreateProvider(workspaceManager), RefactoringExtractionDocsImpl(workspaceManager));
+        ActivatorUtilities.CreateInstance<RefactoringExtractionDocsTools>(TestEngines.CreateProvider(workspaceManager), RefactoringExtractionDocsService(workspaceManager));
 
-    /// <summary>Short form: the tool class over the short-form structural impl (see <see cref="RefactoringStructuralImpl(IWorkspaceManager)"/>).</summary>
+    /// <summary>Short form: the tool class over the short-form structural impl (see <see cref="RefactoringStructuralService(IWorkspaceManager)"/>).</summary>
     public static TypedMemberTools TypedMemberTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<TypedMemberTools>(TestEngines.CreateProvider(workspaceManager), RefactoringStructuralImpl(workspaceManager));
+        ActivatorUtilities.CreateInstance<TypedMemberTools>(TestEngines.CreateProvider(workspaceManager), RefactoringStructuralService(workspaceManager));
 
-    /// <summary>Short form: the impl (SymbolRelationshipImpl) is resolved from the fresh container, which shares the caller's manager.</summary>
+    /// <summary>Short form: the impl (SymbolRelationshipService) is resolved from the fresh container, which shares the caller's manager.</summary>
     public static SymbolRelationshipTools SymbolRelationshipTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<SymbolRelationshipTools>(TestEngines.CreateProvider(workspaceManager));
 
     public static TypePlacementTools TypePlacementTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<TypePlacementTools>(TestEngines.CreateProvider(workspaceManager));
 
-    /// <summary>Short form: the impl (SymbolNavigationImpl) is resolved from the fresh container, which shares the caller's manager.</summary>
+    /// <summary>Short form: the impl (SymbolNavigationService) is resolved from the fresh container, which shares the caller's manager.</summary>
     public static SymbolNavigationTools SymbolNavigationTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<SymbolNavigationTools>(TestEngines.CreateProvider(workspaceManager));
 }

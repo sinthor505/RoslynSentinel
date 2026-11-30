@@ -43,14 +43,14 @@ public sealed class SymbolNavigationSurfaceHintTests
     {
         var symbolNavigation = Engine(workspace, isCallable);
         var discovery = Battery.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipImpl(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipImpl>.Instance));
+        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
     }
 
     private static SymbolNavigationTools NavigationTools(InMemoryWorkspace workspace, Func<string, bool>? isCallable)
     {
         var symbolNavigation = Engine(workspace, isCallable);
         var impactAnalyzer = Battery.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
-        return new SymbolNavigationTools(new SymbolNavigationImpl(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationImpl>.Instance));
+        return new SymbolNavigationTools(new SymbolNavigationService(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationService>.Instance));
     }
 
     // Runs one refused call and returns its error text.

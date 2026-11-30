@@ -5,11 +5,11 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class RefactoringSignatureTools
 {
-    private readonly RefactoringSignatureImpl _impl;
+    private readonly RefactoringSignatureService _service;
 
-    public RefactoringSignatureTools(RefactoringSignatureImpl impl)
+    public RefactoringSignatureTools(RefactoringSignatureService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     [McpServerTool(Name = "RenameSymbol")]
@@ -24,7 +24,7 @@ public class RefactoringSignatureTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default) =>
-        _impl.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken);
+        _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken);
 
     [McpServerTool(Name = "MethodSignature")]
     [Produces(DataTag.ChangeId)]
@@ -53,7 +53,7 @@ public class RefactoringSignatureTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _impl.MethodSignature(reason, filePath, operation, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, nullDefault);
+        return _service.MethodSignature(reason, filePath, operation, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, nullDefault);
     }
 
     [McpServerTool(Name = "ChangeAccessibility")]
@@ -75,7 +75,7 @@ public class RefactoringSignatureTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _impl.ChangeAccessibility(reason, filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
+        return _service.ChangeAccessibility(reason, filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
     }
 
     [McpServerTool(Name = "ConstructorParameter")]
@@ -108,6 +108,6 @@ public class RefactoringSignatureTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _impl.ConstructorParameter(reason, filePath, operation, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups);
+        return _service.ConstructorParameter(reason, filePath, operation, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups);
     }
 }

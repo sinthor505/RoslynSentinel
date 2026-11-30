@@ -63,7 +63,7 @@ public class TestCategoryTaggingMissTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SetTestSolution(BuildSolution());
         _tool = Battery.Basic.TestTools.TestCategoryTaggingTools(
-            Battery.Basic.TestTools.TestCategoryTaggingImpl(
+            Battery.Basic.TestTools.TestCategoryTaggingService(
                 Battery.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager),
                 Battery.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager)),
                 _workspaceManager,

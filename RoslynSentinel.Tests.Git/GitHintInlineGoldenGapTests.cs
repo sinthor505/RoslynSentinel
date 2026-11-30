@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the Step 2 gap sites the first golden fixtures did not reach: the config set refusal without a value (ActionRequired),
 // the worktree remove refusal for the worktree the loaded solution is in (IsCurrent), the lineRange refusal that cuts a hunk whose body
-// cannot be cut (SelectHunks), and the success note of a discarded dirty worktree removal. Pinned through GitTools / GitRemoteTools, not GitImpl.
+// cannot be cut (SelectHunks), and the success note of a discarded dirty worktree removal. Pinned through GitTools / GitRemoteTools, not GitService.
 // Literals were captured from the pre-extraction source; a changed literal is a wording change and needs a decision, not a quiet update.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]

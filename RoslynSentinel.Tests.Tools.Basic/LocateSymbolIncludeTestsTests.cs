@@ -1,5 +1,5 @@
 // Coverage for the includeTests parameter of SymbolNavigationEngine.LocateSymbolAsync (engine layer)
-// and SymbolNavigationImpl.LocateSymbolTool (impl layer). With includeTests: false and no projectName or
+// and SymbolNavigationService.LocateSymbolTool (impl layer). With includeTests: false and no projectName or
 // filePath, symbols declared in test projects (TestProjectDetector.IsTestProject) are not searched; an
 // explicit projectName naming a test project still finds its symbols.
 
@@ -35,7 +35,7 @@ public class LocateSymbolIncludeTestsTests
     private string _dir = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
     private SymbolNavigationEngine _engine = null!;
-    private SymbolNavigationImpl _impl = null!;
+    private SymbolNavigationService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -48,11 +48,11 @@ public class LocateSymbolIncludeTestsTests
 
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _engine = TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _impl = new SymbolNavigationImpl(
+        _impl = new SymbolNavigationService(
             _engine,
             TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance),
             _workspaceManager,
-            NullLogger<SymbolNavigationImpl>.Instance);
+            NullLogger<SymbolNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestsProj",

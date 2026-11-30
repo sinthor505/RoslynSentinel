@@ -6,7 +6,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Byte parity of <see cref="GitCommitMessage.Format"/> with the installed git (step 5c-3 of proposal_libgit2sharp_in_process_git.md): every case commits with the real
-/// <c>git commit -m ... --trailer ...</c> (the argument shape of <c>GitImpl.CommitAsync</c>) and compares the stored message bytes with the port, for three trailer variants
+/// <c>git commit -m ... --trailer ...</c> (the argument shape of <c>GitService.CommitAsync</c>) and compares the stored message bytes with the port, for three trailer variants
 /// (none = cleanup only, call id, call id and agent). A decline is never a failure of the port in general but is a failure here: every case below is one the port must reproduce.
 /// </summary>
 // KNOWN FLAKE on full/parallel runs (spawns git): disregard a failure here when the change did not touch process spawning; re-run the class alone first.

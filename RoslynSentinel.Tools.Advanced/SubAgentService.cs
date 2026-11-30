@@ -6,9 +6,9 @@ namespace RoslynSentinel.Tools.Advanced;
 /// <summary>
 /// Plain DI-constructed implementation backing <see cref="SubAgentTools"/>: dispatches a prompt to a
 /// real model (on a model host chosen per call) in a throwaway worktree and returns what the model said. Unlike
-/// <see cref="SubAgentEvalImpl"/> it has no build/test opinion.
+/// <see cref="SubAgentEvalService"/> it has no build/test opinion.
 /// </summary>
-public sealed class SubAgentImpl(IWorkspaceManager workspaceManager, ILogger logger)
+public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger logger)
 {
     /// <summary>
     /// System prompt for the dispatched model. Not the coding-agent prompt: that one tells the model to

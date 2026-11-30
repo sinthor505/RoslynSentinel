@@ -3,16 +3,16 @@ using System.ComponentModel;
 namespace RoslynSentinel.Tools.Basic;
 
 // Decision 7 step 3 (plan_split_workspace_refactoring_tools_for_di.md): MCP-surface half of the
-// RefactoringExtractionDocsTools/Impl pair. All method bodies delegate one-line to _impl; all original
+// RefactoringExtractionDocsTools/Service pair. All method bodies delegate one-line to _service; all original
 // [McpServerTool]/[Produces]/[Description] attributes are preserved verbatim from RefactoringStructuralTools.cs.
 [McpServerToolType]
 public class RefactoringExtractionDocsTools
 {
-    private readonly RefactoringExtractionDocsImpl _impl;
+    private readonly RefactoringExtractionDocsService _service;
 
-    public RefactoringExtractionDocsTools(RefactoringExtractionDocsImpl impl)
+    public RefactoringExtractionDocsTools(RefactoringExtractionDocsService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     [McpServerTool(Name = "UsingDirective")]
@@ -35,7 +35,7 @@ public class RefactoringExtractionDocsTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _impl.UsingDirective(reason, filePath, operation, namespaceName, simplifyExisting, autoStage, dryRun, returnDiff, cancellationToken);
+        return _service.UsingDirective(reason, filePath, operation, namespaceName, simplifyExisting, autoStage, dryRun, returnDiff, cancellationToken);
     }
 
     [McpServerTool(Name = "SummaryComment")]
@@ -62,7 +62,7 @@ public class RefactoringExtractionDocsTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _impl.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, autoStage, dryRun, returnDiff, cancellationToken);
+        return _service.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, autoStage, dryRun, returnDiff, cancellationToken);
     }
 
     [McpServerTool(Name = "ExtractLocalVariable")]
@@ -79,7 +79,7 @@ public class RefactoringExtractionDocsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        _impl.ExtractLocalVariable(reason, filePath, exactExpressionText, variableName, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken);
+        _service.ExtractLocalVariable(reason, filePath, exactExpressionText, variableName, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ExtractMethod")]
     [Produces(DataTag.ChangeId)]
@@ -101,6 +101,6 @@ public class RefactoringExtractionDocsTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _impl.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
+        return _service.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
     }
 }

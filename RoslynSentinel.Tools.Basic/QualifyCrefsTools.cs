@@ -10,11 +10,11 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class QualifyCrefsTools
 {
-    private readonly QualifyCrefsImpl _impl;
+    private readonly QualifyCrefsService _service;
 
-    public QualifyCrefsTools(QualifyCrefsImpl impl)
+    public QualifyCrefsTools(QualifyCrefsService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     [McpServerTool(Name = "QualifyCrefs")]
@@ -37,5 +37,5 @@ public class QualifyCrefsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        await _impl.QualifyAsync(scope, scopeName, containingType, dryRun, returnDiff, cancellationToken);
+        await _service.QualifyAsync(scope, scopeName, containingType, dryRun, returnDiff, cancellationToken);
 }

@@ -612,7 +612,7 @@ public class GitStatusToolParityTests
         {
             Assert.That(result.IsError, Is.False);
             // At least one: other fixtures share the process-wide default and may add calls of their own.
-            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitImpl constructor must route status through GitReaders.Default");
+            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route status through GitReaders.Default");
         });
     }
 

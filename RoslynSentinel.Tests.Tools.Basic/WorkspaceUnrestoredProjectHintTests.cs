@@ -20,10 +20,10 @@ public class WorkspaceUnrestoredProjectHintTests
             var csproj = Path.Combine(root, "Sample.csproj");
             File.WriteAllText(csproj, "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
 
-            var flagged = WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj });
+            var flagged = WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj });
             Assert.That(flagged, Is.EqualTo(new[] { "Sample" }));
 
-            var hint = WorkspaceProjectManagementImpl.BuildUnrestoredHint(flagged);
+            var hint = WorkspaceProjectManagementService.BuildUnrestoredHint(flagged);
             Assert.That(hint, Does.Contain("Sample"));
             Assert.That(hint, Does.Contain("LoadSolution").And.Contain("forceReload"));
             Assert.That(hint, Does.Not.Contain("Build").And.Not.Contain("dotnet"), "the retry is the LoadSolution restore, never a Build or shell command");
@@ -54,9 +54,9 @@ public class WorkspaceUnrestoredProjectHintTests
             File.WriteAllText(assets, "{}");
             File.SetLastWriteTimeUtc(assets, DateTime.UtcNow);
 
-            var flagged = WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj });
+            var flagged = WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj });
             Assert.That(flagged, Is.Empty);
-            Assert.That(WorkspaceProjectManagementImpl.BuildUnrestoredHint(flagged), Is.EqualTo(""));
+            Assert.That(WorkspaceProjectManagementService.BuildUnrestoredHint(flagged), Is.EqualTo(""));
         }
         finally
         {
@@ -125,7 +125,7 @@ public class WorkspaceUnrestoredProjectHintTests
         {
             var csproj = WriteStaleProject(root, ProjectXml(SampleItems), SampleAssets);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.Empty);
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.Empty);
         });
     }
 
@@ -137,7 +137,7 @@ public class WorkspaceUnrestoredProjectHintTests
             var items = SampleItems.Replace("</ItemGroup>", "<PackageReference Include=\"Serilog\" Version=\"3.1.0\" /></ItemGroup>");
             var csproj = WriteStaleProject(root, ProjectXml(items), SampleAssets);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
         });
     }
 
@@ -148,7 +148,7 @@ public class WorkspaceUnrestoredProjectHintTests
         {
             var csproj = WriteStaleProject(root, ProjectXml(SampleItems.Replace("13.0.3", "13.0.4")), SampleAssets);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
         });
     }
 
@@ -160,7 +160,7 @@ public class WorkspaceUnrestoredProjectHintTests
             var items = SampleItems.Replace("</ItemGroup>", "<ProjectReference Include=\"..\\Third\\Third.csproj\" /></ItemGroup>");
             var csproj = WriteStaleProject(root, ProjectXml(items), SampleAssets);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
         });
     }
 
@@ -171,7 +171,7 @@ public class WorkspaceUnrestoredProjectHintTests
         {
             var csproj = WriteStaleProject(root, ProjectXml(SampleItems, targetFramework: "net9.0"), SampleAssets);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
         });
     }
 
@@ -184,7 +184,7 @@ public class WorkspaceUnrestoredProjectHintTests
             var items = SampleItems.Replace("</ItemGroup>", "</ItemGroup><ItemGroup Condition=\"'$(Configuration)' == 'Debug'\"><PackageReference Include=\"Serilog\" Version=\"3.1.0\" /></ItemGroup>");
             var csproj = WriteStaleProject(root, ProjectXml(items), SampleAssets);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.Empty);
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.Empty);
         });
     }
 
@@ -195,7 +195,7 @@ public class WorkspaceUnrestoredProjectHintTests
         {
             var csproj = WriteStaleProject(root, ProjectXml(SampleItems), "{ not json");
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
         });
     }
 
@@ -206,7 +206,7 @@ public class WorkspaceUnrestoredProjectHintTests
         {
             var csproj = WriteStaleProject(root, "<Project><not closed", SampleAssets);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.Empty);
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.Empty);
         });
     }
 
@@ -221,12 +221,12 @@ public class WorkspaceUnrestoredProjectHintTests
             File.WriteAllText(props, "<Project><ItemGroup><PackageVersion Include=\"Newtonsoft.Json\" Version=\"13.0.3\" /></ItemGroup></Project>");
             File.SetLastWriteTimeUtc(props, DateTime.UtcNow);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.Empty, "props touched, same central version");
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.Empty, "props touched, same central version");
 
             File.WriteAllText(props, "<Project><ItemGroup><PackageVersion Include=\"Newtonsoft.Json\" Version=\"13.0.4\" /></ItemGroup></Project>");
             File.SetLastWriteTimeUtc(props, DateTime.UtcNow);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }), "central version bumped");
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }), "central version bumped");
         });
     }
 
@@ -237,7 +237,7 @@ public class WorkspaceUnrestoredProjectHintTests
         {
             var csproj = WriteStaleProject(root, ProjectXml(SampleItems), assetsJson: null);
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnrestoredProjects(new[] { csproj }), Is.EqualTo(new[] { "Sample" }));
         });
     }
 
@@ -251,9 +251,9 @@ public class WorkspaceUnrestoredProjectHintTests
             var csproj = WriteStaleProject(root, ProjectXml(SampleItems.Replace("13.0.3", "13.0.4")), SampleAssets);
             var advised = new ConcurrentDictionary<string, string>();
 
-            Assert.That(WorkspaceProjectManagementImpl.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.EqualTo(new[] { "Sample" }));
-            Assert.That(WorkspaceProjectManagementImpl.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.Empty);
-            Assert.That(WorkspaceProjectManagementImpl.BuildUnrestoredHint(WorkspaceProjectManagementImpl.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised)), Is.EqualTo(""));
+            Assert.That(WorkspaceProjectManagementService.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.Empty);
+            Assert.That(WorkspaceProjectManagementService.BuildUnrestoredHint(WorkspaceProjectManagementService.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised)), Is.EqualTo(""));
         });
     }
 
@@ -264,16 +264,16 @@ public class WorkspaceUnrestoredProjectHintTests
         {
             var csproj = WriteStaleProject(root, ProjectXml(SampleItems.Replace("13.0.3", "13.0.4")), SampleAssets);
             var advised = new ConcurrentDictionary<string, string>();
-            Assert.That(WorkspaceProjectManagementImpl.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.EqualTo(new[] { "Sample" }));
 
             // Edited again (new mtime, new reason): a different state, so advised again.
             File.WriteAllText(csproj, ProjectXml(SampleItems.Replace("13.0.3", "13.0.5")));
             File.SetLastWriteTimeUtc(csproj, DateTime.UtcNow.AddMinutes(-1));
-            Assert.That(WorkspaceProjectManagementImpl.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.EqualTo(new[] { "Sample" }));
+            Assert.That(WorkspaceProjectManagementService.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.EqualTo(new[] { "Sample" }));
 
             // Inputs back in line with the assets file: no longer flagged, and the memory entry is forgotten.
             File.WriteAllText(csproj, ProjectXml(SampleItems));
-            Assert.That(WorkspaceProjectManagementImpl.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.Empty);
+            Assert.That(WorkspaceProjectManagementService.FindUnadvisedUnrestoredProjects(new[] { csproj }, advised), Is.Empty);
             Assert.That(advised, Is.Empty);
         });
     }

@@ -2,19 +2,19 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
-public class GitImpl
+public class GitService
 {
-    private readonly IGitOperations _gitImpl;
+    private readonly IGitOperations _gitOperations;
     private readonly IWorkspaceManager _workspaceManager;
 
-    public GitImpl(IWorkspaceManager workspaceManager,
+    public GitService(IWorkspaceManager workspaceManager,
         ILogger<GitTools> logger)
     {
-        _gitImpl = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
+        _gitOperations = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
         _workspaceManager = workspaceManager;
     }
 
@@ -46,7 +46,7 @@ public class GitImpl
     private IReadOnlyList<Finding> StatusRenameHintFindings(string gitRoot, GitStatusResult status, bool includeMoveRecords)
     {
         var movePairs = includeMoveRecords ? GitStatusRenameHints.ReadMovePairs(_workspaceManager.GetSolutionRoot(), gitRoot) : null;
-        return GitStatusRenameHints.Findings(gitRoot, status, movePairs, _gitImpl);
+        return GitStatusRenameHints.Findings(gitRoot, status, movePairs, _gitOperations);
     }
 
     public async Task<SentinelCallToolResult<object>> GitTool(
@@ -86,7 +86,7 @@ public class GitImpl
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"repoPath is only supported for status/log/diff/show/hunks - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or switch to a read-only operation.", Detail: null) };
         }
 
-        var gitRoot = _gitImpl.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
+        var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
         if (gitRoot is null)
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "GitRootNotFound", Message: GitHintText.JoinRootFailure(rootError, rootFailure), Detail: null) };
 
@@ -151,18 +151,18 @@ public class GitImpl
 
         GitResult result = operation switch
         {
-            GitOperation.status => await _gitImpl.StatusAsync(gitRoot, maxEntries, cancellationToken),
-            GitOperation.log => await _gitImpl.LogAsync(gitRoot, count, resolvedRef, paths, pickaxe, pickaxeRegex, follow, cancellationToken, nameOnly: nameOnly),
-            GitOperation.diff => await _gitImpl.DiffAsync(gitRoot, resolvedRef ?? "working", paths, maxBytes, nameOnly, stat, cancellationToken),
-            GitOperation.show => await _gitImpl.ShowAsync(gitRoot, resolvedRef ?? "HEAD", paths, maxBytes, nameOnly, stat, cancellationToken),
-            GitOperation.stage or GitOperation.add when hasHunkParams => await _gitImpl.StageHunksAsync(gitRoot, paths, hunkIds, hunkFingerprint, lineRange, cancellationToken),
-            GitOperation.stage or GitOperation.add => await _gitImpl.StageAsync(gitRoot, effectiveScope ?? GitStageScope.tracked, paths, cancellationToken),
-            GitOperation.unstage => await _gitImpl.UnstageAsync(gitRoot, paths, cancellationToken),
-            GitOperation.commit => await _gitImpl.CommitAsync(gitRoot, message, effectiveScope, paths, amend, cancellationToken),
-            GitOperation.revert => await _gitImpl.RevertAsync(gitRoot, resolvedRef, noCommit, mainline, cancellationToken),
-            GitOperation.abort => await _gitImpl.AbortAsync(gitRoot, cancellationToken),
-            GitOperation.reset => await _gitImpl.ResetAsync(gitRoot, resolvedRef, mode ?? GitResetMode.mixed, cancellationToken),
-            GitOperation.hunks => await _gitImpl.HunksAsync(gitRoot, paths, count, cancellationToken),
+            GitOperation.status => await _gitOperations.StatusAsync(gitRoot, maxEntries, cancellationToken),
+            GitOperation.log => await _gitOperations.LogAsync(gitRoot, count, resolvedRef, paths, pickaxe, pickaxeRegex, follow, cancellationToken, nameOnly: nameOnly),
+            GitOperation.diff => await _gitOperations.DiffAsync(gitRoot, resolvedRef ?? "working", paths, maxBytes, nameOnly, stat, cancellationToken),
+            GitOperation.show => await _gitOperations.ShowAsync(gitRoot, resolvedRef ?? "HEAD", paths, maxBytes, nameOnly, stat, cancellationToken),
+            GitOperation.stage or GitOperation.add when hasHunkParams => await _gitOperations.StageHunksAsync(gitRoot, paths, hunkIds, hunkFingerprint, lineRange, cancellationToken),
+            GitOperation.stage or GitOperation.add => await _gitOperations.StageAsync(gitRoot, effectiveScope ?? GitStageScope.tracked, paths, cancellationToken),
+            GitOperation.unstage => await _gitOperations.UnstageAsync(gitRoot, paths, cancellationToken),
+            GitOperation.commit => await _gitOperations.CommitAsync(gitRoot, message, effectiveScope, paths, amend, cancellationToken),
+            GitOperation.revert => await _gitOperations.RevertAsync(gitRoot, resolvedRef, noCommit, mainline, cancellationToken),
+            GitOperation.abort => await _gitOperations.AbortAsync(gitRoot, cancellationToken),
+            GitOperation.reset => await _gitOperations.ResetAsync(gitRoot, resolvedRef, mode ?? GitResetMode.mixed, cancellationToken),
+            GitOperation.hunks => await _gitOperations.HunksAsync(gitRoot, paths, count, cancellationToken),
             _ => new GitResult { IsError = true, Error = $"Unknown operation '{operation}'." }
         };
 

@@ -175,7 +175,7 @@ Both the engine and the tool live in Basic (Advanced picks them up additively; n
 
 - `RoslynSentinel.Engines.Basic/...` (new engine) - reference scan, grouping, share computation,
   collision qualification, edit planning (add and remove-stale). No MCP types.
-- `RoslynSentinel.Tools.Basic/...` (new `*Tools` class + `*Impl`) - the tool surface and result
+- `RoslynSentinel.Tools.Basic/...` (new `*Tools` class + `*Service`) - the tool surface and result
   mapping.
 - `RoslynSentinel.Server.Basic/ToolClassRegistry.cs` - registry entry.
 - `RoslynSentinel.Server.Basic/ServiceRegistrationExtensionsBasic.cs` and

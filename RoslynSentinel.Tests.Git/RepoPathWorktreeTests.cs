@@ -82,7 +82,7 @@ public class RepoPathWorktreeTests
         Directory.Delete(_root, recursive: true);
     }
 
-    private WorkspaceBuildTestImpl CreateImpl()
+    private WorkspaceBuildTestService CreateService()
     {
         var projectId = ProjectId.CreateNewId();
         var solution = new AdhocWorkspace().CurrentSolution
@@ -90,11 +90,11 @@ public class RepoPathWorktreeTests
                 filePath: Path.Combine(_main, "src", "App", "App.csproj")));
         _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, Path.Combine(_main, "App.sln"));
         _manager.SetTestSolution(solution);
-        return new WorkspaceBuildTestImpl(_manager,
+        return new WorkspaceBuildTestService(_manager,
             Battery.Basic.TestEngines.DiagnosticEngine(_manager),
             Battery.Basic.TestEngines.BuildEngine(_manager),
             Battery.Basic.TestEngines.TestRunEngine(_manager),
-            NullLogger<WorkspaceBuildTestImpl>.Instance);
+            NullLogger<WorkspaceBuildTestService>.Instance);
     }
 
     [Test]
@@ -197,7 +197,7 @@ public class RepoPathWorktreeTests
     [Test]
     public async Task Build_RelativeRepoPath_ReturnsInvalidArgumentAsync()
     {
-        var impl = CreateImpl();
+        var impl = CreateService();
 
         var result = await impl.Build("repoPath relative check", BuildVerifyLevel.fullBuildThrowaway, repoPath: Path.Combine("sub", "dir"));
 
@@ -209,7 +209,7 @@ public class RepoPathWorktreeTests
     [Test]
     public async Task Build_PlainDirectoryRepoPath_ReturnsInvalidArgumentAsync()
     {
-        var impl = CreateImpl();
+        var impl = CreateService();
 
         var result = await impl.Build("repoPath plain directory check", BuildVerifyLevel.fullBuildThrowaway, repoPath: _plain);
 
@@ -221,7 +221,7 @@ public class RepoPathWorktreeTests
     [Test]
     public async Task Build_QuickBuildWithRepoPath_ReturnsInvalidArgumentAsync()
     {
-        var impl = CreateImpl();
+        var impl = CreateService();
 
         var result = await impl.Build("repoPath with quickBuild check", BuildVerifyLevel.quickBuild, repoPath: _new);
 
@@ -233,7 +233,7 @@ public class RepoPathWorktreeTests
     [Test]
     public async Task RunTest_PlainDirectoryRepoPath_ReturnsInvalidArgumentAsync()
     {
-        var impl = CreateImpl();
+        var impl = CreateService();
 
         var result = await impl.RunTest("repoPath plain directory check", ToolScope.project, "App", repoPath: _plain);
 
@@ -246,7 +246,7 @@ public class RepoPathWorktreeTests
     [Test]
     public async Task Build_WorktreeLackingTheProject_FailsNamingTheMappedPathAsync()
     {
-        var impl = CreateImpl();
+        var impl = CreateService();
 
         var result = await impl.Build("worktree without the project", BuildVerifyLevel.fullBuildThrowaway, ToolScope.project, "App", repoPath: _old);
 
@@ -258,7 +258,7 @@ public class RepoPathWorktreeTests
     [Test]
     public async Task RunTest_WorktreeLackingTheProject_FailsNamingTheMappedPathAsync()
     {
-        var impl = CreateImpl();
+        var impl = CreateService();
 
         var result = await impl.RunTest("worktree without the project", ToolScope.project, "App", repoPath: _old);
 
@@ -270,7 +270,7 @@ public class RepoPathWorktreeTests
     [Test]
     public async Task Build_FullBuildWithRepoPath_BuildsInTheWorktreeAndReportsItsHeadAsync()
     {
-        var impl = CreateImpl();
+        var impl = CreateService();
 
         var result = await impl.Build("worktree full build", BuildVerifyLevel.fullBuild, ToolScope.project, "App", repoPath: _new);
 

@@ -5,11 +5,11 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class SymbolRelationshipTools
 {
-    private readonly SymbolRelationshipImpl _impl;
+    private readonly SymbolRelationshipService _service;
 
-    public SymbolRelationshipTools(SymbolRelationshipImpl impl)
+    public SymbolRelationshipTools(SymbolRelationshipService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     [McpServerTool(Name = "QuerySymbolRelationships", ReadOnly = true)]
@@ -25,7 +25,7 @@ public class SymbolRelationshipTools
         [Description("Ranks results by frequency. Only affects objectCreations.")]
         [ToolOption(ToolOptionTag.Sort)] bool sortByFrequency = false,
         CancellationToken cancellationToken = default) =>
-        _impl.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, cancellationToken: cancellationToken);
+        _service.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "GetBestInsertionPoint", ReadOnly = true)]
     [Produces(DataTag.StartLine)]
@@ -37,7 +37,7 @@ public class SymbolRelationshipTools
         [Description("The kind of member being inserted.")]
         [ExternalInputRequired(DataTag.MemberKind)] InsertionMemberKind memberKind,
         CancellationToken cancellationToken = default) =>
-        _impl.GetBestInsertionPoint(reason, filePath, containerName, memberKind, cancellationToken);
+        _service.GetBestInsertionPoint(reason, filePath, containerName, memberKind, cancellationToken);
 
     [McpServerTool(Name = "PreviewRenameImpact", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -54,7 +54,7 @@ public class SymbolRelationshipTools
         string? docCommentId = null,
         [Description(ToolParams.ProjectName)] string? projectName = null,
         CancellationToken cancellationToken = default) =>
-        _impl.PreviewRenameImpact(reason, filePath, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken);
+        _service.PreviewRenameImpact(reason, filePath, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken);
 
     [McpServerTool(Name = "FindReferences", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -71,5 +71,5 @@ public class SymbolRelationshipTools
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         [Description("false (default) = skip test projects; true = include them. Naming a test project in projectName/filePath always includes it. Set true for blast-radius checks.")] bool includeTests = false,
         CancellationToken cancellationToken = default) =>
-        _impl.FindReferences(reason, symbolName, kind, filePath, contextSnippet, lineBefore, lineAfter, includeTests: includeTests, cancellationToken: cancellationToken);
+        _service.FindReferences(reason, symbolName, kind, filePath, contextSnippet, lineBefore, lineAfter, includeTests: includeTests, cancellationToken: cancellationToken);
 }

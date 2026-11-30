@@ -109,10 +109,10 @@ scan: reads of the report script's own docstring also match a loose `Unknown par
     environment must translate.
   - `Build fullBuild` (3, as the string "true"): `CLAUDE.md:208` writes the pseudo-call `Build(fullBuild)`, which agents copy as
     `fullBuild: "true"`; the real form is `Build(level: fullBuild)`.
-  - `GetMethodSource includeDocComments` (5): doc comments are already in the result (`WorkspaceReadNavigationImpl.cs:245`,
+  - `GetMethodSource includeDocComments` (5): doc comments are already in the result (`WorkspaceReadNavigationService.cs:245`,
     `method.ToFullString()` keeps leading trivia), so ignoring `true` loses nothing.
   - `GetMethodSource containerName` (5) and the first-match behaviour: `GetMethodSource` takes the first `BaseMethodDeclarationSyntax` of that
-    name in the file (`WorkspaceReadNavigationImpl.cs:235`, `FirstOrDefault`) with no signal that others exist. So ignoring the key would be a
+    name in the file (`WorkspaceReadNavigationService.cs:235`, `FirstOrDefault`) with no signal that others exist. So ignoring the key would be a
     **silent wrong result**, rejecting it leaves the agent no way to name the type, and, independent of this plan, an overloaded or repeated name
     already returns a possibly wrong method without warning. Decision 2 fixes both: a real `containerName` and an ambiguity error instead of a pick.
   - `Search` text mode runs every query as a literal AND a regex (`SearchSolutionTextTool` description; results carry
@@ -123,7 +123,7 @@ scan: reads of the report script's own docstring also match a loose `Unknown par
   - `CreateFile content` (10 post-alias, 20 total): `CreateFile` has no content parameter by design; its description already points at
     `WriteFile(operation: CreateFile, content: ...)`. Needs a call-shaped redirect in the rejection, not an alias (different tool).
 
-### Glob semantics the `path` rewrite relies on (verified in source, `WorkspaceReadNavigationImpl.cs`)
+### Glob semantics the `path` rewrite relies on (verified in source, `WorkspaceReadNavigationService.cs`)
 
 - `GlobMatchesFileName` (~1097-1105): the glob is normalized with `Replace('\\','/')`; if it contains `/` the candidate text is the
   document's solution-root-relative path (`filePath.Relative`, also normalized), otherwise the bare file name; the glob becomes `^regex$`,
@@ -178,7 +178,7 @@ A key is accepted, removed from the call and reported in a `Note:` only when ign
 | Search | `-n` | `true` | every match already has a line number | - |
 | Search | `type` | `cs`, `csharp` | text mode scans `.cs` only and symbol modes are C# only | other types (`py`, `md`) ask for files Search cannot search |
 | ReadFile | `allow_large` | `true` | no size gate to open; past the threshold the result is a `resultId` the existing response already explains | `false` has no meaning here |
-| GetMethodSource | `includeDocComments` | `true` | doc comments are already in the returned source (`WorkspaceReadNavigationImpl.cs:245`) | `false` would want them stripped |
+| GetMethodSource | `includeDocComments` | `true` | doc comments are already in the returned source (`WorkspaceReadNavigationService.cs:245`) | `false` would want them stripped |
 
 Explicitly NOT ignorable: `contextLines`, `maxLines`, `startLine/endLine` on GetMethodSource, `RunTest.timeout` (units differ:
 ms vs `timeoutSeconds`), `head_limit <= 0` (Grep "unlimited" has no Search equivalent). `GetMethodSource.containerName` and
@@ -351,17 +351,17 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 - Out of scope: other exception types.
 
 ### Step 4 - GetMethodSource: optional `containerName` and an ambiguity error instead of a first-match pick (one edit)
-- Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs`, `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`,
+- Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationService.cs`, `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`,
   `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`
 - Why these three together: the parameter goes before `CancellationToken`, and both existing callers pass `cancellationToken` positionally
   as the 4th argument (`WorkspaceReadNavigationTools.cs:36`, `WorkspaceTools.cs:570`), which would silently stop compiling (a token
-  bound to a `string?`). Use one `ReplaceSnippet` batch, definition first (`Impl`), then the two callers.
+  bound to a `string?`). Use one `ReplaceSnippet` batch, definition first (`Service`), then the two callers.
 - Resolution rule (a strict filter on the syntax `GetMethodSource` already walks, deliberately NOT a reuse of `SymbolNavigationEngine.GetMemberSourceAsync`,
   `SymbolNavigationEngine.cs:2653-2734`, whose lenient `SyntaxTargetResolver.FilterByContainingType` (`SyntaxTargetResolver.cs:85-93`) returns all candidates when only one exists or none match):
   use the strict helpers added in Step 4a - `SyntaxTargetResolver.ContainingTypeMatches` for the type filter and `SyntaxTargetResolver.BuildContainerMissDetail` for the container-miss error.
   The same helpers serve `ReadFile` in Step 5a, so the wording and candidate lists are defined once. `Tools.Basic` already references `Engines.Basic`; add `using RoslynSentinel.Engines.Basic;` if absent.
 - Change:
-  1. `WorkspaceReadNavigationImpl.GetMethodSource` (line 202): signature becomes
+  1. `WorkspaceReadNavigationService.GetMethodSource` (line 202): signature becomes
      `(ToolCallReason reason, string filePath, string methodName, string? containerName = null, CancellationToken cancellationToken = default)`.
      Build the candidate list in this order. (a) `all = root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>()`. (b) When `containerName` is not null or whitespace, keep
      only nodes whose nearest enclosing `TypeDeclarationSyntax` (class, struct, record, interface) satisfies
@@ -383,7 +383,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
   3. Container miss (when `containerName` is given and no method matches): call
      `var (message, candidates) = SyntaxTargetResolver.BuildContainerMissDetail(root, sourceText, methodName, containerName, requestedFilePath, retryCallTemplate: "GetMethodSource(filePath: '{file}', methodName: '{member}', containerName: '{container}')", methodsOnly: true)`
      (Step 4a; `sourceText` from `document.GetTextAsync`, the document is already open for the envelope line numbers) and return
-     `new ResultError("MethodNotFound", message, null, ToolErrorMapper.ToStructuredDetail(candidates)?.ToList())`. No container wording is written in `WorkspaceReadNavigationImpl`: the shared message
+     `new ResultError("MethodNotFound", message, null, ToolErrorMapper.ToStructuredDetail(candidates)?.ToList())`. No container wording is written in `WorkspaceReadNavigationService`: the shared message
      covers a container absent from the file (lists the declared types), a container present without the method (names the types that declare it, with signature and line range) and the retry calls.
   4. `WorkspaceReadNavigationTools.GetMethodSourceTool` (line 32): add `[Consumes(DataTag.SymbolName, required: false)][Description("Optional. Narrows the search to the type that declares the method (generic arguments optional: 'Box' or 'Box<T>'; 'Outer.Inner' means Inner). A name that is still declared more than once returns an Ambiguous error listing every candidate; the first match is never returned.")] string? containerName = null`
      before `cancellationToken`, and forward it. The tool-level `[Description]` is unchanged. Optional on purpose: CLAUDE.md asks that a parameter added to stop a known model failure be mandatory unless a
@@ -401,7 +401,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 | `RoslynSentinel.Tests.Tools.Basic/GetMethodSourceTests.cs` (11 tool calls) | fixtures use `Bar`, `WithCtor` (one constructor), `Qux`, `Size`, `Foo.Bar`, `SomeClass`, `bar` (case fallback finds only `Bar`), `Huge`, `NoSuchMethod` | No, every name is unique in its file | None; Step 5 adds the new cases |
 | `RoslynSentinel.Tests.Server/RelativePathInputAuditTests.cs:156` | seeds `AuditTarget` once | No | None |
 | `ClaudeLeanModeTests.cs`, `McpToolsetControlTests.cs`, `ToolClassRegistry.cs:44` | tool name only | No | None |
-| `WorkspaceReadNavigationTools.cs:36`, `WorkspaceTools.cs:570` | only in-repo C# callers of `Impl.GetMethodSource` | No (forwarders) | Updated in the same edit (Step 4) |
+| `WorkspaceReadNavigationTools.cs:36`, `WorkspaceTools.cs:570` | only in-repo C# callers of `Service.GetMethodSource` | No (forwarders) | Updated in the same edit (Step 4) |
 | Error and prompt text that tells a model to call `GetMethodSource` (`AppliedChangeSummary.cs:112`, `DriftMessages.cs:9`, `HaltInfo.cs:23`, `AgentSystemPrompts.cs:59`, `ToolParams.cs:71`, `BuildMethodNotFoundErrorAsync` "Retry GetMethodSource with filePath ...") | text only, no method argument | No | None; the new ambiguity message is self-contained |
 | Model-eval and PlanStepRunner prompts | no C# prompt in `Tests.ModelEval`/`Utilities.PlanStepRunner` names a method for `GetMethodSource` | No | None |
 | `docs/current/evals/closed/eval_9b_model_test_step1.md` steps 3, 4, 9 | `ConvertAbstractClassToInterfaceAsync` (one declaration in the current tree), `ReplaceNodeFormattedAsync` (not in this tree; that plan targets the separate `RoslynSentinel-AgentTesting` clone) | No | None (historic plan); if re-run and a name is ambiguous, the new error lists the candidates |
@@ -409,7 +409,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 | `.claude/agents/*.md` | no current mention of `GetMethodSource` | No | Steps 14-15 add the call shape and the ambiguity retry line |
 | Real agent calls | transcripts since 2026-10-05: about 2.4% of 2,578 resolvable calls name a method declared 2+ times in the file (estimate, see Evidence) | Yes, silently | Intended: those calls now get a candidate list and one retry |
 
-- Call sites (searched with `Search(mode: references)`): `WorkspaceReadNavigationImpl.GetMethodSource` is called only from `WorkspaceReadNavigationTools.cs:36`; `WorkspaceReadNavigationTools.GetMethodSourceTool` only from `WorkspaceTools.cs:570`;
+- Call sites (searched with `Search(mode: references)`): `WorkspaceReadNavigationService.GetMethodSource` is called only from `WorkspaceReadNavigationTools.cs:36`; `WorkspaceReadNavigationTools.GetMethodSourceTool` only from `WorkspaceTools.cs:570`;
   `WorkspaceTools.GetMethodSourceTool` is called by `GetMethodSourceTests.cs` (all positional `(reason, path, name)`, unaffected).
 - Done when: `Build` has 0 errors and `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Tools.Basic, filter: GetMethodSourceTests)` still passes
   (unique names behave exactly as before). The new behavioural tests are Step 5, which lands immediately after.
@@ -437,10 +437,10 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 - Done when: `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Tools.Basic, filter: GetMethodSourceTests)` passes including the new tests.
 
 ### Step 5a - ReadFile refuses a container that does not hold the member
-- Files: `RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs`, `RoslynSentinel.Tools.Basic/WorkspaceFileEditImpl.cs`, `RoslynSentinel.Tools.Basic/RefactoringStructuralImpl.cs`
-- Why: `ReadFile(filePath, memberName, containerName)` goes `WorkspaceFileEditImpl.ReadFile` (line 318) -> `SymbolNavigationEngine.GetMemberSourceAsync` (line 2653), which narrows with the lenient `FilterByContainingType` (line 2672):
+- Files: `RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs`, `RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs`, `RoslynSentinel.Tools.Basic/RefactoringStructuralService.cs`
+- Why: `ReadFile(filePath, memberName, containerName)` goes `WorkspaceFileEditService.ReadFile` (line 318) -> `SymbolNavigationEngine.GetMemberSourceAsync` (line 2653), which narrows with the lenient `FilterByContainingType` (line 2672):
   a `containerName` that matches nothing, or that is given when only one candidate exists, is silently ignored and another type's member is returned (a silent wrong result for a read). `Member(operation: view, memberName, containerName)` calls the same
-  engine method (`RefactoringStructuralImpl.cs:571`) and changes in Step 5e, hence an opt-in flag until then.
+  engine method (`RefactoringStructuralService.cs:571`) and changes in Step 5e, hence an opt-in flag until then.
 - Why these three together: the new parameter goes before `CancellationToken` (CLAUDE.md), and both callers pass the token positionally, so they must change in the same edit. Use one `ReplaceSnippet` batch, definition first.
 - Change:
   1. `SymbolNavigationEngine.GetMemberSourceAsync`: add `bool requireContainerMatch = false` after `lineAfter`, before `cancellationToken`. Replace the single line
@@ -450,10 +450,10 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
      `throw new ToolNotFoundException(message, "member", memberName, candidates: candidates);` (Step 4b); otherwise `memberCandidates = narrowed`. With the flag false keep the existing line exactly. A type-level name
      (`allNameCandidates.Count > 0`, `memberCandidates.Count == 0`) still reaches the existing `ToolTargetIneligibleException`; overloads inside the matching container still reach the existing `ToolAmbiguousMatchException`.
      Update the XML summary: with `requireContainerMatch` a `containerName` that matches no candidate is refused (NotFound, listing the types that declare the member) instead of ignored.
-  2. `WorkspaceFileEditImpl.ReadFile` (line 318): the call becomes `GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, true, cancellationToken)`. The existing `catch` already maps the exception with
+  2. `WorkspaceFileEditService.ReadFile` (line 318): the call becomes `GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, true, cancellationToken)`. The existing `catch` already maps the exception with
      `ToolErrorMapper.ToResultError(ex, _workspaceManager, "ReadFile")` to code `NotFound` with the candidates as `StructuredDetail`; no other change.
-  3. `RefactoringStructuralImpl.Member` (line 571): pass `false` for the new parameter (`..., lineAfter, false, cancellationToken)`) with the comment `// TODO Member(view) keeps the lenient container fallback; Step 5e of plan_unknown_parameter_rejection_reduction flips the flag to true and removes this`.
-- Call sites (`Search(mode: callers)` on `GetMemberSourceAsync`, 12): `WorkspaceFileEditImpl.cs:318` (passes `true`), `RefactoringStructuralImpl.cs:571` (passes `false`), and 10 calls in `RoslynSentinel.Tests.Basic/MemberRefactoringTests.cs`
+  3. `RefactoringStructuralService.Member` (line 571): pass `false` for the new parameter (`..., lineAfter, false, cancellationToken)`) with the comment `// TODO Member(view) keeps the lenient container fallback; Step 5e of plan_unknown_parameter_rejection_reduction flips the flag to true and removes this`.
+- Call sites (`Search(mode: callers)` on `GetMemberSourceAsync`, 12): `WorkspaceFileEditService.cs:318` (passes `true`), `RefactoringStructuralService.cs:571` (passes `false`), and 10 calls in `RoslynSentinel.Tests.Basic/MemberRefactoringTests.cs`
   (lines 237, 271, 290, 307, 325, 370, 978, 1009, 1027, 1045) that pass at most `contextSnippet:` by name, no container and no token: unaffected.
 - **Caller audit for the ReadFile change (searched 2026-10-24: `Search` over C#, `Grep` over `.claude` and `docs/current`, transcripts):**
 
@@ -461,7 +461,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 | --- | --- | --- | --- |
 | `RoslynSentinel.Tests.Tools.Basic/ReadFileTests.cs:~378` `ReadFile_MemberNameWithContainerName_ReturnsMethodFromNamedContainerAsync` | container `Second` holds `Value` | No | None; must stay green |
 | `WorkspaceFileEditTools.cs:53`, `WorkspaceTools.cs:584` | forwarders of `containerName` | No | None |
-| `RefactoringStructuralImpl.cs:571` (`Member` view) | same engine method | Possibly (lenient today) | Passes `false` until Step 5e flips it to `true` |
+| `RefactoringStructuralService.cs:571` (`Member` view) | same engine method | Possibly (lenient today) | Passes `false` until Step 5e flips it to `true` |
 | `MemberRefactoringTests.cs` (10 engine calls) | none passes a container | No | None; Step 5b adds a characterization test |
 | `.claude/agents`, hooks, `CLAUDE.md`, `docs/current`, model-eval and PlanStepRunner prompts | no text passes `containerName` to `ReadFile` (the only mentions are the Step 14-15 call-shape blocks this plan adds) | No | Step 14 prose names the refusal |
 | Real calls | 8,574 ReadFile calls since 2026-10-05 (parsed tool_use blocks, de-duplicated by id): 58 with `memberName`, 10 of those with `containerName` | Unknown (not replayed) | Measured after rollout |
@@ -473,7 +473,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 | `MemberRefactoringEngine.ReplaceMemberAsync` :2241 | `Member(operation: replace)` (write: a wrong container edits a member in the wrong type; highest priority) | Step 5c |
 | `MemberRefactoringEngine.RemoveMemberAsync` :2470 and :2503 (type-deletion candidates) | `Member(operation: remove)` (write: a wrong container deletes in the wrong type) | Step 5d |
 | `MemberRefactoringEngine.IsDeclarationStillPresentAsync` :2582 | post-remove verification (must use the same rule as Remove) | Step 5d |
-| `SymbolNavigationEngine.GetMemberSourceAsync` :2672 via `RefactoringStructuralImpl.cs:571` | `Member(operation: view)` | Step 5e (flips this step's `false` to `true`) |
+| `SymbolNavigationEngine.GetMemberSourceAsync` :2672 via `RefactoringStructuralService.cs:571` | `Member(operation: view)` | Step 5e (flips this step's `false` to `true`) |
 | `BasicRefactoringEngine.RemoveSummaryCommentAsync` :1753, `GetSummaryCommentAsync` :1801 | summary-comment tools (`containingTypeName`) | Step 5f |
 | `BasicRefactoringEngine.AddSummaryCommentCoreAsync` :1607 | summary-comment add; also called by `CommentingEngine.CommentFileAsync` | Step 5g |
 
@@ -516,13 +516,13 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 | --- | --- | --- | --- |
 | `MemberRefactoringTests.cs:2118` `ReplaceMember_WithContainerName_ScopesToRequestedContainerOnly` | container `SecondAccuracyTests` is a real type holding `Setup` | No | None |
 | `MemberRefactoringTests.cs:2784` `ReplaceMember_WholeClassOverSameNamedConstructor_ThrowsInvalidArgument` | `SetSource("namespace N { public class Foo { public Foo() { } } }")` with `containerName: "N"`: `N` is a NAMESPACE, matches no type, one candidate | **Yes** | Change the argument to `containerName: "Foo"` (the constructor's type) in this step; the asserted `declares a type` message is unchanged |
-| `RefactoringStructuralImpl.cs:619` (`Member` replace) | passes `containerName` straight through | No | None |
+| `RefactoringStructuralService.cs:619` (`Member` replace) | passes `containerName` straight through | No | None |
 | Other tests with `containerName: "<literal>"` | all are `addMember` / `TypedMember` / `ReadFile` | No | None |
 | `.claude/agents`, hooks, `CLAUDE.md`, `docs/current/evals/**` step prompts, `Samples` | the `Member(add, containerName: ...)` prompts are addMember (already strict via `BuildContainerNotFoundMessage`); none passes a container to `Member(replace)` | No | None |
 
 - Change: in `ReplaceMemberAsync` replace the lenient line with: when `containerName` is not null or whitespace, `var narrowed = SyntaxTargetResolver.FilterByContainingTypeStrict(memberCandidates, containerName);` and, if `narrowed.Count == 0`,
   `var (message, candidates) = SyntaxTargetResolver.BuildContainerMissDetail(root, sourceText, memberName, containerName, document.FilePath ?? string.Empty, "Member(filePath: '{file}', operation: replace, memberName: '{member}', containerName: '{container}', newMemberSource: ...)", methodsOnly: false);`
-  then `throw new ToolNotFoundException(message, "member", memberName, candidates: candidates);` (thrown before any text is produced, so nothing is written); otherwise `memberCandidates = narrowed`. With no container the line behaves as today. The tool (`RefactoringStructuralImpl.Member`) already maps
+  then `throw new ToolNotFoundException(message, "member", memberName, candidates: candidates);` (thrown before any text is produced, so nothing is written); otherwise `memberCandidates = narrowed`. With no container the line behaves as today. The tool (`RefactoringStructuralService.Member`) already maps
   engine exceptions to `ResultError` with the structured candidates; no tool change.
 - Done when: `Build` 0 errors and these pass. In `MemberRefactoringTests`: `ReplaceMember_ContainerHoldsNoSuchMember_SingleCandidateElsewhere_RefusesAsync` (throws `ToolNotFoundException`, message names the type that declares it with its line range and a `Member(` retry),
   `ReplaceMember_GenericContainerSpellings_BothResolveAsync`, `ReplaceMember_ContainerNameCaseDiffers_ResolvesAsync`, `ReplaceMember_DottedContainer_ResolvesByLastSegmentAsync` (`Outer.Inner`), `ReplaceMember_WrongDottedContainer_RefusesAsync` (`Outer.Missing`), the existing
@@ -542,7 +542,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 | --- | --- | --- | --- |
 | `MemberRefactoringTests.cs:2158` `RemoveMember_WithContainerName_ScopesToRequestedContainerOnly` | container `SecondAccuracyTests` is a real type | No | None |
 | `MemberRefactoringTests.cs` lines 551, 618, 2068, 2592, 2804, 2886, 2914 (`RemoveMemberAsync`) and 2933, 2936 (`IsDeclarationStillPresentAsync`) | no container passed | No | None |
-| `RefactoringStructuralImpl.cs:689` and `:699` (`Member` remove and its verification) | pass the same `containerName` to both | No | None; both now agree on the rule |
+| `RefactoringStructuralService.cs:689` and `:699` (`Member` remove and its verification) | pass the same `containerName` to both | No | None; both now agree on the rule |
 | Tool-level tests removing with a container | none found | No | None |
 | Docs, agent files, hooks, prompts | none passes a container to `Member(remove)` | No | None |
 
@@ -559,11 +559,11 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 - Out of scope: the usage-count precheck, `skipPrecheck`, `SafeDeleteSymbolAsync` itself.
 
 ### Step 5e - Member(view) refuses a non-matching container (flip the Step 5a flag)
-- Files: `RoslynSentinel.Tools.Basic/RefactoringStructuralImpl.cs`, `RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs`, `RoslynSentinel.Tests.Basic/MemberRefactoringTests.cs`
-- Why: after Step 5a only `Member(operation: view, memberName, containerName)` still reaches `GetMemberSourceAsync` with the lenient rule (`RefactoringStructuralImpl.cs:571` passes `false`). Exposure: of 20 `Member(view)` calls since 2026-10-05, 9 passed `containerName` and 5 passed both `memberName` and `containerName`.
+- Files: `RoslynSentinel.Tools.Basic/RefactoringStructuralService.cs`, `RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs`, `RoslynSentinel.Tests.Basic/MemberRefactoringTests.cs`
+- Why: after Step 5a only `Member(operation: view, memberName, containerName)` still reaches `GetMemberSourceAsync` with the lenient rule (`RefactoringStructuralService.cs:571` passes `false`). Exposure: of 20 `Member(view)` calls since 2026-10-05, 9 passed `containerName` and 5 passed both `memberName` and `containerName`.
 - **Before editing (mandatory): search for callers that rely on the fallback and list them in the step report** (`Search(mode: text)` for `operation: MemberAction.view`/`MemberAction.view` with `containerName` over `RoslynSentinel.Tests*`; `Grep` over `.claude`, `docs/current`, `docs/current/evals`, `Samples`, prompts for `Member(view` with `containerName`).
   Planner audit: no test, doc, agent file or prompt passes a container to `Member(view)` with a `memberName`; the 10 engine tests of `GetMemberSourceAsync` pass none; the container-only view (`GetContainerMembersAsync`) is a different path and is not changed.
-- Change: (1) `RefactoringStructuralImpl.Member` (line 571): pass `true` instead of `false` and delete the `// TODO Member(view) keeps the lenient container fallback...` comment added in Step 5a. (2) `SymbolNavigationEngine.GetMemberSourceAsync`: every production caller now passes `true`; leave
+- Change: (1) `RefactoringStructuralService.Member` (line 571): pass `true` instead of `false` and delete the `// TODO Member(view) keeps the lenient container fallback...` comment added in Step 5a. (2) `SymbolNavigationEngine.GetMemberSourceAsync`: every production caller now passes `true`; leave
   `// TODO remove requireContainerMatch and the lenient branch: no production caller passes false` next to the parameter (the parameter stays, its removal is a later cleanup slice because it is positional before `CancellationToken`). (3) Delete the Step 5b characterization test
   `GetMemberSource_WrongContainerWithoutStrictFlag_StillFallsBack` (its job is done) and add `GetMemberSource_WrongContainerWithStrictFlag_RefusesAsync`.
 - Done when: `Build` 0 errors and `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Basic, filter: MemberRefactoringTests)` passes including a tool-level or engine test `MemberView_WrongContainer_RefusesWithCandidatesAsync` (NotFound, candidate list, `Member(` retry in the text) and `MemberView_RightContainer_ReturnsTheMemberAsync`;
@@ -575,7 +575,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 - Why: `GetSummaryCommentAsync` and `RemoveSummaryCommentAsync` call the lenient filter (`candidates = SyntaxTargetResolver.FilterByContainingType(candidates, containingTypeName);`, about lines 1801 and 1753). `SummaryComment(operation: remove)` with a wrong `containingTypeName` strips the doc comment from the
   wrong declaration. Exposure: no `SummaryComment` call appears in transcripts since 2026-10-05, so this is correctness, not observed friction.
 - **Before editing (mandatory): search for callers that rely on the fallback and list them in the step report** (`Search(mode: text)` for `GetSummaryCommentAsync`, `RemoveSummaryCommentAsync`, `containingTypeName`; `Grep` over `.claude`, `docs/current`, `docs/current/evals`, `Samples`, prompts for `SummaryComment` with `containingTypeName`). Planner audit:
-  the 4 engine tests of these two methods (`BasicRefactoringTests.cs` lines 527, 531, 570, 590) pass no container; no test, doc, agent file or prompt passes `containingTypeName`; the tool (`RefactoringExtractionDocsImpl.SummaryComment`, line ~156) forwards it unchanged.
+  the 4 engine tests of these two methods (`BasicRefactoringTests.cs` lines 527, 531, 570, 590) pass no container; no test, doc, agent file or prompt passes `containingTypeName`; the tool (`RefactoringExtractionDocsService.SummaryComment`, line ~156) forwards it unchanged.
 - Change: in both methods, after the `candidates` list is built (it includes type declarations, so use `includeTypeKinds: true`): when `containingTypeName` is not null or whitespace and `FilterByContainingTypeStrict(candidates, containingTypeName).Count == 0`, call
   `BuildContainerMissDetail(root, sourceText, targetName, containingTypeName, document.FilePath ?? string.Empty, "SummaryComment(filePath: '{file}', operation: <view|remove>, targetName: '{member}', containingTypeName: '{container}')", methodsOnly: false, includeTypeKinds: true)` (write `view` in the Get method and `remove` in the Remove method)
   and throw `new ToolNotFoundException(message, "declaration", targetName, candidates: candidates)`; otherwise `candidates = FilterByContainingTypeStrict(candidates, containingTypeName)`. Nothing is edited on a refusal.
@@ -587,7 +587,7 @@ mode restricts files with fileGlob). Use fileGlob in future calls.` For a bare f
 - Files: `RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs`, `RoslynSentinel.Tests.Basic/BasicRefactoringTests.cs`, `RoslynSentinel.Engines.Advanced/CommentingEngine.cs` (only if the audit below finds its container spelling wrong)
 - Why: `AddSummaryCommentCoreAsync` (lenient call about line 1607) has a second production caller besides the tool: `CommentingEngine.CommentFileAsync` (`RoslynSentinel.Engines.Advanced/CommentingEngine.cs:337`) passes `site.ContainingTypeName`
   for every member it comments, with a per-item `catch (ToolException)` that records a failure. A strict filter turns any mismatch in that engine-computed value into a per-member failure instead of a comment on a possibly wrong member.
-- **Before editing (mandatory): search for callers that rely on the fallback and list them in the step report.** Required checks: (a) `Search(mode: text)` for `AddSummaryCommentCoreAsync` and `AddSummaryCommentAsync` over all projects (planner found: the tool `RefactoringExtractionDocsImpl.cs:187`, `CommentingEngine.cs:337`,
+- **Before editing (mandatory): search for callers that rely on the fallback and list them in the step report.** Required checks: (a) `Search(mode: text)` for `AddSummaryCommentCoreAsync` and `AddSummaryCommentAsync` over all projects (planner found: the tool `RefactoringExtractionDocsService.cs:187`, `CommentingEngine.cs:337`,
   `WriteChokepointGuardrailTests.AddSummaryComment_KeepsTheFilesLineEndingAsync` which passes a context but must be checked for a container, 20 calls in `BasicRefactoringTests.cs` that pass none); (b) read how `MemberSite.ContainingTypeName` is computed in `CommentingEngine.FindStaleMembersAsync` (`memberContainingType`, about line 250)
   and confirm it is the nearest enclosing type's `Identifier.Text` (the same expression `FindEquivalentMemberByName` uses at line ~738); if it is anything else (qualified, generic-decorated) fix the computation in this step or the strict filter would refuse it; (c) `Grep` docs/agents/prompts for `BulkComment`/`SummaryComment` with a container.
 - Change: same pattern as Step 5f in `AddSummaryCommentCoreAsync` with the retry template `SummaryComment(filePath: '{file}', operation: add, targetName: '{member}', containingTypeName: '{container}', summaryText: ...)`.
@@ -863,7 +863,7 @@ count against the old behaviour; `isServerBinaryStale` is true on the live serve
    - **Cost to accept:** about 2-3% of `GetMethodSource` calls (estimate, Evidence) change from a silent first-match result to an error plus one retry. Callers that relied on first-match were audited in Step 4: none in code, tests, docs, hooks,
      scripts, agent files or prompts depends on it; only live agent calls do.
    - **Overload selector: DECIDED, none** (user agreed). The measurable revisit trigger stays in Measurement (same-type-overload `Ambiguous` followed by a second GetMethodSource instead of ReadFile).
-   - **`ReadFile(memberName, containerName)` with a non-matching container: DECIDED, explicit refusal** (Steps 4a, 4b, 5a, 5b). Today `WorkspaceFileEditImpl.ReadFile` (line 318) reaches `GetMemberSourceAsync` (line 2672), whose lenient filter
+   - **`ReadFile(memberName, containerName)` with a non-matching container: DECIDED, explicit refusal** (Steps 4a, 4b, 5a, 5b). Today `WorkspaceFileEditService.ReadFile` (line 318) reaches `GetMemberSourceAsync` (line 2672), whose lenient filter
      ignores the container and returns another type's member. After Step 5a it returns NotFound with the types that actually declare the member (containing type, signature, start-end lines, as structured `AmbiguousCandidate` detail and in the text) and a retry
      call that works (`containerName: <Type>` for a type with one candidate, or `ReadFile(filePath, startLine, endLine)`); the message and candidate list come from the same `BuildContainerMissDetail` that GetMethodSource uses. A test proves both retries.
      The refusal is opt-in per call (`requireContainerMatch`), ReadFile passes `true` from Step 5a and Member(view) from Step 5e.
@@ -903,7 +903,7 @@ Remaining risks and unverified items:
 10. **A global alias applies to every tool that declares the target.** `file_path` -> `filePath` is safe because `filePath` means "the file" everywhere it is declared; the guard test `GlobalAliasKey_IsNeverDeclaredByAnyActiveTool`
     and the existing skip rules (target not declared, target already supplied) keep it from inventing a parameter. Any future global row needs the same same-meaning-on-every-tool check, stated in the code comment from Step 3.
 11. **Container strictness (Steps 5a-5g).** (a) A dotted `containerName` such as `Outer.Inner` or `Ns.Type` matches by its last segment (DECIDED); the qualifier is not verified, so `Wrong.Inner` matches `Inner`, and two nested types both named `Inner` both match (callers report the ambiguity). (b) The compare is case-insensitive and arity-tolerant, which is looser
-    than the old `==` in one way (`box` matches `Box`) and stricter in the other (no silent fallback). (c) Until Step 5e lands, `ReadFile` and `Member(view)` disagree about a wrong container; the characterization test in Step 5b makes that explicit and Step 5e deletes it. (d) `WorkspaceFileEditImpl.ReadFile` logs every thrown ToolException at error level in its catch,
+    than the old `==` in one way (`box` matches `Box`) and stricter in the other (no silent fallback). (c) Until Step 5e lands, `ReadFile` and `Member(view)` disagree about a wrong container; the characterization test in Step 5b makes that explicit and Step 5e deletes it. (d) `WorkspaceFileEditService.ReadFile` logs every thrown ToolException at error level in its catch,
     so a refusal adds an error log line; not changed here. (e) Behaviour change on write paths: a `Member(remove)` naming a type with a container that does not hold it used to delete the type (through `SafeDeleteSymbolAsync`) and is now refused (Step 5d); a `Member(replace)` with a wrong container used to rewrite a same-named member elsewhere and is now refused (Step 5c).
     Callers that relied on the fallback were audited in each step; the one found is a test that passes a namespace as the container (fixed in Step 5c). Unaudited: live agent calls and any prompt outside this repo.
 12. **`ToolNotFoundException` gains an optional last constructor parameter (Step 4b)** in `Common`. No caller changes, but code that reads NotFound `StructuredDetail` will now also see candidate objects, not only a snippet detail. Unverified:

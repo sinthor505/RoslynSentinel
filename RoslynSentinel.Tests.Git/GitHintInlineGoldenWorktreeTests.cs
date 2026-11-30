@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the inline worktree texts (a tool call inside an engine sentence, or a whole sentence with a tool call in
-// ErrorData.Detail, and the success notes that name a tool), pinned through GitRemoteTools (operation worktree), not GitImpl.
+// ErrorData.Detail, and the success notes that name a tool), pinned through GitRemoteTools (operation worktree), not GitService.
 // Literals were captured from the pre-extraction source; a changed literal is a wording change and needs a decision, not a quiet update.
 // Git's own stderr is embedded in some texts (the git worktree add/remove failure branches); its wording is git-version dependent.
 [TestFixture]

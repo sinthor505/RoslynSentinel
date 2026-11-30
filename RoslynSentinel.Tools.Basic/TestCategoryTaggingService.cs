@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// write batch per test project). Never throws; every failure is a structured
 /// <see cref="SentinelCallToolResult{T}"/> error that names the parameter and a correct value.
 /// </summary>
-public class TestCategoryTaggingImpl
+public class TestCategoryTaggingService
 {
     private const string ToolName = "TagTestCategories";
 
@@ -21,7 +21,7 @@ public class TestCategoryTaggingImpl
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    public TestCategoryTaggingImpl(
+    public TestCategoryTaggingService(
         TestCategoryTaggingEngine engine,
         TestCategoryApplyEngine applyEngine,
         IWorkspaceManager workspaceManager,

@@ -7,7 +7,7 @@ using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// <c>GitImpl.StageHunksAsync</c> with a lineRange against a real temporary repository: a range may cut a hunk made purely of added
+/// <c>GitService.StageHunksAsync</c> with a lineRange against a real temporary repository: a range may cut a hunk made purely of added
 /// lines (two sessions appending to one file form ONE zero-context hunk) or a mixed hunk of removed then added lines (the removed
 /// lines go in only when the range covers the first added line), the staged bytes stay byte-exact (CRLF), a cut that cannot be made
 /// safely is refused with facts and options, and a change to the file's index entry between reading

@@ -79,7 +79,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     }
 
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager));
+        new(Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
 
     private static MemberMoveEngine CreateMoveEngine(InMemoryWorkspace workspace)
     {

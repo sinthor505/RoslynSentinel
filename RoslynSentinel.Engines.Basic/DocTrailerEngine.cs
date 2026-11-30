@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Git;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 

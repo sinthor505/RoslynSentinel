@@ -75,7 +75,7 @@ public static class LargeResultOffloadFilter
             return result;
         }
 
-        // No tool-name exemption for GetLargeResult: its Envelope readers (WorkspaceReadNavigationImpl.PageSequence and
+        // No tool-name exemption for GetLargeResult: its Envelope readers (WorkspaceReadNavigationService.PageSequence and
         // PageEnvelope) build their hints with PagingHints.ForAlreadyPagedPage, which raises OversizeUnitSignal for the
         // current call while the page is built. That happens in the tool, so it holds in every marshaller mode (mode off
         // registers no marshaller) and after a marshaller exception; a page that one oversize unit leaves over budget is

@@ -15,7 +15,7 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class NamedArgumentsTools
 {
-    private readonly NamedArgumentsImpl _namedArgumentsImpl;
+    private readonly NamedArgumentsService _namedArgumentsService;
 
     public NamedArgumentsTools(
         NamedArgumentsEngine engine,
@@ -23,7 +23,7 @@ public class NamedArgumentsTools
         IWorkspaceManager workspaceManager,
         ILogger<NamedArgumentsTools> logger)
     {
-        _namedArgumentsImpl = new NamedArgumentsImpl(engine, validationEngine, workspaceManager, logger);
+        _namedArgumentsService = new NamedArgumentsService(engine, validationEngine, workspaceManager, logger);
     }
 
     [McpServerTool(Name = "NamedArguments")]
@@ -45,5 +45,5 @@ public class NamedArgumentsTools
         [Description("Minimum parameter count of the called method. Omit for the default (2, or 1 when targetSymbol is given).")] int? minParameters,
         [Description("true: only name literal arguments. false: name every positional argument.")] bool literalArgumentsOnly,
         [Description("preview: report counts without writing. apply: perform the changes.")] SemanticReplaceMode mode,
-        CancellationToken cancellationToken = default) => _namedArgumentsImpl.NamedArgumentsTool(reason, scope, scopeName, targetSymbol, minParameters, literalArgumentsOnly, mode, cancellationToken);
+        CancellationToken cancellationToken = default) => _namedArgumentsService.NamedArgumentsTool(reason, scope, scopeName, targetSymbol, minParameters, literalArgumentsOnly, mode, cancellationToken);
 }

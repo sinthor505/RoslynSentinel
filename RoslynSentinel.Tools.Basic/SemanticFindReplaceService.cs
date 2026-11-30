@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -12,14 +12,14 @@ namespace RoslynSentinel.Tools.Basic;
 /// fixed rules (not free-form templates). Edits go through the compile gate before applying.
 /// Supports preview mode (list sites without writing) or apply mode (write the changes).
 /// </summary>
-public class SemanticFindReplaceImpl
+public class SemanticFindReplaceService
 {
     private readonly SemanticReplaceEngine _engine;
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    public SemanticFindReplaceImpl(
+    public SemanticFindReplaceService(
         SemanticReplaceEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,

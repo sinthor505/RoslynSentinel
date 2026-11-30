@@ -91,7 +91,7 @@ public sealed record LoopAssistOptions(bool Enabled, string InjectionRole)
 public sealed class LoopAssistTracker(LoopAssistOptions options)
 {
     // The server prepends this sentence from the 2nd identical ReplaceSnippet rejection on
-    // (WorkspaceFileEditImpl.RepeatedRejectionNote and its two follow-ups), so the 1st and 2nd rejection texts
+    // (WorkspaceFileEditService.RepeatedRejectionNote and its two follow-ups), so the 1st and 2nd rejection texts
     // differ by it alone. Strip it before comparing or the 2nd call would never count as a repeat of the 1st.
     // The older wording ("; sending it again cannot succeed. Do what the next step below says instead.") stays recognised: transcripts and logs carry it.
     private static readonly Regex RepeatNote = new(

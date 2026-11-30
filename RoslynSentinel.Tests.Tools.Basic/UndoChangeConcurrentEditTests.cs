@@ -119,9 +119,9 @@ public class UndoChangeConcurrentEditTests
         Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
 
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -145,9 +145,9 @@ public class UndoChangeConcurrentEditTests
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -168,9 +168,9 @@ public class UndoChangeConcurrentEditTests
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -189,9 +189,9 @@ public class UndoChangeConcurrentEditTests
     {
         await SeedAsync();
 
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -255,9 +255,9 @@ public class UndoChangeConcurrentEditTests
         ledger.RecordFix(["entry-1"], "fix-id");
 
         ToolCallContext.Set(null);
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -292,9 +292,9 @@ public class UndoChangeConcurrentEditTests
         Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
 
         ToolCallContext.Set(null);
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -309,9 +309,9 @@ public class UndoChangeConcurrentEditTests
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(agentBText));
     }
 
-    private WorkspaceFileEditImpl NewEditImpl() => new(
+    private WorkspaceFileEditService NewEditService() => new(
         _workspaceManager,
-        Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+        Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
         NullLogger.Instance,
         _validationEngine,
         Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -343,7 +343,7 @@ public class UndoChangeConcurrentEditTests
         Assert.That(later.IsError, Is.False, later.Summary);
         var diskAfterLaterEdit = ReadSeeded(ConsumersPath);
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId);
+        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId);
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
@@ -363,7 +363,7 @@ public class UndoChangeConcurrentEditTests
         var rawText = ReadSeeded(ConsumersPath) + "// raw disk edit\r\n";
         File.WriteAllText(consumersFullPath, rawText);
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("testing undo refusal after a raw disk edit"), changeId);
+        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a raw disk edit"), changeId);
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
@@ -407,7 +407,7 @@ public class UndoChangeConcurrentEditTests
         Assert.That(later.IsError, Is.False, later.Summary);
         ((PersistentWorkspaceManager)_workspaceManager).ClearExternalFileChanges();
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId);
+        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
@@ -429,7 +429,7 @@ public class UndoChangeConcurrentEditTests
         File.WriteAllText(consumersFullPath, flipped);
         ((PersistentWorkspaceManager)_workspaceManager).ClearExternalFileChanges();
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("testing undo after an EOL-only rewrite"), changeId);
+        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo after an EOL-only rewrite"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));

@@ -102,8 +102,8 @@ Dated entries; later entries do not override earlier ones unless they say so.
     `LoadSolutionHandWrittenCsprojRestoreIntegrationTests.cs:121`, `BuildIsolationTests.cs:67,74,76,82`. Source-text asserts at
     `BuildIsolationTests.cs:102-103` (`Does.Contain("BuildIsolation.RemoveInheritedMsBuildPins(")`) need a hand edit in the same slice. No existing
     class owns MSBuild pin knowledge. Home: Q9.
-  - Q12: no `GetService` resolves the three engines; constructor users are `WorkspaceTools.cs:46` and `WorkspaceBuildTestImpl.cs:24` (required),
-    `WorkspaceHealthMiscImpl` (falls back to `new BuildEngine`), `AdminTools.cs:36` (optional `TestInstanceLauncher`). `AddRoslynSentinelToolImplsBasic`
+  - Q12: no `GetService` resolves the three engines; constructor users are `WorkspaceTools.cs:46` and `WorkspaceBuildTestService.cs:24` (required),
+    `WorkspaceHealthMiscService` (falls back to `new BuildEngine`), `AdminTools.cs:36` (optional `TestInstanceLauncher`). `AddRoslynSentinelToolServicesBasic`
     (`Tools.Basic/ToolServiceCollectionExtensionsBasic.cs:26`) reaches both production hosts (via `ServiceRegistrationExtensionsBasic.cs:396`),
     `TestEngines.CreateProvider` (`TestEngines.cs:37`) and both `ToolClassRegistration*Tests`. `ValidateOnBuild` hosts that fail loudly if a
     registration is missing: `ServerStdio.cs:95`, `ServerHttp.cs:65`, `ToolSurfaceEmptyCollectionTests.cs:137`, `ToolSurfaceGolden.cs:95`,
@@ -171,7 +171,7 @@ only parameters), result DTO field 5 (`BuildResult.Detail`, `TestRunResult.Detai
 returned string appended by the tool 3 (`TestSuiteFilter.ZeroMatchHint`, `AllSkippedNote`, `FullTestMarkerStore.Describe`), Finding 1
 (`FullTestMarkerStore.StaleFindings`, used by `GitTools.cs:224`). No generic hint-key mechanism exists; `GitHintText` is Git-specific code (shape
 reusable). Error code alone cannot pick the hint (same code, different hint per site). Engine-internal re-wraps: `TestInstanceLauncher.cs:320-323`,
-`TestRunEngine.cs:166-170`. Tool catch sites: `WorkspaceBuildTestImpl.cs:125,338,480,484,574,578`, `WorkspaceHealthMiscImpl.cs:176`, `AdminTools.cs:486`.
+`TestRunEngine.cs:166-170`. Tool catch sites: `WorkspaceBuildTestService.cs:125,338,480,484,574,578`, `WorkspaceHealthMiscService.cs:176`, `AdminTools.cs:486`.
 Existing full-text goldens: `SurfaceAwareHintsBuildTestingTests` (S1, S2 two variants, S4), `FullTestMarkerStoreTests.cs:291` (S23); the rest
 fragment-only or unpinned (S3, S8, S9, S10, S16, S2 variants `:213`/`:221`, S4 BuildNotRun variant).
 
@@ -204,7 +204,7 @@ Implementer defaults (no longer open unless the owner reclassifies):
 - Q31 (from Q13) move with the area: `BuildNotRunException`, `TestRunNotRunException` (split out of `ToolException.cs` with `MoveType`) and the enums
   `TestOutcome`, `TestResultsFilter`, `TestSuite` (out of `ToolEnums.cs`). `ToolTimedOutException` and `NoProjectsException` stay in Common: generic
   names that the next non-build user would want there.
-- Q32 (from Q12) DI: new `AddRoslynSentinelEnginesBuildTest()` in the new project, called from `AddRoslynSentinelToolImplsBasic` (one point reaching
+- Q32 (from Q12) DI: new `AddRoslynSentinelEnginesBuildTest()` in the new project, called from `AddRoslynSentinelToolServicesBasic` (one point reaching
   both production hosts, `TestEngines.CreateProvider` and the registration tests); the three registrations leave `AddRoslynSentinelEnginesBasic`.
   The `ValidateOnBuild` hosts and the full run are the check.
 - Q28 order: Git rename first (it touches 6 Engines.Basic files incl. 3 moving ones), Area 2 moves next, Area 2 namespace rename (if Q5) last.

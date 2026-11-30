@@ -269,9 +269,9 @@ public class PathCaseLookupRegressionTests
     {
         using var h = await CreateHarnessAsync();
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
-        var impl = TestTools.SymbolRelationshipImpl(
+        var impl = TestTools.SymbolRelationshipService(
             TestEngines.DiscoveryEngine(h.Workspace), TestEngines.SymbolNavigationEngine(h.Workspace, NullLogger<SymbolNavigationEngine>.Instance),
-            h.Workspace, NullLogger<SymbolRelationshipImpl>.Instance);
+            h.Workspace, NullLogger<SymbolRelationshipService>.Instance);
 
         var result = await impl.FindReferences(
             reason: "path case regression FindReferences",
@@ -291,9 +291,9 @@ public class PathCaseLookupRegressionTests
     {
         using var h = await CreateHarnessAsync();
         var missing = RealPath(h, "ContosoOrders.Core", "DoesNotExist.cs");
-        var impl = TestTools.SymbolRelationshipImpl(
+        var impl = TestTools.SymbolRelationshipService(
             TestEngines.DiscoveryEngine(h.Workspace), TestEngines.SymbolNavigationEngine(h.Workspace, NullLogger<SymbolNavigationEngine>.Instance),
-            h.Workspace, NullLogger<SymbolRelationshipImpl>.Instance);
+            h.Workspace, NullLogger<SymbolRelationshipService>.Instance);
 
         var result = await impl.FindReferences(
             reason: "path case regression missing file",

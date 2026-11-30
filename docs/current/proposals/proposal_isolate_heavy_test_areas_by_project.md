@@ -54,15 +54,15 @@ this rule should ship first (via the nightly plan's Steps 1-6).
 
 Inventory (2026-11-24): 36 production files, 13,925 lines. Common: 27 plumbing files (7,701 lines: `IGitReader` and its CLI,
 libgit2 and fallback readers, `GitProcess`, `GitHooks`, `GitCommitMessage`, `InProcessCommitRoute`, `GitBackendWarmup`,
-`RepoWorktrees`, `ShortHashLengths`, ...) plus `GitWorktree/` (3 files, 311 lines). Tools.Basic: `GitImpl.cs` 4,642 lines
+`RepoWorktrees`, `ShortHashLengths`, ...) plus `GitWorktree/` (3 files, 311 lines). Tools.Basic: `GitService.cs` 4,642 lines
 (about 600 lines of wire DTOs and error codes, about 4,030 lines of Git behaviour), `GitHunkParser` 433, `GitStatusRenameHints`
 413, `GitTools` 246, `GitRemoteTools` 149, `IGitOperations` 30. Git code uses only the BCL and LibGit2Sharp from below
 (name search, not compiled), so it can sit on top of Common.
 
-0. **First, inside Tools.Basic: take the tool-surface text out of `GitImpl` (decided 2026-11-24).** All 53 rendered tool
-   calls (`ToolCallHint.Call(...)`) are in Tools.Basic (51 in `GitImpl.cs`, 2 in `GitTools.cs`); the Common plumbing has none.
+0. **First, inside Tools.Basic: take the tool-surface text out of `GitService` (decided 2026-11-24).** All 53 rendered tool
+   calls (`ToolCallHint.Call(...)`) are in Tools.Basic (51 in `GitService.cs`, 2 in `GitTools.cs`); the Common plumbing has none.
    Three kinds, each with its own treatment:
-   - The `GitErrorDetails` table (`GitImpl.cs:112-136`, about 16 texts keyed by `GitErrorCodes`): moves to the tool side as a
+   - The `GitErrorDetails` table (`GitService.cs:112-136`, about 16 texts keyed by `GitErrorCodes`): moves to the tool side as a
      lookup; the engine sets `Code`, the tool fills `ErrorDetail`.
    - About 20 inline error details with facts (existing tag hash `:1038`, stash entry counts `:1200`/`:1235`, worktree paths
      `:1684-1842`): the engine returns the facts in `[JsonIgnore]` fields plus a hint key; the tool renders the sentence.
@@ -75,8 +75,8 @@ libgit2 and fallback readers, `GitProcess`, `GitHooks`, `GitCommitMessage`, `InP
    area. New `[JsonIgnore]` fields follow the `dto-conventions` skill.
 1. **New project `RoslynSentinel.Git`** between Common and Engines: `Common <- Git <- Engines.* <- Tools.* <- Server.*`. It
    holds the Common plumbing, `GitWorktree/` (Open question 1, resolved), `GitHunkParser`, and the behaviour part of
-   `GitImpl` as an engine (working name `GitEngine`, behind the existing `IGitOperations` seam). The wire DTOs (`GitResult`,
-   `GitStatusResult` and the other 27 records, `GitImpl.cs:11-611`) move with the engine, unchanged on the wire, because the
+   `GitService` as an engine (working name `GitEngine`, behind the existing `IGitOperations` seam). The wire DTOs (`GitResult`,
+   `GitStatusResult` and the other 27 records, `GitService.cs:11-611`) move with the engine, unchanged on the wire, because the
    engine cannot return Tools.Basic types; the tools fill `ErrorDetail` and the notes after the call. `GitTools`,
    `GitRemoteTools`, `GitStatusRenameHints` and `GitHintText` stay in Tools.Basic. LibGit2Sharp moves from
    `RoslynSentinel.Common.csproj:11` to the new project. Namespace stays `RoslynSentinel.Common` for the moved plumbing and
@@ -94,10 +94,10 @@ libgit2 and fallback readers, `GitProcess`, `GitHooks`, `GitCommitMessage`, `InP
 4. **New test project `RoslynSentinel.Tests.Git`** with the 44 OutOfProcess Git fixtures and their support files
    (`CasCommitTestSupport`, `GitCommitMessageTestSupport`, `GitHookTestSupport`, `GitPatchParityHarness`). `GitTestRepo`
    (`Tests.Support.Basic`, 91 references in 58 files across four test projects) stays shared. `ChildProcessCaptureTests` is not
-   Git and stays. Fixtures that construct `GitImpl` (17 files, 22 sites) move to the engine where they test behaviour.
+   Git and stays. Fixtures that construct `GitService` (17 files, 22 sites) move to the engine where they test behaviour.
 5. **Wiring:** `InternalsVisibleTo` from the Git project to Engines.Basic, Tools.Basic, Tests.Git, Tests.ModelEval and
    Tests.Harness (most Git types are `internal`), and from Common to Git; `ProjectReference`s from Engines.Basic, Tools.Basic,
-   Tools.Advanced (worktree harness users `SubAgentChildServerLauncher`, `SubAgentEvalImpl`, `SubAgentRunNaming`; reachable
+   Tools.Advanced (worktree harness users `SubAgentChildServerLauncher`, `SubAgentEvalService`, `SubAgentRunNaming`; reachable
    transitively, explicit for clarity), Server.Advanced, `Utilities.PlanStepRunner` (`Program.cs`, `PlanStepFile.cs`,
    `RunnerOptions.cs`) and the test projects (`Tests.Harness` for `WorktreeTeardownTests`); `RoslynSentinel.slnx`; regenerate
    `docs/generated/architecture_projects.md` (`ArchitectureDocFreshnessTests`); update the CLAUDE.md layering lines (the Git
@@ -121,9 +121,9 @@ Inventory: `BuildEngine` 457, `BuildIsolation` (with `BuildGate`) 515, `TestRunE
    as the `SymbolWireResolver.cs:206` TODO already proposes; `BuildIsolation.RemoveInheritedMsBuildPins` (pure static, used
    by `SolutionRestore.cs:70`) drops to Common; `ChildProcessCapture` stays in Common.
 3. **Inbound edges:** `IdleRestartMonitor.cs:83` (`BuildGate.Shared.IsBusy`, Server may reference the new project);
-   Tools.Basic (`WorkspaceBuildTestImpl`, `WorkspaceHealthMiscImpl.cs:25,33`, `AdminTools.cs:41` construct `BuildEngine`).
+   Tools.Basic (`WorkspaceBuildTestService`, `WorkspaceHealthMiscService.cs:25,33`, `AdminTools.cs:41` construct `BuildEngine`).
    New `AddRoslynSentinelEnginesBuildTest` DI extension replacing `EngineServiceCollectionExtensionsBasic.cs:36,62,63`.
-4. **Tool layer:** `WorkspaceBuildTestImpl.Build`/`RunTest` are already almost all tool concern; optional extraction of
+4. **Tool layer:** `WorkspaceBuildTestService.Build`/`RunTest` are already almost all tool concern; optional extraction of
    `GetTransitiveDependenciesAsync` and `WithUnrestoredProjectFindings` (about 140 lines). No tool class split (that would cost
    a registry entry, goldens and a fresh session for little gain).
 5. **New test project `RoslynSentinel.Tests.BuildTest`** with the OutOfProcess Build fixtures, `RunTestTests` and
@@ -169,7 +169,7 @@ Its mechanics tests are about 250 s. The lever is the 82 fixtures (2,633 s; 1,73
    today) or DI injection into `ServerBinaryStaleness`, `NotFoundEvidence` and `PersistentWorkspaceManager`. Recommend the
    static provider for the move (no constructor changes; the open blocker
    `blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md` makes constructor retyping costly); DI later if wanted.
-3. **Tool text inside Git behaviour. Resolved 2026-11-24: extract first** (Area 1, item 0). Rejected: moving `GitImpl` as-is
+3. **Tool text inside Git behaviour. Resolved 2026-11-24: extract first** (Area 1, item 0). Rejected: moving `GitService` as-is
    with the rendered tool calls inside the engine, which would make every hint edit count as a Git change and put tool names
    in a library layer. Remaining detail for the plan: the hint-key shape (one enum per result kind, or one shared enum) and
    which `[JsonIgnore]` fact fields each result carries.

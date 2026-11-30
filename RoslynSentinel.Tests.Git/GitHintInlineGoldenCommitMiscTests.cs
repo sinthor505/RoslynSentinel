@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the inline (hand-written) failure texts of the commit, checkout and in-progress advice paths (ErrorData.Message and
-// ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitImpl. Literals are captured from
+// ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitService. Literals are captured from
 // the pre-extraction source; a changed literal is a wording change and needs a decision, not a quiet update.
 // Sibling of GitHintTableGoldenTests (table texts only). Git stderr is embedded in some texts: git's wording is version dependent.
 [TestFixture]
@@ -56,7 +56,7 @@ public class GitHintInlineGoldenCommitMiscTests
         Directory.Delete(_repoDir, recursive: true);
     }
 
-    // GitImpl.CommitAsync failure branch: scope=listed pre-stages an untracked path, then a rejecting pre-commit hook declines the
+    // GitService.CommitAsync failure branch: scope=listed pre-stages an untracked path, then a rejecting pre-commit hook declines the
     // commit, so the failure text gets the "Staging already ran" note with a live unstage call.
     [Test]
     public async Task Commit_ListedUntrackedThenHookRejects_StagingNoteAsync()
@@ -80,7 +80,7 @@ public class GitHintInlineGoldenCommitMiscTests
             "The text above ends with the hook's own output. Fix what the hook reports and commit again; the hooks live in .git/hooks, or in the directory named by core.hooksPath.");
     }
 
-    // GitImpl.InProgressAdviceAsync rebase/am branch: a commit attempted while a conflicting rebase is in progress.
+    // GitService.InProgressAdviceAsync rebase/am branch: a commit attempted while a conflicting rebase is in progress.
     [Test]
     public async Task Commit_MidRebase_InProgressAdviceAsync()
     {
@@ -111,7 +111,7 @@ public class GitHintInlineGoldenCommitMiscTests
             "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
     }
 
-    // GitImpl.InProgressAdviceAsync default branch (revert, merge, cherry-pick): a conflicting revert leaves the repo mid-revert.
+    // GitService.InProgressAdviceAsync default branch (revert, merge, cherry-pick): a conflicting revert leaves the repo mid-revert.
     [Test]
     public async Task Revert_ConflictingRevert_InProgressAdviceAsync()
     {
@@ -143,7 +143,7 @@ public class GitHintInlineGoldenCommitMiscTests
             "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
     }
 
-    // GitImpl.CheckoutAsync: branchName missing, so the Error text carries the Git call for checkout in its middle.
+    // GitService.CheckoutAsync: branchName missing, so the Error text carries the Git call for checkout in its middle.
     [Test]
     public async Task RefRequiredCheckout_NoBranchName_InlineCallAsync()
     {

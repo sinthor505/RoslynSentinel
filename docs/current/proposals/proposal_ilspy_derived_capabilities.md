@@ -28,7 +28,7 @@ surface. That is an environment gap under the project mission, not a model failu
   nothing (`SymbolNavigationEngine.cs:711-723`).
 - `GetMethodSource` requires a file. Its not-found helper already calls `SymbolFinder.FindDeclarationsAsync`,
   then drops every candidate with no source location
-  (`RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs:130`, `:133`, `:139-143`). It then reports that no
+  (`RoslynSentinel.Tools.Basic/WorkspaceReadNavigationService.cs:130`, `:133`, `:139-143`). It then reports that no
   such method "is declared in any project of the loaded solution" (`:169`), with no pointer to the referenced
   assembly that may hold it.
 - `InspectSymbol` can reach a metadata symbol from a source snippet, but reports only kind, signature,
@@ -168,7 +168,7 @@ tool's message or description names it.
 ### Slice 3: `reads`, `writes` and `refTaken` relationship queries
 
 Add these to `FindUsagesSearchKind` (`RoslynSentinel.Common/ToolEnums.cs:148-151`) and dispatch them in
-`SymbolRelationshipImpl.RunRelationshipQueryAsync` (`RoslynSentinel.Tools.Basic/SymbolRelationshipImpl.cs:42-50`).
+`SymbolRelationshipService.RunRelationshipQueryAsync` (`RoslynSentinel.Tools.Basic/SymbolRelationshipService.cs:42-50`).
 Include them in the `hideTestHits` set (`:40`). Applies to fields and properties; any other symbol kind gets an
 `InvalidArgument` naming the kinds it supports. **No new DTO:** `SearchResult.Detail` carries the classification.
 
@@ -288,7 +288,7 @@ classifier stays as designed.
 `Microsoft.Build.Locator` ships none and returns empty, so `GetTypeInfo` must tolerate that.
 
 **`QuerySymbolRelationships.filePath` cannot pin a symbol.** It only limits the documents scanned, for `attributeUsages` and
-`objectCreations` (`RoslynSentinel.Tools.Basic/SymbolRelationshipImpl.cs:44-45`, `RoslynSentinel.Engines.Basic/DiscoveryEngine.cs:320-327`).
+`objectCreations` (`RoslynSentinel.Tools.Basic/SymbolRelationshipService.cs:44-45`, `RoslynSentinel.Engines.Basic/DiscoveryEngine.cs:320-327`).
 Slice 3 relies on `Type.Member` or a doc comment ID.
 
 ## Cost / risk

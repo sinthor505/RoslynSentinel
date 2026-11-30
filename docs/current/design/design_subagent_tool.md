@@ -165,10 +165,10 @@ concurrently in the same process. See "New/blocking work" below.
 
 ## Proposed contract
 
-Two new tools, both added as `*Tools`/`*Impl` pairs (`SubAgentEvalTools`/`SubAgentEvalImpl` and
-`SubAgentTools`/`SubAgentImpl`, both in `RoslynSentinel.Server.Advanced`/`RoslynSentinel.Advanced`,
+Two new tools, both added as `*Tools`/`*Service` pairs (`SubAgentEvalTools`/`SubAgentEvalService` and
+`SubAgentTools`/`SubAgentService`, both in `RoslynSentinel.Server.Advanced`/`RoslynSentinel.Advanced`,
 per `project_tools_impl_split_amendment.md`'s convention - see the existing
-`WorkspaceBuildTestTools`/`WorkspaceBuildTestImpl` pair, `WorkspaceBuildTestTools.cs:10-18`, as the
+`WorkspaceBuildTestTools`/`WorkspaceBuildTestService` pair, `WorkspaceBuildTestTools.cs:10-18`, as the
 worked pattern to imitate). They share the same underlying engine and most of the same design
 points; the differences between them are called out explicitly in their own subsections below.
 
@@ -372,7 +372,7 @@ The blocking work, in rough dependency order:
      `GitWorktreeManager.TryRemoveWorktree`'s tolerant-of-failure cleanup
      (`GitWorktreeManager.cs:163-167` - a Windows path-length failure removing deeply-nested build
      output is logged, not fatal, and a leftover worktree is harmless).
-4. **Add the `SubAgentEvalTools`/`SubAgentEvalImpl` and `SubAgentTools`/`SubAgentImpl` pairs**, wiring
+4. **Add the `SubAgentEvalTools`/`SubAgentEvalService` and `SubAgentTools`/`SubAgentService` pairs**, wiring
    the above into the contract in "Proposed contract." Sequencing these two relative to each other is
    not fixed by this doc - `SubAgentEval` is the primary motivating use case and could reasonably land
    first with `SubAgent` following, or both could land together since they share nearly all of steps
@@ -390,7 +390,7 @@ Each of these is independently substantial; this doc does not propose attempting
   concern about a scattered/duplicated access pattern accumulating call sites before a chokepoint
   exists to route them through. Not a dependency either direction.
 - **`project_di_tool_split_plan_2026_09_05` / `project_tools_impl_split_amendment.md`** - both new
-  tools adopt the `*Tools`/`*Impl` split as a matter of course, not as something this doc is
+  tools adopt the `*Tools`/`*Service` split as a matter of course, not as something this doc is
   proposing freshly; no changes to that convention are needed or proposed here.
 - **PlanStepRunner itself** - not superseded or replaced by this proposal. PlanStepRunner remains the
   right tool for a sequenced, multi-step, committed run across several plan files; `SubAgentEval` is
@@ -439,8 +439,8 @@ Each of these is independently substantial; this doc does not propose attempting
 ## Status
 
 Implemented and live-smoke-verified 2026-10-01 (plan Steps 0-8; see
-`docs/current/plans/closed/plan_subagent_tool_implementation.md`). `SubAgentEvalTools`/`SubAgentEvalImpl` and
-`SubAgentTools`/`SubAgentImpl` exist in `RoslynSentinel.Tools.Advanced`, registered under the
+`docs/current/plans/closed/plan_subagent_tool_implementation.md`). `SubAgentEvalTools`/`SubAgentEvalService` and
+`SubAgentTools`/`SubAgentService` exist in `RoslynSentinel.Tools.Advanced`, registered under the
 `SubAgentEval` and `SubAgent` modes. Build is 0 errors and `RoslynSentinel.Tests.SubAgent` (50 tests)
 is green. Live smoke runs of both tools against qwen/qwen3.6-35b-a3b on LM Studio passed on 2026-10-01
 and found two real bugs (stdin inheritance by spawned children; an offloaded child Build/RunTest result

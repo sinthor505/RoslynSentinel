@@ -1,4 +1,4 @@
-// Coverage for the includeTests parameter of SymbolRelationshipImpl.FindReferencesTool. With includeTests:
+// Coverage for the includeTests parameter of SymbolRelationshipService.FindReferencesTool. With includeTests:
 // false, callers whose file lies in a test project (TestProjectDetector.IsTestProject) are dropped before
 // the summary is built and the StatusMessage ends with a dropped-hits note. A filePath that itself lies
 // in a test project disables the filter. The test project references AppProj so its caller binds to Svc.
@@ -47,7 +47,7 @@ public class FindReferencesIncludeTestsTests
     private string _appDocPath = string.Empty;
     private string _testDocPath = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
-    private SymbolRelationshipImpl _impl = null!;
+    private SymbolRelationshipService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -61,11 +61,11 @@ public class FindReferencesIncludeTestsTests
         _testDocPath = Path.Combine(_dir, "TestsProj", "UnitTest1.cs");
 
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _impl = TestTools.SymbolRelationshipImpl(
+        _impl = TestTools.SymbolRelationshipService(
             TestEngines.DiscoveryEngine(_workspaceManager),
             TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             _workspaceManager,
-            NullLogger<SymbolRelationshipImpl>.Instance);
+            NullLogger<SymbolRelationshipService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestsProj",

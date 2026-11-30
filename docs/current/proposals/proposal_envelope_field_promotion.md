@@ -56,7 +56,7 @@ Based on a real `ApplyDiff`-style response:
   "findings": [],
 
   "data": {
-    "succeededFiles": ["C:\\...\\WorkspaceReadNavigationImpl.cs"],
+    "succeededFiles": ["C:\\...\\WorkspaceReadNavigationService.cs"],
     "failedFiles": {},
     "workspaceInSync": true,
     "validationResult": { "success": true, "diagnostics": [] }
@@ -186,8 +186,8 @@ offload-specific pagination concept survives alongside the ordinary one.
 `Findings` (`IReadOnlyList<Finding> Findings`, `SentinelCallToolResult.cs:181-182`, "Non-fatal
 observations surfaced alongside the result. Empty when there are none.") is populated by real call
 sites that pass through genuine multi-item lists, not just 0-or-1 items. Confirmed via
-`WorkspaceBuildTestImpl.GetDiagnostics`/`Build`/`RunTest`
-(`RoslynSentinel.Basic/WorkspaceBuildTestImpl.cs:88-93, 116-147, 149-174`) that `result.Findings`
+`WorkspaceBuildTestService.GetDiagnostics`/`Build`/`RunTest`
+(`RoslynSentinel.Basic/WorkspaceBuildTestService.cs:88-93, 116-147, 149-174`) that `result.Findings`
 flows straight through from the underlying build/test engine result and can carry multiple real
 compiler diagnostics or test failures in one response.
 
@@ -258,8 +258,8 @@ verified**, implemented against `RoslynSentinel.Common.SentinelCallToolResult<T>
 3. `Error` -> `ErrorDetails` (via `RenameSymbol`, ~85 files).
 4. `DirectiveKind` removed entirely from the envelope, per decided change #4 above.
 5. New `StatusMessage` field added (`string?`, top-level), populated at ~15
-   `AppliedChangeSummary` call sites across `RefactoringSignatureImpl.cs`,
-   `RefactoringExtractionDocsImpl.cs`, and `RefactoringStructuralImpl.cs`. These call sites
+   `AppliedChangeSummary` call sites across `RefactoringSignatureService.cs`,
+   `RefactoringExtractionDocsService.cs`, and `RefactoringStructuralService.cs`. These call sites
    deliberately duplicate the same text into both the new top-level `StatusMessage` and the
    existing nested `AppliedChangeSummary.Summary` field for this POC phase, rather than removing
    the nested field - full removal of `data.summary` per the worked example above is left for a

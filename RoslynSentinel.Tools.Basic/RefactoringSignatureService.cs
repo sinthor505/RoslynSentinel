@@ -3,18 +3,18 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
 // Decision 7 step 3 (plan_split_workspace_refactoring_tools_for_di.md): implementation half of the
-// RefactoringSignatureTools/Impl pair. Method bodies below are moved verbatim from
+// RefactoringSignatureTools/Service pair. Method bodies below are moved verbatim from
 // RefactoringStructuralTools.cs (RenameSymbolTool, MethodSignatureTool, ChangeAccessibilityTool,
 // ConstructorParameterTool) except for the ValidateAndApplyAsync private helper, which is duplicated
-// per-Impl-class (each new class owns its own thin instance wrapper around the shared static
+// per-Service-class (each new class owns its own thin instance wrapper around the shared static
 // ValidateAndApplyHelper, per Decision 1-Amendment).
-public class RefactoringSignatureImpl
+public class RefactoringSignatureService
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly SignatureEditEngine _signatureEditEngine;
@@ -26,7 +26,7 @@ public class RefactoringSignatureImpl
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public RefactoringSignatureImpl(
+    public RefactoringSignatureService(
         BasicRefactoringEngine refactoringEngine,
         SignatureEditEngine signatureEditEngine,
         IWorkspaceManager workspaceManager,
@@ -248,7 +248,7 @@ public class RefactoringSignatureImpl
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
 
         // Remember the moves so a later read of the OLD path is told the new one (FileNotFoundMessage). A dry run moved nothing.
-        // TODO MoveType (RefactoringStructuralImpl) and any other tool that deletes a file and creates another do not record their moves; only RenameSymbol and SyncTypeAndFilename (the two TypeFileRename.MoveInto callers) do
+        // TODO MoveType (RefactoringStructuralService) and any other tool that deletes a file and creates another do not record their moves; only RenameSymbol and SyncTypeAndFilename (the two TypeFileRename.MoveInto callers) do
         if (!apply.DryRun)
         {
             foreach (var (from, to) in fileMoves)

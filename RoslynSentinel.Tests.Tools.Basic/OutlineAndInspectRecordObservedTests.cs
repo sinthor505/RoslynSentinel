@@ -23,7 +23,7 @@ public class OutlineAndInspectRecordObservedTests
 
     private FakeWorkspaceManager _fake;
     private WorkspaceTools _tools;
-    private SymbolNavigationImpl _symbols;
+    private SymbolNavigationService _symbols;
     private string _dir;
 
     [SetUp]
@@ -34,11 +34,11 @@ public class OutlineAndInspectRecordObservedTests
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
         _tools = Battery.Basic.TestTools.WorkspaceTools(_fake);
-        _symbols = new SymbolNavigationImpl(
+        _symbols = new SymbolNavigationService(
             Battery.Basic.TestEngines.SymbolNavigationEngine(_fake, NullLogger<SymbolNavigationEngine>.Instance),
             Battery.Basic.TestEngines.ImpactAnalyzer(_fake, NullLogger<ImpactAnalyzer>.Instance),
             _fake,
-            NullLogger<SymbolNavigationImpl>.Instance);
+            NullLogger<SymbolNavigationService>.Instance);
     }
 
     [TearDown]

@@ -229,7 +229,7 @@ public sealed class UsingDocsTypedMemberTests
     [Category("RefactoringExtractionDocsTools")]
     public void SummaryCommentImpl_PreferredTargetParameter_IsEnumDefaultingToConstructor()
     {
-        var parameter = typeof(RefactoringExtractionDocsImpl).GetMethod(nameof(RefactoringExtractionDocsImpl.SummaryComment))!
+        var parameter = typeof(RefactoringExtractionDocsService).GetMethod(nameof(RefactoringExtractionDocsService.SummaryComment))!
             .GetParameters().Single(p => p.Name == "preferredTarget");
         Assert.That(parameter.ParameterType, Is.EqualTo(typeof(PreferredTarget)));
         Assert.That(parameter.HasDefaultValue, Is.True);

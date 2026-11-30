@@ -15,9 +15,9 @@ public static class ToolServiceCollectionExtensionsAdvanced
     /// <summary>
     /// Registers the dependencies of the Advanced tool classes: <see cref="ToolGraph"/> (scanned from
     /// <see cref="AsyncifyTools"/>'s <c>[Produces]</c> attributes) and <see cref="FailureRouter"/>. The Advanced
-    /// tools have no <c>*Impl</c> helpers registered in DI.
+    /// tools have no <c>*Service</c> helpers registered in DI.
     /// </summary>
-    public static IServiceCollection AddRoslynSentinelToolImplsAdvanced(this IServiceCollection services)
+    public static IServiceCollection AddRoslynSentinelToolServicesAdvanced(this IServiceCollection services)
     {
         // ToolGraph + FailureRouter -> pilot: scans AsyncifyTools for [Produces] attributes.
         services.TryAddSingleton(BuildToolGraph(new[] { typeof(AsyncifyTools) }));

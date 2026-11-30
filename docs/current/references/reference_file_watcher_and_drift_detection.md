@@ -119,7 +119,7 @@ you last read it"). A target with no entry is allowed.
   so). A `dryRun` returns before the chokepoint and is never stale-checked.
 - Ratchet: `StaleReadPolicyRatchetTests` (`Tests.Basic`) is a syntax scan of the production projects outside
   `Common`: every `ApplyProposedChangesAsync(` invocation must name a `staleReadPolicy:` argument or be
-  allowlisted as `<file>::<member>` with a reason (today only `WorkspaceFileEditImpl::UndoChange` and
+  allowlisted as `<file>::<member>` with a reason (today only `WorkspaceFileEditService::UndoChange` and
   `::CreateFile`); a second test fails when an allowlist key no longer matches, so the list only shrinks. It
   checks that the argument is PRESENT, not which value it carries, and it does not see the helper's default.
 - Mapping to the tool result: `WriteRefusal.TryMap(toolName, result, out ResultError)`
@@ -265,7 +265,7 @@ Problem it fixes: a `Search` that finds nothing because another agent or session
 - Where it is called: text mode, inside `SearchSolutionText` on its one zero-result return
   (`NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: true)`, merged after the `OrientationBreaker` finding when
   that tripped). Every other mode: a post-process in `DispatchSearch` (`WorkspaceReadNavigationTools`), after `DispatchSearchCore`,
-  `WorkspaceReadNavigationImpl.AddZeroHitEvidence(mode, query, result)`, which acts only when `!IsError`, `TotalRecords == 0`, the
+  `WorkspaceReadNavigationService.AddZeroHitEvidence(mode, query, result)`, which acts only when `!IsError`, `TotalRecords == 0`, the
   mode is not text and the query is not blank (it passes `isRegex: false`). No change when there are hits.
 - `ForZeroHitSearch` returns nothing unless the call's `ToolCallContext` has an `AgentId` and the solution root is non-blank. It calls
   `NotFoundEvidence.FindAcrossFiles`, which skips a blank term, an identifier-shaped term shorter than 3 characters and a regex

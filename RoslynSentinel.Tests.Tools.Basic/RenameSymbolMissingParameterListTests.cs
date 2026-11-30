@@ -58,7 +58,7 @@ public class RenameSymbolMissingParameterListTests
             var file = Path.Combine(dir, "Calc.cs");
             File.WriteAllText(file, Source);
             using var manager = NewManager(file);
-            var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureImpl(manager));
+            var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
             return await tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName, dryRun: true);
         }
         finally

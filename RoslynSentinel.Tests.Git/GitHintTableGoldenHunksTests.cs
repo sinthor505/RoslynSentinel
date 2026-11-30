@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the full-sentence text that the remaining GitErrorDetails members render (ErrorData.Message and
-// ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitImpl. Literals were captured
+// ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitService. Literals were captured
 // from the pre-extraction source; a changed literal is a wording change and needs a decision, not a quiet update.
 // Sibling of GitHintTableGoldenTests (the other 12 members).
 [TestFixture]
@@ -223,7 +223,7 @@ public class GitHintTableGoldenHunksTests
             GitOperation.commit,
             message: "should not land");
 
-        // Git prints the lock path with forward slashes; GitImpl joins the git dir (forward slashes) with a backslash.
+        // Git prints the lock path with forward slashes; GitService joins the git dir (forward slashes) with a backslash.
         AssertGolden(
             result,
             GitErrorCodes.IndexLocked,

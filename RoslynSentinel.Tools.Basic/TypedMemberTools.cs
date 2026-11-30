@@ -5,16 +5,16 @@ namespace RoslynSentinel.Tools.Basic;
 /// <summary>
 /// Generates a typed property or field in an existing type, split out of the Member tool so the
 /// always-loaded Member schema does not carry the nine typed-only params. Delegates to
-/// <see cref="RefactoringStructuralImpl.TypedMember"/>.
+/// <see cref="RefactoringStructuralService.TypedMember"/>.
 /// </summary>
 [McpServerToolType]
 public class TypedMemberTools
 {
-    private readonly RefactoringStructuralImpl _impl;
+    private readonly RefactoringStructuralService _service;
 
-    public TypedMemberTools(RefactoringStructuralImpl impl)
+    public TypedMemberTools(RefactoringStructuralService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     [McpServerTool(Name = "TypedMember")]
@@ -46,7 +46,7 @@ public class TypedMemberTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        return _impl.TypedMember(reason, filePath, containerName, typedKind, typedName, typedType,
+        return _service.TypedMember(reason, filePath, containerName, typedKind, typedName, typedType,
             accessibility, hasSetter, isInit, isReadonly, isStatic, isConst, initializer, contextSnippet, lineBefore, lineAfter,
             dryRun, returnDiff, cancellationToken);
     }

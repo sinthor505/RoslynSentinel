@@ -1,6 +1,6 @@
 # Tool role attribute: derive "which tool can I name in advice" from the tool classes
 
-**Status:** PROPOSED 2026-11-05. Design agreed in discussion, nothing built; attribute shape and the `ToolsetCatalog` question are open. RESHAPE 2026-11-29: per [the layering proposal](proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, D-Q52, D-Q113), roles are the "kind of next step" vocabulary; a role-to-tools table in `Impl.Core` comes first; the attribute's home is `Impl.Core`, not `Common`, and its timing is settled by the tool-list review (Q89, TODO.md).
+**Status:** PROPOSED 2026-11-05. Design agreed in discussion, nothing built; attribute shape and the `ToolsetCatalog` question are open. RESHAPE 2026-11-29: per [the layering proposal](proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, D-Q52, D-Q113), roles are the "kind of next step" vocabulary; a role-to-tools table in `Services.Core` comes first; the attribute's home is `Services.Core`, not `Common`, and its timing is settled by the tool-list review (Q89, TODO.md).
 
 ## Motivation
 
@@ -11,8 +11,8 @@ which was not exposed in that run.
 
 Unconditional tool-name sites (verified 2026-11-05):
 
-- `RoslynSentinel.Tools.Basic/WorkspaceFileEditImpl.cs:190` (`BuildFileNotFoundError`, names `ListSolutionItems`)
-- `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs:93` (second `BuildFileNotFoundError`, same text)
+- `RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs:190` (`BuildFileNotFoundError`, names `ListSolutionItems`)
+- `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationService.cs:93` (second `BuildFileNotFoundError`, same text)
 - `RoslynSentinel.Common/DocumentLookup.cs:123` (`DocumentLookup.Describe`)
 - `RoslynSentinel.Common/OrientationCircuitBreaker.cs:70` (`StateMessage`, names `ListAll` and `ListSolutionItems`)
 - `RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs:472-473` (`ParameterHints`, `filePath` hint text)

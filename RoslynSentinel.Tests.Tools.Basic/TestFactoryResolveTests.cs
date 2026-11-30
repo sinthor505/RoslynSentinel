@@ -202,17 +202,17 @@ public class TestFactoryResolveTests
     [Test]
     public void WorkspaceReadNavigationImpl_ManagerOnly()
     {
-        var impl = TestTools.WorkspaceReadNavigationImpl(_wm);
-        Assert.That(impl, Is.TypeOf<WorkspaceReadNavigationImpl>());
+        var impl = TestTools.WorkspaceReadNavigationService(_wm);
+        Assert.That(impl, Is.TypeOf<WorkspaceReadNavigationService>());
         Assert.That(Holds(impl, _wm), Is.True);
     }
 
     [Test]
     public void WorkspaceReadNavigationImpl_ManagerAndLogger()
     {
-        var logger = NullLogger<WorkspaceReadNavigationImpl>.Instance;
-        var impl = TestTools.WorkspaceReadNavigationImpl(_wm, logger);
-        Assert.That(impl, Is.TypeOf<WorkspaceReadNavigationImpl>());
+        var logger = NullLogger<WorkspaceReadNavigationService>.Instance;
+        var impl = TestTools.WorkspaceReadNavigationService(_wm, logger);
+        Assert.That(impl, Is.TypeOf<WorkspaceReadNavigationService>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(impl, logger), Is.True);
     }
@@ -238,7 +238,7 @@ public class TestFactoryResolveTests
         var validation = TestEngines.ValidationEngine(_wm, diff, NullLogger<ValidationEngine>.Instance);
         var diagnostic = TestEngines.DiagnosticEngine(_wm);
         var navigation = TestEngines.SymbolNavigationEngine(_wm, NullLogger<SymbolNavigationEngine>.Instance);
-        var readNav = TestTools.WorkspaceReadNavigationImpl(_wm, NullLogger<WorkspaceReadNavigationImpl>.Instance);
+        var readNav = TestTools.WorkspaceReadNavigationService(_wm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var tools = TestTools.WorkspaceTools(
             _wm, validation, diff, diagnostic, TestEngines.StructuralRefinementEngine(_wm, config), config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_wm, diagnostic), navigation, TestEngines.TestRunEngine(_wm), readNav, WriteToolAdviceHelper.WithAllToolsExposed());
@@ -372,8 +372,8 @@ public class TestFactoryResolveTests
     [Test]
     public void WorkspaceHealthMiscImpl_ManagerOnly()
     {
-        var impl = TestTools.WorkspaceHealthMiscImpl(_wm);
-        Assert.That(impl, Is.TypeOf<WorkspaceHealthMiscImpl>());
+        var impl = TestTools.WorkspaceHealthMiscService(_wm);
+        Assert.That(impl, Is.TypeOf<WorkspaceHealthMiscService>());
         Assert.That(Holds(impl, _wm), Is.True);
     }
 
@@ -381,8 +381,8 @@ public class TestFactoryResolveTests
     public void WorkspaceHealthMiscImpl_ManagerAndConfig()
     {
         var config = TestEngines.SentinelConfiguration();
-        var impl = TestTools.WorkspaceHealthMiscImpl(_wm, config);
-        Assert.That(impl, Is.TypeOf<WorkspaceHealthMiscImpl>());
+        var impl = TestTools.WorkspaceHealthMiscService(_wm, config);
+        Assert.That(impl, Is.TypeOf<WorkspaceHealthMiscService>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(impl, config), Is.True, "the explicit configuration must be the one the impl holds");
     }
@@ -401,9 +401,9 @@ public class TestFactoryResolveTests
         var structural = TestEngines.StructuralRefinementEngine(_wm, config);
         var logger = NullLogger.Instance;
 
-        var impl = TestTools.RefactoringStructuralImpl(refactoring, memberEdit, declarationModifier, staticConversion, structural, navigation, _wm, validation, logger);
+        var impl = TestTools.RefactoringStructuralService(refactoring, memberEdit, declarationModifier, staticConversion, structural, navigation, _wm, validation, logger);
 
-        Assert.That(impl, Is.TypeOf<RefactoringStructuralImpl>());
+        Assert.That(impl, Is.TypeOf<RefactoringStructuralService>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(impl, refactoring), Is.True, "explicit engines must be the ones the impl holds");
         Assert.That(Holds(impl, memberEdit), Is.True);
@@ -421,7 +421,7 @@ public class TestFactoryResolveTests
         var config = TestEngines.SentinelConfiguration();
         var validation = TestEngines.ValidationEngine(_wm);
         var navigation = TestEngines.SymbolNavigationEngine(_wm);
-        var impl = TestTools.RefactoringStructuralImpl(
+        var impl = TestTools.RefactoringStructuralService(
             TestEngines.BasicRefactoringEngine(_wm, NullLogger<BasicRefactoringEngine>.Instance, config),
             TestEngines.MemberEditEngine(_wm, config),
             TestEngines.DeclarationModifierEngine(_wm, navigation),
@@ -437,7 +437,7 @@ public class TestFactoryResolveTests
     [Test]
     public void TestCategoryTaggingTools_Impl()
     {
-        var impl = TestTools.TestCategoryTaggingImpl(
+        var impl = TestTools.TestCategoryTaggingService(
             TestEngines.TestCategoryTaggingEngine(_wm),
             TestEngines.TestCategoryApplyEngine(_wm, TestEngines.ValidationEngine(_wm)),
             _wm,
@@ -474,9 +474,9 @@ public class TestFactoryResolveTests
         var applier = TestEngines.TestCategoryApplyEngine(_wm, TestEngines.ValidationEngine(_wm));
         var logger = NullLogger.Instance;
 
-        var impl = TestTools.TestCategoryTaggingImpl(planner, applier, _wm, logger);
+        var impl = TestTools.TestCategoryTaggingService(planner, applier, _wm, logger);
 
-        Assert.That(impl, Is.TypeOf<TestCategoryTaggingImpl>());
+        Assert.That(impl, Is.TypeOf<TestCategoryTaggingService>());
         Assert.That(Holds(impl, planner), Is.True, "explicit engines must be the ones the impl holds");
         Assert.That(Holds(impl, applier), Is.True);
         Assert.That(Holds(impl, _wm), Is.True);
@@ -488,11 +488,11 @@ public class TestFactoryResolveTests
     {
         var discovery = TestEngines.DiscoveryEngine(_wm);
         var navigation = TestEngines.SymbolNavigationEngine(_wm, NullLogger<SymbolNavigationEngine>.Instance);
-        var logger = NullLogger<SymbolRelationshipImpl>.Instance;
+        var logger = NullLogger<SymbolRelationshipService>.Instance;
 
-        var impl = TestTools.SymbolRelationshipImpl(discovery, navigation, _wm, logger);
+        var impl = TestTools.SymbolRelationshipService(discovery, navigation, _wm, logger);
 
-        Assert.That(impl, Is.TypeOf<SymbolRelationshipImpl>());
+        Assert.That(impl, Is.TypeOf<SymbolRelationshipService>());
         Assert.That(Holds(impl, discovery), Is.True, "explicit engines must be the ones the impl holds");
         Assert.That(Holds(impl, navigation), Is.True);
         Assert.That(Holds(impl, _wm), Is.True);
@@ -502,8 +502,8 @@ public class TestFactoryResolveTests
     [Test]
     public void RefactoringStructuralImpl_ManagerOnly_EnginesShareTheCallersManager()
     {
-        var impl = TestTools.RefactoringStructuralImpl(_wm);
-        Assert.That(impl, Is.TypeOf<RefactoringStructuralImpl>());
+        var impl = TestTools.RefactoringStructuralService(_wm);
+        Assert.That(impl, Is.TypeOf<RefactoringStructuralService>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(FieldOfType<ValidationEngine>(impl), _wm), Is.True);
         Assert.That(Holds(FieldOfType<SymbolNavigationEngine>(impl), _wm), Is.True);
@@ -514,14 +514,14 @@ public class TestFactoryResolveTests
     {
         var tools = TestTools.RefactoringStructuralTools(_wm);
         Assert.That(tools, Is.TypeOf<RefactoringStructuralTools>());
-        Assert.That(Holds(FieldOfType<RefactoringStructuralImpl>(tools), _wm), Is.True);
+        Assert.That(Holds(FieldOfType<RefactoringStructuralService>(tools), _wm), Is.True);
     }
 
     [Test]
     public void RefactoringExtractionDocsImpl_ManagerOnly()
     {
-        var impl = TestTools.RefactoringExtractionDocsImpl(_wm);
-        Assert.That(impl, Is.TypeOf<RefactoringExtractionDocsImpl>());
+        var impl = TestTools.RefactoringExtractionDocsService(_wm);
+        Assert.That(impl, Is.TypeOf<RefactoringExtractionDocsService>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(FieldOfType<ValidationEngine>(impl), _wm), Is.True);
     }
@@ -529,8 +529,8 @@ public class TestFactoryResolveTests
     [Test]
     public void RefactoringSignatureImpl_ManagerOnly()
     {
-        var impl = TestTools.RefactoringSignatureImpl(_wm);
-        Assert.That(impl, Is.TypeOf<RefactoringSignatureImpl>());
+        var impl = TestTools.RefactoringSignatureService(_wm);
+        Assert.That(impl, Is.TypeOf<RefactoringSignatureService>());
         Assert.That(Holds(impl, _wm), Is.True);
         Assert.That(Holds(FieldOfType<ValidationEngine>(impl), _wm), Is.True);
     }

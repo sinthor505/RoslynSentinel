@@ -185,7 +185,7 @@ Basic, not the other way, so a Basic-tier tool stays usable by both).
 - **New engine method** on `RefactoringEngine.cs` (already the largest file in the solution per the
   ~27-site `NormalizeWhitespace` inventory alone, `docs/obsolete/plan-normalize-whitespace-full-
   sweep-v1.md`'s per-file counts) — adds to an already-large surface rather than a new file, unless
-  this is treated as the next candidate for the `Tools/Impl` split work
+  this is treated as the next candidate for the `Tools/Services` split work
   (`docs/current/project_di_tool_split_plan_2026_09_05` per memory, or whichever doc that's been
   promoted to) already in progress for other reasons.
 - **Argument-shape rewriting is a new kind of mutation** for this codebase: every existing mutating

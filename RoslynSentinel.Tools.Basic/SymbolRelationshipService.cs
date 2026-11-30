@@ -2,12 +2,12 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
-public class SymbolRelationshipImpl
+public class SymbolRelationshipService
 {
     private readonly DiscoveryEngine _discoveryEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
@@ -26,7 +26,7 @@ public class SymbolRelationshipImpl
         "Field",
         "Event"
     };
-    public SymbolRelationshipImpl(DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine, ISolutionProvider workspaceManager, ILogger logger)
+    public SymbolRelationshipService(DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine, ISolutionProvider workspaceManager, ILogger logger)
     {
         _discoveryEngine = discoveryEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
@@ -199,7 +199,7 @@ public class SymbolRelationshipImpl
         // (host 113, 2026-11-10, run 209) repeated the same call 9 times. Say what is missing and how to get it.
         if (string.IsNullOrWhiteSpace(filePath) && string.IsNullOrWhiteSpace(docCommentId))
         {
-            var search = RoslynSentinel.Impl.Core.Hints.ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName ?? "<name>"));
+            var search = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName ?? "<name>"));
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
@@ -263,7 +263,7 @@ public class SymbolRelationshipImpl
     private async Task<Dictionary<string, string>> BuildTestDocumentMapAsync(string resolvedAbsolutePath, CancellationToken cancellationToken)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        // READCHOKEPOINT-CAST: same cast as SymbolNavigationImpl.LocateSymbolTool; ISolutionProvider has no GetSolutionAsync.
+        // READCHOKEPOINT-CAST: same cast as SymbolNavigationService.LocateSymbolTool; ISolutionProvider has no GetSolutionAsync.
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         foreach (var project in solution.Projects)
         {

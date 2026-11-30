@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// The in-process commit route of <c>GitImpl.CommitAsync</c> in linked worktrees and in repositories without a local
+/// The in-process commit route of <c>GitService.CommitAsync</c> in linked worktrees and in repositories without a local
 /// <c>core.autocrlf</c> pin. Companion to <c>GitInProcessCommitRouteTests</c>, which covers a plain repository. The route
 /// switch lives in the common config, so a worktree inherits it from its main repository, and the commit-route log always
 /// lands in the main repository's common directory, never under <c>.git/worktrees/</c>.

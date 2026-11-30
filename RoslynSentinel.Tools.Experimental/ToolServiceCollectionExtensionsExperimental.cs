@@ -6,7 +6,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
 /// Tool-layer DI registration for the Experimental tool classes (see <c>ToolServiceCollectionExtensionsBasic</c>
-/// in Tools.Basic for the shared rationale). No <c>AddRoslynSentinelToolImplsExperimental</c> exists because no
+/// in Tools.Basic for the shared rationale). No <c>AddRoslynSentinelToolServicesExperimental</c> exists because no
 /// Experimental tool class has a registered helper dependency.
 /// </summary>
 public static class ToolServiceCollectionExtensionsExperimental

@@ -59,14 +59,14 @@ Results are in the proposal's Spike results section. The project stays at `c:\tm
 ### Step 3 - `GetTypeInfo` on metadata types
 
 - Files: `RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs` (`GetTypeMembersDetailAsync`),
-  `RoslynSentinel.Tools.Basic/SymbolNavigationImpl.cs`.
+  `RoslynSentinel.Tools.Basic/SymbolNavigationService.cs`.
 - Change: fall back to the resolver when source lookup finds nothing. `TypeMemberDetail.FilePath` and `Line` are null for
   metadata members. Reuses `TypeMemberDetail`; no new DTO.
 - Done when: `GetTypeInfo` on `StringBuilder` lists its public members, and `Person` returns the same output as before.
 
 ### Step 4 - Metadata hits in zero-result messages
 
-- Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs` (`BuildMethodNotFoundErrorAsync`, `:130-169`), the
+- Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationService.cs` (`BuildMethodNotFoundErrorAsync`, `:130-169`), the
   `Search(mode: symbol)` zero-result path.
 - Change: name the fully qualified symbol and assembly and give the next call. When `GetTypeInfo` is inactive, name the
   `McpToolsetControl` call first, following `WriteToolAdvice_UnderAllowList_NamesOnlyAllowedTools`. The fallback stops at the first
@@ -79,7 +79,7 @@ Results are in the proposal's Spike results section. The project stays at `c:\tm
 ### Step 5 - `reads`, `writes` and `refTaken`
 
 - Files: new classifier in `RoslynSentinel.Engines.Basic`, `RoslynSentinel.Common/ToolEnums.cs:150`,
-  `RoslynSentinel.Tools.Basic/SymbolRelationshipImpl.cs:40-50`, tests.
+  `RoslynSentinel.Tools.Basic/SymbolRelationshipService.cs:40-50`, tests.
 - Change: per the proposal's Slice 3 table. Rows are `SearchResult`, with the class and context in `Detail`; no new DTO. Applies
   to fields and properties. An ambiguous name returns `Ambiguous`. Senior lane, because it is a new algorithm.
 - Done when: one test per table row passes, including `possibleWrite`, `unclassified` and the initializer row.
@@ -87,7 +87,7 @@ Results are in the proposal's Spike results section. The project stays at `c:\tm
 ### Step 6 - `exposedBy`
 
 - Files: `RoslynSentinel.Engines.Basic/DiscoveryEngine.cs`, `RoslynSentinel.Common/ToolEnums.cs:150`,
-  `RoslynSentinel.Tools.Basic/SymbolRelationshipImpl.cs`, tests.
+  `RoslynSentinel.Tools.Basic/SymbolRelationshipService.cs`, tests.
 - Change: per the proposal's Slice 4. Symbol comparison, recursing through generics, arrays, tuples and pointers. No new DTO.
 - Done when: tests cover each member position, `Task<List<Foo>>`, explicit interface implementations, and a same-named type in
   another namespace that must not match.

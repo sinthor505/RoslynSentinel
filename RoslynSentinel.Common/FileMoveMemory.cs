@@ -7,7 +7,7 @@ namespace RoslynSentinel.Common;
 /// A chain A -> B -> C resolves to C. Paths are compared with <see cref="PathComparison"/>. Cleared when a solution is
 /// (re)loaded, because the record describes the previous session's files.
 /// DEVIATION from a DI singleton, on purpose: the MCP pipeline builds a fresh tool-class instance per call (ActivatorUtilities, not the
-/// registered singleton), the Impl classes are also constructed by hand in tests and by the legacy facades, and the not-found
+/// registered singleton), the Service classes are also constructed by hand in tests and by the legacy facades, and the not-found
 /// text is built in static helpers in Common, so a constructor-injected instance would be empty at the next call. Same reasoning
 /// and shape as the other process-wide per-call memories (<c>RewrittenLineMemory.Shared</c>); tests use their own instance.
 /// DTO-EXEMPT: no new data type, the lookup returns its result through out parameters.

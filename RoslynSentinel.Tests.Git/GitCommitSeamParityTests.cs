@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// The reads and checks <c>GitImpl.CommitAsync</c> makes around <c>git commit</c> that plan 5a slice 3 moved onto the reader seam:
+/// The reads and checks <c>GitService.CommitAsync</c> makes around <c>git commit</c> that plan 5a slice 3 moved onto the reader seam:
 /// <see cref="IGitReader.ResolveCommitAbbreviation"/> (the summary line's abbreviation to a full hash), <see cref="IGitReader.GetCommitMessage"/> (the committed message),
 /// <see cref="IGitReader.GetUpstreamContainingHead"/> (the amend-published check), <see cref="IGitReader.GetInProgressOperation"/> and <see cref="IGitReader.HasStagedChanges"/>
 /// (the failure-path advice and the nothing-staged classification), plus the remaining-staged list through <see cref="IGitReader.GetNameStatus"/>.

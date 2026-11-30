@@ -7,19 +7,19 @@ namespace RoslynSentinel.Tools.Basic;
 
 /// <summary>
 /// Branch, checkout, remote (push/fetch/pull), tag, stash and worktree operations, split out of the
-/// Git tool so the always-loaded Git schema stays small. Delegates to the same GitImpl methods.
+/// Git tool so the always-loaded Git schema stays small. Delegates to the same GitService methods.
 /// Deliberately NOT marked [UnrecoverableBreaker]: only the read-oriented Git tool is allowed while
 /// the unrecoverable breaker is tripped.
 /// </summary>
 [McpServerToolType]
 public class GitRemoteTools
 {
-    private readonly GitRemoteImpl _gitRemoteImpl;
+    private readonly GitRemoteService _gitRemoteService;
 
     public GitRemoteTools(IWorkspaceManager workspaceManager,
         ILogger<GitRemoteTools> logger)
     {
-        _gitRemoteImpl = new GitRemoteImpl(workspaceManager, logger);
+        _gitRemoteService = new GitRemoteService(workspaceManager, logger);
     }
 
     [McpServerTool(Name = "GitRemote")]
@@ -76,5 +76,5 @@ public class GitRemoteTools
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: configValue is required for config set; unused otherwise.
     [Description("config set: the value to store")]
         string? configValue = null,
-    CancellationToken cancellationToken = default) => _gitRemoteImpl.GitRemoteTool(reason, operation, action, branchName, startPoint, deleteBranch, createBranch, remoteName, setUpstream, rebase, tagName, @ref, message, count, paths, stashIndex, includeUntracked, worktreePath, discardUncommittedChanges, repoPath, configKey, configValue, cancellationToken);
+    CancellationToken cancellationToken = default) => _gitRemoteService.GitRemoteTool(reason, operation, action, branchName, startPoint, deleteBranch, createBranch, remoteName, setUpstream, rebase, tagName, @ref, message, count, paths, stashIndex, includeUntracked, worktreePath, discardUncommittedChanges, repoPath, configKey, configValue, cancellationToken);
 }

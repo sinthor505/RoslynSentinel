@@ -1404,7 +1404,7 @@ public class GitEngine : IGitOperations
         return null;
     }
 
-    // Runs git through the shared GitProcess runner and keeps GitImpl's old contract: a git that does not exit
+    // Runs git through the shared GitProcess runner and keeps GitService's old contract: a git that does not exit
     // within GitProcessTimeout is killed and surfaces as TimeoutException (a caller-supplied token still cancels
     // earlier and surfaces as OperationCanceledException). The timeout covers MCP calls that omit cancellationToken,
     // which would otherwise wait on a hung git process forever.

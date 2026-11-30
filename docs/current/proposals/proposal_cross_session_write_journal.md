@@ -65,10 +65,10 @@
   but the watcher treats Renamed events as drift, so that needs its own design.
 - **Blob coverage (measured 2026-11-09).** 45 direct `ApplyProposedChangesAsync` sites in 9 production
   files; the chokepoint writes no blob itself. 35 reach a blob write (19 in the same method, 16 via a caller
-  or Asyncify summary chain), 5 confirmed without (`UndoChange` WorkspaceFileEditImpl.cs:142,
+  or Asyncify summary chain), 5 confirmed without (`UndoChange` WorkspaceFileEditService.cs:142,
   `RetryFailedChanges` -> PWM.RetryFailedChangesAsync, CommentingTools BulkComment seed phase :146,
   MsToolAugmentEngine sort-usings :623 and format :768), 5 untraced (AsyncifyTools
-  RunHandlerConvertPhaseAsync cleanup applies :3268-3350). `GitImpl` writes no blob and bypasses the
+  RunHandlerConvertPhaseAsync cleanup applies :3268-3350). `GitService` writes no blob and bypasses the
   chokepoint; file-changing operations: stash apply/pop/push, reset --merge, reset soft/mixed, checkout,
   revert, pull, worktree add/remove. A chokepoint-level journal append covers all 45 sites; Git needs its
   own append.
@@ -145,7 +145,7 @@ codebase. Rather than add parameters across 50 call sites in 11 files, set an
 beside the existing `AddDriftFilter` (`ServiceRegistrationExtensionsBasic.cs:513`), and read it in the
 chokepoint. When the context is absent (internal callers), log `tool: null`.
 
-Git mutating operations (`GitImpl`: commit, restore, checkout, reset, revert, stash pop) bypass both
+Git mutating operations (`GitService`: commit, restore, checkout, reset, revert, stash pop) bypass both
 the chokepoint and the blobs and need their own append.
 
 ### Drift-detector integration
@@ -210,7 +210,7 @@ up in the other sessions' journals:
   live on a share?
 - Does the `AsyncLocal` survive every path into the chokepoint (batch tools, background tasks,
   `RetryFailedChanges`)? Untraced.
-- `Git` mutations: which hook point in `GitImpl`, and how to record resulting file hashes cheaply
+- `Git` mutations: which hook point in `GitService`, and how to record resulting file hashes cheaply
   after a checkout/reset touching many files.
 - Journal retention if a session dies with dirty files nobody ever commits.
 - Worktrees: is `git rev-parse --git-common-dir` the right root for sessions in different worktrees
@@ -258,4 +258,4 @@ Worth their own TODO entries:
 
 ## Decisions (todo review 2026-11-20)
 
-- **Implementation shape: pass the ledger into `TryMap`.** Re-verified unbuilt 2026-11-20 (`Common/WriteRefusal.cs:37` `StaleReadError(toolName, result)`, marker at :51). `WriteRefusal.TryMap`/`StaleReadError` take the `IEditAttributionLedgerProvider` (or the ledger); the attribution text comes from one shared formatter in `Common`, reused by `UndoConcurrentEditConflict` (`Tools.Basic/WorkspaceFileEditImpl.cs:501-566`, which already does the `GetLatest` lookup and wording); `FailedFiles` keys are normalised with `PathComparison` before `GetLatest`. Why: one wording for both refusals, fewer call sites than callers rendering the text. Acceptance unchanged (above).
+- **Implementation shape: pass the ledger into `TryMap`.** Re-verified unbuilt 2026-11-20 (`Common/WriteRefusal.cs:37` `StaleReadError(toolName, result)`, marker at :51). `WriteRefusal.TryMap`/`StaleReadError` take the `IEditAttributionLedgerProvider` (or the ledger); the attribution text comes from one shared formatter in `Common`, reused by `UndoConcurrentEditConflict` (`Tools.Basic/WorkspaceFileEditService.cs:501-566`, which already does the `GetLatest` lookup and wording); `FailedFiles` keys are normalised with `PathComparison` before `GetLatest`. Why: one wording for both refusals, fewer call sites than callers rendering the text. Acceptance unchanged (above).

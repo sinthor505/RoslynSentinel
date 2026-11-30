@@ -1,15 +1,15 @@
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 
 // Decision 7 step 3 (plan_split_workspace_refactoring_tools_for_di.md): implementation half of the
-// RefactoringExtractionDocsTools/Impl pair. Method bodies below are moved verbatim from
+// RefactoringExtractionDocsTools/Service pair. Method bodies below are moved verbatim from
 // RefactoringStructuralTools.cs (GenerateMapping, UsingDirectiveTool, SummaryCommentTool, ExtractLocalVariableTool,
-// ExtractMethodTool). ValidateAndApplyAsync is duplicated per-Impl-class per Decision 1-Amendment.
-public class RefactoringExtractionDocsImpl
+// ExtractMethodTool). ValidateAndApplyAsync is duplicated per-Service-class per Decision 1-Amendment.
+public class RefactoringExtractionDocsService
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly MsToolAugmentEngine _msToolAugmentEngine;
@@ -21,7 +21,7 @@ public class RefactoringExtractionDocsImpl
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public RefactoringExtractionDocsImpl(
+    public RefactoringExtractionDocsService(
         BasicRefactoringEngine refactoringEngine,
         MsToolAugmentEngine msToolAugmentEngine,
         SymbolNavigationEngine symbolNavigationEngine,

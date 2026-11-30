@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tools.Advanced;
 

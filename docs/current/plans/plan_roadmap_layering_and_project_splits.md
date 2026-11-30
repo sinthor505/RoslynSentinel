@@ -151,14 +151,14 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   clean at 06fc275f; 11 steps).
 - Depends on: Phase 3
 - Effect: text-neutral.
-- Change: `ToolCallHint` and the signature catalog take their `RoslynSentinel.Impl.Core.<Area>` namespace while still in Common; a `using` of it
-  below the `Impl` layer is then a visible violation, and the later project move rewrites no references. The other roles of Common are decided
-  after the pilot. `ToolErrorMapper` is split out of `ToolException.cs`: `ToResultError` and `ToErrorMessage` take the `Impl.Core` namespace,
-  `ToStructuredDetail` stays in `Common` as a kernel helper (D-Q38, D-Q111). The layering line gains the `Impl` layer (`Common` <- `Git` <-
-  `Engines.*` <- `Impl.*` <- `Tools.*` <- `Server.*`, D-Q49); the CLAUDE.md wording changes in the plan that creates the `Impl.Core` project.
+- Change: `ToolCallHint` and the signature catalog take their `RoslynSentinel.Services.Core.<Area>` namespace while still in Common; a `using` of it
+  below the `Services` layer is then a visible violation, and the later project move rewrites no references. The other roles of Common are decided
+  after the pilot. `ToolErrorMapper` is split out of `ToolException.cs`: `ToResultError` and `ToErrorMessage` take the `Services.Core` namespace,
+  `ToStructuredDetail` stays in `Common` as a kernel helper (D-Q38, D-Q111). The layering line gains the `Services` layer (`Common` <- `Git` <-
+  `Engines.*` <- `Services.*` <- `Tools.*` <- `Server.*`, D-Q49); the CLAUDE.md wording changes in the plan that creates the `Services.Core` project.
 - Done when: the pilot namespaces exist, `ToolErrorMapper` has its own file, and the build is clean.
 - Done: 2026-11-29, commits 16c5ee31 (Step 2), 277db5d8 (3), 8fe1a147 (4), 122212ab (5), c5cd1b93 (6), 371aaac3 (7), 2dfec7e9 (8),
-  2cf3fb2a (9). Ratchet baseline `docs/known-impl-namespace-users.txt`: 65 below-layer files.
+  2cf3fb2a (9). Ratchet baseline `docs/known-services-namespace-users.txt`: 65 below-layer files.
 - Effort: S
 
 ### Phase 4.0b - Common family namespace sweep (layering proposal, D-Q91)
@@ -176,14 +176,14 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Depends on: Phase 3, Phase 4.0
 - Effect: text-neutral (wire text unchanged; it is written one layer up).
 - Change: first, full-sentence pins through `DocumentationTools` against today's text (no tool-level pin exists, Q73); then
-  `DocumentationTools` gets its `DocumentationImpl` (slice 1 of D-Q85, one `ExtractClassWithForwarders` call); then `DocTrailerEngine` (3 hint
-  sites at `:312`, `:406`, `:812`, no throws, one consumer) reports facts and the `Impl` layer writes the text (results implement
-  `IHasEngineHints` with `HintsRendered`, D-Q109, D-Q121; a shared result builder in `Impl.Core` replaces `DocumentationTools.ToToolResult`
+  `DocumentationTools` gets its `DocumentationService` (slice 1 of D-Q85, one `ExtractClassWithForwarders` call); then `DocTrailerEngine` (3 hint
+  sites at `:312`, `:406`, `:812`, no throws, one consumer) reports facts and the `Services` layer writes the text (results implement
+  `IHasEngineHints` with `HintsRendered`, D-Q109, D-Q121; a shared result builder in `Services.Core` replaces `DocumentationTools.ToToolResult`
   and calls each type's `ApplyHints`, D-Q117, D-Q118); then a defect slice for the pilot's policy wording ("then correct the ID" `:312`, "then retry with the exact ID"
-  `:406`, D-Q55). Proves the pattern and creates the shared tool-layer homes, `RoslynSentinel.Impl.Core` and `RoslynSentinel.Impl.Basic`
+  `:406`, D-Q55). Proves the pattern and creates the shared tool-layer homes, `RoslynSentinel.Services.Core` and `RoslynSentinel.Services.Basic`
   (D-Q79, D-Q49, D-Q66), on the smallest area.
 - Done when: golden pins through the tool unchanged by the move slice; no `ToolCallHint` and no bare tool name in `DocTrailerEngine`
-  (`DocumentationTools`/`DocumentationImpl` may still name tools); `DocumentationTools.ToToolResult` replaced by the shared result builder;
+  (`DocumentationTools`/`DocumentationService` may still name tools); `DocumentationTools.ToToolResult` replaced by the shared result builder;
   the pilot's results carry `HintsRendered`, and the applier-coverage, `SuccessData`-check and serialization-guard tests pass (D-Q122,
   D-Q124, D-Q125).
 - Effort: S
@@ -193,9 +193,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Depends on: Phase 4.1
 - Effect: text-neutral.
 - Change: first an inventory of every route from an exception to wire text (`ToResultError`, `ToErrorMessage`, `BatchEditFailure` per-item
-  messages); each renders hints or is listed as an accepted gap (D-Q111). `ToResultError` and `ToErrorMessage` move to `Impl.Core` and gain the
+  messages); each renders hints or is listed as an accepted gap (D-Q111). `ToResultError` and `ToErrorMessage` move to `Services.Core` and gain the
   render step (D-Q38; cut the 2 `Common` callers in `ValidateAndApplyHelper` first); the exception base gains the `init` `EngineHints`
-  property, wrapping constructors copy it (D-Q110); the server sets the `Impl.Core` render context per call beside `ToolCallContext` (D-Q99);
+  property, wrapping constructors copy it (D-Q110); the server sets the `Services.Core` render context per call beside `ToolCallContext` (D-Q99);
   discovery covers exception facts (D-Q61); one exception site from a tier-1 area is converted end to end.
 - Done when: pins through the tool unchanged; the converted site carries a fact, not tool text.
 - Effort: S to M
@@ -206,7 +206,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effect: text-neutral on the full surface (D-Q92); the Git goldens pin it.
 - Change: `GitHint` implements `IEngineHint`; `GitHintKey` values renamed to situations (today call-shaped, `GitStatusCall`); `GitHintText`
   renders through roles with the callable check; `GitHintApplyingOperations` stays (D-Q60). The key-to-slot map (`GitHintKeySlots`,
-  `Git/GitHintTypes.cs:203-263`) moves to the Git renderer in `Impl.Basic`; result placement is the renderer's choice; the Git fact types become
+  `Git/GitHintTypes.cs:203-263`) moves to the Git renderer in `Services.Basic`; result placement is the renderer's choice; the Git fact types become
   public; the Q98 Git exemption ends (D-Q112). The plan decides the inline `[[hint:Key]]` tokens, the about 25 key names and the three bare
   tool names at `GitEngine.cs:1986, 1987, 2002`.
 - Done when: no direct `ToolCallHint.Call` with a tool literal in the Git renderers; no bare tool name in `Git`; goldens unchanged.
@@ -257,7 +257,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Done when: the strict test passes and the live check reports no gap on the shipped modes.
 - Effort: M
 
-### Phase 5.1 - Remaining Basic tools get an `*Impl` (D-Q85)
+### Phase 5.1 - Remaining Basic tools get an `*Service` (D-Q85)
 - Doc: one plan per slice or a pair of slices, written when its slice is next.
 - Depends on: none for slice 2; slice 4 on slice 3. Slice 1 is part of Phase 4.1.
 - Effect: text-neutral.
@@ -266,21 +266,21 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   companion); slice 4 `GitTools`, `GitRemoteTools`, `WholeFileWriteTools` (rule for the test seam `BetweenEdgeGateAndApply`); slice 5
   `CoreRefactoringTools` (several constructors). New classes stay in `Tools.Basic`, built with `new` in the wrapper's constructor; `AdminTools`,
   `ServerStatusTools`, `ToolsetControlTools` wait for Phase 6.
-- Done when: every Basic tool class except the three named forwards to an `*Impl`.
-- Status: slice 2 done (`NamedArgumentsImpl`, `SemanticFindReplaceImpl`); slice 3 done (escaped parameter names, wrapper-field collision handled by
+- Done when: every Basic tool class except the three named forwards to an `*Service`.
+- Status: slice 2 done (`NamedArgumentsService`, `SemanticFindReplaceService`); slice 3 done (escaped parameter names, wrapper-field collision handled by
   a fresh field name (`_target_` plus 8 random characters) with a `WrapperFieldRenamed` warning, duplicated-companion warnings for properties and cref-only private helpers). Left from slice 3, in INBOX:
   escaped method and type-parameter names. The `[Produces]` copy is fixed by the new `stripAttributes` parameter.
-  Slice 4 done (`GitImpl`, `GitRemoteImpl`, `WholeFileWriteImpl`); test-seam rule: `BetweenEdgeGateAndApply` stays on the wrapper as a pass-through
-  to the Impl property. Slice 5 done: the unused `(IWorkspaceManager)` constructor of `CoreRefactoringTools` was deleted, then
-  `CoreRefactoringImpl` was extracted with `stripAttributes`; the public static `IsRefusalThatMustNotBeMasked` lives on the Impl only (its one test
+  Slice 4 done (`GitService`, `GitRemoteService`, `WholeFileWriteService`); test-seam rule: `BetweenEdgeGateAndApply` stays on the wrapper as a pass-through
+  to the Service property. Slice 5 done: the unused `(IWorkspaceManager)` constructor of `CoreRefactoringTools` was deleted, then
+  `CoreRefactoringService` was extracted with `stripAttributes`; the public static `IsRefusalThatMustNotBeMasked` lives on the Service only (its one test
   caller moved). Phase 5.1 is complete.
 - Effort: M
 
-### Phase 5.2 - The Basic `*Impl` classes move to `RoslynSentinel.Impl.Basic` (D-Q79, D-Q49)
-- Doc: to be written after Phase 4.1 (which creates `Impl.Core`) and Phase 5.1.
+### Phase 5.2 - The Basic `*Service` classes move to `RoslynSentinel.Services.Basic` (D-Q79, D-Q49)
+- Doc: to be written after Phase 4.1 (which creates `Services.Core`) and Phase 5.1.
 - Depends on: Phase 4.1, Phase 5.1
 - Effect: text-neutral.
-- Change: the 18 Basic `*Impl` classes (12 earlier, 6 from Phase 5.1) plus `DocumentationImpl` (Phase 4.1) move by the mechanical route of
+- Change: the 18 Basic `*Service` classes (12 earlier, 6 from Phase 5.1) plus `DocumentationService` (Phase 4.1) move by the mechanical route of
   the splitting reference.
 - Done when: `Tools.Basic` holds only tool classes and their wiring.
 - Effort: M
@@ -365,7 +365,7 @@ the Advanced engines -> shared not-found helpers and `BasicRefactoringEngine`).
 | Lookup | 12 / 1,365 | resolvers engine-like; path identity kernel | hard: 61 Common files use it |
 | Pure data | 58 / 1,111 | kernel (46 of 56 types have one consumer project) | easy per type |
 | Error vocabulary | 5 / 1,043 | kernel until Phase 3 | Phase 3 |
-| Tool metadata, hint rendering | 14 / 799 | tool layer | last: after Phase 4.0 the baseline `docs/known-impl-namespace-users.txt` lists 22 Common and 43 engine files (Engines.Advanced 11, Engines.Basic 31, Engines.Core 1) that use an `Impl` namespace (mostly `ToolCallHint`) |
+| Tool metadata, hint rendering | 14 / 799 | tool layer | last: after Phase 4.0 the baseline `docs/known-services-namespace-users.txt` lists 22 Common and 43 engine files (Engines.Advanced 11, Engines.Basic 31, Engines.Core 1) that use an `Service` namespace (mostly `ToolCallHint`) |
 | Line endings | 8 / 764 | engine-like | medium |
 | Tool-parameter vocabulary | 2 / 698 | tool layer (enums used by engines) | later |
 | Child process, scratch, paths | 6 / 499 | kernel | stays |
@@ -412,8 +412,8 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | Message does not match its cause | `BuildEngine.cs:299` (INBOX 2026-11-27) | 4.2 |
 | `TestInstanceException` not-found carries no missing-target kind | `TestInstanceLauncher.cs:351, 437, 606` (INBOX) | 4.2 |
 | Gate-busy re-wraps drop typed facts | `BuildEngine.cs:333-336`, `TestRunEngine.cs:223-226` (INBOX) | 4.2 |
-| Same advice or hint on the wire twice | `WorkspaceBuildTestImpl.cs:338-343`, `:546-549` (INBOX) | 4.2 |
-| `GetWorkspaceHealth` passes no callable check | `WorkspaceHealthMiscImpl.cs:154-156` (INBOX) | 4.2 |
+| Same advice or hint on the wire twice | `WorkspaceBuildTestService.cs:338-343`, `:546-549` (INBOX) | 4.2 |
+| `GetWorkspaceHealth` passes no callable check | `WorkspaceHealthMiscService.cs:154-156` (INBOX) | 4.2 |
 | `SuggestedTool` set, never read | `TestInstanceLauncher.cs:533` (INBOX) | 3 |
 | `BuildToolResultShapeTests` may build without the OutOfProcess tag (hypothesis) | test inventory, on-hold draft Q16 | 4.3 |
 | `EngineError`/`EngineErrorCode` live, one producer (`SymbolWireResolver`), two of five codes used; `General`, `StaleSession`, `BuildNotRun` only in test cases | `Common/EngineError.cs`; layering proposal Q71 | 5 (D-Q57: fold into the exception family) |

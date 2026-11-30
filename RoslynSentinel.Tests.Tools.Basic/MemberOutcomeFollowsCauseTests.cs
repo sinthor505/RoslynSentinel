@@ -22,21 +22,21 @@ public class MemberOutcomeFollowsCauseTests
     private const string FixtureSource =
         "namespace ContosoOrders.Core;\n\npublic enum OrderState\n{\n    Pending,\n    Shipped\n}\n\npublic class OrderTarget\n{\n    public int Existing() => 1;\n}\n";
 
-    private static RefactoringStructuralImpl BuildStructuralImpl(IWorkspaceManager workspaceManager)
+    private static RefactoringStructuralService BuildStructuralService(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringStructuralImpl(workspaceManager);
+        return TestTools.RefactoringStructuralService(workspaceManager);
     }
 
-    private static RefactoringExtractionDocsImpl BuildExtractionDocsImpl(IWorkspaceManager workspaceManager)
+    private static RefactoringExtractionDocsService BuildExtractionDocsService(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringExtractionDocsImpl(workspaceManager);
+        return TestTools.RefactoringExtractionDocsService(workspaceManager);
     }
 
     [Test]
     public async Task Member_AddTopLevelType_NonTypeSourceWithoutAutoStage_ReturnsInvalidArgumentAndWritesNothingAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var impl = BuildStructuralImpl(workspace.Manager);
+        var impl = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await impl.Member(
@@ -58,7 +58,7 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_Replace_EnumMemberIdenticalSource_IsSuccessAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralImpl(workspace.Manager));
+        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await tools.MemberTool(
@@ -76,7 +76,7 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_Replace_EnumMemberInvalidValue_ReturnsInvalidArgumentAndWritesNothingAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralImpl(workspace.Manager));
+        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await tools.MemberTool(
@@ -98,7 +98,7 @@ public class MemberOutcomeFollowsCauseTests
     public async Task UsingDirective_AddUnknownFileWithoutAutoStage_ReturnsNotFoundAndWritesNothingAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var impl = BuildExtractionDocsImpl(workspace.Manager);
+        var impl = BuildExtractionDocsService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await impl.UsingDirective(
@@ -120,7 +120,7 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_Replace_EnumMemberInvalidValue_ErrorPointsAtModifyEnumAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralImpl(workspace.Manager));
+        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
 
         var result = await tools.MemberTool(
             reason: "test enum replace invalid value recovery hint",
@@ -143,7 +143,7 @@ public class MemberOutcomeFollowsCauseTests
     {
         const string methodFixture = "namespace ContosoOrders.Core;\n\npublic class OrderTarget\n{\n    public int Existing() => 1;\n}\n";
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, methodFixture));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralImpl(workspace.Manager));
+        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await tools.MemberTool(
@@ -161,7 +161,7 @@ public class MemberOutcomeFollowsCauseTests
     public async Task Member_AddMemberAfterUnparsableSource_ReturnsInvalidArgumentAndWritesNothingAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var tools = TestTools.RefactoringStructuralTools(BuildStructuralImpl(workspace.Manager));
+        var tools = TestTools.RefactoringStructuralTools(BuildStructuralService(workspace.Manager));
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await tools.MemberTool(

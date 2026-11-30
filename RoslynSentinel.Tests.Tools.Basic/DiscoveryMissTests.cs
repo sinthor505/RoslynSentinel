@@ -41,7 +41,7 @@ public sealed class DiscoveryMissTests
     {
         var symbolNavigation = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         var discovery = Battery.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipImpl(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipImpl>.Instance));
+        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
     }
 
     // Runs one refused call: a NotFound error and the file untouched. Returns the error text.

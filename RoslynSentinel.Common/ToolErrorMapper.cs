@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Impl.Core;
+namespace RoslynSentinel.Services.Core;
 
 /// <summary>
 /// Builds a <see cref="ResultError"/> from a caught exception without asserting a cause that may

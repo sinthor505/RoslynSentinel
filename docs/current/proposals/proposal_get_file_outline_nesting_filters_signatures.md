@@ -6,7 +6,7 @@
 
 `GetFileOutline` returns one flat row per declaration: `kind`, `name`, `container`, `startLine`,
 `endLine` (`RoslynSentinel.Common/OutlineItem.cs:4`, built in
-`RoslynSentinel.Tools.Basic/WorkspaceReadNavigationImpl.cs:557-644`). The tool takes only `filePath`
+`RoslynSentinel.Tools.Basic/WorkspaceReadNavigationService.cs:557-644`). The tool takes only `filePath`
 (`RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs:39-48`).
 
 The question that started this was whether a `detailLevel: simple | detailed` switch would cut the size
@@ -15,8 +15,8 @@ and the only field worth dropping in a "simple" mode is the line range, which is
 next call (`ReadFile` range, `GetMethodSource`, an edit anchor) needs. The outline has three real
 problems instead:
 
-1. **Repeated container text.** Measured on `WorkspaceReadNavigationImpl.cs` (2,315 lines) on
-   2026-11-28: 68 rows, about 6.5 KB. 59 of the 68 rows repeat `"container":"WorkspaceReadNavigationImpl",`
+1. **Repeated container text.** Measured on `WorkspaceReadNavigationService.cs` (2,315 lines) on
+   2026-11-28: 68 rows, about 6.5 KB. 59 of the 68 rows repeat `"container":"WorkspaceReadNavigationService",`
    (about 42 of a typical about 113-character row). Estimate: about 35-40% of the payload is that
    repeated string. (This is an estimate from one file; slice 1 measures it properly.)
 2. **No way to scope.** For a large multi-type file, or when only the methods matter, the caller gets
@@ -39,7 +39,7 @@ Sketch:
   "envelope": { ... },
   "namespace": "RoslynSentinel.Tools.Basic",
   "types": [
-    { "kind": "class", "name": "WorkspaceReadNavigationImpl", "startLine": 49, "endLine": 2314,
+    { "kind": "class", "name": "WorkspaceReadNavigationService", "startLine": 49, "endLine": 2314,
       "members": [
         { "kind": "field",  "name": "_logger",        "startLine": 52,  "endLine": 52 },
         { "kind": "method", "name": "GetFileOutline", "startLine": 457, "endLine": 524 }
@@ -50,7 +50,7 @@ Sketch:
 
 - Nested types appear in their own `types` row with a `container` (the outer type), not inside
   `members`, so every row stays shallow and the pager sees one flat list of types.
-- Enum members keep their `Enum.Member` name (the reason is at `WorkspaceReadNavigationImpl.cs:612`:
+- Enum members keep their `Enum.Member` name (the reason is at `WorkspaceReadNavigationService.cs:612`:
   the model never has to retype the member alone).
 - A file with several namespaces (rare) puts `namespace` on each type row instead of at the top.
 - `ListAll` keeps the flat walk: it calls `ExtractOutlineEntries` directly and returns
@@ -88,7 +88,7 @@ Make overloads distinguishable and offer an API-shaped view:
   overload signatures). There is no leaner level than the default (see Alternatives).
 - Signatures are built from syntax only (parameter type text and, in `signatures` mode, the return
   type), the same as the rest of the outline walk. That avoids a compilation.
-  `BuildSignature` (`WorkspaceReadNavigationImpl.cs:1773`) is the full declaration that
+  `BuildSignature` (`WorkspaceReadNavigationService.cs:1773`) is the full declaration that
   `GetMethodSource` uses, which is longer than an outline row needs; reuse it only if it can be
   configured down.
 
@@ -126,7 +126,7 @@ Make overloads distinguishable and offer an API-shaped view:
 
 ## Cost / risk
 
-- Touches `WorkspaceReadNavigationImpl.GetFileOutline` and a new grouping step after
+- Touches `WorkspaceReadNavigationService.GetFileOutline` and a new grouping step after
   `ExtractOutlineItems`; the tool wrapper in `WorkspaceReadNavigationTools.cs` (new optional params);
   the non-tool delegator `WorkspaceTools.GetFileOutlineTool` (`WorkspaceTools.cs:331`) signature;
   `FileOutlineResult` and one new element DTO in `RoslynSentinel.Common`.
@@ -141,4 +141,4 @@ Make overloads distinguishable and offer an API-shaped view:
 
 - `docs/current/references/reference_tool_response_pipeline.md` - paging and `[ResultRecords]`.
 - `.claude/skills/dto-conventions/SKILL.md` - reuse-first and `NEW-DTO:` rules for the new element type.
-- `ListAll` (`WorkspaceReadNavigationImpl.cs:646`) - shares the outline walk; must keep its flat output.
+- `ListAll` (`WorkspaceReadNavigationService.cs:646`) - shares the outline walk; must keep its flat output.

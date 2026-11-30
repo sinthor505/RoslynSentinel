@@ -30,7 +30,7 @@ public class LoadSolutionWaitTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var tool = CreateImpl(workspaceManager);
+        var tool = CreateService(workspaceManager);
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
@@ -49,7 +49,7 @@ public class LoadSolutionWaitTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var tool = CreateImpl(workspaceManager);
+        var tool = CreateService(workspaceManager);
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
@@ -70,7 +70,7 @@ public class LoadSolutionWaitTests
     public async Task LoadSolution_TimeoutSecondsOutOfRange_ReturnsInvalidArgumentNamingTheRange(int timeoutSeconds)
     {
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var tool = CreateImpl(workspaceManager);
+        var tool = CreateService(workspaceManager);
 
         var result = await tool.LoadSolution(new ToolCallReason("checks timeoutSeconds range"), "fake.sln", timeoutSeconds: timeoutSeconds);
 
@@ -80,10 +80,10 @@ public class LoadSolutionWaitTests
         Assert.That(result.ErrorData.Message, Does.Contain("timeoutSeconds").And.Contain("1 and 3600"));
     }
 
-    private static WorkspaceProjectManagementImpl CreateImpl(PersistentWorkspaceManager workspaceManager)
+    private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager)
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        return new WorkspaceProjectManagementImpl(
-            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config));
+        return new WorkspaceProjectManagementService(
+            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config));
     }
 }

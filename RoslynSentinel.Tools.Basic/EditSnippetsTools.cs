@@ -9,11 +9,11 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public sealed class EditSnippetsTools
 {
-    private readonly WorkspaceFileEditImpl _impl;
+    private readonly WorkspaceFileEditService _service;
 
-    public EditSnippetsTools(WorkspaceFileEditImpl impl)
+    public EditSnippetsTools(WorkspaceFileEditService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     // Experiment (proposal_edit_snippets_batch_only_ab_test): shares ReplaceSnippet's impl; rewrite names so this arm never points at the hidden tool.
@@ -30,7 +30,7 @@ public sealed class EditSnippetsTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        var result = await _impl.ReplaceSnippet(reason, action, null, null, null, null, null, null, null, edits, validateOnApply, returnDiff, cancellationToken);
+        var result = await _service.ReplaceSnippet(reason, action, null, null, null, null, null, null, null, edits, validateOnApply, returnDiff, cancellationToken);
         return RewriteForEditSnippets(result);
     }
 

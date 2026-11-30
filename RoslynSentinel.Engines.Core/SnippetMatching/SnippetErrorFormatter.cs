@@ -3,7 +3,7 @@ using System.Text;
 
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.SnippetMatching
 {

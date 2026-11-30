@@ -121,11 +121,11 @@ plan-design log (2026-11-27):
   `RoslynSentinel.Engines.BuildTest/` when roadmap Phase 4 creates it); no test-file list: a changed test `.cs` containing
   `[Category("OutOfProcess")]` counts as area `outofprocess-tests`.
 - Phase 5 design review (2026-11-27): items 1, 3-7 pass; item 2 raises Q32. Server headSha (D3): `RunTest` does not read HEAD for
-  the loaded tree today (`WorkspaceBuildTestImpl.cs:524-529`); implementer default Q33: `FullTestMarkerStore.RecordRun` gains
-  `string? headSha = null`, and `WorkspaceBuildTestImpl.RunTest` passes `RepoWorktrees.ReadHeadCommit(solutionRoot)` only for a
+  the loaded tree today (`WorkspaceBuildTestService.cs:524-529`); implementer default Q33: `FullTestMarkerStore.RecordRun` gains
+  `string? headSha = null`, and `WorkspaceBuildTestService.RunTest` passes `RepoWorktrees.ReadHeadCommit(solutionRoot)` only for a
   full, solution-scope, unfiltered run (no repo open on fast runs). `FullSuiteStale` gains one property (dto-conventions rule 1,
   extend); `FullSuiteStaleCause` is an enum (DTO-EXEMPT). The server already treats a non-zero exit with 0 failed tests as
-  incomplete (`WorkspaceBuildTestImpl.cs:534-535`), matching D9.
+  incomplete (`WorkspaceBuildTestService.cs:534-535`), matching D9.
 - Q32 (owner, 2026-11-27): D32 one PowerShell definition of the category name: `scripts/FullTestMarker.ps1` exports
   `$OutOfProcessCategory` (comment pointing to `TestSuiteFilter.OutOfProcessCategory`, `TestSuiteFilter.cs:13`); the worktree
   script (`:147`), `build.ps1` (`:83`) and the debt script use it. The one cross-language copy is accepted as in D25.

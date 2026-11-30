@@ -45,7 +45,7 @@ public class MassiveRefactoringTests
         _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
         _structuralRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
 
-        _refactoringStructuralTools = Battery.Basic.TestTools.RefactoringStructuralTools(Battery.Basic.TestTools.RefactoringStructuralImpl(
+        _refactoringStructuralTools = Battery.Basic.TestTools.RefactoringStructuralTools(Battery.Basic.TestTools.RefactoringStructuralService(
             _basicRefactoringEngine,
             Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager, config),
             Battery.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, nav),
@@ -54,14 +54,14 @@ public class MassiveRefactoringTests
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             _workspaceManager,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
-            NullLogger<RefactoringStructuralImpl>.Instance));
-        _refactoringSignatureTools = new RefactoringSignatureTools(new RefactoringSignatureImpl(
+            NullLogger<RefactoringStructuralService>.Instance));
+        _refactoringSignatureTools = new RefactoringSignatureTools(new RefactoringSignatureService(
             _basicRefactoringEngine,
             Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config),
             _workspaceManager,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-            NullLogger<RefactoringSignatureImpl>.Instance));
+            NullLogger<RefactoringSignatureService>.Instance));
 
         // ExtractMembersTool / MoveTypeTool moved to AdvancedRefactoringTools in the server split.
         _advancedRefactoringTools = Battery.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);

@@ -1,6 +1,6 @@
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -117,17 +117,17 @@ and counts `probeClass.Members`), so the building block for accepting N declarat
   plus the target name.
 - `AddMemberAsync` is also called by `InsertMemberAfterAsync`/`InsertMemberBeforeAsync` (enum/non-type
   fallback), `AddFieldAsync` (:2318, :2340), `AddPropertyAsync` (:2396) and the tool layer
-  (`RefactoringStructuralImpl.MemberAddToContainerAsync`, `RefactoringStructuralImpl.cs:950`). The typed
+  (`RefactoringStructuralService.MemberAddToContainerAsync`, `RefactoringStructuralService.cs:950`). The typed
   callers build a single declaration, so a multi-member add path must be a new method beside
   `AddMemberAsync`, not a changed contract.
 - `MemberReplaceAsync` is the only tool-layer caller of `ReplaceMemberAsync`
-  (`RefactoringStructuralImpl.cs:707`).
+  (`RefactoringStructuralService.cs:707`).
 - Insertion and the binding check are single-member: `RoslynFormattingHelper.InsertMemberDeclarationAndFormatInsertionAsync`
   (`RoslynSentinel.Common/RoslynFormattingHelper.cs:279`) takes one `newMember` and an index, and
   `AddMemberCallBindingCheck.RequireKeepsBindingsAsync` (`AddMemberCallBindingCheck.cs:73`) checks one
   member (method, property or instance constructor) against one `insertIndex`, building one trial.
 - The write is one `ValidateAndApplyAsync` per tool call (`ApplyAddedMemberAsync`,
-  `RefactoringStructuralImpl.cs:980`), so a multi-member add that produces one `updatedText` is already one
+  `RefactoringStructuralService.cs:980`), so a multi-member add that produces one `updatedText` is already one
   compile gate and one ledger entry; no ledger change is needed for options 1 and 2.
 - `MemberEditEffectFacts.DescribeAdded` (`MemberEditEffectFacts.cs:87`) already returns "one row per
   declared name" parsed from the source; whether it parses several top-level members was not verified
@@ -201,7 +201,7 @@ A new `MemberAction` value or a separate tool taking `members: [{...}]`. See "Al
 ### Cross-cutting design
 
 - **Size cap and oversize advice.** `Member` has no size cap that this work found (the advice text says
-  "it has no size limit"; the cap lives in `ReplaceSnippet`, `WorkspaceFileEditImpl.cs:1269`). A
+  "it has no size limit"; the cap lives in `ReplaceSnippet`, `WorkspaceFileEditService.cs:1269`). A
   multi-member add widens the escape route from an oversized `ReplaceSnippet`: the `MultipleMembers` case in
   `WriteToolAdviceHelper.AdviseForOversizedEdit` (:181-183) and the `FileLevel` case (:184-186) must be
   reworded in the same change (one `addMember` call with all the new members, or the per-member `replace`
@@ -327,7 +327,7 @@ Reading:
 
 - **Touches:** `Engines.Basic/MemberRefactoringEngine.cs` (new multi-member add method; guard changes at
   four call sites; replace match rule for option 2), `RoslynFormattingHelper` (insert N members; today
-  single), `AddMemberCallBindingCheck` (N members), `Tools.Basic/RefactoringStructuralImpl.cs`
+  single), `AddMemberCallBindingCheck` (N members), `Tools.Basic/RefactoringStructuralService.cs`
   (`MemberAddToContainerAsync` description and effect recording, `MemberReplaceAsync` for option 2),
   `Tools.Basic/RefactoringStructuralTools.cs` (one description), `Common/WriteToolAdviceHelper.cs` plus its
   tests, and `MemberSingleDeclarationTests` (the two multi-member rejection tests become acceptance

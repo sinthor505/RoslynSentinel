@@ -154,10 +154,10 @@ compile validation, the collateral-change check, dry-run and a diff, then calls 
 
 | Caller | Project | Notes |
 | --- | --- | --- |
-| `ValidateAndApplyHelper` | Common | Shared validate-then-apply wrapper. Reached by `GenerationTools` (via its private `ValidateAndApplyAsync`) and, by name and call-count, by the refactoring `*Impl` classes (`RefactoringStructuralImpl`, `RefactoringSignatureImpl`, `RefactoringExtractionDocsImpl`) and `AdvancedRefactoringTools` (not individually traced) |
+| `ValidateAndApplyHelper` | Common | Shared validate-then-apply wrapper. Reached by `GenerationTools` (via its private `ValidateAndApplyAsync`) and, by name and call-count, by the refactoring `*Service` classes (`RefactoringStructuralService`, `RefactoringSignatureService`, `RefactoringExtractionDocsService`) and `AdvancedRefactoringTools` (not individually traced) |
 | `WholeFileWriteTools` | Tools.Basic | `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff` |
-| `WorkspaceFileEditImpl` | Tools.Basic | Direct calls from `UndoChange`, `ReplaceSnippet`, `ReplaceSnippetBatch`, `CreateFile` |
-| `WorkspaceProjectManagementImpl` | Tools.Basic | Direct call from `SafeDeleteUnusedSymbol` |
+| `WorkspaceFileEditService` | Tools.Basic | Direct calls from `UndoChange`, `ReplaceSnippet`, `ReplaceSnippetBatch`, `CreateFile` |
+| `WorkspaceProjectManagementService` | Tools.Basic | Direct call from `SafeDeleteUnusedSymbol` |
 | `CommentingTools` | Tools.Advanced | Two direct calls in `RunAsync` |
 | `MsToolAugmentEngine` | Engines.Basic | Format/using-sort helpers; see the sanctioned fallback below |
 | `AsyncBatchEngine`, `AsyncifyTools` | Engines.Advanced, Tools.Advanced | Batch async-migration operations |

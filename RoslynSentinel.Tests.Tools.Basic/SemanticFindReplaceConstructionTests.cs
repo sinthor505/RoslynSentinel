@@ -394,9 +394,9 @@ public class SemanticFindReplaceConstructionTests
         var changeId = data.GetProperty("changeId").GetString()!;
         Assert.That(ReadSeeded(ConsumersPath), Is.Not.EqualTo(ConsumersSource));
 
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),

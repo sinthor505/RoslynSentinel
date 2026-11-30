@@ -159,8 +159,8 @@ public class CreateProjectOwnWritesTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var restoredPaths = new List<string>();
         var config = Basic.TestEngines.SentinelConfiguration();
-        var impl = new WorkspaceProjectManagementImpl(
-            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+        var impl = new WorkspaceProjectManagementService(
+            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             (path, _, _) =>
             {
                 restoredPaths.Add(path);
@@ -184,8 +184,8 @@ public class CreateProjectOwnWritesTests
         using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var config = Basic.TestEngines.SentinelConfiguration();
-        var impl = new WorkspaceProjectManagementImpl(
-            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+        var impl = new WorkspaceProjectManagementService(
+            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))));
 
         var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
@@ -205,8 +205,8 @@ public class CreateProjectOwnWritesTests
         using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var config = Basic.TestEngines.SentinelConfiguration();
-        var impl = new WorkspaceProjectManagementImpl(
-            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+        var impl = new WorkspaceProjectManagementService(
+            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"));
 
         var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");

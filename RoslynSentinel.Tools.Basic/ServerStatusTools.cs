@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Git;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 

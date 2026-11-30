@@ -180,7 +180,7 @@ public class FoldOnReadToolTests
         File.WriteAllText(file, Original + "// FoldedMarker\r\n");
         using var manager = NewManager(file, Original);
         manager.AddPendingChangeForTest(file);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationImpl(manager);
+        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         var result = await readNav.SearchSolutionText(reason: "test fold queued pending text search", pattern: "FoldedMarker");
 
@@ -197,7 +197,7 @@ public class FoldOnReadToolTests
         File.WriteAllText(file, Original + "// FoldedMarker\r\n");
         using var manager = NewManager(file, Original);
         var versionBefore = manager.WorkspaceVersion;
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationImpl(manager);
+        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         var result = await readNav.SearchSolutionText(reason: "test fold nothing pending text search", pattern: "FoldedMarker");
 

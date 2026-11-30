@@ -8,7 +8,7 @@ namespace RoslynSentinel.Tests.Basic;
 
 /// <summary>
 /// After a type is renamed or moved, an agent still asks for the file named after the type. The not-found text, shared
-/// by ReadFile (WorkspaceFileEditImpl), GetMethodSource / GetFileOutline (WorkspaceReadNavigationImpl) and the document
+/// by ReadFile (WorkspaceFileEditService), GetMethodSource / GetFileOutline (WorkspaceReadNavigationService) and the document
 /// lookup, then names the file that declares a top-level type of that name before anything else.
 /// </summary>
 [TestFixture]
@@ -38,8 +38,8 @@ public class FileNotFoundDeclaringTypeTests
         var solution = SolutionWith((Declaring, DeclaringSource));
         var expected = $"Type 'StandardOrderPricingCalculator' is declared in {Declaring}. ";
 
-        var read = WorkspaceFileEditImpl.BuildFileNotFoundError(solution, Missing);
-        var navigation = WorkspaceReadNavigationImpl.BuildFileNotFoundError(solution, Missing);
+        var read = WorkspaceFileEditService.BuildFileNotFoundError(solution, Missing);
+        var navigation = WorkspaceReadNavigationService.BuildFileNotFoundError(solution, Missing);
 
         Assert.That(read.ErrorCode, Is.EqualTo("FileNotFound"));
         Assert.That(read.Message, Does.StartWith(expected));
@@ -67,7 +67,7 @@ public class FileNotFoundDeclaringTypeTests
             .ToArray();
         var solution = SolutionWith(files);
 
-        var message = WorkspaceFileEditImpl.BuildFileNotFoundError(solution, Missing).Message;
+        var message = WorkspaceFileEditService.BuildFileNotFoundError(solution, Missing).Message;
 
         Assert.That(message, Does.StartWith("Type 'StandardOrderPricingCalculator' is declared in 3 files: C:\\repo\\Core\\Part1.cs; C:\\repo\\Core\\Part2.cs; C:\\repo\\Core\\Part3.cs. "));
         Assert.That(message, Does.Not.Contain("Part4.cs"));
@@ -78,9 +78,9 @@ public class FileNotFoundDeclaringTypeTests
     {
         var solution = SolutionWith((Declaring, "namespace N { public class Holder { public class StandardOrderPricingCalculator { } } public class Other { } }"));
 
-        var nested = WorkspaceFileEditImpl.BuildFileNotFoundError(solution, Missing).Message;
-        var otherName = WorkspaceFileEditImpl.BuildFileNotFoundError(solution, @"C:\repo\Core\Unrelated.cs").Message;
-        var notCs = WorkspaceFileEditImpl.BuildFileNotFoundError(solution, @"C:\repo\Core\Other.txt").Message;
+        var nested = WorkspaceFileEditService.BuildFileNotFoundError(solution, Missing).Message;
+        var otherName = WorkspaceFileEditService.BuildFileNotFoundError(solution, @"C:\repo\Core\Unrelated.cs").Message;
+        var notCs = WorkspaceFileEditService.BuildFileNotFoundError(solution, @"C:\repo\Core\Other.txt").Message;
 
         Assert.That(nested, Does.StartWith("File '"), "a nested type does not name a file");
         Assert.That(otherName, Does.StartWith("File '"));

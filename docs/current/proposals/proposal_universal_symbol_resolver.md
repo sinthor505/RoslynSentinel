@@ -32,7 +32,7 @@ tool family, not a one-off:
 - **`docs/current/blockers/closed/blocking_error_member_remove_false_not_found.md`** (fixed
   2026-09-20): a structurally identical symptom (`Member(remove)` reports "not found" for a member
   `Member(view)`/`GetFileOutline` both confirm exists) from a distinct cause -- an outcome-swallowing
-  bug in `RefactoringStructuralImpl.cs`'s `remove` branch, not a resolver filter. Not itself a
+  bug in `RefactoringStructuralService.cs`'s `remove` branch, not a resolver filter. Not itself a
   resolver-fragmentation bug, but confirmed as the third occurrence of the identical symptom string
   from a third independent cause, which is what first raised the question of whether `Member`'s
   several lookup/dispatch paths should be unified rather than patched one at a time.
@@ -68,7 +68,7 @@ tool family, not a one-off:
   on a top-level class (`ApiGenerationEngineTests`/`ApiAutomationEngineTests`, during the group-8
   test-consolidation task) failed with `FindCallers: symbolName 'ApiGenerationEngineTests' was not
   found declared in '...'` even though the class plainly existed and `GetFileOutline` confirmed it
-  immediately beforehand -- because `RefactoringStructuralImpl.cs:453`'s caller-precheck calls
+  immediately beforehand -- because `RefactoringStructuralService.cs:453`'s caller-precheck calls
   `FindCallersAsync(filePathResolved, memberName, ...)` ahead of every `Member(remove)`, and this is
   the query that precheck depends on. `skipPrecheck: true` worked around it (correctly -- that flag
   exists precisely to skip this check), but the deeper implication is that the precheck itself cannot
@@ -319,14 +319,14 @@ Step 4 (deletion) is complete for all four call-site-bearing resolvers --
 **`LocateSymbolAsync` is intentionally excluded from this migration, permanently, not pending a
 follow-on decision.** Its 13 remaining production call sites --
 `RoslynSentinel.Basic/CompilerErrorLookupHelper.cs` (5 sites, "did you mean" diagnostic text for
-CS0103/missing-member/CS0122/duplicate-definition errors), `RoslynSentinel.Basic/SymbolNavigationImpl.cs`
+CS0103/missing-member/CS0122/duplicate-definition errors), `RoslynSentinel.Basic/SymbolNavigationService.cs`
 (the `LocateSymbol` MCP tool's own implementation -- not really a migration candidate, since the tool's
-contract *is* returning `List<SymbolLocation>`), `RoslynSentinel.Basic/SymbolRelationshipImpl.cs`
+contract *is* returning `List<SymbolLocation>`), `RoslynSentinel.Basic/SymbolRelationshipService.cs`
 (`QuerySymbolRelationships`), and `RoslynSentinel.Basic/DiscoveryEngine.cs`
 (`FindAttributeUsagesAsync`) -- consume `SymbolLocation`'s rich cross-solution metadata fields
 directly: `DocCommentId`, `ContainingNamespace`, `ProjectName`, `Signature`, `FilePath`, `Line`,
 `SymbolKind` (as a formatted string, e.g. `resolved.All(s => MemberSymbolKinds.Contains(s.SymbolKind))`
-in `SymbolRelationshipImpl.cs`). None of these fields exist on `SemanticSymbolCandidate` (section 3
+in `SymbolRelationshipService.cs`). None of these fields exist on `SemanticSymbolCandidate` (section 3
 above), which only carries `Symbol, ContainingAssembly, FilePath, IsFromSource` -- deliberately
 minimal, since it was designed for the disambiguate-then-resolve-a-single-target use case, not for
 solution-wide "did you mean" / relationship-discovery output that a caller displays or serializes

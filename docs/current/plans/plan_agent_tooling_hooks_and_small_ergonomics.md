@@ -256,7 +256,7 @@ are impressions; every claim below cites source read on 2026-10-08, and untraced
    (CS0111/CS0121) is correct; a merge operation is a new feature (conflict policy, body reconciliation).
 7. *Needs design* - **RunTest does not surface `TestContext.Out`** (`47b2c93d:L31`, `L36`). Traced: `TestRunEngine`
    (`RoslynSentinel.Engines.Basic/TestRunEngine.cs:268-290`) runs `dotnet test` with a TRX logger and keeps only a
-   `StdoutTail`, which `WithoutTailsWhenClean` (`WorkspaceBuildTestImpl.cs:125-139`) drops on a clean run; `Search`
+   `StdoutTail`, which `WithoutTailsWhenClean` (`WorkspaceBuildTestService.cs:125-139`) drops on a clean run; `Search`
    for `StdOut` in the engine projects finds no per-test output parsing, so TRX `<StdOut>` text is never read.
    An `includeOutput` parameter changes the public schema (token cost, schema-diet policy); needs a design.
 8. *Needs design* - **raw bytes / line-ending inspection** (`50e0e6ac:L18`, `96b0b939:L7`, `51989d5e:L12`): no tool in

@@ -106,7 +106,7 @@ TODO.md "Core split test-move remainder" (BLOCKED on MoveFile slice 1).
     strings, comments and cref text never count) is in `A`. Known limit: a class that inherits an Advanced-subject
     fixture base declared in the same test project, or that calls an Advanced extension method without naming its class,
     is counted core-subject; the census review in "Done when" catches it.
-  - Destination column: a class that names an identifier ending `Tools` or `Impl`, or `BatteryToolFactory` / `TestTools`,
+  - Destination column: a class that names an identifier ending `Tools` or `Service`, or `BatteryToolFactory` / `TestTools`,
     maps to `Tests.Tools.Basic`; every other core-subject class maps to `Tests.Basic`.
   - Baseline `docs/known-misplaced-core-tests.txt`: header comments, then one sorted (ordinal) line per class:
     `<project>/<relative path>::<ClassName> | <destination project>`. Update with
@@ -290,11 +290,11 @@ its subject with direct `new CoreRefactoringTools(` and test-local `NormalizingM
 - Lane: `implementer`, tier 1 (1 file, about 6 edits).
 - Change: add short-form factories named after their class, with the same shape as the existing ones
   (`ActivatorUtilities.CreateInstance<T>(TestEngines.CreateProvider(workspaceManager), workspaceManager)`; the container is
-  built from `AddRoslynSentinelEnginesBasic` + `AddRoslynSentinelToolImplsBasic` and shares the caller's manager):
+  built from `AddRoslynSentinelEnginesBasic` + `AddRoslynSentinelToolServicesBasic` and shares the caller's manager):
   `RefactoringSignatureTools(IWorkspaceManager)`, `RefactoringExtractionDocsTools(IWorkspaceManager)`,
-  `TypedMemberTools(IWorkspaceManager)` (over the existing short-form `RefactoringStructuralImpl(wm)`),
+  `TypedMemberTools(IWorkspaceManager)` (over the existing short-form `RefactoringStructuralService(wm)`),
   `SymbolRelationshipTools(IWorkspaceManager)`, `SymbolNavigationTools(IWorkspaceManager)`. The first three wrap the
-  existing `RefactoringSignatureImpl(wm)` / `RefactoringExtractionDocsImpl(wm)` / `RefactoringStructuralImpl(wm)` where the
+  existing `RefactoringSignatureService(wm)` / `RefactoringExtractionDocsService(wm)` / `RefactoringStructuralService(wm)` where the
   tool class takes the impl; the last two take their impl from the container. `RefactoringStructuralTools(wm)` and
   `CoreRefactoringTools(wm)` already exist. Remove the `// TODO The other tool classes ... have no factory yet` line only if
   every class `BatteryToolFactory` builds now has a factory here; otherwise reword it to name the classes that are left.
@@ -311,7 +311,7 @@ its subject with direct `new CoreRefactoringTools(` and test-local `NormalizingM
   `CreateSymbolRelationshipTools`, `CreateSymbolNavigationTools`) each become one line calling the matching
   `Battery.Basic.TestTools` factory; the private `BuildEngines` tuple helper is deleted when nothing uses it. The six
   Advanced-returning methods already delegate to `Battery.Advanced.TestToolsAdvanced` and stay. The 8 direct
-  `new *Impl(` / `new *Tools(` constructions inside the file disappear with the bodies.
+  `new *Service(` / `new *Tools(` constructions inside the file disappear with the bodies.
 - Done when: `Build` 0 errors; the dispatcher runs the whole `RoslynSentinel.Tests.Tools.Advanced` project (all 136 Basic
   factory call sites go through the new wiring) and expects no new failure against `docs/known-failing-tests.Advanced.txt`.
   A new failure means the container wiring differs (for example engine instance sharing): stop and report which class
@@ -492,7 +492,7 @@ regenerated per slice with `RunTest(environment: {"ROSLYNSENTINEL_UPDATE_LONG_ME
 - A method-level split of mixed classes (for example `BatteryTwentyFourTests`, `BasicRefactoringNameMissTests`, which use both
   Basic and Advanced subjects): the Step 1 baseline is class level. A mixed class that is later split is a `Member(addMember)`
   + `Member(remove)` job, as in the 2026-11-10 decisions.
-- `replaceConstruction` rewrites of the 30 direct `new *Engine/*Tools/*Impl(` sites left in Advanced tests (8 of them go away
+- `replaceConstruction` rewrites of the 30 direct `new *Engine/*Tools/*Service(` sites left in Advanced tests (8 of them go away
   with Step 6b): construction coupling is already fixed and the factories exist.
 - MoveFile itself, including `namespaceHandling: update`: `proposal_move_file_tool.md`.
 

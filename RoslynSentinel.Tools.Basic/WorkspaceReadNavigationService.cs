@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -48,10 +48,10 @@ public record MethodAttributeInfo
 /// short comment pointing back here); this class is the shared implementation both
 /// WorkspaceReadNavigationTools and WorkspaceTools delegate to.
 /// </summary>
-public class WorkspaceReadNavigationImpl
+public class WorkspaceReadNavigationService
 {
     private readonly IWorkspaceManager _workspaceManager;
-    private readonly ILogger<WorkspaceReadNavigationImpl> _logger;
+    private readonly ILogger<WorkspaceReadNavigationService> _logger;
     // Points at the solution-wide shared instance (RoslynSentinel.Common.SharedJsonOptions.Default)
     // rather than constructing its own, per docs/current/plans/closed/plan_shared_json_serializer_options.md.
     // Kept as a same-named field rather than replacing all 28 call sites with the fully-qualified
@@ -60,7 +60,7 @@ public class WorkspaceReadNavigationImpl
     // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public WorkspaceReadNavigationImpl(IWorkspaceManager workspaceManager, ILogger<WorkspaceReadNavigationImpl> logger, ActiveToolSurface? activeToolSurface = null)
+    public WorkspaceReadNavigationService(IWorkspaceManager workspaceManager, ILogger<WorkspaceReadNavigationService> logger, ActiveToolSurface? activeToolSurface = null)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;

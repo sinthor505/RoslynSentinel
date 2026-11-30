@@ -1,6 +1,6 @@
 // Slice E2a (proposal_semantic_edit_impact_diagnostics.md, "First slice"): the edit-impact analyzer is wired into the
-// compile-gate rejection text of the gated tools outside WorkspaceFileEditImpl (here: Member through
-// RefactoringStructuralImpl, plus ValidateAndApplyHelper directly). The analyzer's text replaces the f0830fc9
+// compile-gate rejection text of the gated tools outside WorkspaceFileEditService (here: Member through
+// RefactoringStructuralService, plus ValidateAndApplyHelper directly). The analyzer's text replaces the f0830fc9
 // untouched-file sentence rather than adding to it; when the analyzer has nothing to say that sentence stays.
 // Runs on InMemoryWorkspace (real compile gate, no disk writes). No ActiveToolSurface is supplied, so every tool
 // counts as callable and the rename next step names RenameSymbol.

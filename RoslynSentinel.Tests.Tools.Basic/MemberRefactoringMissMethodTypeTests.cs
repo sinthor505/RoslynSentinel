@@ -60,7 +60,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     }
 
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager));
+        new(Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
 
     private static SignatureEditEngine CreateSignatureEngine(InMemoryWorkspace workspace) =>
         Battery.Basic.TestEngines.SignatureEditEngine(workspace.Manager);

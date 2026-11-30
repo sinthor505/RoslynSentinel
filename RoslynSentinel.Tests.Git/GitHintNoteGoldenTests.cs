@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the success notes (SuccessData.Note) that the engine builds from hand-written text, a tool call or
-// the shared StashDiskNote property, pinned through the tool classes (GitTools / GitRemoteTools), not GitImpl.
+// the shared StashDiskNote property, pinned through the tool classes (GitTools / GitRemoteTools), not GitService.
 // Literals are captured from the pre-extraction source; a changed literal is a wording change and needs a decision,
 // not a quiet update. The worktree add and remove notes are pinned by GitHintInlineGoldenWorktreeTests.
 [TestFixture]

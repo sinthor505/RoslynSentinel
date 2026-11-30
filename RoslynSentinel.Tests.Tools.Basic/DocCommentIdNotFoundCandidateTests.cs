@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -52,7 +52,7 @@ public class DocCommentIdNotFoundCandidateTests
     private static async Task<SentinelCallToolResult<object>> RenameAsync(string docCommentId)
     {
         using var manager = NewManager();
-        var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureImpl(manager));
+        var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
         return await tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: "Whatever", dryRun: true);
     }
 
@@ -61,7 +61,7 @@ public class DocCommentIdNotFoundCandidateTests
         using var manager = NewManager();
         var navigation = TestEngines.SymbolNavigationEngine(manager);
         var discovery = TestEngines.DiscoveryEngine(manager, navigation);
-        var tools = new SymbolRelationshipTools(TestTools.SymbolRelationshipImpl(discovery, navigation, manager, NullLogger<SymbolRelationshipImpl>.Instance));
+        var tools = new SymbolRelationshipTools(TestTools.SymbolRelationshipService(discovery, navigation, manager, NullLogger<SymbolRelationshipService>.Instance));
         return await tools.PreviewRenameImpactTool(reason: "test message", docCommentId: docCommentId, projectName: ProjectName);
     }
 

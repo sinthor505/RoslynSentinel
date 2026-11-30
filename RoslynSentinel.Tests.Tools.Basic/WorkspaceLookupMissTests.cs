@@ -4,8 +4,8 @@ using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Miss text of WorkspaceProjectManagementImpl (ListSolutionItems kind: files project miss, ListWorkspaceSolutions directory miss) and
-// WorkspaceFileEditImpl (ReadFile of an absolute path with no solution loaded), moved onto facts and options only
+// Miss text of WorkspaceProjectManagementService (ListSolutionItems kind: files project miss, ListWorkspaceSolutions directory miss) and
+// WorkspaceFileEditService (ReadFile of an absolute path with no solution loaded), moved onto facts and options only
 // (plan_not_found_error_orientation, Step 5e slice 5). Each producer is driven through the tool that hosts it. The in-memory workspace
 // names its only project "InMemoryProject", so the candidate case misspells that name.
 [TestFixture]

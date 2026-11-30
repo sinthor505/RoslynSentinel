@@ -14,7 +14,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// name-status list of show, and the show header (hash, author, date, message). A case libgit2 declines (renames, submodules, conflicts, an annotated tag, a
 /// configured diff.renames and so on) goes through the production composite: the test asserts the CLI answered and that its DTO equals the CLI-only one. The
 /// patch text of staged, refA..refB and show is served by libgit2 where it equals the CLI's (the declined cases, a rename or an empty-file add for example, are
-/// answered by the CLI and compared); the stat text and the working-tree comparisons stay on the CLI (see the comment at the call site in GitImpl.DiffAsync) and
+/// answered by the CLI and compared); the stat text and the working-tree comparisons stay on the CLI (see the comment at the call site in GitService.DiffAsync) and
 /// tests pin that they never reach the libgit2 reader.
 /// </summary>
 // KNOWN FLAKE on full/parallel runs (spawns git): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
@@ -1177,7 +1177,7 @@ public class GitDiffShowToolParityTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.False);
-            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitImpl constructor must route the file list through GitReaders.Default");
+            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route the file list through GitReaders.Default");
         });
     }
 }

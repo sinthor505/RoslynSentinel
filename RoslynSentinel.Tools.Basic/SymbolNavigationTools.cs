@@ -5,11 +5,11 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class SymbolNavigationTools
 {
-    private readonly SymbolNavigationImpl _impl;
+    private readonly SymbolNavigationService _service;
 
-    public SymbolNavigationTools(SymbolNavigationImpl impl)
+    public SymbolNavigationTools(SymbolNavigationService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     [McpServerTool(Name = "LocateSymbol", ReadOnly = true)]
@@ -30,7 +30,7 @@ public class SymbolNavigationTools
         [Description("false enables a prefix/contains search instead of an exact name match.")]
         [ToolOption(ToolOptionTag.MatchType)] bool exactMatch = true,
         CancellationToken cancellationToken = default) =>
-        _impl.LocateSymbol(reason, symbolName, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken);
+        _service.LocateSymbol(reason, symbolName, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "InspectSymbol", ReadOnly = true)]
     [Produces(DataTag.DocCommentId)]
@@ -45,7 +45,7 @@ public class SymbolNavigationTools
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         CancellationToken cancellationToken = default
         ) =>
-        _impl.InspectSymbol(reason, filePath, contextSnippet, aspect, lineBefore, lineAfter, cancellationToken);
+        _service.InspectSymbol(reason, filePath, contextSnippet, aspect, lineBefore, lineAfter, cancellationToken);
 
     [McpServerTool(Name = "GetTypeInfo", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -59,5 +59,5 @@ public class SymbolNavigationTools
         [Description("Excludes inherited members when false. Applies only to include=members or include=both.")]
         [ToolOptionAttribute(ToolOptionTag.Filter)] bool includeInherited = true,
         CancellationToken cancellationToken = default) =>
-        _impl.GetTypeInfo(reason, typeName, include, projectName, includeInherited, cancellationToken);
+        _service.GetTypeInfo(reason, typeName, include, projectName, includeInherited, cancellationToken);
 }

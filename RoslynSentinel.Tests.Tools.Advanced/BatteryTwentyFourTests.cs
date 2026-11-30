@@ -512,8 +512,8 @@ public class BatteryTwentyFourTests
     [Test]
     public void IsRefusalThatMustNotBeMasked_SelectsCollateralAndEolRefusalsOnly()
     {
-        Assert.That(CoreRefactoringImpl.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.ToolErrorCode.CollateralChangeRefused), Is.True);
-        Assert.That(CoreRefactoringImpl.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.ToolErrorCode.EolChangeRefused), Is.True);
-        Assert.That(CoreRefactoringImpl.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.ToolErrorCode.UnresolvedCallSites), Is.False);
+        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.ToolErrorCode.CollateralChangeRefused), Is.True);
+        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.ToolErrorCode.EolChangeRefused), Is.True);
+        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(RoslynSentinel.Common.ToolErrorCode.UnresolvedCallSites), Is.False);
     }
 }

@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// The reads <c>GitImpl.CommitAsync</c> and <c>RevertAsync</c> make around <c>git commit</c> (plan 5a): HEAD with its parents (<see cref="IGitReader.GetHeadWithParents"/>),
+/// The reads <c>GitService.CommitAsync</c> and <c>RevertAsync</c> make around <c>git commit</c> (plan 5a): HEAD with its parents (<see cref="IGitReader.GetHeadWithParents"/>),
 /// MERGE_HEAD (<see cref="IGitReader.GetMergeHead"/>) and the opt-in trailer config (<see cref="IGitReader.GetBoolConfig"/>, covered by GitCommitTrailerReaderTests at the reader level).
 /// Reader level: the CLI-only and libgit2-only readers agree on repositories of every shape the commit flow meets (unborn, root, merge, detached, linked worktree,
 /// MERGE_HEAD of every kind), the composite SERVES the normal cases from libgit2 (counter delta, no decline, no recorded failure) and DECLINES the unusual ones

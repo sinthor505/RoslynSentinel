@@ -1,10 +1,10 @@
-# Below-layer production files that use a RoslynSentinel.Impl.* namespace (layering ratchet baseline).
+# Below-layer production files that use a RoslynSentinel.Services.* namespace (layering ratchet baseline).
 # Scope: production .cs files of RoslynSentinel.Common, RoslynSentinel.Git and RoslynSentinel.Engines.*; test projects are not scanned.
 # Format: one repo-relative path per line, forward slashes. Lines starting with # are comments.
-# Growth rule: a new below-layer user fails LayeringRatchetTests.ImplNamespaceUsers_BelowTheImplLayer_AreInTheBaseline.
-#   Move the code to the Impl layer, or add its path here in the same change.
-# Shrink rule: when a listed file stops using an Impl namespace, remove its line; a stale line fails
-#   LayeringRatchetTests.Baseline_OnlyShrinks_EveryEntryStillUsesAnImplNamespace.
+# Growth rule: a new below-layer user fails LayeringRatchetTests.ServicesNamespaceUsers_BelowTheServicesLayer_AreInTheBaseline.
+#   Move the code to the Services layer, or add its path here in the same change.
+# Shrink rule: when a listed file stops using a Services namespace, remove its line; a stale line fails
+#   LayeringRatchetTests.Baseline_OnlyShrinks_EveryEntryStillUsesAServicesNamespace.
 # Edit by hand. There is no update env var and no WriteBaseline.
 RoslynSentinel.Common/AppliedChangeSummary.cs
 RoslynSentinel.Common/DocumentLookup.cs

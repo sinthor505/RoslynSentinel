@@ -10,9 +10,9 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [Category("RefactoringExtractionDocsTools")]
 public class ExtractMethodEolEndToEndTests
 {
-    private static RefactoringExtractionDocsImpl BuildExtractionDocsImpl(IWorkspaceManager workspaceManager)
+    private static RefactoringExtractionDocsService BuildExtractionDocsService(IWorkspaceManager workspaceManager)
     {
-        return TestTools.RefactoringExtractionDocsImpl(workspaceManager);
+        return TestTools.RefactoringExtractionDocsService(workspaceManager);
     }
 
     [Test]
@@ -42,7 +42,7 @@ public class ExtractMethodEolEndToEndTests
         workspaceManager.EolModeOverride = EolMode.Crlf;
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var tools = new RefactoringExtractionDocsTools(BuildExtractionDocsImpl(workspaceManager));
+        var tools = new RefactoringExtractionDocsTools(BuildExtractionDocsService(workspaceManager));
         var result = await tools.ExtractMethodTool(reason: "test message", target, "Step", "_n = a + 1;");
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);

@@ -2,8 +2,8 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -11,7 +11,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// The refactoring tools every flavor serves (ChangeSignature, MoveMember, MoveAllTypesToFiles), promoted out of
 /// <c>AdvancedRefactoringTools</c> so they need nothing from the Advanced engines (slice 1 of the core split).
 /// </summary>
-public class CoreRefactoringImpl
+public class CoreRefactoringService
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly MemberMoveEngine _memberMoveEngine;
@@ -25,7 +25,7 @@ public class CoreRefactoringImpl
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    public CoreRefactoringImpl(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null)
+    public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null)
     {
         _activeToolSurface = activeToolSurface;
         // Optional and trailing like extractionEngine, so existing construction sites stay unchanged.

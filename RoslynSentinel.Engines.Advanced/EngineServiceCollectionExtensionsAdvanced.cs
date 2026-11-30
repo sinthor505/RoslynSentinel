@@ -14,7 +14,7 @@ public static class EngineServiceCollectionExtensionsAdvanced
     /// Advanced does not maintain its own separate copy of that list) plus the additional engines only
     /// Advanced's tool classes need, and <see cref="MigrationLedger"/>. Does NOT register the LLM client
     /// (<c>AddRoslynSentinelLlmClient</c>, Server project, needs Microsoft.Extensions.Http) or the tool graph
-    /// (<c>AddRoslynSentinelToolImplsAdvanced</c>, Tools.Advanced).
+    /// (<c>AddRoslynSentinelToolServicesAdvanced</c>, Tools.Advanced).
     /// </summary>
     public static IServiceCollection AddRoslynSentinelEnginesAdvanced(this IServiceCollection services)
     {

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 

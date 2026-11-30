@@ -189,9 +189,9 @@ public class SubAgentLaunchTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(SubAgentImpl.ApplyResponseFormat("task", SubAgentResponseFormat.Text), Is.EqualTo("task"));
-            Assert.That(SubAgentImpl.ApplyResponseFormat("task", SubAgentResponseFormat.Json),
-                Is.EqualTo("task" + SubAgentImpl.JsonInstruction));
+            Assert.That(SubAgentService.ApplyResponseFormat("task", SubAgentResponseFormat.Text), Is.EqualTo("task"));
+            Assert.That(SubAgentService.ApplyResponseFormat("task", SubAgentResponseFormat.Json),
+                Is.EqualTo("task" + SubAgentService.JsonInstruction));
         });
     }
 

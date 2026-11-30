@@ -41,7 +41,7 @@ handle by inference.
 
 Confirmed by reading `ValidateAndApplyHelper.ValidateAndApplyAsync`
 (`RoslynSentinel.Common/ValidateAndApplyHelper.cs:18-118`) and cross-checking against `MethodSignature`
-(`RoslynSentinel.Basic/RefactoringSignatureImpl.cs:211-214`):
+(`RoslynSentinel.Basic/RefactoringSignatureService.cs:211-214`):
 
 - **`ValidateAndApplyAsync` always runs `ValidationEngine.ValidateChangesAsync` before checking
   `dryRun`** (`ValidateAndApplyHelper.cs:38`). If the proposed change introduces new compiler

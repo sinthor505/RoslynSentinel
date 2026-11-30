@@ -454,7 +454,7 @@ call sites in 60 files. It also found a second 30 s default, the `LoadSolution` 
   `scope: solution` or a fast project run, and what the median fast project run costs. Decision rule: if most of the time is `suite: full` or
   solution scope, selection would not shorten it (the fix is Steps 4-12); if fast `scope: project` calls with a filter dominate and exceed
   60 s each, write the dependent plan from the proposal. Reasons it is a separate plan: it adds a resolver engine, a per-project filter map in
-  `TestRunEngine.RunAsync` and a signature change across the `RunTest` declarations (`WorkspaceTools.cs:230`, `WorkspaceBuildTestImpl.cs:471`,
+  `TestRunEngine.RunAsync` and a signature change across the `RunTest` declarations (`WorkspaceTools.cs:230`, `WorkspaceBuildTestService.cs:471`,
   the Tools class), which the proposal itself sizes at 2-3 slices; and its premises are stale. Corrections for that plan: the proposal says about 2,600
   tests (now 10,740) and "13 projects" (the default run is 10); `RunOneProjectAsync` still does not pass `--no-build`
   (`TestRunEngine.cs:471-535`), so its open question 2 (skip the rebuild after a clean `Build`) is still a separate, independent lever worth its own entry;

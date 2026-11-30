@@ -9,8 +9,8 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -25,7 +25,7 @@ public record SolutionFileInfo(string Path, string Format);
 /// moved verbatim from WorkspaceTools (Decision 7 step 2) - not yet MCP-agnostic in return
 /// type, per Decision 1-Amendment's explicit scope (mechanical shim only for this pass).
 /// </summary>
-public class WorkspaceProjectManagementImpl
+public class WorkspaceProjectManagementService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
@@ -39,7 +39,7 @@ public class WorkspaceProjectManagementImpl
     private static readonly TimeSpan RestoreBeforeLoadTimeout = TimeSpan.FromMinutes(5);
 
     /// <param name="restoreSolution">Seam for the restore that LoadSolution (forceReload, or unrestored projects) and CreateProject run; null = resolved at call time to <see cref="SolutionRestore.AmbientRestore"/> when a test assembly set one, else the real <see cref="SolutionRestore.RestoreAsync"/>. A test that needs the real restore passes <see cref="SolutionRestore.RestoreAsync"/> here.</param>
-    public WorkspaceProjectManagementImpl(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine, ILogger logger, SolutionStructureEngine solutionStructureEngine,
+    public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine, ILogger logger, SolutionStructureEngine solutionStructureEngine,
         Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null)
     {
         _workspaceManager = workspaceManager;

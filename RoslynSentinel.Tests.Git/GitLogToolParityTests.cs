@@ -905,7 +905,7 @@ public class GitLogToolParityTests
         {
             Assert.That(result.IsError, Is.False);
             // At least one: other fixtures share the process-wide default and may add calls of their own.
-            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitImpl constructor must route log through GitReaders.Default");
+            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route log through GitReaders.Default");
         });
     }
 }

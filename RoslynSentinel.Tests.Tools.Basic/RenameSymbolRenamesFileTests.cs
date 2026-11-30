@@ -56,7 +56,7 @@ public class RenameSymbolRenamesFileTests
             Manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             Manager.EolModeOverride = EolMode.Crlf;
             Manager.SetTestSolution(solution);
-            Tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureImpl(Manager));
+            Tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(Manager));
         }
 
         public string PathOf(string name) => Path.Combine(Dir, name);

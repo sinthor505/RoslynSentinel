@@ -5,24 +5,24 @@ namespace RoslynSentinel.Tools.Basic;
 /// <summary>
 /// MCP surface for the read/navigation slice of workspace tools (GetMethodSource, GetFileOutline, ListAll, Search,
 /// GetOperationDetail, GetLargeResult). Holds the [McpServerTool] attributes and delegates to
-/// <see cref="WorkspaceReadNavigationImpl"/> (Search to the symbol engines). Registered in ToolClassRegistry and DI;
+/// <see cref="WorkspaceReadNavigationService"/> (Search to the symbol engines). Registered in ToolClassRegistry and DI;
 /// WorkspaceTools keeps attribute-less delegators for source compatibility. See
 /// docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md (Decision 1-Amendment).
 /// </summary>
 [McpServerToolType]
 public class WorkspaceReadNavigationTools
 {
-    private readonly WorkspaceReadNavigationImpl _impl;
+    private readonly WorkspaceReadNavigationService _service;
     // Needed by the Search members moved here from WorkspaceTools.
-    private readonly SymbolNavigationImpl _symbolNavigation;
-    private readonly SymbolRelationshipImpl _symbolRelationship;
+    private readonly SymbolNavigationService _symbolNavigation;
+    private readonly SymbolRelationshipService _symbolRelationship;
 
     public WorkspaceReadNavigationTools(
-        WorkspaceReadNavigationImpl impl,
-        SymbolNavigationImpl symbolNavigation,
-        SymbolRelationshipImpl symbolRelationship)
+        WorkspaceReadNavigationService service,
+        SymbolNavigationService symbolNavigation,
+        SymbolRelationshipService symbolRelationship)
     {
-        _impl = impl;
+        _service = service;
         _symbolNavigation = symbolNavigation;
         _symbolRelationship = symbolRelationship;
     }
@@ -35,7 +35,7 @@ public class WorkspaceReadNavigationTools
         // Optional on purpose: every existing call names a method that is unique in its file and passes no container.
         [Consumes(DataTag.SymbolName, required: false)][Description("Optional. Narrows the search to the type that declares the method (generic arguments optional: 'Box' or 'Box<T>'; 'Outer.Inner' means Inner). A name that is still declared more than once returns an Ambiguous error listing every candidate; the first match is never returned.")] string? containerName = null,
         CancellationToken cancellationToken = default)
-        => _impl.GetMethodSource(reason, filePath, methodName, containerName, cancellationToken);
+        => _service.GetMethodSource(reason, filePath, methodName, containerName, cancellationToken);
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetFileOutline", ReadOnly = true)]
@@ -47,7 +47,7 @@ public class WorkspaceReadNavigationTools
         [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")] [Consumes(DataTag.ContainingType, required: false)] string? containingType = null,
         [Description(ToolParams.ListAllKindValues)] [ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
         CancellationToken cancellationToken = default)
-        => _impl.GetFileOutline(reason, filePath, containingType: containingType, kind: kind, cancellationToken: cancellationToken);
+        => _service.GetFileOutline(reason, filePath, containingType: containingType, kind: kind, cancellationToken: cancellationToken);
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListAll", ReadOnly = true)]
@@ -60,7 +60,7 @@ public class WorkspaceReadNavigationTools
         [Consumes(DataTag.ProjectName, required: false)] string? projectName = null,
         [Description("false (default) = skip test projects; true = include them. Naming a test project in projectName/filePath always includes it.")] bool includeTests = false,
         CancellationToken cancellationToken = default)
-        => _impl.ListAll(reason, kind, projectName, includeTests: includeTests, cancellationToken: cancellationToken);
+        => _service.ListAll(reason, kind, projectName, includeTests: includeTests, cancellationToken: cancellationToken);
     // Deliberately NOT an [McpServerTool]: WorkspaceTools never exposed SearchSolutionText (Search(mode: text) replaced it),
     // and registering this class beside WorkspaceTools must not add a tool to the Workspace/Claude surfaces.
     [Produces(DataTag.Report)]
@@ -79,7 +79,7 @@ public class WorkspaceReadNavigationTools
         [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxResults = 200,
         [Description("false (default) = test projects are scanned but their matches are hidden and only counted in the status message; true = include them. Naming a test project as the glob's first path segment always includes it.")] bool includeTests = false,
         CancellationToken cancellationToken = default)
-        => _impl.SearchSolutionText(reason, pattern, fileGlob, maxResults, includeTests, cancellationToken: cancellationToken);
+        => _service.SearchSolutionText(reason, pattern, fileGlob, maxResults, includeTests, cancellationToken: cancellationToken);
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetOperationDetail", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
@@ -94,7 +94,7 @@ public class WorkspaceReadNavigationTools
         [Description("Filtered items to skip. Pass NextOffset from the previous response to continue paging.")]
         [ToolOptionAttribute(ToolOptionTag.Offset)] int offset = 0,
         CancellationToken cancellationToken = default)
-        => _impl.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken);
+        => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken);
     [McpServerTool(Name = "GetLargeResult", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved, or lines); follow nextOffset until hasMoreData is false. path is only for results whose largeResult lists omitted.")]
@@ -113,7 +113,7 @@ public class WorkspaceReadNavigationTools
         [Description("Only for results whose largeResult lists omitted: the omitted[].path to page (default first); ignored otherwise.")]
         string? path = null,
         CancellationToken cancellationToken = default)
-        => _impl.GetLargeResult(reason, resultId, filePath, limit, offset, path: path, cancellationToken: cancellationToken);
+        => _service.GetLargeResult(reason, resultId, filePath, limit, offset, path: path, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "Search", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -180,7 +180,7 @@ public class WorkspaceReadNavigationTools
         switch (mode)
         {
             case SearchMode.text:
-                return _impl.SearchSolutionText(reason, query ?? string.Empty, fileGlob, maxResults, includeTests, contextLines, cancellationToken);
+                return _service.SearchSolutionText(reason, query ?? string.Empty, fileGlob, maxResults, includeTests, contextLines, cancellationToken);
             case SearchMode.symbol:
                 return _symbolNavigation.LocateSymbol(reason, query ?? string.Empty, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, includeTests: includeTests, cancellationToken: cancellationToken);
             case SearchMode.references:
@@ -192,7 +192,7 @@ public class WorkspaceReadNavigationTools
             case SearchMode.attribute:
                 return _symbolRelationship.QuerySymbolRelationships(reason, query ?? string.Empty, FindUsagesSearchKind.attributeUsages, projectName, filePath, includeTests: includeTests, hasAttribute: hasAttribute, cancellationToken: cancellationToken);
             default:
-                return _impl.ListAll(reason, SearchModeToListAllKind(mode), projectName, query, exactMatch, KindListingMaxItems, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken);
+                return _service.ListAll(reason, SearchModeToListAllKind(mode), projectName, query, exactMatch, KindListingMaxItems, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken);
         }
     }
 
@@ -220,7 +220,7 @@ public class WorkspaceReadNavigationTools
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Impl.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.")
+                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.")
             };
         }
 
@@ -241,7 +241,7 @@ public class WorkspaceReadNavigationTools
             searchResult = searchResult with { StatusMessage = string.IsNullOrEmpty(searchResult.StatusMessage) ? symbolKindNote : searchResult.StatusMessage + " " + symbolKindNote };
         }
 
-        return _impl.AddZeroHitEvidence(mode, query, searchResult);
+        return _service.AddZeroHitEvidence(mode, query, searchResult);
     }
 
     /// <summary>
@@ -293,8 +293,8 @@ public class WorkspaceReadNavigationTools
         }
 
         var example = mode == SearchMode.text
-            ? RoslynSentinel.Impl.Core.Hints.ToolCallHint.Call("Search", ("mode", "text"), ("query", "TODO"), ("fileGlob", "MyProj/**/*.cs"))
-            : RoslynSentinel.Impl.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", "MyType"));
+            ? RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "text"), ("query", "TODO"), ("fileGlob", "MyProj/**/*.cs"))
+            : RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", "MyType"));
         return $"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix} For example {example}.";
     }
 }

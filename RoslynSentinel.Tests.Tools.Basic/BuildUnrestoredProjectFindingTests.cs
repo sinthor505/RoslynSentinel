@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 /// <summary>
-/// WorkspaceBuildTestImpl.WithUnrestoredProjectFindings: a failed build's CS0246/CS0234 errors in a project with no
+/// WorkspaceBuildTestService.WithUnrestoredProjectFindings: a failed build's CS0246/CS0234 errors in a project with no
 /// current restore assets get one RestoreState finding naming the cause; every other build failure is unchanged.
 /// </summary>
 [TestFixture]
@@ -57,7 +57,7 @@ public class BuildUnrestoredProjectFindingTests
     }
 
     private static IReadOnlyList<Finding> Run(IEnumerable<DiagnosticInfo> errors, string csproj, IReadOnlyList<Finding>? existing = null)
-        => WorkspaceBuildTestImpl.WithUnrestoredProjectFindings(existing ?? [], errors, e => e.Project == "Sample" ? csproj : null);
+        => WorkspaceBuildTestService.WithUnrestoredProjectFindings(existing ?? [], errors, e => e.Project == "Sample" ? csproj : null);
 
     [Test]
     public void Cs0246InProjectWithNoAssets_AddsOneFindingNamingProjectAndRestoreOptions()
@@ -133,7 +133,7 @@ public class BuildUnrestoredProjectFindingTests
     {
         IReadOnlyList<Finding> existing = [new Finding("EditAttribution", "x")];
 
-        var findings = WorkspaceBuildTestImpl.WithUnrestoredProjectFindings(existing, [Error("CS0246")], _ => null);
+        var findings = WorkspaceBuildTestService.WithUnrestoredProjectFindings(existing, [Error("CS0246")], _ => null);
 
         Assert.That(findings, Is.SameAs(existing));
     }
@@ -143,7 +143,7 @@ public class BuildUnrestoredProjectFindingTests
     {
         IReadOnlyList<Finding> existing = [];
 
-        var findings = WorkspaceBuildTestImpl.WithUnrestoredProjectFindings(
+        var findings = WorkspaceBuildTestService.WithUnrestoredProjectFindings(
             existing, [Error("CS0246")], _ => throw new InvalidOperationException("boom"));
 
         Assert.That(findings, Is.SameAs(existing));

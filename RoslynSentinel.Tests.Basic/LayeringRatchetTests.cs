@@ -3,57 +3,57 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Basic;
 
-// Layering ratchet for the Impl layer (plan_namespace_first_pilot_hint_machinery.md, Step 9). Until Phase 4.1 the Impl layer is
-// namespace-only: RoslynSentinel.Impl.* types live in Common. Production code below the Impl layer (Common, Git and Engines.*)
-// must not use an Impl namespace unless its path is listed in docs/known-impl-namespace-users.txt.
+// Layering ratchet for the Services layer (plan_namespace_first_pilot_hint_machinery.md, Step 9). Until Phase 4.1 the Services layer is
+// namespace-only: RoslynSentinel.Services.* types live in Common. Production code below the Services layer (Common, Git and Engines.*)
+// must not use a Services namespace unless its path is listed in docs/known-services-namespace-users.txt.
 // The scan is syntactic and per file: a file is a user when one of its usings or qualified names starts with the prefix.
-// Known limit: a name qualified from a parent namespace (Impl.Core.X inside namespace RoslynSentinel.*) is invisible, and so is an
-// expression-level member access chain (RoslynSentinel.Impl.X.Member()), because that is not a qualified name node.
+// Known limit: a name qualified from a parent namespace (Services.Core.X inside namespace RoslynSentinel.*) is invisible, and so is an
+// expression-level member access chain (RoslynSentinel.Services.X.Member()), because that is not a qualified name node.
 // There is no update env var and no WriteBaseline: a new env var needs a declaration, and the baseline is edited by hand.
 // A stale entry fails the test (unlike TestPlacementRatchetTests, which only warns), so the list cannot drift.
-// Growth rule: a new below-layer user fails ImplNamespaceUsers_BelowTheImplLayer_AreInTheBaseline until its path is added to
-// docs/known-impl-namespace-users.txt, or its code moves to the Impl layer.
+// Growth rule: a new below-layer user fails ServicesNamespaceUsers_BelowTheServicesLayer_AreInTheBaseline until its path is added to
+// docs/known-services-namespace-users.txt, or its code moves to the Services layer.
 // Excluded: test projects, and bin, obj and Worktree folders.
 [TestFixture]
 [Category("LayeringRatchet")]
 [Category("Ratchet")]
 public class LayeringRatchetTests
 {
-    internal const string ImplLayerNamespacePrefix = "RoslynSentinel.Impl.";
-    internal const string HintsNamespace = "RoslynSentinel.Impl.Core.Hints";
-    internal const string LayerNamespace = "RoslynSentinel.Impl.Core";
+    internal const string ServicesLayerNamespacePrefix = "RoslynSentinel.Services.";
+    internal const string HintsNamespace = "RoslynSentinel.Services.Core.Hints";
+    internal const string LayerNamespace = "RoslynSentinel.Services.Core";
 
-    private const string BaselineRelativePath = "docs/known-impl-namespace-users.txt";
+    private const string BaselineRelativePath = "docs/known-services-namespace-users.txt";
 
     [Test]
-    public void ImplNamespaceUsers_BelowTheImplLayer_AreInTheBaseline()
+    public void ServicesNamespaceUsers_BelowTheServicesLayer_AreInTheBaseline()
     {
-        var scanned = ScanImplUsers();
+        var scanned = ScanServicesUsers();
         Assert.That(scanned, Is.Not.Empty, "The scan found no production .cs files; the repo root lookup is broken.");
 
         var baseline = LoadBaseline();
         var offenders = scanned.Where(path => !baseline.Contains(path)).Order(StringComparer.Ordinal).ToList();
 
         Assert.That(offenders, Is.Empty,
-            "Below-layer code uses RoslynSentinel.Impl.*, and these files are not in the baseline " + BaselineRelativePath + ". "
-            + "Alternative: move the code to the Impl layer (preferred). If it must stay below the layer, add its repo-relative path to the baseline file."
+            "Below-layer code uses RoslynSentinel.Services.*, and these files are not in the baseline " + BaselineRelativePath + ". "
+            + "Alternative: move the code to the Services layer (preferred). If it must stay below the layer, add its repo-relative path to the baseline file."
             + Environment.NewLine + string.Join(Environment.NewLine, offenders.Select(path => "  " + path)));
     }
 
     [Test]
-    public void Baseline_OnlyShrinks_EveryEntryStillUsesAnImplNamespace()
+    public void Baseline_OnlyShrinks_EveryEntryStillUsesAServicesNamespace()
     {
-        var scanned = ScanImplUsers();
+        var scanned = ScanServicesUsers();
         Assert.That(scanned, Is.Not.Empty, "The scan found no production .cs files; the repo root lookup is broken.");
 
         var stale = LoadBaseline().Where(path => !scanned.Contains(path)).Order(StringComparer.Ordinal).ToList();
         Assert.That(stale, Is.Empty,
-            "Stale baseline entries in " + BaselineRelativePath + ": these files no longer use RoslynSentinel.Impl.*. "
+            "Stale baseline entries in " + BaselineRelativePath + ": these files no longer use RoslynSentinel.Services.*. "
             + "Remove their lines so the list only shrinks:"
             + Environment.NewLine + string.Join(Environment.NewLine, stale.Select(path => "  " + path)));
     }
@@ -62,7 +62,7 @@ public class LayeringRatchetTests
     public void Scanner_FlagsUsingsAndQualifiedNames_IgnoresCommentsAndStrings()
     {
         var plainUsing = """
-            using RoslynSentinel.Impl.Core.Hints;
+            using RoslynSentinel.Services.Core.Hints;
 
             namespace RoslynSentinel.Engines.Basic;
 
@@ -71,7 +71,7 @@ public class LayeringRatchetTests
             }
             """;
         var staticUsing = """
-            using static RoslynSentinel.Impl.Core.ToolErrorMapper;
+            using static RoslynSentinel.Services.Core.ToolErrorMapper;
 
             namespace RoslynSentinel.Engines.Basic;
 
@@ -80,7 +80,7 @@ public class LayeringRatchetTests
             }
             """;
         var aliasUsing = """
-            using Hints = RoslynSentinel.Impl.Core.Hints;
+            using Hints = RoslynSentinel.Services.Core.Hints;
 
             namespace RoslynSentinel.Engines.Basic;
 
@@ -93,14 +93,14 @@ public class LayeringRatchetTests
 
             public class Consumer
             {
-                private RoslynSentinel.Impl.Core.Hints.ToolCallHint? _hint;
+                private RoslynSentinel.Services.Core.Hints.ToolCallHint? _hint;
             }
             """;
         var comment = """
             namespace RoslynSentinel.Engines.Basic;
 
-            // using RoslynSentinel.Impl.Core.Hints;
-            /* RoslynSentinel.Impl.Core.Hints.ToolCallHint */
+            // using RoslynSentinel.Services.Core.Hints;
+            /* RoslynSentinel.Services.Core.Hints.ToolCallHint */
             public class Consumer
             {
             }
@@ -110,7 +110,7 @@ public class LayeringRatchetTests
 
             public class Consumer
             {
-                private const string Name = "RoslynSentinel.Impl.Core.Hints.ToolCallHint";
+                private const string Name = "RoslynSentinel.Services.Core.Hints.ToolCallHint";
             }
             """;
         var commonUsing = """
@@ -123,16 +123,16 @@ public class LayeringRatchetTests
             }
             """;
         var ownNamespaceUsing = """
-            using RoslynSentinel.Impl.Core.Hints;
+            using RoslynSentinel.Services.Core.Hints;
 
-            namespace RoslynSentinel.Impl.Core.Hints;
+            namespace RoslynSentinel.Services.Core.Hints;
 
             public class Sibling
             {
             }
             """;
         var namespaceDeclarationOnly = """
-            namespace RoslynSentinel.Impl.Core.Hints;
+            namespace RoslynSentinel.Services.Core.Hints;
 
             public class Owner
             {
@@ -141,20 +141,20 @@ public class LayeringRatchetTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(CountImplUses(plainUsing), Is.EqualTo(1), "flagged: plain using");
-            Assert.That(CountImplUses(staticUsing), Is.EqualTo(1), "flagged: static using");
-            Assert.That(CountImplUses(aliasUsing), Is.EqualTo(1), "flagged: alias using target");
-            Assert.That(CountImplUses(qualifiedName), Is.EqualTo(1), "flagged: qualified name outside a namespace declaration");
-            Assert.That(CountImplUses(comment), Is.EqualTo(0), "ignored: comment");
-            Assert.That(CountImplUses(stringLiteral), Is.EqualTo(0), "ignored: string literal");
-            Assert.That(CountImplUses(commonUsing), Is.EqualTo(0), "ignored: RoslynSentinel.Common using");
-            Assert.That(CountImplUses(ownNamespaceUsing), Is.EqualTo(0), "ignored: using equal to the file's own declared namespace");
-            Assert.That(CountImplUses(namespaceDeclarationOnly), Is.EqualTo(0), "ignored: namespace declaration name");
+            Assert.That(CountServicesUses(plainUsing), Is.EqualTo(1), "flagged: plain using");
+            Assert.That(CountServicesUses(staticUsing), Is.EqualTo(1), "flagged: static using");
+            Assert.That(CountServicesUses(aliasUsing), Is.EqualTo(1), "flagged: alias using target");
+            Assert.That(CountServicesUses(qualifiedName), Is.EqualTo(1), "flagged: qualified name outside a namespace declaration");
+            Assert.That(CountServicesUses(comment), Is.EqualTo(0), "ignored: comment");
+            Assert.That(CountServicesUses(stringLiteral), Is.EqualTo(0), "ignored: string literal");
+            Assert.That(CountServicesUses(commonUsing), Is.EqualTo(0), "ignored: RoslynSentinel.Common using");
+            Assert.That(CountServicesUses(ownNamespaceUsing), Is.EqualTo(0), "ignored: using equal to the file's own declared namespace");
+            Assert.That(CountServicesUses(namespaceDeclarationOnly), Is.EqualTo(0), "ignored: namespace declaration name");
         });
     }
 
     [Test]
-    public void ImplNamespaces_AreNeverAGlobalUsing()
+    public void ServicesNamespaces_AreNeverAGlobalUsing()
     {
         var repo = RepoRoot();
         var files = Directory.EnumerateFiles(repo, "*.csproj", SearchOption.AllDirectories)
@@ -180,7 +180,7 @@ public class LayeringRatchetTests
                 var include = element.Attribute("Include")?.Value ?? string.Empty;
                 foreach (var token in include.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
-                    if (token.StartsWith(ImplLayerNamespacePrefix, StringComparison.Ordinal))
+                    if (token.StartsWith(ServicesLayerNamespacePrefix, StringComparison.Ordinal))
                     {
                         violations.Add("  " + relativePath + ": <Using Include=\"" + token + "\" />");
                     }
@@ -189,12 +189,12 @@ public class LayeringRatchetTests
         }
 
         Assert.That(violations, Is.Empty,
-            "Impl namespaces must not be global usings (MSBuild <Using Include>). Add the using to the files that need it instead:"
+            "Services namespaces must not be global usings (MSBuild <Using Include>). Add the using to the files that need it instead:"
             + Environment.NewLine + string.Join(Environment.NewLine, violations));
     }
 
     [Test]
-    public void PilotTypes_LiveInImplCoreNamespaces()
+    public void PilotTypes_LiveInServicesCoreNamespaces()
     {
         Assert.Multiple(() =>
         {
@@ -203,17 +203,17 @@ public class LayeringRatchetTests
             Assert.That(typeof(ToolParameterSpec).Namespace, Is.EqualTo(HintsNamespace), "ToolParameterSpec");
             Assert.That(typeof(ToolSignatureCatalogReflection).Namespace, Is.EqualTo(HintsNamespace), "ToolSignatureCatalogReflection");
             Assert.That(typeof(ToolErrorMapper).Namespace, Is.EqualTo(LayerNamespace), "ToolErrorMapper");
-            Assert.That(typeof(ToolCallHint).Namespace, Does.StartWith(ImplLayerNamespacePrefix), "ToolCallHint prefix");
-            Assert.That(typeof(ToolSignatureCatalog).Namespace, Does.StartWith(ImplLayerNamespacePrefix), "ToolSignatureCatalog prefix");
-            Assert.That(typeof(ToolParameterSpec).Namespace, Does.StartWith(ImplLayerNamespacePrefix), "ToolParameterSpec prefix");
-            Assert.That(typeof(ToolSignatureCatalogReflection).Namespace, Does.StartWith(ImplLayerNamespacePrefix), "ToolSignatureCatalogReflection prefix");
-            Assert.That(typeof(ToolErrorMapper).Namespace, Does.StartWith(ImplLayerNamespacePrefix), "ToolErrorMapper prefix");
+            Assert.That(typeof(ToolCallHint).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolCallHint prefix");
+            Assert.That(typeof(ToolSignatureCatalog).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolSignatureCatalog prefix");
+            Assert.That(typeof(ToolParameterSpec).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolParameterSpec prefix");
+            Assert.That(typeof(ToolSignatureCatalogReflection).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolSignatureCatalogReflection prefix");
+            Assert.That(typeof(ToolErrorMapper).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolErrorMapper prefix");
         });
     }
 
-    // Counts the places in one file's source that use an Impl namespace: usings (plain, static, alias target) whose name starts
+    // Counts the places in one file's source that use a Services namespace: usings (plain, static, alias target) whose name starts
     // with the prefix and is not the file's own declared namespace, plus outermost qualified names outside a namespace declaration's name.
-    internal static int CountImplUses(string sourceText)
+    internal static int CountServicesUses(string sourceText)
     {
         var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
         var declared = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>()
@@ -225,7 +225,7 @@ public class LayeringRatchetTests
         {
             var target = usingDirective.Name?.ToString();
             if (target is not null
-                && target.StartsWith(ImplLayerNamespacePrefix, StringComparison.Ordinal)
+                && target.StartsWith(ServicesLayerNamespacePrefix, StringComparison.Ordinal)
                 && !declared.Contains(target))
             {
                 count++;
@@ -241,7 +241,7 @@ public class LayeringRatchetTests
                 continue;
             }
 
-            if (name.ToString().StartsWith(ImplLayerNamespacePrefix, StringComparison.Ordinal))
+            if (name.ToString().StartsWith(ServicesLayerNamespacePrefix, StringComparison.Ordinal))
             {
                 count++;
             }
@@ -263,8 +263,8 @@ public class LayeringRatchetTests
         directoryName is "RoslynSentinel.Common" or "RoslynSentinel.Git"
         || directoryName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal);
 
-    // Repo-relative (forward slash) paths of every scanned production file that uses an Impl namespace.
-    private static HashSet<string> ScanImplUsers()
+    // Repo-relative (forward slash) paths of every scanned production file that uses a Services namespace.
+    private static HashSet<string> ScanServicesUsers()
     {
         var repo = RepoRoot();
         var users = new HashSet<string>(StringComparer.Ordinal);
@@ -284,7 +284,7 @@ public class LayeringRatchetTests
                     continue;
                 }
 
-                if (CountImplUses(File.ReadAllText(file)) > 0)
+                if (CountServicesUses(File.ReadAllText(file)) > 0)
                 {
                     users.Add(relativePath);
                 }

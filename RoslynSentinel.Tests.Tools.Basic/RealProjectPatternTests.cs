@@ -34,7 +34,7 @@ public class RealProjectPatternTests
 {
     private IWorkspaceManager _workspaceManager;
     private MsToolAugmentEngine _engine;
-    private WorkspaceHealthMiscImpl _workspaceHealthMisc;
+    private WorkspaceHealthMiscService _workspaceHealthMisc;
 
     [SetUp]
     public void Setup()
@@ -45,7 +45,7 @@ public class RealProjectPatternTests
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
             NullLogger<IWorkspaceManager>.Instance);
         _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
-        _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscImpl(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -682,7 +682,7 @@ public class InventoryRepository { }";
         // but no solution is loaded yet. The health check correctly distinguishes these.
         using var fresh = Battery.Basic.TestEngines.PersistentWorkspaceManager(
             NullLogger<IWorkspaceManager>.Instance);
-        var freshEngine = Battery.Basic.TestTools.WorkspaceHealthMiscImpl(fresh, Battery.Basic.TestEngines.SentinelConfiguration());
+        var freshEngine = Battery.Basic.TestTools.WorkspaceHealthMiscService(fresh, Battery.Basic.TestEngines.SentinelConfiguration());
 
         var report = await freshEngine.GetWorkspaceHealthAsync();
 

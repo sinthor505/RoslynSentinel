@@ -7,15 +7,15 @@ namespace RoslynSentinel.Tools.Basic;
 /// ConstructorParameterTool behind a closed <see cref="ParameterEditOperation"/> enum.
 /// Opt-in and additive: exposed only in claude-lean, through the <c>declarations</c> toolset
 /// (see ToolsetCatalog and ServiceRegistrationExtensionsBasic); the two original tools are untouched and stay
-/// available in the other modes. Each operation delegates to the same Impl method its original tool calls, so
+/// available in the other modes. Each operation delegates to the same Service method its original tool calls, so
 /// behavior is identical. proposal_reduce_tool_schema_token_cost.md, Step 4a.
 /// </summary>
 [McpServerToolType]
 public class ParameterEditTools
 {
-    private readonly RefactoringSignatureImpl _signature;
+    private readonly RefactoringSignatureService _signature;
 
-    public ParameterEditTools(RefactoringSignatureImpl signature)
+    public ParameterEditTools(RefactoringSignatureService signature)
     {
         _signature = signature;
     }

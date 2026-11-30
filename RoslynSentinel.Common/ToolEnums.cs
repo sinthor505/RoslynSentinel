@@ -229,7 +229,7 @@ public enum AccessibilityLevel
     [JsonStringEnumMemberName("private protected")] privateProtected,
 }
 
-// Operations of the Declaration tool (claude-lean, declarations toolset); each delegates to the Impl of the matching
+// Operations of the Declaration tool (claude-lean, declarations toolset); each delegates to the Service of the matching
 // original tool (modifier -> ModifyModifier, accessibility -> ChangeAccessibility, attribute -> ModifyAttribute,
 // baseType -> ModifyBaseType).
 [JsonConverter(typeof(JsonStringEnumConverter))]

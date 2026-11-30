@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -566,7 +566,7 @@ public static class EditImpactAnalyzer
         IReadOnlyDictionary<string, string>? rejectedSiblingTexts,
         Func<string, bool>? isDeclared)
     {
-        // Order-independent for parallel calls: the caller supplies both the edits that were already rejected and the ones still in flight (WorkspaceFileEditImpl.SiblingEditTexts).
+        // Order-independent for parallel calls: the caller supplies both the edits that were already rejected and the ones still in flight (WorkspaceFileEditService.SiblingEditTexts).
         var result = new List<SymbolChange>();
         if (rejectedSiblingTexts is null || rejectedSiblingTexts.Count == 0)
         {

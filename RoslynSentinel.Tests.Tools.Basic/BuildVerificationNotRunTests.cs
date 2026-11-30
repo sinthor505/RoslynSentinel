@@ -7,7 +7,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 /// <summary>
-/// WorkspaceBuildTestImpl.RunVerificationBuildAsync: a verification build that did not run (BuildNotRunException)
+/// WorkspaceBuildTestService.RunVerificationBuildAsync: a verification build that did not run (BuildNotRunException)
 /// becomes one Caution finding with no build result; every other exception propagates to the caller.
 /// </summary>
 [TestFixture]
@@ -32,7 +32,7 @@ public class BuildVerificationNotRunTests
     [Test]
     public async Task RunVerificationBuildAsync_BuildNotRun_ReturnsNullResultAndFinding()
     {
-        var (result, finding) = await WorkspaceBuildTestImpl.RunVerificationBuildAsync(
+        var (result, finding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(
             () => Task.FromException<BuildResult>(new BuildNotRunException("another build is running")));
 
         Assert.That(result, Is.Null);
@@ -46,7 +46,7 @@ public class BuildVerificationNotRunTests
     public void RunVerificationBuildAsync_OtherToolException_Propagates()
     {
         Assert.ThrowsAsync<ToolInvalidArgumentException>(
-            () => WorkspaceBuildTestImpl.RunVerificationBuildAsync(
+            () => WorkspaceBuildTestService.RunVerificationBuildAsync(
                 () => Task.FromException<BuildResult>(new ToolInvalidArgumentException("bad"))));
     }
 
@@ -55,7 +55,7 @@ public class BuildVerificationNotRunTests
     {
         var build = MinimalBuild();
 
-        var (result, finding) = await WorkspaceBuildTestImpl.RunVerificationBuildAsync(() => Task.FromResult(build));
+        var (result, finding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(() => Task.FromResult(build));
 
         Assert.That(result, Is.SameAs(build));
         Assert.That(finding, Is.Null);
@@ -64,7 +64,7 @@ public class BuildVerificationNotRunTests
     [Test]
     public async Task BuildNotRunFinding_Text_HasNoPolicyWords()
     {
-        var (_, finding) = await WorkspaceBuildTestImpl.RunVerificationBuildAsync(
+        var (_, finding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(
             () => Task.FromException<BuildResult>(new BuildNotRunException("another build is running")));
 
         Assert.That(finding, Is.Not.Null);
@@ -80,7 +80,7 @@ public class BuildVerificationNotRunTests
         // The competing-build cause text (BuildIsolation.DescribeCompetingBuilds) already names the isolated level.
         var cause = "Another build is running. Retry when it finishes, or use level=fullBuildThrowaway to build into an isolated per-server output folder instead.";
 
-        var (_, finding) = await WorkspaceBuildTestImpl.RunVerificationBuildAsync(
+        var (_, finding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(
             () => Task.FromException<BuildResult>(new BuildNotRunException(cause)));
 
         Assert.That(finding, Is.Not.Null);
@@ -91,7 +91,7 @@ public class BuildVerificationNotRunTests
     [Test]
     public void VerificationBuildLevel_FullBuild_MapsToThrowaway()
     {
-        Assert.That(WorkspaceBuildTestImpl.VerificationBuildLevel(BuildVerifyLevel.fullBuild), Is.EqualTo(BuildVerifyLevel.fullBuildThrowaway));
+        Assert.That(WorkspaceBuildTestService.VerificationBuildLevel(BuildVerifyLevel.fullBuild), Is.EqualTo(BuildVerifyLevel.fullBuildThrowaway));
     }
 
     [TestCase(BuildVerifyLevel.noBuild)]
@@ -99,6 +99,6 @@ public class BuildVerificationNotRunTests
     [TestCase(BuildVerifyLevel.fullBuildThrowaway)]
     public void VerificationBuildLevel_OtherLevels_AreUnchanged(BuildVerifyLevel level)
     {
-        Assert.That(WorkspaceBuildTestImpl.VerificationBuildLevel(level), Is.EqualTo(level));
+        Assert.That(WorkspaceBuildTestService.VerificationBuildLevel(level), Is.EqualTo(level));
     }
 }

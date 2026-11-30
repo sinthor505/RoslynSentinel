@@ -48,14 +48,14 @@ public sealed class SymbolNavigationMissTests
     {
         var symbolNavigation = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         var discovery = Battery.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipImpl(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipImpl>.Instance));
+        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
     }
 
     private static SymbolNavigationTools NavigationTools(InMemoryWorkspace workspace)
     {
         var symbolNavigation = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         var impactAnalyzer = Battery.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
-        return new SymbolNavigationTools(new SymbolNavigationImpl(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationImpl>.Instance));
+        return new SymbolNavigationTools(new SymbolNavigationService(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationService>.Instance));
     }
 
     // Runs one refused call and returns its error text; the call must be a NotFound error (or InvalidArgument for GetTypeInfo, see its TODO) and the file untouched.
@@ -193,7 +193,7 @@ public sealed class SymbolNavigationMissTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    // ---- GetTypeInfo: GetTypeHierarchyAsync (the tool codes this miss InvalidArgument today; see the TODO in SymbolNavigationImpl.GetTypeInfo) ----
+    // ---- GetTypeInfo: GetTypeHierarchyAsync (the tool codes this miss InvalidArgument today; see the TODO in SymbolNavigationService.GetTypeInfo) ----
 
     [Test]
     [Category("SymbolNavigationEngine")]

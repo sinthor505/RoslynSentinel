@@ -9,7 +9,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// params methods, expression trees, delegate invokes and generated code are skipped. Edits go
 /// through the compile gate before applying.
 /// </summary>
-public class NamedArgumentsImpl
+public class NamedArgumentsService
 {
     private const int DefaultMinParameters = 2;
 
@@ -18,7 +18,7 @@ public class NamedArgumentsImpl
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    public NamedArgumentsImpl(
+    public NamedArgumentsService(
         NamedArgumentsEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,

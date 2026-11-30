@@ -3,7 +3,7 @@ using NUnit.Framework;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Ratchet for the in-process commit route (plan_libgit2sharp_followups Step 18). Once the in-process route is default-on, a
-// fixture that commits through GitImpl or the Git tool without pinning the route silently exercises the in-process route
+// fixture that commits through GitService or the Git tool without pinning the route silently exercises the in-process route
 // instead of the CLI route it was written for. This scan fails when a test source that commits does not also pin the route
 // (InProcessCommitRoute.ConfigKey or the roslynsentinel.inProcessCommit key) or call InitRepo(, which pins it.
 // To add an entry, key it by the repo-relative path with a reason; prefer pinning the route in the fixture.
@@ -85,7 +85,7 @@ public class GitCommitRoutePinRatchetTests
         Assert.That(
             offenders,
             Is.Empty,
-            "Test sources that commit through GitImpl or the Git tool must pin the in-process route (InProcessCommitRoute.ConfigKey or roslynsentinel.inProcessCommit) or call InitRepo(, or be allowlisted with a reason. Offending files:\n"
+            "Test sources that commit through GitService or the Git tool must pin the in-process route (InProcessCommitRoute.ConfigKey or roslynsentinel.inProcessCommit) or call InitRepo(, or be allowlisted with a reason. Offending files:\n"
             + string.Join("\n", offenders));
     }
 

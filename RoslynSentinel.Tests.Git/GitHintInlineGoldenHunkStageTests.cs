@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the inline hunk and stage texts (Error and ErrorDetail, with the tool calls rendered), pinned through the
-// tool class GitTools, not GitImpl. Literals were captured from the pre-extraction source; a changed literal is a wording
+// tool class GitTools, not GitService. Literals were captured from the pre-extraction source; a changed literal is a wording
 // change and needs a decision, not a quiet update. Sites with no cheap GitTools trigger are renderer-pinned only (see report).
 // Sibling of GitHintTableGoldenHunksTests (table detail) and GitHintInlineGoldenTagStashTests.
 [TestFixture]

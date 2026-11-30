@@ -10,7 +10,7 @@ using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Miss text of WorkspaceReadNavigationImpl: a page path that selects nothing in a stored result (PageEnvelope, ranked pageable paths with a
+// Miss text of WorkspaceReadNavigationService: a page path that selects nothing in a stored result (PageEnvelope, ranked pageable paths with a
 // prefilled fetch call) and a GetLargeResult call that resolves to no stored result file (the resultId or filePath asked for, which check
 // failed, how many results are stored). Plan_not_found_error_orientation, Step 5e slice 5. The golden search_300_hits.json (embedded in this
 // assembly) is stored through LargeResultHelper.StoreEnvelopeAsync into a temp solution root, exactly as EnvelopeLargeResultPagingTests does.

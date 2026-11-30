@@ -10,7 +10,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// Tests for the QualifyCrefsTool tool (QualifyCrefsTools over QualifyCrefsImpl) over an in-memory workspace: a dry run plans
+/// Tests for the QualifyCrefsTool tool (QualifyCrefsTools over QualifyCrefsService) over an in-memory workspace: a dry run plans
 /// and diffs without writing, apply rewrites only the files with bare member crefs, a second apply is a no-op, scope
 /// validation rejects a missing scopeName and an unknown project or file, project and file scope touch only their target,
 /// and containingType limits the rewrite to one type.
@@ -94,7 +94,7 @@ public class QualifyCrefsToolTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _tool = new QualifyCrefsTools(
-            new QualifyCrefsImpl(Battery.Basic.TestEngines.ValidationEngine(_workspaceManager), _workspaceManager, NullLogger.Instance));
+            new QualifyCrefsService(Battery.Basic.TestEngines.ValidationEngine(_workspaceManager), _workspaceManager, NullLogger.Instance));
     }
 
     [TearDown]

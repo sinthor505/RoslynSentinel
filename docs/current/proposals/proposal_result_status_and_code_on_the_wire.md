@@ -13,8 +13,8 @@ structured field to branch on):
 
 1. **Empty-but-valid is indistinguishable from found.** `Search(text)` with no hit returns
    `isError:false`, `totalRecords:0` and a `statusMessage` ("No matches were found for ...",
-   `WorkspaceReadNavigationImpl.cs` ~924-945). `FindReferences` builds `statusMessage` from
-   `summary.ToSummaryMessage(...)` (`SymbolRelationshipImpl.cs:269, 287, 323`); the transcript scan shows
+   `WorkspaceReadNavigationService.cs` ~924-945). `FindReferences` builds `statusMessage` from
+   `summary.ToSummaryMessage(...)` (`SymbolRelationshipService.cs:269, 287, 323`); the transcript scan shows
    its zero-hit text, and `RunTest` has a zero-test success (producer not located: hypothesis, no
    source read). The only way to tell "none" from "some" is keyword-matching text. Even the existing
    non-error `ResultStatus.AlreadyInState` cannot reach the wire: the envelope getter returns `Success`
@@ -25,7 +25,7 @@ structured field to branch on):
    into the `_ => ResultStatus.Failed` arm of `ResultStatusExtensions.FromErrorCode`
    (`IResultStatus.cs:55-67`, verified: no arm for them). Grouping by cause needs a hand-kept regex
    (`Get-NotFoundRecoveryReport.ps1` `-CodePattern`).
-3. **The Git tool contradicts the envelope.** `GitErrorCodes.ToResultStatus` (`GitImpl.cs` ~84-92) maps
+3. **The Git tool contradicts the envelope.** `GitErrorCodes.ToResultStatus` (`GitService.cs` ~84-92) maps
    `GitPathNotFound`/`GitTargetNotFound` to `NotFound`, but `GitTool` puts the raw code into a plain
    `ResultError` (`GitTools.cs:170`, `GitRemoteTools.cs:137`), so the envelope's own `Status` (via
    `FromErrorCode`) says `Failed` for the same failure.
@@ -58,8 +58,8 @@ GetFileOutline FileNotFound 15, FindReferences NotFound 15 / ZeroResult 5.
   `status is not (Success or AlreadyInState or Empty)`.
 - The envelope derives `Status` from `IsError` and `Code` only (`SentinelCallToolResult.cs:210-223`), so
   `Empty` needs a stored signal (e.g. an `init` flag or status override set by the tool). Design open.
-- First emitters: `Search` text (the zero-result return, `WorkspaceReadNavigationImpl.cs` ~945);
-  `FindReferences` for callers/implementations/hits (`SymbolRelationshipImpl.cs:269/287/323`); then
+- First emitters: `Search` text (the zero-result return, `WorkspaceReadNavigationService.cs` ~945);
+  `FindReferences` for callers/implementations/hits (`SymbolRelationshipService.cs:269/287/323`); then
   `RunTest` zero tests and the other `Search` modes after the producers are read. `AlreadyInState`
   becomes visible the same way for free.
 - The prose in `statusMessage` stays (it carries the recovery ladder); `status` is the machine key.
@@ -69,14 +69,14 @@ Producers verified by search; "today" is `FromErrorCode`.
 
 | Wire code | Producer (file:line) | Status today | Proposed |
 | --- | --- | --- | --- |
-| FileNotFound | `WorkspaceReadNavigationImpl.cs:83,89`; `WorkspaceFileEditImpl.cs:181,187,204` | Failed | `NotFound` + kind `file` |
-| MethodNotFound | `WorkspaceReadNavigationImpl.cs:133` | Failed | `NotFound` + kind `method` |
-| NoOperationBlobFound | `WorkspaceFileEditImpl.cs:79` | Failed | `NotFound` + kind `operationBlob` |
-| NoReversibleItems | `WorkspaceFileEditImpl.cs:97` | Failed | `TargetIneligible` |
-| SyntaxRootNotFound | `WorkspaceReadNavigationImpl.cs:120,217` | Failed | leave (internal state; maybe `Exception`) |
+| FileNotFound | `WorkspaceReadNavigationService.cs:83,89`; `WorkspaceFileEditService.cs:181,187,204` | Failed | `NotFound` + kind `file` |
+| MethodNotFound | `WorkspaceReadNavigationService.cs:133` | Failed | `NotFound` + kind `method` |
+| NoOperationBlobFound | `WorkspaceFileEditService.cs:79` | Failed | `NotFound` + kind `operationBlob` |
+| NoReversibleItems | `WorkspaceFileEditService.cs:97` | Failed | `TargetIneligible` |
+| SyntaxRootNotFound | `WorkspaceReadNavigationService.cs:120,217` | Failed | leave (internal state; maybe `Exception`) |
 | GitRootNotFound | `GitTools.cs:86`, `GitRemoteTools.cs:85` | Failed | `NotFound` + kind `gitRoot` |
 | InvalidArguments (plural) | `GitTools.cs` 81-144 (10 sites), `GitRemoteTools.cs` 80-115 (8) | Failed | `InvalidArgument` |
-| 17 `Git*` codes (`GitError`, `GitNoChanges`, `GitPathNotFound`, ...) | `GitImpl.cs` `GitErrorCodes` (~51-96) via `GitTools.cs:170` | Failed | keep as `kind`; make `FromErrorCode` call `GitErrorCodes.ToResultStatus` |
+| 17 `Git*` codes (`GitError`, `GitNoChanges`, `GitPathNotFound`, ...) | `GitService.cs` `GitErrorCodes` (~51-96) via `GitTools.cs:170` | Failed | keep as `kind`; make `FromErrorCode` call `GitErrorCodes.ToResultStatus` |
 | UnknownToolset, ToolsetsUnavailable | `ToolsetControlTools.cs:51,62` | Failed | `InvalidArgument` / `FeatureDisabled` (hypothesis: sites not read) |
 | NoMatches | `ToolErrorCode` constant only, line 103; no producer in source | NotFound (mapped, `IResultStatus.cs:58`) | retire; see note |
 | DocumentNotFound | not a string code anywhere; only `EditOutcome`/`EngineOutcome` members | n/a (those map to NotFound, wire code `NotFound`) | none |
@@ -151,17 +151,17 @@ folds the hand-typed literals above into the existing `NotFound`/`InvalidArgumen
 ## Known offenders (verified 2026-10-24; fix candidates tracked separately)
 Policy: `references/reference_not_found_recovery_ladder.md`.
 - `GetMethodSource` MethodNotFound is one line, no lookup, no next call:
-  `WorkspaceReadNavigationImpl.cs:133` ("Method or constructor '{methodName}' not found in '{path}'.").
+  `WorkspaceReadNavigationService.cs:133` ("Method or constructor '{methodName}' not found in '{path}'.").
   0% guided in the scan (22 events).
-- File-not-found is built in three copies: `WorkspaceReadNavigationImpl.cs:70-92`,
-  `WorkspaceFileEditImpl.cs:173-190` (not 188), and `DocumentLookup.Describe`
+- File-not-found is built in three copies: `WorkspaceReadNavigationService.cs:70-92`,
+  `WorkspaceFileEditService.cs:173-190` (not 188), and `DocumentLookup.Describe`
   (`RoslynSentinel.Common/DocumentLookup.cs:102-124`). They search loaded documents only
   (`FindClosestPaths`, `DocumentLookup.cs:269-282`; the first copy repeats it inline at 72-79), never disk;
   `Samples/ContosoOrders` exists on disk but is not in `RoslynSentinel.slnx`, so "does not exist anywhere
   in the solution" misleads. The first two emit code `FileNotFound`, the third `NotFound`. Disk is checked
-  only in the no-solution path (`WorkspaceFileEditImpl.cs:~200-204`).
+  only in the no-solution path (`WorkspaceFileEditService.cs:~200-204`).
 - `FindReferences` snippet failures come from `SymbolNavigationEngine.FindCallersAsync` (called at
-  `SymbolRelationshipImpl.cs:258,294`): messages at `SymbolNavigationEngine.cs:1517, 1543, 1635, 1669`
+  `SymbolRelationshipService.cs:258,294`): messages at `SymbolNavigationEngine.cs:1517, 1543, 1635, 1669`
   list candidate locations and name calls to try, but give no ready-to-run call with arguments.
 - `Member` container-not-found looks only in the same file: `SyntaxTargetResolver.BuildContainerNotFoundMessage`
   (`SyntaxTargetResolver.cs:108-128`, takes one file's `root`).

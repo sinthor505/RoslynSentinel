@@ -62,7 +62,7 @@ already resolved the declaration):
   `IdentifiersShouldBeSpelledCorrectly`-style checks). A name with zero segment boundaries beyond the
   first is single-word.
 - **Vague-suffix/whole-word denylist**: `Manager`, `Handler`, `Helper`, `Info`, `Data`, `Base`,
-  `Impl`, `Utils`, `Processor`, `Object` (case-insensitive whole-word or suffix match against a
+  `Service`, `Utils`, `Processor`, `Object` (case-insensitive whole-word or suffix match against a
   segment). This catches `OrderManager`, `Data`, `ResultInfo` — flagged regardless of length, since
   these are exactly the vague-but-not-short names the user's own length check would miss.
 

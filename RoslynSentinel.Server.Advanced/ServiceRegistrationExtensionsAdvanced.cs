@@ -66,7 +66,7 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, resolvedIncludeTools, resolvedExcludeTools, hideTools);
 
         // Unconditional, mode-independent dependencies of the Advanced tool classes (ToolGraph, FailureRouter).
-        services.AddRoslynSentinelToolImplsAdvanced();
+        services.AddRoslynSentinelToolServicesAdvanced();
 
         var activeToolClasses = ServerStartupHelpers.ResolveActiveToolClasses(
             activeModes,

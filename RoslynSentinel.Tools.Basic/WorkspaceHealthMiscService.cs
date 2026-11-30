@@ -4,8 +4,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -13,7 +13,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// Plain DI-constructed implementation backing the health/misc tools on WorkspaceTools. Method bodies moved
 /// verbatim from WorkspaceTools (Decision 7 step 2).
 /// </summary>
-public class WorkspaceHealthMiscImpl
+public class WorkspaceHealthMiscService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly SentinelConfiguration _config;
@@ -25,32 +25,32 @@ public class WorkspaceHealthMiscImpl
 
     private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
 
-    public WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager)
+    public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager)
     {
         _workspaceManager = workspaceManager;
         _config = new SentinelConfiguration();
         _buildEngine = new BuildEngine(workspaceManager, new DiagnosticEngine(workspaceManager));
-        _logger = NullLogger<WorkspaceHealthMiscImpl>.Instance;
+        _logger = NullLogger<WorkspaceHealthMiscService>.Instance;
     }
 
-    public WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager, SentinelConfiguration config)
+    public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager, SentinelConfiguration config)
     {
         _workspaceManager = workspaceManager;
         _config = config;
         _buildEngine = new BuildEngine(workspaceManager, new DiagnosticEngine(workspaceManager));
-        _logger = NullLogger<WorkspaceHealthMiscImpl>.Instance;
+        _logger = NullLogger<WorkspaceHealthMiscService>.Instance;
     }
 
-    public WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager, SentinelConfiguration config,
+    public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager, SentinelConfiguration config,
     BuildEngine buildEngine)
     {
         _workspaceManager = workspaceManager;
         _config = config;
         _buildEngine = buildEngine;
-        _logger = NullLogger<WorkspaceHealthMiscImpl>.Instance;
+        _logger = NullLogger<WorkspaceHealthMiscService>.Instance;
     }
 
-    public WorkspaceHealthMiscImpl(IWorkspaceManager workspaceManager, SentinelConfiguration config,
+    public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager, SentinelConfiguration config,
         BuildEngine buildEngine, ILogger logger, ActiveToolSurface? activeToolSurface = null)
     {
         _workspaceManager = workspaceManager;
@@ -194,8 +194,8 @@ public class WorkspaceHealthMiscImpl
             // Verification needs a loaded solution with projects; without one there is nothing to build and the health report stands alone.
             if (verify != BuildVerifyLevel.noBuild && result.HasLoadedSolution && result.ProjectCount > 0)
             {
-                var (data, notRunFinding) = await WorkspaceBuildTestImpl.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestImpl.VerificationBuildLevel(verify), isCallable: CallableCheck)
+                var (data, notRunFinding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
+                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestService.VerificationBuildLevel(verify), isCallable: CallableCheck)
                     : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, 50, cancellationToken, isCallable: CallableCheck));
                 if (notRunFinding is not null)
                 {

@@ -11,7 +11,7 @@ namespace RoslynSentinel.Git;
 /// form for diagnostics that must never hang or throw (server binary staleness). Stdout and stderr are drained
 /// concurrently on dedicated LongRunning threads (not the thread pool), so a large stderr cannot deadlock the
 /// child and a saturated pool cannot delay EOF observation; the process tree is killed on timeout or cancel.
-/// <c>GitImpl</c> (Tools.Basic) and <c>GitWorktreeManager</c> are thin wrappers over this class.
+/// <c>GitService</c> (Tools.Basic) and <c>GitWorktreeManager</c> are thin wrappers over this class.
 /// </summary>
 internal static class GitProcess
 {

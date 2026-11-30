@@ -73,12 +73,12 @@ where the consuming layer can already see the original. None is forced by the si
 
 - After removing the ubiquitous `ToolCallReason` -> `SentinelCallToolResult` edges, 92 members take one DTO
   and return another. Most are operations, not conversions.
-- Only about 10 are mapper-shaped, for example `BuildResultProjector.Project`, `GitImpl.ToHunkEntry`,
+- Only about 10 are mapper-shaped, for example `BuildResultProjector.Project`, `GitService.ToHunkEntry`,
   `*Report.ToOutcome` and `DiagnosticExtensions.ToInfo`. They live in no common place.
 - **The largest real repetition is in method bodies, not signatures.** There are 83 inline
   `new AppliedChangeSummary(apply.ChangeId, changes.Keys.ToList(), note, apply.DryRun, apply.Diff, ...)` sites:
-  `AdvancedRefactoringTools` 41, `RefactoringStructuralImpl` 25, `RefactoringExtractionDocsImpl` 8,
-  `RefactoringSignatureImpl` 6, other 3.
+  `AdvancedRefactoringTools` 41, `RefactoringStructuralService` 25, `RefactoringExtractionDocsService` 8,
+  `RefactoringSignatureService` 6, other 3.
 - There are also field-by-field copies of `RunUpliftInput` into `UpliftBatchMultiInput` at
   `AsyncifyTools.cs:1819-1832`, `:1335` and `:2865`.
 
@@ -98,8 +98,8 @@ DTOs: `DiffEngine`, `ValidateAndApplyHelper`, `OperationBlobWriter`, `Collateral
 - Enums use `JsonStringEnumConverter` (`SharedJsonOptions.cs:26`).
 - Moving a type to another namespace or assembly is wire-safe.
 - Renaming a type changes `LargeResultInfo(resultType: typeof(X).Name)` output, at
-  `ScanTools.cs:1092,1126`, `AsyncifyTools.cs:288`, `WorkspaceProjectManagementImpl.cs:54,76,187` and
-  `WorkspaceReadNavigationImpl.cs:419,627,649`.
+  `ScanTools.cs:1092,1126`, `AsyncifyTools.cs:288`, `WorkspaceProjectManagementService.cs:54,76,187` and
+  `WorkspaceReadNavigationService.cs:419,627,649`.
 - Renaming a property changes the JSON contract.
 
 **Nothing guards any of this.** There are no architecture tests: no NetArchTest, ArchUnitNET or layering
@@ -195,7 +195,7 @@ pressure across features drops because each slice owns its contracts.
      standard), because it sets the canonical output shape.
 4. **Phase 3 (deferred, evidence-gated).**
    - Feature sub-namespaces (approach B) one domain at a time. Decided 2026-10-16: this covers every type
-     (engines, tools, `*Impl`, helpers), not only DTOs. The goal is finer-grained answers to "what does this belong
+     (engines, tools, `*Service`, helpers), not only DTOs. The goal is finer-grained answers to "what does this belong
      to" and "what does it depend on" than the current one-namespace-per-project layout gives.
    - Move the about 35-45 single-consumer Common DTOs only after cross-project relocation works.
    - Add a `[Dto]` role attribute only if the catalog leaves the mixed and orphan types ambiguous.

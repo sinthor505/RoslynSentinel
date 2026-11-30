@@ -19,7 +19,7 @@ public class BatteryEighteenTests
 {
     private IWorkspaceManager _workspaceManager;
     private MsToolAugmentEngine _msEngine;
-    private WorkspaceHealthMiscImpl _workspaceHealthMisc;
+    private WorkspaceHealthMiscService _workspaceHealthMisc;
 
     private static readonly string RichSource = Sources.RichOrderService;
 
@@ -30,7 +30,7 @@ public class BatteryEighteenTests
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _msEngine = TestEngines.MsToolAugmentEngine(_workspaceManager);
-        _workspaceHealthMisc = TestTools.WorkspaceHealthMiscImpl(_workspaceManager);
+        _workspaceHealthMisc = TestTools.WorkspaceHealthMiscService(_workspaceManager);
     }
 
     [TearDown]

@@ -44,7 +44,7 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
         Assert.That(File.Exists(Path.Combine(_root, "B", "obj", "project.assets.json")), Is.False, "precondition: B is unrestored");
 
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var tool = CreateImpl(workspaceManager);
+        var tool = CreateService(workspaceManager);
         var reload = await tool.LoadSolution(new ToolCallReason("force-reloads a solution whose referenced project B was never restored"), solutionPath, forceReload: true, timeoutSeconds: 120);
 
         Assert.That(reload.IsError, Is.False, reload.ErrorData?.Message);
@@ -60,7 +60,7 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
         Assert.That(File.Exists(Path.Combine(_root, "B", "obj", "project.assets.json")), Is.False, "precondition: B is unrestored");
 
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var tool = CreateImpl(workspaceManager);
+        var tool = CreateService(workspaceManager);
         var load = await tool.LoadSolution(new ToolCallReason("loads a solution whose referenced project B has no assets file"), solutionPath, timeoutSeconds: 120);
 
         Assert.That(load.IsError, Is.False, load.ErrorData?.Message);
@@ -121,11 +121,11 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
         Assert.That(result.ExitCode, Is.Zero, $"dotnet {arguments} failed: {result.StdOut} {result.StdErr}");
     }
 
-    private static WorkspaceProjectManagementImpl CreateImpl(PersistentWorkspaceManager workspaceManager)
+    private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager)
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        return new WorkspaceProjectManagementImpl(
-            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+        return new WorkspaceProjectManagementService(
+            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             SolutionRestore.RestoreAsync); // opts in to the real restore: the test-host ambient default is a no-op
     }
 }

@@ -419,7 +419,7 @@ internal sealed class CliGitReader : IGitReader
 
     public HeadWithParents? GetHeadWithParents(string workingDirectory, TimeSpan cliTimeout)
     {
-        // Exactly the command GitImpl.ReadHeadWithParentsAsync has always run; the trailing "--" ends the revision list. Non-zero = unborn HEAD or not a repository.
+        // Exactly the command GitService.ReadHeadWithParentsAsync has always run; the trailing "--" ends the revision list. Non-zero = unborn HEAD or not a repository.
         var run = GitProcess.TryRun(workingDirectory, cliTimeout, "rev-list", "--parents", "-n", "1", "HEAD", "--");
         if (run is not { ExitCode: 0 })
         {
@@ -432,7 +432,7 @@ internal sealed class CliGitReader : IGitReader
 
     public string? GetMergeHead(string workingDirectory, TimeSpan cliTimeout)
     {
-        // Exactly the command GitImpl.ReadMergeHeadAsync has always run: --verify --quiet exits 1 without a message when MERGE_HEAD does not exist.
+        // Exactly the command GitService.ReadMergeHeadAsync has always run: --verify --quiet exits 1 without a message when MERGE_HEAD does not exist.
         var run = GitProcess.TryRun(workingDirectory, cliTimeout, "rev-parse", "--verify", "--quiet", "MERGE_HEAD^{commit}");
         if (run is not { ExitCode: 0 })
         {
@@ -445,7 +445,7 @@ internal sealed class CliGitReader : IGitReader
 
     public string? ResolveCommitAbbreviation(string workingDirectory, string abbreviation, TimeSpan cliTimeout)
     {
-        // Exactly the command GitImpl.ResolveSummaryHashAsync has always run: --verify --quiet exits 1 without a message when the abbreviation is ambiguous or names no commit.
+        // Exactly the command GitService.ResolveSummaryHashAsync has always run: --verify --quiet exits 1 without a message when the abbreviation is ambiguous or names no commit.
         var run = GitProcess.TryRun(workingDirectory, cliTimeout, "rev-parse", "--verify", "--quiet", abbreviation + "^{commit}");
         if (run is not { ExitCode: 0 })
         {
@@ -458,7 +458,7 @@ internal sealed class CliGitReader : IGitReader
 
     public string? GetCommitMessage(string workingDirectory, string revision, TimeSpan cliTimeout)
     {
-        // Exactly the command GitImpl.CommitAsync has always run for the committed message (with the same encoding config in front); the trailing "--" ends the revision list.
+        // Exactly the command GitService.CommitAsync has always run for the committed message (with the same encoding config in front); the trailing "--" ends the revision list.
         var run = GitProcess.Run(workingDirectory, ["log", "-1", "--format=%B", revision, "--"], cliTimeout, default, IndexWriteRunOptions);
         if (!run.Completed || run.ExitCode != 0)
         {
@@ -472,7 +472,7 @@ internal sealed class CliGitReader : IGitReader
 
     public string? GetUpstreamContainingHead(string workingDirectory, TimeSpan cliTimeout)
     {
-        // Exactly the two commands GitImpl.CommitAsync has always run for an amend: exit 0 of the first = an upstream is configured (and exists); exit 0 of the second = HEAD is an
+        // Exactly the two commands GitService.CommitAsync has always run for an amend: exit 0 of the first = an upstream is configured (and exists); exit 0 of the second = HEAD is an
         // ancestor of (or equal to) the upstream tip.
         var upstream = GitProcess.TryRun(workingDirectory, cliTimeout, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}");
         if (upstream is not { ExitCode: 0 })
@@ -499,7 +499,7 @@ internal sealed class CliGitReader : IGitReader
 
     public bool? HasStagedChanges(string workingDirectory, IReadOnlyList<string>? paths, TimeSpan cliTimeout)
     {
-        // Exactly the command GitImpl.NothingStagedAsync has always run: literal pathspecs, --quiet exits 1 when the index differs from HEAD and 0 when it does not.
+        // Exactly the command GitService.NothingStagedAsync has always run: literal pathspecs, --quiet exits 1 when the index differs from HEAD and 0 when it does not.
         var args = new List<string> { "--literal-pathspecs", "diff", "--cached", "--quiet" };
         AddPathLimit(args, paths);
         var run = GitProcess.TryRun(workingDirectory, cliTimeout, [.. args]);
@@ -511,7 +511,7 @@ internal sealed class CliGitReader : IGitReader
         };
     }
 
-    // What the stage and unstage commands run with: the resolved git executable and the encoding config GitImpl has always put in front of its commands.
+    // What the stage and unstage commands run with: the resolved git executable and the encoding config GitService has always put in front of its commands.
     private static readonly GitRunOptions IndexWriteRunOptions = new()
     {
         GitExecutable = GitProcess.ResolveGitExecutablePath(),
@@ -520,7 +520,7 @@ internal sealed class CliGitReader : IGitReader
 
     public GitRunResult StageWholeFiles(string workingDirectory, IndexStageMode mode, IReadOnlyList<string> paths, TimeSpan cliTimeout, CancellationToken cancellationToken)
     {
-        // Exactly the commands GitImpl.StageAsync has always run (add -A without --literal-pathspecs, as before).
+        // Exactly the commands GitService.StageAsync has always run (add -A without --literal-pathspecs, as before).
         List<string> args = mode switch
         {
             IndexStageMode.UpdateTracked => ["--literal-pathspecs", "add", "-u"],
@@ -534,7 +534,7 @@ internal sealed class CliGitReader : IGitReader
 
     public GitRunResult UnstagePaths(string workingDirectory, IReadOnlyList<string> paths, TimeSpan cliTimeout, CancellationToken cancellationToken)
     {
-        // A plain mixed reset: un-stages without ever touching the working tree. With paths the pathspecs are git's own (globs and magic), as GitImpl.UnstageAsync passed them.
+        // A plain mixed reset: un-stages without ever touching the working tree. With paths the pathspecs are git's own (globs and magic), as GitService.UnstageAsync passed them.
         List<string> args = paths.Count == 0 ? ["reset"] : ["reset", "--", .. paths];
         return GitProcess.Run(workingDirectory, args, cliTimeout, cancellationToken, IndexWriteRunOptions);
     }

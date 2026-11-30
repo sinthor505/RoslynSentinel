@@ -519,7 +519,7 @@ public class GitRefListToolParityTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.False);
-            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitImpl constructor must route the branch list through GitReaders.Default");
+            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route the branch list through GitReaders.Default");
         });
     }
 }

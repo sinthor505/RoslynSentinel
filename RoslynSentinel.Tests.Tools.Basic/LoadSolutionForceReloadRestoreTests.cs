@@ -24,7 +24,7 @@ public class LoadSolutionForceReloadRestoreTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var calls = new List<(string Path, DateTime? LoadedAtDuringRestore)>();
-        var tool = CreateImpl(workspaceManager, (path, _, _) =>
+        var tool = CreateService(workspaceManager, (path, _, _) =>
         {
             calls.Add((path, workspaceManager.LoadState.LastLoadedUtc));
             return Task.FromResult(Ok());
@@ -46,7 +46,7 @@ public class LoadSolutionForceReloadRestoreTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var restoreCalls = 0;
-        var tool = CreateImpl(workspaceManager, (_, _, _) =>
+        var tool = CreateService(workspaceManager, (_, _, _) =>
         {
             restoreCalls++;
             return Task.FromResult(Ok());
@@ -69,7 +69,7 @@ public class LoadSolutionForceReloadRestoreTests
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
-        var tool = CreateImpl(workspaceManager, (_, _, _) =>
+        var tool = CreateService(workspaceManager, (_, _, _) =>
             Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "error NU1101: Unable to find package Foo", TimeSpan.FromSeconds(2))));
 
         var result = await tool.LoadSolution(new ToolCallReason("restore fails but the load goes ahead"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
@@ -86,7 +86,7 @@ public class LoadSolutionForceReloadRestoreTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tool = CreateImpl(workspaceManager, (_, _, _) => throw new InvalidOperationException("secret internal detail C:\\internal\\path"));
+        var tool = CreateService(workspaceManager, (_, _, _) => throw new InvalidOperationException("secret internal detail C:\\internal\\path"));
 
         var result = await tool.LoadSolution(new ToolCallReason("restore throws but the load goes ahead"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
 
@@ -105,7 +105,7 @@ public class LoadSolutionForceReloadRestoreTests
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         using var cts = new CancellationTokenSource();
         CancellationToken? seen = null;
-        var tool = CreateImpl(workspaceManager, (_, _, token) =>
+        var tool = CreateService(workspaceManager, (_, _, token) =>
         {
             seen = token;
             cts.Cancel();
@@ -124,10 +124,10 @@ public class LoadSolutionForceReloadRestoreTests
     public void DescribeRestoreResult_EachOutcome_StatesFactsWithoutPolicyWords()
     {
         var timeout = TimeSpan.FromMinutes(5);
-        var notStarted = WorkspaceProjectManagementImpl.DescribeRestoreResult(new SolutionRestoreResult(false, false, false, null, "", TimeSpan.Zero), timeout);
-        var timedOut = WorkspaceProjectManagementImpl.DescribeRestoreResult(new SolutionRestoreResult(false, true, true, null, "", TimeSpan.FromMinutes(5)), timeout);
-        var failed = WorkspaceProjectManagementImpl.DescribeRestoreResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(3)), timeout);
-        var succeeded = WorkspaceProjectManagementImpl.DescribeRestoreResult(Ok(), timeout);
+        var notStarted = WorkspaceProjectManagementService.DescribeRestoreResult(new SolutionRestoreResult(false, false, false, null, "", TimeSpan.Zero), timeout);
+        var timedOut = WorkspaceProjectManagementService.DescribeRestoreResult(new SolutionRestoreResult(false, true, true, null, "", TimeSpan.FromMinutes(5)), timeout);
+        var failed = WorkspaceProjectManagementService.DescribeRestoreResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(3)), timeout);
+        var succeeded = WorkspaceProjectManagementService.DescribeRestoreResult(Ok(), timeout);
 
         Assert.That(notStarted, Does.Contain("could not be started"));
         Assert.That(timedOut, Does.Contain("300 s").And.Contain("terminated"));
@@ -144,7 +144,7 @@ public class LoadSolutionForceReloadRestoreTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var tool = CreateImpl(workspaceManager, (_, _, _) =>
+        var tool = CreateService(workspaceManager, (_, _, _) =>
             Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(2))));
 
         var result = await tool.LoadSolution(new ToolCallReason("first load of an unrestored solution, restore fails"), fixture.SolutionPath, timeoutSeconds: 120);
@@ -170,7 +170,7 @@ public class LoadSolutionForceReloadRestoreTests
             File.SetLastWriteTimeUtc(assets, DateTime.UtcNow.AddMinutes(5));
         }
         var restoreCalls = 0;
-        var tool = CreateImpl(workspaceManager, (_, _, _) =>
+        var tool = CreateService(workspaceManager, (_, _, _) =>
         {
             restoreCalls++;
             return Task.FromResult(Ok());
@@ -196,10 +196,10 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(result.Duration, Is.EqualTo(TimeSpan.Zero), "the test default spawns no process, so it takes no time");
     }
 
-    private static WorkspaceProjectManagementImpl CreateImpl(PersistentWorkspaceManager workspaceManager, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>> restore)
+    private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>> restore)
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        return new WorkspaceProjectManagementImpl(
-            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), restore);
+        return new WorkspaceProjectManagementService(
+            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), restore);
     }
 }

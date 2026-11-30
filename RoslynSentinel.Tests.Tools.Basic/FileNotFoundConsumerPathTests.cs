@@ -1,5 +1,5 @@
 using RoslynSentinel.Common;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -81,7 +81,7 @@ public class FileNotFoundConsumerPathTests
         Assert.That(message, Does.Not.Contain("You MUST"));
     }
 
-    // ---- ReadFile (WorkspaceFileEditImpl.BuildFileNotFoundError) ----
+    // ---- ReadFile (WorkspaceFileEditService.BuildFileNotFoundError) ----
 
     [Test]
     public async Task ReadFile_MisspeltFile_ReturnsCandidateText()
@@ -138,7 +138,7 @@ public class FileNotFoundConsumerPathTests
         Assert.That(message, Does.EndWith($" `Helpers{Path.DirectorySeparatorChar}` contains 2 files: A.cs, B.cs"));
     }
 
-    // ---- GetFileOutline (WorkspaceReadNavigationImpl.BuildFileNotFoundError) ----
+    // ---- GetFileOutline (WorkspaceReadNavigationService.BuildFileNotFoundError) ----
 
     [Test]
     public async Task GetFileOutline_MisspeltFile_ReturnsCandidateText()
@@ -158,7 +158,7 @@ public class FileNotFoundConsumerPathTests
         AssertNoCandidateText(result.ErrorData?.Message);
     }
 
-    // ---- ReplaceSnippet single edit (DocumentLookup route in WorkspaceFileEditImpl.ReplaceSnippet) ----
+    // ---- ReplaceSnippet single edit (DocumentLookup route in WorkspaceFileEditService.ReplaceSnippet) ----
     // Action is validate, so nothing is written even if the lookup were to succeed.
 
     [Test]
@@ -189,7 +189,7 @@ public class FileNotFoundConsumerPathTests
         AssertNoCandidateText(result.ErrorData?.Message);
     }
 
-    // ---- ReplaceSnippet batch (batchEdits path in WorkspaceFileEditImpl.ReplaceSnippetBatch) ----
+    // ---- ReplaceSnippet batch (batchEdits path in WorkspaceFileEditService.ReplaceSnippetBatch) ----
 
     [Test]
     public async Task ReplaceSnippetBatch_MisspeltFile_ReturnsCandidateText()

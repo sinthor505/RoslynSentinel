@@ -33,8 +33,8 @@ public static class TestEnginesAdvanced
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddRoslynSentinelEnginesAdvanced();
-        services.AddRoslynSentinelToolImplsBasic();
-        services.AddRoslynSentinelToolImplsAdvanced();
+        services.AddRoslynSentinelToolServicesBasic();
+        services.AddRoslynSentinelToolServicesAdvanced();
         if (workspaceManager != null)
         {
             // Plain AddSingleton after the flat registration: the last registration wins.

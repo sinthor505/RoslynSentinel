@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Advanced;
 /// <summary>
 /// Search(references/callers) and InspectSymbol(blastRadius) on a constructor or a type list its reflective construction sites
 /// (ActivatorUtilities.CreateInstance) and DI registrations (IServiceCollection.AddSingleton and friends) as findings, one label per kind, and never as
-/// hit rows. Tool-layer tests go through SymbolRelationshipImpl.FindReferences and SymbolNavigationImpl.InspectSymbol; the matcher tests call the helper directly.
+/// hit rows. Tool-layer tests go through SymbolRelationshipService.FindReferences and SymbolNavigationService.InspectSymbol; the matcher tests call the helper directly.
 /// </summary>
 [TestFixture]
 public class ConstructionSiteFindingsTests
@@ -67,8 +67,8 @@ public class ConstructionSiteFindingsTests
     private string _dir = string.Empty;
     private string _widgetPath = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
-    private SymbolRelationshipImpl _relationships = null!;
-    private SymbolNavigationImpl _navigation = null!;
+    private SymbolRelationshipService _relationships = null!;
+    private SymbolNavigationService _navigation = null!;
 
     [SetUp]
     public void SetUp()
@@ -81,10 +81,10 @@ public class ConstructionSiteFindingsTests
 
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var navigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _relationships = Battery.Basic.TestTools.SymbolRelationshipImpl(
-            Battery.Basic.TestEngines.DiscoveryEngine(_workspaceManager), navigationEngine, _workspaceManager, NullLogger<SymbolRelationshipImpl>.Instance);
-        _navigation = new SymbolNavigationImpl(
-            navigationEngine, Battery.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance), _workspaceManager, NullLogger<SymbolNavigationImpl>.Instance);
+        _relationships = Battery.Basic.TestTools.SymbolRelationshipService(
+            Battery.Basic.TestEngines.DiscoveryEngine(_workspaceManager), navigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
+        _navigation = new SymbolNavigationService(
+            navigationEngine, Battery.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance), _workspaceManager, NullLogger<SymbolNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "SiteProj",

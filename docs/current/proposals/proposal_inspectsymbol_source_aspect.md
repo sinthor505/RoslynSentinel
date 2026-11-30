@@ -44,7 +44,7 @@ if wanted.
   optional `contextSnippet`).
 - `view` without `memberName` keeps today's behaviour: the member list for `containerName`. This is
   additive: `memberName` is currently ignored on `view`
-  (`RefactoringStructuralImpl.cs:388-397`), and the only tests found cover enum containers
+  (`RefactoringStructuralService.cs:388-397`), and the only tests found cover enum containers
   (`BatteryTwentyFourTests.cs:323`) and do not pass `memberName`.
 - Why this home: `Member` is the read-then-write loop. A model that will call `replace` with
   `memberName` + `newMemberSource` already holds the name; `view(memberName)` returns the exact text
@@ -64,7 +64,7 @@ if wanted.
 
 ### Option A: `InspectSymbol(aspect: source)`
 - Add `source` to `InspectSymbolAspect` (`RoslynSentinel.Common/ToolEnums.cs:119`) and a branch in
-  `SymbolNavigationImpl.InspectSymbol` (`RoslynSentinel.Tools.Basic`, beside the `info` and
+  `SymbolNavigationService.InspectSymbol` (`RoslynSentinel.Tools.Basic`, beside the `info` and
   `blastRadius` branches at ~86 and ~109).
 - Fits its contract ("inspects a symbol in depth"), and the chain `Search(symbol)` then
   `InspectSymbol(source)` works with no line numbers because a `Search` hit already returns
@@ -118,9 +118,9 @@ builds on that method and would otherwise ship a correct `source` next to a wron
 ## Cost / risk
 - Engine: one new method in `SymbolNavigationEngine.cs`; the file is ~3100 lines, so place it next to
   `GetContainerMembersAsync`.
-- Option B touches `RefactoringStructuralImpl.cs` (the `view` branch), the `Member` tool descriptions
+- Option B touches `RefactoringStructuralService.cs` (the `view` branch), the `Member` tool descriptions
   and one CLAUDE.md row (the "methods only" note). Option A touches `ToolEnums.cs` (schema change for
-  `aspect`; check the schema-emission tests) and `SymbolNavigationImpl.cs`.
+  `aspect`; check the schema-emission tests) and `SymbolNavigationService.cs`.
 - No new tool class, so no `ToolClassRegistry` or DI change for either option.
 - B2 changes the contract of an existing operation: needs a compatibility rule and a check of
   PlanStepRunner prompts and model-eval fixtures that call `Member(view)`.

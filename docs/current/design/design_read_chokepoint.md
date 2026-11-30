@@ -340,7 +340,7 @@ further matches across 12 files not yet in the batch catalogue (`AsyncifyTools.c
 `BugFixTests.cs` 9 [test-only], `GenerationTools.cs` 4, `MsToolAugmentEngine.cs` 3,
 `SentinelAsyncifyToolsTests.cs` 3 [test-only], `AsyncBatchEngine.cs` 2,
 `DeepFunctionalVerificationTests.cs` 2 [test-only], `LoadSolutionPathSanitizationTests.cs` 2
-[test-only], `TestRunEngine.cs` 1, `WorkspaceHealthMiscImpl.cs` 1, `AdvancedRefactoringTools.cs` 1,
+[test-only], `TestRunEngine.cs` 1, `WorkspaceHealthMiscService.cs` 1, `AdvancedRefactoringTools.cs` 1,
 `CommentingTools.cs` 1). These are added to the sweep's remaining-work list; going forward every
 batch's `SearchSolutionText` pass covers both the method-call and property-getter forms together
 rather than as two separate sweeps.

@@ -24,7 +24,7 @@ public class OutlineEnumMemberTests
 
     private string _dir = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
-    private WorkspaceReadNavigationImpl _impl = null!;
+    private WorkspaceReadNavigationService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -34,7 +34,7 @@ public class OutlineEnumMemberTests
         File.WriteAllText(Path.Combine(_dir, "ShipProj", "ShipProj.csproj"), ProjectCsproj);
 
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _impl = TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance);
+        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "ShipProj",

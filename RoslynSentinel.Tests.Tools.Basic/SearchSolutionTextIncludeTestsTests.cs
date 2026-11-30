@@ -1,4 +1,4 @@
-// Coverage for the includeTests parameter of WorkspaceReadNavigationImpl.SearchSolutionTextTool.
+// Coverage for the includeTests parameter of WorkspaceReadNavigationService.SearchSolutionTextTool.
 // Test projects are always scanned; with includeTests: false their hits are hidden and only counted per
 // project in the status message. Test projects are those whose .csproj references Microsoft.NET.Test.Sdk
 // (TestProjectDetector.IsTestProject).
@@ -33,7 +33,7 @@ public class SearchSolutionTextIncludeTestsTests
 
     private string _dir = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
-    private WorkspaceReadNavigationImpl _impl = null!;
+    private WorkspaceReadNavigationService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -47,7 +47,7 @@ public class SearchSolutionTextIncludeTestsTests
         // SolutionPath supplies the solution root; without it FilePathWrapper.Relative is empty and
         // a '/'-containing fileGlob (matched against the solution-relative path) matches nothing.
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
-        _impl = TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance);
+        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var testsDocPath = Path.Combine(_dir, "TestsProj", "UnitTest1.cs");
         var appDocPath = Path.Combine(_dir, "AppProj", "App.cs");

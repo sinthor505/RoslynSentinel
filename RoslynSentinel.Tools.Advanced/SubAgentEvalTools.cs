@@ -7,11 +7,11 @@ namespace RoslynSentinel.Tools.Advanced;
 [McpServerToolType]
 public class SubAgentEvalTools
 {
-    private readonly SubAgentEvalImpl _impl;
+    private readonly SubAgentEvalService _service;
 
     public SubAgentEvalTools(IWorkspaceManager workspaceManager, ILogger<SubAgentEvalTools> logger)
     {
-        _impl = new SubAgentEvalImpl(workspaceManager, logger);
+        _service = new SubAgentEvalService(workspaceManager, logger);
     }
 
     [McpServerTool(Name = "SubAgentEval")]
@@ -44,5 +44,5 @@ public class SubAgentEvalTools
         [Description(SubAgentModelRun.HostAliasDescription)]
         string? hostAlias = null,
         CancellationToken cancellationToken = default)
-        => _impl.SubAgentEval(reason, prompt, model, maxTokensPerTurn, baseBranch, turnCap, wallClockCapMinutes, disposeWorktree, hostAlias, cancellationToken);
+        => _service.SubAgentEval(reason, prompt, model, maxTokensPerTurn, baseBranch, turnCap, wallClockCapMinutes, disposeWorktree, hostAlias, cancellationToken);
 }

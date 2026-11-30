@@ -17,7 +17,7 @@ claude-lean is an exclusive mode with a per-tool allow-list. A tool you know fro
 | On demand (hidden until `McpToolsetControl(toolSet: ..., enabled: true)`) | `ToolsetCatalog.ToolsBySet` / `Summaries` in `RoslynSentinel.Common/ToolsetCatalog.cs`; classes listed in `ClaudeLeanOnDemandToolClasses`. |
 | Merged replacements | In claude-lean `MethodSignature` and `ConstructorParameter` do not exist. `ParameterEdit` (`Tools.Basic/ParameterEditTools.cs`) replaces them, in the `declarations` toolset. `Declaration` likewise replaces ModifyModifier, ChangeAccessibility, ModifyAttribute and ModifyBaseType. |
 
-Behaviour changes go in the shared impl or engine (for MethodSignature: `Tools.Basic/RefactoringSignatureImpl.cs`), and every mode sees them. `ParameterEditTools` delegates to the same impl.
+Behaviour changes go in the shared impl or engine (for MethodSignature: `Tools.Basic/RefactoringSignatureService.cs`), and every mode sees them. `ParameterEditTools` delegates to the same impl.
 
 ### 2. Edit points by kind of change
 

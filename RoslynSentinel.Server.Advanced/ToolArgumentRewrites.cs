@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced;
 

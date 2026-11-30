@@ -6,7 +6,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 // Direct tests for EnclosingMemberResolver.GetEnclosingMemberName, moved verbatim out of
-// WorkspaceReadNavigationImpl. Pins the existing behaviour, quirks included (constructors return
+// WorkspaceReadNavigationService. Pins the existing behaviour, quirks included (constructors return
 // the type name, indexers "this[]", operators "operator +", local functions and lambdas resolve
 // to the outer member).
 [TestFixture]

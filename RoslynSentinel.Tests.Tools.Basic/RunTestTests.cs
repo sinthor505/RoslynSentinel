@@ -489,7 +489,7 @@ public class RunTestTests
             FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
             ProjectSummaries: [new ProjectTestSummary("Some.Tests", Outcome: TestRunOutcome.RunError, TotalCount: 0, PassedCount: 0, FailedCount: 0, SkippedCount: 0, Detail: null)]);
 
-        var text = WorkspaceBuildTestImpl.SummarizeTestRun(run);
+        var text = WorkspaceBuildTestService.SummarizeTestRun(run);
 
         Assert.That(text, Does.Contain("Some.Tests").And.Contain("exited non-zero"));
     }
@@ -509,10 +509,10 @@ public class RunTestTests
             FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
             ProjectSummaries: []);
 
-        var text = WorkspaceBuildTestImpl.SummarizeTestRun(failed);
+        var text = WorkspaceBuildTestService.SummarizeTestRun(failed);
 
         Assert.That(text, Does.Contain("Next: RunTest(").And.Contain(testName).And.EndWith("first failing test."));
-        Assert.That(WorkspaceBuildTestImpl.SummarizeTestRun(passed), Does.Not.Contain("Next:"));
+        Assert.That(WorkspaceBuildTestService.SummarizeTestRun(passed), Does.Not.Contain("Next:"));
     }
 
     // A filter that matched no test ran nothing, so the headline must not claim "Tests passed"; without a filter the wording is unchanged.
@@ -525,11 +525,11 @@ public class RunTestTests
             FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
             ProjectSummaries: []);
 
-        var text = WorkspaceBuildTestImpl.SummarizeTestRun(run, filter);
+        var text = WorkspaceBuildTestService.SummarizeTestRun(run, filter);
 
         Assert.That(text, Does.Not.Contain("Tests passed"));
         Assert.That(text, Does.Contain("No test matched the filter 'FullyQualifiedName~Nope'").And.Contain("nothing was verified"));
-        Assert.That(WorkspaceBuildTestImpl.SummarizeTestRun(run), Does.StartWith("Tests passed"));
+        Assert.That(WorkspaceBuildTestService.SummarizeTestRun(run), Does.StartWith("Tests passed"));
     }
 
     // A filter that matched tests keeps the normal "Tests passed" headline.
@@ -541,7 +541,7 @@ public class RunTestTests
             FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
             ProjectSummaries: []);
 
-        var text = WorkspaceBuildTestImpl.SummarizeTestRun(run, "FullyQualifiedName~Some");
+        var text = WorkspaceBuildTestService.SummarizeTestRun(run, "FullyQualifiedName~Some");
 
         Assert.That(text, Does.Contain("Tests passed: 3 tests"));
     }

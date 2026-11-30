@@ -35,7 +35,7 @@ Make the marshaller the last writer of response text for the responses it handle
    exception catch-all, mode off / passthrough): they stamp exactly as today; the marshaller marks its output as already
    stamped (a never-serialized flag on `ToolCallContext`) so the filters do not stamp twice.
 3. **Replace the constant**: `EchoReserveChars` becomes `[Obsolete]`; `GetLargeResult` page sizing (same subtraction at
-   `WorkspaceReadNavigationImpl.cs` ~:1598, ~:1738) and test `GetLargeResultTests.T18_...FillsSizeBudgetWithShortLines` use
+   `WorkspaceReadNavigationService.cs` ~:1598, ~:1738) and test `GetLargeResultTests.T18_...FillsSizeBudgetWithShortLines` use
    the measured size of the same stamp composition, or a small fixed safety margin for the pieces added after the marshaller
    (the offload stub only).
 4. **Ordering invariants to keep** (verified): echo outermost so it sees refusals and pre-normalization arguments

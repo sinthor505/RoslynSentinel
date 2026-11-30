@@ -83,7 +83,7 @@ public class MigrationScanResultTests
         var symbolNavEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _scanTools = Battery.Advanced.TestToolsAdvanced.ScanTools(_workspaceManager);
 
-        _workspaceTools = Battery.Basic.TestTools.WorkspaceTools(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Battery.Basic.TestEngines.DiffEngine(), Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Battery.Basic.TestEngines.BuildEngine(_workspaceManager, Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Battery.Basic.TestEngines.TestRunEngine(_workspaceManager), Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance), WriteToolAdviceHelper.WithAllToolsExposed());
+        _workspaceTools = Battery.Basic.TestTools.WorkspaceTools(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Battery.Basic.TestEngines.DiffEngine(), Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Battery.Basic.TestEngines.BuildEngine(_workspaceManager, Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Battery.Basic.TestEngines.TestRunEngine(_workspaceManager), Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), WriteToolAdviceHelper.WithAllToolsExposed());
 
         // Create a temp dir so GetSolutionRoot() returns a valid path for file-write tests.
         _tempDir = Path.Combine(Path.GetTempPath(), "MigrationScanResultTests_" + Guid.NewGuid().ToString("N"));
@@ -528,7 +528,7 @@ public class Svc
         // SolutionPath is set in SetUp -> a fake .sln path inside _tempDir.
         SetSource("public class Svc { }");
 
-        var engine = Battery.Basic.TestTools.WorkspaceHealthMiscImpl(_workspaceManager);
+        var engine = Battery.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager);
         var report = await engine.GetWorkspaceHealthAsync();
 
         Assert.That(report.HasLoadedSolution, Is.True, "Solution should be loaded.");

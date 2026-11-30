@@ -28,7 +28,7 @@ distinct episodes because many appear from both sides. Times below are UTC on 20
 - **Freezing the tree for an A/B comparison is the largest cost.** Eval jobs build from the shared
   working tree, so a session measuring a change holds files:
   - one hold covered 10 files for an estimated 1.5 to 2 h (from 23:03) and froze three sessions;
-  - two holds overlapped on `WorkspaceFileEditImpl.cs` (23:04 and 23:11);
+  - two holds overlapped on `WorkspaceFileEditService.cs` (23:04 and 23:11);
   - an earlier hold lasted 89 min (16:14 to 17:44);
   - a session that queued five runs with `-OnTreeChange RunAnyway` recorded that "the five didn't
     test identical code".

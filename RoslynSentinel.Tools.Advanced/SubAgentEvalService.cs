@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tools.Advanced;
 /// Plain DI-constructed implementation backing <see cref="SubAgentEvalTools"/>: runs a prompt against
 /// a real model (on a model host chosen per call) in a throwaway worktree, then builds and tests whatever the model left.
 /// </summary>
-public sealed class SubAgentEvalImpl(IWorkspaceManager workspaceManager, ILogger logger)
+public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILogger logger)
 {
     public async Task<SentinelCallToolResult<SubAgentEvalResult>> SubAgentEval(
         ToolCallReason reason, string prompt, string model, int maxTokensPerTurn,

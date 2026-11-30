@@ -1,7 +1,7 @@
 using System.Text;
 
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
 

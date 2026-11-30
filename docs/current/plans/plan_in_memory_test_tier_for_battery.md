@@ -36,7 +36,7 @@ Two tiers:
 - Done (second commit): `ModifyAttributeBatchTests.cs` and `ModifyBaseTypeBatchTests.cs` converted to in-memory, plus the
   subagent's fixes in `Common/{BatchTypes,RoslynFormattingHelper,ToolParams}.cs`, new `Common/ReplaceNodesResult.cs`,
   `Engines.Basic/MemberRefactoringEngine.cs`, new `Engines.Basic/BaseTypeTextEditBuilder.cs`,
-  `Tools.Basic/{RefactoringStructuralImpl,RefactoringStructuralTools}.cs`: ModifyBaseType batch applies as text spans
+  `Tools.Basic/{RefactoringStructuralService,RefactoringStructuralTools}.cs`: ModifyBaseType batch applies as text spans
   (overlap -> `CannotEdit` naming both edits), `ReplaceNodesFormattedAsync` returns `ReplaceNodesResult` with
   `UnlocatedNodes` (modifier batch refuses to write when a node is unlocated), and `attribute` is an alias for
   `existingAttribute` (add/replace/remove, singular and batch; conflicting values rejected naming both).

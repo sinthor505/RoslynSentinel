@@ -939,7 +939,7 @@ public class AttributedTarget { }
                     Microsoft.CodeAnalysis.Text.SourceText.From("[Probe]\npublic class TestTarget { }\n"), filePath: Path.Combine(dir, "TestsProj", "Tests.cs"));
             _workspaceManager.SetTestSolution(solution);
 
-            var impl = Battery.Basic.TestTools.SymbolRelationshipImpl(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipImpl>.Instance);
+            var impl = Battery.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
 
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
@@ -987,7 +987,7 @@ public class AttributedTarget { }
         }
     }
 
-    private (string Dir, SymbolRelationshipImpl Impl) BuildAppAndTestsSolution(string appSource, string testSource)
+    private (string Dir, SymbolRelationshipService Impl) BuildAppAndTestsSolution(string appSource, string testSource)
     {
         var dir = Path.Combine(Path.GetTempPath(), "SymRelIncludeTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "AppProj"));
@@ -1010,7 +1010,7 @@ public class AttributedTarget { }
             .AddProjectReference(testProjectId, new Microsoft.CodeAnalysis.ProjectReference(appProjectId));
         _workspaceManager.SetTestSolution(solution);
 
-        var impl = Battery.Basic.TestTools.SymbolRelationshipImpl(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipImpl>.Instance);
+        var impl = Battery.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
         return (dir, impl);
     }
 

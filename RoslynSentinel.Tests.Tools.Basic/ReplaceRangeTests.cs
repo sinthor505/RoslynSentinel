@@ -428,9 +428,9 @@ public class ReplaceRangeTests
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         await fixture.AddFileToSolution(manager, relativePath, source, reloadSolution: true);
         var validationEngine = TestEngines.ValidationEngine(manager);
-        var editImpl = new WorkspaceFileEditImpl(
+        var editImpl = new WorkspaceFileEditService(
             manager,
-            TestTools.WorkspaceReadNavigationImpl(manager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            TestTools.WorkspaceReadNavigationService(manager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             validationEngine,
             TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance),

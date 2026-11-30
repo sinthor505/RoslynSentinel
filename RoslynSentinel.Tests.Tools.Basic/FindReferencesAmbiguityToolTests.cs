@@ -30,7 +30,7 @@ public class FindReferencesAmbiguityToolTests
     private string _firstDocPath = string.Empty;
     private string _secondDocPath = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
-    private SymbolRelationshipImpl _impl = null!;
+    private SymbolRelationshipService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -43,11 +43,11 @@ public class FindReferencesAmbiguityToolTests
         _secondDocPath = Path.Combine(_dir, "AmbigProj", "Second.cs");
 
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _impl = TestTools.SymbolRelationshipImpl(
+        _impl = TestTools.SymbolRelationshipService(
             TestEngines.DiscoveryEngine(_workspaceManager),
             TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             _workspaceManager,
-            NullLogger<SymbolRelationshipImpl>.Instance);
+            NullLogger<SymbolRelationshipService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "AmbigProj",

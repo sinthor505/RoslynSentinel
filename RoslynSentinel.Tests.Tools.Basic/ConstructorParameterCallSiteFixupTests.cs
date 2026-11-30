@@ -70,13 +70,13 @@ public class Caller
         result.Changes.Single(kv => Path.GetFileName(kv.Key.ToString()) == fileName).Value;
 
     private RefactoringSignatureTools CreateSignatureTools() =>
-        new(new RefactoringSignatureImpl(
+        new(new RefactoringSignatureService(
             _basicRefactoringEngine,
             Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager),
             _workspaceManager,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
             _symbolNavigationEngine,
-            NullLogger<RefactoringSignatureImpl>.Instance));
+            NullLogger<RefactoringSignatureService>.Instance));
 
     [Test]
     public async Task AddConstructorParameter_CallSiteFixups_ExactKey_AddsArgumentAtThatSite()

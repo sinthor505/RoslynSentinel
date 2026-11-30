@@ -164,7 +164,7 @@ Migration-first throughout: new code beside the old, old marked `[Obsolete]`, ca
    `PageEnvelope`'s own refit of an over-budget page (Open question 13).
 6a. **Raw and legacy stores** (Open question 10): move the Raw writers to Envelope results; remove the legacy typed
    branches once no writer is left.
-7. **`PagingHints` on the envelope** plus the `Search` construction sites (`SymbolRelationshipImpl.cs:290`, `:308`,
+7. **`PagingHints` on the envelope** plus the `Search` construction sites (`SymbolRelationshipService.cs:290`, `:308`,
    `:343`, per the earlier proposal).
 8. **Default sequence switched on**, after the slice 2 measurement.
 9. **Shape fixes** for each unit-rule violation from slice 2 (or a `// TODO` at the site).
@@ -210,9 +210,9 @@ Answered by slice 1 (read-only explorer pass, 2026-11-04; file:line from its rep
    chars (`LargeResultHelper.cs:14`, `:28`; `ToolResultMarshaller.cs:85`).
 2. **Parts outside the sequence.** `ListSummary.ByFile` is capped by `maxFilesShown` (default 20,
    `SummarizeListResult.cs:19-23`); `ByProject` is not capped (`:36-45`). `FindReferences` repeats `summary` inside
-   `successData` as well as in the envelope's `listSummary` (`SymbolRelationshipImpl.cs:287-343`). Still open: the
+   `successData` as well as in the envelope's `listSummary` (`SymbolRelationshipService.cs:287-343`). Still open: the
    numeric bound (what share of the cap these parts may take before it counts as a violation).
-3. **Line ranges.** `GetMethodSource` has `Envelope.ReturnedFromLine` (`WorkspaceReadNavigationImpl.cs:352-357`);
+3. **Line ranges.** `GetMethodSource` has `Envelope.ReturnedFromLine` (`WorkspaceReadNavigationService.cs:352-357`);
    `ReadFile` has `startLine` / `endLine` / `totalLines`. Hypothesis: `GetMethodSource`'s `source` is `ToFullString()`
    (`:344`, includes leading trivia) while its span comes from `GetLocation()` (`:351`, excludes it), so line 1 of
    `source` may not be `returnedFromLine`.
@@ -225,10 +225,10 @@ Still open:
 
 6. **Default sequence on by default, or opt-in first.** Static sample of results with two or more top-level lists
    (a sample, not a count; sites of the form `SuccessData = new X(...)` and multi-line records were not scanned):
-   `FindReferences` `all` (`SymbolRelationshipImpl.cs:343`); `TextSearchResult` literal / regex
-   (`WorkspaceReadNavigationImpl.cs:1141`); `CodeInventoryReport`, 4 lists (`IntelligenceTools.cs:108`);
-   `SolutionItemsAllResult`, 3 lists (`WorkspaceProjectManagementImpl.cs:167`); `AppliedChangeSummary`; `GetTypeInfo`
-   with `include: both` (`SymbolNavigationImpl.cs:222`); `MoveAllTypesToFiles` (`AdvancedRefactoringTools.cs:355`);
+   `FindReferences` `all` (`SymbolRelationshipService.cs:343`); `TextSearchResult` literal / regex
+   (`WorkspaceReadNavigationService.cs:1141`); `CodeInventoryReport`, 4 lists (`IntelligenceTools.cs:108`);
+   `SolutionItemsAllResult`, 3 lists (`WorkspaceProjectManagementService.cs:167`); `AppliedChangeSummary`; `GetTypeInfo`
+   with `include: both` (`SymbolNavigationService.cs:222`); `MoveAllTypesToFiles` (`AdvancedRefactoringTools.cs:355`);
    `BuildResult` (lists capped by the projector, `BuildResultProjector.cs:18-27`). The slice 2 probe gives the runtime
    count.
 7. **Overlong-line chunks:** marker wording, and whether chunks count in `totalRecords`.
@@ -240,13 +240,13 @@ Challenges to Decided items (found by slice 1; 9-12 DECIDED 2026-11-04 as recomm
 9. **Dictionaries of large strings, and unbounded diffs (Decided 1 and 4).** `AppliedChangeSummary.ChangedContent`
    (full file texts; inline only for dry run, no-stage or `InlineOnApply`, `AppliedChangeSummary.cs:42-44`) and
    `MoveAllTypesToFiles`'s `ContentPreviews` are dictionaries of strings. `Diff` strings (`AppliedChangeSummary`,
-   `RefactoringSignatureImpl.cs:128`, `MoveAllTypesToFiles`) are unbounded and sit beside lists. None is an array or
+   `RefactoringSignatureService.cs:128`, `MoveAllTypesToFiles`) are unbounded and sit beside lists. None is an array or
    the result's one large string, so Decided 1 gives them no sequence; today `Fit` cuts strings at any depth.
    DECIDED: stored-only with a pointer via `[NeverInline]`; a diff that is the main output pages by lines (Decided 9).
 10. **"`offset` counts units for every tool" (Decided 5).** Not while the Raw store has live writers: the backstop
-    filter (`ServiceRegistrationExtensionsBasic.cs:546`), the Build / Test full lists (`WorkspaceBuildTestImpl.cs:218`,
+    filter (`ServiceRegistrationExtensionsBasic.cs:546`), the Build / Test full lists (`WorkspaceBuildTestService.cs:218`,
     `:235`) and `ValidateAndApplyHelper.cs:204` page by characters with `charLimit`
-    (`WorkspaceReadNavigationImpl.cs:1698-1760`). About 16 legacy typed branches page with `limit` defaulting to 50
+    (`WorkspaceReadNavigationService.cs:1698-1760`). About 16 legacy typed branches page with `limit` defaulting to 50
     (`:1684`); no production writer of those was found. DECIDED: Decided 5 is narrowed to Envelope results; slice 6a
     moves the Raw writers.
 11. **Decided 5's reason was overstated.** The envelope's `TotalRecords` is mostly a plain full count (about 20
@@ -256,7 +256,7 @@ Challenges to Decided items (found by slice 1; 9-12 DECIDED 2026-11-04 as recomm
 12. **Three copies of paging fields.** The envelope (`TotalRecords` / `HasMoreData` / `NextOffset`),
     `EnvelopePageResult` (`Path`, `Offset`, `Returned`, `Total`, `Unit`, `NextOffset`, `HasMoreData`;
     `Tools.Basic/EnvelopePageResult.cs`) and the proposed `largeResult.returned` / `nextOffset`. `GetLargeResult`
-    already writes `NextOffset` / `HasMoreData` twice (`WorkspaceReadNavigationImpl.cs:1540-1551`). DECIDED: one cursor
+    already writes `NextOffset` / `HasMoreData` twice (`WorkspaceReadNavigationService.cs:1540-1551`). DECIDED: one cursor
     per response (Decided 10).
 13. **`GetLargeResult` pages are refitted.** `PageEnvelope` runs `ResultPager.Fit` on its own page when it is over
     budget (`:1560-1568`) and skips an element larger than a page with a warning (`:1546-1570`); pages also pass
@@ -276,7 +276,7 @@ Other slice 1 findings:
 - **Wire change for every paged result:** `omitted` and `path` are replaced by `largeResult.returned` / `nextOffset`
   and an offset-only next call. Readers that must move (slice 1, text-search count, may miss some): about 8
   production files (writers in `ToolResultMarshaller.cs` and `LargeResultHelper.cs`; readers in
-  `WorkspaceReadNavigationImpl.cs`, `LargeResultHints.cs`, the `GetLargeResult` descriptions in
+  `WorkspaceReadNavigationService.cs`, `LargeResultHints.cs`, the `GetLargeResult` descriptions in
   `WorkspaceReadNavigationTools.cs`); 3 unit-test files (`ToolResultMarshallerOnModeTests`, `ResultPagerTests`,
   `EnvelopeLargeResultPagingTests`); 1 ModelEval file (`LargeResultPagingAgentTests`); no agent or skill files; 13
   docs. `GetLargeResultTests` (legacy and Raw) does not need to move.

@@ -6,18 +6,18 @@ namespace RoslynSentinel.Tools.Basic;
 
 /// <summary>
 /// Branch, checkout, remote (push/fetch/pull), tag, stash and worktree operations, split out of the
-/// Git tool so the always-loaded Git schema stays small. Delegates to the same GitImpl methods.
+/// Git tool so the always-loaded Git schema stays small. Delegates to the same GitService methods.
 /// Deliberately NOT marked [UnrecoverableBreaker]: only the read-oriented Git tool is allowed while
 /// the unrecoverable breaker is tripped.
 /// </summary>
-public class GitRemoteImpl
+public class GitRemoteService
 {
-    private readonly IGitOperations _gitImpl;
+    private readonly IGitOperations _gitOperations;
 
-    public GitRemoteImpl(IWorkspaceManager workspaceManager,
+    public GitRemoteService(IWorkspaceManager workspaceManager,
         ILogger<GitRemoteTools> logger)
     {
-        _gitImpl = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
+        _gitOperations = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
     }
 
     public async Task<SentinelCallToolResult<object>> GitRemoteTool(
@@ -59,7 +59,7 @@ public class GitRemoteImpl
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"repoPath is only supported for list actions (tag/stash/worktree) and config get - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or use action: list.", Detail: null) };
         }
 
-        var gitRoot = _gitImpl.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
+        var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
         if (gitRoot is null)
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "GitRootNotFound", Message: GitHintText.JoinRootFailure(rootError, rootFailure), Detail: null) };
 
@@ -96,15 +96,15 @@ public class GitRemoteImpl
 
         GitResult result = operation switch
         {
-            GitRemoteOperation.branch => await _gitImpl.BranchAsync(gitRoot, branchName, startPoint, deleteBranch, cancellationToken),
-            GitRemoteOperation.checkout => await _gitImpl.CheckoutAsync(gitRoot, branchName, createBranch, startPoint, cancellationToken),
-            GitRemoteOperation.push => await _gitImpl.PushAsync(gitRoot, remoteName, setUpstream, cancellationToken),
-            GitRemoteOperation.fetch => await _gitImpl.FetchAsync(gitRoot, remoteName, cancellationToken),
-            GitRemoteOperation.pull => await _gitImpl.PullAsync(gitRoot, remoteName, rebase, cancellationToken),
-            GitRemoteOperation.tag => await _gitImpl.TagAsync(gitRoot, action, tagName, resolvedRef, message, count, cancellationToken),
-            GitRemoteOperation.stash => await _gitImpl.StashAsync(gitRoot, action, message, includeUntracked, paths, stashIndex, count, cancellationToken),
-            GitRemoteOperation.worktree => await _gitImpl.WorktreeAsync(gitRoot, action, worktreePath, branchName, createBranch, startPoint, discardUncommittedChanges, cancellationToken),
-            GitRemoteOperation.config => await _gitImpl.ConfigAsync(gitRoot, action, configKey, configValue, cancellationToken),
+            GitRemoteOperation.branch => await _gitOperations.BranchAsync(gitRoot, branchName, startPoint, deleteBranch, cancellationToken),
+            GitRemoteOperation.checkout => await _gitOperations.CheckoutAsync(gitRoot, branchName, createBranch, startPoint, cancellationToken),
+            GitRemoteOperation.push => await _gitOperations.PushAsync(gitRoot, remoteName, setUpstream, cancellationToken),
+            GitRemoteOperation.fetch => await _gitOperations.FetchAsync(gitRoot, remoteName, cancellationToken),
+            GitRemoteOperation.pull => await _gitOperations.PullAsync(gitRoot, remoteName, rebase, cancellationToken),
+            GitRemoteOperation.tag => await _gitOperations.TagAsync(gitRoot, action, tagName, resolvedRef, message, count, cancellationToken),
+            GitRemoteOperation.stash => await _gitOperations.StashAsync(gitRoot, action, message, includeUntracked, paths, stashIndex, count, cancellationToken),
+            GitRemoteOperation.worktree => await _gitOperations.WorktreeAsync(gitRoot, action, worktreePath, branchName, createBranch, startPoint, discardUncommittedChanges, cancellationToken),
+            GitRemoteOperation.config => await _gitOperations.ConfigAsync(gitRoot, action, configKey, configValue, cancellationToken),
             _ => new GitResult { IsError = true, Error = $"Unknown operation '{operation}'." }
         };
 

@@ -4,18 +4,18 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
 // Decision 7 step 3 (plan_split_workspace_refactoring_tools_for_di.md): implementation half of the
-// RefactoringStructuralTools/Impl pair. Method bodies below are moved verbatim from
+// RefactoringStructuralTools/Service pair. Method bodies below are moved verbatim from
 // RefactoringStructuralTools.cs (MemberTool, ModifyEnumTool, ModifyAttributeTool, ModifyModifierTool, ModifyBaseTypeTool,
 // SyncTypeAndFilenameTool) plus their 3 private batch helpers (ModifyModifierBatch, ModifyAttributeBatch,
 // ModifyBaseTypeBatch), each called from exactly one of the public methods above. ValidateAndApplyAsync
-// is duplicated per-Impl-class per Decision 1-Amendment.
-public class RefactoringStructuralImpl
+// is duplicated per-Service-class per Decision 1-Amendment.
+public class RefactoringStructuralService
 {
     private readonly BasicRefactoringEngine _refactoringEngine;
     private readonly MemberEditEngine _memberEditEngine;
@@ -35,7 +35,7 @@ public class RefactoringStructuralImpl
     // not size-derived.
     private const int MaxModifierFamilyEditsPerBatch = 20;
 
-    public RefactoringStructuralImpl(
+    public RefactoringStructuralService(
         BasicRefactoringEngine refactoringEngine,
         MemberEditEngine memberEditEngine,
         DeclarationModifierEngine declarationModifierEngine,
@@ -660,7 +660,7 @@ public class RefactoringStructuralImpl
         if (!string.IsNullOrEmpty(memberName))
         {
             // TODO Member(view) keeps the lenient container fallback; Step 5e of plan_unknown_parameter_rejection_reduction flips the flag to true and removes this
-            // TODO: GetMemberSourceAsync still returns a 4-tuple; return MemberSourceInfo directly (S3 item h, callers: this, WorkspaceFileEditImpl, 11 test sites in MemberRefactoringTests)
+            // TODO: GetMemberSourceAsync still returns a 4-tuple; return MemberSourceInfo directly (S3 item h, callers: this, WorkspaceFileEditService, 11 test sites in MemberRefactoringTests)
             var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, false, preferredTarget: preferredTarget, cancellationToken: cancellationToken);
             return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!), Findings = message is null ? [] : [new Finding("MemberSource", message)] };
         }

@@ -2,19 +2,19 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
-public class SymbolNavigationImpl
+public class SymbolNavigationService
 {
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ImpactAnalyzer _impactAnalyzer;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    public SymbolNavigationImpl(
+    public SymbolNavigationService(
         SymbolNavigationEngine symbolNavigationEngine,
         ImpactAnalyzer impactAnalyzer,
         IWorkspaceManager workspaceManager,
@@ -91,7 +91,7 @@ public class SymbolNavigationImpl
                     scope += $" (declarations pinned to file '{filePath}', candidates from these projects)";
                 }
 
-                // TODO isCallable: SymbolNavigationImpl has no ActiveToolSurface, so hints name tools unconditionally (as the old text did)
+                // TODO isCallable: SymbolNavigationService has no ActiveToolSurface, so hints name tools unconditionally (as the old text did)
                 // wholeSolution: true only when nothing narrowed the search (project, pinned file, containing type or namespace), so "does not exist in the solution" is a settled fact.
                 // Test exclusion does not narrow it when the solution has no test projects or the include-tests retry above also found nothing (plan_error_policy_pointer Step 11g).
                 var testsCovered = !testsFiltered || excluded == 0 || testRetryFoundNothing;

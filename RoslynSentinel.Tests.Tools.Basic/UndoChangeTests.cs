@@ -302,7 +302,7 @@ public class UndoChangeTests
         var memberEditEngine = TestEngines.MemberEditEngine(workspaceManager, config);
         var declarationModifierEngine = TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
         var staticConversionEngine = TestEngines.StaticConversionEngine(workspaceManager);
-        var structuralTools = TestTools.RefactoringStructuralTools(TestTools.RefactoringStructuralImpl(refactoringEngine, memberEditEngine, declarationModifierEngine, staticConversionEngine, structuralRefinementEngine, symbolNavigationEngine, workspaceManager, validationEngine, NullLogger<RefactoringStructuralImpl>.Instance));
+        var structuralTools = TestTools.RefactoringStructuralTools(TestTools.RefactoringStructuralService(refactoringEngine, memberEditEngine, declarationModifierEngine, staticConversionEngine, structuralRefinementEngine, symbolNavigationEngine, workspaceManager, validationEngine, NullLogger<RefactoringStructuralService>.Instance));
 
         var oldPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Mismatched.cs");
         var newPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Widget.cs");

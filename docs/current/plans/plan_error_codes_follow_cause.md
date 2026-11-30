@@ -15,8 +15,8 @@ spot-checked) found the same defect in four shapes:
 | --- | --- | --- |
 | A. Engine throws a BCL exception for a not-found / not-eligible / ambiguous condition | Engines.Basic ~21 sites (DiscoveryEngine, ProjectStructureEngine, DependencyEngine, DiagnosticEngine, SolutionManagementEngine, ThreadSafetyEngine, MsToolAugmentEngine, BasicRefactoringEngine 605, InventoryEngine); Engines.Advanced ~26 (AdvancedStructuralEngine, AsyncOptimizationEngine, CodeGenerationEngine, DependencyInjectionEngine, InstrumentationEngine, ModernizationEngine, TestingEngine) | ~47 |
 | B. Engine catches the exception and returns `DocumentEditResult(CannotEdit, Message = ex.Message)`, dropping any code | MemberRefactoringEngine ~24 (all wrap `ResolveBySnippetOrThrow`), BasicRefactoringEngine 3, AdvancedStructuralEngine 1 (`MoveMemberAsync` ~1367), CommentingEngine ~398, AsyncOptimizationEngine ~1202 | ~30 |
-| C. Tool builds `ResultError(Exception\|InvalidArgument, "... not found or not eligible ...")` | CodemodTools (~20 rows), AdvancedRefactoringTools 252/670, WholeFileWriteTools 60/126, WorkspaceTools 385, RefactoringStructuralImpl 1153/1159 | ~30 |
-| D. Outcome -> code mapping is lossy | `RefactoringToolHelpers.ErrorCodeFor` maps only TargetNotFound/DocumentNotFound -> NotFound and SourceInvalid -> InvalidArgument; `CannotEdit` and `NoChange` -> `Exception`. 13 `RequireUpdatedText` sites plus hand-built switches at `RefactoringStructuralImpl` ~427-437 and `RefactoringExtractionDocsImpl` ~264-270 | 15 |
+| C. Tool builds `ResultError(Exception\|InvalidArgument, "... not found or not eligible ...")` | CodemodTools (~20 rows), AdvancedRefactoringTools 252/670, WholeFileWriteTools 60/126, WorkspaceTools 385, RefactoringStructuralService 1153/1159 | ~30 |
+| D. Outcome -> code mapping is lossy | `RefactoringToolHelpers.ErrorCodeFor` maps only TargetNotFound/DocumentNotFound -> NotFound and SourceInvalid -> InvalidArgument; `CannotEdit` and `NoChange` -> `Exception`. 13 `RequireUpdatedText` sites plus hand-built switches at `RefactoringStructuralService` ~427-437 and `RefactoringExtractionDocsService` ~264-270 | 15 |
 
 Also conflated messages ("X not found or Y"): MemberRefactoringEngine ~2620/3874, ThreadSafetyEngine
 ~55, CodemodTools 604/642/679/727/767/796/853/1010/1031/1174/1212/1250/1324/1358.
@@ -37,7 +37,7 @@ Typed exceptions are the single carrier, in this order of leverage:
 - Before changing any site, read its guard condition; the Haiku report gives lines, not truth. Known
   weaknesses of that report: it re-listed sites it was told to skip, mislabelled enclosing methods
   (e.g. `AsyncOptimizationEngine` 24/26 are in `OptimizeToValueTaskAsync`, not `ConvertToAsyncBridge`),
-  and its "correct" claim for `RefactoringStructuralImpl` 1046 was not confirmed.
+  and its "correct" claim for `RefactoringStructuralService` 1046 was not confirmed.
 - Changing a throw type breaks every `Assert.ThrowsAsync<InvalidOperationException>` on it (NUnit is
   exact-type). Known: `Tests.Asyncify/ConvertToAsyncBridgeTests` (10), `Tests.Battery.Advanced`
   Five/Six/Seven/Eight/Fifteen/Nineteen/TwentyOne/TwentyThree, `Tests.Battery.Basic/BatteryEighteen`.
@@ -61,7 +61,7 @@ Typed exceptions are the single carrier, in this order of leverage:
 
 ### Step 2 - `DocumentEditResult.ErrorCode` and consumers (shape D)
 - Files: `Common/DocumentEditResult.cs`, `Engines.Basic/RefactoringToolHelpers.cs`, the two hand-built
-  switches, `MsAugmentResult` consumer in `RefactoringExtractionDocsImpl` ~314-320.
+  switches, `MsAugmentResult` consumer in `RefactoringExtractionDocsService` ~314-320.
 - Change: add `string? ErrorCode`; `ErrorCodeFor(DocumentEditResult)` returns it when set, else the
   existing outcome mapping; route the two hand-built switches through it; `MsAugmentResult` gets the
   same optional code (`Fail(message, code)`).
@@ -70,7 +70,7 @@ Typed exceptions are the single carrier, in this order of leverage:
 
 ### Step 3 - `ResolveBySnippetOrThrow` typed, all catch sites propagate (shape B)
 - Files: `SymbolNavigationEngine.cs` (2831-2864), `MemberRefactoringEngine.cs` (~24 catches),
-  `BasicRefactoringEngine.cs` (3), `AdvancedStructuralEngine.cs` (1), `RefactoringStructuralImpl`
+  `BasicRefactoringEngine.cs` (3), `AdvancedStructuralEngine.cs` (1), `RefactoringStructuralService`
   Modify* batch tools (157/253/344).
 - Change: throw `ToolNotFoundException`/`ToolAmbiguousMatchException`; each `catch (InvalidOperationException ex)`
   becomes `catch (ToolException ex)` (plus the old catch if the block can also see a real
@@ -85,7 +85,7 @@ Typed exceptions are the single carrier, in this order of leverage:
 
 ### Step 4 - Tools layer: split conflated messages and fix codes (shape C)
 - Files: `CodemodTools.cs`, `AdvancedRefactoringTools.cs`, `WholeFileWriteTools.cs`, `WorkspaceTools.cs`,
-  `RefactoringStructuralImpl.cs` (1153, 1159, Member view / MethodSignature view), engine messages in
+  `RefactoringStructuralService.cs` (1153, 1159, Member view / MethodSignature view), engine messages in
   the conflated list above.
 - Change: where the tool can tell, check target existence first (`NotFound`) and eligibility second
   (`TargetIneligible`); where only the engine knows, depend on step 1/2 so the code arrives from the
@@ -114,8 +114,8 @@ Updated 2026-10-01. Update this block after every committed slice; `git log` is 
   - LEFT (judgment): internal-state throws ("syntax root", "semantic model", "compilation", "No solution is loaded" in `AntiPatternEngine` ~2448, which could become `SolutionNotLoadedException`).
 - Step 2 slices (one commit each, each builds green on its own):
   - S2-1: `DocumentEditResult.ErrorCode` + `RefactoringToolHelpers.ErrorCodeFor(DocumentEditResult)` + `RequireUpdatedText` uses it + unit test. [x] (next commit after 57a5cb1: "S2-1")
-  - S2-2: route hand-built switches (`RefactoringStructuralImpl` ~427-437, `RefactoringExtractionDocsImpl` ~264-270) through it. [x] S2-1 = a537ece; S2-2 = 19a4d71
-  - S2-3: `MsAugmentResult.Fail(message, code)` and its consumers (`RefactoringExtractionDocsImpl` ~319, `AdvancedRefactoringTools` ~738). [x] Codes set only at the File/Field not-found, ToolException-catch and invalid-identifier sites; the other ~14 `Fail` sites stay code-less (Exception). Committed with this plan update.
+  - S2-2: route hand-built switches (`RefactoringStructuralService` ~427-437, `RefactoringExtractionDocsService` ~264-270) through it. [x] S2-1 = a537ece; S2-2 = 19a4d71
+  - S2-3: `MsAugmentResult.Fail(message, code)` and its consumers (`RefactoringExtractionDocsService` ~319, `AdvancedRefactoringTools` ~738). [x] Codes set only at the File/Field not-found, ToolException-catch and invalid-identifier sites; the other ~14 `Fail` sites stay code-less (Exception). Committed with this plan update.
   - S2-4: pilot - `ThreadSafetyEngine.ConvertLockToSemaphoreSlimAsync` catch copies `ToolException.ErrorCode` into the result; test. [x] Engine-level only. The consumer `CodemodTools.cs` ~615 (`convert_lock_to_semaphore_slim`) still treats any empty `UpdatedText`, including an `Error` outcome, as success, so the code does not reach the caller yet; classify that in Step 2b. Committed with this plan update.
 - Step 2b of the plan (NoChange classification, report only): [x] `docs/current/findings/finding_nochange_producer_classification.md`. 17 `NoChange` producers: 13 class 2 (already in state), 4 class 4 (cannot apply); 17 further empty-text producers (5/7/3/2 across classes 2/3/4/5) plus 11 LogicOptimizationEngine sites; ~50 consumer sites map empty `UpdatedText` to success and can mask an `Error` outcome. Decision still open: `AlreadyInState` vs narrowing `NoChange`. Nothing changed in code.
 
@@ -127,22 +127,22 @@ Measured against current code (explore-sonnet). Line numbers in the Steps above 
   3922 run, 0 failed, 26 skipped. Follow-ups: four tuple-returning methods still drop the code
   (`MemberRefactoringEngine.GetConstructorParametersAsync`/`GetMethodParametersAsync`,
   `SymbolNavigationEngine.GetContainerMembersAsync`, `BasicRefactoringEngine.GetSummaryCommentAsync`; needs a tuple
-  element, cascades into `RefactoringSignatureImpl` 173/350, `RefactoringStructuralImpl` 549, `RefactoringExtractionDocsImpl` 177);
-  `Modify*Batch` tool wrappers in `RefactoringStructuralImpl` (~243, 386, 492) hardcode `InvalidArgument`;
+  element, cascades into `RefactoringSignatureService` 173/350, `RefactoringStructuralService` 549, `RefactoringExtractionDocsService` 177);
+  `Modify*Batch` tool wrappers in `RefactoringStructuralService` (~243, 386, 492) hardcode `InvalidArgument`;
   no test covers `ApplyAttributeBatchAsync`/`ApplyBaseTypeBatchAsync`.
 - Slice (1) DONE cf95f356: 7 of the 9 engine `catch (ToolException)` sites now keep the code; the `Modify*Batch` tools
   report the engine code when all errors agree (`BatchErrorCode`), else `InvalidArgument`; 17 tests; full suite 3939 run,
   0 failed, 26 skipped. LEFT: `MsToolAugmentEngine.AnalyzeSwitchForPatternConversionAsync` (~261, record
   `SwitchConversionAnalysis`, 11 callers) and `AnalyzeForeachForLinqConversionAsync` (~769, record `ForeachLinqAnalysis`,
   12 callers) return positional records that cannot carry a code; plus the four tuple-returning methods above.
-- Slice (2) PARTIAL, committed with this update: outcome-based gate `RefactoringToolHelpers.GuardEngineResult(result, op, subject, hint, NoOpHandling)` in 16 Method-scope + 3 Generate transforms of `CodeTransformTools`; `RequireUpdatedText` treats `AlreadyInTargetState` as success; `ToSummaryResult` for the 5 rewrap callers; `SummarizeEngineMessage` caps engine reasons at one line / 200 chars (engines put whole source files in `Message` in two places). Guidance text stays at the tool layer (passed in as `hint`); "nothing to do" outcomes at success-style tools keep their old success text. Full suite 3996 run, 0 failed, 26 skipped. Design note: a first version replaced tool hints with raw engine messages and flipped no-ops to errors; caught in review before commit. Behaviour changes vs HEAD: error-style tools keep their old lead/hint and gain the engine code (`NotFound`/`TargetIneligible`) plus an "Engine detail:" line; genuine engine failures (Error/Unset/SourceInvalid/FeatureDisabled/DocumentNotFound) are errors with the engine code; `convert_static_to_extension` on an already-extension method and `optimize_to_value_task` on an ineligible method were "success" returning an unchanged/warning-prefixed whole file and are now errors (judgment call, revert in `NoOpHandling` if "success" is wanted). LEFT: 34 File/Class-scope sites in `ApplyFileCodeTransform` (21) and `ApplyClassCodeTransform` (13) still use `IsNullOrEmpty(UpdatedText)`; `AlreadyInStateMessage` appends the raw engine `Message` unsanitised; `ExtractLocalVariable` (~268) and `SyncTypeAndFilename` (~1355) still error on `AlreadyInTargetState`; `autoStage=false` already-in-state path (`RefactoringExtractionDocsImpl` ~96-110) still lists the file as affected; `AppliedChangeSummary.Note` text is misleading for already-in-state (Common type).
+- Slice (2) PARTIAL, committed with this update: outcome-based gate `RefactoringToolHelpers.GuardEngineResult(result, op, subject, hint, NoOpHandling)` in 16 Method-scope + 3 Generate transforms of `CodeTransformTools`; `RequireUpdatedText` treats `AlreadyInTargetState` as success; `ToSummaryResult` for the 5 rewrap callers; `SummarizeEngineMessage` caps engine reasons at one line / 200 chars (engines put whole source files in `Message` in two places). Guidance text stays at the tool layer (passed in as `hint`); "nothing to do" outcomes at success-style tools keep their old success text. Full suite 3996 run, 0 failed, 26 skipped. Design note: a first version replaced tool hints with raw engine messages and flipped no-ops to errors; caught in review before commit. Behaviour changes vs HEAD: error-style tools keep their old lead/hint and gain the engine code (`NotFound`/`TargetIneligible`) plus an "Engine detail:" line; genuine engine failures (Error/Unset/SourceInvalid/FeatureDisabled/DocumentNotFound) are errors with the engine code; `convert_static_to_extension` on an already-extension method and `optimize_to_value_task` on an ineligible method were "success" returning an unchanged/warning-prefixed whole file and are now errors (judgment call, revert in `NoOpHandling` if "success" is wanted). LEFT: 34 File/Class-scope sites in `ApplyFileCodeTransform` (21) and `ApplyClassCodeTransform` (13) still use `IsNullOrEmpty(UpdatedText)`; `AlreadyInStateMessage` appends the raw engine `Message` unsanitised; `ExtractLocalVariable` (~268) and `SyncTypeAndFilename` (~1355) still error on `AlreadyInTargetState`; `autoStage=false` already-in-state path (`RefactoringExtractionDocsService` ~96-110) still lists the file as affected; `AppliedChangeSummary.Note` text is misleading for already-in-state (Common type).
 - Next, in order: (2b) the remaining 34 File/Class sites, ideally after relabelling the mislabelled no-op producers in `finding_nochange_producer_classification.md`; (2, original) `CodeTransformTools` decides success
   from `Outcome`/`Code` instead of `IsNullOrEmpty(UpdatedText)` (38 sites), and `RequireUpdatedText` treats
   `AlreadyInTargetState` as success; (3) Step 1 LEFT: ~20 `AsyncOptimizationEngine` throws (394-456, 616-662, 988, 1801,
   1809, 2269, 2371), `CodeGenerationEngine` 387, `MsToolAugmentEngine` 590, with the `AsyncBatchEngine` catches
   (543, 676, 1316, 1339) and `AsyncifyTools` 136/241, atomically; (4) Step 4 message splits (12 "not found or" tool
   messages coded `Exception`, 5 engine ones, DeleteFile `WholeFileWriteTools` 131, `WorkspaceTools` 375, SyncTypeAndFilename
-  `RefactoringStructuralImpl` 1333/1339); (5) Step 5: read `CommentingEngine` 411 and `AsyncOptimizationEngine` 1202;
+  `RefactoringStructuralService` 1333/1339); (5) Step 5: read `CommentingEngine` 411 and `AsyncOptimizationEngine` 1202;
   (6) close-out.
 
 ## Out of scope
@@ -209,14 +209,14 @@ Other LEFT relabel slices: 3 (ConfigureAwait + OptimizeTaskWait), 4 (ThreadSafet
 User decision: skip RoslynSentinel.Tools.Experimental/CodeTransformTools.cs (not in active use; the 34-site conversion above is parked, not cancelled) and update the claude-lean core tools first. Survey result (explore-sonnet): only `Member` and `UsingDirective` read an engine DocumentEditResult in the 25-tool core. None can report a false success on a non-Modified outcome with text today. Relabel slices 3-5 feed no core tool (slice 3 -> CodeTransformTools only; slice 4 -> CodeTransformTools, ScanTools detectors, on-demand SyncInterface/GenerationTools; slice 5 -> AsyncifyTools, default Advanced only).
 
 Remaining claude-lean defects, by likely hit rate:
-1. `Member` replace (RefactoringStructuralImpl.cs ~603): correct labels; success still text-based. No change needed beyond optional GuardEngineResult.
+1. `Member` replace (RefactoringStructuralService.cs ~603): correct labels; success still text-based. No change needed beyond optional GuardEngineResult.
 2. `Member` addMember/before/after (~877 autoStage=false, ~893 RequireUpdatedText): MemberRefactoringEngine ~2975 "Failed to parse new member" is TargetNotFound (should be SourceInvalid); InsertMemberAfterAsync ~2465 returns CannotEdit for invalid source.
-3. `UsingDirective` (RefactoringExtractionDocsImpl.cs ~100 autoStage=false, ~117): at ~100 every non-Modified outcome returns IsError=false with an empty change set, so DocumentNotFound looks like success; an already-present add lists the file as changed.
+3. `UsingDirective` (RefactoringExtractionDocsService.cs ~100 autoStage=false, ~117): at ~100 every non-Modified outcome returns IsError=false with an empty change set, so DocumentNotFound looks like success; an already-present add lists the file as changed.
 4. `Member` remove (~669): RemoveMemberAsync ~3234 CannotRemove puts root.ToFullString() in Message; with skipPrecheck:true the whole file reaches the error text. RequireUpdatedText embeds updated.Message unsanitised.
 5. `Member` addTopLevelType (~722, ~738): "newTypeSource did not parse" ~3068 and "Failed to parse new type" return TargetNotFound (should be SourceInvalid).
 6. `Member` enum branches (~589 replace, ~658 remove, ~792 add; ~798 dead code): error code hard-coded ToolErrorCode.Exception, engine code/outcome ignored; an identical replace returns AlreadyInTargetState with no text and the tool reports an error.
 
-Recommended slice A (3 files, ~9 edits + tests): RefactoringToolHelpers.cs (RequireUpdatedText runs updated.Message through SummarizeEngineMessage), RefactoringStructuralImpl.cs (enum branches use engine code and treat AlreadyInTargetState as success; RequireUpdatedText before the !autoStage blocks at ~722/~877; delete dead ~798), RefactoringExtractionDocsImpl.cs (same reorder at ~100).
+Recommended slice A (3 files, ~9 edits + tests): RefactoringToolHelpers.cs (RequireUpdatedText runs updated.Message through SummarizeEngineMessage), RefactoringStructuralService.cs (enum branches use engine code and treat AlreadyInTargetState as success; RequireUpdatedText before the !autoStage blocks at ~722/~877; delete dead ~798), RefactoringExtractionDocsService.cs (same reorder at ~100).
 Recommended slice B (1 file, ~4 edits): MemberRefactoringEngine.cs SourceInvalid relabels at ~2975, ~3068, ~3076, ~2465/~2567; check tests asserting those outcomes first.
 Unchecked: whether lean exposes autoStage:false (rows 2, 3, 5 only live if so), Declaration/ParameterEdit delegation, existing Member/UsingDirective outcome tests.
 
@@ -224,11 +224,11 @@ Unchecked: whether lean exposes autoStage:false (rows 2, 3, 5 only live if so), 
 
 Done via Haiku 5.5 implementer (A1, A2, A3, cap fix) and test-writer. Defects 2-6 are closed for the claude-lean core; defect 1 gets only the AlreadyInTargetState early return.
 - RefactoringToolHelpers.RequireUpdatedText: both message sites go through SummarizeEngineMessage with a 1000-char guidance cap (MaxEngineGuidanceLength). The default 200-char cap cut the multi-member "Recovery: call Member(operation: ...) once per member" text and failed MemberSingleDeclarationTests.AddMember_WithTwoMembers_*; the first-line rule, not the cap, is what stops source dumps.
-- RefactoringStructuralImpl.Member: RequireUpdatedText now runs before the `!autoStage` early return (addTopLevelType, addMember/insert); the three enum branches use RequireUpdatedText (engine-derived code, AlreadyInTargetState is success); the non-enum replace branch returns early on AlreadyInTargetState and keeps its specific outcome switch. These hunks were committed inside 7d6efb82 (another session's dry-run commit swept the file in).
-- RefactoringExtractionDocsImpl.cs (UsingDirective): guard moved above the `!autoStage` block.
+- RefactoringStructuralService.Member: RequireUpdatedText now runs before the `!autoStage` early return (addTopLevelType, addMember/insert); the three enum branches use RequireUpdatedText (engine-derived code, AlreadyInTargetState is success); the non-enum replace branch returns early on AlreadyInTargetState and keeps its specific outcome switch. These hunks were committed inside 7d6efb82 (another session's dry-run commit swept the file in).
+- RefactoringExtractionDocsService.cs (UsingDirective): guard moved above the `!autoStage` block.
 - Tests: Tests.Tools.Basic/MemberOutcomeFollowsCauseTests.cs (4 tests).
 - Follow-ups closed 2026-10-15: RequireUpdatedText takes an optional `recoveryHint`, and the three enum branches pass the "Retry using ModifyEnum(...)" hint; ReplaceMemberAsync returns AlreadyInTargetState when the formatted replacement equals the file text, so the non-enum early return in Member is reachable; MemberOutcomeFollowsCauseTests gained 3 tests (enum hint, identical non-enum replace, addMember-after unparsable source), 7 total. Full suite 4472 tests, 0 failures.
-- Remaining leftover: the Member/UsingDirective tool wrappers do not expose autoStage, so the autoStage:false cases are reachable only through the Impl classes (answers the "Unchecked" item above).
+- Remaining leftover: the Member/UsingDirective tool wrappers do not expose autoStage, so the autoStage:false cases are reachable only through the Service classes (answers the "Unchecked" item above).
 - Full suite 2026-10-15: 4469 tests, 1 failure (T5_GetLargeResult_ReadsFile_PagingWorks_TotalRecordsMatchesT4 NullReferenceException, pre-existing, see plan_scoped_operation_ledger.md).
 
 ## Decisions (todo review 2026-11-08)
@@ -248,4 +248,4 @@ Done via Haiku 5.5 implementer (A1, A2, A3, cap fix) and test-writer. Defects 2-
 
 ## Decisions (todo review 2026-11-13, second session)
 
-- **The 203 of 413 generic `Exception` figure** predates the 11-11..11-13 typing work (cf95f356, a63d48f5, 1594f54f, bd480d35); every ReplaceSnippet failure path read in `WorkspaceFileEditImpl.cs` now carries a typed code and `Exception` comes only from the outer catch for non-`ToolException`s. Re-measure before any code: run `ClassifyError` (`AgentToolErrorAssertions.cs:116`) over post-11-12 10-chain transcripts and group `Exception` results by message prefix. **Acceptance:** 0 or a few `Exception` results closes the item; each producer found gets a typed code and a test asserting it.
+- **The 203 of 413 generic `Exception` figure** predates the 11-11..11-13 typing work (cf95f356, a63d48f5, 1594f54f, bd480d35); every ReplaceSnippet failure path read in `WorkspaceFileEditService.cs` now carries a typed code and `Exception` comes only from the outer catch for non-`ToolException`s. Re-measure before any code: run `ClassifyError` (`AgentToolErrorAssertions.cs:116`) over post-11-12 10-chain transcripts and group `Exception` results by message prefix. **Acceptance:** 0 or a few `Exception` results closes the item; each producer found gets a typed code and a test asserting it.

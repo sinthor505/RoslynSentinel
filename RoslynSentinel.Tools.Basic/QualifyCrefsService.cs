@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Impl.Core;
+using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// <see cref="ValidateAndApplyHelper"/>. dryRun runs the same compile gate and returns the same batch without writing.
 /// Projects run one after another. Never throws; every failure is a structured <see cref="SentinelCallToolResult{T}"/> error.
 /// </summary>
-public class QualifyCrefsImpl
+public class QualifyCrefsService
 {
     private const string ToolName = "QualifyCrefs";
 
@@ -20,7 +20,7 @@ public class QualifyCrefsImpl
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    public QualifyCrefsImpl(ValidationEngine validationEngine, IWorkspaceManager workspaceManager, ILogger logger)
+    public QualifyCrefsService(ValidationEngine validationEngine, IWorkspaceManager workspaceManager, ILogger logger)
     {
         _validationEngine = validationEngine;
         _workspaceManager = workspaceManager;

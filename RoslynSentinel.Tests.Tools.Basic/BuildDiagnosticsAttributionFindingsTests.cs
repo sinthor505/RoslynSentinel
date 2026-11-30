@@ -36,7 +36,7 @@ public class BuildDiagnosticsAttributionFindingsTests
         _dir = null;
     }
 
-    private WorkspaceBuildTestImpl CreateImpl(string? foreignAgentId)
+    private WorkspaceBuildTestService CreateService(string? foreignAgentId)
     {
         _dir = Path.Combine(Path.GetTempPath(), "BuildDiagnosticsAttributionFindings", Guid.NewGuid().ToString("n"));
         Directory.CreateDirectory(_dir);
@@ -57,17 +57,17 @@ public class BuildDiagnosticsAttributionFindingsTests
         }
 
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "Build", "build attribution check", 0));
-        return new WorkspaceBuildTestImpl(_manager,
+        return new WorkspaceBuildTestService(_manager,
             Battery.Basic.TestEngines.DiagnosticEngine(_manager),
             Battery.Basic.TestEngines.BuildEngine(_manager),
             Battery.Basic.TestEngines.TestRunEngine(_manager),
-            NullLogger<WorkspaceBuildTestImpl>.Instance);
+            NullLogger<WorkspaceBuildTestService>.Instance);
     }
 
     [Test]
     public async Task GetDiagnostics_ErrorFileLastWrittenByOtherAgent_CarriesFinding()
     {
-        var impl = CreateImpl("agent-b");
+        var impl = CreateService("agent-b");
 
         var result = await impl.GetDiagnostics("diagnostics attribution check", ToolScope.solution);
 
@@ -79,7 +79,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     [Test]
     public async Task GetDiagnostics_NoForeignEntry_HasNoFinding()
     {
-        var impl = CreateImpl(null);
+        var impl = CreateService(null);
 
         var result = await impl.GetDiagnostics("diagnostics attribution check", ToolScope.solution);
 
@@ -89,7 +89,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     [Test]
     public async Task Build_FailedOnFileLastWrittenByOtherAgent_CarriesFinding()
     {
-        var impl = CreateImpl("agent-b");
+        var impl = CreateService("agent-b");
 
         var result = await impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 
@@ -100,7 +100,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     [Test]
     public async Task Build_FailedWithNoForeignEntry_HasNoFinding()
     {
-        var impl = CreateImpl(null);
+        var impl = CreateService(null);
 
         var result = await impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 

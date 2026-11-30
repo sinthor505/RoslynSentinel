@@ -13,7 +13,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json.Nodes;
 
@@ -392,10 +392,10 @@ public static class RoslynSentinelServiceExtensionsBasic
         // controller resolves IOptions<McpServerOptions>, which builds every tool.
         services.TryAddSingleton(_ => ParameterSurface.FromStartup());
 
-        // Unconditional, mode-independent dependencies of the tool classes below (the *Impl helpers, the plain ILogger,
+        // Unconditional, mode-independent dependencies of the tool classes below (the *Service helpers, the plain ILogger,
         // and a default WriteToolAdviceHelper). TryAdd-only, so the gated WriteToolAdviceHelper registered right after
         // (plain AddSingleton, last wins) overrides the default. See Tools.Basic's ToolServiceCollectionExtensionsBasic.
-        services.AddRoslynSentinelToolImplsBasic();
+        services.AddRoslynSentinelToolServicesBasic();
 
         services.AddSingleton(new WriteToolAdviceHelper(activeToolClasses, toolAllowList?.ToolNames));
 
@@ -435,8 +435,8 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Deliberately not a registry class, so never counted or excludable; registered through the BasicToolClassTypes table.
 
         // claude-lean only: McpToolsetControlTool can add any on-demand tool at runtime, and a tool's class is
-        // constructed by ActivatorUtilities from the container - so the DEPENDENCIES of those classes (the Impl
-        // singletons registered by AddRoslynSentinelToolImplsBasic above) must exist even though their tools are not exposed at
+        // constructed by ActivatorUtilities from the container - so the DEPENDENCIES of those classes (the Service
+        // singletons registered by AddRoslynSentinelToolServicesBasic above) must exist even though their tools are not exposed at
         // startup. The per-tool allow-list already keeps the non-Core tools out of the startup surface
         // (ToolSurfaceStartupPopulation applies it), so widening the set here registers dependencies only. Rebinding (not mutating) keeps the
         // ActiveToolSurface/WriteToolAdviceHelper sets above - what McpServerStatusTool and advice report - exact.
@@ -768,7 +768,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                     if (automaticBreaker is not null)
                     {
                         // Search(mode: text)'s own outcome is now recorded inline, from inside
-                        // WorkspaceReadNavigationImpl.SearchSolutionTextTool itself, immediately after
+                        // WorkspaceReadNavigationService.SearchSolutionTextTool itself, immediately after
                         // the match count is known -> not here. Recording it a second time here
                         // would double-count every call against the trip threshold. Every other
                         // Search mode (symbol/references/declaration-kind listings) never reaches

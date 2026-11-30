@@ -109,7 +109,7 @@ namespace FixturesP
         _workspaceManager.SetTestSolution(BuildSolution());
         var planner = Battery.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager);
         var applier = Battery.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
-        _tool = Battery.Basic.TestTools.TestCategoryTaggingTools(Battery.Basic.TestTools.TestCategoryTaggingImpl(planner, applier, _workspaceManager, NullLogger.Instance));
+        _tool = Battery.Basic.TestTools.TestCategoryTaggingTools(Battery.Basic.TestTools.TestCategoryTaggingService(planner, applier, _workspaceManager, NullLogger.Instance));
     }
 
     [TearDown]

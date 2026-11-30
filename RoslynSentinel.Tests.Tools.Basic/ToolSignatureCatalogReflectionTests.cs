@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

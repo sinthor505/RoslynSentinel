@@ -97,8 +97,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - Deleting a tool-level catch is not text-neutral: the context prefix falls back to the tool name, `JsonException` and cancellation map to
     other codes, the marshaller is skipped and partial results are lost (`WholeFileWriteTools.cs:488-501`, `AsyncifyTools.cs:3962-3965`).
   - No tool returns a bare string. `ToolCallHint.Current` is assigned only by tests.
-  - Anchor update 2026-11-29: Phase 5.1 moved these tool bodies into `GitImpl`, `GitRemoteImpl` and `WholeFileWriteImpl`; the decorator is now
-    built at `GitImpl.cs:16` and `GitRemoteImpl.cs:20`.
+  - Anchor update 2026-11-29: Phase 5.1 moved these tool bodies into `GitService`, `GitRemoteService` and `WholeFileWriteService`; the decorator is now
+    built at `GitService.cs:16` and `GitRemoteService.cs:20`.
 - **2026-11-27, Q77 (investigation, done):** sizes (text searches; per-line regex, comments and `ToolCallHint.`/`nameof(` lines dropped).
   - Bare tool names in string literals: Engines.Basic 56 lines in 15 files (`EditImpactAnalyzer` 13, `BasicRefactoringEngine` 9,
     `MemberRefactoringEngine` 9), Engines.Advanced 0, Engines.Core 1 (`SnippetErrorFormatter.cs:949`), Git 3 (`GitEngine.cs:1986, 1987, 2002`),
@@ -117,14 +117,14 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     `AppliedChangeSummary.Note` (`AppliedChangeSummary.cs:115-151`, Common) is a computed, serialized property that renders an `UndoChange` call and
     names `dryRun` and `returnDiff`. `ItemFailure.SuggestedTool` is a structured `ToolHint` set only in `Tools.Advanced/AsyncifyTools.cs:1927, 1966`.
     `GuidanceHint.SuggestedToolNames` is `[JsonIgnore]` and has no production setter.
-- **2026-11-27, Q80 (investigation, done):** the `*Impl` layer and the Advanced projects (text searches; tool counts from
+- **2026-11-27, Q80 (investigation, done):** the `*Services` layer and the Advanced projects (text searches; tool counts from
   `docs/generated/architecture_tools.md`).
-  - `*Impl` classes: 12 in `Tools.Basic` (DI singletons, `ToolServiceCollectionExtensionsBasic.cs:35-46`), 2 in `Tools.Advanced`. No MCP
+  - `*Service` classes: 12 in `Tools.Basic` (DI singletons, `ToolServiceCollectionExtensionsBasic.cs:35-46`), 2 in `Tools.Advanced`. No MCP
     attributes; they build `SentinelCallToolResult<>` and `ResultError`, and hold 67 `ToolCallHint` lines and 76 callable-check lines. 51 of the 69
-    Basic tools forward to an Impl; 2 of the 51 Advanced tools and none of the 4 Experimental tools do. `ToResultError` calls: Basic 56 in Impl and
-    15 in tool classes; Advanced 61 and Experimental 10, all in tool classes. Three Impl classes exceed 1,500 lines (`WorkspaceFileEditImpl` 2,707,
-    `WorkspaceReadNavigationImpl` 2,266, `RefactoringStructuralImpl` 1,519). Origin: `plans/closed/plan_split_workspace_refactoring_tools_for_di.md`,
-    Decision 1 amendment. Update 2026-11-29: `Tools.Basic` has 18 `*Impl` classes since Phase 5.1 (D-Q85 slices 2-5).
+    Basic tools forward to a Service; 2 of the 51 Advanced tools and none of the 4 Experimental tools do. `ToResultError` calls: Basic 56 in Service and
+    15 in tool classes; Advanced 61 and Experimental 10, all in tool classes. Three Service classes exceed 1,500 lines (`WorkspaceFileEditService` 2,707,
+    `WorkspaceReadNavigationService` 2,266, `RefactoringStructuralService` 1,519). Origin: `plans/closed/plan_split_workspace_refactoring_tools_for_di.md`,
+    Decision 1 amendment. Update 2026-11-29: `Tools.Basic` has 18 `*Service` classes since Phase 5.1 (D-Q85 slices 2-5).
   - Every tool the dog-food rule names is in `Tools.Basic`, except `MoveType` (`Tools.Advanced`).
   - No mechanism builds the server without the Advanced projects: `Server.Advanced.csproj:26-31` references both, `ToolClassRegistry.cs:107-110`
     lists 11 of their classes (plus mode rows and a validation), `scripts/build.ps1:62` offers `Advanced` and `Solution` only. Five test projects
@@ -156,8 +156,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     as-is, 33 test readers, no production reader found), and instance-or-static for most of the 67 members. Each area plan inventories its own.
 - **2026-11-27, Q71 (investigation, done):** `EngineError` is live but narrow. One producer, `SymbolWireResolver` (`:52-55`, `:83-86`, `:94-97`),
   with two of the five codes (`SymbolNotResolved`, `MissingParameterListOverloads`); it travels on `SymbolResolution.Error`
-  (`SymbolResolution.cs:9`). Three readers: `SymbolWireResolver.ToResultError` (`:117-124`, called by `RefactoringSignatureImpl.cs:117` and
-  `WorkspaceProjectManagementImpl.cs:1047`) and `DiscoveryEngine.cs:546-547`, which turns it into `ToolNotFoundException` /
+  (`SymbolResolution.cs:9`). Three readers: `SymbolWireResolver.ToResultError` (`:117-124`, called by `RefactoringSignatureService.cs:117` and
+  `WorkspaceProjectManagementService.cs:1047`) and `DiscoveryEngine.cs:546-547`, which turns it into `ToolNotFoundException` /
   `ToolInvalidArgumentException`. `General`, `StaleSession` and `BuildNotRun` have no production use; the three appear only as `[TestCase]`
   inputs at `ErrorPolicySymbolWireResolverRouteTests.cs:37-39`. `ToToolResponse()` has no production caller found.
 - **2026-11-27, Q73 (investigation, done):** no test pins the three `DocTrailerEngine` hint texts through the tool. Every pin calls the engine
@@ -199,21 +199,21 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-11-27, Q78 = A (owner). D-Q78: the Advanced projects are converted last, on master.** The Basic side is converted first and is the
   blueprint; `Tools.Advanced`, `Tools.Experimental` and `Engines.Advanced` keep compiling against the old signatures (Q81) until their own pass.
   No branch.
-- **2026-11-27, Q79 = B (owner). D-Q79: the layer project is the `*Impl` layer.** It holds the render function, the hint builders and the
-  shared tool-side helpers, and the 12 Basic `*Impl` classes (18 plus `DocumentationImpl` since Phase 5.1) move into it as their own mechanical split after the pilot. Nothing waits for that
+- **2026-11-27, Q79 = B (owner). D-Q79: the layer project is the `*Services` layer.** It holds the render function, the hint builders and the
+  shared tool-side helpers, and the 12 Basic `*Service` classes (18 plus `DocumentationService` since Phase 5.1) move into it as their own mechanical split after the pilot. Nothing waits for that
   split. Limit: the layer cannot take text out of an engine unless that engine site changes to report a fact. Renderers are per-area classes,
-  not additions to the three `*Impl` classes over 1,500 lines. Owner follow-up (extract the remaining 18 Basic tools): Q85.
+  not additions to the three `*Service` classes over 1,500 lines. Owner follow-up (extract the remaining 18 Basic tools): Q85.
 
-- **2026-11-27, Q85 probe (done):** can a tool turn a tool method into an `*Impl` body plus a thin wrapper?
+- **2026-11-27, Q85 probe (done):** can a tool turn a tool method into an `*Service` body plus a thin wrapper?
   - Request: two `MoveMember` dry runs on `Tools.Basic/NamedArgumentsTools.cs` (one tool method, four private fields, one private helper, one
-    private constant), `targetClassName: NamedArgumentsImpl` (does not exist), `oldMember: keepDelegator`, `dryRun: true`.
+    private constant), `targetClassName: NamedArgumentsService` (does not exist), `oldMember: keepDelegator`, `dryRun: true`.
   - Run 1, members `NamedArgumentsTool` and `InvalidArgument`: refused, `TargetIneligible`: "oldMember 'keepDelegator' cannot forward
-    'InvalidArgument': it is Private, so the forwarder in 'NamedArgumentsTools' could not call it on 'NamedArgumentsImpl' (CS0122)".
+    'InvalidArgument': it is Private, so the forwarder in 'NamedArgumentsTools' could not call it on 'NamedArgumentsService' (CS0122)".
   - Run 2, `NamedArgumentsTool` alone: refused, `InvalidArgument`: "their bodies reference private/internal member(s) [DefaultMinParameters,
     InvalidArgument, _engine, _logger, _validationEngine, _workspaceManager] of 'NamedArgumentsTools' that are not included in this move".
   - Reading: the tool has the pieces (`keepDelegator`, `fieldMap`, `forwarderReceiver`, creation of a new target class) but two gaps block a
     one-call extraction: the keep mode applies to every listed member, so private helpers cannot travel with the method; and `fieldMap` maps
-    only to fields that already exist on the target, so the `*Impl` class, its fields and constructor and the source's `_impl` field have to
+    only to fields that already exist on the target, so the `*Service` class, its fields and constructor and the source's `_service` field have to
     exist first. Untested (no dry run got that far): whether MCP attributes and parameter defaults stay on the forwarder. Recorded in INBOX.
   - `ExtractMembers` (`Tools.Advanced/AdvancedRefactoringTools.cs:416`) extracts into an interface or a partial class only; its class mode was
     removed in favour of `MoveMember`.
@@ -225,9 +225,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     travel without a forwarder, attribute placement on the forwarder, and creation of the target's fields and constructor). Route B:
     `ExtractMethod` on the whole body, which leaves the attributed tool method as a one-line call by construction, then `MoveMember` with
     `oldMember: remove` for the extracted method and its private companions (needs the `ExtractMethod` async fix, in practice a whole-body
-    selector, and the same creation of target fields and constructor, or a hand-written `*Impl` skeleton per class). Not yet shown for route B:
+    selector, and the same creation of target fields and constructor, or a hand-written `*Service` skeleton per class). Not yet shown for route B:
     which parameters the extracted method keeps (an unused `reason` would be dropped) and how the wrapper's call is rewritten to go through
-    `_impl`.
+    `_service`.
   - Update, from `proposals/closed/proposal_movemember_keep_delegator_and_same_class_calls.md` (IMPLEMENTED 2026-10-18) and
     `proposals/proposal_parallel_change_deprecated_wrappers.md` (owner pointed to both):
     - Route A points the wrong way for this job, by decided design. In keep modes the member's attributes travel with the moved member and
@@ -240,29 +240,29 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
       plus `fieldMap` covers it"); `ConstructorParameter` (`RefactoringSignatureTools.cs:81`) and `ParameterEdit` (`ParameterEditTools.cs:25`)
       are declared today.
     - So route B needs one fix, the `ExtractMethod` async defect of run 3, and in practice a whole-body selector. Sequence per tool class:
-      create the `*Impl` class, add its constructor parameters and the tool class's `_impl` field, `ExtractMethod` each tool body, then one
-      `MoveMember` (`remove`, `fieldMap`, `forwarderReceiver: _impl`) for the extracted methods and their private companions.
-  - Prior art: `plans/closed/plan_split_workspace_refactoring_tools_for_di.md`, Decision 1 amendment: bodies verbatim into `*Impl`, one-line
-    delegates, every MCP attribute on the wrapper only, `reason` on both layers, one `*Impl` per tool class. It names no tool for the move. Its
+      create the `*Service` class, add its constructor parameters and the tool class's `_service` field, `ExtractMethod` each tool body, then one
+      `MoveMember` (`remove`, `fieldMap`, `forwarderReceiver: _service`) for the extracted methods and their private companions.
+  - Prior art: `plans/closed/plan_split_workspace_refactoring_tools_for_di.md`, Decision 1 amendment: bodies verbatim into `*Service`, one-line
+    delegates, every MCP attribute on the wrapper only, `reason` on both layers, one `*Service` per tool class. It names no tool for the move. Its
     Decision 3 kept tool-class constructor signatures stable because tests construct tool classes directly (18 call sites then). Its deferred
-    idea (the wrapper catches and builds the envelope, `*Impl` returns plain types) is not what D-Q79 does: there the `*Impl` layer builds the
+    idea (the wrapper catches and builds the envelope, `*Service` returns plain types) is not what D-Q79 does: there the `*Services` layer builds the
     envelope and renders.
 
-- **2026-11-27, Q49 = `RoslynSentinel.Impl.Core` (owner). D-Q49: the layer is `Impl`; its shared project is `RoslynSentinel.Impl.Core`.** It
+- **2026-11-27, Q49 = `RoslynSentinel.Services.Core` (owner). D-Q49: the layer is `Service`; its shared project is `RoslynSentinel.Services.Core`.** It
   holds the render function, the hint machinery and the shared tool-side helpers, for both flavors and the server. Refines D-Q79 in one
-  detail: the 12 Basic `*Impl` classes (18 plus `DocumentationImpl` since Phase 5.1) move to `RoslynSentinel.Impl.Basic`, not into the shared project (roadmap Q40: the flavors do not depend
-  on each other, shared code gets a home of its own). A later `RoslynSentinel.Impl.Advanced` can hold renderers for Advanced-engine facts,
-  where both `Tools.Advanced` and `Tools.Experimental` can see them. Layering becomes `Common` <- `Git` <- `Engines.*` <- `Impl.*` <- `Tools.*`
-  <- `Server.*`; the CLAUDE.md wording changes in the plan that creates the project. What each `Impl` project holds and references: Q87.
+  detail: the 12 Basic `*Service` classes (18 plus `DocumentationService` since Phase 5.1) move to `RoslynSentinel.Services.Basic`, not into the shared project (roadmap Q40: the flavors do not depend
+  on each other, shared code gets a home of its own). A later `RoslynSentinel.Services.Advanced` can hold renderers for Advanced-engine facts,
+  where both `Tools.Advanced` and `Tools.Experimental` can see them. Layering becomes `Common` <- `Git` <- `Engines.*` <- `Services.*` <- `Tools.*`
+  <- `Server.*`; the CLAUDE.md wording changes in the plan that creates the project. What each `Service` project holds and references: Q87.
 - **2026-11-27, Q82 = A (owner). D-Q82: namespace-first, pilot on the hint machinery.** Tool-layer types that sit in `Common` and Engines.Basic
-  get their `RoslynSentinel.Impl.Core.<Area>` namespace before any file leaves its project; a `using` of it below the `Impl` layer is a
+  get their `RoslynSentinel.Services.Core.<Area>` namespace before any file leaves its project; a `using` of it below the `Services` layer is a
   violation to sweep, and a later project move rewrites no references. Pilot: `ToolCallHint` and the signature catalog; the other roles of
   `Common` are decided after the pilot. Rules: no global `<Using>` for these namespaces; a file holding several concepts is split first; each
   rename checks for full type names used as strings (reflection lookups, log categories, test filters, persisted JSON). Limits: a `using` is
   per file, not per use; string literals and `Func<string, bool>` parameters need none and stay invisible. `ToolException.cs` splits three
   ways: the kernel family gets no namespace of its own (every layer uses it legitimately), area exceptions take their area's namespace,
   `ToolErrorMapper` takes the layer's.
-- **2026-11-27, Q81 = A (owner). D-Q81: old signatures live on as shims in the `Impl` layer.** When a callable-check parameter leaves an engine
+- **2026-11-27, Q81 = A (owner). D-Q81: old signatures live on as shims in the `Services` layer.** When a callable-check parameter leaves an engine
   member, the engine's own overload is deleted in the same slice and the old signature is kept in the layer: an extension method for an
   instance member, a plain static class for a static helper, a wrapper class that holds the engine and the surface for
   `SymbolNavigationEngine` (check stored by the constructor, `:163`). Interfaces stay where they exist (Git); there is no interface-per-engine
@@ -278,48 +278,48 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   not try to inline them. Not marked: mixed fields (`Error`, `Message`) and exception messages. A result that a tool returns as-is is invisible
   to this ledger (the serializer reads the property); each area's inventory finds those. Replaces the default Q68.
 
-- **2026-11-27, Q88 (investigation, done):** survey of the ten `Tools.Basic` classes whose tools do not forward to an `*Impl` (full report:
+- **2026-11-27, Q88 (investigation, done):** survey of the ten `Tools.Basic` classes whose tools do not forward to an `*Service` (full report:
   scratch root, `plan_design_layering_proposal\survey_unsplit_tool_classes_2026-11-27.md`; searches, no build).
   - The count holds: 18 tools in ten classes, of 69 Basic tools in 23 tool classes.
   - Shared state is not the obstacle: every shared field is `readonly` and assigned once from a constructor parameter. One exception, a test
     seam: `WholeFileWriteTools.BetweenEdgeGateAndApply` (`:546-549`, an `internal` settable property that two tests set).
   - Constructor shape must stay: tests construct these classes directly at 58 sites and through `ActivatorUtilities` factories, and call the
     tool methods directly at about 560 sites. No production code constructs them outside DI.
-  - Per class. Straightforward: `NamedArgumentsTools`, `SemanticFindReplaceTools`, `ToolsetControlTools` (its `*Impl` would be pass-through).
+  - Per class. Straightforward: `NamedArgumentsTools`, `SemanticFindReplaceTools`, `ToolsetControlTools` (its `*Service` would be pass-through).
     Need a rule: `GitTools` and `GitRemoteTools` (a field built in the constructor, `new GitHintApplyingOperations(new GitEngine(...))`),
     `CoreRefactoringTools` (two constructors, a public record and a public static member that tests use), `WholeFileWriteTools` (the test seam,
     24 private helpers, a dead `_workspaceTools` field). Special: `DocumentationTools` (the tool method is already two statements; the logic
     is in the public `ProjectDocCore`, `:432-615`, with 25 test callers), `AdminTools` and `ServerStatusTools` (an MCP SDK parameter
     `RequestContext<CallToolRequestParams>?`, public statics and nested enums that tests use, no engine logic in `ServerStatusTools`).
-  - Existing convention (three pairs): `XTool` forwards to `X`; `reason` and `cancellationToken` pass through; the `*Impl` method repeats the
-    defaults and carries no attributes; the forwarder is not `async` and returns the task; the field is `_impl`. `RenameSymbol` already passes
-    `RequestContext<CallToolRequestParams>?` into its `*Impl`, so an SDK type as an `*Impl` parameter has precedent. Two ways of getting the
-    `*Impl` coexist: a constructor parameter from DI, and `new` inside the constructor (`WorkspaceTools`, to keep its constructor stable).
+  - Existing convention (three pairs): `XTool` forwards to `X`; `reason` and `cancellationToken` pass through; the `*Service` method repeats the
+    defaults and carries no attributes; the forwarder is not `async` and returns the task; the field is `_service`. `RenameSymbol` already passes
+    `RequestContext<CallToolRequestParams>?` into its `*Service`, so an SDK type as an `*Service` parameter has precedent. Two ways of getting the
+    `*Service` coexist: a constructor parameter from DI, and `new` inside the constructor (`WorkspaceTools`, to keep its constructor stable).
 
 - **2026-11-28, Q85 probe 2 (done):** `ExtractClassWithForwarders` (built 2026-11-28, `plans/closed/plan_extract_class_with_forwarding_members.md`)
-  dry runs, `dryRun: true`, `errorPolicy: rejectAll`, target `<Name>Impl`, on the seven classes of the Q88 reading (report: scratch root,
-  `plan_design_layering_proposal\probe_q85_extract_dryruns_2026-11-28.md`). The tool's design: the source builds its `*Impl` with `new` in its
+  dry runs, `dryRun: true`, `errorPolicy: rejectAll`, target `<Name>Service`, on the seven classes of the Q88 reading (report: scratch root,
+  `plan_design_layering_proposal\probe_q85_extract_dryruns_2026-11-28.md`). The tool's design: the source builds its `*Service` with `new` in its
   constructor (signature unchanged), no DI line, same project only.
   - Ideal (gate passes, only the two files change, constructor unchanged): `NamedArgumentsTools`, `SemanticFindReplaceTools`,
     `DocumentationTools` (`ProjectDocTool` and `ProjectDocCore` both stay as forwarders, so the 25 test callers are untouched). About 12 s each.
-  - Validated with silent hazards: `WholeFileWriteTools` (5 tools). The test seam `BetweenEdgeGateAndApply` is duplicated into the Impl with no
+  - Validated with silent hazards: `WholeFileWriteTools` (5 tools). The test seam `BetweenEdgeGateAndApply` is duplicated into the Service with no
     warning, so the two tests that set it on the wrapper (`MoveFileProjectEdgeTests.cs:306, :346`) would compile but stop firing; two percent
     helpers stay behind as dead copies; only `CountActiveCodeLines` gets a `DuplicatedCompanion` warning.
   - Typed refusal: `CoreRefactoringTools` (5 tools), `TargetIneligible`/`SeveralConstructors`.
   - Gate failures (tool defects): `GitTools` and `GitRemoteTools`. The forwarder drops the `@` of `string? @ref` (CS0839); in `GitTools` the
-    generated field `_gitImpl` also collides with the existing `IGitOperations _gitImpl` (CS0102/CS0229), reported as plain `ValidationFailed`.
-  - Cosmetic in all validated runs: `[Produces]` and parameter attributes copied to the Impl, Impl methods mis-indented, class doc comment
+    generated field `_gitService` also collides with the existing `IGitOperations _gitService` (CS0102/CS0229), reported as plain `ValidationFailed`.
+  - Cosmetic in all validated runs: `[Produces]` and parameter attributes copied to the Service, Service methods mis-indented, class doc comment
     duplicated. The three defects are INBOX lines of 2026-11-28.
 
-- **2026-11-28, Q85 = A (owner). D-Q85: the 14 unsplit Basic tools get an `*Impl` as their own roadmap item, in slices.** Why: the tool
+- **2026-11-28, Q85 = A (owner). D-Q85: the 14 unsplit Basic tools get an `*Service` as their own roadmap item, in slices.** Why: the tool
   layer may render, so this is not a layering fix; it gives every Basic tool class one shape, which the compile-enforced boundary of the D-Q65
   follow-up needs. Slices, in order: (1) `DocumentationTools` as the first step of the Phase 4.1 plan, so the pilot's renderer is called from
-  `DocumentationImpl`; (2) `NamedArgumentsTools`, `SemanticFindReplaceTools` (one call each, Ideal in probe 2); (3) a small tool-fix plan for
+  `DocumentationService`; (2) `NamedArgumentsTools`, `SemanticFindReplaceTools` (one call each, Ideal in probe 2); (3) a small tool-fix plan for
   the three `ExtractClassWithForwarders` INBOX defects of 2026-11-28 (escaped `@` names, wrapper-field collision as a typed refusal or a fresh
   name, a warning for every duplicated companion, properties included); (4) `GitTools`, `GitRemoteTools`, `WholeFileWriteTools` (the test seam
-  `BetweenEdgeGateAndApply` needs a rule in that plan: moves to the Impl with the two tests, or stays on the wrapper and passes through);
+  `BetweenEdgeGateAndApply` needs a rule in that plan: moves to the Service with the two tests, or stays on the wrapper and passes through);
   (5) `CoreRefactoringTools` (the tool learns several constructors, or the second constructor is folded first). New classes are created in
-  `Tools.Basic` with `new` in the wrapper's constructor (the `WorkspaceTools` convention), no DI change, and move to `Impl.Basic` with the
+  `Tools.Basic` with `new` in the wrapper's constructor (the `WorkspaceTools` convention), no DI change, and move to `Services.Basic` with the
   other 12. `AdminTools`, `ServerStatusTools`, `ToolsetControlTools` stay as they are until Phase 6. Rejected: B (only the clean three), C (none).
 
 - **2026-11-28, Q86 = `IEngineHint` (owner). D-Q86: the carrier interface of D-Q37 is `IEngineHint`.** One name for both channels (the
@@ -327,11 +327,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 - **2026-11-28, Group 2 = row 1 (owner): Q52 = B, Q63 = A, Q64 = A.**
   - **D-Q52: situation keys map to shared roles; a role resolves to a callable tool.** Each area renderer maps its key (D-Q37) to a role; one
-    role enum and one role-to-tools table (ordered) live in `Impl.Core`; the render uses `ToolCallHint.Call`. Why: each tool name lives in one
+    role enum and one role-to-tools table (ordered) live in `Services.Core`; the render uses `ToolCallHint.Call`. Why: each tool name lives in one
     place, and the table can replace the four hand-kept classifications (`FailureRouter`/`ItemFailure.SuggestedTool`,
     `GuidanceHint.SuggestedToolNames`, `ToolsetCatalog.ToolsBySet`, `WriteToolAdviceHelper`) one at a time. Rejected: A (direct names per area
     renderer, item-2 exception), roles on the fact (ruled out by D-Q37). The roles come from `proposal_tool_role_attribute.md`, whose attribute
-    home becomes `Impl.Core`, not `Common`. Role count is a hypothesis: the pilot needs about one; each area plan adds its own.
+    home becomes `Services.Core`, not `Common`. Role count is a hypothesis: the pilot needs about one; each area plan adds its own.
   - **D-Q63: ladder, then omit.** The renderer tries the role's tools in table order and, if none is callable, omits the next-step sentence and
     keeps the diagnosis. Matches today's `BuildEngine` ladder (`ListAll` -> `ListSolutionItems` -> dropped) and the role proposal. Rejected: B
     (generic wording), C (omit without a ladder).
@@ -345,7 +345,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-11-28, Q90 (investigation, done; explore-tier2):** render plumbing.
   - `ToolErrorMapper` (`Common/ToolException.cs:323`) is `public static`, one overload `ToResultError(Exception, ISolutionProvider, string)`
     (`:335`; the provider is unused, `CallToolFailureHandler` passes `null!`); it already reads `ToolCallContext.Current` (`:339`). 146 non-test
-    references: Tools.Advanced 61 (all in tool classes), Tools.Basic 72 (56 in the 12 `*Impl`, 16 in tool classes), Tools.Experimental 10,
+    references: Tools.Advanced 61 (all in tool classes), Tools.Basic 72 (56 in the 12 `*Service`, 16 in tool classes), Tools.Experimental 10,
     Common 2 (`ValidateAndApplyHelper.cs:133, 193`), `CallToolFailureHandler.cs:70` 1, engines 0.
   - `CallToolFailureHandler` (`Server.Advanced/CallToolFailureHandler.cs:18`) is static, no DI; the filter lambda
     (`ServiceRegistrationExtensionsBasic.cs:538-544`) passes only the exception and tool name; three other filters reach the surface through
@@ -359,10 +359,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     the three tool assemblies by name, then scans the AppDomain); never assigned in production; tests override it `[NonParallelizable]`. It
     never consults the surface.
   - `GitHintText.Render` uses only static `ToolCallHint.Call`, no surface; applied by the hand-built decorator `GitHintApplyingOperations`
-    (22 sites) and called directly at `GitTools.cs:122, 216, 237, 238`, `GitRemoteTools.cs:93, 142` (since Phase 5.1: `GitImpl.cs:90, 184,
-    205, 206`, `GitRemoteImpl.cs:64, 113`).
-  - Tests: `TestEngines.CreateProvider` and `TestTools` build `*Impl` through DI plus `ActivatorUtilities`, with no `ActiveToolSurface`
-    registered (it resolves to null); about 29 direct `new` of an `*Impl` in at least 20 test files.
+    (22 sites) and called directly at `GitTools.cs:122, 216, 237, 238`, `GitRemoteTools.cs:93, 142` (since Phase 5.1: `GitService.cs:90, 184,
+    205, 206`, `GitRemoteService.cs:64, 113`).
+  - Tests: `TestEngines.CreateProvider` and `TestTools` build `*Service` through DI plus `ActivatorUtilities`, with no `ActiveToolSurface`
+    registered (it resolves to null); about 29 direct `new` of an `*Service` in at least 20 test files.
   - Registration precedents: AppDomain reflection scan (`McpToolSchemaPatcher.DiscoverToolMethods`, `:226`, 7+ callers), DI enumerable
     (`IToolSchemaPatch`, `:385`), a Common static slot filled at registration (`RepoQueryProvider.Current`, `RepoQuery.cs:49`, set at
     `EngineServiceCollectionExtensionsBasic.cs:50`). No `[ModuleInitializer]`.
@@ -385,29 +385,29 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-11-28, Group 3 = row 1 (owner): Q38, Q62, Q61, Q60, Q51, Q87, Q66 = A.** Evidence: Q70, Q90.
   - **D-Q38: the mapper renders.** `ToolErrorMapper.ToResultError` gains the render step (reads the exception's `IEngineHint` list, renders,
     appends); every tool-level catch and `CallToolFailureHandler` already call it, so the wire output stays the same (owner direction
-    2026-11-27). It takes the `Impl.Core` namespace in Phase 4.0 and moves in 4.1b (D-Q67).
+    2026-11-27). It takes the `Services.Core` namespace in Phase 4.0 and moves in 4.1b (D-Q67).
     Premise, hypothesis: its 2 `Common` callers (`ValidateAndApplyHelper.cs:133, 193`) can be cut or moved up in that plan.
   - **D-Q62: ambient render context.** The server filter adds the surface (or its callable check) to `ToolCallContext`, which already carries
     the tool name; no context means everything is callable (today's test behaviour, surface null). Why: 146 static call sites and the Q88
     constructor constraint rule out an explicit parameter; `AsyncLocal` is parallel-safe. Rejected: B (explicit).
-  - **D-Q61: renderers found by a reflection scan.** A lazy, cached scan of a named assembly list (`Impl.Core`, `Impl.Basic`, later
-    `Impl.Advanced`), the `ToolSignatureCatalogReflection` pattern; works in tests built without DI. A coverage test asserts every `IEngineHint`
+  - **D-Q61: renderers found by a reflection scan.** A lazy, cached scan of a named assembly list (`Services.Core`, `Services.Basic`, later
+    `Services.Advanced`), the `ToolSignatureCatalogReflection` pattern; works in tests built without DI. A coverage test asserts every `IEngineHint`
     record type has exactly one renderer. Rejected: a static slot filled at DI registration (about 29 test sites build with `new` and would lose
     rendering), one shared pattern match (needs both flavors' types), a render member on the fact (C5).
-  - **D-Q60: explicit `Apply` for result facts.** The `*Impl` or tool method calls `Apply(result)` (the `GitHintText.Apply<T>` shape); it holds
+  - **D-Q60: explicit `Apply` for result facts.** The `*Service` or tool method calls `Apply(result)` (the `GitHintText.Apply<T>` shape); it holds
     the concrete result type, so the renderer fills the right field. Git's decorator stays. Rejected: marshaller (no surface, skipped in
-    `passthrough`/`off`), filter (text only). Amended 2026-11-29 (owner, D-Q117, D-Q119): the `*Impl` builds its envelope through the shared
-    result builder in `Impl.Core`, which calls `ApplyHints`.
+    `passthrough`/`off`), filter (text only). Amended 2026-11-29 (owner, D-Q117, D-Q119): the `*Service` builds its envelope through the shared
+    result builder in `Services.Core`, which calls `ApplyHints`.
   - **D-Q51: one mechanism.** A future `FromException` (shared-pipeline plan, not built) calls the mapper; the 134 tool-level catches stay (Q70).
     The pipeline plan is reshaped: its Step 4 (callable check into an engine helper) goes; its `SentinelCallToolResult.cs:453` anchor is stale.
-  - **D-Q87: `Impl.Core` references `Common` only.** It holds the mapper, the render entry points over `IOperationError`/`IOperationResult`,
+  - **D-Q87: `Services.Core` references `Common` only.** It holds the mapper, the render entry points over `IOperationError`/`IOperationResult`,
     discovery, the role enum and table (D-Q52), renderers for facts emitted by `Common`, and later `ToolCallHint`. Renderers for Engines.Basic
-    facts live in `Impl.Basic`, for Engines.Advanced facts in `Impl.Advanced`. `Tools.Advanced` references `Impl.Basic` (as it references
+    facts live in `Services.Basic`, for Engines.Advanced facts in `Services.Advanced`. `Tools.Advanced` references `Services.Basic` (as it references
     `Engines.Basic` today), so the Basic renderers are present in its outputs. Amended 2026-11-29 (D-Q118): the entry point is
     `Render(IReadOnlyList<IEngineHint>)` over `IHasEngineHints` and the exception base, not over `IOperationError`/`IOperationResult`.
-  - **D-Q66: Phase 4.1 creates `Impl.Core` and `Impl.Basic`.** `Impl.Core` gets the entry points, discovery and roles; `Impl.Basic`'s first
-    resident is the `DocTrailerEngine` renderer, so no renderer ever lives in `Tools.*`. `DocumentationImpl` is created in `Tools.Basic`
-    (`ExtractClassWithForwarders` is same-project) and moves with the others in Phase 5.2. Rejected: B (`Impl.Core` only).
+  - **D-Q66: Phase 4.1 creates `Services.Core` and `Services.Basic`.** `Services.Core` gets the entry points, discovery and roles; `Services.Basic`'s first
+    resident is the `DocTrailerEngine` renderer, so no renderer ever lives in `Tools.*`. `DocumentationService` is created in `Tools.Basic`
+    (`ExtractClassWithForwarders` is same-project) and moves with the others in Phase 5.2. Rejected: B (`Services.Core` only).
 - **2026-11-28, Q43 = A (owner). D-Q43: `Engines.Advanced` stops referencing `Engines.Basic`, as a goal reached through Phase 5.** Each Basic
   type it uses moves to `Engines.Core` once it passes C8 and D-Q50 (`DeclarationNotFoundDetail` and `RequireDocument` first; they are the Phase 5
   shared builders); the hubs `SymbolNavigationEngine` and `BasicRefactoringEngine` are reached through interfaces in `Engines.Core` (D-Q50
@@ -424,15 +424,15 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   by the tool layer per D-Q54 (`ImpactVerdict.SuggestedTool`). Rejected: B (render product).
 - **2026-11-28, Q57 = B (owner). D-Q57: `EngineError`/`EngineErrorCode` fold into the exception family.** `SymbolWireResolver` (`:52-55`,
   `:83-86`, `:94-97`) throws typed exceptions instead of returning `SymbolResolution.Error`; its four readers
-  (`SymbolWireResolver.ToResultError`, `RefactoringSignatureImpl.cs:117`, `WorkspaceProjectManagementImpl.cs:1047`, `DiscoveryEngine.cs:546-547`)
+  (`SymbolWireResolver.ToResultError`, `RefactoringSignatureService.cs:117`, `WorkspaceProjectManagementService.cs:1047`, `DiscoveryEngine.cs:546-547`)
   catch or let the throw travel; `EngineError`, `EngineErrorCode` and the three unused codes go, with the `[TestCase]` inputs at
   `ErrorPolicySymbolWireResolverRouteTests.cs:37-39`. Why: one error carrier (D-Q48, typed-exceptions proposal). Placement (planner, not yet
   confirmed): a small Phase 5 plan of its own, with pins on the two tool paths first. Rejected: A (keep as result record, trim codes), C (leave).
 - **2026-11-28, Q67 = A (owner). D-Q67: an exception-channel pilot, Phase 4.1b.** A small plan after 4.1 builds the exception plumbing (the
-  mapper moves to `Impl.Core` with the `ValidateAndApplyHelper` cut, the ambient context of D-Q62, discovery for exception facts) and converts
+  mapper moves to `Services.Core` with the `ValidateAndApplyHelper` cut, the ambient context of D-Q62, discovery for exception facts) and converts
   one exception site from a tier-1 area, chosen by that plan. Phase 4.2 then carries no infrastructure. Rejected: B (4.2 proves it).
 - **2026-11-28, Q53 = A (owner). D-Q53: every project uses "project root plus one sub-namespace per area" for new and moved code.** Existing
-  code outside `Common` is not swept. Rejected: B (only `Common`, `Engines.Core`, `Impl.*`).
+  code outside `Common` is not swept. Rejected: B (only `Common`, `Engines.Core`, `Services.*`).
 - **2026-11-28, Q91 = B (owner). D-Q91: a family-by-family namespace sweep of `Common`, after Phase 4.0.** First slice: a family map (each
   `Common` file to its family, from roadmap Appendix B) committed as a reference doc. Then one text-neutral slice per family, easiest first
   (pure data, line endings, child process and paths): split multi-concept files first (`MoveType`), one `ChangeNamespace` (a folder move first
@@ -462,13 +462,13 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   Q104); item 6 gap (where the rendered sentence goes, Q100). Item 7: the simplest version that meets the target is facts on the exception, the
   mapper renders, renderers name tools directly; roles (item 2, C6 ladder), shims (D-Q81), reflection discovery (about 29 `new` test sites) and
   the ambient context (146 static call sites) each answer a recorded constraint; the enabling refactors are already early steps (4.0, 4.1 pins
-  and `DocumentationImpl`, 4.1b `ValidateAndApplyHelper` cut).
+  and `DocumentationService`, 4.1b `ValidateAndApplyHelper` cut).
 - **2026-11-28, Group 7 = A (owner): Q99, Q100, Q101, Q102.**
-  - **D-Q99: the render context lives in `Impl.Core`, not on `ToolCallContext`.** Reopens D-Q62 in part: an `AsyncLocal` ambient in
-    `Impl.Core` (implementer default name `HintRenderContext.Current`) holds the callable check; the server sets it per call beside
+  - **D-Q99: the render context lives in `Services.Core`, not on `ToolCallContext`.** Reopens D-Q62 in part: an `AsyncLocal` ambient in
+    `Services.Core` (implementer default name `HintRenderContext.Current`) holds the callable check; the server sets it per call beside
     `ToolCallContext` (`AgentIdentityCapture.cs:87`; corrected 2026-11-29: `:101` clears only on a failed identity capture, so each call
     overwrites the value rather than clearing it); no context means everything is callable. D-Q62's other parts stand (ambient, not
-    explicit). `Common` gains nothing. Consequence: the mapper renders exception facts only once it sits in `Impl.Core` (4.1b); Phase 4.1
+    explicit). `Common` gains nothing. Consequence: the mapper renders exception facts only once it sits in `Services.Core` (4.1b); Phase 4.1
     needs results only. Rejected: B (`Func` on `ToolCallContext`, item-4 exception), C (surface object on `ToolCallContext`).
   - **D-Q100: append only.** The rendered next-step sentence is appended after the diagnosis. Each area plan counts its sites whose next-step
     text is not at the end today; those get a re-order slice after the move slice that changes their pins (the D-Q55 pattern). The 4.1 pilot
@@ -519,29 +519,29 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     the 23 subclasses).
   - **D-Q111: Phase 4.0 splits `ToolErrorMapper` out of `ToolException.cs`; every exception-to-wire-text route is inventoried in 4.1b.**
     `ToStructuredDetail` stays in `Common` as a kernel helper (callers `ToolException.cs:96`, `:200`, Engines.Basic
-    `RefactoringToolHelpers.cs:101, 179, 192`, Tools.Basic `WorkspaceReadNavigationImpl.cs:286, 399`). `ToResultError` and `ToErrorMessage`
-    (caller `AsyncifyTools.cs:3964`, bypasses `ToResultError`) take the `Impl.Core` namespace in 4.0 and move in 4.1b. The 4.1b plan starts
-    with an inventory of every route from an exception to wire text (known: `ToErrorMessage`; the two `WorkspaceReadNavigationImpl` callers,
+    `RefactoringToolHelpers.cs:101, 179, 192`, Tools.Basic `WorkspaceReadNavigationService.cs:286, 399`). `ToResultError` and `ToErrorMessage`
+    (caller `AsyncifyTools.cs:3964`, bypasses `ToResultError`) take the `Services.Core` namespace in 4.0 and move in 4.1b. The 4.1b plan starts
+    with an inventory of every route from an exception to wire text (known: `ToErrorMessage`; the two `WorkspaceReadNavigationService` callers,
     which build a `ResultError` without a throw; `BatchEditFailure` items, record at `ToolException.cs:413`, whose messages are built from
     `ex.ErrorCode` and `ex.Message` at 24 sites in `MemberRefactoringEngine.cs`, for example `:1051`, `:1556`); each route renders hints or is
     listed as an accepted gap. Rejected: B (move the whole mapper in 4.1b).
   - **D-Q112: Git placement is the renderer's choice for results; append-only (D-Q100) applies to exception messages.** Narrows D-Q100. Finding:
     `GitHintKeySlots` (`Git/GitHintTypes.cs:203-263`) maps each key to a slot (error detail, note prefix or suffix, inline `[[hint:Key]]`
     tokens in the middle of message text); the Git types are `internal`. Design: the key-to-slot map moves from `Git` to the Git renderer in
-    `Impl.Basic` (which references `Git`), so Phase 4.1c stays text-neutral; the Git fact types become public; Q98's Git exemption ends with
+    `Services.Basic` (which references `Git`), so Phase 4.1c stays text-neutral; the Git fact types become public; Q98's Git exemption ends with
     4.1c. The 4.1c plan decides the inline tokens (keep, or replace with prefix/suffix), the about 25 key names and the three bare tool names
     at `GitEngine.cs:1986, 1987, 2002`. Rejected: B (append-only for Git too, with pin changes in 4.1c).
   - **D-Q113: a role-table entry is a named record; a missing renderer omits and warns.** An entry holds the tool name plus fixed arguments that
     belong to the tool (for example `ProjectDoc` with `action: "trailers"`, `DocTrailerEngine.cs:312, 406, 812`); facts supply the dynamic
     arguments by name. A fact with no renderer at run time: the next-step sentence is omitted and a warning logged, never a throw on the error
-    path; the coverage test (D-Q61) catches it in CI. Project references: `Impl.Core` -> `Common` (D-Q87); `Impl.Basic` -> `Impl.Core`,
-    `Engines.Basic`, `Git`; `Tools.Basic` and `Tools.Advanced` -> `Impl.Basic`; `Server.Advanced` -> `Impl.Core` directly (to set the render
+    path; the coverage test (D-Q61) catches it in CI. Project references: `Services.Core` -> `Common` (D-Q87); `Services.Basic` -> `Services.Core`,
+    `Engines.Basic`, `Git`; `Tools.Basic` and `Tools.Advanced` -> `Services.Basic`; `Server.Advanced` -> `Services.Core` directly (to set the render
     context). Rejected: B (names only; each renderer adds the fixed arguments).
   - **D-Q114: checklist item-11 exception (owner-approved): migration pins are literal full sentences.** The Q73 pins are golden text through
     the tool; pinning against the renderer's own constant would be circular. They live at tool level only; once an area is done its tests
     assert facts (Q69). Rejected: B (pins reference shared constants).
   - **D-Q115: checklist item-5 exception (owner-approved): a new hint is an edit in two layers** (the fact in the engine, the renderer in
-    `Impl`). The cost D-Q37 accepted, now recorded as its own exception. Rejected: B (reject, which reopens D-Q37).
+    `Service`). The cost D-Q37 accepted, now recorded as its own exception. Rejected: B (reject, which reopens D-Q37).
   - **D-Q116: the proposal settles mechanisms; each phase plan settles names, files, tests, fixtures and site lists.** The success criterion
     reads "no new mechanism question" (Motivation). Left to the 4.1 plan's grounding: the pilot's key enum and records, test class names and
     fixtures, the restricted-surface fake; to the 4.1b plan: the tier-1 site. The pilot's own policy wording ("then correct the ID",
@@ -549,14 +549,14 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     also fixes the pilot's names and test table).
 
 - **2026-11-29, readiness review round 2 (same reviewer):** "ready after fixes". Round-1 findings fixed except two counts (now fixed: the
-  family is 24 classes, the base and 23 subclasses; the Basic `*Impl` count is 18 plus `DocumentationImpl`). New: the forgotten-`Apply` check
+  family is 24 classes, the base and 23 subclasses; the Basic `*Service` count is 18 plus `DocumentationService`). New: the forgotten-`Apply` check
   at the marshaller cannot see results that `DocumentationTools.ToToolResult` (`:645-693`) folds into a `ResultError`, which is the path of
   two of the three pilot sites (`DocTrailerEngine.cs:406`, `:812`), and the marshaller is skipped in `passthrough`/`off` (Q117); `Apply` was
   described both as the in-place `GitHintText.Apply<T>` (`GitHintText.cs:72-134`) and as a `with` copy, and the entry points still named
   `IOperationResult`/`IOperationError` (Q118); the D-Q111 route list missed two callers and cited `BatchEditFailure` at its record only
   (fixed in D-Q111).
 - **2026-11-29, Q117-Q121 (owner).**
-  - **D-Q117 (B): a shared result builder in `Impl.Core`, built in Phase 4.1 and adopted area by area.** The `*Impl` turns a fact-carrying
+  - **D-Q117 (B): a shared result builder in `Services.Core`, built in Phase 4.1 and adopted area by area.** The `*Service` turns a fact-carrying
     result into its envelope (success or error fold) only through the builder; the builder finds the result type's `ApplyHints` (discovery,
     D-Q61) and runs it, so the hint step cannot be skipped by code that uses the builder. The pilot replaces `DocumentationTools.ToToolResult`
     with it. Only fact-carrying types need it, so there is no sweep: each area plan routes its own results through it, the Advanced tool
@@ -565,9 +565,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     `plan_shared_tool_execution_pipeline.md` (reshape list). Rejected: A (pins plus a best-effort marshaller check, B as a follow-up; the pilot
     would build the hand-written fold twice), C (pins only). Amended 2026-11-29: the builder finds the applier through
     `IResultHintApplier<TResult>` (D-Q122) and accepts every result type (Q126).
-  - **D-Q118 (A): one render entry point; per-type `ApplyHints` in the area renderer.** `Impl.Core` exposes `Render(IReadOnlyList<IEngineHint>)`
+  - **D-Q118 (A): one render entry point; per-type `ApplyHints` in the area renderer.** `Services.Core` exposes `Render(IReadOnlyList<IEngineHint>)`
     returning the sentences in fact order, nulls dropped. The mapper joins and appends them to the exception message (D-Q100). Each fact-carrying
-    result type has an `ApplyHints` in its area's renderer class in `Impl.Basic` (example: `DocTrailerHintRendering.ApplyHints(DocCloseResult r)
+    result type has an `ApplyHints` in its area's renderer class in `Services.Basic` (example: `DocTrailerHintRendering.ApplyHints(DocCloseResult r)
     => r with { Error = ..., HintsRendered = true }`), called by the builder (D-Q117). "The `GitHintText.Apply<T>` shape" means only an explicit
     call on the concrete type; Phase 4.1c decides whether Git results switch to copies or keep being filled in place. The entry points work over
     `IHasEngineHints` and the exception base, not `IOperationResult`/`IOperationError`. Rejected: B (one generic `Apply<T>` with a placement
@@ -593,11 +593,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   roadmap 4.1 "Done when", `ApplyHints` idempotence, D-Q121's "only route" claim), fixed here. Q125 raised by the owner's wire-risk question.
 - **2026-11-29, Q122-Q125 = A (owner, dialog).**
   - **D-Q122: `ApplyHints` is found through an interface.** `IResultHintApplier<TResult> where TResult : IHasEngineHints`, one method
-    `TResult ApplyHints(TResult result)`, in `Impl.Core`; area renderer classes in `Impl.Basic` implement it; the D-Q61 discovery scan (same
+    `TResult ApplyHints(TResult result)`, in `Services.Core`; area renderer classes in `Services.Basic` implement it; the D-Q61 discovery scan (same
     assembly list, Q105) finds them. A coverage test asserts every `IHasEngineHints` type has exactly one applier. No applier at run time: the
     builder logs a warning and returns the result unrendered, so the `HintsRendered` check reports it. Rejected: B (a static method found by
     name through reflection; fails silently on a typo or signature change).
-  - **D-Q123: the `*Impl` passes the error rule to the builder.** Shape:
+  - **D-Q123: the `*Service` passes the error rule to the builder.** Shape:
     `Build(r, error: x => x.Error is null ? null : new ErrorFold(ToolErrorCode.InvalidArgument, x.Error))`, with `ErrorFold` a small named
     record (code, message). The builder runs `ApplyHints` first, then the rule, so the error message already holds the next-step sentence;
     `null` means success (`SuccessData = result`). The per-type knowledge in today's `DocumentationTools.ToToolResult` (`:645-693`) moves
@@ -643,37 +643,37 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - Next steps travel as per-area fact records on one kernel slot (`IEngineHint`, D-Q86), on the one existing exception family and on results (D-Q37, D-Q48); the
     types are public, the carrier is in `Common`, area records sit beside their emitter (D-Q65).
   - Wire fields that name a tool are filled by the tool layer from a fact (D-Q54).
-  - A new `Impl` layer sits between the engines and the MCP tool classes. `RoslynSentinel.Impl.Core` holds the render function, the hint
-    machinery and the shared helpers; the Basic `*Impl` classes later move to `RoslynSentinel.Impl.Basic` (D-Q79, D-Q49).
-  - Tool-layer types get their `Impl.Core` namespace before they move, starting with a pilot on the hint machinery (D-Q82).
+  - A new `Services` layer sits between the engines and the MCP tool classes. `RoslynSentinel.Services.Core` holds the render function, the hint
+    machinery and the shared helpers; the Basic `*Service` classes later move to `RoslynSentinel.Services.Basic` (D-Q79, D-Q49).
+  - Tool-layer types get their `Services.Core` namespace before they move, starting with a pilot on the hint machinery (D-Q82).
   - When a callable check leaves an engine, the old signature lives on as a shim in the layer (D-Q81).
   - Remaining violations are tracked by marking members `[Obsolete]` and counting references (D-Q83).
   - The Basic side is converted first; the Advanced projects last, on master (D-Q78).
-  - The 14 unsplit Basic tools get an `*Impl` in five slices, `DocumentationTools` first with the pilot (D-Q85).
+  - The 14 unsplit Basic tools get an `*Service` in five slices, `DocumentationTools` first with the pilot (D-Q85).
   - `Engines.Core` admits by C8 plus three clauses: lowest common home, no hubs (interfaces instead), Common callers first; `Common` and
     `Engines.Core` use one sub-namespace per family (D-Q50).
-  - `ToolErrorMapper.ToResultError` is the render point for exceptions and moves to `Impl.Core`; results render through `ApplyHints`, called by the shared result builder; the render
-    context is ambient; renderers are found by a reflection scan of the `Impl.*` assemblies; `Impl.Core` references only `Common`; Phase 4.1
-    creates `Impl.Core` and `Impl.Basic` (D-Q38, D-Q60, D-Q62, D-Q61, D-Q87, D-Q66); `FromException` will reuse the mapper and the tool-level
+  - `ToolErrorMapper.ToResultError` is the render point for exceptions and moves to `Services.Core`; results render through `ApplyHints`, called by the shared result builder; the render
+    context is ambient; renderers are found by a reflection scan of the `Services.*` assemblies; `Services.Core` references only `Common`; Phase 4.1
+    creates `Services.Core` and `Services.Basic` (D-Q38, D-Q60, D-Q62, D-Q61, D-Q87, D-Q66); `FromException` will reuse the mapper and the tool-level
     catches stay (D-Q51).
   - `Engines.Advanced` loses its `Engines.Basic` reference through Phase 5: helpers move to `Engines.Core`, hubs get interfaces (D-Q43).
   - The tool layer maps each situation key to a shared role; the role's tools are tried in order with `ActiveToolSurface.IsCallable`, and the
     next-step sentence is omitted when none is callable (D-Q52, D-Q63, D-Q64).
-  - The render context is an `Impl.Core` ambient beside `ToolCallContext`, not on it (D-Q99, reopens D-Q62 in part); the rendered sentence is
+  - The render context is an `Services.Core` ambient beside `ToolCallContext`, not on it (D-Q99, reopens D-Q62 in part); the rendered sentence is
     appended, and sites with mid-message next steps get re-order slices (D-Q100); Git's hints converge onto `IEngineHint` and roles after 4.1b
     (D-Q101).
   - `Common` keeps only the carrier (D-Q106 defers a kernel project to Phase 6); a shared builder with no `Common` caller moves to
     `Engines.Core` before it is converted (D-Q107; `RequireDocument` does not qualify).
-  - Only fact-carrying results implement `IHasEngineHints` (D-Q109, reopens D-Q108 in part); the `*Impl` builds their envelope through a
-    shared result builder in `Impl.Core`, which calls the type's `ApplyHints` (D-Q117, D-Q119); `ApplyHints` returns a copy with the text
+  - Only fact-carrying results implement `IHasEngineHints` (D-Q109, reopens D-Q108 in part); the `*Service` builds their envelope through a
+    shared result builder in `Services.Core`, which calls the type's `ApplyHints` (D-Q117, D-Q119); `ApplyHints` returns a copy with the text
     filled in and `HintsRendered = true`, the facts kept; facts present and not rendered is a forgotten render (D-Q121). One render entry point
-    returns the sentences (D-Q118). `ApplyHints` is found through `IResultHintApplier<TResult>` (D-Q122); the `*Impl` passes the error rule
+    returns the sentences (D-Q118). `ApplyHints` is found through `IResultHintApplier<TResult>` (D-Q122); the `*Service` passes the error rule
     (`ErrorFold`) to the builder (D-Q123); the check runs in the `SuccessData` setter (D-Q124); every tool-result serializer options object drops the fact members
     centrally (D-Q125). The marshaller stays unaware of the tool surface (D-Q120). Throw sites attach facts through an `init`
     property on the exception base; wrapping constructors copy them (D-Q110).
   - Phase 4.0 splits `ToolErrorMapper` out of `ToolException.cs` (`ToStructuredDetail` stays in `Common`); 4.1b inventories every
     exception-to-wire-text route (D-Q111).
-  - Git result placement is the Git renderer's choice; its key-to-slot map moves to `Impl.Basic` (D-Q112, narrows D-Q100).
+  - Git result placement is the Git renderer's choice; its key-to-slot map moves to `Services.Basic` (D-Q112, narrows D-Q100).
   - Role-table entries are named records (tool plus fixed arguments); a fact with no renderer is omitted with a warning (D-Q113).
   - Known text defects get their own slice after the move slice (D-Q55); `StructuredDetail` stays (D-Q56); `EngineError` folds into the
     exception family (D-Q57); an exception-channel pilot (Phase 4.1b) precedes Phase 4.2 (D-Q67); the `ToolException` rename waits until
@@ -684,7 +684,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     (D-Q92).
   - Facts carry their key as an enum literal at construction; renderers name tools only through roles (Q97, Q98).
   - The proposal settles mechanisms; phase plans settle names, files, tests and site lists (D-Q116).
-- **Left out:** moving every sentence to the tool layer; a second exception hierarchy; a branch that severs the Advanced projects; `*Impl`
+- **Left out:** moving every sentence to the tool layer; a second exception hierarchy; a branch that severs the Advanced projects; `*Service`
   extraction as a prerequisite; an interface per engine; a text-search ratchet as the main ledger.
 - **Exceptions to the design checklist (owner-approved):** three. D-Q102 (item 2: the role table beside the existing tool lists, bounded by
   the tool-list review); D-Q114 (item 11: literal full-sentence migration pins at tool level); D-Q115 (item 5: a new hint is an edit in two
@@ -702,7 +702,7 @@ pilot's test approach and the reshape list.
 ### Target in one paragraph
 
 An engine (or engine-like code in `Common`, or `Git`) writes what went wrong in code terms and attaches typed next-step facts; it never names
-a tool, never takes a callable check and never calls `ToolCallHint` (D-Q75, D-Q76). The `Impl` layer, between the engines and the MCP tool
+a tool, never takes a callable check and never calls `ToolCallHint` (D-Q75, D-Q76). The `Services` layer, between the engines and the MCP tool
 classes, turns each fact into a role, picks the first callable tool of that role, and writes the next-step sentence after the diagnosis; if no
 tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). On the full surface the wire text is identical to today's
 (D-Q92).
@@ -731,24 +731,24 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
 
 ### (b) The projects
 
-- **Layering** becomes `Common` <- `Git` <- `Engines.*` <- `Impl.*` <- `Tools.*` <- `Server.*` (D-Q49). The CLAUDE.md line changes in the
-  plan that creates the first `Impl` project (Phase 4.1).
-- **`RoslynSentinel.Impl.Core`** references `Common` only (D-Q87). It holds the exception mapper, the render entry point
+- **Layering** becomes `Common` <- `Git` <- `Engines.*` <- `Services.*` <- `Tools.*` <- `Server.*` (D-Q49). The CLAUDE.md line changes in the
+  plan that creates the first `Service` project (Phase 4.1).
+- **`RoslynSentinel.Services.Core`** references `Common` only (D-Q87). It holds the exception mapper, the render entry point
   (`Render(IReadOnlyList<IEngineHint>)`, D-Q118), the shared result builder (D-Q117), renderer discovery, the role enum and role table, the render context, renderers for facts emitted by
   `Common`, and later `ToolCallHint` and the signature catalog.
-- **`RoslynSentinel.Impl.Basic`** holds renderers for Engines.Basic and Git facts and, from Phase 5.2, the Basic `*Impl` classes (D-Q79, D-Q49,
+- **`RoslynSentinel.Services.Basic`** holds renderers for Engines.Basic and Git facts and, from Phase 5.2, the Basic `*Service` classes (D-Q79, D-Q49,
   D-Q112). `Tools.Advanced` references it, as it references `Engines.Basic` today.
-- **References** (D-Q113): `Impl.Core` -> `Common`; `Impl.Basic` -> `Impl.Core`, `Engines.Basic`, `Git`; `Tools.Basic` and `Tools.Advanced`
-  -> `Impl.Basic`; `Server.Advanced` -> `Impl.Core` directly, to set the render context. A later `Impl.Advanced` holds renderers for Engines.Advanced facts.
-  Phase 4.1 creates `Impl.Core` and `Impl.Basic`, so no renderer ever lives in `Tools.*` (D-Q66). Renderers are per-area classes, never
-  additions to the `*Impl` classes over 1,500 lines (D-Q79).
+- **References** (D-Q113): `Services.Core` -> `Common`; `Services.Basic` -> `Services.Core`, `Engines.Basic`, `Git`; `Tools.Basic` and `Tools.Advanced`
+  -> `Services.Basic`; `Server.Advanced` -> `Services.Core` directly, to set the render context. A later `Services.Advanced` holds renderers for Engines.Advanced facts.
+  Phase 4.1 creates `Services.Core` and `Services.Basic`, so no renderer ever lives in `Tools.*` (D-Q66). Renderers are per-area classes, never
+  additions to the `*Service` classes over 1,500 lines (D-Q79).
 - **`Engines.Core`** admits by C8 plus three clauses: lowest common home, no hubs (a hub both flavors need is reached through an interface in
   `Engines.Core`), `Common` callers first (D-Q50). A shared builder that no `Common` code calls moves to `Engines.Core` before it is converted
   (D-Q107). `RequireDocument` does not qualify: its throw point `DocumentLookupResult.GetDocumentOrThrow` has `Common` callers, so it is
   converted in place.
 - **`Engines.Advanced`** stops referencing `Engines.Basic` through Phase 5: the Basic types it uses move to `Engines.Core` once they pass D-Q50,
   the hubs get interfaces, and the reference is cut in the slice that moves the last one (D-Q43).
-- **Every Basic tool class** forwards to an `*Impl` (D-Q85; slices 2-5 built, slice 1 in Phase 4.1; `AdminTools`, `ServerStatusTools`,
+- **Every Basic tool class** forwards to an `*Service` (D-Q85; slices 2-5 built, slice 1 in Phase 4.1; `AdminTools`, `ServerStatusTools`,
   `ToolsetControlTools` wait for Phase 6).
 
 ### (c) The render points
@@ -757,35 +757,35 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
   (D-Q38, D-Q100). Every tool-level catch and `CallToolFailureHandler` already call it, so none of its 146 call sites change. Phase 4.0 splits
   `ToolErrorMapper` out of `ToolException.cs`; the mapper renders through the one entry point and appends the joined sentences (D-Q118).
   `ToStructuredDetail` stays in `Common` as a kernel helper (`Common` exceptions and
-  `RefactoringToolHelpers` call it); `ToResultError` and `ToErrorMessage` take the `Impl.Core` namespace and move to `Impl.Core` in Phase 4.1b,
+  `RefactoringToolHelpers` call it); `ToResultError` and `ToErrorMessage` take the `Services.Core` namespace and move to `Services.Core` in Phase 4.1b,
   after the two `Common` callers (`ValidateAndApplyHelper.cs:133, 193`) are cut or moved up (D-Q111, D-Q67; that the cut is possible is a
   hypothesis of the 4.1b plan). The 4.1b plan first inventories every route from an exception to wire text (`ToErrorMessage`,
   `BatchEditFailure` per-item messages, `ToolException.cs:413`); each renders hints or is listed as an accepted gap (D-Q111).
-- **Results:** the `*Impl` turns a fact-carrying result into its envelope (success or error fold) through the shared result builder in
-  `Impl.Core`; the builder finds the type's `IResultHintApplier<TResult>` (D-Q122) and calls its `ApplyHints`, which lives in the area's
-  renderer class and returns a copy with the text filled in and `HintsRendered = true`; then it applies the error rule the `*Impl` passed
+- **Results:** the `*Service` turns a fact-carrying result into its envelope (success or error fold) through the shared result builder in
+  `Services.Core`; the builder finds the type's `IResultHintApplier<TResult>` (D-Q122) and calls its `ApplyHints`, which lives in the area's
+  renderer class and returns a copy with the text filled in and `HintsRendered = true`; then it applies the error rule the `*Service` passed
   (`ErrorFold` or null for success, D-Q123) (D-Q60 as amended, D-Q117, D-Q118, D-Q119, D-Q121). Adoption is per area: only fact-carrying
   types need the builder. Git's decorator stays; 4.1c decides whether Git results switch to copies. Append-only (D-Q100) binds exception messages; for a result, where the
   sentence goes is the renderer's choice, since `ApplyHints` fills fields of a known type (D-Q112).
 - **`FromException`** of `plan_shared_tool_execution_pipeline.md`, if built, calls the mapper; the 134 tool-level catches stay (D-Q51).
-- **Render context:** an `AsyncLocal` ambient in `Impl.Core` (default name `HintRenderContext.Current`) holding the callable check, set per
+- **Render context:** an `AsyncLocal` ambient in `Services.Core` (default name `HintRenderContext.Current`) holding the callable check, set per
   call by the server beside `ToolCallContext` (`AgentIdentityCapture.cs:87`); no context means everything is callable, which is how
   tests run (D-Q62, D-Q99). The callable rule is `ActiveToolSurface.IsCallable` as it is (D-Q64; R8 stays its own item).
 - **Discovery:** renderers implement `IEngineHintRenderer<TFact>` (one method returning the sentence or null) and are found by a lazy, cached
-  reflection scan of one constant list of `Impl.*` assemblies (D-Q61, Q103, Q105). A coverage test asserts that every `IEngineHint` record
+  reflection scan of one constant list of `Services.*` assemblies (D-Q61, Q103, Q105). A coverage test asserts that every `IEngineHint` record
   type has exactly one renderer. No reflection per call (Q104). A fact with no renderer at run time is omitted with a logged warning, never a
   throw on the error path (D-Q113).
 
 ### (d) The vocabulary for "kind of next step"
 
-Each area renderer maps its situation key to a role; one role enum and one ordered role-to-tools table live in `Impl.Core`; the render uses
+Each area renderer maps its situation key to a role; one role enum and one ordered role-to-tools table live in `Services.Core`; the render uses
 `ToolCallHint.Call` (D-Q52). A table entry is a named record: the tool name plus fixed arguments that belong to the tool (`ProjectDoc` with
 `action: "trailers"`); facts supply the dynamic arguments by name (D-Q113). The renderer tries the role's tools in table order and omits the next-step sentence when none is callable
 (D-Q63). Fact renderers name tools only through roles (Q98). Roles come from `proposal_tool_role_attribute.md`; the pilot needs about one,
 each area plan adds its own, and per site the role must resolve on the full surface to the tool the site names today (D-Q92). The table sits
 beside the existing hand-kept tool lists as an owner-approved, bounded item-2 exception (D-Q102); when the `[ToolRole]` attribute replaces the
 table is settled by the tool-list review session (Q89, TODO.md). Git's hints converge onto this vocabulary in Phase 4.1c (D-Q101): the Git
-fact types become public, the key-to-slot map moves to the Git renderer in `Impl.Basic`, and Q98's Git exemption ends (D-Q112).
+fact types become public, the key-to-slot map moves to the Git renderer in `Services.Basic`, and Q98's Git exemption ends (D-Q112).
 
 ### (e) The namespace convention
 
@@ -793,8 +793,8 @@ fact types become public, the key-to-slot map moves to the Git renderer in `Impl
   (D-Q53).
 - `Common` gets a family-by-family sweep after Phase 4.0, starting with a family map as a reference doc (D-Q91); `Common` and `Engines.Core`
   use one sub-namespace per family (D-Q50 addendum).
-- Namespace first: tool-layer types in `Common` and Engines.Basic take their `RoslynSentinel.Impl.Core.<Area>` namespace before they move; a
-  `using` of an `Impl` namespace below the layer is the visible violation (D-Q82). Pilot: `ToolCallHint` and the signature catalog. No global
+- Namespace first: tool-layer types in `Common` and Engines.Basic take their `RoslynSentinel.Services.Core.<Area>` namespace before they move; a
+  `using` of an `Service` namespace below the layer is the visible violation (D-Q82). Pilot: `ToolCallHint` and the signature catalog. No global
   `<Using>` for these namespaces; a multi-concept file is split first; each rename checks full type names used as strings. `ToolException.cs`
   splits three ways: the kernel family keeps its namespace, area exceptions take their area's, `ToolErrorMapper` takes the layer's (split out
   and renamespaced in Phase 4.0, moved in 4.1b, D-Q111).
@@ -802,7 +802,7 @@ fact types become public, the key-to-slot map moves to the Git renderer in `Impl
 ### Migration mechanics
 
 - **Old signatures as shims.** When a callable-check parameter leaves an engine member, the engine's own overload is deleted in the same slice
-  and the old signature lives on in the `Impl` layer: an extension method, a static class, or for `SymbolNavigationEngine` a wrapper holding the
+  and the old signature lives on in the `Services` layer: an extension method, a static class, or for `SymbolNavigationEngine` a wrapper holding the
   engine and the surface (D-Q81).
 - **Ledger.** Members that carry tool-naming text and are wrong for every caller are marked `[Obsolete]` per area as its plan starts (forwarding
   wrappers `RSDEPRECATED`, others `RSTOOLTEXT`); the ledger is the reference count of each marked member; `ToolHintRatchetTests` keeps covering
@@ -817,15 +817,15 @@ fact types become public, the key-to-slot map moves to the Git renderer in `Impl
 
 | Phase | What it does here | Decisions |
 | --- | --- | --- |
-| 4.0 | `ToolCallHint` and the signature catalog take their `Impl.Core` namespace in `Common`; `ToolErrorMapper` split out of `ToolException.cs`, `ToResultError` and `ToErrorMessage` take the `Impl.Core` namespace, `ToStructuredDetail` stays a `Common` kernel helper | D-Q82, D-Q38, D-Q111 |
+| 4.0 | `ToolCallHint` and the signature catalog take their `Services.Core` namespace in `Common`; `ToolErrorMapper` split out of `ToolException.cs`, `ToResultError` and `ToErrorMessage` take the `Services.Core` namespace, `ToStructuredDetail` stays a `Common` kernel helper | D-Q82, D-Q38, D-Q111 |
 | 4.0b | `Common` family map, then one namespace slice per family | D-Q91 |
-| 4.1 | Pins through `DocumentationTools`; `DocumentationImpl`; creates `Impl.Core` (entry points, discovery, roles, render context) and `Impl.Basic`; `IHasEngineHints`; the shared result builder (replaces `DocumentationTools.ToToolResult`); `DocTrailerEngine` reports facts, rendered through `ApplyHints`; then a defect slice for the pilot's policy wording (`:312`, `:406`) | D-Q66, D-Q85 slice 1, Q73, D-Q109, D-Q117, D-Q118, D-Q121, D-Q55, D-Q116 |
-| 4.1b | Inventory of exception-to-wire-text routes; mapper moves to `Impl.Core` with the render step; `init` slot on the exception base; exception discovery; one tier-1 exception site converted | D-Q67, D-Q38, D-Q99, D-Q110, D-Q111 |
-| 4.1c | Git hints converge; key-to-slot map moves to the Git renderer in `Impl.Basic` | D-Q101, D-Q112 |
+| 4.1 | Pins through `DocumentationTools`; `DocumentationService`; creates `Services.Core` (entry points, discovery, roles, render context) and `Services.Basic`; `IHasEngineHints`; the shared result builder (replaces `DocumentationTools.ToToolResult`); `DocTrailerEngine` reports facts, rendered through `ApplyHints`; then a defect slice for the pilot's policy wording (`:312`, `:406`) | D-Q66, D-Q85 slice 1, Q73, D-Q109, D-Q117, D-Q118, D-Q121, D-Q55, D-Q116 |
+| 4.1b | Inventory of exception-to-wire-text routes; mapper moves to `Services.Core` with the render step; `init` slot on the exception base; exception discovery; one tier-1 exception site converted | D-Q67, D-Q38, D-Q99, D-Q110, D-Q111 |
+| 4.1c | Git hints converge; key-to-slot map moves to the Git renderer in `Services.Basic` | D-Q101, D-Q112 |
 | 4.2 | Build/RunTest: 24 sites report facts, `isCallable` leaves `BuildEngine`, defect slices after the move | D-Q55, Q74 |
 | 5 | Shared builders (moved up first where D-Q107 allows), then the concentrated files; `EngineError` fold; Advanced reference cut | D-Q43, D-Q57, D-Q107 |
 | 5.0 | Dead-end checks designed and built before Phase 5 ends | Q93-Q96 |
-| 5.2 | Basic `*Impl` classes move to `Impl.Basic` | D-Q79 |
+| 5.2 | Basic `*Service` classes move to `Services.Basic` | D-Q79 |
 | 6 | Tool-layer code leaves `Common`; kernel-project option weighed | D-Q106 |
 | 7 | `ToolException` family rename, if still wanted | D-Q59 |
 
@@ -852,14 +852,14 @@ fact types become public, the key-to-slot map moves to the Git renderer in `Impl
 | Doc | Change |
 | --- | --- |
 | `plans/plan_shared_tool_execution_pipeline.md` | The shared result builder of D-Q117 (built in Phase 4.1) is its first piece; `FromException` calls the mapper (D-Q51); Step 4 (callable check into an engine helper) is dropped; Step 16 (delete the tool-level catches) is dropped, the catches stay (D-Q51, Q70); the `SentinelCallToolResult.cs:453` anchor is stale (`:476-478`) |
-| `plans/plan_central_engine_throw_and_lookup_helpers.md` | Helpers throw with `IEngineHint` facts (D-Q110); wording moves to `Impl` renderers; placement by D-Q50 and D-Q107. New constraint (the plan never mentioned a callable check): helpers take none |
-| `proposals/proposal_tool_role_attribute.md` | Roles are the "kind of next step" vocabulary (D-Q52); the attribute's home is `Impl.Core`, not `Common`; the table comes first, the attribute's timing is settled by the tool-list review (Q89) |
-| `plans/plan_json_toolset_definitions.md` (+ proposal) | New tool-surface types take an `Impl.Core` namespace, not a `Common` one (D-Q82, D-Q53, Common rule); set membership is in scope of the tool-list review; still ordered against Phase 4.2 |
+| `plans/plan_central_engine_throw_and_lookup_helpers.md` | Helpers throw with `IEngineHint` facts (D-Q110); wording moves to `Service` renderers; placement by D-Q50 and D-Q107. New constraint (the plan never mentioned a callable check): helpers take none |
+| `proposals/proposal_tool_role_attribute.md` | Roles are the "kind of next step" vocabulary (D-Q52); the attribute's home is `Services.Core`, not `Common`; the table comes first, the attribute's timing is settled by the tool-list review (Q89) |
+| `plans/plan_json_toolset_definitions.md` (+ proposal) | New tool-surface types take an `Services.Core` namespace, not a `Common` one (D-Q82, D-Q53, Common rule); set membership is in scope of the tool-list review; still ordered against Phase 4.2 |
 | `proposals/proposal_throw_typed_exceptions_not_failure_results.md` | Its `SuggestedTool` payload is replaced by `IEngineHint` facts on the exception base (D-Q37, D-Q83); remaining items (S4, S5, Q4b, Q6d, Q9) unchanged |
-| `references/reference_tool_error_text_facts_options_policy.md` | Rule 2: the callable check is read only in the `Impl` layer, through the render context; engines never take it (D-Q99, target) |
-| `findings/finding_engine_layer_anonymous_and_untyped_returns.md` | `RefactoringToolHelpers` (tool envelope from Engines.Basic) moves to the `Impl` layer (D-Q79, D-Q87) |
+| `references/reference_tool_error_text_facts_options_policy.md` | Rule 2: the callable check is read only in the `Services` layer, through the render context; engines never take it (D-Q99, target) |
+| `findings/finding_engine_layer_anonymous_and_untyped_returns.md` | `RefactoringToolHelpers` (tool envelope from Engines.Basic) moves to the `Services` layer (D-Q79, D-Q87) |
 | `proposals/proposal_dto_ownership_role_lineage.md` | Namespace convention reconciled to D-Q53: its feature sub-namespaces are the per-area sub-namespaces |
-| `findings/finding_core_change_cost_causes_and_non_split_remedies.md` | Its remedies that give each idiom a single owner get a layer: next-step wording in `Impl` renderers, tool names in the role table |
+| `findings/finding_core_change_cost_causes_and_non_split_remedies.md` | Its remedies that give each idiom a single owner get a layer: next-step wording in `Service` renderers, tool names in the role table |
 
 Each reshaped doc's Status line points here once this proposal is APPROVED (roadmap Phase 3, "Done when").
 
@@ -876,16 +876,16 @@ Follows from the measured size (Motivation). No item is pending any more (items 
    `SnippetErrorFormatter`), then the concentrated files.
 4. **Phase 5, Effort:** from "L (several plans)" to a few M plans.
 5. **Phase 5, Done when:** loses "the `ToolException` family is renamed" (settled, D-Q59: deferred until after Phase 6, roadmap Phase 7).
-6. **Phase 4.1:** the "shared tool-layer home" it creates is `RoslynSentinel.Impl.Core` (D-Q79, D-Q49); its first step writes full-sentence pins
+6. **Phase 4.1:** the "shared tool-layer home" it creates is `RoslynSentinel.Services.Core` (D-Q79, D-Q49); its first step writes full-sentence pins
    through `DocumentationTools` against today's text (Q73). Anchors corrected to `:312`, `:406`, `:812`.
 7. **Phase 4.2:** the S1-S24 table is re-derived (Q74); the "text-neutral" label and the three defect fixes are reconciled (settled, D-Q55 and D-Q92).
 8. **Appendix D:** the `EngineError` row reads "live, one producer, two of five codes used" (Q71); the `SuggestedTool` anchor is `:533`.
-9. **Advanced projects:** converted last, on master (D-Q78). New roadmap items: the move of the 12 Basic `*Impl` classes (18 plus
-   `DocumentationImpl` since Phase 5.1) into
-   `RoslynSentinel.Impl.Basic` (D-Q79, D-Q49), and the extraction of the remaining 14 Basic tools in the five slices of D-Q85 (slice 1 inside
+9. **Advanced projects:** converted last, on master (D-Q78). New roadmap items: the move of the 12 Basic `*Service` classes (18 plus
+   `DocumentationService` since Phase 5.1) into
+   `RoslynSentinel.Services.Basic` (D-Q79, D-Q49), and the extraction of the remaining 14 Basic tools in the five slices of D-Q85 (slice 1 inside
    Phase 4.1; slice 3 is a tool-fix plan for `ExtractClassWithForwarders`).
 10. **Namespace-first step** before any project move, starting with a pilot on the hint machinery (D-Q82). The layering line in the roadmap
-    and in CLAUDE.md gains the `Impl` layer (D-Q49).
+    and in CLAUDE.md gains the `Services` layer (D-Q49).
 11. **Phase 0.3:** `TODO.md:10` still said Phase 2 was running. Obsolete: TODO.md no longer mentions Phase 2 (checked 2026-11-29).
 
 ## Alternatives considered, not pursued
@@ -903,7 +903,7 @@ Follows from the measured size (Motivation). No item is pending any more (items 
 | Fix R8 (runtime toolsets callable) first | Not needed for a text-neutral migration; a one-place fix once all rendering uses one rule | D-Q64 |
 | An explicit render-context parameter | 146 static call sites and the tool-constructor constraint | D-Q62 |
 | Render context on `ToolCallContext` in `Common` | Adds tool-surface code to `Common` | D-Q99 |
-| Renderers registered in a static slot at DI time | About 29 test sites build `*Impl` with `new` and would lose rendering | D-Q61 |
+| Renderers registered in a static slot at DI time | About 29 test sites build `*Service` with `new` and would lose rendering | D-Q61 |
 | Render results in the marshaller or a filter | The marshaller has no surface and is skipped in `passthrough`/`off`; filters see text only | D-Q60 |
 | Per-area fact properties on results with no shared interface | Loses the generic check for a forgotten render | D-Q108 |
 | Find `ApplyHints` as a static method by name | Fails silently on a typo or signature change | D-Q122 |
@@ -916,14 +916,14 @@ Follows from the measured size (Motivation). No item is pending any more (items 
 | Empty the fact list to mark a result rendered | One property with two meanings; the facts are lost for tests and logs | D-Q121 |
 | The `EngineHints` slot on `IOperationResult` | About 70 types would each declare storage; the pilot's records do not implement it; an interface `[JsonIgnore]` is not inherited | D-Q109 |
 | A constructor parameter for facts on every exception class | 23 classes to thread; an `init` property needs none | D-Q110 |
-| Move the whole mapper to `Impl.Core` in 4.1b | `ToStructuredDetail` has `Common` and Engines.Basic callers | D-Q111 |
+| Move the whole mapper to `Services.Core` in 4.1b | `ToStructuredDetail` has `Common` and Engines.Basic callers | D-Q111 |
 | Append-only placement for Git results | Git's inline and prefix slots would change pins in 4.1c | D-Q112 |
 | Role-table entries as bare tool names | Fixed arguments (`action: "trailers"`) would be repeated in every renderer | D-Q113 |
 | Migration pins that reference the renderer's constants | Circular: the pin would check the renderer against itself | D-Q114 |
 | The proposal fixes the pilot's names and test table | Names and fixtures come from the plan's own grounding | D-Q116 |
 | A two-part message, or a placement field on the fact | A second text field on every exception, or layout in facts | D-Q100 |
 | Leave Git's hints as they are | A second mechanism with no callable check | D-Q101 |
-| The `Impl` classes and renderers in one shared project | The flavors must not depend on each other | D-Q49, D-Q66 |
+| The `Service` classes and renderers in one shared project | The flavors must not depend on each other | D-Q49, D-Q66 |
 | A branch that severs the Advanced projects | Master stays buildable through shims | D-Q78 |
 | An interface per engine for the shims | A wrapper can reference only downward; shims above the engine suffice | D-Q81 |
 | A text-search ratchet as the main ledger | `[Obsolete]` reference counts are exact per member | D-Q83 |
@@ -972,12 +972,12 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
 ### Implementer defaults (stated here, no longer open unless reclassified)
 
 - **Q58:** an exception that wraps another carries the inner facts forward (today `BuildEngine.cs:333-336` and `TestRunEngine.cs:223-226` drop them).
-- **Q68:** replaced by D-Q83 and D-Q82: the ledger is the reference count to marked members, and a `using` of an `Impl` namespace below the
+- **Q68:** replaced by D-Q83 and D-Q82: the ledger is the reference count to marked members, and a `using` of an `Service` namespace below the
   layer is the file-level check. The existing `ToolHintRatchetTests` keeps covering call text written into string literals.
 - **Q97 (guardrail for group 6):** every fact is constructed with its key as an enum literal at the construction site
   (`new BuildHint(BuildHintKey.SolutionNotBuilt)`), never computed or passed through variables, so a static emitter map stays possible.
 - **Q98 (guardrail for group 6):** fact renderers name tools only through roles (D-Q52), never with a direct `ToolCallHint.Call` and a literal
-  tool name. Existing direct naming in the tool layer (the `*Impl` classes) stays until Q96 is settled; Git's exemption ends with Phase 4.1c
+  tool name. Existing direct naming in the tool layer (the `*Service` classes) stays until Q96 is settled; Git's exemption ends with Phase 4.1c
   (D-Q112).
 - **Q103 (item 1):** renderer contract `IEngineHintRenderer<TFact> where TFact : IEngineHint`, one method returning the sentence or null
   (null = omit); discovery (D-Q61) finds closed implementations. Result side: replaced 2026-11-29 by D-Q109 and D-Q121 (`IHasEngineHints`,
@@ -985,7 +985,7 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
   `IResultHintApplier<TResult>`, D-Q122); the exception base uses the same `EngineHints` name (D-Q110).
 - **Q104 (item 5, hot path):** the renderer scan is lazy and cached once per process; no reflection per call; the mapper renders only on the
   error path; `ApplyHints` returns at once on an empty list. The 4.1 plan's discovery test records the first-scan time (no gate).
-- **Q105 (item 2):** the scanned assembly list is one constant in `Impl.Core`; the coverage test reads the same constant.
+- **Q105 (item 2):** the scanned assembly list is one constant in `Services.Core`; the coverage test reads the same constant.
 - **Q69:** engine tests assert facts (typed fields); full-sentence text pins live at the tool level only. An engine-direct test that pins hint
   text today moves or changes its assert in the slice that moves the text.
 
@@ -1011,7 +1011,7 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
   re-measures its own sites (roadmap risk 6).
 - **Wire.** Identical on the full surface (D-Q92). A restricted surface changes: a sentence naming an uncallable tool switches or disappears
   (a C6 fix). Defect and re-order slices change their own pins (D-Q55, D-Q100).
-- **Runtime coupling by name.** Discovery loads `Impl.*` assemblies by name from `Impl.Core`, an upward reference the compiler does not see
+- **Runtime coupling by name.** Discovery loads `Services.*` assemblies by name from `Services.Core`, an upward reference the compiler does not see
   (the `ToolSignatureCatalogReflection` pattern). Guard: the coverage test (D-Q61) and the single assembly-list constant (Q105).
 - **Ambient state.** The render context is an `AsyncLocal`; a missing set means "all callable", so a server path that forgets it names a tool
   the caller may not have (today's behaviour, not a regression). Set per call at one point beside `ToolCallContext` (D-Q99). Code that

@@ -37,7 +37,7 @@ public class RegressionTests
     private SignatureEditEngine _signatureEditEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DiagnosticEngine _diagnosticEngine;
-    private WorkspaceHealthMiscImpl _workspaceHealthMisc;
+    private WorkspaceHealthMiscService _workspaceHealthMisc;
 
     [SetUp]
     public void Setup()
@@ -49,7 +49,7 @@ public class RegressionTests
         _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _diagnosticEngine = Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
-        _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscImpl(_workspaceManager, _config);
+        _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, _config);
     }
 
     [TearDown]
@@ -1169,7 +1169,7 @@ public class RegressionTests
         // Create a fresh workspace manager with NO solution loaded
         using var freshManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
             NullLogger<IWorkspaceManager>.Instance);
-        var engine = Battery.Basic.TestTools.WorkspaceHealthMiscImpl(freshManager);
+        var engine = Battery.Basic.TestTools.WorkspaceHealthMiscService(freshManager);
 
         var report = await engine.GetWorkspaceHealthAsync();
 

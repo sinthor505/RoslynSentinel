@@ -463,7 +463,7 @@ public class EditEffectSeedAtLoadTests
         var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var rename = await Battery.Basic.TestTools.RefactoringSignatureImpl(_workspaceManager).RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
+        var rename = await Battery.Basic.TestTools.RefactoringSignatureService(_workspaceManager).RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
         var changeId = JsonSerializer.SerializeToElement(rename.SuccessData).GetProperty("changeId").GetString()!;
         var root = _workspaceManager.GetSolutionRoot()!;
@@ -474,9 +474,9 @@ public class EditEffectSeedAtLoadTests
         Assert.That(beforeUndo.Find("Create").Single().ChangeId, Is.EqualTo(changeId), "control: the committed rename is seeded from its blob");
         Assert.That(OperationBlobWriter.IsUndone(blobPath), Is.False);
 
-        var edit = new WorkspaceFileEditImpl(
+        var edit = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),

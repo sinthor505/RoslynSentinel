@@ -9,7 +9,7 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 
 /// <summary>
 /// RunTest hint text: an incomplete run caused by an adapter-rejected filter names a corrected RunTest filter instead of
-/// the Build compile check (WorkspaceBuildTestImpl.IncompleteRunMessage), and a zero-match run carries the zero-match
+/// the Build compile check (WorkspaceBuildTestService.IncompleteRunMessage), and a zero-match run carries the zero-match
 /// hint once, in StatusMessage, not again in successData.
 /// </summary>
 [TestFixture]
@@ -25,7 +25,7 @@ public class RunTestIncompleteHintTests
     [Test]
     public void IncompleteRunMessage_RejectedFilterDetail_NamesRunTestAndNoBuildHint()
     {
-        var message = WorkspaceBuildTestImpl.IncompleteRunMessage(RejectedFilterDetail());
+        var message = WorkspaceBuildTestService.IncompleteRunMessage(RejectedFilterDetail());
 
         Assert.That(message, Does.StartWith(TestRunEngine.InvalidFilterDetailPrefix));
         Assert.That(message, Does.Contain("Next: RunTest"));
@@ -38,7 +38,7 @@ public class RunTestIncompleteHintTests
     {
         var combined = "One or more projects did not complete their run: Core.Tests: " + RejectedFilterDetail();
 
-        var message = WorkspaceBuildTestImpl.IncompleteRunMessage(combined);
+        var message = WorkspaceBuildTestService.IncompleteRunMessage(combined);
 
         Assert.That(message, Does.Contain("Next: RunTest"));
         Assert.That(message, Does.Not.Contain("Build"));
@@ -48,7 +48,7 @@ public class RunTestIncompleteHintTests
     [TestCase(null)]
     public void IncompleteRunMessage_OtherDetail_KeepsTheQuickBuildHint(string? detail)
     {
-        var message = WorkspaceBuildTestImpl.IncompleteRunMessage(detail);
+        var message = WorkspaceBuildTestService.IncompleteRunMessage(detail);
 
         Assert.That(message, Does.Contain("Next: Build"));
         Assert.That(message, Does.Contain("quickBuild"));

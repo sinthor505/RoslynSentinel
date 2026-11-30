@@ -32,8 +32,8 @@ public class ToolClassRegistrationAdvancedTests
         _services = new ServiceCollection();
         _services.AddLogging();
         _services.AddRoslynSentinelEnginesAdvanced();
-        _services.AddRoslynSentinelToolImplsBasic();
-        _services.AddRoslynSentinelToolImplsAdvanced();
+        _services.AddRoslynSentinelToolServicesBasic();
+        _services.AddRoslynSentinelToolServicesAdvanced();
         _services.AddRoslynSentinelToolClassesAdvanced();
 
         // CommentingEngine depends on ILlmClient, whose real registration needs Microsoft.Extensions.Http (Server project).

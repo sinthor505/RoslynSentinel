@@ -77,7 +77,7 @@ and the two batch errors carry the correct shape, reword the gate error, then ti
   `PatchBatchEditItems` :393, called :384; it adds only `oldContent` to the item `required` array),
   `RoslynSentinel.Common/BatchTypes.cs` (`SnippetEdit` class :561; `FilePath` :564-565, default `""`, doc
   comment "Absolute path of the .cs file this edit applies to."),
-  `RoslynSentinel.Tools.Basic/WorkspaceFileEditImpl.cs` (:568 "not both" confirmed; :767 "filePath is
+  `RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs` (:568 "not both" confirmed; :767 "filePath is
   required" not re-verified).
 - Change: mark `filePath` required on batch items in the emitted schema (today only `oldContent` is);
   add a description to `SnippetEdit.FilePath`; append one valid example to each of the two errors, e.g.
@@ -88,7 +88,7 @@ and the two batch errors carry the correct shape, reword the gate error, then ti
 ### Step 4 - Reword the compile-gate error for cross-file breakage (interim)
 - Files: `RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs` (`DescribeMissingMemberAsync` 171-232;
   the "exists ... isn't accessible" clause is at :228),
-  `RoslynSentinel.Tools.Basic/WorkspaceFileEditImpl.cs` (:700 gate message, `DescribeAsync` :702). Other
+  `RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs` (:700 gate message, `DescribeAsync` :702). Other
   tools' gate callbacks (batch :939-941, CreateFile :1044-1046) share the helper but are not changed here.
 - Change: when a CS1061/CS0103-class error's caller is in a different file from the edit and the member
   was found only in the pre-edit workspace, drop the "exists ... isn't accessible" clause and say: "If

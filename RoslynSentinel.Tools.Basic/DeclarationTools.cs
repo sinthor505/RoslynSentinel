@@ -7,16 +7,16 @@ namespace RoslynSentinel.Tools.Basic;
 /// ModifyAttributeTool and ModifyBaseTypeTool behind a closed <see cref="DeclarationOperation"/> enum.
 /// Opt-in and additive: exposed only in claude-lean, through the <c>declarations</c> toolset
 /// (see ToolsetCatalog and ServiceRegistrationExtensionsBasic); the four original tools are untouched and stay
-/// available in the other modes. Each operation delegates to the same Impl method its original tool calls, so
+/// available in the other modes. Each operation delegates to the same Service method its original tool calls, so
 /// behavior is identical. proposal_reduce_tool_schema_token_cost.md, Step 4a.
 /// </summary>
 [McpServerToolType]
 public class DeclarationTools
 {
-    private readonly RefactoringStructuralImpl _structural;
-    private readonly RefactoringSignatureImpl _signature;
+    private readonly RefactoringStructuralService _structural;
+    private readonly RefactoringSignatureService _signature;
 
-    public DeclarationTools(RefactoringStructuralImpl structural, RefactoringSignatureImpl signature)
+    public DeclarationTools(RefactoringStructuralService structural, RefactoringSignatureService signature)
     {
         _structural = structural;
         _signature = signature;

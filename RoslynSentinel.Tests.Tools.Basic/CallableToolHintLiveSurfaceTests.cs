@@ -41,7 +41,7 @@ public class CallableToolHintLiveSurfaceTests
             new ToolSurfaceTool("ListSolutionItems", "WorkspaceTools", ToolSurfaceOrigin.RuntimeToolset, "projectAdmin", [], []));
         var surface = StartupSurfaceWithoutListSolutionItems().WithLiveSnapshot(() => snapshot);
 
-        var error = WorkspaceFileEditImpl.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), MissingPath, surface.IsCallable);
+        var error = WorkspaceFileEditService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), MissingPath, surface.IsCallable);
 
         Assert.That(error.Message, Does.Contain("ListSolutionItems("));
         Assert.That(error.Message, Does.Contain("lists every file"));
@@ -54,7 +54,7 @@ public class CallableToolHintLiveSurfaceTests
             new ToolSurfaceTool("ReadFile", "WorkspaceTools", ToolSurfaceOrigin.Startup, null, [], []));
         var surface = StartupSurfaceWithoutListSolutionItems().WithLiveSnapshot(() => snapshot);
 
-        var error = WorkspaceFileEditImpl.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), MissingPath, surface.IsCallable);
+        var error = WorkspaceFileEditService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), MissingPath, surface.IsCallable);
 
         Assert.That(error.Message, Does.Not.Contain("ListSolutionItems"));
         Assert.That(error.Message, Does.Contain("renamed or moved"));

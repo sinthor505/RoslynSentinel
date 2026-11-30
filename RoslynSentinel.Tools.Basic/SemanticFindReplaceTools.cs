@@ -17,7 +17,7 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class SemanticFindReplaceTools
 {
-    private readonly SemanticFindReplaceImpl _semanticFindReplaceImpl;
+    private readonly SemanticFindReplaceService _semanticFindReplaceService;
 
     public SemanticFindReplaceTools(
         SemanticReplaceEngine engine,
@@ -25,7 +25,7 @@ public class SemanticFindReplaceTools
         IWorkspaceManager workspaceManager,
         ILogger<SemanticFindReplaceTools> logger)
     {
-        _semanticFindReplaceImpl = new SemanticFindReplaceImpl(engine, validationEngine, workspaceManager, logger);
+        _semanticFindReplaceService = new SemanticFindReplaceService(engine, validationEngine, workspaceManager, logger);
     }
 
     [McpServerTool(Name = "SemanticFindReplace")]
@@ -47,5 +47,5 @@ public class SemanticFindReplaceTools
         [Description("replaceConstruction only (required there): docCommentId of the static, non-generic factory method (e.g. M:Ns.Factories.Create(System.Int32)) whose return type is the constructed type or a subtype; pass exactly as returned by Search(mode: symbol). Ignored by invertBoolean. Rejected by removeNullForgiving.")] string? factory = null,
         [Description("Optional, for replaceConstruction and removeNullForgiving: project name(s), comma separated. Omit to cover every project.")] string? projectFilter = null,
         [Description("removeNullForgiving only, optional: glob on the solution-relative path ('*' within a folder, '**' across folders), e.g. 'Proj/File.cs'; without '/' it matches the bare file name. Omit to cover every file.")] string? fileFilter = null,
-        CancellationToken cancellationToken = default) => _semanticFindReplaceImpl.SemanticFindReplaceTool(reason, operation, symbol, mode, newName, factory, projectFilter, fileFilter, cancellationToken);
+        CancellationToken cancellationToken = default) => _semanticFindReplaceService.SemanticFindReplaceTool(reason, operation, symbol, mode, newName, factory, projectFilter, fileFilter, cancellationToken);
 }

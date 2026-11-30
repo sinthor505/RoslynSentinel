@@ -25,7 +25,7 @@ Get a rough, repeatable measure of how a headless Claude Code session performs t
 Run tasks sequentially. Pin `-Commit`; the default is the current HEAD.
 
 ## Gotchas
-- **Verified baselines** (commit 1785f33c): D1 gold 12 hits in 11 files (regex-derived, eyeball once); R2 gold 9 files, matching the explorer survey; M2 has 15 `{ex.Message}` uses in GitImpl.cs; N1 old name 188 matches; N2 9 qualified calls and 67 `ValidateAndApplyAsync(` matches. Setup re-measures and flags mismatches against the manifest.
+- **Verified baselines** (commit 1785f33c): D1 gold 12 hits in 11 files (regex-derived, eyeball once); R2 gold 9 files, matching the explorer survey; M2 has 15 `{ex.Message}` uses in GitService.cs; N1 old name 188 matches; N2 9 qualified calls and 67 `ValidateAndApplyAsync(` matches. Setup re-measures and flags mismatches against the manifest.
 - The helper's `CancellationToken` is not its last parameter (`deletePaths` and `describeValidationFailure` follow), so S1 shifts positional arguments for any caller that passes it positionally.
 - Claude CLI 2.1.296 has no `--max-turns`; the caps are `-MaxBudgetUsd` (default 5) and `-TimeoutMinutes` (default 30).
 - `-RunTests` uses `dotnet test --no-build --filter FullyQualifiedName~<class>`; the filter syntax is unverified under NUnit 5, so treat test results as informational.

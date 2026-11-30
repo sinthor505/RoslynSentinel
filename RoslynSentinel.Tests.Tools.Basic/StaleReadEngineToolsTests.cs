@@ -171,7 +171,7 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             manager.RecordObserved(new FilePathWrapper(fileA), Original);
             File.WriteAllText(fileA, External);
-            var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureImpl(manager));
+            var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
 
             var result = await tools.RenameSymbolTool(
                 reason: "test message", projectName: ProjectName, docCommentId: "T:T.A", newName: "Renamed");
@@ -393,8 +393,8 @@ public class StaleReadEngineToolsTests
             manager.RecordObserved(new FilePathWrapper(file), withUnused);
             File.WriteAllText(file, externalWithUnused);
             var config = TestEngines.SentinelConfiguration();
-            var impl = new WorkspaceProjectManagementImpl(
-                manager, TestEngines.StructuralRefinementEngine(manager, config), NullLogger<WorkspaceProjectManagementImpl>.Instance, TestEngines.SolutionStructureEngine(manager, config));
+            var impl = new WorkspaceProjectManagementService(
+                manager, TestEngines.StructuralRefinementEngine(manager, config), NullLogger<WorkspaceProjectManagementService>.Instance, TestEngines.SolutionStructureEngine(manager, config));
 
             var result = await impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused");
 

@@ -1,4 +1,4 @@
-// Coverage for the includeTests parameter of WorkspaceReadNavigationImpl.ListAllTool.
+// Coverage for the includeTests parameter of WorkspaceReadNavigationService.ListAllTool.
 // With includeTests: false and no projectName, declarations of projects whose .csproj references
 // Microsoft.NET.Test.Sdk (TestProjectDetector.IsTestProject) are hidden and the StatusMessage says how
 // many were hidden. An explicit projectName naming a test project always lists it.
@@ -32,7 +32,7 @@ public class ListAllIncludeTestsTests
 
     private string _dir = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
-    private WorkspaceReadNavigationImpl _impl = null!;
+    private WorkspaceReadNavigationService _impl = null!;
 
     [SetUp]
     public void SetUp()
@@ -44,7 +44,7 @@ public class ListAllIncludeTestsTests
         File.WriteAllText(Path.Combine(_dir, "AppProj", "AppProj.csproj"), PlainCsproj);
 
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _impl = TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance);
+        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestsProj",

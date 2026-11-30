@@ -5,7 +5,7 @@ using RoslynSentinel.Tests.Battery.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// Ground truth for the commit message parity tests: the installed git commits with exactly the arguments <c>GitImpl.CommitAsync</c> builds (the config prefix of
+/// Ground truth for the commit message parity tests: the installed git commits with exactly the arguments <c>GitService.CommitAsync</c> builds (the config prefix of
 /// <see cref="GitCommitTrailers.ReplaceConfigArgs"/> only when trailers are on, <c>commit -m message</c>, then <see cref="GitCommitTrailers.TrailerArgs"/>), and the stored message is read back as raw bytes
 /// (<c>git cat-file commit HEAD</c>, everything after the first blank line). The child inherits this process's environment and config view, the same one the in-process config check reads.
 /// </summary>

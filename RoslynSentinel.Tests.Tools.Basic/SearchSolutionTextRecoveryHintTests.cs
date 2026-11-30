@@ -1,4 +1,4 @@
-// Coverage for the zero-hit recovery ladder of WorkspaceReadNavigationImpl.SearchSolutionText: when the
+// Coverage for the zero-hit recovery ladder of WorkspaceReadNavigationService.SearchSolutionText: when the
 // visible result is empty, ONE extra pass counts relaxed literal candidates (glob dropped, dotted-name
 // prefixes, '|' alternatives) and reports them as advice in StatusMessage (WarningDetails stays null). Relaxed
 // matches are never returned as hits.
@@ -25,7 +25,7 @@ public class SearchSolutionTextRecoveryHintTests
 
     private IWorkspaceManager _workspaceManager = null!;
 
-    private WorkspaceReadNavigationImpl _impl = null!;
+    private WorkspaceReadNavigationService _impl = null!;
 
     private static Solution AddProject(Solution solution, string dir, string projectName, string csproj, string docName, string content)
     {
@@ -52,7 +52,7 @@ public class SearchSolutionTextRecoveryHintTests
 
         // SolutionPath supplies the solution root so '/'-containing globs match solution-relative paths.
         _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
-        _impl = TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance);
+        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateEmptySolution();
         solution = AddProject(solution, _dir, "AppProj", plainCsproj, "App.cs",

@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.SnippetMatching;
-using RoslynSentinel.Impl.Core;
-using RoslynSentinel.Impl.Core.Hints;
+using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -26,23 +26,23 @@ namespace RoslynSentinel.Tools.Basic;
 /// block-commented dead ApplyDiffWithConfirmationCode method) so it is dropped from this class
 /// entirely rather than carried forward unused.
 /// </summary>
-public class WorkspaceFileEditImpl
+public class WorkspaceFileEditService
 {
     private readonly WriteToolAdviceHelper _writeAdvice;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
-    private readonly WorkspaceReadNavigationImpl _readNav;
+    private readonly WorkspaceReadNavigationService _readNav;
 
     // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
     // One memory per process, shared by every instance. The MCP tool pipeline builds a fresh tool-class instance per call
     // (McpToolSchemaPatcher.CreateTarget uses ActivatorUtilities, not the registered singleton), and the legacy
-    // WorkspaceTools facade does `new WorkspaceFileEditImpl(...)` in its constructor, so an instance field was empty at the
+    // WorkspaceTools facade does `new WorkspaceFileEditService(...)` in its constructor, so an instance field was empty at the
     // next call (eval run 20261109-215824-979 T11 -> T12: the note never fired). A static, rather than a DI singleton passed
-    // through, because it also covers the facade, tests and any host that wires the Impl differently. Entries are keyed by
+    // through, because it also covers the facade, tests and any host that wires the Service differently. Entries are keyed by
     // full file path (unique per workspace, so tests do not leak into each other), bounded per file, and dropped on a
     // successful write.
     private static readonly RejectedEditMemory SharedRejectedEdits = new();
@@ -87,7 +87,7 @@ public class WorkspaceFileEditImpl
         return hints;
     }
 
-    public WorkspaceFileEditImpl(IWorkspaceManager workspaceManager, WorkspaceReadNavigationImpl readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null)
+    public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
         _workspaceManager = workspaceManager;
@@ -102,7 +102,7 @@ public class WorkspaceFileEditImpl
     // often builds its next oldContent from its own rejected newContent, believing the edit applied (eval run
     // 20261109-202110-210: four "oldContent was not found" errors in a row); a later not-found whose oldContent comes from
     // here gets a note saying so. Bounded per file, and a file's entries are dropped when it is successfully written.
-    // NOTE: shared process-wide through SharedRejectedEdits, so it spans calls and every WorkspaceFileEditImpl instance.
+    // NOTE: shared process-wide through SharedRejectedEdits, so it spans calls and every WorkspaceFileEditService instance.
     private sealed class RejectedEditMemory
     {
         private const int MaxEntriesPerFile = 3;

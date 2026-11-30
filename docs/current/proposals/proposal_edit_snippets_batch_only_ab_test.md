@@ -29,7 +29,7 @@ one shape.
   facade and in `WorkspaceFileEditTools`; see Step 1 of `plans/plan_replacesnippet_cross_file_edit_guidance.md`.
   - Parameters: `reason`, `action`, `edits` (required `List<SnippetEdit>`), `validateOnApply`,
     `returnDiff`.
-  - Body: one call to the existing `_impl.ReplaceSnippet(...)`, with the single-edit parameters
+  - Body: one call to the existing `_service.ReplaceSnippet(...)`, with the single-edit parameters
     passed as null and `edits` as `batchEdits`.
   - It gets no new class, no `ToolClassRegistry` entry and no DI block. Matching, the compile gate and
     the errors are all shared with ReplaceSnippet.
@@ -72,7 +72,7 @@ Options 2 and 3 were rejected in favour of option 1, which is reusable beyond th
 ### Messages must name only the active tool (decided)
 
 - Slice D's ReplaceSnippet gate hint reads "one ReplaceSnippet call with batchEdits, one item per file,
-  each with its own filePath" (`WorkspaceFileEditImpl.cs`, ReplaceSnippet and ReplaceSnippetBatch). In
+  each with its own filePath" (`WorkspaceFileEditService.cs`, ReplaceSnippet and ReplaceSnippetBatch). In
   arm B this would point the model at a hidden tool.
 - So the hint must come from the tool that was called: EditSnippets says "one EditSnippets call with one
   item per file". The same applies to ReplaceSnippet error text that names `batchEdits`.

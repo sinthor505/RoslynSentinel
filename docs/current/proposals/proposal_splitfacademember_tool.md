@@ -1,8 +1,8 @@
 # Proposed tool: SplitFacadeMember
 
-A special-purpose refactoring tool for the *Tools*/*Impl* god-class-facade split pattern (Decision
+A special-purpose refactoring tool for the *Tools*/*Service* god-class-facade split pattern (Decision
 1-Amendment in `plan_split_workspace_refactoring_tools_for_di.md`), designed after hand-performing
-this exact operation 6 times via `ApplyDiff` in the `WorkspaceReadNavigationTools`/`Impl` trial
+this exact operation 6 times via `ApplyDiff` in the `WorkspaceReadNavigationTools`/`Service` trial
 slice. Related to, but distinct from, `MoveMember` — see "Relationship to MoveMember" below.
 
 ## The pattern this targets
@@ -10,15 +10,15 @@ slice. Related to, but distinct from, `MoveMember` — see "Relationship to Move
 Every method migrated in the trial slice went through the same four mechanical steps:
 
 1. **Move** the verbatim method body (plus any private helpers used only by it) from the god-class
-   (`SentinelWorkspaceTools`) to a new plain DI class (`WorkspaceReadNavigationImpl`), stripping MCP
+   (`SentinelWorkspaceTools`) to a new plain DI class (`WorkspaceReadNavigationService`), stripping MCP
    attributes there.
 2. **Stub the god-class**: replace the original method body with a one-line delegate to a new field
    of a second new class (`WorkspaceReadNavigationTools`), keeping the original method's name,
    accessibility, and *all* its `[McpServerTool]`/`[Description]`/`[Produces]`/parameter attributes
    completely unchanged — the public MCP tool surface must not move.
 3. **Create the middle hop**: a thin `[McpServerToolType]` class duplicating that same attributed
-   stub shape, delegating onward to the `*Impl` class — the two-hop shim required by the
-   *Tools*/*Impl* amendment.
+   stub shape, delegating onward to the `*Service` class — the two-hop shim required by the
+   *Tools*/*Service* amendment.
 4. **Redirect same-class internal callers**: any other method in the god-class that called the
    moved method by its old same-class name (e.g. `ReadFile` calling `GetFileOutline`) gets
    redirected to call through the new field instead.
@@ -39,7 +39,7 @@ SplitFacadeMember(
     memberNames: string[],         // batch — helpers travel with their owning method(s)
     facadeLocation: string,        // filepath of the *Tools middle-hop class (created if absent)
     facadeClassName: string,
-    implLocation: string,          // filepath of the *Impl class (created if absent)
+    implLocation: string,          // filepath of the *Service class (created if absent)
     implClassName: string,
     implFieldName: string? = null, // defaults to a camelCase derivation of implClassName, e.g. "_readNav"
     facadeName: string? = null,    // defaults to the original member's name; set to rename at the facade hop
@@ -67,7 +67,7 @@ are sufficient.
 2. **Generate the facade stub** at `facadeLocation`/`facadeClassName`: same signature and attributes
    as the original, body `=> _<implFieldName>.MethodName(args...)`.
 3. **Replace the god-class body** at `oldLocation` with the equivalent stub shape, delegating to a
-   field of `facadeClassName`'s type — producing the two-hop chain (god-class → *Tools* → *Impl*).
+   field of `facadeClassName`'s type — producing the two-hop chain (god-class → *Tools* → *Service*).
 4. **Wire constructor fields/parameters** at both `oldLocation` and `facadeLocation` as needed for
    the new field dependencies introduced in steps 2–3. This is the step that, done by hand, produced
    the bulk of this session's mechanical follow-on work: every one of the 14 test files that directly
@@ -123,5 +123,5 @@ must not move at all.
 ## Status
 
 Design proposal only — not yet implemented or scheduled. Validated against one real completed
-migration (`WorkspaceReadNavigationTools`/`Impl`, 6 methods, 8 test files, all done by hand via
+migration (`WorkspaceReadNavigationTools`/`Service`, 6 methods, 8 test files, all done by hand via
 `ApplyDiff` across this session) as the source of the mechanical steps it's meant to automate.

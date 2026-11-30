@@ -8,7 +8,7 @@ using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// <c>GitImpl.CommitAsync</c> with untracked files: the pre-stage <c>git add</c> (scope listed) and the stage of scope all run through the in-process stage of the reader seam, with the
+/// <c>GitService.CommitAsync</c> with untracked files: the pre-stage <c>git add</c> (scope listed) and the stage of scope all run through the in-process stage of the reader seam, with the
 /// CLI's <c>git --literal-pathspecs add</c> as the decline fallback. Every scenario runs on twin repositories, once behind a CLI-only reader and once behind the production composite, and
 /// asserts the commit DTO, the facts about the new commit and the index state (<c>ls-files -s</c>, <c>status --porcelain</c>) are identical; an ordinary scenario must be served by libgit2
 /// end to end (no decline, no recorded failure), a scenario libgit2 must decline (a file with a carriage return) must show a planned decline and still equal the CLI. The held-index.lock

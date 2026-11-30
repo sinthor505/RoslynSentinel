@@ -14,11 +14,11 @@ public class TypePlacementTools
 {
     private const string UnusedMeaning = "no compile-time consumers";
 
-    private readonly TypePlacementImpl _impl;
+    private readonly TypePlacementService _service;
 
-    public TypePlacementTools(TypePlacementImpl impl)
+    public TypePlacementTools(TypePlacementService service)
     {
-        _impl = impl;
+        _service = service;
     }
 
     [McpServerTool(Name = "TypeConsumers", ReadOnly = true)]
@@ -37,7 +37,7 @@ public class TypePlacementTools
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ModelContextProtocol.ProgressNotificationValue> progress = new Progress<ModelContextProtocol.ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ModelContextProtocol.ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        return _impl.TypeConsumersAsync(project, kinds, includeTests, treatAsTestProjects, progress.ToEngineProgress(), cancellationToken);
+        return _service.TypeConsumersAsync(project, kinds, includeTests, treatAsTestProjects, progress.ToEngineProgress(), cancellationToken);
     }
 
     [McpServerTool(Name = "SuggestTypePlacement", ReadOnly = true)]
@@ -48,5 +48,5 @@ public class TypePlacementTools
         // deliberate deviation: a list parameter cannot carry [Consumes(DataTag.ProjectName)]
         [Description("Full project names of the projects that share the type, matched case-insensitively.")] string[] projects,
         CancellationToken cancellationToken = default) =>
-        _impl.SuggestTypePlacementAsync(projects, cancellationToken);
+        _service.SuggestTypePlacementAsync(projects, cancellationToken);
 }

@@ -44,7 +44,7 @@ testsForMembers: string[]?   // changed members; the server resolves the tests t
      tests in that project is reported as such, not as a pass.
 3. **No new tool class.** Registration steps 2 and 3 in CLAUDE.md do not apply. Touch points:
    `WorkspaceBuildTestTools.RunTest`, `WorkspaceTools.RunTest` (a second declaration of the same tool name),
-   `WorkspaceBuildTestImpl.RunTest`, `TestRunEngine.RunAsync`, plus their tests.
+   `WorkspaceBuildTestService.RunTest`, `TestRunEngine.RunAsync`, plus their tests.
 
 ### Resolution (new class in `Engines.Basic`)
 
@@ -128,11 +128,11 @@ Cannot be combined with `filter`."
 ## Cost / risk
 
 - Moderate, one slice-sized feature: new resolver class (Engines.Basic), per-project filter plumbing in
-  `TestRunEngine.RunAsync` / `RunOneProjectAsync`, a signature change across two tool declarations and the Impl
+  `TestRunEngine.RunAsync` / `RunOneProjectAsync`, a signature change across two tool declarations and the Service
   (use `MethodSignature`/`ChangeSignature` so call sites follow), `TestRunResult` extension, tests. Probably 2-3
   implementer slices: (a) resolver + unit tests, (b) engine per-project filter + zero-test behaviour, (c) tool
   signature + description + tool tests.
-- Rate limit: `RunTest` is limited to 10 calls (`CheckRateLimit("RunTest", 10)` in `WorkspaceBuildTestImpl`);
+- Rate limit: `RunTest` is limited to 10 calls (`CheckRateLimit("RunTest", 10)` in `WorkspaceBuildTestService`);
   smoke runs encourage more calls. Confirm the window still suits it.
 - Risk: false confidence from an under-approximating static walk (open questions 4 and 5). Mitigation is in the
   response contract: `Partial`, the resolved list, and the explicit zero-result behaviour.

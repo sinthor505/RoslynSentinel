@@ -8,7 +8,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// Backs <see cref="TypePlacementTools"/>: validates the tool arguments, runs <see cref="TypeConsumersEngine"/>
 /// and shapes its result for the caller.
 /// </summary>
-public class TypePlacementImpl
+public class TypePlacementService
 {
     private const string TypeConsumersToolName = "TypeConsumers";
     private const string SuggestTypePlacementToolName = "SuggestTypePlacement";
@@ -17,7 +17,7 @@ public class TypePlacementImpl
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
-    public TypePlacementImpl(TypeConsumersEngine engine, IWorkspaceManager workspaceManager, ILogger logger)
+    public TypePlacementService(TypeConsumersEngine engine, IWorkspaceManager workspaceManager, ILogger logger)
     {
         _engine = engine;
         _workspaceManager = workspaceManager;
@@ -61,7 +61,7 @@ public class TypePlacementImpl
             return new SentinelCallToolResult<TypeConsumersResult, ResultError>
             {
                 IsError = true,
-                ErrorData = RoslynSentinel.Impl.Core.ToolErrorMapper.ToResultError(ex, _workspaceManager, TypeConsumersToolName),
+                ErrorData = RoslynSentinel.Services.Core.ToolErrorMapper.ToResultError(ex, _workspaceManager, TypeConsumersToolName),
             };
         }
     }
@@ -95,7 +95,7 @@ public class TypePlacementImpl
             return new SentinelCallToolResult<SuggestTypePlacementResult, ResultError>
             {
                 IsError = true,
-                ErrorData = RoslynSentinel.Impl.Core.ToolErrorMapper.ToResultError(ex, _workspaceManager, SuggestTypePlacementToolName),
+                ErrorData = RoslynSentinel.Services.Core.ToolErrorMapper.ToResultError(ex, _workspaceManager, SuggestTypePlacementToolName),
             };
         }
     }

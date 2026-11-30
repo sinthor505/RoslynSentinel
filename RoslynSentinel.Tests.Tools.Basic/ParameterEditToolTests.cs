@@ -47,7 +47,7 @@ public class ParameterEditToolTests
 
     private static Tools BuildTools(IWorkspaceManager workspaceManager)
     {
-        var signatureImpl = TestTools.RefactoringSignatureImpl(workspaceManager);
+        var signatureImpl = TestTools.RefactoringSignatureService(workspaceManager);
         return new Tools(new RefactoringSignatureTools(signatureImpl), new ParameterEditTools(signatureImpl));
     }
 

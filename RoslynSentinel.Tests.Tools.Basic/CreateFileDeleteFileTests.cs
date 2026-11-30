@@ -984,7 +984,7 @@ public class CreateFileDeleteFileTests
         var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
         var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
         var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
-        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralImpl(
+        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralService(
             refactoringEngine,
             memberEditEngine,
             declarationModifierEngine,
@@ -993,7 +993,7 @@ public class CreateFileDeleteFileTests
             symbolNavigationEngine,
             workspaceManager,
             validationEngine,
-            NullLogger<RefactoringStructuralImpl>.Instance));
+            NullLogger<RefactoringStructuralService>.Instance));
 
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var newFile = Path.Combine(existingProjectDir, "Populated.cs");
@@ -1113,7 +1113,7 @@ public class CreateFileDeleteFileTests
         var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
         var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
         var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
-        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralImpl(
+        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralService(
             refactoringEngine,
             memberEditEngine,
             declarationModifierEngine,
@@ -1122,7 +1122,7 @@ public class CreateFileDeleteFileTests
             symbolNavigationEngine,
             workspaceManager,
             validationEngine,
-            NullLogger<RefactoringStructuralImpl>.Instance));
+            NullLogger<RefactoringStructuralService>.Instance));
 
         var result = await refactoringStructuralTools.MemberTool(
             reason: "test message",
@@ -1207,7 +1207,7 @@ public class CreateFileDeleteFileTests
         var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
         var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
         var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
-        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralImpl(
+        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralService(
             refactoringEngine,
             memberEditEngine,
             declarationModifierEngine,
@@ -1216,7 +1216,7 @@ public class CreateFileDeleteFileTests
             symbolNavigationEngine,
             workspaceManager,
             validationEngine,
-            NullLogger<RefactoringStructuralImpl>.Instance));
+            NullLogger<RefactoringStructuralService>.Instance));
 
         var result = await refactoringStructuralTools.MemberTool(
             reason: "test message",

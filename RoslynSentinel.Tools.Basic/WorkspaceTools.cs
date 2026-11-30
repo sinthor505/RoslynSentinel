@@ -8,11 +8,11 @@ using RoslynSentinel.Engines.Basic;
 namespace RoslynSentinel.Tools.Basic;
 /// <summary>
 /// MCP surface for the workspace tools. The tool methods here carry the [McpServerTool] attributes and call the
-/// <c>Workspace*Impl</c> classes directly (project management, build/test, file edit, health/misc).
+/// <c>Workspace*Service</c> classes directly (project management, build/test, file edit, health/misc).
 /// GetMethodSourceTool, GetFileOutlineTool, ListAllTool, SearchSolutionTool, GetOperationDetailTool and
 /// GetLargeResultTool are the exception: attribute-less delegators to <see cref="WorkspaceReadNavigationTools"/>
 /// (field <c>_readNavTools</c>), which carries their [McpServerTool] attributes and delegates to
-/// <see cref="WorkspaceReadNavigationImpl"/>. They exist so existing callers keep compiling and no tool name is
+/// <see cref="WorkspaceReadNavigationService"/>. They exist so existing callers keep compiling and no tool name is
 /// registered twice. See docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md.
 /// </summary>
 [McpServerToolType]
@@ -27,23 +27,23 @@ public class WorkspaceTools
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
     private readonly SentinelConfiguration _config;
     private readonly ILogger<WorkspaceTools> _logger;
-    private readonly WorkspaceReadNavigationImpl _readNav;
+    private readonly WorkspaceReadNavigationService _readNav;
     private readonly WriteToolAdviceHelper _writeAdvice;
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 
-    private readonly WorkspaceProjectManagementImpl _projectManagement;
+    private readonly WorkspaceProjectManagementService _projectManagement;
 
-    private readonly WorkspaceBuildTestImpl _buildTest;
+    private readonly WorkspaceBuildTestService _buildTest;
 
-    private readonly WorkspaceFileEditImpl _fileEdit;
+    private readonly WorkspaceFileEditService _fileEdit;
 
-    private readonly WorkspaceHealthMiscImpl _healthMisc;
+    private readonly WorkspaceHealthMiscService _healthMisc;
 
     private readonly WorkspaceReadNavigationTools _readNavTools;
 
-    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationImpl readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null)
+    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
         _workspaceManager = workspaceManager;
@@ -58,20 +58,20 @@ public class WorkspaceTools
         _readNav = readNav;
         _writeAdvice = writeAdvice;
 
-        // The Impl classes carry the tool bodies; the tool methods below call them directly. Built here
+        // The Service classes carry the tool bodies; the tool methods below call them directly. Built here
         // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
-        _projectManagement = new WorkspaceProjectManagementImpl(workspaceManager, structuralRefinementEngine, logger,
+        _projectManagement = new WorkspaceProjectManagementService(workspaceManager, structuralRefinementEngine, logger,
             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
             new SolutionStructureEngine(workspaceManager, config));
-        _buildTest = new WorkspaceBuildTestImpl(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, activeToolSurface);
-        _fileEdit = new WorkspaceFileEditImpl(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface);
-        _healthMisc = new WorkspaceHealthMiscImpl(workspaceManager, config, buildEngine, logger, activeToolSurface);
+        _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, activeToolSurface);
+        _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface);
+        _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger, activeToolSurface);
 
         // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
         // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite
         // don't all need updating for a dependency only Search uses.
-        _symbolNavigation = new SymbolNavigationImpl(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
-        _symbolRelationship = new SymbolRelationshipImpl(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager, logger);
+        _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
+        _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager, logger);
         _readNavTools = new WorkspaceReadNavigationTools(readNav, _symbolNavigation, _symbolRelationship);
     }
     [McpServerTool(Name = "AnalyzerRules")]
@@ -396,7 +396,7 @@ public class WorkspaceTools
         string? path = null, CancellationToken cancellationToken = default)
         => _readNavTools.GetLargeResultTool(reason, resultId, filePath, limit, offset, path, cancellationToken);
 
-    private readonly SymbolNavigationImpl _symbolNavigation;
+    private readonly SymbolNavigationService _symbolNavigation;
 
-    private readonly SymbolRelationshipImpl _symbolRelationship;
+    private readonly SymbolRelationshipService _symbolRelationship;
 }

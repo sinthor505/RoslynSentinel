@@ -29,7 +29,7 @@ public class ToolClassRegistrationTests
         _services = new ServiceCollection();
         _services.AddLogging();
         _services.AddRoslynSentinelEnginesBasic();
-        _services.AddRoslynSentinelToolImplsBasic();
+        _services.AddRoslynSentinelToolServicesBasic();
         _services.AddRoslynSentinelToolClassesBasic();
 
         // Host state, not registered by the flat methods: ToolsetControlTools needs a ToolsetService, which a real

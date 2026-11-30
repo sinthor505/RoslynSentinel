@@ -559,7 +559,7 @@ public class GitPathClassificationToolParityTests
         Assert.Multiple(() =>
         {
             Assert.That(hunks.IsError, Is.False);
-            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitImpl constructor must route the path-classification reads through GitReaders.Default");
+            Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route the path-classification reads through GitReaders.Default");
         });
     }
 }

@@ -64,9 +64,9 @@ public class MemberAddManyUndoTests
 
     private string HolderFullPath => Path.Combine(_fixture!.SolutionDirectory, HolderPath);
 
-    private WorkspaceFileEditImpl NewEditImpl() => new(
+    private WorkspaceFileEditService NewEditService() => new(
         _workspaceManager,
-        Battery.Basic.TestTools.WorkspaceReadNavigationImpl(_workspaceManager, NullLogger<WorkspaceReadNavigationImpl>.Instance),
+        Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
         NullLogger.Instance,
         Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
         Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
@@ -85,7 +85,7 @@ public class MemberAddManyUndoTests
     {
         await OpenOnDiskAsync();
         var before = await File.ReadAllBytesAsync(HolderFullPath);
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(_workspaceManager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 
         var add = await impl.Member(
             reason: "add two methods in one call",
@@ -102,7 +102,7 @@ public class MemberAddManyUndoTests
         var added = await File.ReadAllTextAsync(HolderFullPath);
         Assert.That(added, Does.Contain("public int A() => 1;").And.Contain("public int B() => 2;"), "both members must be written before the undo");
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("undo the two-member add"), changeId);
+        var undo = await NewEditService().UndoChange(new ToolCallReason("undo the two-member add"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(await File.ReadAllBytesAsync(HolderFullPath), Is.EqualTo(before), "the undo restores the exact bytes, so both members are gone");
@@ -112,7 +112,7 @@ public class MemberAddManyUndoTests
     public async Task AddTwoMembers_RecordsTwoAddedEffectsNamedAfterTheContainer()
     {
         using var workspace = InMemoryWorkspace.Create((HolderPath, HolderSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -140,7 +140,7 @@ public class MemberAddManyUndoTests
     public async Task AddTwoMembers_SecondDeclarationFailsCompileGate_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((HolderPath, HolderSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -158,7 +158,7 @@ public class MemberAddManyUndoTests
     public async Task AddTwoMembers_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((HolderPath, HolderSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(workspace.Manager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -180,7 +180,7 @@ public class MemberAddManyUndoTests
         var context = new ToolCallContext("agent-a", "implementer", "Member", "add two methods", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var impl = Battery.Basic.TestTools.RefactoringStructuralImpl(_workspaceManager);
+        var impl = Battery.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 
         var add = await impl.Member(
             reason: "add two methods in one call",
@@ -202,7 +202,7 @@ public class MemberAddManyUndoTests
             Assert.That(index.Find("B")[0].ChangeId, Is.EqualTo(changeId), "the blob write stamped B with the change id");
         });
 
-        var undo = await NewEditImpl().UndoChange(new ToolCallReason("undo the two-member add"), changeId);
+        var undo = await NewEditService().UndoChange(new ToolCallReason("undo the two-member add"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.Multiple(() =>

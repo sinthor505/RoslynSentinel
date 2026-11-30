@@ -12,7 +12,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// Measurement harness: does a libgit2 <c>Patch</c> reproduce the text that <c>GitImpl.DiffAsync</c> shows for the same
+/// Measurement harness: does a libgit2 <c>Patch</c> reproduce the text that <c>GitService.DiffAsync</c> shows for the same
 /// diff? The CLI side is the real tool call; the libgit2 side is <c>Patch.Content</c> put through the same private
 /// <c>RejoinLines</c> and <c>DetectDecodeCorruption</c> steps (reached by reflection, so a rename there breaks this
 /// harness at run time). Test-only: nothing here is production code. Outcomes are appended to a tab-separated table
@@ -37,11 +37,11 @@ internal static class GitPatchParityHarness
 
     private static readonly MethodInfo RejoinLinesMethod =
         typeof(GitEngine).GetMethod("RejoinLines", BindingFlags.NonPublic | BindingFlags.Static)
-        ?? throw new InvalidOperationException("GitImpl.RejoinLines was not found by reflection.");
+        ?? throw new InvalidOperationException("GitService.RejoinLines was not found by reflection.");
 
     private static readonly MethodInfo DetectDecodeCorruptionMethod =
         typeof(GitEngine).GetMethod("DetectDecodeCorruption", BindingFlags.NonPublic | BindingFlags.Static)
-        ?? throw new InvalidOperationException("GitImpl.DetectDecodeCorruption was not found by reflection.");
+        ?? throw new InvalidOperationException("GitService.DetectDecodeCorruption was not found by reflection.");
 
     /// <summary>Runs git with the same -c core.quotePath=false prefix as the tool and returns the exit code and the untrimmed stdout bytes.</summary>
     internal static (int ExitCode, byte[] Stdout) RunGitBytes(string dir, params string[] args)
@@ -81,7 +81,7 @@ internal static class GitPatchParityHarness
     private static Tree CommitTree(Repository repo, string revision) =>
         (repo.Lookup<Commit>(revision) ?? throw new ArgumentException("No commit matches '" + revision + "'.")).Tree;
 
-    /// <summary>The tool-visible text and Warning for a diff target, from the real GitImpl.DiffAsync (git CLI route).</summary>
+    /// <summary>The tool-visible text and Warning for a diff target, from the real GitService.DiffAsync (git CLI route).</summary>
     internal static async Task<(string Text, string? Warning)> CliToolTextAsync(string dir, string target)
     {
         var impl = new GitEngine(
@@ -92,7 +92,7 @@ internal static class GitPatchParityHarness
         var result = await impl.DiffAsync(dir, target, null, DiffMaxBytes, nameOnly: false, stat: false, CancellationToken.None);
         if (result.IsError)
         {
-            throw new InvalidOperationException("GitImpl.DiffAsync failed for '" + target + "': " + result.Error);
+            throw new InvalidOperationException("GitService.DiffAsync failed for '" + target + "': " + result.Error);
         }
 
         return (result.Diff ?? string.Empty, result.Warning);

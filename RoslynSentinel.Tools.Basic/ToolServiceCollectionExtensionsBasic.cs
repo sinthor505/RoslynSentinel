@@ -17,34 +17,34 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class ToolServiceCollectionExtensionsBasic
 {
     /// <summary>
-    /// Registers the dependencies of the Basic tool classes: the <c>*Impl</c> helpers (shared between several
+    /// Registers the dependencies of the Basic tool classes: the <c>*Service</c> helpers (shared between several
     /// classes, hence unconditional), the plain <see cref="ILogger"/> they take, and a default
     /// <see cref="WriteToolAdviceHelper"/> that treats every tool as exposed. A host replaces the helper with a
     /// gated one (plain <c>AddSingleton</c> after this call). Requires <c>AddLogging</c> (an
     /// <see cref="ILoggerFactory"/>) and the engines (<c>AddRoslynSentinelEnginesBasic</c>).
     /// </summary>
-    public static IServiceCollection AddRoslynSentinelToolImplsBasic(this IServiceCollection services)
+    public static IServiceCollection AddRoslynSentinelToolServicesBasic(this IServiceCollection services)
     {
-        // The *Impl classes take a plain (non-generic) ILogger, not ILogger<T>; nothing else
+        // The *Service classes take a plain (non-generic) ILogger, not ILogger<T>; nothing else
         // (including AddLogging) registers it, so without this every one of them throws at first resolution.
         services.TryAddSingleton(sp => sp.GetRequiredService<ILoggerFactory>().CreateLogger("RoslynSentinel"));
 
         // The real ctor takes activeToolClasses / allowedToolNames and is not DI-constructible.
         services.TryAddSingleton(WriteToolAdviceHelper.WithAllToolsExposed());
 
-        services.TryAddSingleton<WorkspaceReadNavigationImpl>();
-        services.TryAddSingleton<SymbolNavigationImpl>();
-        services.TryAddSingleton<SymbolRelationshipImpl>();
-        services.TryAddSingleton<WorkspaceFileEditImpl>();
-        services.TryAddSingleton<WorkspaceBuildTestImpl>();
-        services.TryAddSingleton<WorkspaceProjectManagementImpl>();
-        services.TryAddSingleton<WorkspaceHealthMiscImpl>();
-        services.TryAddSingleton<TestCategoryTaggingImpl>();
-        services.TryAddSingleton<TypePlacementImpl>();
-        services.TryAddSingleton<QualifyCrefsImpl>();
-        services.TryAddSingleton<RefactoringSignatureImpl>();
-        services.TryAddSingleton<RefactoringStructuralImpl>();
-        services.TryAddSingleton<RefactoringExtractionDocsImpl>();
+        services.TryAddSingleton<WorkspaceReadNavigationService>();
+        services.TryAddSingleton<SymbolNavigationService>();
+        services.TryAddSingleton<SymbolRelationshipService>();
+        services.TryAddSingleton<WorkspaceFileEditService>();
+        services.TryAddSingleton<WorkspaceBuildTestService>();
+        services.TryAddSingleton<WorkspaceProjectManagementService>();
+        services.TryAddSingleton<WorkspaceHealthMiscService>();
+        services.TryAddSingleton<TestCategoryTaggingService>();
+        services.TryAddSingleton<TypePlacementService>();
+        services.TryAddSingleton<QualifyCrefsService>();
+        services.TryAddSingleton<RefactoringSignatureService>();
+        services.TryAddSingleton<RefactoringStructuralService>();
+        services.TryAddSingleton<RefactoringExtractionDocsService>();
 
         return services;
     }

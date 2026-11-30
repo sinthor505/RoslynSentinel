@@ -95,7 +95,7 @@ simply stay up.
   `builds\prebuild.pending` and exit; the lock holder, after its run, clears a pending flag and runs once more,
   so a burst of commits ends with a build for the last one.
 - Done when: a server-source commit through the MCP `Git` tool (which shells out to `git.exe`,
-  `RoslynSentinel.Tools.Basic/GitImpl.cs:1650-1735`, with no `--no-verify`) returns within about 2 s of its
+  `RoslynSentinel.Tools.Basic/GitService.cs:1650-1735`, with no `--no-verify`) returns within about 2 s of its
   usual time; the build appears in the background; a docs-only commit starts no build.
 
 ### Step 5 - Activity tracking in the server
@@ -167,7 +167,7 @@ Risks and unverified points:
 5. **State lost on restart (hypothesis to verify).** Undo history (`UndoChange`), toolsets enabled by
    `McpToolsetControl` and other in-memory state probably do not survive. Step 6 should list what is lost in
    the restart-reason marker so the agent re-enables toolsets instead of concluding a tool is missing.
-6. **Hook hang (risk).** `GitImpl.RunGitAsync` reads git's output to EOF; a prebuild child that inherits the
+6. **Hook hang (risk).** `GitService.RunGitAsync` reads git's output to EOF; a prebuild child that inherits the
    hook's stdout would keep the pipe open and hang every commit. Step 4's done-when timing check guards this.
 7. **CPU contention (risk).** A prebuild competes with sessions' own `Build`/`RunTest`, but not for `bin/`/`obj/`
    locks (it builds in a throwaway worktree under the instances root).

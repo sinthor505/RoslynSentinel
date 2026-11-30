@@ -52,8 +52,8 @@ public class DeclarationToolTests
 
     private static Tools BuildTools(IWorkspaceManager workspaceManager)
     {
-        var structuralImpl = TestTools.RefactoringStructuralImpl(workspaceManager);
-        var signatureImpl = TestTools.RefactoringSignatureImpl(workspaceManager);
+        var structuralImpl = TestTools.RefactoringStructuralService(workspaceManager);
+        var signatureImpl = TestTools.RefactoringSignatureService(workspaceManager);
         return new Tools(TestTools.RefactoringStructuralTools(structuralImpl), new RefactoringSignatureTools(signatureImpl), new DeclarationTools(structuralImpl, signatureImpl));
     }
 

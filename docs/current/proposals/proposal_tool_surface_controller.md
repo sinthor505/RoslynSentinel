@@ -134,7 +134,7 @@ problem by elimination.
 5. **The controller owns startup population.** Per-class DI blocks and `WithSentinelTools` registration go;
    adding a tool shrinks to the class plus its `ToolClassRegistry` entry. Tools are already created per call
    by `ActivatorUtilities` (`McpToolSchemaPatcher.CreateTarget`, `:385-386`) and their dependencies are
-   registered unconditionally (`AddRoslynSentinelToolImplsBasic`, `ServiceRegistrationExtensionsBasic.cs:370`),
+   registered unconditionally (`AddRoslynSentinelToolServicesBasic`, `ServiceRegistrationExtensionsBasic.cs:370`),
    so the blocks' `AddSingleton<X>` lines are not needed.
 6. **New sources:** the JSON toolset layer, and a runtime mode switch (an operation on the existing
    `McpServerControl`), which addresses the "gated behind a mode restart" sessions.

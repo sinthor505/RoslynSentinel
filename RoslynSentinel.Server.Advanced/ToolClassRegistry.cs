@@ -83,7 +83,7 @@ public static class ToolClassRegistry
     /// allow-list filters every non-Core tool out at startup), so <c>McpToolsetControlTool</c> can build any on-demand
     /// tool later and have its class constructed. These are the tool classes of the "Claude" mode. Only claude-lean uses this.
     /// DeclarationTools and ParameterEditTools (the merged DeclarationTool and ParameterEditTool tools) are the entries that are not part
-    /// of the "Claude" mode: they exist only in claude-lean, so their Impl dependencies are covered by the Structural/Signature entries above.
+    /// of the "Claude" mode: they exist only in claude-lean, so their Service dependencies are covered by the Structural/Signature entries above.
     /// </summary>
     public static readonly IReadOnlySet<string> ClaudeLeanOnDemandToolClasses = new HashSet<string>(
         [

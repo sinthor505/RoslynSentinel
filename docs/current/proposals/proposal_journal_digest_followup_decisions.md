@@ -66,7 +66,7 @@ implementers do not re-ask. Plans for the build work live in `docs/current/plans
   inside the repo (`scripts/roslynsentinel-mcp-launch.ps1:327`). The server's startup load is fire-and-forget
   (`WarmupAndAutoLoad*`, "unawaited" per `Utilities.PlanStepRunner/Program.cs:191`), so tool calls made during the
   load get "load in progress, retry". The manual `LoadSolution` tool does await its load
-  (`WorkspaceProjectManagementImpl.LoadSolution`) but has no timeout beyond the request token. Owner direction: make
+  (`WorkspaceProjectManagementService.LoadSolution`) but has no timeout beyond the request token. Owner direction: make
   the load blocking for callers, with a 30-second cancellation timeout, i.e. a call that arrives mid-load waits for
   it instead of returning "retry". The plan must cover the timeout message and the launcher heuristic review. The
   `loadInProgress` status field waits on that.

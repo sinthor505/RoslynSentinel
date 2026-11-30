@@ -70,7 +70,7 @@ public sealed class MemberRefactoringMissTargetTests
     }
 
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager));
+        new(Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
 
     private static RefactoringStructuralTools StructuralTools(InMemoryWorkspace workspace) =>
         Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);

@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Golden pins for the inline (hand-written) failure texts of the tag, stash and config operations (ErrorData.Message and
-// ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitImpl. Literals are captured from
+// ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitService. Literals are captured from
 // the pre-extraction source; a changed literal is a wording change and needs a decision, not a quiet update.
 // Sibling of GitHintTableGoldenTests and GitHintTableGoldenHunksTests (table texts only).
 [TestFixture]

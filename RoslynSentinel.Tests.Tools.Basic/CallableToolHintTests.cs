@@ -105,12 +105,12 @@ public class CallableToolHintTests
         AssertNamesNoListingTool(error.Message);
     }
 
-    // ---- WorkspaceReadNavigationImpl.BuildFileNotFoundError (GetMethodSource / GetFileOutline) ----
+    // ---- WorkspaceReadNavigationService.BuildFileNotFoundError (GetMethodSource / GetFileOutline) ----
 
     [Test]
     public void ReadNavigationFileNotFound_OnlyReadFileAndPagingCallable_NamesNoListingTool()
     {
-        var error = WorkspaceReadNavigationImpl.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs", OnlyReadAndPage);
+        var error = WorkspaceReadNavigationService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs", OnlyReadAndPage);
 
         Assert.That(error.ErrorCode, Is.EqualTo("FileNotFound"));
         AssertNamesNoListingTool(error.Message);
@@ -124,7 +124,7 @@ public class CallableToolHintTests
     {
         var solution = SolutionWithoutTheRequestedFile();
 
-        var unchanged = WorkspaceReadNavigationImpl.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs");
+        var unchanged = WorkspaceReadNavigationService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs");
         Assert.That(unchanged.Message, Does.Contain("ListSolutionItems("));
         Assert.That(unchanged.Message, Does.Contain(" lists every file in the solution."));
         Assert.That(unchanged.Message, Does.Not.Contain("You MUST"));
@@ -134,18 +134,18 @@ public class CallableToolHintTests
         Assert.That(unchanged.Message, Does.Not.Contain("CreateFile"), "CreateFile is never offered in the no-candidate text, even with every tool callable");
         Assert.That(unchanged.Message, Does.Contain("may since have been renamed or moved"));
 
-        var onlyListing = WorkspaceReadNavigationImpl.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs", name => name == "ListSolutionItems");
+        var onlyListing = WorkspaceReadNavigationService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs", name => name == "ListSolutionItems");
         Assert.That(onlyListing.Message, Does.Contain("ListSolutionItems("));
         Assert.That(onlyListing.Message, Does.Not.Contain("CreateFile"), "CreateFile is never offered in the no-candidate text");
         Assert.That(onlyListing.Message, Does.Contain("may since have been renamed or moved"));
     }
 
-    // ---- WorkspaceFileEditImpl.BuildFileNotFoundError (ReadFile) ----
+    // ---- WorkspaceFileEditService.BuildFileNotFoundError (ReadFile) ----
 
     [Test]
     public void ReadFileNotFound_OnlyReadFileAndPagingCallable_NamesNoListingTool()
     {
-        var error = WorkspaceFileEditImpl.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs", OnlyReadAndPage);
+        var error = WorkspaceFileEditService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs", OnlyReadAndPage);
 
         Assert.That(error.ErrorCode, Is.EqualTo("FileNotFound"));
         AssertNamesNoListingTool(error.Message);
@@ -159,14 +159,14 @@ public class CallableToolHintTests
     {
         var solution = SolutionWithoutTheRequestedFile();
 
-        var unchanged = WorkspaceFileEditImpl.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs");
+        var unchanged = WorkspaceFileEditService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs");
         Assert.That(unchanged.Message, Does.Contain("ListSolutionItems("));
         Assert.That(unchanged.Message, Does.Contain(" lists every file in the solution."));
         Assert.That(unchanged.Message, Does.Not.Contain("You MUST"));
         Assert.That(unchanged.Message, Does.Not.Contain("tell the user"));
         Assert.That(unchanged.Message, Does.Contain("does not exist in this solution"));
 
-        var viaSurface = WorkspaceFileEditImpl.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs",
+        var viaSurface = WorkspaceFileEditService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs",
             Surface(null, "WorkspaceTools").IsCallable);
         Assert.That(viaSurface.Message, Is.EqualTo(unchanged.Message), "a real surface where ListSolutionItems is callable keeps the sentence");
     }

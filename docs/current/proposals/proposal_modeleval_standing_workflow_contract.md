@@ -78,7 +78,7 @@ Findings that shape the design:
   `Steps[].Prompt` (ImplementationScenarioAgentTests.cs ~94-127). ShippingKind uses
   `ShippingKindStepGoldens.PromptForStep` (480-492). Other families keep per-file templates.
 - **Consumers of `CodingAgent`.** PlanStepRunner Program.cs:239 (via ComposePrompt);
-  SubAgentEvalImpl.cs:56 in Tools.Advanced (raw, no ComposePrompt); every ModelEval call site via
+  SubAgentEvalService.cs:56 in Tools.Advanced (raw, no ComposePrompt); every ModelEval call site via
   ComposePrompt. Tests compare against the constant itself (ErrorPolicyWiringTests.cs:13-14 and :37,
   ErrorPolicyEvalPromptTests.cs:22, :36, :51 with `Is.EqualTo` / `StartsWith(CodingAgent.TrimEnd())`);
   none asserts on its wording, so a rewrite breaks no test.
@@ -297,7 +297,7 @@ text); add a variant column only if the A/B uses a runtime switch.
 
 If the contract exists only in the harness, evals measure a crutch real clients do not have. Expose the
 winning text as an MCP prompt (not server `instructions`: the contract is policy, and server text is
-facts and options, CLAUDE.md). Tools.Advanced already references `CodingAgent` (SubAgentEvalImpl.cs:56),
+facts and options, CLAUDE.md). Tools.Advanced already references `CodingAgent` (SubAgentEvalService.cs:56),
 so the prompt can be served from there without moving the text to `Common`. The fallback sentence for
 unmigrated prompts is removed before publishing.
 

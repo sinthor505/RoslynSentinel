@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// <c>GitImpl.ConfigAsync</c>: the get path (reads, deny-listed keys, userinfo values, malformed keys) and the set and
+/// <c>GitService.ConfigAsync</c>: the get path (reads, deny-listed keys, userinfo values, malformed keys) and the set and
 /// unset paths (allowlist, linked worktrees, no-op rules). Every write is checked against the real config file. Global
 /// keys live in a throwaway HOME, isolated the way <c>GitConfigReadParityTests</c> isolates it.
 /// </summary>

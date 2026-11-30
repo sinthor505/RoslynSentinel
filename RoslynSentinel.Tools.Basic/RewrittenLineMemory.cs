@@ -3,7 +3,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// <summary>
 /// Process-wide memory of the lines the server itself rewrote in a file (a lifted rename, a RenameSymbol), so a later ReplaceSnippet whose
 /// oldContent still holds the old text can be told what happened instead of getting a bare "oldContent was not found" (H3 R3 T3.1, H1 R4 T5,
-/// G R3 T8: the model edited a call site a rename had just rewritten). Modelled on the rejected-edit memory in <see cref="WorkspaceFileEditImpl"/>:
+/// G R3 T8: the model edited a call site a rename had just rewritten). Modelled on the rejected-edit memory in <see cref="WorkspaceFileEditService"/>:
 /// one static instance because tool-class instances are per call; keyed by full file path; bounded by rows per file, file count and age; a file's
 /// rows are dropped when a later edit writes it successfully. Only the lift and RenameSymbol feed it: no single hook point covers every
 /// multi-file write, and those two are the writers whose output the model cannot see in its own edit.

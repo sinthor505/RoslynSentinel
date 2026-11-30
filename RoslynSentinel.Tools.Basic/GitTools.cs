@@ -9,12 +9,12 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class GitTools
 {
-    private readonly GitImpl _impl;
+    private readonly GitService _service;
 
     public GitTools(IWorkspaceManager workspaceManager,
         ILogger<GitTools> logger)
     {
-        _impl = new GitImpl(workspaceManager, logger);
+        _service = new GitService(workspaceManager, logger);
     }
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
@@ -71,5 +71,5 @@ public class GitTools
         [Description("log: follow renames (one path)")]
         bool follow = false,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _impl.GitTool(reason, operation, count, paths, maxBytes, message, scope, noCommit, amend, mode, repoPath, maxEntries, nameOnly, stat, mainline, @ref, hunkIds, hunkFingerprint, lineRange, pickaxe, pickaxeRegex, follow, cancellationToken);
+        CancellationToken cancellationToken = default) => _service.GitTool(reason, operation, count, paths, maxBytes, message, scope, noCommit, amend, mode, repoPath, maxEntries, nameOnly, stat, mainline, @ref, hunkIds, hunkFingerprint, lineRange, pickaxe, pickaxeRegex, follow, cancellationToken);
 }

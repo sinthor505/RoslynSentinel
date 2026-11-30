@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
-/// The in-process commit route of <c>GitImpl.CommitAsync</c> (step 5c-4 of proposal_libgit2sharp_in_process_git.md), switched on per repository by git config <c>roslynsentinel.inProcessCommit=true</c>
+/// The in-process commit route of <c>GitService.CommitAsync</c> (step 5c-4 of proposal_libgit2sharp_in_process_git.md), switched on per repository by git config <c>roslynsentinel.inProcessCommit=true</c>
 /// (default on; explicit false or a non-boolean value keeps the CLI). Taken: a whole-index commit and a commit of listed paths (tracked, untracked, deleted, with trailers) leave the same hash, message bytes, tree, index, status and remaining-staged list
 /// as the CLI route does in a twin repository, an fsck-clean repository, the reflog entry <c>commit: &lt;subject&gt;</c> on HEAD and the branch, a post-commit hook that runs, and no git process at all
 /// (git's trace2 log). Declined to the CLI, each counted with its reason on the route (<see cref="InProcessCommitRoute.DeclineCount"/>): a blocking hook, an amend, a merge in progress, signing, a filter

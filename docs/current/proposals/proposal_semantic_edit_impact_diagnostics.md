@@ -192,13 +192,13 @@ the previous tool name, so better text alone will not break the loop.
 As-built facts this slice relies on: the analyzer does no reference lookup and attributes by old-name token
 in the diagnostic message; locals and local functions are not diffed; `EditImpactResult` is structured but
 reaches the wire only as `ResultError.Message` text (`EditImpactGate.cs:63`). ReplaceSnippet calls
-`EditImpactGate.DescribeAsync` itself (`WorkspaceFileEditImpl.cs:~955`, batch `:~1246`), not through
+`EditImpactGate.DescribeAsync` itself (`WorkspaceFileEditService.cs:~955`, batch `:~1246`), not through
 `ValidateAndApplyHelper`.
 
 **Steps, in order, each compile-green:**
 
 0. **Text fix, then re-baseline.** When a next step exists, drop the trailing "Fix the issue(s) below and
-   retry:" (`WorkspaceFileEditImpl.cs:962-967`); it contradicts the redirect. Re-run the 10-chain with this
+   retry:" (`WorkspaceFileEditService.cs:962-967`); it contradicts the redirect. Re-run the 10-chain with this
    and `31b206a6` (exact-repeat note, built after batch C) to get a fresh baseline before step 1.
 1. **Rename lifting (experimental, server flag `--lift-renames`, off by default).** When the symbol diff
    finds exactly one unambiguous rename and the gate rejects the edit: run `Renamer.RenameSymbolAsync` on
@@ -210,7 +210,7 @@ reaches the wire only as `ResultError.Message` text (`EditImpactGate.cs:63`). Re
    pairing is ambiguous or the rename resolves to more than one symbol. A/B by restarting with and without
    the flag, never by prompt changes. **Built (uncommitted) 2026-11-10 as `--lift-renames`** (env
    `ROSLYNSENTINEL_LIFT_RENAMES`): `LiftRenamesOptions` (Common), `RenameLifter` (Engines.Basic), shared
-   `TryLiftRenameAsync` in `WorkspaceFileEditImpl` used by both ReplaceSnippet paths; fixture tests in
+   `TryLiftRenameAsync` in `WorkspaceFileEditService` used by both ReplaceSnippet paths; fixture tests in
    `ReplaceSnippetRenameLiftTests`. Edited files merge by span: the model's replacement spans (baseline coordinates,
    threaded from both ReplaceSnippet paths) win; renamer changes outside every span are applied on top, so an
    old-name use the snippet did not reach (own constructor, self-call) is renamed too. A file with no span
@@ -300,7 +300,7 @@ Subagent trace; citations are paths under the repo root. Not all lines were re-q
   (`Common/ValidationEngine.cs`; static `ValidateChangesWithCandidateAsync(Solution baseline, ...)` ~149-263
   returns `ValidationCandidateResult(Report, Candidate)`, so **both the baseline and candidate solutions
   exist when the message is built**), driven by `ValidateAndApplyHelper.cs` (~121), which takes a
-  per-tool `describeValidationFailure` callback. Per-tool messages: `WorkspaceFileEditImpl.cs:700` (via
+  per-tool `describeValidationFailure` callback. Per-tool messages: `WorkspaceFileEditService.cs:700` (via
   `DescribeAsync` :702), batch :939-941, CreateFile :1044-1046. Wiring decision: plug the analyzer in at
   `ValidateAndApplyHelper` / the report level once, so all tools gain it; per-tool callbacks keep only
   tool-specific wording.
