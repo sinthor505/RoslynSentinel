@@ -8,6 +8,42 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Stage E/F startup-surface leftovers (INBOX 2026-11-24 04:57 and 06:53) - resolved (2026-11-29)
+
+Stage E Steps 17-18 (ActiveToolSurface.IsCallable not counting runtime-toolset tools) and the stale ActiveToolTypes comment in ServerStdio.cs.
+
+Evidence: verified in todo review 2026-11-29: ActiveToolSurface.cs:59 IsCallable counts ToolSurfaceOrigin.RuntimeToolset through _liveSnapshot (WithLiveSnapshot wired in ServiceRegistrationExtensionsBasic.cs:422); ServerStdio.cs:22-29 comment now describes conditional resolution.
+
+## ExtractClassWithForwarders escaped names and [Produces] copy (INBOX 2026-11-28 16:47, 2026-11-29 18:28 x2, 20:08) - resolved (2026-11-29)
+
+Forwarder dropped the @ of escaped parameter, method and type-parameter names; [Produces] copied onto the Impl (owner wanted a strip-attributes parameter).
+
+Evidence: verified in todo review 2026-11-29: MoveMemberTextEdits.BuildForwarder uses Identifier.Text for method and type-parameter names (:261, :277), parameters keep the @; stripAttributes parameter in MemberExtractionEngine.cs:20-23, :322. The residue (unused usings after a stripped attribute, TODO at ExtractionSolutionOps.cs:13) stays with INBOX 2026-11-28 13:05.
+
+## claude-lean schema budget exceeded (INBOX 2026-11-29 12:00) - resolved (2026-11-29)
+
+CoreSurface_TotalSchemaSize_IsWithinBudget red at 50530 vs 50000 after GetFileOutline Step 11.
+
+Evidence: budget raised 50000 -> 51000 on 2026-11-29 (ClaudeLeanSchemaBudgetTests.cs:54-55, :141).
+
+## Test projects hide CS0618 (INBOX 2026-11-29 04:10) - resolved (2026-11-29)
+
+Test projects set WarningLevel 1.
+
+Evidence: commit 25b00292 raised the Tests.* projects to WarningLevel 2 (verified in every test csproj); only RoslynSentinel.Tests.Integration is still at 1.
+
+## Dry-run note correction lines (INBOX 2026-11-27 08:10) - resolved (2026-11-29)
+
+Correction to two older INBOX lines (returnDiff code TODO exists; worktree types moved to RoslynSentinel.Git.Worktrees).
+
+Evidence: AppliedChangeSummary.cs:122 TODO exists; Git/Worktrees/GitWorktreeManager.cs:4 namespace RoslynSentinel.Git.Worktrees; the returnDiff note itself moved to TODO.md as "Dry-run note must not name an undeclared parameter".
+
+## MoveType/MoveAllTypes whitespace noise (INBOX 2026-11-27 10:00 and 2026-11-29 22:40) - resolved (2026-11-29)
+
+MoveType reformatted unrelated members (one-line auto-properties expanded, empty namespace block left behind).
+
+Evidence: whitespace-only noise, same class as findings/finding_member_replace_drops_leading_blank_line_and_verify_gap.md (still open); the empty namespace block was removed in c1e20574.
+
 ## RetargetForwarderCallers: move callers of an old class's forwarders onto the engine the forwarder delegates to - resolved (2026-11-29)
 
 RetargetForwarderCallers: move callers of an old class's forwarders onto the engine the forwarder delegates to - [doc](proposals/closed/proposal_retarget_forwarder_callers_tool.md)
