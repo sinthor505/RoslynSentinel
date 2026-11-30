@@ -1,10 +1,10 @@
 # Plan: Replace the `Features` flag tool with `AnalyzerRules` (finding-producing rules only, validated, persisted, visible when skipped)
 
-**Status:** IN PROGRESS 2026-11-29. Steps 1-11 done (see each Done line); Step 12 (scan path) in progress. O1, O2 and O3 decided by the owner.
+**Status:** IMPLEMENTED 2026-11-29. Steps 1-12 plus extra slice D2 done; see each Done line for hashes. Final full run at cf08fe22: 2 failures, `LongMessagePins_NeverExceedTheBaseline` (another session, 310126b6) and the factory-naming guard (ours, fixed in 86502d5e, verified by a filtered run). Follow-ups left open are listed under Risks.
 
 ## Problem
 
-`Features` ([WorkspaceTools.cs:77](../../../RoslynSentinel.Tools.Basic/WorkspaceTools.cs) tool `McpServerFeaturesTool`, impl
+`Features` ([WorkspaceTools.cs:77](../../../../RoslynSentinel.Tools.Basic/WorkspaceTools.cs) tool `McpServerFeaturesTool`, impl
 `WorkspaceHealthMiscImpl.Features` at `WorkspaceHealthMiscImpl.cs:61`) edits ~111 boolean flags in
 `SentinelConfiguration` (`Common/SentinelConfiguration.cs`, defaults `InitializeDefaults` :16-128). Measured
 2026-11-29 (explore-agent audit, source-verified at the lines cited):
@@ -206,6 +206,7 @@ ew SentinelConfiguration() field removed from AdvancedStructuralEngine)
 - Effort: S. Lane: `implementer`.
 
 ### Step 12 - Say which rules were skipped (scan path, O3)
+- Done: 9786a308, 38974b34 (RunScanDetectorTool has 94 return sites, so the switch body moved unchanged into a private RunScanDetectorCoreAsync and the note is applied once in the public method; ScanDetectorRuleMap covers 19 detectors, structural_smells maps to 8 rules; DescribeScanDetectors rows gain an optional Rules list; no golden change). Extra slice D2 (not in the original plan): 1c30fec9, 090cfef3 - AttachStore resets every rule to enabled before applying the store, so the current solution root's file is the only source after a load, plus an integration test that PersistentWorkspaceManager attaches the store after a solution load.
 - Files: `Tools.Advanced/ScanTools.cs` (`RunScanDetectorTool` :62-704, `DescribeScanDetectorsTool` :786), a new detector-to-rule map type beside it, tests
 - Depends on: 5 (7 and 8 are not required)
 - Effect: behaviour-changing: a scan detector whose rule is disabled returns an empty result with a note naming the rule; `DescribeScanDetectors` lists each detector's rule and its current state.
@@ -235,3 +236,11 @@ ew SentinelConfiguration() field removed from AdvancedStructuralEngine)
 - **DI:** the explore audit did not confirm constructor selection for every engine. `AdvancedStructuralEngine.cs:1688` builds its own
   `new SentinelConfiguration()`, which would ignore runtime updates; Step 3b removes that gate, but check for other `new SentinelConfiguration()` uses in Step 5.
 - **Cross-plan:** the tool-surface goldens are shared pinned assertions (Step 6c); coordinate with any plan that changes them or has an A/B baseline running.
+
+- **Follow-ups left open (2026-11-29, not part of this plan):**
+  - Delete ToolFeatureDisabledException (now [Obsolete]) with ToolErrorCode.FeatureDisabled and ResultStatus.FeatureDisabled: 5 production files and a wire value (Step 11).
+  - One sentence about the new ules field in the DescribeScanDetectors description (needs a golden regeneration).
+  - DetectLongParameterListsAsync has no production caller (// TODO in AntiPatternEngine); the RedundantTypeSpecification finding cannot fire (// TODO at ProjectStructureEngine.cs:~265).
+  - 
+ew SentinelConfiguration() outside DI remains in AdvancedRefactoringEngine (2), BasicRefactoringEngine:~115, StructuralRefinementEngine:~21, AdvancedRefactoringTools:~43 and the WorkspaceHealthMiscImpl fallback constructor; those engines no longer read rule flags, but any analysis engine built that way would ignore runtime rule updates.
+  - Golden regeneration mechanism: ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1 and ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1 in a worktree via scripts/Invoke-WorktreeTests.ps1 -KeepWorktree -Filter ...; the 'regenerated' pseudo-failures are by design.
