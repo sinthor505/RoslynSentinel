@@ -122,6 +122,27 @@ public class GitCasCommitTests
         File.Delete(IndexLockPath(dir));
     }
 
+    [Test]
+    public void HeldIndexLockInDeletePendingState_ReturnsLockContention()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("delete-pending files exist only on Windows.");
+        }
+
+        var dir = NewRepo(_root, "delete-pending");
+        var first = Tip(dir);
+        Write(dir, "b.txt", "b\n");
+        RunGit(dir, "add", "b.txt");
+        using var holder = new FileStream(IndexLockPath(dir), FileMode.CreateNew, FileAccess.Write, FileShare.Delete);
+        File.Delete(IndexLockPath(dir));
+
+        var result = CommitAll(dir, "ours\n");
+
+        Assert.That(result.Outcome, Is.EqualTo(CasCommitOutcome.LockContention), result.ToString());
+        Assert.That(Tip(dir), Is.EqualTo(first));
+    }
+
     // ---- 3. concurrency ----
 
     // LOAD-SENSITIVE: failed once in a full parallel worktree run at e013154e (2026-11-24: barrier timeout plus UnauthorizedAccessException
