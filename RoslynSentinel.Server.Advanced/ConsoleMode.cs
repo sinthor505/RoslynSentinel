@@ -52,8 +52,6 @@ public static class ConsoleMode
     /// Reads the startup tools from the options' tool collection (the SDK adds the DI-registered tools, the startup
     /// population adds the table-driven ones) minus the controller's runtime-toolset tools, so the output stays the
     /// startup surface. Falls back to the DI <see cref="McpServerTool"/> instances when no collection exists, and to
-    /// constructing tools directly via <see cref="McpServerTool.Create"/> over all loaded RoslynSentinel.Server.*
-    /// assemblies when that yields zero (e.g. singleton factory delay or scope mismatch at startup time) -> a last-resort fallback that reads tool types straight from those assemblies.
     /// Shared by <see cref="BuildToolManifestFor"/> and <see cref="WriteStartupDump"/> so the two
     /// can never independently drift.
     /// </summary>
@@ -76,39 +74,6 @@ public static class ConsoleMode
         {
             tools = services.GetServices<McpServerTool>()
                 .Select(t => t.ProtocolTool)
-                .OrderBy(t => t.Name)
-                .ToList();
-        }
-
-        if (tools.Count == 0)
-        {
-            tools = AppDomain.CurrentDomain.GetAssemblies()
-                .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel.Server", StringComparison.Ordinal) == true)
-                .SelectMany(a => { try { return a.GetTypes(); } catch { return []; } })
-                .Where(t => t.IsClass && !t.IsAbstract && t.GetCustomAttribute<McpServerToolTypeAttribute>() != null)
-                .SelectMany(type =>
-                {
-                    var instance = services.GetService(type);
-                    var opts = new McpServerToolCreateOptions { Services = services, SchemaCreateOptions = McpToolSchemaPatcher.SchemaCreateOptions };
-                    return type
-                        .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                        .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() != null
-                                 && (m.IsStatic || instance != null))
-                        .SelectMany(m =>
-                        {
-                            try
-                            {
-                                return (IEnumerable<ModelContextProtocol.Protocol.Tool>)
-                                    [McpServerTool.Create(m, m.IsStatic ? null : instance, opts).ProtocolTool];
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.Error.WriteLine(
-                                    $"[ListTools] Skipping {type.Name}.{m.Name}: {ex.Message}");
-                                return [];
-                            }
-                        });
-                })
                 .OrderBy(t => t.Name)
                 .ToList();
         }
