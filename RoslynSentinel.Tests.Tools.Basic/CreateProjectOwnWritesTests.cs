@@ -114,4 +114,38 @@ public class CreateProjectOwnWritesTests
         Assert.That(workspaceManager.GetExternalFileChanges().Where(p => p.StartsWith(wouldBeProjectDir, StringComparison.OrdinalIgnoreCase)), Is.Empty,
             "a failed CreateProject must not register or flag anything under its project directory");
     }
+
+    [Test]
+    public async Task CreateProject_NameWithApostropheAndSpace_IsPassedAsDataNotParsedAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+
+        await Basic.TestEngines.SolutionStructureEngine(workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("It's Ok", "classlib");
+
+        var projectDir = Path.Combine(fixture.SolutionDirectory, "It's Ok");
+        Assert.That(File.Exists(Path.Combine(projectDir, "It's Ok.csproj")), Is.True, "dotnet new should have written the project file");
+        Assert.That(File.Exists(Path.Combine(projectDir, "Class1.cs")), Is.True, "dotnet new classlib should have written Class1.cs");
+
+        var solutionText = await File.ReadAllTextAsync(fixture.SolutionPath);
+        Assert.That(solutionText, Does.Contain("It's Ok.csproj"), "dotnet sln add should have added the project to the solution");
+    }
+
+    [Test]
+    public async Task CreateProject_NameWithAmpersand_IsPassedAsDataNotParsedAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+
+        await Basic.TestEngines.SolutionStructureEngine(workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("A&B Core", "classlib");
+
+        var projectDir = Path.Combine(fixture.SolutionDirectory, "A&B Core");
+        Assert.That(File.Exists(Path.Combine(projectDir, "A&B Core.csproj")), Is.True, "dotnet new should have written the project file");
+        Assert.That(File.Exists(Path.Combine(projectDir, "Class1.cs")), Is.True, "dotnet new classlib should have written Class1.cs");
+
+        var solutionText = await File.ReadAllTextAsync(fixture.SolutionPath);
+        Assert.That(solutionText, Does.Contain("A&B Core.csproj"), "dotnet sln add should have added the project to the solution");
+    }
 }

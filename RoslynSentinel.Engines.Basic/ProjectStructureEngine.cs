@@ -1780,15 +1780,13 @@ public class SolutionStructureEngine
         Directory.CreateDirectory(projectDir);
 
         // We use dotnet CLI for project creation as Roslyn MSBuildWorkspace is better at reading than structural solution modification
-        // The exit-code guard between the two commands matters: -Command reports only the LAST native command's status,
-        // so without it a failed `dotnet new` followed by a succeeding `dotnet sln add` would look like success.
+        // Two dotnet commands, each started with an argument list so no shell parses the names or paths. Each is checked
+        // (timeout and exit code) before the next runs, so a failed `dotnet new` never reaches `dotnet sln add`.
         var csprojPath = Path.Combine(projectDir, projectName + ".csproj");
-        var command = $"dotnet new {projectType} -n {projectName} -o \"{projectDir}\"";
-        // TODO injection-safe argument passing for paths in the powershell -Command string
         var createTimeout = TimeSpan.FromMinutes(5);
         var createRequest = new RoslynSentinel.Common.ChildProcessRequest(
-            "powershell.exe",
-            ["-NoProfile", "-Command", $"{command}; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; dotnet sln '{solution.FilePath}' add '{csprojPath}'"],
+            "dotnet",
+            ["new", projectType, "-n", projectName, "-o", projectDir],
             Timeout: createTimeout);
 
         // The runner pumps both redirected streams while waiting, closes stdin and kills the process tree on timeout or
@@ -1803,6 +1801,23 @@ public class SolutionStructureEngine
         if (createResult.ExitCode != 0)
         {
             throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet exited with code {createResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+        }
+
+        var addTimeout = TimeSpan.FromMinutes(5);
+        var addRequest = new RoslynSentinel.Common.ChildProcessRequest(
+            "dotnet",
+            ["sln", solution.FilePath ?? slnPath, "add", csprojPath],
+            Timeout: addTimeout);
+        var addResult = await RoslynSentinel.Common.ChildProcessCapture.RunAsync(addRequest, cancellationToken);
+
+        if (addResult.TimedOut)
+        {
+            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {addTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+        }
+
+        if (addResult.ExitCode != 0)
+        {
+            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet sln add exited with code {addResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
         }
 
         // The template .cs files dotnet new writes bypass the chokepoint, so they get the resolved EOL here.
