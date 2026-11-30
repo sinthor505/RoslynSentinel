@@ -348,6 +348,20 @@ public static class RenameLifter
     private static List<string> RewrittenLinesOf(string fileName, SourceText newText, IReadOnlyList<TextChange> orderedChanges)
     {
         var lines = new List<string>();
+        foreach (var row in RewrittenLinesCore(newText, orderedChanges))
+        {
+            lines.Add($"{fileName}:{row.Line}  {row.Text}");
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    /// The typed rows behind <see cref="RewrittenLinesOf"/>: one per distinct changed line of the NEW text, in change order, 1-based.
+    /// </summary>
+    private static List<RewrittenLine> RewrittenLinesCore(SourceText newText, IReadOnlyList<TextChange> orderedChanges)
+    {
+        var rows = new List<RewrittenLine>();
         var seen = new HashSet<int>();
         var delta = 0;
         foreach (var change in orderedChanges)
@@ -357,11 +371,38 @@ public static class RenameLifter
             var line = newText.Lines.GetLineFromPosition(newStart);
             if (seen.Add(line.LineNumber))
             {
-                lines.Add($"{fileName}:{line.LineNumber + 1}  {line.ToString().Trim()}");
+                rows.Add(new RewrittenLine(line.LineNumber + 1, line.ToString().Trim()));
             }
         }
 
-        return lines;
+        return rows;
+    }
+
+    /// <summary>
+    /// The changed lines of one document, 1-based, from its baseline text and its new text. Equal line counts are compared line by line.
+    /// </summary>
+    private static List<RewrittenLine> RewrittenRows(string before, string newContent)
+    {
+        var oldLines = before.Split('\n');
+        var newLines = newContent.Split('\n');
+        if (oldLines.Length == newLines.Length)
+        {
+            // A rename does not add or remove lines, so compare line by line: the hunks SourceText.GetTextChanges returns can be much
+            // coarser than the renamed identifiers (they quoted the file's first line).
+            var rows = new List<RewrittenLine>();
+            for (var i = 0; i < newLines.Length; i++)
+            {
+                if (!string.Equals(oldLines[i], newLines[i], StringComparison.Ordinal))
+                {
+                    rows.Add(new RewrittenLine(i + 1, newLines[i].Trim()));
+                }
+            }
+
+            return rows;
+        }
+
+        var newText = SourceText.From(newContent);
+        return RewrittenLinesCore(newText, newText.GetTextChanges(SourceText.From(before)).OrderBy(c => c.Span.Start).ToList());
     }
 
     /// <summary>
@@ -484,28 +525,7 @@ public static class RenameLifter
             }
 
             var fileName = Path.GetFileName((movedTo is not null && movedTo.TryGetValue(path, out var movedPath) ? movedPath : path).ToString());
-            var oldLines = before.Split('\n');
-            var newLines = newContent.Split('\n');
-            List<string> lines;
-            if (oldLines.Length == newLines.Length)
-            {
-                // A rename does not add or remove lines, so compare line by line: the hunks SourceText.GetTextChanges returns can be much
-                // coarser than the renamed identifiers (they quoted the file's first line).
-                lines = [];
-                for (var i = 0; i < newLines.Length; i++)
-                {
-                    if (!string.Equals(oldLines[i], newLines[i], StringComparison.Ordinal))
-                    {
-                        lines.Add($"{fileName}:{i + 1}  {newLines[i].Trim()}");
-                    }
-                }
-            }
-            else
-            {
-                var newText = SourceText.From(newContent);
-                lines = RewrittenLinesOf(fileName, newText, newText.GetTextChanges(SourceText.From(before)).OrderBy(c => c.Span.Start).ToList());
-            }
-
+            var lines = RewrittenRows(before, newContent).Select(row => $"{fileName}:{row.Line}  {row.Text}").ToList();
             if (lines.Count > 0)
             {
                 rewritten[fileName] = lines;
@@ -513,6 +533,36 @@ public static class RenameLifter
         }
 
         return rewritten;
+    }
+
+    /// <summary>
+    /// Typed rows for RenameSymbol's callSites; same line selection as RewrittenLinesAsync, keyed by full path.
+    /// </summary>
+    public static async Task<IReadOnlyList<RewrittenFileSites>> RewrittenCallSitesAsync(
+        Solution baseline, IReadOnlyDictionary<FilePathWrapper, string> changes, CancellationToken cancellationToken,
+        IReadOnlyDictionary<FilePathWrapper, FilePathWrapper>? movedTo = null, string? solutionRoot = null, int maxPerFile = 5)
+    {
+        var groups = new List<RewrittenFileSites>();
+        foreach (var (path, newContent) in changes)
+        {
+            if (await EditImpactAnalyzer.DocumentTextAsync(baseline, path.ToString(), cancellationToken) is not { } before)
+            {
+                continue;
+            }
+
+            var rows = RewrittenRows(before, newContent);
+            if (rows.Count == 0)
+            {
+                continue;
+            }
+
+            var target = movedTo is not null && movedTo.TryGetValue(path, out var movedPath) ? movedPath : path;
+            // Wire paths use forward slashes, whatever the host OS.
+            var file = EditEffectNames.DisplayPath(target.ToString(), solutionRoot).Replace('\\', '/');
+            groups.Add(new RewrittenFileSites(file, rows.Take(maxPerFile).ToList(), Math.Max(0, rows.Count - maxPerFile)));
+        }
+
+        return groups;
     }
 
     /// <summary>
