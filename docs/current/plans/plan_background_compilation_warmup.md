@@ -1,6 +1,6 @@
 # Plan: warm project compilations in the background after LoadSolution
 
-**Status:** APPROVED 2026-11-30. Staged background warm-up (compilations, then per-tree semantic models) after load, 13 steps, 29 tests, live A/B out-of-run; 17 decisions settled.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-6 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd); Step 6 hook wiring landed at b38f0afd. Remaining: 4b, 8, 7, 9, 10, 11; Step 12 out-of-run.
 
 ## Problem
 The first tool call that needs compilations after a load or restart pays for building all of them.
@@ -255,6 +255,7 @@ Definitions before call sites. Text-neutral steps (1-5, 7, 9) come first or besi
 registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until Step 6 and Step 4b are both in.
 
 ### Step 1 - Common contracts (new, text-neutral)
+- Done: 140e44f0
 - Files: `RoslynSentinel.Common/CompilationWarmupModels.cs` (new), `RoslynSentinel.Common/IWorkspaceWarmup.cs` (new),
   `RoslynSentinel.Common/CompilationWarmupOptions.cs` (new). Placement: the manager lives in `Common` and must name these types; only
   contracts and options go here, the logic is in `Engines.Core` (Step 2-4).
@@ -292,6 +293,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 2 - Engines.Core skeleton (new, text-neutral)
+- Done: d4064eb1
 - Files: `RoslynSentinel.Engines.Core/CompilationWarmup/CompilationWarmupSettings.cs` (new),
   `RoslynSentinel.Engines.Core/CompilationWarmup/CompilationWarmupEngine.cs` (new),
   `RoslynSentinel.Engines.Core/CompilationWarmup/CompilationWarmupCoordinator.cs` (new). Namespace `RoslynSentinel.Engines.Core.CompilationWarmup`;
@@ -315,6 +317,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 3 - CompilationWarmupEngine logic (pairs with Step 4)
+- Done: d260225a
 - Files: `RoslynSentinel.Engines.Core/CompilationWarmup/CompilationWarmupEngine.cs`.
 - Depends on: Step 2.
 - Effect: text-neutral (not registered until Step 4b, not called until Step 6).
@@ -332,6 +335,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 4 - CompilationWarmupCoordinator logic (pairs with Step 3)
+- Done: a4942351 (a workspace swap cancels the pass without bumping the generation, so the cancelled pass records `Cancelled`)
 - Files: `RoslynSentinel.Engines.Core/CompilationWarmup/CompilationWarmupCoordinator.cs`.
 - Depends on: Step 2 (contract only; it does not need Step 3's body).
 - Effect: text-neutral (not registered until Step 4b).
@@ -370,6 +374,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 5 - Engine and coordinator tests, shared fake (pairs with Step 6)
+- Done: a3a48f81 (17 tests pass)
 - Files: `RoslynSentinel.Tests/CompilationWarmupEngineTests.cs` (new), `RoslynSentinel.Tests/CompilationWarmupCoordinatorTests.cs` (new),
   `RoslynSentinel.Tests/Fakes/FakeWorkspaceWarmup.cs` (new; records calls to the four methods and exposes a settable `Status`).
 - Depends on: Steps 3 and 4.
@@ -380,6 +385,7 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: M
 
 ### Step 6 - Manager hook wiring (pairs with Step 5)
+- Done: b38f0afd
 - Files: `RoslynSentinel.Common/PersistentWorkspaceManager.cs` (3975 lines; item-4 justification: about 12 added lines, the manager alone owns the swap).
 - Depends on: Step 1.
 - Effect: behaviour-changing: a warm-up pass runs after load once the Step 4b registration exists.
