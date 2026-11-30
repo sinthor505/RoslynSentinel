@@ -72,6 +72,23 @@ public class ChangeNamespaceEngineTests
         return compilation!.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.ToString()).ToArray();
     }
 
+    // The doc-comment crefs of one file that bind to nothing once the plan is applied (a cref that no longer binds is only a CS1574 warning, so the error list misses it).
+    private static async Task<string[]> UnboundCrefsAfterAsync(Solution committed, CallerRewriteResult result, string relative)
+    {
+        var applied = committed;
+        foreach (var file in result.Files)
+        {
+            applied = applied.WithDocumentText(committed.GetDocumentIdsWithFilePath(file.FilePath.Absolute).Single(), SourceText.From(file.NewText));
+        }
+
+        var document = applied.GetDocument(committed.GetDocumentIdsWithFilePath(Abs(relative)).Single())!;
+        var root = await document.GetSyntaxRootAsync();
+        var model = await document.GetSemanticModelAsync();
+        var crefs = root!.DescendantNodes(descendIntoTrivia: true).OfType<Microsoft.CodeAnalysis.CSharp.Syntax.CrefSyntax>().ToList();
+        Assert.That(crefs, Is.Not.Empty, "The fixture file was expected to hold a cref (documentation parsing is off otherwise).");
+        return crefs.Where(cref => model!.GetSymbolInfo(cref).Symbol is null).Select(cref => cref.ToString()).ToArray();
+    }
+
     [Test]
     public async Task Change_UsingForm_AddsTheNewUsingAndRemovesTheOldOneWhenUnused()
     {
@@ -155,6 +172,29 @@ public class ChangeNamespaceEngineTests
         Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("cref=\"Demo.Other.Foo\""));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
+    }
+
+    // Foo's own doc comment names the moved set member Bar through the partial qualification 'Sub.Bar' (Sub resolves from Demo.Models, not from Demo.Other):
+    // the plan is not refused for it, the qualifier is rewritten and the cref still binds to Bar afterwards.
+    [Test]
+    public async Task Change_CrefPartiallyQualifiedToASetMember_IsNotRefused_AndStillBinds()
+    {
+        var foo = (FooRelative, Lf(
+            "namespace Demo.Models;",
+            "",
+            "/// <summary>See <see cref=\"Sub.Bar\"/>.</summary>",
+            "public class Foo { }"));
+        var bar = ("Models/Sub/Bar.cs", Lf("namespace Demo.Models.Sub;", "", "public class Bar { }"));
+        var solution = CreateSolution(foo, bar);
+
+        var result = await PlanAsync(solution,
+            Move(FooRelative, "Demo.Models", "Demo.Other"),
+            Move("Models/Sub/Bar.cs", "Demo.Models.Sub", "Demo.Other"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(NewTextOf(result, FooRelative), Does.Contain("namespace Demo.Other;").And.Contain("cref=\"Demo.Other.Bar\"").And.Not.Contain("Sub.Bar"));
+        Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
+        Assert.That(await UnboundCrefsAfterAsync(solution, result, FooRelative), Is.Empty);
     }
 
     [Test]

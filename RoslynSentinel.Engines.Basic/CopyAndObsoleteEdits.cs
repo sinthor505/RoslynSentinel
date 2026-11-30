@@ -179,7 +179,7 @@ public static class CopyAndObsoleteEdits
         bool IsSet(INamedTypeSymbol type) => isSetMember is not null && isSetMember(type.OriginalDefinition);
 
         // A namespace name that is only the left part of the qualification of a set member's type ("Sub" of Sub.Type).
-        // TODO a partial qualification inside a doc-comment cref (NameMemberCref/QualifiedCref) is not recognised here, so it still refuses a namespace change of the set
+        // In a doc-comment cref the container of Sub.Type is a QualifiedCref's Container (a name, or a QualifiedName for A.B.Type) and the whole cref binds to the type.
         bool LeadsToSetMember(SimpleNameSyntax name)
         {
             if (isSetMember is null)
@@ -187,13 +187,14 @@ public static class CopyAndObsoleteEdits
                 return false;
             }
 
-            ExpressionSyntax node = name;
+            SyntaxNode node = name;
             while (true)
             {
-                ExpressionSyntax? parent = node.Parent switch
+                SyntaxNode? parent = node.Parent switch
                 {
                     QualifiedNameSyntax qualified when qualified.Left == node => qualified,
                     MemberAccessExpressionSyntax access when access.Expression == node => access,
+                    QualifiedCrefSyntax qualifiedCref when qualifiedCref.Container == node => qualifiedCref,
                     _ => null,
                 };
                 if (parent is null)
@@ -202,7 +203,13 @@ public static class CopyAndObsoleteEdits
                 }
 
                 node = parent;
-                if (model.GetSymbolInfo(node, cancellationToken).Symbol is INamedTypeSymbol type && IsSet(type))
+                var symbol = node switch
+                {
+                    ExpressionSyntax expression => model.GetSymbolInfo(expression, cancellationToken).Symbol,
+                    CrefSyntax cref => model.GetSymbolInfo(cref, cancellationToken).Symbol,
+                    _ => null,
+                };
+                if (symbol is INamedTypeSymbol type && IsSet(type))
                 {
                     return true;
                 }
