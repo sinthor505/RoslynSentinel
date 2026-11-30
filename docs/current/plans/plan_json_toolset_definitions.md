@@ -92,7 +92,7 @@ registry is built (`ServerHostSettings.cs:17-29` declares `--mode`, `--modes`, `
 - **Q1 (2026-11-30): four plans** (P1 this doc; P2, P3, P4 as in "Decision").
 - **Q2 (2026-11-30): no layers or compose step in the controller.** The file composes at startup in the resolver.
 - **Q3 (2026-11-30): strings, with `[Obsolete]` enum members** kept compiling until P2.
-- **Q4 (2026-11-30): new Common types in `RoslynSentinel.Common/ToolSurface/`, namespace `RoslynSentinel.Common`.**
+- **Q4 (2026-11-30; namespace replaced by Q28): new Common types in `RoslynSentinel.Common/ToolSurface/`.**
   Owner-approved checklist item-4 exception (new code in Common) and departure from the layering proposal's Reshape row
   (`proposal_engines_report_facts_tool_layer_writes_text.md:857`, `Services.Core` namespace): the types sit beside the
   controller and move with it in roadmap Phase 6. Consequence: `TestInstanceLauncher` does not resolve toolsets; the
@@ -184,6 +184,14 @@ registry is built (`ServerHostSettings.cs:17-29` declares `--mode`, `--modes`, `
   lost recursion guard, no channel for resolver problems) and about 16 fixes; settled by Q22-Q27 and applied as F1-F14
   in this revision. Round 2: no blockers, N1-N7 (legacy lock test, test setup over process statics, framework scope
   facts, pins, a placeholder, golden membership, slice order) applied. Round 3: N1-N7 fixed; two TearDown nits applied.
+- **Q28 (2026-11-30, after approval; reopens Q4's namespace): the new Common types use the family namespace
+  `RoslynSentinel.Common.ToolSurface`** (the Phase 4.0b family-namespace style, e.g. the existing
+  `RoslynSentinel.Common.AgentLoop`), so roadmap Phase 6 moves them with the rest of the tool-surface family in one
+  `ChangeNamespace` plus file move. Not `RoslynSentinel.Services.Core`: that would add about 10 entries to the
+  shrink-only `docs/known-services-namespace-users.txt` ratchet (65 today). The 18 existing tool-surface files keep
+  `RoslynSentinel.Common` until Phase 4.0b. Consumers (Server.Advanced, Tools.Basic, Common's
+  `ToolSurfaceController`/`ToolSurfaceStartupPopulation`/`ToolsetService`, tests) add
+  `using RoslynSentinel.Common.ToolSurface;`. Behaviour-neutral; no new review round.
 - **Readiness (plan-design): independent review clean at 3d0b2732** (2026-11-30, three rounds, same reviewer for
   rounds 2-3 after a list of fixes).
 
@@ -234,7 +242,9 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
   (new), `RoslynSentinel.Common/ToolSurface/ToolsetResolver.cs` (new).
 - Depends on: none. Pairs with: Step 1b.
 - Effect: text-neutral (new types, no callers).
-- Change: three `CreateFile` calls, models first; namespace `RoslynSentinel.Common`; several small types in one file
+- Change: three `CreateFile` calls, models first; namespace `RoslynSentinel.Common.ToolSurface` (Q28; Steps 1b and
+  every later new file under `RoslynSentinel.Common/ToolSurface/` use it too, and each consuming file adds
+  `using RoslynSentinel.Common.ToolSurface;`); several small types in one file
   is the convention here (`ToolsetService.cs` holds `ToolsetChange`). Method bodies and get-only property bodies are
   `throw new NotImplementedException(); // TODO implement (Step 2)` (loader) or `(Step 3)` (resolver); properties use
   an expression body that throws.
@@ -315,7 +325,8 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Files: `RoslynSentinel.Common/ToolSurface/ToolSurfaceFilter.cs` (new), `RoslynSentinel.Common/ToolSurface/ToolRegistry.cs` (new).
 - Depends on: none. Pairs with: Step 1a.
 - Effect: text-neutral.
-- Change: two `CreateFile` calls; bodies `throw new NotImplementedException(); // TODO implement (Step 5)`.
+- Change: two `CreateFile` calls, namespace `RoslynSentinel.Common.ToolSurface` (Q28); bodies
+  `throw new NotImplementedException(); // TODO implement (Step 5)`.
   ```csharp
   // ToolSurfaceFilter.cs - the one enabled-name set (Q18); thread-safe (lock); registered once per host from one
   // resolved surface; the controller is its only runtime writer.
