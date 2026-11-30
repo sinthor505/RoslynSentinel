@@ -1,6 +1,8 @@
 # Idea: warm project compilations in the background after LoadSolution
 
-**Status:** NOT DESIGNED 2026-11-30. The first live TypeConsumers call took 44.5 s cold against 20.0 s warm, which raised whether the server should build compilations ahead of the first call.
+**Status:** APPROVED 2026-11-30. Plan: plans/plan_background_compilation_warmup.md. Note: the premise that the server's compilation cache could be warmed is wrong (it has zero readers); the plan warms the Roslyn `Solution` instead.
+
+The first live TypeConsumers call took 44.5 s cold against 20.0 s warm, which raised whether the server should build compilations ahead of the first call.
 
 ## What happened
 - Step 19 of `plan_type_consumers_tool` (commit `ddabfa65`, live solution of 27 projects):
