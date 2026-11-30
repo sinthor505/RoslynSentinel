@@ -1363,7 +1363,7 @@ public class WorkspaceFileEditService
     /// <paramref name="editedSpans"/> are the model's replacements per file as spans of the baseline text, so the rename also reaches old-name
     /// uses the model's snippets did not cover (a constructor or self-call elsewhere in an edited file).
     /// </summary>
-    private async Task<(ApplyChangesResult? Result, DocumentChangeSet? Changes, string Note, List<ImpactVerdict>? Verdicts, IReadOnlyDictionary<string, IReadOnlyList<(int Line, string OldText, string NewText)>>? Rewrites)?> TryLiftRenameAsync(
+    private async Task<RenameLiftOutcome?> TryLiftRenameAsync(
         Dictionary<FilePathWrapper, string> candidateChanges, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, CancellationToken cancellationToken)
     {
         if (!LiftRenamesOptions.Enabled)
@@ -1376,7 +1376,7 @@ public class WorkspaceFileEditService
         {
             // H2 R1: a refusal used to be silent, so the model could not tell "the server did not try" from "the server could not". Result == null marks it: the
             // caller keeps the ordinary rejection and prefixes this note. No note when the diff held nothing rename-shaped (refusal is null then).
-            return refusal is null ? null : (null, null, $"Not auto-applied as RenameSymbol: {refusal}.", null, null);
+            return refusal is null ? null : new RenameLiftOutcome(null, null, $"Not auto-applied as RenameSymbol: {refusal}.", null, null, null);
         }
 
         // H3: the old and new text of the lines the rename rewrote in files the model did not edit, for RewrittenLineMemory. Read from the committed solution
@@ -1386,6 +1386,7 @@ public class WorkspaceFileEditService
         var rewrites = await RenameLifter.RewrittenLinePairsAsync(
             baselineSolution, plan.Changes.Where(kv => !candidateChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value), cancellationToken);
         var lifted = await _workspaceManager.ApplyProposedChangesAsync(plan.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        // TODO the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites
         var rewrittenLines = plan.DescribeRewrittenLines();
         // Batch G R3 T2: the model blamed the rename for errors that came from the other text of its edit. When no remaining error sits in a file the
         // rename rewrote, say plainly that the trial rename was clean; otherwise stay hedged (the rename may share the blame).
@@ -1399,10 +1400,19 @@ public class WorkspaceFileEditService
                 ? $"{trialRolledBack} Your edit renames {plan.DescribeRenames()}. It was tried as a RenameSymbol ({plan.CallSiteCount} call site(s) in {plan.RenamedFiles.Count} other file(s)) with your own text kept for the file(s) you edited, and errors remain in files the rename rewrote."
                 : $"{trialRolledBack} Your edit renames {plan.DescribeRenames()}. In the trial the rename itself was clean ({plan.CallSiteCount} call site(s) in {plan.RenamedFiles.Count} other file(s)); the errors below come from the other text in your edit, not from the rename. Fix them and resend the whole edit: the rename is applied together with it."
             : $"Applied as RenameSymbol: {plan.Describe()} Files changed: {string.Join(", ", plan.Changes.Keys.Select(k => Path.GetFileName((string)k)))}."
-                + (rewrittenLines.Length == 0 ? "" : "\n" + rewrittenLines + "\n" + RenameLifter.AlreadyUpdatedSentence);
+                + (rewrittenLines.Length == 0 ? "" : "\n" + rewrittenLines);
         _logger.LogInformation("ReplaceSnippet rename lift of {Renames}: {Outcome}", plan.DescribeRenames(), lifted.IsError ? "still rejected" : "applied");
-        return (lifted, plan.Changes, note, plan.ToVerdicts(lifted.IsError), lifted.IsError ? null : rewrites);
+        IReadOnlyList<ResponseHint>? hints = lifted.IsError || rewrittenLines.Length == 0
+            ? null
+            : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)];
+        return new RenameLiftOutcome(lifted, plan.Changes, note, plan.ToVerdicts(lifted.IsError), lifted.IsError ? null : rewrites, hints);
     }
+
+    /// <summary>
+    /// What <see cref="TryLiftRenameAsync"/> hands back to <see cref="ApplyEditTailAsync"/>: the apply result, the merged changes, the note,
+    /// the verdicts, the rewritten-line pairs and the response hints. Private; no wire shape.
+    /// </summary>
+    private sealed record RenameLiftOutcome(ApplyChangesResult? Result, DocumentChangeSet? Changes, string Note, List<ImpactVerdict>? Verdicts, IReadOnlyDictionary<string, IReadOnlyList<(int Line, string OldText, string NewText)>>? Rewrites, IReadOnlyList<ResponseHint>? Hints);
 
     /// <summary>
     /// The <c>errorData.structuredDetail</c> of a rejected ReplaceSnippet, single and batch alike: one <see cref="EditImpactDetail"/> holding the verdicts
@@ -1607,6 +1617,7 @@ public class WorkspaceFileEditService
         string? liftNote = null;
         string? liftRefusalNote = null;
         IReadOnlyDictionary<string, IReadOnlyList<(int Line, string OldText, string NewText)>>? liftRewrites = null;
+        IReadOnlyList<ResponseHint>? liftHints = null;
         List<ImpactVerdict>? liftVerdicts = null;
         // Batch H5 R5: the model's own text, kept because a lift replaces snippetChanges with the merged set (see RenameLifter.MergedEditedSpansAsync).
         var candidateChanges = snippetChanges;
@@ -1633,6 +1644,7 @@ public class WorkspaceFileEditService
                 liftNote = lift.Note;
                 liftVerdicts = lift.Verdicts;
                 liftRewrites = lift.Rewrites;
+                liftHints = lift.Hints;
             }
         }
         var liftText = liftNote ?? liftRefusalNote;
@@ -1687,6 +1699,7 @@ public class WorkspaceFileEditService
         {
             IsError = false,
             SuccessData = new ReplaceSnippetResult(strippedResult, null, diffContent, blobWrite.Written ? changeId : null),
+            Hints = liftHints,
             Findings = nearMissFindings is null ? WithLiftFinding(result.Findings, liftVerdicts) : WithLiftFinding(result.Findings, liftVerdicts).Concat(nearMissFindings).ToList()
         };
     }

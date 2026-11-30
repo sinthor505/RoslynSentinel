@@ -431,7 +431,10 @@ public class ReplaceSnippetRenameLiftTests
         {
             Assert.That(summary, Does.Contain("Rewritten call sites:"));
             Assert.That(summary, Does.Contain("OrderCheckout.cs:5  decimal F(OrderPricingCalculator c) => c.CalculateDiscountedTotal(1m);"));
-            Assert.That(summary, Does.Contain("These lines already use the new name; do not repeat the rename on them (other changes to them are fine)."));
+            Assert.That(result.Hints, Has.Count.EqualTo(1));
+            Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.DoNotRepeat));
+            Assert.That(result.Hints[0].Text, Is.EqualTo(RenameLifter.AlreadyUpdatedSentence));
+            Assert.That(summary, Does.Not.Contain(RenameLifter.AlreadyUpdatedSentence));
         });
     }
 
