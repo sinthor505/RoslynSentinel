@@ -253,7 +253,10 @@ public class TestFactoryResolveAdvancedTests
         // The naming rule is what lets replaceConstruction map `new X(...)` to a factory; guard it for future additions.
         foreach (var factoryClass in new[] { typeof(TestEnginesAdvanced), typeof(TestToolsAdvanced) })
         {
-            var factories = factoryClass.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+            // Intentional deviation: CreateProvider is the shared container builder (public so AnalyzerRulesToolLevelTests and
+            // ScanDetectorRuleMapTests can share one SentinelConfiguration with the tools), not a construction factory.
+            var factories = factoryClass.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Where(m => m.Name != nameof(TestEnginesAdvanced.CreateProvider)).ToArray();
             Assert.That(factories, Is.Not.Empty, factoryClass.Name);
             foreach (var method in factories)
             {
