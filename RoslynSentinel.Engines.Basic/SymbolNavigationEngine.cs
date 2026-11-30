@@ -1895,7 +1895,7 @@ public class SymbolNavigationEngine
 
                 results.Add(new CallerInfo(
                     CallerMethod: enclosing.Name,
-                    CallerType: enclosing.ContainingType?.Name ?? enclosing.ContainingNamespace?.Name ?? string.Empty,
+                    CallerType: enclosing.ContainingType?.Name ?? string.Empty,
                     FilePath: refTree.FilePath ?? string.Empty,
                     Line: line,
                     CodeSnippet: lineText
@@ -2794,9 +2794,8 @@ public class SymbolNavigationEngine
                     break;
                 }
 
-                var containingType = match.ContainingType?.Name ?? match.ContainingNamespace?.Name ?? "?";
-                // A type in the global namespace has an empty containing-namespace name -> render just
-                // the name instead of a dangling "Foo ()".
+                var containingType = match.ContainingType?.Name ?? string.Empty;
+                // A top-level type has no containing type -> render just the name instead of a dangling "Foo ()".
                 var label = containingType.Length == 0 ? match.Name : $"{match.Name} ({containingType})";
                 if (!matches.Any(m => m.Label == label))
                 {
@@ -3663,8 +3662,8 @@ public class SymbolNavigationEngine
             var signature = c.Symbol is IMethodSymbol m
                 ? m.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)
                 : c.Symbol.Name;
-            // TODO a top-level type falls back to its namespace's last segment, shown as "in GitWorktree" and containingType "GitWorktree" as if it were a type (same fallback at DescribeCandidateLocations, DescribeNearMissCandidatesAsync, FindCallersWithTargetAsync)
-            var containingType = c.Symbol.ContainingType?.Name ?? c.Symbol.ContainingNamespace?.Name ?? "?";
+            // A top-level type has no containing type: empty (not its namespace), so renderers omit the "in X" clause.
+            var containingType = c.Symbol.ContainingType?.Name ?? string.Empty;
             var kind = !counted && c.Symbol.ContainingType?.TypeKind == TypeKind.Interface
                 ? "interface member"
                 : DescribeKind(c.Symbol);
@@ -3695,7 +3694,8 @@ public class SymbolNavigationEngine
     /// + contextSnippet of the one you mean):" block from SemanticSymbolCandidate (ISymbol-backed matches,
     /// not one file's syntax nodes). Input: candidates (solution-wide, as the callers pass them) and
     /// optional excluded candidates that a contextSnippet narrowed away. Output: up to 10 counted
-    /// candidates in RankCandidate order, each as "  - kind signature in containingType at file:line,
+    /// candidates in RankCandidate order, each as "  - kind signature [in containingType] at file:line (the "in" clause
+    /// is omitted for a top-level type),
     /// contextSnippet="..."" plus lineBefore="..." when the declaration line is not unique in its file,
     /// then a "(+N more)" line when there are more than 10. If excluded candidates were passed, a
     /// "Not counted (pass filePath to select): file:line (Type.Name, kind), ..." tail lists all of them
@@ -3723,7 +3723,8 @@ public class SymbolNavigationEngine
         var sb = new System.Text.StringBuilder("Candidates (retry with filePath + contextSnippet of the one you mean):");
         foreach (var a in BuildAmbiguousCandidates(candidates))
         {
-            sb.Append($"\n  - {a.Kind} {a.Signature} in {a.ContainingType} at {a.FilePath}:{a.Line}");
+            var inClause = a.ContainingType.Length == 0 ? string.Empty : $" in {a.ContainingType}";
+            sb.Append($"\n  - {a.Kind} {a.Signature}{inClause} at {a.FilePath}:{a.Line}");
             sb.Append($", contextSnippet=\"{a.ContextSnippet}\"");
             if (a.LineBefore is not null)
             {
@@ -3744,8 +3745,10 @@ public class SymbolNavigationEngine
                 var kind = c.Symbol.ContainingType?.TypeKind == TypeKind.Interface
                     ? "interface member"
                     : DescribeKind(c.Symbol);
-                var containingType = c.Symbol.ContainingType?.Name ?? c.Symbol.ContainingNamespace?.Name ?? "?";
-                return $"{site.File}:{site.Line} ({containingType}.{c.Symbol.Name}, {kind})";
+                var qualifiedName = c.Symbol.ContainingType is { } containingType
+                    ? $"{containingType.Name}.{c.Symbol.Name}"
+                    : c.Symbol.Name;
+                return $"{site.File}:{site.Line} ({qualifiedName}, {kind})";
             });
             sb.Append("\nNot counted (pass filePath to select): ").Append(string.Join(", ", dropped));
         }
