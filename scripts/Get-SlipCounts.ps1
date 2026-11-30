@@ -8,13 +8,16 @@
     Get-CallCategory (Write, Read or Other); the escape-copy rule is the one in roslynsentinel-transcriptmetrics.ps1.
 
     A write call counts once in SlippedWrites when at least one of these holds:
-      NearWindowNotFound  refused NotFound and its highest "score n.nn" is >= -WindowThreshold;
+      NearWindowNotFound  refused NotFound and its highest closest-window score is >= -WindowThreshold. The score is read
+                          from the typed errorData.structuredDetail[*].closestWindows[*].score of the tool result; only a
+                          transcript without that field falls back to the "score n.nn" text;
       SwallowedKey        oldContent contains the text "newContent": (top level or in a batch item);
       EscapeCopyWrites    the call has at least one escape-copy row;
       MalformedArgs       ArgumentsJson does not parse, or refused InvalidArgument.
     Read and Other calls report ReadMalformedArgs and OtherMalformedArgs with the same malformed test.
     GateRefusals (write calls refused ValidationFailed) and UnparsedNotFound (ReplaceSnippet or EditSnippets NotFound
-    with oldContent in the text and neither "Closest windows in the file" nor "No candidates") are not slips.
+    with oldContent in the text, no typed closestWindows field and neither "Closest windows in the file" nor "No candidates")
+    are not slips.
 
     The escape-copy scan of write calls also reads newMemberSource, firstLineText and lastLineText (Get-WriteTargets
     with $EscapeScanFieldsWide).
@@ -120,7 +123,29 @@ function Test-SwallowedKey($callArgs) {
     return $false
 }
 
+# The typed closest-window scores of a snippet NotFound refusal: every errorData.structuredDetail[*].closestWindows[*].score
+# (a single refusal carries SnippetFailureDetail, a batch refusal one BatchSnippetMiss per missed item). Returns $null when
+# no structuredDetail item has a closestWindows property (an old transcript, or a refusal that is not a no-match);
+# otherwise an array, empty when the windows lists are empty (no window reached the similarity floor).
+function Get-TypedWindowScores([string]$ResultJson) {
+    if (-not $ResultJson) { return $null }
+    try { $body = $ResultJson | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
+    $items = @($body.errorData.structuredDetail | Where-Object { $null -ne $_ -and $null -ne $_.PSObject.Properties['closestWindows'] })
+    if ($items.Count -eq 0) { return $null }
+    $scores = New-Object System.Collections.Generic.List[double]
+    foreach ($item in $items) {
+        foreach ($w in @($item.closestWindows | Where-Object { $null -ne $_ })) { $scores.Add([double]$w.score) }
+    }
+    return , $scores.ToArray()
+}
+
+# Typed scores first; the text regex only for a transcript without the typed field.
 function Test-NearWindowNotFound([string]$ResultJson, [double]$Threshold) {
+    $typed = Get-TypedWindowScores $ResultJson
+    if ($null -ne $typed) {
+        $top = ($typed | Measure-Object -Maximum).Maximum
+        return ($typed.Count -gt 0 -and $top -ge $Threshold)
+    }
     $best = $null
     foreach ($m in [regex]::Matches($ResultJson, 'score (\d\.\d\d)')) {
         $v = [double]::Parse($m.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture)
@@ -132,6 +157,8 @@ function Test-NearWindowNotFound([string]$ResultJson, [double]$Threshold) {
 function Test-UnparsedNotFound([string]$Tool, [bool]$IsError, [string]$Code, [string]$ResultJson) {
     if ($Tool -ne 'ReplaceSnippet' -and $Tool -ne 'EditSnippets') { return $false }
     if (-not $IsError -or $Code -ne 'NotFound') { return $false }
+    # A typed closestWindows field (even an empty list) already says the refusal was a graded no-match.
+    if ($null -ne (Get-TypedWindowScores $ResultJson)) { return $false }
     return ($ResultJson.Contains('oldContent') -and (-not $ResultJson.Contains('Closest windows in the file')) -and (-not $ResultJson.Contains('No candidates')))
 }
 

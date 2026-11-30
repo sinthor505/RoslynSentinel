@@ -2336,6 +2336,8 @@ public class WorkspaceFileEditImpl
         }
 
         var perEditErrors = new List<string>();
+        // The typed closest-window scores of each item whose oldContent matched nothing (errorData.structuredDetail), so a script need not parse the text.
+        var snippetMisses = new List<BatchSnippetMiss>();
         // Batch V R8: one note per edit whose wrong matchLine was ignored, prefixed to the batch summary.
         var selectorNotes = new List<string>();
         var anySizeBoundExceeded = false;
@@ -2484,6 +2486,8 @@ public class WorkspaceFileEditImpl
                     if (rejectedOriginNote.Length == 0 && toolEx is ToolNotFoundException && RewrittenLineMemory.Shared.Explain((string)canonicalPath, edit.OldContent, originalString) is { } rewriteNote)
                         rejectedOriginNote = " " + rewriteNote;
                     perEditErrors.Add($"batchEdits[{index}] ({filePathResolved}): {toolEx.Message}{rejectedOriginNote}"); failureCodes.Add(toolEx.ErrorCode);
+                    if (toolEx is ToolNotFoundException notFound && BatchSnippetMiss.From(index, notFound.Snippet) is { } miss)
+                        snippetMisses.Add(miss);
                 }
             }
 
@@ -2555,7 +2559,8 @@ public class WorkspaceFileEditImpl
             return new SentinelCallToolResult<ReplaceSnippetResult>()
             {
                 IsError = true,
-                ErrorData = new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors))
+                ErrorData = new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors),
+                    StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null)
             };
         }
 

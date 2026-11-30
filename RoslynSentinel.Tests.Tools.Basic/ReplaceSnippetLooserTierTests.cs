@@ -5,6 +5,9 @@
 // still fails with MatchedLooserThanRequested, shows the file's own lines, and writes nothing.
 // Runs on an InMemoryWorkspace (no temp directory, MSBuild load or disk write).
 
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
@@ -125,6 +128,51 @@ public class ReplaceSnippetLooserTierTests
         Assert.That(result.ErrorData.Message, Does.Contain(FileLineOne).And.Contain(FileLineTwo),
             "the closest window must be the file's own text");
         Assert.That(h.Text, Is.EqualTo(Source));
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_Batch_NoMatchAtAnyTier_CarriesTypedClosestWindowScoresOnTheWireAsync()
+    {
+        using var h = CreateHarness();
+
+        var result = await h.Tools.ReplaceSnippetTool(
+            reason: "batch where the second item matches nothing",
+            ProposedChangeAction.apply,
+            batchEdits:
+            [
+                new SnippetEdit { FilePath = h.Path, OldContent = FileLineTwo, NewContent = Replacement },
+                new SnippetEdit { FilePath = h.Path, OldContent = NoMatchBlock, NewContent = Replacement }
+            ]);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData.Message, Does.Contain("Closest windows in the file"));
+        Assert.That(h.Text, Is.EqualTo(Source));
+
+        // The typed field is compact: the item's index, then per window only startLine and score (no file lines).
+        var wire = JsonNode.Parse(JsonSerializer.Serialize(result.ErrorData, new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+        var miss = wire["structuredDetail"]!.AsArray().Single()!;
+        Assert.That((int)miss["batchIndex"]!, Is.EqualTo(1));
+        Assert.That((int)miss["closestWindowTotalCount"]!, Is.GreaterThan(0));
+        var windows = miss["closestWindows"]!.AsArray();
+        Assert.That(windows, Is.Not.Empty);
+        Assert.That((double)windows[0]!["score"]!, Is.GreaterThan(0.0).And.LessThan(1.0));
+        Assert.That((int)windows[0]!["startLine"]!, Is.GreaterThan(0));
+        Assert.That(windows[0]!.AsObject().Select(p => p.Key), Is.EquivalentTo(new[] { "startLine", "score" }));
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_Batch_RejectedBeforeAnchoring_CarriesNoClosestWindowDetailAsync()
+    {
+        using var h = CreateHarness();
+
+        var result = await h.Tools.ReplaceSnippetTool(
+            reason: "batch whose item has no oldContent",
+            ProposedChangeAction.apply,
+            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = "", NewContent = Replacement }]);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.StructuredDetail, Is.Null);
     }
 
     [Test]

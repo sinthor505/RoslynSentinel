@@ -52,6 +52,18 @@ function New-ErrJson([string]$Code, [string]$Message) {
     return (@{ errorData = @{ errorCode = $Code; message = $Message } } | ConvertTo-Json -Compress -Depth 5)
 }
 
+# A NotFound error whose message has no "score n.nn" text and whose errorData.structuredDetail carries the typed windows
+# (one BatchSnippetMiss-shaped item per element of $Items: batchIndex plus closestWindows of startLine and score).
+function New-TypedErrJson([string]$Message, [object[]]$Items) {
+    $detail = @()
+    foreach ($item in $Items) {
+        $windows = @()
+        foreach ($s in $item.Scores) { $windows += [ordered]@{ startLine = 10; score = [double]$s } }
+        $detail += [ordered]@{ batchIndex = $item.Index; closestWindows = @($windows); closestWindowTotalCount = $windows.Count }
+    }
+    return (@{ errorData = [ordered]@{ errorCode = 'NotFound'; message = $Message; structuredDetail = @($detail) } } | ConvertTo-Json -Compress -Depth 8)
+}
+
 function New-SynthCall([string]$Tool, [string]$ArgumentsJson, [bool]$IsError, [string]$ResultJson) {
     return [ordered]@{ ToolName = $Tool; ArgumentsJson = $ArgumentsJson; IsError = $IsError; ResultJson = $ResultJson }
 }
@@ -102,6 +114,26 @@ try {
     New-SynthRun 'near' 'T5a-near' 'VA' 'Fail' @(
         (New-SynthCall 'ReplaceSnippet' (New-JsonArgs @{ filePath = $fp; oldContent = 'alpha'; newContent = 'beta' }) $true (New-ErrJson 'NotFound' 'oldContent not found. Closest windows in the file: score 0.95 at line 12.')),
         (New-SynthCall 'ReplaceSnippet' (New-JsonArgs @{ filePath = $fp; oldContent = 'gamma'; newContent = 'delta' }) $true (New-ErrJson 'NotFound' 'oldContent not found. Closest windows in the file: score 0.60 at line 30.'))
+    )
+
+    # Typed closest-window scores (batch refusal): the second item scores 0.95, so the call is a NearWindowNotFound slip even
+    # though the message holds no "score n.nn" text; the typed field is not an UnparsedNotFound.
+    New-SynthRun 'typed-near' 'T5a-typed-near' 'VA' 'Fail' @(
+        (New-SynthCall 'ReplaceSnippet' (New-JsonArgs @{ batchEdits = @(@{ filePath = $fp; oldContent = 'alpha'; newContent = 'beta' }) }) $true `
+            (New-TypedErrJson 'ReplaceSnippet batch rejected: batchEdits[1] oldContent was not found.' @(@{ Index = 1; Scores = @(0.95, 0.70) })))
+    )
+
+    # Typed first: the typed best score 0.60 is below the threshold, so no slip, although the text still says "score 0.99"
+    # (an old-form window list must not be read when the typed field is present).
+    New-SynthRun 'typed-far' 'T5a-typed-far' 'VA' 'Fail' @(
+        (New-SynthCall 'ReplaceSnippet' (New-JsonArgs @{ filePath = $fp; oldContent = 'alpha'; newContent = 'beta' }) $true `
+            (New-TypedErrJson 'oldContent not found. Closest windows in the file: score 0.99 at line 3.' @(@{ Index = 0; Scores = @(0.60) })))
+    )
+
+    # Typed and empty: no window reached the similarity floor; no slip and not an UnparsedNotFound.
+    New-SynthRun 'typed-empty' 'T5a-typed-empty' 'VA' 'Fail' @(
+        (New-SynthCall 'ReplaceSnippet' (New-JsonArgs @{ filePath = $fp; oldContent = 'alpha'; newContent = 'beta' }) $true `
+            (New-TypedErrJson 'The oldContent text was not found in the file.' @(@{ Index = 0; Scores = @() })))
     )
 
     # One write hitting two columns (NearWindowNotFound and SwallowedKey) counts once in SlippedWrites.
@@ -170,7 +202,11 @@ try {
     # Per-run output, one root invocation over every synthetic folder. Warnings are captured.
     $rowsRaw = @(& $slipScript -Path $root -WarningVariable slipWarnings)
     foreach ($r in $rowsRaw) { $byName[(Split-Path -Leaf $r.RunFolder)] = $r }
-    Assert-That ($rowsRaw.Count -eq 17) "one row per synthetic run folder (17, actual $($rowsRaw.Count))"
+    Assert-That ($rowsRaw.Count -eq 20) "one row per synthetic run folder (20, actual $($rowsRaw.Count))"
+
+    Assert-Fields 'typed-near' @{ Writes = 1; NearWindowNotFound = 1; SlippedWrites = 1; UnparsedNotFound = 0; RunClass = 'FailWithSlips' }
+    Assert-Fields 'typed-far' @{ Writes = 1; NearWindowNotFound = 0; SlippedWrites = 0; UnparsedNotFound = 0; RunClass = 'FailNoSlips' }
+    Assert-Fields 'typed-empty' @{ Writes = 1; NearWindowNotFound = 0; SlippedWrites = 0; UnparsedNotFound = 0; RunClass = 'FailNoSlips' }
 
     Assert-Fields 'pass' @{ Outcome = 'Pass'; Passed = $true; RunClass = 'Pass'; Scenario = 'T5a-pass'; PromptVariant = 'VA'; Writes = 1; SlippedWrites = 1; NearWindowNotFound = 1; Reads = 1; ReadMalformedArgs = 0 }
     Assert-Fields 'readslip' @{ Outcome = 'Fail'; Passed = $false; RunClass = 'FailWithSlips'; Reads = 1; ReadMalformedArgs = 1; ReadSlipRate = 1; Writes = 0; SlipRate = 0; SlippedWrites = 0 }
