@@ -1,6 +1,6 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-5, 3a, 7 done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-10, 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
@@ -441,6 +441,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: new tests only in these files; no text asserts; a failing test points at the body step, not at
   the test (report, do not weaken).
 - Effort: S
+- Done: 0eaa929f (23 tests green). Note: `CycleWithStayingUser_AllMembersStay` asserts the real planner behaviour (cycle member PinnedBy lists a sibling's user), same as the plan body text (6).
 
 ### Step 7 - TypeUseWalker body
 - Files: `RoslynSentinel.Engines.Basic/TypeUseWalker.cs`.
@@ -477,6 +478,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: `RunTest` of the class passes.
 - Defaults: as Step 6.
 - Effort: S
+- Done: 88b086eb (10 tests green).
 
 ### Step 9 - TypeConsumersEngine body
 - Files: `RoslynSentinel.Engines.Basic/TypeConsumersEngine.cs`.
@@ -510,6 +512,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
   projects count once per project; planning over all kinds is mandatory (a kinds filter must never remove a
   pinning user).
 - Effort: M
+- Done: 1b2cb602. Beyond the plan: implicitly declared and source-less types are skipped as declared types; a same-named multi-target twin of the declaring project is not scanned; the declaring project never counts as a test consumer; empty `kinds` = all kinds; null declaring compilation throws ToolPreconditionException. IsGeneratedPath has three private copies (INBOX line added).
 
 ### Step 10 - Engine tests
 - Files (new): `RoslynSentinel.Tests.Basic/TypeConsumersEngineTests.cs`.
@@ -535,6 +538,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: `RunTest` of the class passes.
 - Defaults: as Step 6.
 - Effort: S
+- Done: 0e745fc4, fixture fix cb4c6114 (14 tests green; one test fixture bug, not a body bug).
 
 ### Step 11 - Impl and tool bodies
 - Files: `RoslynSentinel.Tools.Basic/TypePlacementImpl.cs`, `RoslynSentinel.Tools.Basic/TypePlacementTools.cs`.
