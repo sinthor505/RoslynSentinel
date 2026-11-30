@@ -114,6 +114,23 @@ public class ReplaceSnippetReindentTests
     }
 
     [Test]
+    public async Task ReplaceSnippet_Batch_MidLineOldContent_NextLinesNotOverIndentedAsync()
+    {
+        using var h = CreateHarness();
+
+        var result = await h.Tools.ReplaceSnippetTool(
+            reason: "batch: old text starts mid-line, later lines absolute",
+            ProposedChangeAction.apply,
+            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = MidLineOld, NewContent = MidLineNew }]);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(h.Text, Is.EqualTo(Source.Replace(MidLineOld, MidLineNew)),
+            "the batch path must give the same text as the single path: the snippet line keeps its 8-space indent and the continuation lines stay at 8 spaces, not 16");
+        Assert.That(h.Text, Does.Contain("        return total + bonus;\n    }\n"),
+            "the line after the replaced snippet (the closing brace of the method) must keep its 4-space indent");
+    }
+
+    [Test]
     public async Task ReplaceSnippet_Single_IndentAdjusted_SummaryStatesLineCountAsync()
     {
         using var h = CreateHarness();
