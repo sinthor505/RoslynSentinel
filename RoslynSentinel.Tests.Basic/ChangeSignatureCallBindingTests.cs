@@ -24,13 +24,13 @@ public class ChangeSignatureCallBindingTests
 
     private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
 
-    private static BasicRefactoringEngine CreateEngine(InMemoryWorkspace workspace) =>
-        Battery.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Battery.Basic.TestEngines.SentinelConfiguration());
+    private static SignatureEditEngine CreateEngine(InMemoryWorkspace workspace) =>
+        Battery.Basic.TestEngines.SignatureEditEngine(workspace.Manager, Battery.Basic.TestEngines.SentinelConfiguration());
 
-    private static Task<ChangeSignatureResult> ChangeAsync(BasicRefactoringEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
+    private static Task<ChangeSignatureResult> ChangeAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
         engine.ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, contextSnippet, null, null, CancellationToken.None, oldSignature);
 
-    private static async Task<string> RefusalMessageAsync(BasicRefactoringEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
+    private static async Task<string> RefusalMessageAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
     {
         var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await ChangeAsync(engine, workspace, fileName, methodName, contextSnippet, oldSignature, parameters));
         return error!.Message;

@@ -18,12 +18,10 @@ public class RemoveMethodParameterSinglePassTests
     private const string TargetPath = "N/Target.cs";
     private const string CallerPath = "N/Caller.cs";
 
-    private static MemberRefactoringEngine BuildEngine(IWorkspaceManager workspaceManager)
+    private static SignatureEditEngine BuildEngine(IWorkspaceManager workspaceManager)
     {
         var config = TestEngines.SentinelConfiguration();
-        var navigation = TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = TestEngines.ValidationEngine(workspaceManager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return TestEngines.MemberRefactoringEngine(workspaceManager, navigation, validation, config);
+        return TestEngines.SignatureEditEngine(workspaceManager, config);
     }
 
     private static async Task<(DocumentEditResult Result, InMemoryWorkspace Workspace)> RemoveAsync(params (string RelativePath, string Content)[] files)

@@ -62,12 +62,11 @@ public sealed class MemberRefactoringMissMethodTypeTests
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
         new(Battery.Basic.TestTools.RefactoringSignatureImpl(workspace.Manager));
 
-    private static MemberRefactoringEngine CreateEngine(InMemoryWorkspace workspace)
-    {
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validation);
-    }
+    private static SignatureEditEngine CreateSignatureEngine(InMemoryWorkspace workspace) =>
+        Battery.Basic.TestEngines.SignatureEditEngine(workspace.Manager);
+
+    private static MemberEditEngine CreateMemberEditEngine(InMemoryWorkspace workspace) =>
+        Battery.Basic.TestEngines.MemberEditEngine(workspace.Manager);
 
     // ---- MethodSignature view: GetMethodParametersAsync ----
 
@@ -253,7 +252,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), "ComputeTotl"));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), "ComputeTotl"));
         AssertCandidate(ex!.Message, "ComputeTotal", "methodName");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("ComputeTotl"));
@@ -265,7 +264,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task AddRemoveParams_NoSimilarMethod_ThrowsNotFoundWithTheNoCandidateFactAndOneOutlineOption()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), AlienName));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), AlienName));
         AssertNoCandidate(ex!.Message);
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.Message.Split("GetFileOutline").Length - 1, Is.EqualTo(1), "The outline option is named once, not duplicated.");
@@ -279,7 +278,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), "ApplyDiscont"));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), "ApplyDiscont"));
         AssertCandidate(ex!.Message, "ApplyDiscount", "methodName");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("ApplyDiscont"));
@@ -291,7 +290,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task ConvertMethodToProperty_NoSimilarMethod_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), AlienName));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), AlienName));
         AssertNoCandidate(ex!.Message);
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
     }
