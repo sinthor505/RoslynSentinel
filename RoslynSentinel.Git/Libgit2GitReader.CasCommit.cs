@@ -109,7 +109,8 @@ internal sealed partial class Libgit2GitReader
                 {
                     indexLock = HeldIndexLock.Take(probe);
                 }
-                catch (NotSupportedException ex) when (ex.InnerException is IOException)
+                // A delete-pending holder lock surfaces as access denied (UnauthorizedAccessException), so it is contention like IOException.
+                catch (NotSupportedException ex) when (ex.InnerException is IOException or UnauthorizedAccessException)
                 {
                     return CasCommitResult.LockContention(ex.Message);
                 }

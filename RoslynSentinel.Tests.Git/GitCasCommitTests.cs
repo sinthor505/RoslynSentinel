@@ -134,8 +134,10 @@ public class GitCasCommitTests
         var first = Tip(dir);
         Write(dir, "b.txt", "b\n");
         RunGit(dir, "add", "b.txt");
-        using var holder = new FileStream(IndexLockPath(dir), FileMode.CreateNew, FileAccess.Write, FileShare.Delete);
-        File.Delete(IndexLockPath(dir));
+        // delete-on-close fires on Dispose, but the open observer handle keeps the name in delete-pending state.
+        var holder = new FileStream(IndexLockPath(dir), FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1, FileOptions.DeleteOnClose);
+        using var observer = new FileStream(IndexLockPath(dir), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        holder.Dispose();
 
         var result = CommitAll(dir, "ours\n");
 
@@ -146,7 +148,7 @@ public class GitCasCommitTests
     // ---- 3. concurrency ----
 
     // LOAD-SENSITIVE: failed once in a full parallel worktree run at e013154e (2026-11-24: barrier timeout plus UnauthorizedAccessException
-    // on index.lock from HeldIndexLock.Take), passed alone at the same commit. Probable product cause: see the TODO in HeldIndexLock.Take.
+    // on index.lock from HeldIndexLock.Take), passed alone at the same commit. Product cause fixed in 702724a1 (HeldIndexLock.Take treats access denied as lock contention); the test stays load-sensitive (barrier timeout).
     [Test]
     public void TwoInProcessCommittersRacing_LoseNothing_FsckClean()
     {
