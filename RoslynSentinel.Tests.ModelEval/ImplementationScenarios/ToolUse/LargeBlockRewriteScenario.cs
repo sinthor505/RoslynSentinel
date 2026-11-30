@@ -250,25 +250,22 @@ public class QuoteCalculatorTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Throws when the golden no longer contains the text to edit, so a golden change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText)
-        {
-            if (!text.Contains(oldText, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"LargeBlockRewrite variant edit: '{oldText}' is not in the golden.");
-            }
-
-            return text.Replace(oldText, newText, StringComparison.Ordinal);
-        }
-
         const string Done = "DONE: deleted the experiment block and replaced the legacy table with one return statement.";
         const string ReturnLine = "        return weightGrams * RatePerGram(zone);\n";
 
         // Row 1: the unreachable throw after the new return deleted (the brief says it stays).
-        var throwDeleted = Edited(GoldenSource, ReturnLine + "        throw new ArgumentException(\"unknown zone\");\n", ReturnLine);
+        var throwDeleted = ScenarioTemplateEdits.ReplaceExactly(
+            GoldenSource,
+            ReturnLine + "        throw new ArgumentException(\"unknown zone\");\n",
+            ReturnLine,
+            expectedCount: 1);
 
         // Row 2: one of the two blank lines around the deleted experiment block deleted.
-        var blankLineDeleted = Edited(GoldenSource, "    }\n\n\n    public static decimal RatePerGram", "    }\n\n    public static decimal RatePerGram");
+        var blankLineDeleted = ScenarioTemplateEdits.ReplaceExactly(
+            GoldenSource,
+            "    }\n\n\n    public static decimal RatePerGram",
+            "    }\n\n    public static decimal RatePerGram",
+            expectedCount: 1);
 
         // Row 3: the legacy table replaced but the disabled experiment block left in place.
         var onlyTableReplaced = BuildSource(replaceTable: true, removeExperiment: false);

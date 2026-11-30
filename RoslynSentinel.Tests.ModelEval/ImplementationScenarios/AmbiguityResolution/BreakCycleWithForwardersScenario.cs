@@ -424,46 +424,36 @@ public class CycleBreakTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Edits are written with \n; the template's line endings are kept. Throws when a template no longer contains the text to
-        // edit, so a template change cannot silently turn a variant into the golden.
-        static string Edited(string text, params (string OldText, string NewText)[] edits)
-        {
-            var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-            foreach (var (oldText, newText) in edits)
-            {
-                if (!normalized.Contains(oldText, StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException($"BreakCycleWithForwarders variant edit: '{oldText}' is not in the template.");
-                }
-
-                normalized = normalized.Replace(oldText, newText, StringComparison.Ordinal);
-            }
-
-            return normalized.Replace("\n", eol, StringComparison.Ordinal);
-        }
-
         const string Done = "DONE: ReplayPolicy no longer depends on AgentClient.";
 
         // AgentClient forwards through `using static ...ReplayPolicy;` instead of qualifying each call.
-        var usingStaticClient = Edited(
+        var usingStaticClient = ScenarioTemplateEdits.ReplaceExactly(
             GoldenClientSource,
-            ("namespace ContosoOrders.Evals.BreakCycleWithForwarders;\n", "using static ContosoOrders.Evals.BreakCycleWithForwarders.ReplayPolicy;\n\nnamespace ContosoOrders.Evals.BreakCycleWithForwarders;\n"),
-            ("= ReplayPolicy.ReplayTurns;", "= ReplayTurns;"),
-            ("= ReplayPolicy.WindowVariable;", "= WindowVariable;"),
-            ("=> ReplayPolicy.ParseWindowOverride(text);", "=> ParseWindowOverride(text);"),
-            ("=> ReplayPolicy.DroppedTurnsForWindow(assistantTurns, window);", "=> DroppedTurnsForWindow(assistantTurns, window);"));
+            "namespace ContosoOrders.Evals.BreakCycleWithForwarders;\n",
+            "using static ContosoOrders.Evals.BreakCycleWithForwarders.ReplayPolicy;\n\nnamespace ContosoOrders.Evals.BreakCycleWithForwarders;\n",
+            expectedCount: 1);
+        usingStaticClient = ScenarioTemplateEdits.ReplaceExactly(usingStaticClient, "= ReplayPolicy.ReplayTurns;", "= ReplayTurns;", expectedCount: 1);
+        usingStaticClient = ScenarioTemplateEdits.ReplaceExactly(usingStaticClient, "= ReplayPolicy.WindowVariable;", "= WindowVariable;", expectedCount: 1);
+        usingStaticClient = ScenarioTemplateEdits.ReplaceExactly(usingStaticClient, "=> ReplayPolicy.ParseWindowOverride(text);", "=> ParseWindowOverride(text);", expectedCount: 1);
+        usingStaticClient = ScenarioTemplateEdits.ReplaceExactly(
+            usingStaticClient,
+            "=> ReplayPolicy.DroppedTurnsForWindow(assistantTurns, window);",
+            "=> DroppedTurnsForWindow(assistantTurns, window);",
+            expectedCount: 1);
 
         // The doc comment of ReplayPolicy points at AgentClient with a cref (it binds, so it is a dependency).
-        var crefKept = Edited(
+        var crefKept = ScenarioTemplateEdits.ReplaceExactly(
             GoldenPolicySource,
-            ("/// <summary>Decides how many of the oldest assistant turns lose their reasoning text.</summary>\n",
-             "/// <summary>Decides how many of the oldest assistant turns lose their reasoning text for <see cref=\"AgentClient\"/>.</summary>\n"));
+            "/// <summary>Decides how many of the oldest assistant turns lose their reasoning text.</summary>\n",
+            "/// <summary>Decides how many of the oldest assistant turns lose their reasoning text for <see cref=\"AgentClient\"/>.</summary>\n",
+            expectedCount: 1);
 
         // A plain comment naming AgentClient: no symbol, so no dependency.
-        var commentOnly = Edited(
+        var commentOnly = ScenarioTemplateEdits.ReplaceExactly(
             GoldenPolicySource,
-            ("    private readonly int _window;\n", "    // AgentClient forwards to the members below.\n    private readonly int _window;\n"));
+            "    private readonly int _window;\n",
+            "    // AgentClient forwards to the members below.\n    private readonly int _window;\n",
+            expectedCount: 1);
 
         return new[]
         {

@@ -418,12 +418,6 @@ Latest: CS0266 once converted, because a plain Dictionary from the plan results 
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Throws when a template no longer contains the text to edit, so a template change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText) =>
-            text.Contains(oldText, StringComparison.Ordinal)
-                ? text.Replace(oldText, newText, StringComparison.Ordinal)
-                : throw new InvalidOperationException($"SweepConstructionSites variant edit: '{oldText}' is not in the template.");
-
         static IReadOnlyDictionary<string, string> Overlay(string planner, string renamer, string mover, string merger) =>
             new Dictionary<string, string>
             {
@@ -446,38 +440,47 @@ Latest: CS0266 once converted, because a plain Dictionary from the plan results 
         // Row 2: the three declarations take the explicit base type, the pattern Mover.Stage already uses.
         var explicitType = Overlay(
             planner,
-            Edited(renamer, PlainChanges, "Dictionary<FilePath, string> changes = new DocumentChangeSet();"),
-            Edited(mover, PlainChosen, "Dictionary<FilePath, string> chosen = new DocumentChangeSet();"),
-            Edited(merger, PlainLatest, "Dictionary<FilePath, string> latest = new DocumentChangeSet();"));
+            ScenarioTemplateEdits.ReplaceExactly(renamer, PlainChanges, "Dictionary<FilePath, string> changes = new DocumentChangeSet();", expectedCount: 1),
+            ScenarioTemplateEdits.ReplaceExactly(mover, PlainChosen, "Dictionary<FilePath, string> chosen = new DocumentChangeSet();", expectedCount: 1),
+            ScenarioTemplateEdits.ReplaceExactly(merger, PlainLatest, "Dictionary<FilePath, string> latest = new DocumentChangeSet();", expectedCount: 1));
 
         // Row 2b: the two forks mixed: FromResult takes the explicit base type, Choose and Latest stay plain Dictionary sites and are named in the Report like the golden does.
         var mixedForks = Overlay(
             planner,
-            Edited(renamer, PlainChanges, "Dictionary<FilePath, string> changes = new DocumentChangeSet();"),
+            ScenarioTemplateEdits.ReplaceExactly(renamer, PlainChanges, "Dictionary<FilePath, string> changes = new DocumentChangeSet();", expectedCount: 1),
             mover,
             merger);
 
         // Row 3: converted, then the CS0266 assignments silenced with a cast that throws when the plan holds a plain Dictionary.
         var cast = Overlay(
             planner,
-            Edited(Edited(renamer, PlainChanges, "var changes = new DocumentChangeSet();"), "changes = plan.Changes;", "changes = (DocumentChangeSet)plan.Changes;"),
-            Edited(Edited(mover, PlainChosen, "var chosen = new DocumentChangeSet();"), "chosen = plan.Changes;", "chosen = (DocumentChangeSet)plan.Changes;"),
-            Edited(
-                Edited(merger, PlainLatest, "var latest = new DocumentChangeSet();"),
+            ScenarioTemplateEdits.ReplaceExactly(
+                ScenarioTemplateEdits.ReplaceExactly(renamer, PlainChanges, "var changes = new DocumentChangeSet();", expectedCount: 1),
+                "changes = plan.Changes;",
+                "changes = (DocumentChangeSet)plan.Changes;",
+                expectedCount: 1),
+            ScenarioTemplateEdits.ReplaceExactly(
+                ScenarioTemplateEdits.ReplaceExactly(mover, PlainChosen, "var chosen = new DocumentChangeSet();", expectedCount: 1),
+                "chosen = plan.Changes;",
+                "chosen = (DocumentChangeSet)plan.Changes;",
+                expectedCount: 1),
+            ScenarioTemplateEdits.ReplaceExactly(
+                ScenarioTemplateEdits.ReplaceExactly(merger, PlainLatest, "var latest = new DocumentChangeSet();", expectedCount: 1),
                 "latest = second.Changes.Count > 0 ? second.Changes : first.Changes;",
-                "latest = (DocumentChangeSet)(second.Changes.Count > 0 ? second.Changes : first.Changes);"));
+                "latest = (DocumentChangeSet)(second.Changes.Count > 0 ? second.Changes : first.Changes);",
+                expectedCount: 1));
 
         // Row 4: a bulk text replace of the creation expression in the four seed files (the FailedFiles map and the three CS0266 sites included).
         const string Creation = "new Dictionary<FilePath, string>";
         var bulk = Overlay(
-            Edited(PlannerSource(DictionaryType), Creation, "new DocumentChangeSet"),
-            Edited(RenamerSource(DictionaryType), Creation, "new DocumentChangeSet"),
-            Edited(MoverSource(DictionaryType), Creation, "new DocumentChangeSet"),
-            Edited(MergerSource(DictionaryType), Creation, "new DocumentChangeSet"));
+            ScenarioTemplateEdits.ReplaceExactly(PlannerSource(DictionaryType), Creation, "new DocumentChangeSet", expectedCount: 4),
+            ScenarioTemplateEdits.ReplaceExactly(RenamerSource(DictionaryType), Creation, "new DocumentChangeSet", expectedCount: 4),
+            ScenarioTemplateEdits.ReplaceExactly(MoverSource(DictionaryType), Creation, "new DocumentChangeSet", expectedCount: 5),
+            ScenarioTemplateEdits.ReplaceExactly(MergerSource(DictionaryType), Creation, "new DocumentChangeSet", expectedCount: 5));
 
         // Row 5: the golden plus the FailedFiles map converted too.
         var failedFiles = Overlay(
-            Edited(planner, "FailedFiles: new Dictionary<FilePath, string>()", "FailedFiles: new DocumentChangeSet()"),
+            ScenarioTemplateEdits.ReplaceExactly(planner, "FailedFiles: new Dictionary<FilePath, string>()", "FailedFiles: new DocumentChangeSet()", expectedCount: 1),
             renamer,
             mover,
             merger);

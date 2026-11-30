@@ -387,47 +387,37 @@ public class FolderNamespaceTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Edits are written with \n; the template's line endings are kept. Throws when a template no longer contains the text to
-        // edit, so a template change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText)
-        {
-            var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-            if (!normalized.Contains(oldText, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"ShareHelperDifferingRules variant edit: '{oldText}' is not in the template.");
-            }
-
-            return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-        }
-
         const string Done = "DONE: shared the folder-segment code through FolderNamespace.Expected.";
 
         const string GoldenDeviationComment = "// Deviation: the root differs from FileTools.DescribeKept (the csproj RootNamespace here, DefaultNamespace there); only the folder part is shared.";
 
         // A deviation comment with the prefix and without any of the words the old keyword check looked for (13.2).
-        var commentWithoutKeywords = Edited(
+        var commentWithoutKeywords = ScenarioTemplateEdits.ReplaceExactly(
             GoldenStructureSource,
             GoldenDeviationComment,
-            "// Deviation: the two callers choose the namespace base differently; only the folder part is shared.");
+            "// Deviation: the two callers choose the namespace base differently; only the folder part is shared.",
+            expectedCount: 1);
 
         // The deviation is a `///` doc comment on DeriveExpected, and no `//` Deviation: comment is left: a doc comment does not count (13.r).
-        var docCommentOnly = Edited(
-            Edited(
+        var docCommentOnly = ScenarioTemplateEdits.ReplaceExactly(
+            ScenarioTemplateEdits.ReplaceExactly(
                 GoldenStructureSource,
                 "        " + GoldenDeviationComment + "\n",
-                string.Empty),
+                string.Empty,
+                expectedCount: 1),
             "    private static string DeriveExpected(",
-            "    /// Deviation: the root differs from FileTools.DescribeKept (the csproj RootNamespace here, DefaultNamespace there); only the folder part is shared.\n    private static string DeriveExpected(");
+            "    /// Deviation: the root differs from FileTools.DescribeKept (the csproj RootNamespace here, DefaultNamespace there); only the folder part is shared.\n    private static string DeriveExpected(",
+            expectedCount: 1);
 
         // The comment is there but does not start with the Deviation: prefix the brief asks for (13.r).
-        var noPrefix = Edited(
+        var noPrefix = ScenarioTemplateEdits.ReplaceExactly(
             GoldenStructureSource,
             GoldenDeviationComment,
-            "// The root differs from FileTools.DescribeKept (the csproj RootNamespace here, DefaultNamespace there); only the folder part is shared.");
+            "// The root differs from FileTools.DescribeKept (the csproj RootNamespace here, DefaultNamespace there); only the folder part is shared.",
+            expectedCount: 1);
 
         // The helper trims the root for both callers: FileTools now trims a padded DefaultNamespace, which RootRuleTests pins (13.5).
-        var helperTrims = Edited(GoldenHelperSource, "new[] { rootNamespace }", "new[] { rootNamespace.Trim() }");
+        var helperTrims = ScenarioTemplateEdits.ReplaceExactly(GoldenHelperSource, "new[] { rootNamespace }", "new[] { rootNamespace.Trim() }", expectedCount: 1);
 
         return new[]
         {

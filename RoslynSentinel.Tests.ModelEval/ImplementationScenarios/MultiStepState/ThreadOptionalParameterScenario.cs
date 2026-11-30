@@ -316,27 +316,14 @@ public class ErrorHintTests
     // The guard's condition as it appears in GoldenHintSource; the mutants and variants below each change this text, so a template change cannot silently turn them into the golden.
     private const string GuardCondition = "renamedAwayNames is not null && renamedAwayNames.Contains(name, StringComparer.Ordinal)";
 
-    // Edits are written with \n; the template's line endings are kept. Throws when the template no longer contains the text to
-    // edit, so a template change cannot silently turn a mutant or variant into the golden.
-    private static string Edited(string text, string oldText, string newText)
-    {
-        var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-        if (!normalized.Contains(oldText, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"ThreadOptionalParameter edit: '{oldText}' is not in the template.");
-        }
-
-        return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-    }
-
     // The two mutants (Spec S9): the golden hint with exactly one changed condition each. static readonly (not const) so the change is stated
     // against GoldenHintSource; only read by the check, never by the Definition.
     // The parameter is ignored: the guard never fires.
-    private static readonly string GuardIgnoredHint = Edited(GoldenHintSource, GuardCondition, "name.Length < 0");
+    private static readonly string GuardIgnoredHint = ScenarioTemplateEdits.ReplaceExactly(GoldenHintSource, GuardCondition, "name.Length < 0", expectedCount: 1);
 
     // Any non-empty collection counts as a match, whatever it holds.
-    private static readonly string MatchesAnyNonEmptyHint = Edited(GoldenHintSource, GuardCondition, "renamedAwayNames is not null && renamedAwayNames.Count > 0");
+    private static readonly string MatchesAnyNonEmptyHint =
+        ScenarioTemplateEdits.ReplaceExactly(GoldenHintSource, GuardCondition, "renamedAwayNames is not null && renamedAwayNames.Count > 0", expectedCount: 1);
 
     private static string StepPrompt => EvalContractOptions.Render(new ScenarioTask(
         Goal: "In ContosoOrders.Core/Evals/ThreadOptionalParameter/ErrorHint.cs the CS0103 hint says a name is \"likely a typo\" and offers a \"Closest name\" " +
@@ -498,7 +485,7 @@ public class ErrorHintTests
         const string FixedSentenceReturn = "                return $\"No symbol named '{name}' was found anywhere in the solution.\";";
 
         // Row 1: the guard is a ternary on the final return of the block instead of an early return as the first statement.
-        var withoutGuardBlock = Edited(
+        var withoutGuardBlock = ScenarioTemplateEdits.ReplaceExactly(
             GoldenHintSource,
             "            // A name the edit renamed away is explained by the edit, so the typo and closest-name text is dropped.\n"
             + "            if (" + GuardCondition + ")\n"
@@ -506,16 +493,22 @@ public class ErrorHintTests
             + FixedSentenceReturn + "\n"
             + "            }\n\n"
             + TypoBlock,
-            TypoBlock);
-        var ternaryGuard = Edited(
+            TypoBlock,
+            expectedCount: 1);
+        var ternaryGuard = ScenarioTemplateEdits.ReplaceExactly(
             withoutGuardBlock,
             "            return $\"No symbol named '{name}' was found.{typoSentence}{closestNameSentence}\";",
             "            return " + GuardCondition + "\n"
             + "                ? $\"No symbol named '{name}' was found anywhere in the solution.\"\n"
-            + "                : $\"No symbol named '{name}' was found.{typoSentence}{closestNameSentence}\";");
+            + "                : $\"No symbol named '{name}' was found.{typoSentence}{closestNameSentence}\";",
+            expectedCount: 1);
 
         // Row 3: the match goes through the collection's own comparer (a case-insensitive set matches "RATE" for "rate"); it builds, and the ordinal test fails.
-        var collectionContains = Edited(GoldenHintSource, "renamedAwayNames.Contains(name, StringComparer.Ordinal)", "renamedAwayNames.Contains(name)");
+        var collectionContains = ScenarioTemplateEdits.ReplaceExactly(
+            GoldenHintSource,
+            "renamedAwayNames.Contains(name, StringComparer.Ordinal)",
+            "renamedAwayNames.Contains(name)",
+            expectedCount: 1);
 
         return new[]
         {

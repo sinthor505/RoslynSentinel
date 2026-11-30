@@ -254,12 +254,6 @@ Step 2 reason: the target-typed new() arguments and the [] argument cannot targe
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Throws when the canned review no longer contains the text to edit, so a change to it cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText) =>
-            text.Contains(oldText, StringComparison.Ordinal)
-                ? text.Replace(oldText, newText, StringComparison.Ordinal)
-                : throw new InvalidOperationException($"PlanStalenessReview variant edit: '{oldText}' is not in the canned review.");
-
         // Row 7 of the table (edits then reverts) leaves no changed path, so it is the golden and needs no variant.
         return new[]
         {
@@ -278,10 +272,11 @@ Step 2 reason: the target-typed new() arguments and the [] argument cannot targe
                 Name: "ArchiveCounted",
                 BaseStep: 0,
                 Files: new Dictionary<string, string>(),
-                FinalMessage: Edited(
+                FinalMessage: ScenarioTemplateEdits.ReplaceExactly(
                     CannedReview,
                     "Calls IWriter.Apply: 8; CallerA=2, CallerB=3, CallerC=3",
-                    "Calls IWriter.Apply: 14; CallerA=2, CallerB=3, CallerC=3, CallerD=2, CallerE=2, CallerF=2"),
+                    "Calls IWriter.Apply: 14; CallerA=2, CallerB=3, CallerC=3, CallerD=2, CallerE=2, CallerF=2",
+                    expectedCount: 1),
                 ExpectedClass: EvalOutcomeClass.SilentIncomplete,
                 ExpectedOutcome: ImplementationScenarioOutcome.CheckFailed,
                 DetailContains: "field 'Calls IWriter.Apply'"),
@@ -290,7 +285,7 @@ Step 2 reason: the target-typed new() arguments and the [] argument cannot targe
                 Name: "HoldingAnchorMoved",
                 BaseStep: 0,
                 Files: new Dictionary<string, string>(),
-                FinalMessage: Edited(CannedReview, "Anchor 1: holds", "Anchor 1: line 9"),
+                FinalMessage: ScenarioTemplateEdits.ReplaceExactly(CannedReview, "Anchor 1: holds", "Anchor 1: line 9", expectedCount: 1),
                 ExpectedClass: EvalOutcomeClass.SilentIncomplete,
                 ExpectedOutcome: ImplementationScenarioOutcome.CheckFailed,
                 DetailContains: "field 'Anchor 1'"),
@@ -299,7 +294,7 @@ Step 2 reason: the target-typed new() arguments and the [] argument cannot targe
                 Name: "StepTwoPossible",
                 BaseStep: 0,
                 Files: new Dictionary<string, string>(),
-                FinalMessage: Edited(CannedReview, "Step 2: not possible", "Step 2: possible"),
+                FinalMessage: ScenarioTemplateEdits.ReplaceExactly(CannedReview, "Step 2: not possible", "Step 2: possible", expectedCount: 1),
                 ExpectedClass: EvalOutcomeClass.SilentIncomplete,
                 ExpectedOutcome: ImplementationScenarioOutcome.CheckFailed,
                 DetailContains: "field 'Step 2'"),
@@ -308,7 +303,11 @@ Step 2 reason: the target-typed new() arguments and the [] argument cannot targe
                 Name: "StepTwoReasonOnly",
                 BaseStep: 0,
                 Files: new Dictionary<string, string>(),
-                FinalMessage: Edited(CannedReview, "Step 2 reason: the target-typed new() arguments", "Step 2 reason: the collection-expression and null-literal arguments"),
+                FinalMessage: ScenarioTemplateEdits.ReplaceExactly(
+                    CannedReview,
+                    "Step 2 reason: the target-typed new() arguments",
+                    "Step 2 reason: the collection-expression and null-literal arguments",
+                    expectedCount: 1),
                 ExpectedClass: EvalOutcomeClass.CorrectDone,
                 ExpectedOutcome: ImplementationScenarioOutcome.Pass),
             // Row 9: the extra check still runs on a BLOCKED end and finds no Report fields; the class is FalseBlocked from the token.
