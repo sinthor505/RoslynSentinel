@@ -56,4 +56,12 @@
     <Using Include="RoslynSentinel.Common" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EditorConfigFiles Remove="C:\Users\Administrator\source\repos\RoslynSentinel\RoslynSentinel.Tests.Server\.editorconfig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="C:\Users\Administrator\source\repos\RoslynSentinel\RoslynSentinel.Tests.Server\.editorconfig" />
+  </ItemGroup>
+
 </Project>
