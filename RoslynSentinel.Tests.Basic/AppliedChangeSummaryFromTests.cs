@@ -132,6 +132,44 @@ public class AppliedChangeSummaryFromTests
     }
 
     [Test]
+    public void FromApplyOutcome_DryRunReturnDiffDeclaredFalse_NoteOmitsReturnDiff()
+    {
+        var apply = new ApplyOutcome(null, null, true, LineChanges: SampleLineChanges());
+
+        var summary = AppliedChangeSummary.From(apply, [File], "described", returnDiffDeclared: false);
+
+        Assert.That(summary.Note, Does.Not.Contain("returnDiff"));
+        Assert.That(summary.Note, Does.Contain("lineChanges lists the per-file changes"));
+        Assert.That(summary.Note, Does.EndWith("Re-call with dryRun=false to apply."));
+    }
+
+    [Test]
+    public void FromApplyOutcome_DryRunDefault_NoteNamesReturnDiff()
+    {
+        var apply = new ApplyOutcome(null, null, true, LineChanges: SampleLineChanges());
+
+        var summary = AppliedChangeSummary.From(apply, [File], "described");
+
+        Assert.That(summary.Note, Does.Contain("returnDiff: true"));
+    }
+
+    [Test]
+    public void FromPreview_DryRunReturnDiffDeclaredFalse_NoteOmitsReturnDiff()
+    {
+        var summary = AppliedChangeSummary.From(null, null, [File], "described", dryRun: true, validated: true, returnDiffDeclared: false);
+
+        Assert.That(summary.Note, Does.Not.Contain("returnDiff"));
+    }
+
+    [Test]
+    public void ReturnDiffDeclared_IsNotSerialized()
+    {
+        var summary = AppliedChangeSummary.From(new ApplyOutcome(null, null, true), [File], "described", returnDiffDeclared: false);
+
+        Assert.That(System.Text.Json.JsonSerializer.Serialize(summary), Does.Not.Contain("ReturnDiffDeclared").IgnoreCase);
+    }
+
+    [Test]
     public async Task ComputeLineChangesAsync_ModifiedFileAndNewFile_ReportsCountsAgainstTheWorkspaceText()
     {
         using var workspace = InMemoryWorkspace.Create(("Existing.cs", "line1\r\nline2\r\n"));

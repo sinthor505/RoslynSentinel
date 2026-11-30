@@ -542,7 +542,7 @@ public class CoreRefactoringImpl
                 return new SentinelCallToolResult<AppliedChangeSummary>
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun),
+                    SuccessData = AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false),
                     Findings = facts
                 };
             }
@@ -578,7 +578,7 @@ public class CoreRefactoringImpl
             return new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, affectedFiles, description),
+                SuccessData = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false),
                 Findings = (apply.Findings ?? []).Concat(facts).ToList()
             };
         }

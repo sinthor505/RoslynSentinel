@@ -462,7 +462,7 @@ public class WholeFileWriteImpl
             return new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, affectedFiles, description),
+                SuccessData = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false),
                 Findings = findings
             };
         }

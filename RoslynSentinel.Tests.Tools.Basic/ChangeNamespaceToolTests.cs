@@ -48,6 +48,7 @@ public sealed class ChangeNamespaceToolTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData?.Status, Is.EqualTo("dry_run_ok"));
+        Assert.That(result.SuccessData?.Note, Does.Not.Contain("returnDiff"), "ChangeNamespace declares no returnDiff parameter, so the note must not name it.");
         Assert.That(result.SuccessData?.AffectedFiles, Has.Count.EqualTo(2), "The widget and its consumer both change, so the dry run counts two files.");
         Assert.That(await File.ReadAllTextAsync(widgetPath), Is.EqualTo(widgetBefore), "A dry run must not write the widget.");
         Assert.That(await File.ReadAllTextAsync(consumerPath), Is.EqualTo(consumerBefore), "A dry run must not write the consumer.");

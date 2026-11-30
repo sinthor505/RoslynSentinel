@@ -94,7 +94,7 @@ internal static class MoveFileCopyAndObsolete
         return new SentinelCallToolResult<AppliedChangeSummary>
         {
             IsError = false,
-            SuccessData = AppliedChangeSummary.From(apply, affected, description),
+            SuccessData = AppliedChangeSummary.From(apply, affected, description, returnDiffDeclared: false),
             Findings = apply.Findings ?? []
         };
     }

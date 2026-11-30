@@ -57,7 +57,8 @@ public record AppliedChangeSummary(
         DocumentChangeSet? changedContent = null,
         bool validated = true,
         int? workspaceVersion = null,
-        List<AppliedEditSpan>? editSpans = null)
+        List<AppliedEditSpan>? editSpans = null,
+        bool returnDiffDeclared = true)
         => new(
             apply.ChangeId,
             affectedFiles,
@@ -69,7 +70,10 @@ public record AppliedChangeSummary(
             validated,
             apply.LineChanges,
             editSpans,
-            apply.Findings);
+            apply.Findings)
+        {
+            ReturnDiffDeclared = returnDiffDeclared
+        };
 
     /// <summary>
     /// Builds the summary of a preview-only result that has no <see cref="ApplyOutcome"/> (autoStage=false: proposed contents, nothing written,
@@ -84,7 +88,8 @@ public record AppliedChangeSummary(
         bool dryRun = false,
         string? diff = null,
         DocumentChangeSet? changedContent = null,
-        bool validated = false)
+        bool validated = false,
+        bool returnDiffDeclared = true)
         => new(
             null,
             affectedFiles,
@@ -96,7 +101,10 @@ public record AppliedChangeSummary(
             validated,
             lineChanges,
             null,
-            findings);
+            findings)
+        {
+            ReturnDiffDeclared = returnDiffDeclared
+        };
 
     /// <summary>
     /// true when no-stage result (autoStage=false): proposed contents only, nothing written to disk.
@@ -112,6 +120,12 @@ public record AppliedChangeSummary(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DocumentChangeSet? ChangedContent { get; init; } = (DryRun || Validated) && !ChangedContentOptions.InlineOnApply ? null : ChangedContent;
 
+    /// <summary>
+    /// false when the producing tool does not declare a returnDiff parameter: <see cref="Note"/> then omits the returnDiff clause. Defaults to true. Not serialized.
+    /// </summary>
+    [JsonIgnore]
+    public bool ReturnDiffDeclared { get; init; } = true;
+
     public string Note
     {
         get
@@ -119,12 +133,14 @@ public record AppliedChangeSummary(
             if (DryRun)
             {
                 // returnDiff may be hidden from the lean schema profile, but the server still accepts it at call time.
-                // TODO this note names returnDiff for tools that do not declare it (ChangeNamespace rejects it)
+                // A tool that does not declare returnDiff (ChangeNamespace, MoveFile) passes returnDiffDeclared: false so the note does not name a parameter it rejects.
                 var preview = ChangedContent != null
                     ? "The proposed file contents are in changedContent."
                     : !string.IsNullOrEmpty(Diff)
                         ? "The diff is the preview."
-                        : "Compact preview: lineChanges lists the per-file changes. To see the diff, re-call the same tool with the same arguments plus returnDiff: true (keep dryRun=true).";
+                        : ReturnDiffDeclared
+                            ? "Compact preview: lineChanges lists the per-file changes. To see the diff, re-call the same tool with the same arguments plus returnDiff: true (keep dryRun=true)."
+                            : "Compact preview: lineChanges lists the per-file changes.";
                 return $"Validated - introduces no new compiler errors. Not written to disk (dryRun=true). {preview} Re-call with dryRun=false to apply.";
             }
 
