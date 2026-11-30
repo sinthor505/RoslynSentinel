@@ -117,6 +117,59 @@ public class AnalyzerRuleStoreTests
         Assert.That(Directory.Exists(Path.Combine(_tempRoot, ".roslynsentinel")), Is.False, "no .roslynsentinel folder should be created without an attached store");
     }
 
+    [Test]
+    public void SwitchingStores_ResetsPreviousStoresDisabledRules()
+    {
+        var rootB = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(rootB);
+        try
+        {
+            var config = new SentinelConfiguration();
+            config.AttachStore(new AnalyzerRuleStore(_tempRoot));
+            config.SetRuleStatus("LargeTypes", false);
+            Assert.That(config.IsRuleEnabled("LargeTypes"), Is.False, "LargeTypes should be disabled before switching");
+
+            config.AttachStore(new AnalyzerRuleStore(rootB));
+
+            AssertAllEnabledExcept(config);
+            var persisted = new AnalyzerRuleStore(_tempRoot).LoadDisabled();
+            Assert.That(persisted, Is.Not.Null, "the first store's file should still exist");
+            Assert.That(persisted!, Does.Contain("LargeTypes"), "the first store should still list LargeTypes as disabled");
+        }
+        finally
+        {
+            if (Directory.Exists(rootB))
+            {
+                Directory.Delete(rootB, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public void SwitchingToMissingStore_ReEnablesAllRules()
+    {
+        var first = new SentinelConfiguration();
+        first.AttachStore(new AnalyzerRuleStore(_tempRoot));
+        first.SetRuleStatus("LargeTypes", false);
+
+        var config = new SentinelConfiguration();
+        config.AttachStore(new AnalyzerRuleStore(_tempRoot));
+        Assert.That(config.IsRuleEnabled("LargeTypes"), Is.False, "LargeTypes should be disabled after attaching the persisted store");
+
+        var emptyRoot = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(emptyRoot);
+        try
+        {
+            config.AttachStore(new AnalyzerRuleStore(emptyRoot));
+
+            AssertAllEnabledExcept(config);
+        }
+        finally
+        {
+            Directory.Delete(emptyRoot, recursive: true);
+        }
+    }
+
     private static void AssertAllEnabledExcept(SentinelConfiguration config, params string[] disabledNames)
     {
         foreach (var rule in AnalyzerRuleCatalog.All)

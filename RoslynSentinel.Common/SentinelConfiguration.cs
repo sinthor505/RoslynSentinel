@@ -64,8 +64,9 @@ public class SentinelConfiguration
     }
 
     /// <summary>
-    /// Attaches a store and loads its disabled rule names over the in-memory state. A missing or unreadable
-    /// file leaves the in-memory state unchanged. Later SetRuleStatus and BatchUpdateRuleStatus calls persist to the store.
+    /// Attaches a store: resets every rule to enabled, then applies the store's disabled rule names. The persisted
+    /// state of the attached solution root is therefore the only source after a load; a missing or unreadable file
+    /// leaves all rules enabled. Later SetRuleStatus and BatchUpdateRuleStatus calls persist to the store.
     /// </summary>
     public void AttachStore(AnalyzerRuleStore store)
     {
@@ -73,12 +74,9 @@ public class SentinelConfiguration
         lock (_storeLock)
         {
             _store = store;
-            if (disabled is not null)
+            foreach (var rule in AnalyzerRuleCatalog.All)
             {
-                foreach (var rule in AnalyzerRuleCatalog.All)
-                {
-                    _features[rule.Name] = !disabled.Contains(rule.Name, StringComparer.Ordinal);
-                }
+                _features[rule.Name] = disabled is null || !disabled.Contains(rule.Name, StringComparer.Ordinal);
             }
         }
     }
