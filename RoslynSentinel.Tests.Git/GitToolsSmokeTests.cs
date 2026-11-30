@@ -40,7 +40,7 @@ public class GitToolsSmokeTests
         // Each test gets its own writable copy of the shared template repo (built once, see
         // TemplateRepo) instead of spawning init/config/add/commit per test.
         _repoDir = Path.Combine(Path.GetTempPath(), "RoslynSentinelGitSmoke_" + Guid.NewGuid());
-        CopyDirectory(TemplateRepo.Value, _repoDir);
+        GitTestRepo.CopyRepo(TemplateRepo.Value, _repoDir);
 
         // GitTools only ever calls GetSolutionRoot() to find the git root - it doesn't need a real
         // Roslyn solution loaded, so FakeWorkspaceManager.SolutionPath alone is enough (see its own
@@ -3151,14 +3151,13 @@ public class GitToolsSmokeTests
     {
         var templateDir = Path.Combine(Path.GetTempPath(), "RoslynSentinelGitTemplate_" + Guid.NewGuid());
         Directory.CreateDirectory(templateDir);
-        RunGit(templateDir, "init");
-        // pin the in-process commit route off: this fixture tests the CLI route
-        RunGit(templateDir, "config", "roslynsentinel.inProcessCommit", "false");
+        // InitRepo also pins roslynsentinel.inProcessCommit=false (the CLI commit route)
+        GitTestRepo.InitRepo(templateDir);
+        // identity stays in repo config: GitTools commits without -c user flags
         RunGit(templateDir, "config", "user.email", "test@example.com");
         RunGit(templateDir, "config", "user.name", "Test");
         File.WriteAllText(Path.Combine(templateDir, "README.md"), "hello");
-        RunGit(templateDir, "add", "-A");
-        RunGit(templateDir, "commit", "-m", "initial commit");
+        GitTestRepo.CommitAll(templateDir, "initial commit");
         return templateDir;
     }
 
@@ -3169,24 +3168,6 @@ public class GitToolsSmokeTests
         if (TemplateRepo.IsValueCreated)
         {
             DeleteDirectoryTree(TemplateRepo.Value);
-        }
-    }
-
-    // TODO replace BuildTemplateRepo/CopyDirectory with GitTestRepo.CopyRepo
-    // Recursive copy (including .git). Clears read-only attributes on the copies so each test repo is writable.
-    private static void CopyDirectory(string sourceDir, string destinationDir)
-    {
-        Directory.CreateDirectory(destinationDir);
-        foreach (var file in Directory.EnumerateFiles(sourceDir))
-        {
-            var destinationFile = Path.Combine(destinationDir, Path.GetFileName(file));
-            File.Copy(file, destinationFile);
-            File.SetAttributes(destinationFile, FileAttributes.Normal);
-        }
-
-        foreach (var subDirectory in Directory.EnumerateDirectories(sourceDir))
-        {
-            CopyDirectory(subDirectory, Path.Combine(destinationDir, Path.GetFileName(subDirectory)));
         }
     }
 
