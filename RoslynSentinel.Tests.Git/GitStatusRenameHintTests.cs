@@ -84,9 +84,12 @@ public class GitStatusRenameHintTests
 
     private static IGitReader ReaderFor(bool useLibgit2) => useLibgit2 ? new Libgit2GitReader() : new CliGitReader();
 
+    private static GitEngine EngineFor(IGitReader reader) =>
+        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+
     private async Task<GitStatusResult> StatusAsync(IGitReader reader)
     {
-        var impl = new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        var impl = EngineFor(reader);
         return await impl.StatusAsync(_repoDir, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
     }
 
@@ -127,7 +130,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content);
         var status = await StatusAsync(reader);
 
-        var findings = GitStatusRenameHints.Findings(_repoDir, status, movePairs: null, reader);
+        var findings = GitStatusRenameHints.Findings(_repoDir, status, movePairs: null, EngineFor(reader));
 
         Assert.That(findings, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
@@ -147,7 +150,7 @@ public class GitStatusRenameHintTests
         CommitThenMoveOnDisk(Content + "// edited\n");
         var status = await StatusAsync(reader);
 
-        var findings = GitStatusRenameHints.Findings(_repoDir, status, movePairs: null, reader);
+        var findings = GitStatusRenameHints.Findings(_repoDir, status, movePairs: null, EngineFor(reader));
 
         Assert.That(findings, Is.Empty);
     }
@@ -162,7 +165,7 @@ public class GitStatusRenameHintTests
         Write(NewPath, string.Empty);
         var status = await StatusAsync(reader);
 
-        var findings = GitStatusRenameHints.Findings(_repoDir, status, movePairs: null, reader);
+        var findings = GitStatusRenameHints.Findings(_repoDir, status, movePairs: null, EngineFor(reader));
 
         Assert.That(findings, Is.Empty, "Every empty file equals every other, so an empty pair says nothing about a move.");
     }

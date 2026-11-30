@@ -10,6 +10,7 @@ public interface IGitOperations
     Task<GitConfigResult> ConfigAsync(string gitRoot, GitAction? action, string? key, string? value, CancellationToken cancellationToken);
 
     Task<GitDiffResult> DiffAsync(string gitRoot, string target, string? paths, int maxBytes, bool nameOnly, bool stat, CancellationToken cancellationToken);
+    IReadOnlyList<(string Deleted, string Untracked)> FindIdenticalContentRenames(string gitRoot, IReadOnlyList<string> deleted, IReadOnlyList<string> untracked, ISet<string> claimedDeleted, ISet<string> claimedUntracked);
     Task<GitRemoteResult> FetchAsync(string gitRoot, string remoteName, CancellationToken cancellationToken);
     Task<GitHunksResult> HunksAsync(string gitRoot, string? paths, int count, CancellationToken cancellationToken);
     Task<GitLogResult> LogAsync(string gitRoot, int count, string? refName, string? paths, string? pickaxe, bool pickaxeRegex, bool follow, CancellationToken cancellationToken, bool nameOnly = false);

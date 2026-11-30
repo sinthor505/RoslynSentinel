@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 using RoslynSentinel.Common;
@@ -13,32 +12,24 @@ namespace RoslynSentinel.Tools.Basic;
 /// Tier 1 is definitive: the operation blobs of <c>MoveFile</c> (tool name <c>move_file</c>, not marked <c>.undone</c>), each listing the
 /// written destination and the deleted source. The blob is the durable source rather than <see cref="FileMoveMemory"/>, which is in
 /// memory only, is cleared on a solution load, carries no change id and does not know about an undo.
-/// Tier 2: a deleted path whose HEAD blob equals the text of an untracked file (exact string compare after the same BOM drop the
-/// readers apply), bounded to <see cref="MaxCandidates"/> deleted and <see cref="MaxCandidates"/> untracked paths and files of at most
-/// <see cref="MaxFileBytes"/> bytes. Empty files are never paired (every empty file equals every other).
+/// Tier 2: a deleted path whose HEAD blob equals the text of an untracked file. The Git engine finds those pairs
+/// (<see cref="IGitOperations.FindIdenticalContentRenames"/>: bounds, size cap and empty-file rule live there); this class only renders them.
 /// Everything is fail-open: a hint is a convenience and never fails the status call.
 /// DTO-EXEMPT: no new data type; a move pair is a value tuple (repo-relative source, repo-relative destination, change id).
 /// </summary>
 internal static class GitStatusRenameHints
 {
-    /// <summary>Most deleted paths, and most untracked paths, considered by tier 2.</summary>
-    internal const int MaxCandidates = 20;
-
-    /// <summary>Largest file tier 2 reads (on disk, and the HEAD blob as characters).</summary>
-    internal const long MaxFileBytes = 1024 * 1024;
-
     /// <summary>Most <c>move_file</c> blobs opened per status call, newest first.</summary>
     internal const int MaxMoveBlobsOpened = 100;
 
     private const long MaxBlobBytes = 32L * 1024 * 1024;
     private const string FindingSource = "Git";
-    private static readonly TimeSpan GitTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// Tier 1 then tier 2 findings for <paramref name="status"/>, ordered by source path within each tier. <paramref name="movePairs"/> is null to
     /// skip tier 1 (a status of another repository). Paths in the status are repo-root-relative with '/'; <paramref name="gitRoot"/> is that root.
     /// </summary>
-    internal static IReadOnlyList<Finding> Findings(string gitRoot, GitStatusResult status, IReadOnlyList<MovePair>? movePairs, IGitReader reader)
+    internal static IReadOnlyList<Finding> Findings(string gitRoot, GitStatusResult status, IReadOnlyList<MovePair>? movePairs, IGitOperations git)
     {
         try
         {
@@ -57,7 +48,7 @@ internal static class GitStatusRenameHints
                 findings.AddRange(MoveRecordFindings(deleted, untracked, movePairs, claimedDeleted, claimedUntracked));
             }
 
-            findings.AddRange(IdenticalContentFindings(gitRoot, deleted, untracked, claimedDeleted, claimedUntracked, reader));
+            findings.AddRange(IdenticalContentFindings(git, gitRoot, deleted, untracked, claimedDeleted, claimedUntracked));
             return findings;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or NotSupportedException or InvalidOperationException)
@@ -104,62 +95,22 @@ internal static class GitStatusRenameHints
                 FindingSeverity.Info))];
     }
 
-    // TODO Step 15: rename-hint finding reads blobs through IGitReader in Tools.Basic; decide whether it belongs behind a GitEngine/IGitOperations method (plan_isolate_git_area_into_own_project)
     /// <summary>
-    /// Tier 2: pairs a deleted path with the first (path order) unclaimed untracked file holding exactly its HEAD content.
+    /// Tier 2: renders the pairs the Git engine found (<see cref="IGitOperations.FindIdenticalContentRenames"/>: a deleted path whose HEAD content an
+    /// unclaimed untracked file holds exactly), already ordered by deleted then untracked path.
     /// </summary>
     internal static IReadOnlyList<Finding> IdenticalContentFindings(
+        IGitOperations git,
         string gitRoot,
         IReadOnlyList<string> deleted,
         IReadOnlyList<string> untracked,
         ISet<string> claimedDeleted,
-        ISet<string> claimedUntracked,
-        IGitReader reader)
-    {
-        var deletedContent = new List<(string Path, string Content)>();
-        foreach (var path in deleted.Where(p => !claimedDeleted.Contains(p)).Take(MaxCandidates))
-        {
-            var head = reader.ReadBlobAtHead(gitRoot, path, GitTimeout);
-            if (!string.IsNullOrEmpty(head) && head.Length <= MaxFileBytes)
-            {
-                deletedContent.Add((path, head));
-            }
-        }
-
-        var pairs = new List<(string Deleted, string Untracked)>();
-        if (deletedContent.Count > 0)
-        {
-            foreach (var path in untracked.Where(p => !claimedUntracked.Contains(p)).Take(MaxCandidates))
-            {
-                var text = ReadWorkingText(gitRoot, path);
-                if (string.IsNullOrEmpty(text))
-                {
-                    continue;
-                }
-
-                var index = deletedContent.FindIndex(d => string.Equals(d.Content, text, StringComparison.Ordinal));
-                if (index < 0)
-                {
-                    continue;
-                }
-
-                pairs.Add((deletedContent[index].Path, path));
-                deletedContent.RemoveAt(index);
-                if (deletedContent.Count == 0)
-                {
-                    break;
-                }
-            }
-        }
-
-        return [.. pairs
-            .OrderBy(p => p.Deleted, StringComparer.Ordinal)
-            .ThenBy(p => p.Untracked, StringComparer.Ordinal)
+        ISet<string> claimedUntracked) =>
+        [.. git.FindIdenticalContentRenames(gitRoot, deleted, untracked, claimedDeleted, claimedUntracked)
             .Select(p => new Finding(
                 FindingSource,
                 $"{p.Deleted} -> {p.Untracked}: renamed (identical content); stage both to record the rename",
                 FindingSeverity.Info))];
-    }
 
     /// <summary>
     /// The (source, destination, change id) of every <c>move_file</c> blob under <paramref name="solutionRoot"/> that is not undone, newest first,
@@ -401,30 +352,6 @@ internal static class GitStatusRenameHints
 
         value = default;
         return false;
-    }
-
-    // The file's text as the readers present a blob: UTF-8 with a leading byte-order mark dropped. Null when the file is missing, over the size
-    // cap or not valid UTF-8 (the replacement characters of a lenient decode could make two different files look equal).
-    private static string? ReadWorkingText(string gitRoot, string relativePath)
-    {
-        var fullPath = Path.Combine(gitRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        var info = new FileInfo(fullPath);
-        if (!info.Exists || info.Length > MaxFileBytes)
-        {
-            return null;
-        }
-
-        var bytes = File.ReadAllBytes(fullPath);
-        var preamble = Encoding.UTF8.Preamble;
-        var skip = bytes.AsSpan().StartsWith(preamble) ? preamble.Length : 0;
-        try
-        {
-            return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(bytes, skip, bytes.Length - skip);
-        }
-        catch (DecoderFallbackException)
-        {
-            return null;
-        }
     }
 
     // Deleted paths of the status (staged or unstaged), path order, distinct.

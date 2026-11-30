@@ -46,7 +46,7 @@ public class GitImpl
     private IReadOnlyList<Finding> StatusRenameHintFindings(string gitRoot, GitStatusResult status, bool includeMoveRecords)
     {
         var movePairs = includeMoveRecords ? GitStatusRenameHints.ReadMovePairs(_workspaceManager.GetSolutionRoot(), gitRoot) : null;
-        return GitStatusRenameHints.Findings(gitRoot, status, movePairs, GitReaders.Default);
+        return GitStatusRenameHints.Findings(gitRoot, status, movePairs, _gitImpl);
     }
 
     public async Task<SentinelCallToolResult<object>> GitTool(

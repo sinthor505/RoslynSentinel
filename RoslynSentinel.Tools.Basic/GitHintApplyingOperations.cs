@@ -27,6 +27,9 @@ internal sealed class GitHintApplyingOperations(IGitOperations inner) : IGitOper
     public async Task<GitDiffResult> DiffAsync(string gitRoot, string target, string? paths, int maxBytes, bool nameOnly, bool stat, CancellationToken cancellationToken)
         => GitHintText.Apply(await inner.DiffAsync(gitRoot, target, paths, maxBytes, nameOnly, stat, cancellationToken));
 
+    public IReadOnlyList<(string Deleted, string Untracked)> FindIdenticalContentRenames(string gitRoot, IReadOnlyList<string> deleted, IReadOnlyList<string> untracked, ISet<string> claimedDeleted, ISet<string> claimedUntracked)
+        => inner.FindIdenticalContentRenames(gitRoot, deleted, untracked, claimedDeleted, claimedUntracked);
+
     public async Task<GitRemoteResult> FetchAsync(string gitRoot, string remoteName, CancellationToken cancellationToken)
         => GitHintText.Apply(await inner.FetchAsync(gitRoot, remoteName, cancellationToken));
 
