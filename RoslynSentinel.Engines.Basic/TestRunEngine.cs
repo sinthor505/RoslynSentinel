@@ -575,7 +575,7 @@ public class TestRunEngine
                     childEnvironment[key] = value;
                 }
             }
-            arguments.Add($"-p:ArtifactsPath={BuildIsolation.GetArtifactsPath(artifactsSolutionDirectory)}");
+            BuildIsolation.ApplyArtifactsPath(arguments, artifactsSolutionDirectory);
             // The fast suite adds the OutOfProcess exclusion only for NUnit projects: another adapter (xunit) rejects the TestCategory property.
             // `filter` stays the caller's text, which the zero-match messages below quote.
             var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(projectPath) ? TestSuiteFilter.Compose(filter, suite) : filter;

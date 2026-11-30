@@ -64,10 +64,10 @@ public static class BuildIsolation
     /// <summary>Adds `-p:ArtifactsPath=...` so bin/ and obj/ for every project in the invocation land in a
     /// directory unique to this server instance instead of next to the sources. Reused across calls
     /// by the same instance so restore and incremental state stay warm.</summary>
-    public static string ApplyArtifactsPath(ProcessStartInfo startInfo, string solutionDirectory)
+    public static string ApplyArtifactsPath(IList<string> arguments, string solutionDirectory)
     {
         var artifactsPath = GetArtifactsPath(solutionDirectory);
-        startInfo.ArgumentList.Add($"-p:ArtifactsPath={artifactsPath}");
+        arguments.Add($"-p:ArtifactsPath={artifactsPath}");
         return artifactsPath;
     }
 

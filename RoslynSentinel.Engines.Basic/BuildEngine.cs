@@ -368,8 +368,7 @@ public class BuildEngine
         string? artifactsPath = null;
         if (throwaway)
         {
-            artifactsPath = BuildIsolation.GetArtifactsPath(solutionDirectory);
-            arguments.Add($"-p:ArtifactsPath={artifactsPath}");
+            artifactsPath = BuildIsolation.ApplyArtifactsPath(arguments, solutionDirectory);
         }
 
         // MSBuildLocator.RegisterDefaults() (see PersistentWorkspaceManager) pins this process's
