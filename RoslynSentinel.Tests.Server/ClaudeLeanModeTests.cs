@@ -56,7 +56,7 @@ public class ClaudeLeanModeTests
         "McpServerStatus", "Member", "MethodSignature", "ModifyAttribute", "ModifyBaseType",
         "ModifyEnum", "ModifyModifier", "MoveAllTypesToFiles", "MoveFile", "MoveMember", "MoveType",
         "PreviewRenameImpact", "ProjectDoc", "QuerySymbolRelationships", "ReadFile", "RenameSymbol",
-        "ReplaceRange", "ReplaceSnippet", "RetryFailedChanges", "RunTest", "DeleteUnusedSymbol", "Search",
+        "ReplaceRange", "ReplaceSnippet", "RetargetForwarderCallers", "RetryFailedChanges", "RunTest", "DeleteUnusedSymbol", "Search",
         "SplitProjectByFolder", "SummaryComment", "SyncInterface", "SyncTypeAndFilename", "TypedMember", "UndoChange",
         "UsingDirective", "WrapRange", "WriteFile",
     ];
@@ -279,6 +279,20 @@ public class ClaudeLeanModeTests
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Not.Contain("ChangeNamespace"));
         Assert.That(ToolsetCatalog.FindSet("ChangeNamespace"), Is.EqualTo(ToolSetName.moveExtract));
         Assert.That(ToolsetCatalog.AllToolNames, Does.Contain("ChangeNamespace"));
+    }
+
+    [Test]
+    public void RetargetForwarderCallers_IsOnDemandOnlyInClaudeLean()
+    {
+        // In the Claude advanced baseline (the pre-existing tool set) and in the moveExtract toolset, never in the claude-lean core.
+        Assert.That(ClaudeAdvancedBaseline, Does.Contain("RetargetForwarderCallers"));
+        Assert.That(CoreTools, Does.Not.Contain("RetargetForwarderCallers"));
+
+        // Off by default in claude-lean: the class is on demand, the tool is not allow-listed, and the toolset switches it on.
+        Assert.That(ToolClassRegistry.ClaudeLeanOnDemandToolClasses, Does.Contain("CoreRefactoringTools"));
+        Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Not.Contain("RetargetForwarderCallers"));
+        Assert.That(ToolsetCatalog.FindSet("RetargetForwarderCallers"), Is.EqualTo(ToolSetName.moveExtract));
+        Assert.That(ToolsetCatalog.AllToolNames, Does.Contain("RetargetForwarderCallers"));
     }
 
     [Test]

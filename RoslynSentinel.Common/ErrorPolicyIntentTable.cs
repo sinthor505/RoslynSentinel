@@ -136,6 +136,7 @@ public static class ErrorPolicyIntentTable
         ["ReplaceSnippet"] = Dispatch("action", E, lookup: "validate", edit: "apply"),
         ["ResetAsyncMigrationState"] = Fixed(E),
         ["ResetMutationBreaker"] = Fixed(E),
+        ["RetargetForwarderCallers"] = Fixed(E),
         ["RetryFailedChanges"] = Fixed(E),
         ["RunScanDetector"] = Fixed(L),
         ["RunTest"] = Fixed(L),

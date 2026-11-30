@@ -1,0 +1,158 @@
+using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
+
+// Tool-level tests of RetargetForwarderCallers on InMemoryWorkspace: error-code mapping for unknown and forwarder-free
+// classes, dry run versus apply, and the all-or-nothing compile gate.
+// Asserts are structured fields (error code, applied summary, unresolved count, file paths, file text), never message text.
+[TestFixture]
+[Parallelizable(ParallelScope.All)]
+[Category("RetargetForwarderCallers")]
+public sealed class RetargetForwarderCallersToolTests
+{
+    private const string ShapesFileName = "Shapes.cs";
+
+    // Old forwards M to Target. Caller holds an Old field and, in the apply fixture, a Target field to retarget onto.
+    private const string ShapesSource = """
+        namespace Shapes;
+
+        public class Target
+        {
+            public void M(int x)
+            {
+            }
+        }
+
+        public class Old
+        {
+            private readonly Target _target = new Target();
+
+            [System.Obsolete("Use Target.M")] public void M(int x) => _target.M(x);
+        }
+
+        public class Caller
+        {
+            private readonly Old _old = new Old();
+            private readonly Target _current = new Target();
+
+            public void Run()
+            {
+                _old.M(1);
+            }
+        }
+        """;
+
+    // Caller holds only an Old field, so the tool must introduce a Target field, which the template makes invalid.
+    private const string ShapesSourceWithoutTargetField = """
+        namespace Shapes;
+
+        public class Target
+        {
+            public void M(int x)
+            {
+            }
+        }
+
+        public class Old
+        {
+            private readonly Target _target = new Target();
+
+            [System.Obsolete("Use Target.M")] public void M(int x) => _target.M(x);
+        }
+
+        public class Caller
+        {
+            private readonly Old _old = new Old();
+
+            public void Run()
+            {
+                _old.M(1);
+            }
+        }
+        """;
+
+    private const string PlainSource = """
+        namespace N;
+
+        public class Plain
+        {
+            public int Get(int x) => x;
+        }
+        """;
+
+    [Test]
+    public async Task UnknownClass_ReturnsNotFound()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
+    [Test]
+    public async Task ClassWithoutForwarders_ReturnsTargetIneligible()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Plain.cs", PlainSource));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var original = workspace.ReadText("Plain.cs");
+
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(workspace.ReadText("Plain.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
+
+    [Test]
+    public async Task DryRun_WritesNothing_ReturnsDiff()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", dryRun: true, returnDiff: true);
+
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(result.SuccessData!.Applied.DryRun, Is.True);
+        Assert.That(result.SuccessData.Applied.Diff, Is.Not.Null.And.Not.Empty, "returnDiff must return the diff of the dry run.");
+        Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A dry run must not write the source.");
+    }
+
+    [Test]
+    public async Task Apply_WritesRetargetedFile()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var original = workspace.ReadText(ShapesFileName);
+        var sourcePath = workspace.PathOf(ShapesFileName);
+
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old");
+
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(result.SuccessData!.Applied.DryRun, Is.False);
+        Assert.That(result.SuccessData.Unresolved.Count, Is.Zero, "Every call through the holder field must be retargeted.");
+        Assert.That(result.SuccessData.Applied.AffectedFiles.Select(f => f.Absolute).ToList(), Does.Contain(sourcePath), "The applied change must list the file.");
+        Assert.That(workspace.ReadText(ShapesFileName), Is.Not.EqualTo(original), "The apply must change the source.");
+        Assert.That(workspace.ReadText(ShapesFileName), Does.Contain("_current.M(1);"), "The call must move to the Target receiver.");
+    }
+
+    [Test]
+    public async Task GateFailure_WritesNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSourceWithoutTargetField));
+        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var original = workspace.ReadText(ShapesFileName);
+
+        // The introduced Target field gets an initializer that does not compile, so the compile gate rejects the whole change.
+        var templates = new Dictionary<string, string> { ["Target"] = "new DoesNotExist({arg1})" };
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", introduceInitializers: templates);
+
+        Assert.That(result.IsError, Is.True, "A change whose introduced initializer does not compile must be an error.");
+        Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A gate failure must not write the source.");
+    }
+}

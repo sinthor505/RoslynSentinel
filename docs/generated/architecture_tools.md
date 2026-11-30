@@ -67,6 +67,7 @@
 | CoreRefactoringTools | ExtractClassWithForwarders | Claude, claude-lean (on demand), Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
 | CoreRefactoringTools | MoveAllTypesToFiles | Claude, claude-lean (on demand), Refactor | - | Moves secondary types out of a file into their own files. |
 | CoreRefactoringTools | MoveMember | Claude, claude-lean, Refactor | - | Moves methods/properties/fields from one class to another as a single atomic change, rewriting call sites. |
+| CoreRefactoringTools | RetargetForwarderCallers | Claude, claude-lean (on demand), Refactor | - | Retargets the callers of a class's forwarder methods onto the engine each forwarder delegates to. |
 | DeclarationTools | Declaration | claude-lean (on demand) | - | Changes a declaration's modifier, accessibility, attribute or base type. |
 | DocumentationTools | ProjectDoc | Claude, claude-lean (on demand), Workspace | - | Reads, writes, appends, lists project doc files under docs/; trailers/validate/close reconcile docs with... |
 | EditSnippetsTools | EditSnippets | EditSnippetsExperiment | - | Replaces text blocks in one or more files as one atomic change. |
