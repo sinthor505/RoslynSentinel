@@ -190,7 +190,7 @@ public sealed class TypeUseWalkerTests
             {
                 public class User
                 {
-                    public Outer.Inner Make() => throw new System.NotImplementedException();
+                    public Outer.Inner Make() => default!;
                 }
             }
             """);
