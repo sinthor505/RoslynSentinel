@@ -112,7 +112,7 @@ public static class TestSolutionBuilder
 
         return solution;
     }
-       public static Solution CreateEmptySolution()
+    public static Solution CreateEmptySolution()
     {
         return new AdhocWorkspace().CurrentSolution;
     }
@@ -169,4 +169,39 @@ public static class TestSolutionBuilder
 
         return solution;
     }
+
+    // Shared multi-project builder for the type-consumers tests (plan_type_consumers_tool Step 3a); the older private copies were intentionally not migrated.
+    public static Solution CreateSolution(string root, params TestProjectSpec[] projects)
+    {
+        var solution = new AdhocWorkspace().CurrentSolution;
+        var ids = new Dictionary<string, ProjectId>(StringComparer.Ordinal);
+        foreach (var project in projects)
+        {
+            var id = ProjectId.CreateNewId();
+            ids[project.Name] = id;
+            var info = ProjectInfo.Create(id, VersionStamp.Default, project.Name, project.AssemblyName ?? project.Name, LanguageNames.CSharp)
+                .WithMetadataReferences(FrameworkReferences)
+                .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                .WithFilePath(Path.Combine(root, project.Name, project.Name + ".csproj"));
+            solution = solution.AddProject(info);
+        }
+
+        foreach (var project in projects)
+        {
+            var id = ids[project.Name];
+            solution = solution.AddProjectReferences(id, project.References.Select(r => new ProjectReference(ids[r])));
+            foreach (var file in project.Files)
+            {
+                solution = solution.AddDocument(
+                    DocumentId.CreateNewId(id, file.Name),
+                    file.Name,
+                    SourceText.From(file.Content),
+                    filePath: Path.Combine(root, project.Name, file.Name));
+            }
+        }
+
+        return solution;
+    }
 }
+public sealed record TestSourceFile(string Name, string Content);
+public sealed record TestProjectSpec(string Name, IReadOnlyList<string> References, IReadOnlyList<TestSourceFile> Files, string? AssemblyName = null);
