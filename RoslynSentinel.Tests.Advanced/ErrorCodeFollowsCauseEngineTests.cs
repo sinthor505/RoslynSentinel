@@ -16,7 +16,7 @@ public class ErrorCodeFollowsCauseEngineTests
     private AsyncOptimizationEngine _asyncEngine;
     private LogicSimplificationEngine _logicEngine;
     private ThreadSafetyEngine _threadSafetyEngine;
-    private MemberRefactoringEngine _memberEngine;
+    private SignatureEditEngine _signatureEditEngine;
 
     [SetUp]
     public void Setup()
@@ -27,7 +27,7 @@ public class ErrorCodeFollowsCauseEngineTests
         _threadSafetyEngine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
         var navigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _memberEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(_workspaceManager, navigationEngine, validationEngine);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -114,7 +114,7 @@ public class ErrorCodeFollowsCauseEngineTests
         SetSource("public class S { public void M(int a) { } }");
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
-            async () => await _memberEngine.AddRemoveParamsAsync("Test.cs", "Missing"));
+            async () => await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Missing"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(ex.Message, Does.Not.Contain("not found or"));
@@ -126,7 +126,7 @@ public class ErrorCodeFollowsCauseEngineTests
         SetSource("public class S { public void M() { } }");
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
-            async () => await _memberEngine.AddRemoveParamsAsync("Test.cs", "M"));
+            async () => await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "M"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
     }

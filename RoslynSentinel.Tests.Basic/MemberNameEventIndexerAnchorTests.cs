@@ -19,8 +19,7 @@ public class MemberNameEventIndexerAnchorTests
     private const string Source = "public class C { public event System.EventHandler Changed; public event System.EventHandler Moved { add { } remove { } } public int this[int i] { get { return i; } } public void Last() { } }";
 
     private IWorkspaceManager _workspaceManager;
-
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private Engines.Basic.MemberEditEngine _memberEditEngine;
 
     private SymbolNavigationEngine _symbolNavigationEngine;
 
@@ -29,10 +28,7 @@ public class MemberNameEventIndexerAnchorTests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(
-            _workspaceManager,
-            _symbolNavigationEngine,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -55,7 +51,7 @@ public class MemberNameEventIndexerAnchorTests
     {
         SetFiles(("C.cs", Source));
 
-        var result = await _memberRefactoringEngine.InsertMemberAfterAsync("C.cs", "C", "Changed", "public void Added() { }");
+        var result = await _memberEditEngine.InsertMemberAfterAsync("C.cs", "C", "Changed", "public void Added() { }");
 
         var text = result.UpdatedText;
         var changed = text.IndexOf("Changed", StringComparison.Ordinal);
@@ -70,7 +66,7 @@ public class MemberNameEventIndexerAnchorTests
     {
         SetFiles(("C.cs", Source));
 
-        var result = await _memberRefactoringEngine.InsertMemberAfterAsync("C.cs", "C", "Moved", "public void Added() { }");
+        var result = await _memberEditEngine.InsertMemberAfterAsync("C.cs", "C", "Moved", "public void Added() { }");
 
         var text = result.UpdatedText;
         var moved = text.IndexOf("Moved", StringComparison.Ordinal);
@@ -85,7 +81,7 @@ public class MemberNameEventIndexerAnchorTests
     {
         SetFiles(("C.cs", Source));
 
-        var result = await _memberRefactoringEngine.InsertMemberAfterAsync("C.cs", "C", "this", "public void Added() { }");
+        var result = await _memberEditEngine.InsertMemberAfterAsync("C.cs", "C", "this", "public void Added() { }");
 
         var text = result.UpdatedText;
         var indexer = text.IndexOf("public int this[int i]", StringComparison.Ordinal);

@@ -30,7 +30,8 @@ namespace RoslynSentinel.Tests.Advanced;
 public class RefactoringEngineFormatCharacterizationTests
 {
     private PersistentWorkspaceManager _workspaceManager;
-    private MemberRefactoringEngine _memberEngine;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
+    private Engines.Basic.MemberEditEngine _memberEditEngine;
     private SemanticRefactoringEngine _semanticEngine;
 
     [SetUp]
@@ -38,7 +39,8 @@ public class RefactoringEngineFormatCharacterizationTests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var navigation = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(_workspaceManager, navigation, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
         _semanticEngine = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
     }
 
@@ -109,7 +111,7 @@ public class RefactoringEngineFormatCharacterizationTests
 
     private async Task<AddConstructorParameterCascadeResult> CascadeAsync(string fixupKey)
     {
-        var result = await _memberEngine.AddConstructorParameterWithCallSitesAsync("Svc.cs", "Svc", "config", "Config", new Dictionary<string, string> { [fixupKey] = "Create(() => { return 1; })" });
+        var result = await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Svc.cs", "Svc", "config", "Config", new Dictionary<string, string> { [fixupKey] = "Create(() => { return 1; })" });
         Assert.That(result.CallSitesUpdated, Is.EqualTo(1));
         return result;
     }
@@ -240,7 +242,7 @@ public class RefactoringEngineFormatCharacterizationTests
     {
         SetFiles(("Test.cs", Src(crlf, RemoveParamInput())));
 
-        var result = await _memberEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Is.EqualTo(Src(crlf, RemoveParamExpected())));
@@ -251,7 +253,7 @@ public class RefactoringEngineFormatCharacterizationTests
     {
         SetFiles(("Test.cs", Src(false, RemoveParamInput())));
 
-        var result = await _memberEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("\r"));
     }
@@ -261,7 +263,7 @@ public class RefactoringEngineFormatCharacterizationTests
     {
         SetFiles(("Test.cs", Src(true, RemoveParamInput())));
 
-        var result = await _memberEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
 
         Assert.That(result.UpdatedText.Replace("\r\n", ""), Does.Not.Contain("\n"));
     }
@@ -277,7 +279,7 @@ public class RefactoringEngineFormatCharacterizationTests
         _workspaceManager.EolModeOverride = EolMode.Lf;
         SetFiles(("Test.cs", WithStrayCrlf(Src(false, RemoveParamInput()), anchor)));
 
-        var result = await _memberEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
 
         Assert.That(result.UpdatedText, Is.EqualTo(WithStrayCrlf(Src(false, RemoveParamExpected()), anchor)));
     }
@@ -301,7 +303,7 @@ public class RefactoringEngineFormatCharacterizationTests
         static string WithBareLfAtEnd(string anchor) => anchor.Substring(0, anchor.Length - 2) + "\n";
         SetFiles(("Test.cs", input.Replace(inputAnchor, WithBareLfAtEnd(inputAnchor))));
 
-        var result = await _memberEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Is.EqualTo(expected.Replace(expectedAnchor, WithBareLfAtEnd(expectedAnchor))));
@@ -446,7 +448,7 @@ public class RefactoringEngineFormatCharacterizationTests
         _workspaceManager.EolModeOverride = EolMode.Lf;
         SetFiles(("Svc.cs", WithStrayCrlf(source, anchor)));
 
-        var result = await _memberEngine.AddConstructorParameterAsync("Svc.cs", "Svc", "config", "Config");
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("Svc.cs", "Svc", "config", "Config");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
         Assert.That(result.UpdatedText, Does.Contain(anchor.Substring(0, anchor.Length - 1) + "\r\n"));
@@ -469,7 +471,7 @@ public class RefactoringEngineFormatCharacterizationTests
     private async Task<string> AddTopLevelAsync(string text)
     {
         SetFiles(("Test.cs", text));
-        var result = await _memberEngine.AddTopLevelTypeAsync("Test.cs", "public class B\n{\n    public int Y;\n}");
+        var result = await _memberEditEngine.AddTopLevelTypeAsync("Test.cs", "public class B\n{\n    public int Y;\n}");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
         return result.UpdatedText;
     }

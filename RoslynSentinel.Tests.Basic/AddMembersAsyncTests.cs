@@ -19,8 +19,7 @@ namespace RoslynSentinel.Tests.Basic;
 public class AddMembersAsyncTests
 {
     private IWorkspaceManager _workspaceManager;
-
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private Engines.Basic.MemberEditEngine _memberEditEngine;
 
     private SymbolNavigationEngine _symbolNavigationEngine;
 
@@ -29,10 +28,7 @@ public class AddMembersAsyncTests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(
-            _workspaceManager,
-            _symbolNavigationEngine,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -68,8 +64,8 @@ public class AddMembersAsyncTests
     {
         SetFiles(("Svc.cs", BaseSource()));
 
-        var multi = await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Svc", memberSource);
-        var single = await _memberRefactoringEngine.AddMemberAsync("Svc.cs", "Svc", memberSource);
+        var multi = await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc", memberSource);
+        var single = await _memberEditEngine.AddMemberAsync("Svc.cs", "Svc", memberSource);
 
         Assert.That(multi.UpdatedText, Is.EqualTo(single.UpdatedText), "N = 1 through AddMembersAsync must match AddMemberAsync");
         Assert.That(multi.Message, Is.EqualTo(single.Message), "N = 1 message must match AddMemberAsync");
@@ -83,7 +79,7 @@ public class AddMembersAsyncTests
     {
         SetFiles(("Svc.cs", BaseSource()));
 
-        var result = await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Svc",
+        var result = await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void A()", "    {", "    }", "public void B()", "    {", "    }"));
 
         Assert.That(result.UpdatedText, Is.EqualTo(Lines(
@@ -110,7 +106,7 @@ public class AddMembersAsyncTests
     {
         SetFiles(("Svc.cs", BaseSource()));
 
-        var result = await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Svc",
+        var result = await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public int Run() => Helper() + 1;", "private int Helper() => 41;"));
 
         Assert.That(result.UpdatedText, Is.EqualTo(Lines(
@@ -133,7 +129,7 @@ public class AddMembersAsyncTests
     {
         SetFiles(("Svc.cs", BaseSource()));
 
-        var result = await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Svc",
+        var result = await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void X()", "    {", "    }", "public void Y()", "    {", "    }", "public void Z()", "    {", "    }"));
 
         Assert.That(result.UpdatedText, Is.EqualTo(Lines(
@@ -165,7 +161,7 @@ public class AddMembersAsyncTests
         var source = Lines("namespace Scratch;", "", "public enum Color", "{", "    Red,", "    Blue", "}");
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Color", "public void A() { }"));
+        var error = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Color", "public void A() { }"));
 
         Assert.That(error!.Message, Does.Contain("ModifyEnum"));
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
@@ -177,7 +173,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Missing", "public void A() { }"));
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Missing", "public void A() { }"));
 
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
     }
@@ -188,7 +184,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Svc",
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void A() { }", "public int B() => ;", "public void C() { }")));
 
         Assert.That(error!.Message, Does.Contain("declaration 2"));
@@ -201,7 +197,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Svc",
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void A() { }", "return 1;")));
 
         Assert.That(error!.Message, Does.StartWith("newMemberSource is invalid:"));
@@ -215,7 +211,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddMembersAsync("Svc.cs", "Svc",
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void A() { }", "public void B() { }", "}")));
 
         Assert.That(error!.Message, Does.Contain("extra or unbalanced '}'"));
@@ -228,7 +224,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddFieldAsync(
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddFieldAsync(
             "Svc.cs", "Svc", "x", "int", initializer: "1; private int z = 2"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
@@ -242,7 +238,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddFieldAsync(
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddFieldAsync(
             "Svc.cs", "Svc", "x", "int", isConst: true, initializer: "1; private const int z = 2"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
@@ -256,7 +252,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddPropertyAsync(
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddPropertyAsync(
             "Svc.cs", "Svc", "P { get; set; } public int Q", "int"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
@@ -269,13 +265,13 @@ public class AddMembersAsyncTests
     {
         SetFiles(("Svc.cs", BaseSource()));
 
-        var field = await _memberRefactoringEngine.AddFieldAsync("Svc.cs", "Svc", "x", "int", initializer: "1");
+        var field = await _memberEditEngine.AddFieldAsync("Svc.cs", "Svc", "x", "int", initializer: "1");
         Assert.That(field.UpdatedText, Does.Contain("private int x = 1;"));
 
-        var constField = await _memberRefactoringEngine.AddFieldAsync("Svc.cs", "Svc", "k", "int", isConst: true, initializer: "1");
+        var constField = await _memberEditEngine.AddFieldAsync("Svc.cs", "Svc", "k", "int", isConst: true, initializer: "1");
         Assert.That(constField.UpdatedText, Does.Contain("private const int k = 1;"));
 
-        var property = await _memberRefactoringEngine.AddPropertyAsync("Svc.cs", "Svc", "P", "int");
+        var property = await _memberEditEngine.AddPropertyAsync("Svc.cs", "Svc", "P", "int");
         Assert.That(property.UpdatedText, Does.Contain("public int P { get; set; }"));
     }
 }

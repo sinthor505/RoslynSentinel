@@ -18,8 +18,7 @@ namespace RoslynSentinel.Tests.Basic;
 public class AddMemberManyCallBindingTests
 {
     private IWorkspaceManager _workspaceManager;
-
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private Engines.Basic.MemberEditEngine _memberEditEngine;
 
     private SymbolNavigationEngine _symbolNavigationEngine;
 
@@ -28,10 +27,7 @@ public class AddMemberManyCallBindingTests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(
-            _workspaceManager,
-            _symbolNavigationEngine,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -64,7 +60,7 @@ public class AddMemberManyCallBindingTests
         var source = RebindingSource();
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddMembersAsync(
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync(
             "T.cs", "T", Lines("public void Save(int v) { }", "public void Other() { }")));
 
         Assert.That(error!.Message, Does.Contain("add members method 'Save', method 'Other' to 'T'"), "The refusal names every added member in the plural form");
@@ -82,7 +78,7 @@ public class AddMemberManyCallBindingTests
         var source = RebindingSource();
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddMembersAsync(
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync(
             "T.cs", "T", Lines("public void Other() { }", "public void Save(int v) { }")));
 
         Assert.That(error!.Message, Does.Contain("add members method 'Other', method 'Save' to 'T'"), "The refusal names every added member in source order");
@@ -103,7 +99,7 @@ public class AddMemberManyCallBindingTests
             "    private int Helper(long v) => 0;",
             "}")));
 
-        var result = await _memberRefactoringEngine.AddMembersAsync("T.cs", "T", Lines(
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", Lines(
             "public int Compute() => Helper() + 1;",
             "private int Helper() => 41;"));
 
@@ -123,7 +119,7 @@ public class AddMemberManyCallBindingTests
             "    private int Helper(long v) => 0;",
             "}")));
 
-        var result = await _memberRefactoringEngine.AddMembersAsync("T.cs", "T", Lines(
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", Lines(
             "private int _cached = Helper();",
             "private int Helper() => 41;"));
 
@@ -139,7 +135,7 @@ public class AddMemberManyCallBindingTests
         // Save(1) is bound today; fields are not a checked kind, so the batch needs no comparison.
         SetFiles(("T.cs", RebindingSource()));
 
-        var result = await _memberRefactoringEngine.AddMembersAsync("T.cs", "T", Lines(
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", Lines(
             "private int _a = 1;",
             "private string _b = \"x\";"));
 
@@ -158,7 +154,7 @@ public class AddMemberManyCallBindingTests
             "    public void Run() { }",
             "}")));
 
-        var result = await _memberRefactoringEngine.AddMembersAsync("T.cs", "T", Lines(
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", Lines(
             "public void UniqueOne() { }",
             "public void UniqueTwo() { }"));
 
@@ -174,8 +170,8 @@ public class AddMemberManyCallBindingTests
         SetFiles(("T.cs", source));
         var batch = Lines("public void Save(int v) { }", "public void Other() { }");
 
-        var fromAdd = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.AddMembersAsync("T.cs", "T", batch));
-        var fromInsert = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberRefactoringEngine.InsertMemberAfterAsync("T.cs", "T", "Run", batch));
+        var fromAdd = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "T", batch));
+        var fromInsert = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.InsertMemberAfterAsync("T.cs", "T", "Run", batch));
 
         Assert.That(fromInsert!.Message, Does.Contain("add members method 'Save', method 'Other' to 'T'"), "insertAfter refusal names every added member");
         Assert.That(fromInsert.Message, Does.Contain("Save(1)"), "insertAfter refusal quotes the existing call");

@@ -17,7 +17,9 @@ namespace RoslynSentinel.Tests.Basic;
 public class MemberRefactoringTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
+    private Engines.Basic.DeclarationModifierEngine _declarationModifierEngine;
+    private Engines.Basic.MemberEditEngine _memberEditEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
 
@@ -49,10 +51,9 @@ public class MemberRefactoringTests
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
             Battery.Basic.TestEngines.SentinelConfiguration());
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(
-            _workspaceManager,
-            _symbolNavigationEngine,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _declarationModifierEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, _symbolNavigationEngine);
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", GenericSource)]);
         _workspaceManager.SetTestSolution(solution);
@@ -84,7 +85,7 @@ public class MemberRefactoringTests
 public record Person(string Name, int Age);
 ", "Person.cs");
 
-        var result = await _memberRefactoringEngine.AddMemberAsync("Person.cs", "Person", "public string Greet() => $\"Hello {Name}\";");
+        var result = await _memberEditEngine.AddMemberAsync("Person.cs", "Person", "public string Greet() => $\"Hello {Name}\";");
 
         Assert.That(result.UpdatedText, Does.Contain("Greet"), "Method should be added to record.");
         Assert.That(result.UpdatedText, Does.Contain("Person"), "Record declaration should still be present.");
@@ -101,7 +102,7 @@ public struct Point
 }
 ", "Point.cs");
 
-        var result = await _memberRefactoringEngine.AddMemberAsync("Point.cs", "Point", "public double Length() => Math.Sqrt(X * X + Y * Y);");
+        var result = await _memberEditEngine.AddMemberAsync("Point.cs", "Point", "public double Length() => Math.Sqrt(X * X + Y * Y);");
 
         Assert.That(result.UpdatedText, Does.Contain("Length"), "Method should be added to struct.");
         Assert.That(result.UpdatedText, Does.Contain("Point"), "Struct declaration should still be present.");
@@ -117,7 +118,7 @@ public class Animal
 }
 ", "Animal.cs");
 
-        var result = await _memberRefactoringEngine.AddMemberAsync("Animal.cs", "Animal", "public string Speak() => \"...\";");
+        var result = await _memberEditEngine.AddMemberAsync("Animal.cs", "Animal", "public string Speak() => \"...\";");
 
         Assert.That(result.UpdatedText, Does.Contain("Speak"), "Method should be added to class.");
     }
@@ -136,7 +137,7 @@ public class Animal
         """;
         SetSource(source, "Calc.cs");
 
-        var result = await _memberRefactoringEngine.AddMemberAsync("Calc.cs", "Calc", "public int Third() => 3;");
+        var result = await _memberEditEngine.AddMemberAsync("Calc.cs", "Calc", "public int Third() => 3;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public int Third() => 3;"));
@@ -167,7 +168,7 @@ public enum ToolScope
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.AddMemberAsync("ToolScope.cs", "ToolScope", "reproScratchMarker");
+            await _memberEditEngine.AddMemberAsync("ToolScope.cs", "ToolScope", "reproScratchMarker");
         });
 
         Assert.That(ex!.Message, Does.Contain("Cannot add a member to enum"), "Enum containers must be rejected loudly, not silently returned unchanged.");
@@ -376,7 +377,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }",
+            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }",
                 contextSnippet: "public void Foo(");
         });
 
@@ -399,7 +400,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }");
+            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }");
         });
 
         // Member reads memberName as a bare identifier, so the hint must select the overload through contextSnippet, not a signature.
@@ -446,7 +447,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
         {
-            await _memberRefactoringEngine.AddModifierAsync("RunAmbiguous.cs", "Run", "static", contextSnippet: "public void Run(");
+            await _declarationModifierEngine.AddModifierAsync("RunAmbiguous.cs", "Run", "static", contextSnippet: "public void Run(");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
@@ -460,7 +461,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddModifierAsync("RunNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
+            await _declarationModifierEngine.AddModifierAsync("RunNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -474,7 +475,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveModifierAsync("RunRemoveNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
+            await _declarationModifierEngine.RemoveModifierAsync("RunRemoveNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -488,7 +489,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddAttributeAsync("RunAddAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
+            await _declarationModifierEngine.AddAttributeAsync("RunAddAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -502,7 +503,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceAttributeAsync("RunReplaceAttrNotFound.cs", "Run", "Obsolete", "[Obsolete(\"x\")]", contextSnippet: "public void Run(double d)");
+            await _declarationModifierEngine.ReplaceAttributeAsync("RunReplaceAttrNotFound.cs", "Run", "Obsolete", "[Obsolete(\"x\")]", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -516,7 +517,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveAttributeAsync("RunRemoveAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
+            await _declarationModifierEngine.RemoveAttributeAsync("RunRemoveAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -538,7 +539,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.InsertMemberAfterAsync("HolderNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
+            await _memberEditEngine.InsertMemberAfterAsync("HolderNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -560,7 +561,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveBaseTypeAsync("HolderRemoveBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
+            await _declarationModifierEngine.RemoveBaseTypeAsync("HolderRemoveBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -582,7 +583,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddBaseTypeAsync("HolderAddBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
+            await _declarationModifierEngine.AddBaseTypeAsync("HolderAddBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -604,7 +605,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveMemberAsync("HolderRemoveNotFound.cs", "Run", contextSnippet: "public class Missing");
+            await _memberEditEngine.RemoveMemberAsync("HolderRemoveNotFound.cs", "Run", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -626,7 +627,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddMemberAsync("HolderAddNotFound.cs", "Holder", "public void Added() { }", contextSnippet: "public class Missing");
+            await _memberEditEngine.AddMemberAsync("HolderAddNotFound.cs", "Holder", "public void Added() { }", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -638,7 +639,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddModifierAsync("MissingFileForNotFoundPin.cs", "Holder", "static");
+            await _declarationModifierEngine.AddModifierAsync("MissingFileForNotFoundPin.cs", "Holder", "static");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -649,7 +650,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveAttributeAsync("MissingFileForNotFoundPin.cs", "Holder", "Obsolete");
+            await _declarationModifierEngine.RemoveAttributeAsync("MissingFileForNotFoundPin.cs", "Holder", "Obsolete");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -660,7 +661,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddMemberAsync("MissingFileForNotFoundPin.cs", "Holder", "public void Added() { }");
+            await _memberEditEngine.AddMemberAsync("MissingFileForNotFoundPin.cs", "Holder", "public void Added() { }");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -671,7 +672,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveMemberAsync("MissingFileForNotFoundPin.cs", "Run");
+            await _memberEditEngine.RemoveMemberAsync("MissingFileForNotFoundPin.cs", "Run");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -682,7 +683,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceMemberAsync("MissingFileForNotFoundPin.cs", "Run", "public void Run(int x) { }");
+            await _memberEditEngine.ReplaceMemberAsync("MissingFileForNotFoundPin.cs", "Run", "public void Run(int x) { }");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -693,7 +694,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddBaseTypeAsync("MissingFileForNotFoundPin.cs", "Holder", "IFoo");
+            await _declarationModifierEngine.AddBaseTypeAsync("MissingFileForNotFoundPin.cs", "Holder", "IFoo");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -704,7 +705,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ChangeAccessibilityAsync("MissingFileForNotFoundPin.cs", "Run", AccessibilityLevel.@public);
+            await _signatureEditEngine.ChangeAccessibilityAsync("MissingFileForNotFoundPin.cs", "Run", AccessibilityLevel.@public);
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -715,7 +716,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.SortMembersAsync("MissingFileForNotFoundPin.cs", "Holder");
+            await _memberEditEngine.SortMembersAsync("MissingFileForNotFoundPin.cs", "Holder");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -736,7 +737,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.InsertMemberBeforeAsync("HolderBeforeNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
+            await _memberEditEngine.InsertMemberBeforeAsync("HolderBeforeNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -750,7 +751,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyModifierBatchAsync(
+            await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "RunBatchNotFound.cs",
                 [(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
         });
@@ -767,7 +768,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyModifierBatchAsync(
+            await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "NoSuchFile.cs",
                 [(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
         });
@@ -782,7 +783,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyModifierBatchAsync(
+            await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "RunBatchMixed.cs",
                 [
                     (0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null),
@@ -801,7 +802,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyAttributeBatchAsync(
+            await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "AttrBatchNotFound.cs",
                 [(0, "NoSuchMember", "Obsolete", AttributeModifyAction.add, null, null, null, null)]);
         });
@@ -818,7 +819,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyAttributeBatchAsync(
+            await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "NoSuchFile.cs",
                 [(0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null)]);
         });
@@ -833,7 +834,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyAttributeBatchAsync(
+            await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "AttrBatchMixed.cs",
                 [
                     (0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null),
@@ -857,7 +858,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyBaseTypeBatchAsync(
+            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchNotFound.cs",
                 [(0, "NoSuchType", "IDisposable", AddRemoveAction.add, null, null, null)]);
         });
@@ -874,7 +875,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyBaseTypeBatchAsync(
+            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchAmbiguous.cs",
                 [(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
         });
@@ -891,7 +892,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyBaseTypeBatchAsync(
+            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchMixed.cs",
                 [
                     (0, "Dup", "IDisposable", AddRemoveAction.add, "no such text anywhere", null, null),
@@ -910,7 +911,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ApplyBaseTypeBatchAsync(
+            await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "NoSuchFile.cs",
                 [(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
         });
@@ -1180,7 +1181,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _memberRefactoringEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process");
+        var result = await _declarationModifierEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process");
 
         Assert.That(result.UpdatedText, Does.Contain("process"));
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
@@ -1191,7 +1192,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _memberRefactoringEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process", afterMemberName: "project");
+        var result = await _declarationModifierEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "process", afterMemberName: "project");
 
         Assert.That(result.UpdatedText, Does.Contain("process"));
         var projectIndex = result.UpdatedText.IndexOf("project", StringComparison.Ordinal);
@@ -1206,7 +1207,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
+            await _declarationModifierEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
         });
 
         Assert.That(ex!.Message, Does.Contain("already has a member named"));
@@ -1218,7 +1219,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _memberRefactoringEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
+        var result = await _declarationModifierEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("project"));
         Assert.That(result.UpdatedText, Does.Contain("file"));
@@ -1232,7 +1233,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent");
+            await _declarationModifierEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent");
         });
 
         Assert.That(ex!.Message, Does.Contain("Declared in enum 'ToolScope': file, project, solution."));
@@ -1251,7 +1252,7 @@ public enum Singleton
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveEnumMemberAsync("Singleton.cs", "Singleton", "only");
+            await _declarationModifierEngine.RemoveEnumMemberAsync("Singleton.cs", "Singleton", "only");
         });
 
         Assert.That(ex!.Message, Does.Contain("no members"));
@@ -1262,7 +1263,7 @@ public enum Singleton
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "project", "workspace=5");
+        var result = await _declarationModifierEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "project", "workspace=5");
 
         Assert.That(result.UpdatedText, Does.Contain("workspace"));
         Assert.That(result.UpdatedText, Does.Not.Contain("project"));
@@ -1277,7 +1278,7 @@ public enum Singleton
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent", "workspace");
+            await _declarationModifierEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent", "workspace");
         });
 
         Assert.That(ex!.Message, Does.Contain("Declared in enum 'ToolScope': file, project, solution."));
@@ -1335,7 +1336,7 @@ namespace MyApp;
 public class Widget { }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.AddTopLevelTypeAsync("Widget.cs", "public enum BuildOutcome { IsSuccess, Failure }");
+        var result = await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public enum BuildOutcome { IsSuccess, Failure }");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public enum BuildOutcome"));
@@ -1352,7 +1353,7 @@ namespace MyApp
 }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
+        var result = await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public class Gadget"));
@@ -1366,7 +1367,7 @@ namespace MyApp
 public class Widget { }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
+        var result = await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public class Gadget"));
@@ -1390,7 +1391,7 @@ namespace MyApp.Second
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
+            await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
         });
 
         Assert.That(ex!.Message, Does.Contain("2 namespaces"));
@@ -1414,7 +1415,7 @@ namespace MyApp.Second
 }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }", namespaceName: "MyApp.Second");
+        var result = await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }", namespaceName: "MyApp.Second");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public class Gadget"));
@@ -1431,7 +1432,7 @@ public class Widget { }
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
         {
-            await _memberRefactoringEngine.AddTopLevelTypeAsync("Widget.cs", "public string Foo() => \"bar\";");
+            await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public string Foo() => \"bar\";");
         });
 
         Assert.That(ex!.Message, Does.Contain("did not parse as a type declaration"));
@@ -1452,7 +1453,7 @@ public enum Color
 }
 ", "Color.cs");
 
-        var result = await _memberRefactoringEngine.ModifyEnumAsync("Color.cs", "Color", "Red,Green,Blue");
+        var result = await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Red,Green,Blue");
 
         Assert.That(result.UpdatedText, Does.Contain("Blue"), "New enum value should be present.");
         Assert.That(result.UpdatedText, Does.Contain("Red"), "Existing values should remain.");
@@ -1469,7 +1470,7 @@ public enum Status
 }
 ", "Status.cs");
 
-        var result = await _memberRefactoringEngine.ModifyEnumAsync("Status.cs", "Status", "Active,Inactive,Archived=99");
+        var result = await _declarationModifierEngine.ModifyEnumAsync("Status.cs", "Status", "Active,Inactive,Archived=99");
 
         Assert.That(result.UpdatedText, Does.Contain("Archived"), "New value should be present.");
         Assert.That(result.UpdatedText, Does.Contain("99"), "Explicit integer value should be present.");
@@ -1487,7 +1488,7 @@ public enum Color
 }
 ", "Color.cs");
 
-        var result = await _memberRefactoringEngine.ModifyEnumAsync("Color.cs", "Color", "Blue,Red");
+        var result = await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Blue,Red");
 
         Assert.That(result.UpdatedText, Does.Contain("Blue"));
         Assert.That(result.UpdatedText, Does.Contain("Red"));
@@ -1505,7 +1506,7 @@ public class Foo { }
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ModifyEnumAsync("Foo.cs", "NonExistentEnum", "SomeValue");
+            await _declarationModifierEngine.ModifyEnumAsync("Foo.cs", "NonExistentEnum", "SomeValue");
         });
 
         Assert.That(ex!.Message, Does.Contain("No enum is declared in '"));
@@ -1529,7 +1530,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var result = await _memberRefactoringEngine.InsertMemberAfterAsync("Service.cs", "Service", "Start",
+        var result = await _memberEditEngine.InsertMemberAfterAsync("Service.cs", "Service", "Start",
             "public void Pause() { }");
 
         // Pause should appear between Start and Stop
@@ -1553,7 +1554,7 @@ public class Repo
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.InsertMemberAfterAsync("Repo.cs", "Repo", "NonExistent", "public void Delete() { }");
+            await _memberEditEngine.InsertMemberAfterAsync("Repo.cs", "Repo", "NonExistent", "public void Delete() { }");
         });
 
         Assert.That(ex!.Message, Does.Contain("NonExistent"), "The message must name the missing anchor.");
@@ -1571,7 +1572,7 @@ public class Widget
 }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.InsertMemberAfterAsync("Widget.cs", "Widget", "Draw",
+        var result = await _memberEditEngine.InsertMemberAfterAsync("Widget.cs", "Widget", "Draw",
             "public void Resize() { }");
 
         var drawIdx = result.UpdatedText.IndexOf("Draw");
@@ -1592,7 +1593,7 @@ public enum ToolScope
         // Enum containers fall back to AddMemberAsync, which throws rather than silently no-op.
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.InsertMemberAfterAsync("ToolScope.cs", "ToolScope", "file", "reproScratchMarker");
+            await _memberEditEngine.InsertMemberAfterAsync("ToolScope.cs", "ToolScope", "file", "reproScratchMarker");
         });
 
         Assert.That(ex!.Message, Does.Contain("Cannot add a member to enum"));
@@ -1615,7 +1616,7 @@ public enum ToolScope
         """;
         SetSource(source, "Calc.cs");
 
-        var result = await _memberRefactoringEngine.InsertMemberAfterAsync("Calc.cs", "Calc", "First", "public int OneAndAHalf() => 1;");
+        var result = await _memberEditEngine.InsertMemberAfterAsync("Calc.cs", "Calc", "First", "public int OneAndAHalf() => 1;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public int OneAndAHalf() => 1;"), "New member should be inserted.");
@@ -1658,7 +1659,7 @@ public class Controller
 }
 ", "Controller.cs");
 
-        var result = await _memberRefactoringEngine.InsertMemberBeforeAsync("Controller.cs", "Controller", "Post",
+        var result = await _memberEditEngine.InsertMemberBeforeAsync("Controller.cs", "Controller", "Post",
             "public void Put() { }");
 
         var getIdx = result.UpdatedText.IndexOf("Get()");
@@ -1681,7 +1682,7 @@ public class Cache
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.InsertMemberBeforeAsync("Cache.cs", "Cache", "NonExistent", "public void Evict() { }");
+            await _memberEditEngine.InsertMemberBeforeAsync("Cache.cs", "Cache", "NonExistent", "public void Evict() { }");
         });
 
         Assert.That(ex!.Message, Does.Contain("NonExistent"), "The message must name the missing anchor.");
@@ -1700,7 +1701,7 @@ public class Logger
 }
 ", "Logger.cs");
 
-        var result = await _memberRefactoringEngine.InsertMemberBeforeAsync("Logger.cs", "Logger", "Log",
+        var result = await _memberEditEngine.InsertMemberBeforeAsync("Logger.cs", "Logger", "Log",
             "public void Init() { }");
 
         var initIdx = result.UpdatedText.IndexOf("Init");
@@ -1721,7 +1722,7 @@ public enum ToolScope
         // Enum containers fall back to AddMemberAsync, which throws rather than silently no-op.
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.InsertMemberBeforeAsync("ToolScope.cs", "ToolScope", "solution", "reproScratchMarker");
+            await _memberEditEngine.InsertMemberBeforeAsync("ToolScope.cs", "ToolScope", "solution", "reproScratchMarker");
         });
 
         Assert.That(ex!.Message, Does.Contain("Cannot add a member to enum"));
@@ -1742,7 +1743,7 @@ public class MyController
 }
 ", "MyController.cs");
 
-        var result = await _memberRefactoringEngine.AddAttributeAsync("MyController.cs", "MyController", "[Serializable]");
+        var result = await _declarationModifierEngine.AddAttributeAsync("MyController.cs", "MyController", "[Serializable]");
 
         Assert.That(result.UpdatedText, Does.Contain("Serializable"), "Attribute should be added to class.");
         Assert.That(result.UpdatedText, Does.Contain("MyController"), "Class should still be present.");
@@ -1759,7 +1760,7 @@ public class Widget
 }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.AddAttributeAsync("Widget.cs", "Widget", "Serializable");
+        var result = await _declarationModifierEngine.AddAttributeAsync("Widget.cs", "Widget", "Serializable");
 
         var attrIdx = result.UpdatedText.IndexOf("[Serializable]", StringComparison.Ordinal);
         Assert.That(attrIdx, Is.GreaterThanOrEqualTo(0), "Attribute should be added.");
@@ -1778,7 +1779,7 @@ public class Widget
 }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.AddAttributeAsync("Widget.cs", "Widget", "Obsolete", contextSnippet: "public Widget()");
+        var result = await _declarationModifierEngine.AddAttributeAsync("Widget.cs", "Widget", "Obsolete", contextSnippet: "public Widget()");
 
         var attrIdx = result.UpdatedText.IndexOf("[Obsolete]", StringComparison.Ordinal);
         Assert.That(attrIdx, Is.GreaterThanOrEqualTo(0), "Attribute should be added.");
@@ -1796,7 +1797,7 @@ public class Api
 }
 ", "Api.cs");
 
-        var result = await _memberRefactoringEngine.AddAttributeAsync("Api.cs", "GetItems", "Obsolete");
+        var result = await _declarationModifierEngine.AddAttributeAsync("Api.cs", "GetItems", "Obsolete");
 
         Assert.That(result.UpdatedText, Does.Contain("Obsolete"), "Attribute should be added to method.");
     }
@@ -1811,7 +1812,7 @@ public class Handler
 }
 ", "Handler.cs");
 
-        var result = await _memberRefactoringEngine.AddAttributeAsync("Handler.cs", "Handler", "[Description(\"My handler\")]");
+        var result = await _declarationModifierEngine.AddAttributeAsync("Handler.cs", "Handler", "[Description(\"My handler\")]");
 
         Assert.That(result.UpdatedText, Does.Contain("Description"), "Attribute with argument should be added.");
     }
@@ -1830,7 +1831,7 @@ public class Repository
 }
 ", "Repository.cs");
 
-        var result = await _memberRefactoringEngine.AddBaseTypeAsync("Repository.cs", "Repository", "IRepository");
+        var result = await _declarationModifierEngine.AddBaseTypeAsync("Repository.cs", "Repository", "IRepository");
 
         Assert.That(result.UpdatedText, Does.Contain("IRepository"), "Interface should be added to base list.");
     }
@@ -1845,7 +1846,7 @@ public class Service : IService
 }
 ", "Service.cs");
 
-        var result = await _memberRefactoringEngine.AddBaseTypeAsync("Service.cs", "Service", "IDisposable");
+        var result = await _declarationModifierEngine.AddBaseTypeAsync("Service.cs", "Service", "IDisposable");
 
         Assert.That(result.UpdatedText, Does.Contain("IService"), "First interface should still be present.");
         Assert.That(result.UpdatedText, Does.Contain("IDisposable"), "Second interface should be added.");
@@ -1861,7 +1862,7 @@ public class Worker : IWorker
 }
 ", "Worker.cs");
 
-        var result = await _memberRefactoringEngine.AddBaseTypeAsync("Worker.cs", "Worker", "IWorker");
+        var result = await _declarationModifierEngine.AddBaseTypeAsync("Worker.cs", "Worker", "IWorker");
 
         // Only one occurrence in the base list
         var count = System.Text.RegularExpressions.Regex.Matches(result.UpdatedText, "IWorker").Count;
@@ -1884,7 +1885,7 @@ public class Foo
 }
 ", "Foo.cs");
 
-        var result = await _memberRefactoringEngine.RemoveAttributeAsync("Foo.cs", "DoIt", "Obsolete");
+        var result = await _declarationModifierEngine.RemoveAttributeAsync("Foo.cs", "DoIt", "Obsolete");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("[Obsolete("), "Attribute should be removed from method.");
         Assert.That(result.UpdatedText, Does.Contain("[Obsolete]"), "Class attribute should remain.");
@@ -1903,7 +1904,7 @@ public class Widget
 }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.RemoveAttributeAsync("Widget.cs", "Widget", "Obsolete");
+        var result = await _declarationModifierEngine.RemoveAttributeAsync("Widget.cs", "Widget", "Obsolete");
 
         var remaining = result.UpdatedText.IndexOf("[Obsolete]", StringComparison.Ordinal);
         Assert.That(remaining, Is.GreaterThanOrEqualTo(0), "One attribute should remain.");
@@ -1921,7 +1922,7 @@ public class Bar
 }
 ", "Bar.cs");
 
-        var result = await _memberRefactoringEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
+        var result = await _declarationModifierEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
 
         Assert.That(result.UpdatedText, Does.Contain("public void Run()"));
         Assert.That(result.UpdatedText, Does.Not.Contain("[Obsolete]"));
@@ -1943,7 +1944,7 @@ public class Baz
 }
 ", "Baz.cs");
 
-        var result = await _memberRefactoringEngine.RemoveAttributeAsync("Baz.cs", "Run", "Obsolete");
+        var result = await _declarationModifierEngine.RemoveAttributeAsync("Baz.cs", "Run", "Obsolete");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("[ObsoleteAttribute]"));
         Assert.That(result.UpdatedText, Does.Contain("public void Run()"));
@@ -1969,7 +1970,7 @@ public class Outer2
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddBaseTypeAsync("C.cs", "Nested", "IFoo",
+            await _declarationModifierEngine.AddBaseTypeAsync("C.cs", "Nested", "IFoo",
                 contextSnippet: "this text does not appear anywhere in the file");
         });
 
@@ -1995,7 +1996,7 @@ public class Service : IService, IDisposable
 }
 ", "Service.cs");
 
-        var result = await _memberRefactoringEngine.RemoveBaseTypeAsync("Service.cs", "Service", "IDisposable");
+        var result = await _declarationModifierEngine.RemoveBaseTypeAsync("Service.cs", "Service", "IDisposable");
 
         Assert.That(result.UpdatedText, Does.Contain("IService"), "IService should remain.");
         Assert.That(result.UpdatedText, Does.Not.Contain("IDisposable"), "IDisposable should be removed.");
@@ -2011,7 +2012,7 @@ public class Child : Parent
 }
 ", "Child.cs");
 
-        var result = await _memberRefactoringEngine.RemoveBaseTypeAsync("Child.cs", "Child", "Parent");
+        var result = await _declarationModifierEngine.RemoveBaseTypeAsync("Child.cs", "Child", "Parent");
 
         Assert.That(result.UpdatedText, Does.Not.Contain(": Parent"), "Base list should be gone.");
         Assert.That(result.UpdatedText, Does.Contain("public class Child"), "Class declaration should remain.");
@@ -2024,7 +2025,7 @@ public class Child : Parent
 public class Worker : IWorker { }
 ", "Worker.cs");
 
-        var result = await _memberRefactoringEngine.RemoveBaseTypeAsync("Worker.cs", "Worker", "IDisposable");
+        var result = await _declarationModifierEngine.RemoveBaseTypeAsync("Worker.cs", "Worker", "IDisposable");
 
         Assert.That(result.UpdatedText, Does.Contain(": IWorker"), "Base list should be unchanged.");
     }
@@ -2043,7 +2044,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private);
+        var result = await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private);
 
         Assert.That(result.UpdatedText, Does.Contain("private int Add"), "Method should now be private.");
         Assert.That(result.UpdatedText, Does.Not.Contain("public int Add"));
@@ -2059,7 +2060,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ChangeAccessibilityAsync("Calc.cs", "_value", AccessibilityLevel.@public);
+        var result = await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "_value", AccessibilityLevel.@public);
 
         Assert.That(result.UpdatedText, Does.Contain("public int _value"));
     }
@@ -2074,7 +2075,7 @@ public class Base
 }
 ", "Base.cs");
 
-        var result = await _memberRefactoringEngine.ChangeAccessibilityAsync("Base.cs", "Hook", AccessibilityLevel.@internal);
+        var result = await _signatureEditEngine.ChangeAccessibilityAsync("Base.cs", "Hook", AccessibilityLevel.@internal);
 
         Assert.That(result.UpdatedText, Does.Contain("internal void Hook"), "Should be internal.");
         Assert.That(result.UpdatedText, Does.Not.Contain("protected internal void Hook"));
@@ -2098,7 +2099,7 @@ public class Base
         """;
         SetSource(source, "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private);
+        var result = await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private);
 
         Assert.That(result.UpdatedText, Does.Contain("private int Add"), "Method should now be private.");
         Assert.That(result.UpdatedText, Does.Contain("public int Subtract(int a, int b) => a - b;\r\n\r\n\r\n    public int Multiply")
@@ -2118,7 +2119,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ChangeAccessibilityAsync("Calc.cs", "DoThing", AccessibilityLevel.@internal);
+        var result = await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "DoThing", AccessibilityLevel.@internal);
 
         Assert.That(result.UpdatedText, Does.Contain("/// <summary>"), "Doc comment must survive an accessibility change.");
         Assert.That(result.UpdatedText, Does.Contain("/// Does a thing."));
@@ -2143,7 +2144,7 @@ public class Widget
 }
 ", "Widget.cs");
 
-        var result = await _memberRefactoringEngine.RemoveConstructorParameterAsync("Widget.cs", "Widget", "size");
+        var result = await _signatureEditEngine.RemoveConstructorParameterAsync("Widget.cs", "Widget", "size");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Not.Contain("int size"));
@@ -2167,7 +2168,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Calc.cs", "Second", "public int Second() => 22;");
+        var result = await _memberEditEngine.ReplaceMemberAsync("Calc.cs", "Second", "public int Second() => 22;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public int First() => 1;"));
@@ -2216,7 +2217,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Calc.cs", "B", "/// <summary>New.</summary>\npublic int B() => 22;");
+        var result = await _memberEditEngine.ReplaceMemberAsync("Calc.cs", "B", "/// <summary>New.</summary>\npublic int B() => 22;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText.Split("New.").Length - 1, Is.EqualTo(1), "The new doc comment must appear exactly once.");
@@ -2242,7 +2243,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Calc.cs", "B", "public int B() => 22;");
+        var result = await _memberEditEngine.ReplaceMemberAsync("Calc.cs", "B", "public int B() => 22;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText.Split("Old.").Length - 1, Is.EqualTo(1), "The old doc comment must be kept.");
@@ -2261,7 +2262,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Calc.cs", "B", "/// <summary>New.</summary>\npublic int B() => 22;");
+        var result = await _memberEditEngine.ReplaceMemberAsync("Calc.cs", "B", "/// <summary>New.</summary>\npublic int B() => 22;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("New."));
@@ -2285,7 +2286,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.RemoveMemberAsync("Calc.cs", "ToBeRemoved");
+        var result = await _memberEditEngine.RemoveMemberAsync("Calc.cs", "ToBeRemoved");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Not.Contain("ToBeRemoved"));
@@ -2335,7 +2336,7 @@ public class SecondAccuracyTests
 }
 ", "Tests.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Tests.cs", "Setup", "public void Setup() { _memberRefactoringEngine = 2; }", containerName: "SecondAccuracyTests");
+        var result = await _memberEditEngine.ReplaceMemberAsync("Tests.cs", "Setup", "public void Setup() { _memberRefactoringEngine = 2; }", containerName: "SecondAccuracyTests");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("_memberRefactoringEngine = 1;"),
@@ -2375,7 +2376,7 @@ public class SecondAccuracyTests
 }
 ", "Tests.cs");
 
-        var result = await _memberRefactoringEngine.RemoveMemberAsync("Tests.cs", "Setup", containerName: "SecondAccuracyTests");
+        var result = await _memberEditEngine.RemoveMemberAsync("Tests.cs", "Setup", containerName: "SecondAccuracyTests");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         var firstIndex = result.UpdatedText.IndexOf("class FirstAccuracyTests", StringComparison.Ordinal);
@@ -2405,7 +2406,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.AddModifierAsync("Calc.cs", "DoThing", "virtual");
+        var result = await _declarationModifierEngine.AddModifierAsync("Calc.cs", "DoThing", "virtual");
 
         Assert.That(result.UpdatedText, Does.Contain("/// <summary>"), "Doc comment must survive adding a modifier.");
         Assert.That(result.UpdatedText, Does.Contain("/// Does a thing."));
@@ -2416,7 +2417,7 @@ public class Calc
     {
         SetSource("public class Calc\r\n{\r\n    private void DoThing() { }\r\n}\r\n", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ChangeAccessibilityAsync("Calc.cs", "DoThing", AccessibilityLevel.@internal);
+        var result = await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "DoThing", AccessibilityLevel.@internal);
 
         Assert.That(result.UpdatedText, Does.Contain("internal void DoThing"));
 
@@ -2438,7 +2439,7 @@ public class Calc
     {
         SetSource("public class Calc\n{\n    private void DoThing() { }\n}\n", "Calc.cs");
 
-        var result = await _memberRefactoringEngine.ChangeAccessibilityAsync("Calc.cs", "DoThing", AccessibilityLevel.@internal);
+        var result = await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "DoThing", AccessibilityLevel.@internal);
 
         Assert.That(result.UpdatedText, Does.Contain("internal void DoThing"));
 
@@ -2458,7 +2459,7 @@ public class Calc
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private, contextSnippet: "NoSuchSnippetAnywhere");
+            await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private, contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -2478,7 +2479,7 @@ public class Base
 }
 ", "Base.cs");
 
-        var result = await _memberRefactoringEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
+        var result = await _declarationModifierEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
 
         Assert.That(result.UpdatedText, Does.Contain("virtual"), "Method should now be virtual.");
     }
@@ -2493,7 +2494,7 @@ public class Base
 }
 ", "Base.cs");
 
-        var result = await _memberRefactoringEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
+        var result = await _declarationModifierEngine.AddModifierAsync("Base.cs", "Execute", "virtual");
         var count = System.Text.RegularExpressions.Regex.Matches(result.UpdatedText, @"\bvirtual\b").Count;
 
         Assert.That(count, Is.EqualTo(1), "virtual should appear only once.");
@@ -2509,7 +2510,7 @@ public class Helper
 }
 ", "Helper.cs");
 
-        var result = await _memberRefactoringEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
+        var result = await _declarationModifierEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("static void Go"));
         Assert.That(result.UpdatedText, Does.Contain("public void Go"));
@@ -2525,7 +2526,7 @@ public class Helper
 }
 ", "Helper.cs");
 
-        var result = await _memberRefactoringEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
+        var result = await _declarationModifierEngine.RemoveModifierAsync("Helper.cs", "Go", "static");
 
         Assert.That(result.UpdatedText, Does.Contain("public void Go"));
         Assert.That(result.UpdatedText, Does.Not.Contain("static"));
@@ -2542,7 +2543,7 @@ public class Helper
 public class Person { }
 ", "Person.cs");
 
-        var result = await _memberRefactoringEngine.AddPropertyAsync("Person.cs", "Person", "Name", "string", hasSetter: false);
+        var result = await _memberEditEngine.AddPropertyAsync("Person.cs", "Person", "Name", "string", hasSetter: false);
 
         Assert.That(result.UpdatedText, Does.Contain("string Name"));
         Assert.That(result.UpdatedText, Does.Contain("get;"));
@@ -2556,7 +2557,7 @@ public class Person { }
 public class Person { }
 ", "Person.cs");
 
-        var result = await _memberRefactoringEngine.AddPropertyAsync("Person.cs", "Person", "Age", "int");
+        var result = await _memberEditEngine.AddPropertyAsync("Person.cs", "Person", "Age", "int");
 
         Assert.That(result.UpdatedText, Does.Contain("int Age"));
         Assert.That(result.UpdatedText, Does.Contain("get;"));
@@ -2570,7 +2571,7 @@ public class Person { }
 public class Record { }
 ", "Record.cs");
 
-        var result = await _memberRefactoringEngine.AddPropertyAsync("Record.cs", "Record", "Id", "Guid", hasSetter: true, isInit: true);
+        var result = await _memberEditEngine.AddPropertyAsync("Record.cs", "Record", "Id", "Guid", hasSetter: true, isInit: true);
 
         Assert.That(result.UpdatedText, Does.Contain("Guid Id"));
         Assert.That(result.UpdatedText, Does.Contain("init;"));
@@ -2588,7 +2589,7 @@ public class Record { }
 public class Service { }
 ", "Service.cs");
 
-        var result = await _memberRefactoringEngine.AddFieldAsync("Service.cs", "Service", "_logger", "ILogger", isReadonly: true);
+        var result = await _memberEditEngine.AddFieldAsync("Service.cs", "Service", "_logger", "ILogger", isReadonly: true);
 
         Assert.That(result.UpdatedText, Does.Contain("private"));
         Assert.That(result.UpdatedText, Does.Contain("readonly"));
@@ -2602,7 +2603,7 @@ public class Service { }
 public class Config { }
 ", "Config.cs");
 
-        var result = await _memberRefactoringEngine.AddFieldAsync("Config.cs", "Config", "MaxRetries", "int",
+        var result = await _memberEditEngine.AddFieldAsync("Config.cs", "Config", "MaxRetries", "int",
             accessibility: "public", isStatic: true, initializer: "3");
 
         Assert.That(result.UpdatedText, Does.Contain("public"));
@@ -2618,7 +2619,7 @@ public class Config { }
 public class Zones { }
 ", "Zones.cs");
 
-        var result = await _memberRefactoringEngine.AddFieldAsync("Zones.cs", "Zones", "LocalZone", "int",
+        var result = await _memberEditEngine.AddFieldAsync("Zones.cs", "Zones", "LocalZone", "int",
             accessibility: "private", initializer: "1", isConst: true);
 
         Assert.That(result.UpdatedText, Does.Contain("private const int LocalZone = 1;"));
@@ -2641,7 +2642,7 @@ public class Repo
 }
 ", "Repo.cs");
 
-        var result = await _memberRefactoringEngine.SortMembersAsync("Repo.cs", "Repo");
+        var result = await _memberEditEngine.SortMembersAsync("Repo.cs", "Repo");
 
         var fieldIdx = result.UpdatedText.IndexOf("_name", StringComparison.Ordinal);
         var methodIdx = result.UpdatedText.IndexOf("Save()", StringComparison.Ordinal);
@@ -2660,7 +2661,7 @@ public class Dto
 }
 ", "Dto.cs");
 
-        var result = await _memberRefactoringEngine.SortMembersAsync("Dto.cs", "Dto");
+        var result = await _memberEditEngine.SortMembersAsync("Dto.cs", "Dto");
 
         var ctorIdx = result.UpdatedText.IndexOf("Dto(string name)", StringComparison.Ordinal);
         var propIdx = result.UpdatedText.IndexOf("Name", StringComparison.Ordinal);
@@ -2678,7 +2679,7 @@ public class Utils
 }
 ", "Utils.cs");
 
-        var result = await _memberRefactoringEngine.SortMembersAsync("Utils.cs", "Utils");
+        var result = await _memberEditEngine.SortMembersAsync("Utils.cs", "Utils");
 
         var staticIdx = result.UpdatedText.IndexOf("StaticMethod()", StringComparison.Ordinal);
         var instanceIdx = result.UpdatedText.IndexOf("InstanceMethod()", StringComparison.Ordinal);
@@ -2704,7 +2705,7 @@ public class OrderService
 }
 ", "OrderService.cs");
 
-        var result = await _memberRefactoringEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService", "logger", "ILogger");
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService", "logger", "ILogger");
 
         Assert.That(result.UpdatedText, Does.Contain("ILogger logger"), "New param should be in ctor signature.");
         Assert.That(result.UpdatedText, Does.Contain("private readonly ILogger _logger"), "Field should be added.");
@@ -2721,7 +2722,7 @@ public class UserService
 }
 ", "UserService.cs");
 
-        var result = await _memberRefactoringEngine.AddConstructorParameterAsync("UserService.cs", "UserService", "repo", "IUserRepo");
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("UserService.cs", "UserService", "repo", "IUserRepo");
 
         Assert.That(result.UpdatedText, Does.Contain("IUserRepo repo"), "New param should be in ctor.");
         Assert.That(result.UpdatedText, Does.Contain("private readonly IUserRepo _repo"), "Field should exist.");
@@ -2735,7 +2736,7 @@ public class UserService
 public class NotifyService { }
 ", "NotifyService.cs");
 
-        var result = await _memberRefactoringEngine.AddConstructorParameterAsync("NotifyService.cs", "NotifyService",
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("NotifyService.cs", "NotifyService",
             "sender", "IEmailSender", fieldName: "_emailSender");
 
         Assert.That(result.UpdatedText, Does.Contain("private readonly IEmailSender _emailSender"));
@@ -2752,7 +2753,7 @@ public class OrderService
 }
 ", "OrderService.cs");
 
-        var result = await _memberRefactoringEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService",
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService",
             "stopwatch", "System.Diagnostics.Stopwatch", fieldName: "stopwatch");
 
         Assert.That(result.UpdatedText, Does.Contain("private readonly System.Diagnostics.Stopwatch _stopwatch"),
@@ -2776,7 +2777,7 @@ public class OrderService
 }
 ", "OrderService.cs");
 
-        var result = await _memberRefactoringEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService",
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService",
             "stopwatch", "System.Diagnostics.Stopwatch", fieldName: "_stopwatch");
 
         Assert.That(result.UpdatedText, Does.Contain("private readonly System.Diagnostics.Stopwatch _stopwatch"));
@@ -2793,7 +2794,7 @@ public class OrderService
 }
 ", "OrderService.cs");
 
-        var result = await _memberRefactoringEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService",
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("OrderService.cs", "OrderService",
             "_stopwatch", "System.Diagnostics.Stopwatch", fieldName: "_stopwatch");
 
         Assert.That(result.UpdatedText, Does.Contain("private readonly System.Diagnostics.Stopwatch __stopwatch"));
@@ -2811,7 +2812,7 @@ public class OrderService
         var member = "public int NewField;";
 
         // Act
-        var result = await _memberRefactoringEngine.AddMemberAsync("C.cs", "C", member);
+        var result = await _memberEditEngine.AddMemberAsync("C.cs", "C", member);
 
         // Assert
         Assert.That(result.UpdatedText, Contains.Substring("public int NewField;"));
@@ -2824,7 +2825,7 @@ public class OrderService
         SetSource("public class C { public void Junk() {} public void Keep() {} }", "C.cs");
 
         // Act
-        var result = await _memberRefactoringEngine.RemoveMemberAsync("C.cs", "Junk");
+        var result = await _memberEditEngine.RemoveMemberAsync("C.cs", "Junk");
 
         // Assert
         Assert.That(result.UpdatedText, Does.Not.Contain("void Junk()"));
@@ -2859,7 +2860,7 @@ public class OrderService
         var newSource = "public void New() { Console.WriteLine(\"Hello\"); }";
 
         // Act
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Old", newSource);
+        var result = await _memberEditEngine.ReplaceMemberAsync("C.cs", "Old", newSource);
 
         // Assert
         Assert.That(result.UpdatedText, Contains.Substring("public void New()"));
@@ -2879,7 +2880,7 @@ public class OrderService
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
+        var result = await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
             contextSnippet: "this text does not appear anywhere in the file");
 
         Assert.That(result.UpdatedText, Is.Not.Empty, result.Message);
@@ -2895,7 +2896,7 @@ public class OrderService
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
+        var result = await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
             contextSnippet: "this text does not appear anywhere in the file");
 
         Assert.That(result.UpdatedText, Is.Not.Empty, result.Message);
@@ -2911,7 +2912,7 @@ public class OrderService
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
+        var result = await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
             contextSnippet: "ContosoOrders.Core.Discounts.DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage)");
 
         Assert.That(result.UpdatedText, Is.Not.Empty, result.Message);
@@ -2926,7 +2927,7 @@ public class OrderService
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource, contextSnippet: "   ");
+        var result = await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource, contextSnippet: "   ");
 
         Assert.That(result.UpdatedText, Is.Not.Empty, result.Message);
         Assert.That(result.Warnings, Is.Null);
@@ -2947,7 +2948,7 @@ public class C
         // A name with 2+ overloads and no contextSnippet is refused with the candidate list (no first-match).
         var noSnippetEx = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }");
+            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }");
         });
         Assert.That(noSnippetEx.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         Assert.That(noSnippetEx.Message, Does.Contain("line 4 `public void Foo(int x) { }`"));
@@ -2957,7 +2958,7 @@ public class C
         // the single-candidate bypass must not apply when there IS real ambiguity to resolve.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }",
+            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }",
                 contextSnippet: "this text does not appear anywhere in the file");
         });
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -2985,11 +2986,11 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveMemberAsync("C.cs", "Foo");
+            await _memberEditEngine.RemoveMemberAsync("C.cs", "Foo");
         });
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
 
-        var result = await _memberRefactoringEngine.RemoveMemberAsync("C.cs", "Foo", contextSnippet: "public void Foo(string x) { }");
+        var result = await _memberEditEngine.RemoveMemberAsync("C.cs", "Foo", contextSnippet: "public void Foo(string x) { }");
         Assert.That(result.UpdatedText, Does.Not.Contain("Foo(string x)"));
         Assert.That(result.UpdatedText, Does.Contain("Foo(int x)"));
     }
@@ -3006,7 +3007,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
         {
-            await _memberRefactoringEngine.ChangeAccessibilityAsync("C.cs", "Foo", AccessibilityLevel.@private);
+            await _signatureEditEngine.ChangeAccessibilityAsync("C.cs", "Foo", AccessibilityLevel.@private);
         });
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
     }
@@ -3020,7 +3021,7 @@ public class C
     public void Foo(int x) { }
 }", "C.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }");
+        var result = await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }");
         Assert.That(result.UpdatedText, Is.Not.Empty);
         Assert.That(result.UpdatedText, Does.Contain("Foo(bool x)"));
     }
@@ -3042,7 +3043,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }",
+            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }",
                 contextSnippet: "this text does not appear anywhere in the file");
         });
 
@@ -3059,7 +3060,7 @@ public class C
         // Repro for a reported silent no-op when the member name equals the enclosing type name.
         SetSource("public class Foo { public Foo() { } }", "C.cs");
 
-        var result = await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public Foo(int x) { }");
+        var result = await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public Foo(int x) { }");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Contains.Substring("Foo(int x)"));
@@ -3073,7 +3074,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
         {
-            await _memberRefactoringEngine.ReplaceMemberAsync("C.cs", "Foo", "public class Foo { }", containerName: "N");
+            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public class Foo { }", containerName: "N");
         });
 
         Assert.That(ex!.Message, Does.Contain("declares a type"));
@@ -3093,7 +3094,7 @@ public class C
         SetSource(code);
         var doc = (await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None)).Projects.First().Documents.First();
         var filePath = doc.FilePath ?? "Test.cs";
-        var result = await _memberRefactoringEngine.RemoveMemberAsync(filePath, "UnusedMethod");
+        var result = await _memberEditEngine.RemoveMemberAsync(filePath, "UnusedMethod");
         // Should succeed and remove the unused method
         Assert.That(result.UpdatedText, Does.Not.Contain("UnusedMethod"), "Should remove unused member without errors");
     }
@@ -3112,7 +3113,7 @@ public class C
         var doc = (await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None)).Projects.First().Documents.First();
         var filePath = doc.FilePath ?? "Test.cs";
         // Its only usage is its own recursive call, which is inside the removed member and must not block removal
-        var result = await _memberRefactoringEngine.RemoveMemberAsync(filePath, "Countdown");
+        var result = await _memberEditEngine.RemoveMemberAsync(filePath, "Countdown");
         Assert.That(result.UpdatedText, Does.Not.Contain("Countdown"), "A self-recursive member with no outside usages should be removed");
     }
 
@@ -3132,7 +3133,7 @@ public class C
         // Run() is an outside usage, so only the recursive self-call is excluded and removal is still refused
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveMemberAsync(filePath, "Countdown");
+            await _memberEditEngine.RemoveMemberAsync(filePath, "Countdown");
         });
         Assert.That(ex!.Message, Does.Contain("Cannot remove member 'Countdown'"), "A usage outside the removed member must still block removal");
     }
@@ -3146,7 +3147,7 @@ public class C
         // Separate case from the arity-1 type: a naive "strip everything from the first '<'" fix
         // handles Foo<T> but a comma-splitting one does not, and the whitespace variant is the
         // spelling a caller copying from a declaration line actually produces.
-        var result = await _memberRefactoringEngine.AddMemberAsync(
+        var result = await _memberEditEngine.AddMemberAsync(
             _workspaceManager.ResolveFromWire("Wrappers.cs"),
             containerName,
             "public int Added { get; set; }");
@@ -3162,7 +3163,7 @@ public class C
     {
         // Normalization must not disturb the ordinary case, which is the overwhelming majority of
         // calls through this chokepoint.
-        var result = await _memberRefactoringEngine.AddMemberAsync(
+        var result = await _memberEditEngine.AddMemberAsync(
             _workspaceManager.ResolveFromWire("Wrappers.cs"),
             "PlainType",
             "public int Added { get; set; }");
@@ -3180,7 +3181,7 @@ public class C
         // in one turn instead of guessing, and immediately reveals a wrong-file mistake.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddMemberAsync(
+            await _memberEditEngine.AddMemberAsync(
                 _workspaceManager.ResolveFromWire("Wrappers.cs"),
                 "NoSuchType",
                 "public int Added { get; set; }");
@@ -3214,7 +3215,7 @@ public class Helper
         SetSource(code, "Helper.cs");
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveMemberAsync("Helper.cs", "GetName");
+            await _memberEditEngine.RemoveMemberAsync("Helper.cs", "GetName");
         });
         Assert.That(ex!.Message, Does.Contain("Cannot remove member 'GetName'"), "Should refuse to remove a used member");
         Assert.That(ex.Message, Does.Contain("usages"));
@@ -3242,7 +3243,7 @@ public class Helper
         // Should refuse because GetName is used in UseHelper
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveMemberAsync(filePath, "GetName");
+            await _memberEditEngine.RemoveMemberAsync(filePath, "GetName");
         });
         Assert.That(ex!.Message, Does.Contain("Cannot remove member 'GetName'"), "Should refuse to remove a used member");
         Assert.That(ex.Message, Does.Contain("usages"));
@@ -3261,10 +3262,10 @@ public class Helper
             """)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var present = await _memberRefactoringEngine.IsDeclarationStillPresentAsync("Helper.cs", "UnusedMethod");
+        var present = await _memberEditEngine.IsDeclarationStillPresentAsync("Helper.cs", "UnusedMethod");
         Assert.That(present, Is.True, "An existing method must still resolve before any removal.");
 
-        var missing = await _memberRefactoringEngine.IsDeclarationStillPresentAsync("Helper.cs", "NoSuchMember");
+        var missing = await _memberEditEngine.IsDeclarationStillPresentAsync("Helper.cs", "NoSuchMember");
         Assert.That(missing, Is.False, "A name with no declaration must report that nothing resolves.");
     }
 
@@ -3277,7 +3278,7 @@ public class Helper
     [TestCase("EngineResultWrapper`1")]
     public async Task AddMember_ResolvesEverySpellingOfAGenericContainerAsync(string containerName)
     {
-        var result = await _memberRefactoringEngine.AddMemberAsync(
+        var result = await _memberEditEngine.AddMemberAsync(
             _workspaceManager.ResolveFromWire("Wrappers.cs"),
             containerName,
             "public int Added { get; set; }");
@@ -3304,7 +3305,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddConstructorParameterAsync("Service.cs", "Service", "limit", "int", contextSnippet: "NoSuchSnippetAnywhere");
+            await _signatureEditEngine.AddConstructorParameterAsync("Service.cs", "Service", "limit", "int", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3323,7 +3324,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
         {
-            await _memberRefactoringEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string>(), defaultValue: "0", nullDefault: true);
+            await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string>(), defaultValue: "0", nullDefault: true);
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -3342,7 +3343,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
         {
-            await _memberRefactoringEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs:5"] = "(((" });
+            await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs:5"] = "(((" });
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -3361,7 +3362,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
         {
-            await _memberRefactoringEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs"] = "this" });
+            await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs"] = "this" });
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -3385,7 +3386,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "NoSuchSnippetAnywhere");
+            await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3414,7 +3415,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count");
+            await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
@@ -3445,7 +3446,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var result = await _memberRefactoringEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "public Service(int count, string label)");
+        var result = await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "public Service(int count, string label)");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public Service(int count)"));
@@ -3473,7 +3474,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var result = await _memberRefactoringEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "    public Service(int count, string label)");
+        var result = await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "    public Service(int count, string label)");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public Service(int count)"));
@@ -3505,7 +3506,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "public int Total => _count;");
+            await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "public int Total => _count;");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3530,7 +3531,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "missing");
+            await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3554,7 +3555,7 @@ public class Service
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.GetConstructorParametersAsync("Service.cs", "Service", contextSnippet: "NoSuchSnippetAnywhere");
+            await _signatureEditEngine.GetConstructorParametersAsync("Service.cs", "Service", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3574,7 +3575,7 @@ public enum Color
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.ModifyEnumAsync("Color.cs", "Color", "Red, Green", contextSnippet: "NoSuchSnippetAnywhere");
+            await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Red, Green", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3593,7 +3594,7 @@ public class Calc
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.GetMethodParametersAsync("Calc.cs", "Add", contextSnippet: "NoSuchSnippetAnywhere");
+            await _signatureEditEngine.GetMethodParametersAsync("Calc.cs", "Add", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3612,7 +3613,7 @@ public class Calc
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.AddMethodParameterAsync("Calc.cs", "Add", "c", "int", contextSnippet: "NoSuchSnippetAnywhere");
+            await _signatureEditEngine.AddMethodParameterAsync("Calc.cs", "Add", "c", "int", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3631,7 +3632,7 @@ public class Calc
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberRefactoringEngine.RemoveMethodParameterAsync("Calc.cs", "Add", "b", contextSnippet: "NoSuchSnippetAnywhere");
+            await _signatureEditEngine.RemoveMethodParameterAsync("Calc.cs", "Add", "b", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3831,7 +3832,7 @@ public class Calc
         SetSource("public enum Color { Red, Green }", "Colors.cs");
 
         // Act
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _memberRefactoringEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => false));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => false));
 
         // Assert
         Assert.That(ex!.Message, Does.Not.Contain("DeleteUnusedSymbol"));
@@ -3847,7 +3848,7 @@ public class Calc
         SetSource("public enum Color { Red, Green }", "Colors.cs");
 
         // Act
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _memberRefactoringEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => true));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => true));
 
         // Assert
         Assert.That(ex!.Message, Does.Contain("DeleteUnusedSymbol"));

@@ -19,7 +19,7 @@ namespace RoslynSentinel.Tests.Basic;
 public class ConstructorParameterCallSiteFixupTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private SignatureEditEngine _signatureEditEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
 
@@ -51,7 +51,7 @@ public class Caller
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _basicRefactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Battery.Basic.TestEngines.SentinelConfiguration());
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(_workspaceManager, _symbolNavigationEngine, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -64,7 +64,7 @@ public class Caller
         source.Split('\n').Select((text, index) => (text, index)).First(t => t.text.Contains(needle)).index + 1;
 
     private Task<AddConstructorParameterCascadeResult> CascadeAsync(string className, Dictionary<string, string> fixups, string file = "Svc.cs", string? defaultValue = null) =>
-        _memberRefactoringEngine.AddConstructorParameterWithCallSitesAsync(file, className, "config", "Config", fixups, defaultValue: defaultValue);
+        _signatureEditEngine.AddConstructorParameterWithCallSitesAsync(file, className, "config", "Config", fixups, defaultValue: defaultValue);
 
     private static string ChangeFor(AddConstructorParameterCascadeResult result, string fileName) =>
         result.Changes.Single(kv => Path.GetFileName(kv.Key.ToString()) == fileName).Value;

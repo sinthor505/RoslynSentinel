@@ -14,7 +14,9 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 public class MemberRefactoringEngineTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private Engines.Basic.MemberEditEngine _memberEditEngine;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
+    private Engines.Basic.StaticConversionEngine _staticConversionEngine;
     [SetUp]
     public void Setup()
     {
@@ -22,7 +24,9 @@ public class MemberRefactoringEngineTests
         _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var navEngine = Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = Basic.TestEngines.ValidationEngine(_workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _memberRefactoringEngine = Basic.TestEngines.MemberRefactoringEngine(_workspaceManager, navEngine, validationEngine);
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _staticConversionEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -46,7 +50,7 @@ public class Counter
     private int _count;
     public int GetCount() { return _count; }
 }");
-        var result = await _memberRefactoringEngine.ConvertMethodToPropertyAsync("Test.cs", "GetCount");
+        var result = await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "GetCount");
         // Method becomes an expression-bodied property -> no parameter list
         Assert.That(result.UpdatedText, Does.Contain("GetCount"), "Property name should be preserved");
         Assert.That(result.UpdatedText, Does.Contain("=>"), "Should produce expression-bodied property");
@@ -64,7 +68,7 @@ public class Calculator
         SetSource(source);
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberRefactoringEngine.ConvertMethodToPropertyAsync("Test.cs", "Add");
+            await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Add");
         });
         Assert.That(ex.Message, Does.Contain("methods with parameters cannot become properties"));
     }
@@ -77,7 +81,7 @@ public class MathHelper
 {
     public int Multiply(int a, int b) { return a * b; }
 }");
-        var result = await _memberRefactoringEngine.MakeMethodStaticAsync("Test.cs", "Multiply");
+        var result = await _staticConversionEngine.MakeMethodStaticAsync("Test.cs", "Multiply");
         Assert.That(result.UpdatedText, Does.Contain("static"), "Method with no instance access should receive static keyword");
         Assert.That(result.UpdatedText, Does.Contain("Multiply"), "Method name should be preserved");
     }
@@ -88,7 +92,7 @@ public class MathHelper
         var source = "public class Service { public void Go(int a, int b) {} }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _memberRefactoringEngine.AddRemoveParamsAsync("Service.cs", "Go");
+        var result = await _signatureEditEngine.AddRemoveParamsAsync("Service.cs", "Go");
         Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("Go("));
     }
@@ -98,7 +102,7 @@ public class MathHelper
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _memberRefactoringEngine.AddRemoveParamsAsync("NoFile.cs", "Foo"));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _signatureEditEngine.AddRemoveParamsAsync("NoFile.cs", "Foo"));
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
@@ -109,7 +113,7 @@ public class MathHelper
     public async Task SortMembers_AutoStageTrue_ReturnsNotNull()
     {
         SetSource(SimpleSource, "Order.cs");
-        var result = await _memberRefactoringEngine.SortMembersAsync("Order.cs", "Order");
+        var result = await _memberEditEngine.SortMembersAsync("Order.cs", "Order");
         Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
         // TODO assert member order in UpdatedText once the sort key for Order.cs members is confirmed
         Assert.That(result.UpdatedText, Is.Not.Empty);

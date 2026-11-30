@@ -17,7 +17,7 @@ namespace RoslynSentinel.Tests.Basic;
 public class MemberNotFoundEvidenceTests
 {
     private IWorkspaceManager _workspaceManager;
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private MemberEditEngine _memberEditEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
 
     private const string WidgetSource = """
@@ -35,7 +35,7 @@ public class Widget
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(_workspaceManager, _symbolNavigationEngine, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", new[] { ("Widget.cs", WidgetSource) }));
     }
 
@@ -53,7 +53,7 @@ public class Widget
     public async Task Member_ReplaceUnknownName_NotFoundNamesFileContainerAndNearestMembers()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-            await _memberRefactoringEngine.ReplaceMemberAsync("Widget.cs", "Rendr", "public void Rendr() { }"));
+            await _memberEditEngine.ReplaceMemberAsync("Widget.cs", "Rendr", "public void Rendr() { }"));
 
         AssertNotFoundEvidence(ex!.Message);
     }
@@ -62,7 +62,7 @@ public class Widget
     public async Task Member_RemoveUnknownName_NotFoundNamesFileContainerAndNearestMembers()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-            await _memberRefactoringEngine.RemoveMemberAsync("Widget.cs", "Rendr"));
+            await _memberEditEngine.RemoveMemberAsync("Widget.cs", "Rendr"));
 
         AssertNotFoundEvidence(ex!.Message);
     }

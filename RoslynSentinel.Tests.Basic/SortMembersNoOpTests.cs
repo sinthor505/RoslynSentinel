@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Basic;
 public class SortMembersNoOpTests
 {
     private PersistentWorkspaceManager _workspaceManager = null!;
-    private MemberRefactoringEngine _memberRefactoringEngine = null!;
+    private Engines.Basic.MemberEditEngine _memberEditEngine = null!;
     private SymbolNavigationEngine _symbolNavigationEngine = null!;
 
     [SetUp]
@@ -18,10 +18,7 @@ public class SortMembersNoOpTests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(
-            _workspaceManager,
-            _symbolNavigationEngine,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -45,7 +42,7 @@ public class Sorted
 ";
         SetSource(source, "Sorted.cs");
 
-        var result = await _memberRefactoringEngine.SortMembersAsync("Sorted.cs", "Sorted");
+        var result = await _memberEditEngine.SortMembersAsync("Sorted.cs", "Sorted");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
@@ -62,10 +59,10 @@ public class Repo
 }
 ", "Repo.cs");
 
-        var first = await _memberRefactoringEngine.SortMembersAsync("Repo.cs", "Repo");
+        var first = await _memberEditEngine.SortMembersAsync("Repo.cs", "Repo");
         SetSource(first.UpdatedText, "Repo.cs");
 
-        var second = await _memberRefactoringEngine.SortMembersAsync("Repo.cs", "Repo");
+        var second = await _memberEditEngine.SortMembersAsync("Repo.cs", "Repo");
 
         Assert.That(first.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(second.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));

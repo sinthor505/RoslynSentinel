@@ -13,8 +13,7 @@ namespace RoslynSentinel.Tests.Basic;
 public class PathCaseCallerSuppliedTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-
-    private MemberRefactoringEngine _memberRefactoringEngine = null!;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
 
     private SymbolNavigationEngine _symbolNavigationEngine = null!;
 
@@ -25,10 +24,7 @@ public class PathCaseCallerSuppliedTests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(
-            _workspaceManager,
-            _symbolNavigationEngine,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
         _solutionStructureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
 
@@ -68,7 +64,7 @@ public class Svc
         _workspaceManager.SetTestSolution(solution);
 
         // The workspace holds "Svc.cs"; the caller supplies the same file in upper case.
-        var result = await _memberRefactoringEngine.RemoveConstructorParameterAsync("SVC.CS", "Svc", "name");
+        var result = await _signatureEditEngine.RemoveConstructorParameterAsync("SVC.CS", "Svc", "name");
 
         Assert.That(result.UpdatedText, Does.Not.Contain("_name"));
     }

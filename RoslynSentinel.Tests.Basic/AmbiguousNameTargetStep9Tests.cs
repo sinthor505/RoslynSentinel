@@ -14,7 +14,8 @@ public class AmbiguousNameTargetStep9Tests
 {
     private IWorkspaceManager _workspaceManager;
     private SymbolNavigationEngine _symbolNavigationEngine;
-    private MemberRefactoringEngine _memberRefactoringEngine;
+    private Engines.Basic.MemberMoveEngine _memberMoveEngine;
+    private Engines.Basic.StaticConversionEngine _staticConversionEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SemanticRefactoringEngine _semanticRefactoringEngine;
     private MsToolAugmentEngine _msToolAugmentEngine;
@@ -25,10 +26,8 @@ public class AmbiguousNameTargetStep9Tests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberRefactoringEngine = Battery.Basic.TestEngines.MemberRefactoringEngine(
-            _workspaceManager,
-            _symbolNavigationEngine,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _memberMoveEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _staticConversionEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
         _basicRefactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
@@ -71,7 +70,7 @@ namespace B
 }", "Test.cs");
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
-            async () => await _memberRefactoringEngine.MoveMemberAsync("Test.cs", "Source", ["Helper"], "Target"));
+            async () => await _memberMoveEngine.MoveMemberAsync("Test.cs", "Source", ["Helper"], "Target"));
 
         Assert.That(ex!.Message, Does.Contain("Target"));
         Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
@@ -121,7 +120,7 @@ public class Calculator
 }", "Test.cs");
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
-            async () => await _memberRefactoringEngine.MakeMethodStaticAsync("Test.cs", "Calc"));
+            async () => await _staticConversionEngine.MakeMethodStaticAsync("Test.cs", "Calc"));
 
         Assert.That(ex!.Message, Does.Contain("Calc"));
         Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
