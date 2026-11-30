@@ -1,12 +1,12 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** IN PROGRESS 2026-11-30. All in-run Steps 1-18 and 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932, aa2474a1, e4eec039, d34f2c1c); full tests 0 failures. Step 19 done (EXPLAINED, 94.0 percent reproduced; walker retargeting bug fixed in ddabfa65). Left: optional Step 20 (compile check of the first slice). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IMPLEMENTED 2026-11-30. Steps 1-20 done; Step 19 live acceptance EXPLAINED (94.0 percent reproduced, cold 44.5 s, warm 20.0 s; walker retargeting bug fixed in ddabfa65); Step 20 compile check of the first slice COMPILES; full tests 0 failures.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
 Today that needs one reference query per type plus manual grouping. A manual audit of 316 Common DTOs cost
 68 tool calls, about 14 minutes and about 260k tokens, and the result was heuristic. Source and evidence:
-[proposal_type_consumers_placement_tool.md](../proposals/proposal_type_consumers_placement_tool.md).
+[proposal_type_consumers_placement_tool.md](../../proposals/proposal_type_consumers_placement_tool.md).
 
 Goal: one read-only MCP call (`TypeConsumers`) returns, for a declaring project, every named type with where
 it can live (`Placement` plus the narrowest projects every consumer sees, from the real `ProjectReference`
@@ -752,6 +752,14 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: never in the repo; outcome classes: compiles (tool placement confirmed), compile errors
   (FAIL-FALSE-MOVE, reopens Step 19).
 - Effort: M
+- Done 2026-11-30: COMPILES. In a scratch worktree at HEAD (removed afterwards), `MoveFile` (namespaceHandling keep,
+  addProjectReferences true) moved the audit's 10 first-slice types plus two closure types to the targets TypeConsumers
+  reports; full-solution `Build` (27 projects incl. tests) 0 errors, 0 warnings; no `.csproj` changed (no new reference
+  was needed). The audit's slice alone is not self-contained: `OutlineItem` is used by Common's `OutlineTypeItem`,
+  which is used by Common's `FileOutlineResult`; `MoveFile` refused the first two attempts with a project-cycle error
+  naming the staying user, and the tool's own placements already covered the closure (`OutlineTypeItem` Moves
+  [Engines.Basic], `FileOutlineResult` Moves [Tools.Basic]). Moves of a subset must therefore include the types that
+  use a moved type.
 
 ## Tests (table)
 | Test | Behaviour | Fixture | Asserts | Pass criterion |

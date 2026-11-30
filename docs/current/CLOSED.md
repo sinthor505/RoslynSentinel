@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## TypeConsumers and SuggestTypePlacement tools - resolved (2026-11-30)
+
+TypeConsumers and SuggestTypePlacement tools (2026-11-30) - built, live-accepted against RoslynSentinel.Common and compile-checked (Steps 1-20, full tests 0 failures); follow-up plan_batch_type_moves is not yet designed; effort M - [plan](plans/closed/plan_type_consumers_tool.md)
+
+Evidence: IMPLEMENTED 2026-11-30. Steps 1-20 done; Step 19 live acceptance EXPLAINED (94.0 percent reproduced, cold 44.5 s, warm 20.0 s; walker retargeting bug fixed in ddabfa65); Step 20 compile check of the first slice COMPILES; full tests 0 failures.
+
 ## Mid-load wait flakes - resolved (2026-11-30)
 
 Mid-load wait flakes (2026-11-29) - cause found (inferred, not reproduced): ResolveFromWire (PersistentWorkspaceManager.cs:3799) and GetCurrentSolutionAsync (:2123) wait a fixed SolutionLoadWait.DefaultTimeout of 30 s while a contended load can take up to DefaultLoadTimeout (120 s in tests); LoadSolutionWaitTests are fixed test-side (fa48bf52, 10 consecutive filtered runs green); remaining: owner decision whether both waits follow DefaultLoadTimeout (product behaviour change, code TODO in SolutionLoadStatusTests.cs:~88), then done when the two tests pass 20 consecutive parallel full runs of Tests.Tools.Basic (morning checklist); effort M
