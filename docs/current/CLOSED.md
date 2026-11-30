@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Q8-excepted tuple returns made public by the MemberRefactoringEngine split (INBOX 2026-11-29 03:01, 03:24 x2, 04:10) - accepted (2026-11-30)
+
+MaterializeDocumentEditsWithAppliedEditsAsync, GetConstructorParametersAsync, GetMethodParametersAsync, ApplyModifierBatchAsync, ApplyAttributeBatchAsync, ApplyBaseTypeBatchAsync and AddInstanceMoveStructuralEditsAsync return tuples and are public after the move.
+
+Evidence: plan_split_member_refactoring_engine Q8 (plans/closed/plan_split_member_refactoring_engine.md:134-138) accepts them as moved, not new; the `// TODO Q8 tuple` markers stay in code (MoveMemberTextEdits.cs:464, SignatureEditEngine.cs:409/:467, DeclarationModifierEngine.cs:284/:413/:986, MemberMoveEngine.cs:1153) as the pointer.
+
 ## Git hint golden pins and git version (INBOX 2026-11-24 18:40) - resolved (2026-11-29)
 
 GitHint*GoldenTests pin git stderr verbatim; a different git version or init.defaultBranch can fail them with no hint-text change.
