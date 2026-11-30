@@ -12,19 +12,18 @@ public class MoveMemberOverloadCallSiteIsolationTests
 {
     private static string Lines(params string[] lines) => string.Join("\n", lines) + "\n";
 
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine) CreateFixture(params (string relativePath, string content)[] files)
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateFixture(params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validationEngine);
+        var engine = TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
         return (workspace, engine);
     }
 
     private static Task<MoveMemberResult> MoveAsync(
     InMemoryWorkspace workspace,
-    MemberRefactoringEngine engine,
+    MemberMoveEngine engine,
     string className,
     string[] memberNames,
     string targetClassName,

@@ -975,7 +975,7 @@ public class MoveMemberInstanceCrefTests
 
     private static async Task<MoveMemberResult> MoveInstanceAsync(
         InMemoryWorkspace workspace,
-        MemberRefactoringEngine engine,
+        MemberMoveEngine engine,
         string[] memberNames) =>
         await engine.MoveMemberAsync(
             workspace.PathOf("Source.cs"),
@@ -997,14 +997,13 @@ public class MoveMemberInstanceCrefTests
     /// <summary>Joins lines with <paramref name="eol"/> and terminates the last line with it too.</summary>
     private static string Lines(string eol, params string[] lines) => string.Join(eol, lines) + eol;
 
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine) CreateInMemoryTestFixture(
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateInMemoryTestFixture(
         params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validationEngine);
+        var engine = TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
         return (workspace, engine);
     }
 }

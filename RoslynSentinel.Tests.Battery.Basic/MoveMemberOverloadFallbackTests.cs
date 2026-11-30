@@ -16,19 +16,18 @@ public class MoveMemberOverloadFallbackTests
 
     private static string Lines(params string[] lines) => string.Join("\n", lines) + "\n";
 
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine) CreateFixture(params (string relativePath, string content)[] files)
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateFixture(params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var symbolNav = TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var engine = TestEngines.MemberRefactoringEngine(workspace.Manager, symbolNav, validationEngine);
+        var engine = TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
         return (workspace, engine);
     }
 
     private static Task<MoveMemberResult> MoveAsync(
         InMemoryWorkspace workspace,
-        MemberRefactoringEngine engine,
+        MemberMoveEngine engine,
         string[] memberNames,
         string className = "Source",
         string targetClassName = "Target",
@@ -175,7 +174,7 @@ public class MoveMemberOverloadFallbackTests
         });
     }
 
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine, string callerText) WideningFixture(string receiverFields, params string[] callerBody)
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine, string callerText) WideningFixture(string receiverFields, params string[] callerBody)
     {
         var callerText = CallerText(receiverFields, callerBody);
         var (workspace, engine) = CreateFixture(
@@ -487,7 +486,7 @@ public class MoveMemberOverloadFallbackTests
         $"    public int Run() => {runBody};",
         "}");
 
-    private static (InMemoryWorkspace workspace, MemberRefactoringEngine engine, string sourceText, string callerText) PullUpFixture(string stayingMembers, string callerCall, string runBody = "0")
+    private static (InMemoryWorkspace workspace, MemberMoveEngine engine, string sourceText, string callerText) PullUpFixture(string stayingMembers, string callerCall, string runBody = "0")
     {
         var sourceText = DerivedSourceText(stayingMembers, runBody);
         var callerText = CallerText("", $"        return {callerCall};");
