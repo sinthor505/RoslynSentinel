@@ -17,21 +17,21 @@ namespace RoslynSentinel.Tests.Advanced;
 public class ChangeSignatureParamsTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private BasicRefactoringEngine _refactoringEngine = null!;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
     }
 
     [TearDown]
     public void TearDown() => _workspaceManager?.Dispose();
 
     private Task<ChangeSignatureResult> Change(string filePath, string methodName, params SignatureParameterSpec[] parameters) =>
-        _refactoringEngine.ChangeSignatureAsync(filePath, methodName, parameters);
+        _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters);
 
     private void SetFile(string name, string content)
     {

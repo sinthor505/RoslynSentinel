@@ -18,6 +18,7 @@ public class RefactoringEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
     private BasicRefactoringEngine _engine = null!;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
@@ -28,6 +29,7 @@ public class RefactoringEngineTests
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
             Basic.TestEngines.SentinelConfiguration());
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -74,7 +76,7 @@ public class RefactoringEngineTests
         _workspaceManager.SetTestSolution(solution);
 
         // Swap parameters: new order [1, 0] means b comes first
-        var result = await _engine.ChangeSignatureAsync("Calc.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Calc.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
         var changes = result.Changes;
 
         Assert.That(changes, Is.Not.Empty, "Should return pending changes dict");

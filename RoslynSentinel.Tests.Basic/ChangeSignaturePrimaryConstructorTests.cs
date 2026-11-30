@@ -34,14 +34,14 @@ public class ChangeSignaturePrimaryConstructorTests
         """;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private BasicRefactoringEngine _refactoringEngine = null!;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
     }
 
     [TearDown]
@@ -54,7 +54,7 @@ public class ChangeSignaturePrimaryConstructorTests
     }
 
     private Task<ChangeSignatureResult> Change(string filePath, string typeName, params SignatureParameterSpec[] parameters) =>
-        _refactoringEngine.ChangeSignatureAsync(filePath, typeName, parameters);
+        _signatureEditEngine.ChangeSignatureAsync(filePath, typeName, parameters);
 
     // The text of one file after the change: its rewritten text when the engine changed it, else the original.
     private static string TextOf(ChangeSignatureResult result, string name, string original) =>

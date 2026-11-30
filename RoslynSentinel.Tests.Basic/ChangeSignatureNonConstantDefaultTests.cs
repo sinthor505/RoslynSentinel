@@ -54,14 +54,14 @@ public class ChangeSignatureNonConstantDefaultTests
         """;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private BasicRefactoringEngine _refactoringEngine = null!;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
     }
 
     [TearDown]
@@ -90,7 +90,7 @@ public class ChangeSignatureNonConstantDefaultTests
     public async Task RemoveMode_ForeignSiteDoesNotBind_RefusesNamingFileLineAndExpression()
     {
         SetFiles(("Svc.cs", SvcFullSource), ("Other.cs", OtherSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") },
             oldSignature: ChangeSignatureOldSignature.remove);
 
@@ -106,7 +106,7 @@ public class ChangeSignatureNonConstantDefaultTests
     public async Task AutoMode_ForeignSiteDoesNotBind_InClassSiteMigrated_ForeignSiteStaysOnWrapper()
     {
         SetFiles(("Svc.cs", SvcFullSource), ("Other.cs", OtherSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") });
 
         Assert.That(result.Error, Is.Null, result.Error);
@@ -124,7 +124,7 @@ public class ChangeSignatureNonConstantDefaultTests
     public async Task KeepWrapperMode_ForeignSiteDoesNotBind_ForeignSiteStaysOnWrapper()
     {
         SetFiles(("Svc.cs", SvcFullSource), ("Other.cs", OtherSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") },
             oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
@@ -143,7 +143,7 @@ public class ChangeSignatureNonConstantDefaultTests
     public async Task RemoveMode_EverySiteBinds_NewParameterIsRequired_AndCompiles()
     {
         SetFiles(("Svc.cs", SvcInnerOnlySource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") },
             oldSignature: ChangeSignatureOldSignature.remove);
 
@@ -161,7 +161,7 @@ public class ChangeSignatureNonConstantDefaultTests
     public async Task AutoMode_StaticContextSite_SkippedWithStaticContextReason()
     {
         SetFiles(("Svc.cs", SvcFullSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "ILogger", "_logger") });
 
         Assert.That(result.Error, Is.Null, result.Error);
@@ -177,7 +177,7 @@ public class ChangeSignatureNonConstantDefaultTests
     public async Task ConstantDefault_IsUnchangedAndBindsEverywhere()
     {
         SetFiles(("Svc.cs", SvcConstantSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "5") },
             oldSignature: ChangeSignatureOldSignature.remove);
 
@@ -203,7 +203,7 @@ public class ChangeSignatureNonConstantDefaultTests
             }
             """;
         SetFiles(("Svc.cs", SvcConstantSource), ("Other.cs", otherWithLog));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("logger", "int", "_log") },
             oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
@@ -234,7 +234,7 @@ public class ChangeSignatureNonConstantDefaultTests
             }
             """;
         SetFiles(("Svc.cs", declaring), ("Other.cs", noUsing));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Save",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Save",
             new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("at", "System.DateTime", "DateTime.UtcNow") });
 
         Assert.That(result.Error, Is.Null, result.Error);

@@ -34,6 +34,7 @@ public class RegressionTests
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
     private BasicRefactoringEngine _refactoringEngine;
+    private SignatureEditEngine _signatureEditEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DiagnosticEngine _diagnosticEngine;
     private WorkspaceHealthMiscImpl _workspaceHealthMisc;
@@ -45,6 +46,7 @@ public class RegressionTests
         _workspaceManager = new RoslynSentinel.Tests.Fakes.FakeWorkspaceManager(RoslynSentinel.Tests.Fakes.WorkspaceAccess.ReadWrite);
         _config = Battery.Basic.TestEngines.SentinelConfiguration();
         _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _diagnosticEngine = Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
         _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscImpl(_workspaceManager, _config);
@@ -93,7 +95,7 @@ public class RegressionTests
                 """));
 
         // Reorder [a, b, c] -> [c, a, b] using permutation index [2, 0, 1]
-        var changeResult = await _refactoringEngine.ChangeSignatureAsync("Math.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
+        var changeResult = await _signatureEditEngine.ChangeSignatureAsync("Math.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
         var result = changeResult.Changes;
         Assert.That(changeResult.SkippedCallSites, Is.Empty, "This call site has matching arity and should not be skipped");
 
@@ -125,7 +127,7 @@ public class RegressionTests
         // Swapping parameters and back should produce stable output.
         SetSource("public class C { public void Greet(string first, string last) { } }");
 
-        var swapped = (await _refactoringEngine.ChangeSignatureAsync("Test.cs", "Greet", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) })).Changes;
+        var swapped = (await _signatureEditEngine.ChangeSignatureAsync("Test.cs", "Greet", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) })).Changes;
 
         Assert.That(swapped, Is.Not.Empty);
         var content = swapped["Test.cs"];

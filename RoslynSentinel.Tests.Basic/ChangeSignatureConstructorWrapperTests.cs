@@ -62,14 +62,14 @@ public class ChangeSignatureConstructorWrapperTests
         """;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private BasicRefactoringEngine _refactoringEngine = null!;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
     }
 
     [TearDown]
@@ -82,7 +82,7 @@ public class ChangeSignatureConstructorWrapperTests
     }
 
     private Task<ChangeSignatureResult> ChangeConstructor(string filePath, string className, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
-        _refactoringEngine.ChangeSignatureAsync(filePath, className, parameters, oldSignature: oldSignature);
+        _signatureEditEngine.ChangeSignatureAsync(filePath, className, parameters, oldSignature: oldSignature);
 
     // The project after the change: each original file replaced by its rewritten text when the engine changed it.
     private static (string Name, string Text)[] AfterChange(IReadOnlyDictionary<FilePathWrapper, string> changes, params (string Name, string Text)[] originals) =>
@@ -192,7 +192,7 @@ public class ChangeSignatureConstructorWrapperTests
     public async Task KeepWrapper_PartialClassInitializer_StaysOnNewConstructor_WrapperForwardsWithZero_DerivedCallerMigrated()
     {
         SetFiles(("Node.cs", NodeSource), ("Derived.cs", DerivedSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Node.cs", "Node",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Node.cs", "Node",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "0") },
             contextSnippet: "public Node(int a, string b)",
             oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);

@@ -36,14 +36,14 @@ public class ChangeSignatureReflectionConstructionTests
         """;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private BasicRefactoringEngine _refactoringEngine = null!;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
     }
 
     [TearDown]
@@ -61,7 +61,7 @@ public class ChangeSignatureReflectionConstructionTests
     public async Task ConstructorReorder_ReportsReflectiveCallsAtTheirLines_WithoutRewritingThem()
     {
         SetFiles(("Svc.cs", SvcSource), ("Use.cs", UseSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Svc",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Svc",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.Error, Is.Null, result.Error);
@@ -85,7 +85,7 @@ public class ChangeSignatureReflectionConstructionTests
     public async Task MethodChange_ReflectiveConstructionSitesIsNull()
     {
         SetFiles(("Svc.cs", SvcSource), ("Use.cs", UseSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Run",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Run",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.Error, Is.Null, result.Error);
@@ -99,7 +99,7 @@ public class ChangeSignatureReflectionConstructionTests
     public async Task OtherConstructorChange_ReportsOnlyTheCreateInstanceOfOther()
     {
         SetFiles(("Svc.cs", SvcSource), ("Use.cs", UseSource));
-        var result = await _refactoringEngine.ChangeSignatureAsync("Svc.cs", "Other",
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Svc.cs", "Other",
             new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.Error, Is.Null, result.Error);

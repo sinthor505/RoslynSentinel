@@ -23,6 +23,7 @@ public class BugFixTests
     private IWorkspaceManager _workspaceManager;
     private SentinelConfiguration _config;
     private BasicRefactoringEngine _refactoringEngine;
+    private SignatureEditEngine _signatureEditEngine;
     private CodeGenerationEngine _codeGenerationEngine;
     private MappingEngine _mappingEngine;
     private DiscoveryEngine _discoveryEngine;
@@ -38,6 +39,7 @@ public class BugFixTests
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _config = Battery.Basic.TestEngines.SentinelConfiguration();
         _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
         _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
         _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
@@ -130,7 +132,7 @@ public class Svc { public void Foo() {} }";
 }";
         SetSource(source, "Calculator.cs");
         // Reorder [a, b, c] -> [c, a, b] using index permutation [2, 0, 1]
-        var result = await _refactoringEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
         Assert.That(result.Changes, Is.Not.Empty, "Should return changed files");
         Assert.That(result.SkippedCallSites, Is.Empty, "No call sites should be skipped for this signature");
         var content = result.Changes["Calculator.cs"];
@@ -151,7 +153,7 @@ public class Svc { public void Foo() {} }";
         const string source = "public class C { public void M(int a, int b) {} }";
         SetSource(source, "C.cs");
         // Invalid: originalIndex 5 is out of range for a 2-parameter method.
-        var result = await _refactoringEngine.ChangeSignatureAsync("C.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(5) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("C.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(5) });
         Assert.That(result.Changes, Is.Empty, "Out-of-range originalIndex should return empty dict");
         Assert.That(result.Error, Does.Contain("originalIndex"), "A refusal must say why, not read as a silent no-op");
     }
@@ -163,7 +165,7 @@ public class Svc { public void Foo() {} }";
     {
         const string source = "public class C { public void M(int a, int b) {} }";
         SetSource(source, "C.cs");
-        var result = await _refactoringEngine.ChangeSignatureAsync("C.cs", "Missing", new SignatureParameterSpec[] { new ExistingParameterSpec(0) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("C.cs", "Missing", new SignatureParameterSpec[] { new ExistingParameterSpec(0) });
         Assert.That(result.Changes, Is.Empty);
         Assert.That(result.Error, Does.Contain("'Missing' was not found"));
     }
@@ -176,7 +178,7 @@ public class Svc { public void Foo() {} }";
         const string source = "public class C { public void M() {} }";
         SetSource(source, "C.cs");
         // A deliberate refusal of the target: thrown (maps to TargetIneligible) before anything is planned or written.
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _refactoringEngine.ChangeSignatureAsync("C.cs", "M", new SignatureParameterSpec[] { new NewParameterSpec("x", "int", "0") }));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("C.cs", "M", new SignatureParameterSpec[] { new NewParameterSpec("x", "int", "0") }));
         Assert.That(ex!.Message, Does.Contain("declares no parameters"));
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
     }
@@ -191,7 +193,7 @@ public class Svc { public void Foo() {} }";
         // Reorder [a, b, c] -> [c, a, b]. The call site uses named arguments for b/c, which are
         // order-independent -> the semantic-model-driven resolution must correctly bind each named
         // argument to its original parameter and rewrite the call site, not skip it.
-        var result = await _refactoringEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
         Assert.That(result.Changes.Keys.Select(k => k.ToString()), Has.Some.Contains("Calculator.cs"), "Declaration should be reordered");
         Assert.That(result.SkippedCallSites, Is.Empty, "Named-argument call site should be correctly resolved via the semantic model, not skipped");
         Assert.That(result.Changes.Keys.Select(k => k.ToString()), Has.Some.Contains("Caller.cs"), "Caller.cs should be included in the changes");
@@ -209,7 +211,7 @@ public class Svc { public void Foo() {} }";
         // recognized via the semantic model as "no argument to move for that parameter", not a
         // reason to skip the whole call site. Since c moves to the front here, its omitted value
         // must be materialized (using the parameter's own default, 0) so the call keeps compiling.
-        var result = await _refactoringEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
         Assert.That(result.Changes.Keys.Select(k => k.ToString()), Has.Some.Contains("Calculator.cs"), "Declaration should be reordered");
         Assert.That(result.SkippedCallSites, Is.Empty, "Omitted optional argument should be correctly handled, not skipped");
         Assert.That(result.Changes.Keys.Select(k => k.ToString()), Has.Some.Contains("Caller.cs"), "Caller.cs should be included in the changes");
@@ -227,7 +229,7 @@ public class Svc { public void Foo() {} }";
         var crlfContent = source.Replace("\n", "\r\n");
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", crlfContent)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _refactoringEngine.ChangeSignatureAsync("Test.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Test.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
         Assert.That(result.Changes, Is.Not.Empty, "Should return changed files");
         var content = result.Changes["Test.cs"];
         // Verify no bare LF: every LF must be preceded by CR
@@ -244,7 +246,7 @@ public class Svc { public void Foo() {} }";
         var lfContent = source.Replace("\r\n", "\n");
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", lfContent)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _refactoringEngine.ChangeSignatureAsync("Test.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Test.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
         Assert.That(result.Changes, Is.Not.Empty, "Should return changed files");
         var content = result.Changes["Test.cs"];
         // Verify no CR: must not contain carriage return
@@ -275,7 +277,7 @@ public class Svc { public void Foo() {} }";
         // parameter with no default. After reordering, 'a' would move to position 1 (non-trailing),
         // so the omitted slot cannot be filled without a default value. The entire change should
         // be refused.
-        var result = await _refactoringEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Calculator.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
 
         Assert.That(result.Error, Does.Contain("Could not rewrite 1 call site(s)"), "Should refuse with the skipped-call-site error text");
         Assert.That(result.Changes, Is.Empty, "Should return no changes when refusing due to skipped call sites");
@@ -662,7 +664,7 @@ public class Service
 }";
         SetSource(code, "Service.cs");
         // Reorder: [name, age, active] -> [active, name, age]
-        var result = await _refactoringEngine.ChangeSignatureAsync("Service.cs", "Process", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Service.cs", "Process", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
         Assert.That(result.Changes.Count, Is.GreaterThan(0), "Should return changed files");
         var content = string.Concat(result.Changes.Values);
         // Call sites should be reordered with arguments in new order
@@ -702,7 +704,7 @@ public class Other
 }";
         SetMultipleFiles(("Service.cs", service), ("Other.cs", other));
         // Reorder: [name, age, active] -> [active, name, age]
-        var result = await _refactoringEngine.ChangeSignatureAsync("Service.cs", "Process", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Service.cs", "Process", new SignatureParameterSpec[] { new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1) });
         Assert.That(result.SkippedCallSites, Is.Empty, "No call site should be skipped");
         Assert.That(result.Changes.Count, Is.EqualTo(2), "Both files should be changed");
         var serviceText = result.Changes.Single(kv => kv.Key.ToString().Contains("Service.cs")).Value;
@@ -2413,7 +2415,6 @@ public class TargetDto
     public class Bug11RegressionTests
     {
         private IWorkspaceManager _workspaceManager = null!;
-        private BasicRefactoringEngine _refactoringEngine = null!;
         private CodeGenerationEngine _codeGenerationEngine = null!;
         private PerformanceEngine _performanceEngine = null!;
         private SyntaxUpgradeEngine _syntaxUpgradeEngine = null!;
@@ -2423,7 +2424,6 @@ public class TargetDto
         {
             _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             var config = Battery.Basic.TestEngines.SentinelConfiguration();
-            _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
             _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
             _performanceEngine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
             _syntaxUpgradeEngine = Battery.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
@@ -2622,7 +2622,6 @@ public class OtherClass
             private IWorkspaceManager _workspaceManager;
             private SentinelConfiguration _config;
             private SolutionStructureEngine _solutionStructureEngine;
-            private BasicRefactoringEngine _refactoringEngine;
             private StructuralRefactoringEngine _advancedStructuralEngine;
             private CodeGenerationEngine _codeGenerationEngine;
             private StructuralRefinementEngine _structuralRefinementEngine;
@@ -2632,7 +2631,6 @@ public class OtherClass
                 _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
                 _config = Battery.Basic.TestEngines.SentinelConfiguration();
                 _solutionStructureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
-                _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
                 _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
                 _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
                 _structuralRefinementEngine = Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
@@ -3242,7 +3240,6 @@ public class Processor
             private IWorkspaceManager _workspaceManager;
             private AsyncOptimizationEngine _asyncOptimizationEngine;
             private LogicSimplificationEngine _advancedLogicEngine;
-            private BasicRefactoringEngine _refactoringEngine;
             private ThreadSafetyEngine _threadSafetyEngine;
             private StructuralRefactoringEngine _advancedStructuralEngine;
             [SetUp]
@@ -3252,7 +3249,6 @@ public class Processor
                 var config = Battery.Basic.TestEngines.SentinelConfiguration();
                 _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
                 _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-                _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
                 _threadSafetyEngine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
                 _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
             }
@@ -3486,7 +3482,6 @@ public class Processor
         {
             private IWorkspaceManager _workspaceManager;
             private SentinelConfiguration _config;
-            private BasicRefactoringEngine _refactoringEngine;
             private StructuralRefactoringEngine _advancedStructuralEngine;
             private StructuralRefinementEngine _structuralRefinementEngine;
             [SetUp]
@@ -3494,7 +3489,6 @@ public class Processor
             {
                 _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
                 _config = Battery.Basic.TestEngines.SentinelConfiguration();
-                _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
                 _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
                 _structuralRefinementEngine = Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
             }

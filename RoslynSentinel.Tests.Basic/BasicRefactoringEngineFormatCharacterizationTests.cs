@@ -21,6 +21,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 {
     private PersistentWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _engine;
+    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
 
     [SetUp]
     public void Setup()
@@ -30,6 +31,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
             Battery.Basic.TestEngines.SentinelConfiguration());
+        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -96,7 +98,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 
     private async Task<string> SwapAddParametersAsync()
     {
-        var result = await _engine.ChangeSignatureAsync("Test.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
+        var result = await _signatureEditEngine.ChangeSignatureAsync("Test.cs", "Add", new SignatureParameterSpec[] { new ExistingParameterSpec(1), new ExistingParameterSpec(0) });
         Assert.That(result.Changes, Is.Not.Empty, "ChangeSignature returned no changes.");
         return result.Changes["Test.cs"];
     }
