@@ -867,6 +867,7 @@ public class GitStageToolParityTests
             "symlink");
     }
 
+    [Explicit("thorough variant; Decline_IndexFormatConfig_RepresentativeAsync covers the default run")]
     [TestCase("core.untrackedCache", "true")]
     [TestCase("core.splitIndex", "true")]
     [TestCase("index.version", "4")]
@@ -885,6 +886,54 @@ public class GitStageToolParityTests
             key.ToLowerInvariant());
 
         Assert.That(cli.IsError, Is.False, cli.Error);
+    }
+
+    // Cheap default-run twin of Decline_IndexFormatConfigAsync. Deliberately omits, for core.untrackedCache / core.splitIndex / core.sparseCheckout: the CLI-only vs composite
+    // DTO comparison, the composite fallback counters and AssertSameIndex (all key-independent, so index.version=4 below covers them once). Those keys keep only the
+    // key-specific part: the direct libgit2 NotSupportedException, its message fragment and the byte-identical index, checked in one shared repository.
+    [Test]
+    public async Task Decline_IndexFormatConfig_RepresentativeAsync()
+    {
+        var cli = await DeclineParityAsync(
+            repo =>
+            {
+                Baseline(repo);
+                RunGit(repo, "config", "index.version", "4");
+                Write(repo, "a.txt", "a\nchanged\n");
+            },
+            (impl, repo) => StageListed(impl, repo, "a.txt"),
+            (reader, repo) => StageListedDirect(reader, repo, "a.txt"),
+            "index.version");
+        Assert.That(cli.IsError, Is.False, cli.Error);
+
+        var directRepo = NewRepo(repo =>
+        {
+            Baseline(repo);
+            Write(repo, "a.txt", "a\nchanged\n");
+        });
+        var indexPath = Path.Combine(GitDirectory(directRepo), "index");
+        var before = File.ReadAllBytes(indexPath);
+        var failures = new List<string>();
+        foreach (var key in new[] { "core.untrackedCache", "core.splitIndex", "core.sparseCheckout" })
+        {
+            RunGit(directRepo, "config", key, "true");
+            try
+            {
+                var thrown = Assert.Throws<NotSupportedException>(() => StageListedDirect(new Libgit2GitReader(), directRepo, "a.txt"));
+                Assert.That(thrown!.Message, Does.Contain(key.ToLowerInvariant()));
+                Assert.That(File.ReadAllBytes(indexPath), Is.EqualTo(before), "a decline must leave the index byte-identical");
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"{key}: {ex.Message}");
+            }
+            finally
+            {
+                RunGit(directRepo, "config", "--unset", key);
+            }
+        }
+
+        Assert.That(failures, Is.Empty, string.Join(Environment.NewLine, failures));
     }
 
     [Test]

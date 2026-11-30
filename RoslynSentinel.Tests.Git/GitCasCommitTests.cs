@@ -293,10 +293,10 @@ public class GitCasCommitTests
     [TestCase("normal")]
     [TestCase("initial")]
     [TestCase("detached")]
-    [TestCase("multiline")]
     public void ReflogEntries_EqualWhatTheCliWritesForTheSameCommitKind(string kind)
     {
-        var message = kind == "multiline" ? "first line\nsecond line\n\nbody\n" : "subject line\n";
+        // The normal case carries a multi-line message (the reflog subject is its first line), so no separate multiline case is run.
+        var message = kind == "normal" ? "first line\nsecond line\n\nbody\n" : "subject line\n";
         var cliMessage = message.TrimEnd('\n');
         string[] references = kind == "detached" ? ["HEAD"] : ["HEAD", "refs/heads/master"];
 
@@ -322,8 +322,10 @@ public class GitCasCommitTests
         Assert.That(result.Outcome, Is.EqualTo(CasCommitOutcome.Committed), result.ToString());
         foreach (var reference in references)
         {
-            Assert.That(Reflog(ours, reference)[0], Is.EqualTo(Reflog(twin, reference)[0]), $"newest reflog entry of {reference} (identity|subject).");
-            Assert.That(Reflog(ours, reference), Has.Length.EqualTo(Reflog(twin, reference).Length), $"reflog length of {reference}.");
+            var ourEntries = Reflog(ours, reference);
+            var twinEntries = Reflog(twin, reference);
+            Assert.That(ourEntries[0], Is.EqualTo(twinEntries[0]), $"newest reflog entry of {reference} (identity|subject).");
+            Assert.That(ourEntries, Has.Length.EqualTo(twinEntries.Length), $"reflog length of {reference}.");
         }
 
         AssertSameHeadTree(ours, twin);

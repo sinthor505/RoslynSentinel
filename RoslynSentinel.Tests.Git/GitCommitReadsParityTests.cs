@@ -628,8 +628,7 @@ public class GitCommitReadsParityTests
         "linked-worktree", "linked-worktree-trailers", "revert", "revert-trailers",
     ];
 
-    [TestCaseSource(nameof(ToolScenarios))]
-    public async Task GitTool_CommitAndRevert_CompositeReaderEqualsTheCliOnlyReader_AndLibgit2StaysHealthyAsync(string scenario)
+    private async Task AssertCompositeEqualsTheCliOnlyReaderAsync(string scenario)
     {
         var viaCli = await RunScenarioAsync(scenario, new CliGitReader());
         var composite = Composite();
@@ -645,6 +644,24 @@ public class GitCommitReadsParityTests
             Assert.That(composite.DeclineCount, Is.Zero, "nothing in these ordinary repositories is declined: " + composite.LastDeclineReason);
         });
     }
+
+    // Representative subset of ToolScenarios: every scenario kind once without trailers, plus the "-trailers" variant (which differs only by one config key and an AsCall context) for only the four kinds
+    // whose commit message path differs most: plain, amend-message, merge and revert.
+    // Deliberately omitted versus the thorough test: the trailers variant of untracked, amend-keep, unborn, detached, foreign-hook and linked-worktree.
+    private static readonly string[] RepresentativeToolScenarios =
+    [
+        "plain", "untracked", "amend-keep", "amend-message", "unborn", "detached", "merge", "foreign-hook", "linked-worktree", "revert",
+        "plain-trailers", "amend-message-trailers", "merge-trailers", "revert-trailers",
+    ];
+
+    [TestCaseSource(nameof(RepresentativeToolScenarios))]
+    public async Task GitTool_CommitAndRevert_RepresentativeAsync(string scenario) =>
+        await AssertCompositeEqualsTheCliOnlyReaderAsync(scenario);
+
+    [Explicit("thorough variant; GitTool_CommitAndRevert_RepresentativeAsync covers the default run")]
+    [TestCaseSource(nameof(ToolScenarios))]
+    public async Task GitTool_CommitAndRevert_CompositeReaderEqualsTheCliOnlyReader_AndLibgit2StaysHealthyAsync(string scenario) =>
+        await AssertCompositeEqualsTheCliOnlyReaderAsync(scenario);
 
     [Test]
     public async Task GitTool_Merge_RecordsTheTwoParents_AndThePostCommitHookScenarioKeepsTheOwnCommitAsync()

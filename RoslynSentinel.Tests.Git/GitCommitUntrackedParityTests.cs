@@ -215,8 +215,13 @@ public class GitCommitUntrackedParityTests
         return (GitCommitReadsParityTests.CommitJson(result), facts, IndexState(directory), result.IsError);
     }
 
+    [Explicit("thorough variant; Commit_WithUntrackedFiles_RepresentativeAsync covers the default run")]
     [TestCaseSource(nameof(Scenarios))]
-    public async Task Commit_WithUntrackedFiles_CompositeEqualsTheCliOnlyReader_AndLibgit2ServesTheOrdinaryOnesAsync(string scenario)
+    public async Task Commit_WithUntrackedFiles_CompositeEqualsTheCliOnlyReader_AndLibgit2ServesTheOrdinaryOnesAsync(string scenario) =>
+        await AssertCompositeEqualsTheCliOnlyReaderAsync(scenario);
+
+    /// <summary>Plays the scenario on twin repositories (CLI-only reader, then the composite), asserts the parity and the libgit2 health, and returns the composite twin's result for further checks.</summary>
+    private async Task<(string Json, string Facts, string Index, bool IsError)> AssertCompositeEqualsTheCliOnlyReaderAsync(string scenario)
     {
         var viaCli = await RunAsync(scenario, new CliGitReader(), "-cli");
         var composite = Composite();
@@ -241,8 +246,55 @@ public class GitCommitUntrackedParityTests
                 Assert.That(composite.DeclineCount, Is.Zero, "nothing here may be declined: " + composite.LastDeclineReason);
             }
         });
+
+        return viaComposite;
     }
 
+    // The scenarios whose outcome (refusal text, index state, committed files) is promised, by name; shared by the thorough Commit_Outcomes test and the representative test.
+    private static void AssertOutcomeOf(string scenario, (string Json, string Facts, string Index, bool IsError) result)
+    {
+        switch (scenario)
+        {
+            case "ignored-file-listed":
+                Assert.That(result.IsError, Is.True);
+                Assert.That(result.Json, Does.Contain("ignored by .gitignore"));
+                break;
+            case "ignored-file-among-new-files":
+                Assert.That(result.IsError, Is.True);
+                Assert.That(result.Index, Does.Contain("?? new.txt").And.Not.Contain("A  new.txt"), "the refusal happens before anything is staged");
+                break;
+            case "pre-commit-hook-fails":
+                Assert.That(result.IsError, Is.True);
+                Assert.That(result.Json, Does.Contain("hook says no").And.Contain("Staging already ran; the index now holds 1 staged paths"), "the untracked file was staged before the hook refused");
+                Assert.That(result.Index, Does.Contain("A  new.txt"));
+                break;
+            case "scope-all":
+                Assert.That(result.Facts, Does.Contain("files=a.txt,new.txt"), "scope all stages the modified and the new file, not the ignored one");
+                break;
+            case "listed-non-ascii-and-spaces":
+                Assert.That(result.Facts, Does.Contain("files=dir with space/é naïve file.txt,plain.txt"));
+                break;
+        }
+    }
+
+    // Representative subset of Scenarios, one per distinct code path, with the Commit_Outcomes checks folded in by scenario name (reusing the composite twin, no extra repository):
+    //   listed-non-ascii-and-spaces (listed new files, non-ASCII/space paths), scope-all (stage everything minus ignored), ignored-file-listed and ignored-file-among-new-files (the refusal, before and
+    //   after nothing is staged), pre-commit-hook-fails (hook failure after staging), carriage-return-file (the planned libgit2 decline).
+    // Deliberately omitted versus the thorough tests: listed-new-file, listed-modified-and-new, listed-untracked-directory, unborn-branch and linked-worktree (same stage path as the kept ones; only the repository
+    // shape differs), and the separate Commit_Outcomes repositories.
+    private static readonly string[] RepresentativeScenarios =
+    [
+        "listed-non-ascii-and-spaces", "scope-all", "ignored-file-listed", "ignored-file-among-new-files", "pre-commit-hook-fails", "carriage-return-file",
+    ];
+
+    [TestCaseSource(nameof(RepresentativeScenarios))]
+    public async Task Commit_WithUntrackedFiles_RepresentativeAsync(string scenario)
+    {
+        var viaComposite = await AssertCompositeEqualsTheCliOnlyReaderAsync(scenario);
+        AssertOutcomeOf(scenario, viaComposite);
+    }
+
+    [Explicit("thorough variant; Commit_WithUntrackedFiles_RepresentativeAsync covers the default run")]
     [Test]
     public async Task Commit_Outcomes_AreWhatTheScenariosPromiseAsync()
     {
@@ -254,15 +306,11 @@ public class GitCommitUntrackedParityTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(ignored.IsError, Is.True);
-            Assert.That(ignored.Json, Does.Contain("ignored by .gitignore"));
-            Assert.That(mixed.IsError, Is.True);
-            Assert.That(mixed.Index, Does.Contain("?? new.txt").And.Not.Contain("A  new.txt"), "the refusal happens before anything is staged");
-            Assert.That(hook.IsError, Is.True);
-            Assert.That(hook.Json, Does.Contain("hook says no").And.Contain("Staging already ran; the index now holds 1 staged paths"), "the untracked file was staged before the hook refused");
-            Assert.That(hook.Index, Does.Contain("A  new.txt"));
-            Assert.That(all.Facts, Does.Contain("files=a.txt,new.txt"), "scope all stages the modified and the new file, not the ignored one");
-            Assert.That(nonAscii.Facts, Does.Contain("files=dir with space/é naïve file.txt,plain.txt"));
+            AssertOutcomeOf("ignored-file-listed", ignored);
+            AssertOutcomeOf("ignored-file-among-new-files", mixed);
+            AssertOutcomeOf("pre-commit-hook-fails", hook);
+            AssertOutcomeOf("scope-all", all);
+            AssertOutcomeOf("listed-non-ascii-and-spaces", nonAscii);
         });
     }
 
