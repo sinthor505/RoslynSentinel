@@ -71,4 +71,16 @@ public class MassiveStructuralTests
         // I'll check for MultiType if they are counted as separate types.
         Assert.That(smells, Has.Some.Contains("[MULTI_TYPE]"));
     }
+
+    [Test]
+    [TestCase("Foo x = new Foo();", true)]
+    [TestCase("var x = new Foo();", false)]
+    [TestCase("Foo x = new Bar();", false)]
+    public async Task StructuralSmells_RedundantTypeSpecification(string declaration, bool expectFinding)
+    {
+        SetSource($"public class Foo {{ }} public class Bar : Foo {{ }} public class Holder {{ public void M() {{ {declaration} }} }}", "Holder.cs");
+        var smells = await _structureEngine.FindStructuralSmellsAsync();
+        var hasFinding = smells.Any(s => s.Contains("[VERBOSITY]") && s.Contains("Redundant type specification"));
+        Assert.That(hasFinding, Is.EqualTo(expectFinding));
+    }
 }

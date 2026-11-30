@@ -263,8 +263,8 @@ public class SolutionStructureEngine
                         var objCreations = root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>();
                         foreach (var oce in objCreations)
                         {
-                            // TODO the parent of an initializer's `new` is an EqualsValueClauseSyntax, never a VariableDeclarationSyntax, so this [VERBOSITY] redundant-type finding never fires; match oce.Parent.Parent instead.
-                            if (oce.Parent is VariableDeclarationSyntax vds && vds.Type.ToString() == oce.Type.ToString())
+                            // `Foo x = new Foo();` parses as ObjectCreation -> EqualsValueClause -> VariableDeclarator -> VariableDeclaration (the declared type lives on the declaration).
+                            if (oce.Parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax vds } } && vds.Type.ToString() == oce.Type.ToString())
                             {
                                 var line = oce.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                                 results.Add($"[VERBOSITY] Redundant type specification in '{document.Name}' (Line {line}). Use 'new()' for target-typed object creation.");
