@@ -1,6 +1,6 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-15, 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932, aa2474a1). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IN PROGRESS 2026-11-30. All in-run Steps 1-18 and 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932, aa2474a1, e4eec039, d34f2c1c); full tests 0 failures. Left: Step 19 (acceptance run and live timing, fresh chat after a server restart) and optional Step 20. Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
@@ -602,7 +602,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: mirror every table row that holds `SymbolRelationshipTools`; a missing table named by
   `ToolClassTableTests` output is added the same way; a name placed elsewhere is a RESCOPE.
 - Effort: S
-- Done: c1f7397d
+- Done: c1f7397d. Correction found in Step 16 (e4eec039): `TypePlacementTools` must NOT be in `ModeToToolClasses["Claude"]` (that mode is pinned to its pre-claude-lean set by `ClaudeLeanModeTests.Claude_Mode_StillExposesItsPreExistingToolSet`; `TestCategoryTaggingTools` is not there either). It stays in `"Workspace"`, `ClaudeLeanToolClasses`, `ClaudeLeanOnDemandToolClasses`, `BasicToolClassTypes` and the new `"TypePlacement"` mode. The "mirror every row that holds SymbolRelationshipTools" default was wrong for the `Claude` row.
 
 ### Step 14 - ErrorPolicyIntentTable and test factory
 - Files: `RoslynSentinel.Common/ErrorPolicyIntentTable.cs`, `RoslynSentinel.Tests.Support.Basic/TestTools.cs`.
@@ -663,6 +663,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
   (pre-authorised); a generated diff beyond the named items, or a red reflection suite not caused by the new
   tools, is a RESCOPE.
 - Effort: S
+- Done: e4eec039. Beyond the plan: removed `TypePlacementTools` from the `Claude` mode row (see Step 13); added `TypeConsumers` and `SuggestTypePlacement` to the on-demand exclusion list of `McpToolsetControlTests.DynamicTools_AreIdenticalToTheSameToolsRegisteredAtStartup`. Goldens regenerated in `Tests.Harness` (13 files plus `mode-TypePlacement.txt`) and in `Tests.ModelEval` (8 `eval-*` surfaces, +2 lines each: the eval arms that include Workspace tools now list the two tools); every diff is only the two names. `docs/generated` already held the tools (no diff). Measured: claude-lean-Advanced total 50804, budget 51000, headroom 196 (no budget change); `McpToolsetControl` 1578 characters. Gates: claude-lean surface script 174 pass; named suites green; full run at e4eec039: 0 failures in 13 projects (11 in the main tree, Tests.Tools.Basic 2694 and Tests.Tools.Advanced 547 in a clean worktree because a peer's uncommitted edits broke the main tree's Common build).
 
 ### Step 17 - Subagent allow-list
 - Files: `.claude/agents/explore-tier2.md` (the `tools:` frontmatter line, line 4).
@@ -674,6 +675,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: the line contains both names and nothing else changed (`Git(diff)`).
 - Defaults: tier1 unchanged (audit-sized work is tier2); no prose added to the agent file.
 - Effort: S
+- Done: d34f2c1c
 
 ### Step 18 - Stub check
 - Files: none.
@@ -685,6 +687,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: zero matches; any match fails the run.
 - Defaults: none.
 - Effort: S
+- Done: d34f2c1c (one match was a fixture string in `TypeUseWalkerTests` nested-type test; changed to `default!`, walker tests 10/10; zero matches after).
 
 ### Step 19 - [OUT-OF-RUN] Acceptance run and live-server timing (fresh chat)
 - Files: scratch only (`<scratch>\plan_design_type_consumers\accept\`, not committed).

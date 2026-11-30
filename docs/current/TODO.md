@@ -11,7 +11,7 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] TypeConsumers and SuggestTypePlacement tools (2026-11-30) - two read-only projectAdmin tools that report the lowest project that sees every consumer of each type, built on one syntax-walk engine; plan APPROVED, run with /implement-plan in a fresh chat; follow-up plan_batch_type_moves is not yet designed; effort L - [plan](plans/plan_type_consumers_tool.md)
+- [READY] TypeConsumers and SuggestTypePlacement tools (2026-11-30) - built and green (Steps 1-18, full tests 0 failures); left: Step 19 acceptance run and live timing against RoslynSentinel.Common (restart server on HEAD, fresh chat, enable projectAdmin) and optional Step 20 compile check; follow-up plan_batch_type_moves is not yet designed; effort M - [plan](plans/plan_type_consumers_tool.md)
 
 Committed, not started.
 
