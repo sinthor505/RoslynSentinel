@@ -265,7 +265,122 @@ public class ToolSurfaceParameterTests
         Assert.That(TopLevelProperties(SchemaFor(schemas, "TypedMember")), Does.Not.Contain("typedType"));
     }
 
-    // TODO WrapPath_HiddenKeyIsNotTreatedAsAFlatItemKey (ToolArgumentValidator.WrapFlatBatchParameters, IsHiddenParameter in
-    // the flatKeys filter) is not covered: no probe found where a hidden top-level name is also a batchEdits item field of
-    // the same tool. Lead: BatchTypes.cs LineBefore/LineAfter item fields vs lineBefore/lineAfter top-level on DeclarationTool.
+    private const string BatchWrapProbeName = "BatchWrapProbe";
+    private const string HiddenItemFieldName = "lineBefore";
+
+    private static ToolSurfaceSnapshot ProbeSnapshot(params string[] hiddenParameters) =>
+        new(
+            Version: 1,
+            BuiltUtc: DateTime.UtcNow,
+            Trigger: "test",
+            Fingerprint: "test",
+            Tools:
+            [
+                new ToolSurfaceTool(
+                    BatchWrapProbeName,
+                    nameof(BatchWrapProbeTool),
+                    ToolSurfaceOrigin.Startup,
+                    ToolSet: null,
+                    ListedParameters: ["filePath", "fooBatchEdits"],
+                    HiddenParameters: hiddenParameters),
+            ],
+            EnabledToolSets: [],
+            SchemaPatches: []);
+
+    // A direct unit call to WrapFlatBatchParameters: the emitted schema comes from a real in-process server hosting the probe
+    // tool (fooBatchEdits whose items declare lineBefore; no top-level lineBefore), the surface is a hand-built snapshot.
+    // The same call is made twice, differing only in whether the snapshot lists lineBefore as hidden for the tool.
+    [Test]
+    public async Task WrapPath_HiddenKeyIsNotTreatedAsAFlatItemKey()
+    {
+        var clientToServer = new Pipe();
+        var serverToClient = new Pipe();
+        var services = new ServiceCollection();
+        var mcpBuilder = services.AddMcpServer();
+        mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
+        mcpBuilder.WithTools<BatchWrapProbeTool>();
+
+        var hostBuilder = Host.CreateApplicationBuilder();
+        foreach (var descriptor in services)
+        {
+            hostBuilder.Services.Add(descriptor);
+        }
+
+        using var host = hostBuilder.Build();
+        var hostRun = host.RunAsync();
+        var clientTransport = new StreamClientTransport(
+            serverInput: clientToServer.Writer.AsStream(),
+            serverOutput: serverToClient.Reader.AsStream(),
+            loggerFactory: NullLoggerFactory.Instance);
+
+        try
+        {
+            await using var client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+            // A no-argument call primes BatchWrapProbeTool.LastServer with the live server instance.
+            await client.CallToolAsync(
+                BatchWrapProbeName,
+                new Dictionary<string, object?>(),
+                cancellationToken: TestContext.CurrentContext.CancellationToken);
+            var server = BatchWrapProbeTool.LastServer;
+            Assert.That(server, Is.Not.Null);
+
+            static Dictionary<string, JsonElement> FlatCall() =>
+                new() { [HiddenItemFieldName] = JsonSerializer.SerializeToElement("// anchor") };
+
+            // Contrast: no hidden rule, so lineBefore is an undeclared top-level key that fits the items of fooBatchEdits
+            // and is wrapped into a one-element array.
+            var wrappedArgs = FlatCall();
+            var wrappedNotes = ToolArgumentValidator.WrapFlatBatchParameters(server, BatchWrapProbeName, wrappedArgs, ProbeSnapshot());
+            Assert.That(wrappedNotes, Is.Not.Null.And.Count.EqualTo(1),
+                "Without a hidden rule the flat lineBefore must be wrapped into fooBatchEdits (the contrast the hidden case is measured against).");
+            Assert.That(wrappedArgs.ContainsKey(HiddenItemFieldName), Is.False);
+            Assert.That(wrappedArgs["fooBatchEdits"].GetArrayLength(), Is.EqualTo(1));
+            Assert.That(wrappedArgs["fooBatchEdits"][0].GetProperty(HiddenItemFieldName).GetString(), Is.EqualTo("// anchor"));
+
+            // Hidden: lineBefore is a parameter of the tool that the schema omits but the call may still pass, so it is not a
+            // flat item key; nothing is wrapped and the key stays top-level.
+            var hiddenArgs = FlatCall();
+            var hiddenNotes = ToolArgumentValidator.WrapFlatBatchParameters(server, BatchWrapProbeName, hiddenArgs, ProbeSnapshot(HiddenItemFieldName));
+            Assert.That(hiddenNotes, Is.Null, "A hidden parameter must not be treated as a flat item key.");
+            Assert.That(hiddenArgs.ContainsKey("fooBatchEdits"), Is.False);
+            Assert.That(hiddenArgs[HiddenItemFieldName].GetString(), Is.EqualTo("// anchor"));
+
+            await host.StopAsync();
+            await hostRun;
+        }
+        finally
+        {
+            BatchWrapProbeTool.LastServer = null;
+        }
+    }
+
+    /// <summary>One item of <see cref="BatchWrapProbeTool"/>'s batch array; declares <c>lineBefore</c>, which the tool does not declare top-level.</summary>
+    public sealed class BatchWrapProbeItem
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("lineBefore")]
+        public string? LineBefore { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("newContent")]
+        public string? NewContent { get; set; }
+    }
+
+    /// <summary>Test-only tool: a <c>fooBatchEdits</c> array parameter whose items declare <c>lineBefore</c>; the live server is captured for direct validator calls.</summary>
+    [McpServerToolType]
+    public sealed class BatchWrapProbeTool
+    {
+        /// <summary>The McpServer that last dispatched this tool (test-only capture).</summary>
+        public static McpServer? LastServer { get; set; }
+
+        [McpServerTool(Name = "BatchWrapProbe")]
+        [System.ComponentModel.Description("Test-only tool with a fooBatchEdits array whose items declare lineBefore, for the hidden-key wrap test.")]
+        public string BatchWrapProbe(
+            McpServer server,
+            [System.ComponentModel.Description("Test-only path parameter.")] string? filePath = null,
+            [System.ComponentModel.Description("Test-only batch parameter.")] BatchWrapProbeItem[]? fooBatchEdits = null)
+        {
+            LastServer = server;
+            return $"filePath={filePath} items={fooBatchEdits?.Length ?? 0}";
+        }
+    }
 }
