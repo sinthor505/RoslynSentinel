@@ -1,6 +1,6 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-3 done (5644a48f, 2f155650, 73b8a0dc). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-5, 3a, 7 done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
@@ -349,7 +349,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
   Content)`, `public sealed record TestProjectSpec(string Name, IReadOnlyList<string> References,
   IReadOnlyList<TestSourceFile> Files, string? AssemblyName = null)` and `public static Solution
   CreateSolution(string root, params TestProjectSpec[] projects)`, built from the body of
-  `MoveSetEdgeAnalyzerTests.BuildSolution` (`RoslynSentinel.Tests.Basic/MoveSetEdgeAnalyzerTests.cs:208`:
+  `MoveSetEdgeAnalyzerTests.BuildSolution` (`RoslynSentinel.Tests.Basic/MoveSetEdgeAnalyzerTests.cs:260`:
   `AdhocWorkspace`, `ProjectInfo.Create(..., LanguageNames.CSharp)` with the shared metadata references,
   `CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)`, `FilePath` =
   `Path.Combine(root, name, name + ".csproj")`, `AddProjectReferences`, documents with absolute
@@ -360,6 +360,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: `Build` 0 errors.
 - Defaults: signature as written; a different shape is a RESCOPE.
 - Effort: S
+- Done: 11a23162
 
 ### Step 4 - PlacementGraph body
 - Files: `RoslynSentinel.Engines.Basic/PlacementGraph.cs`.
@@ -380,6 +381,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: unknown project name in `consumers` is ignored for `Sees` (the engine validates names); output
   order always ordinal.
 - Effort: S
+- Done: 8214d148
 
 ### Step 5 - TypePlacementPlanner body
 - Files: `RoslynSentinel.Engines.Basic/TypePlacementPlanner.cs`.
@@ -410,6 +412,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: a cycle member counts as a user of the others only for pinning; ties go to the lower-risk reading
   (`Stays`).
 - Effort: M
+- Done: 04a6854f. Note: a cycle member's `PinnedBy` can list users of a sibling member (EffectiveConsumers and PinnedBy are shared per component); Step 6 `CycleWithStayingUser_AllMembersStay` must match that.
 
 ### Step 6 - Tests for graph and planner
 - Files (new, `RoslynSentinel.Tests.Basic/`): `PlacementGraphTests.cs`, `TypePlacementPlannerTests.cs`.
@@ -459,6 +462,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: `Build` 0 errors.
 - Defaults: unresolved symbols are skipped silently; no per-site list is kept (sites are never listed).
 - Effort: M
+- Done: 8b989397. Beyond the plan: `ImplicitExtensionUses.Collect` runs once per outermost type declaration and once per global statement (null enclosing type); compiler-generated types skipped; alias symbols resolved to targets; `a?.b` receivers treated like member-access receivers.
 
 ### Step 8 - Walker tests
 - Files (new): `RoslynSentinel.Tests.Basic/TypeUseWalkerTests.cs`.
