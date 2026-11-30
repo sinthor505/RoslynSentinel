@@ -16,7 +16,8 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [Category("WorkspaceTools")]
 public class RunTestIncompleteHintTests
 {
-    private const string ZeroMatchMarker = "No test matched the filter";
+    // The status headline repeats the hint's first sentence, so this marker is the hint's second sentence.
+    private const string ZeroMatchMarker = "Confirm the test name exists with";
 
     private static string RejectedFilterDetail() =>
         TestRunEngine.InvalidFilterDetail("FullyQualifiedName~", 1, string.Empty, TestRunEngine.InvalidFilterSignature + ": the filter expression is malformed.")!;
