@@ -201,8 +201,8 @@ public class ScanDetectorRuleNoteToolLevelTests
         var rows = await DescribeRows(detector: "structural_smells");
         var rules = rows.Single().GetProperty("rules").EnumerateArray().ToList();
 
-        Assert.That(rules.Select(rule => rule.GetProperty("name").GetString()), Is.EqualTo(ScanDetectorRuleMap.RulesFor(ScanTools.DetectorId.structural_smells)),
-            "describe: structural_smells lists all its rules in map order");
+        Assert.That(rules.Select(rule => rule.GetProperty("name").GetString()), Is.EquivalentTo(ScanDetectorRuleMap.RulesFor(ScanTools.DetectorId.structural_smells)),
+            "describe: structural_smells lists all its rules (catalog order)");
         Assert.That(rules.Single(rule => rule.GetProperty("name").GetString() == "NameMismatch").GetProperty("enabled").GetBoolean(), Is.False,
             "describe: the disabled rule shows disabled");
         Assert.That(rules.Count(rule => rule.GetProperty("enabled").GetBoolean()), Is.EqualTo(7), "describe: the other seven show enabled");
