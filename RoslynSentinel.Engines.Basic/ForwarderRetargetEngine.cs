@@ -31,9 +31,9 @@ public sealed class ForwarderRetargetEngine
             throw MemberRefactoringNotFound.Class(className, null, filePath.Absolute);
         }
 
-        // NameTargetLookup.RequireSingle collapses partial parts to the first, so the declaration is found directly.
-        // TODO first-match by class name: a same-named nested class elsewhere in the file would be picked silently (the DeclaringSyntaxReferences guard covers partial classes only); add an ambiguity guard
-        var classDeclaration = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == className);
+        // RequireSingle throws ToolAmbiguousMatchException (listing each candidate) when several classes share the name; it collapses
+        // partial parts to the first, so a partial class reaches the DeclaringSyntaxReferences guard below instead of being ambiguous.
+        var classDeclaration = NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == className).ToList(), "Class", className);
         if (classDeclaration is null || semanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol oldClass)
         {
             throw MemberRefactoringNotFound.Class(className, root, filePath.Absolute);

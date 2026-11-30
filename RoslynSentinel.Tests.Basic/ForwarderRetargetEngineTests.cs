@@ -129,4 +129,85 @@ public class ForwarderRetargetEngineTests
         Assert.That(matches[0].Value, Does.Contain("_current.M(1);"));
         Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original));
     }
+
+    // A nested class with the same name as a top-level one makes the class name ambiguous; the engine refuses instead of picking the first.
+    private const string SameNamedNestedSource = """
+        namespace Shapes;
+
+        public class Target
+        {
+            public void M(int x)
+            {
+            }
+        }
+
+        public class Old
+        {
+            private readonly Target _target = new Target();
+
+            [System.Obsolete("Use Target.M")] public void M(int x) => _target.M(x);
+        }
+
+        public class Holder
+        {
+            public class Old
+            {
+                public void N()
+                {
+                }
+            }
+        }
+        """;
+
+    private const string PartialSource = """
+        namespace Shapes;
+
+        public class Target
+        {
+            public void M(int x)
+            {
+            }
+        }
+
+        public partial class Old
+        {
+            private readonly Target _target = new Target();
+
+            [System.Obsolete("Use Target.M")] public void M(int x) => _target.M(x);
+        }
+
+        public partial class Old
+        {
+            public void N()
+            {
+            }
+        }
+        """;
+
+    [Test]
+    public async Task Retarget_SameNamedNestedClass_RefusesAsAmbiguous()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, SameNamedNestedSource));
+
+        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => RetargetAsync(workspace, "Old", null));
+
+        Assert.That(ex!.Message, Does.Contain("Class 'Old' matches 2 declarations"));
+    }
+
+    [Test]
+    public async Task Cleanup_SameNamedNestedClass_RefusesAsAmbiguous()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, SameNamedNestedSource));
+        var solution = await ((IWorkspaceReader)workspace.Manager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+
+        await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => ForwarderCleanup.RunAsync(solution, workspace.Manager, new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, [], false, CancellationToken.None));
+    }
+
+    [Test]
+    public async Task Retarget_PartialClass_IsNotAmbiguousButIneligible()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, PartialSource));
+
+        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RetargetAsync(workspace, "Old", null));
+    }
 }

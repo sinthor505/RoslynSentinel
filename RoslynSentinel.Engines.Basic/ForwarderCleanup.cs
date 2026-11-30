@@ -147,8 +147,8 @@ public static class ForwarderCleanup
 
     private static ClassDeclarationSyntax? FindClass(SyntaxNode root, string className)
     {
-        // TODO first-match by class name: a same-named nested class elsewhere in the file would be picked silently; add an ambiguity guard (see ForwarderRetargetEngine.RetargetAsync)
-        return root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == className);
+        // Throws ToolAmbiguousMatchException when several classes in the file share the name; partial parts collapse to one.
+        return NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == className).ToList(), "Class", className);
     }
 
     private static bool IsOldClass(ITypeSymbol type, INamedTypeSymbol oldClass)
