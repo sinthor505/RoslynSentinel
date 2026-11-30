@@ -394,7 +394,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <summary>
     /// Timeout the LoadSolutionAsync overloads without an explicit timeout apply; defaults to
     /// SolutionLoadWait.DefaultTimeout (30 s). Test factories raise it because full/parallel runs
-    /// contend on MSBuild loads.
+    /// contend on MSBuild loads. It also bounds the wait of GetCurrentSolutionAsync and
+    /// ResolveFromWire for a load in progress.
     /// </summary>
     public TimeSpan DefaultLoadTimeout { get; set; } = SolutionLoadWait.DefaultTimeout;
 
@@ -2120,10 +2121,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         // on _solutionLock with no explanation.
         if (SolutionLoadStatus == SolutionLoadStatus.Loading)
         {
-            if (await WaitForLoadAsync(SolutionLoadWait.DefaultTimeout, cancellationToken) == SolutionLoadStatus.Loading)
+            if (await WaitForLoadAsync(DefaultLoadTimeout, cancellationToken) == SolutionLoadStatus.Loading)
             {
                 // D18: when the load being waited on includes a post-write background reload, the text names it.
-                throw new SolutionLoadTimeoutException(SolutionNotLoadedMessage.LoadWaitTimedOutFor(this, SolutionLoadWait.DefaultTimeout));
+                throw new SolutionLoadTimeoutException(SolutionNotLoadedMessage.LoadWaitTimedOutFor(this, DefaultLoadTimeout));
             }
         }
 
@@ -3792,11 +3793,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             // This is the only sanctioned synchronous wait on a load: every file-path tool resolves its path
             // here before it touches the solution, and ResolveFromWire is synchronous, so waiting here covers
-            // them all with one bounded (SolutionLoadWait.DefaultTimeout) block of a pool thread. There is no
+            // them all with one bounded (DefaultLoadTimeout, 30 s unless a test factory raised it) block of a pool thread. There is no
             // SynchronizationContext on the server, so this cannot deadlock the load. After a timeout the
             // NoSolutionLoaded result below is returned as before (ReadFile of an absolute path still falls
             // back to the disk).
-            WaitForLoadAsync(SolutionLoadWait.DefaultTimeout, CancellationToken.None).GetAwaiter().GetResult();
+            WaitForLoadAsync(DefaultLoadTimeout, CancellationToken.None).GetAwaiter().GetResult();
             // The root was read before the wait, when no solution was loaded yet.
             solutionRoot = this.GetSolutionRoot();
         }

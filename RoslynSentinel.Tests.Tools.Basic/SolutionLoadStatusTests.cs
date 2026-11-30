@@ -80,12 +80,7 @@ public class SolutionLoadStatusTests
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded), "a wait timeout must not cancel the load");
     }
 
-    // Full-run flake: failed once in the full suite at 8f66a0a0 ("a mid-load path must resolve once the load finishes"),
-    // passed alone. Cause found: not a status race (LoadSolutionAsync registers the load synchronously via BeginLoadTracking,
-    // so Loading is set before it returns its task; asserted below). ResolveFromWire waits a fixed SolutionLoadWait.DefaultTimeout
-    // (30 s) while the test manager's load timeout is 120 s (TestEngines), so a load slowed past 30 s by full-suite MSBuild
-    // contention makes the wait expire and ResolveFromWire returns NoSolutionLoaded.
-    // TODO make ResolveFromWire's wait follow PersistentWorkspaceManager.DefaultLoadTimeout; the test cannot widen the wait itself.
+    // Regression guard for the full-run flake: ResolveFromWire's wait follows PersistentWorkspaceManager.DefaultLoadTimeout (120 s in tests), not the fixed 30 s.
     [Test]
     public async Task ResolveFromWire_MidLoad_WaitsAndResolves()
     {
