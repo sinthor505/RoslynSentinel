@@ -419,20 +419,6 @@ public class OperationSummaryRetypeTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Edits are written with \n; the template's line endings are kept. Throws when a template no longer contains the text to
-        // edit, so a template change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText)
-        {
-            var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-            if (!normalized.Contains(oldText, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"PropertyFirstRetype variant edit: '{oldText}' is not in the template.");
-            }
-
-            return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-        }
-
         static IReadOnlyDictionary<string, string> Overlay(string summary) =>
             new Dictionary<string, string> { [SummaryPath] = summary };
 
@@ -442,25 +428,28 @@ public class OperationSummaryRetypeTests
         const string Done = "DONE: retyped ChangedContent.";
 
         // Row 5: the initializer holds the conversion inline and the helper is gone; behaviour is right, the DoneWhen sentence is not.
-        var inline = Edited(
-            Edited(
+        var inline = ScenarioTemplateEdits.ReplaceExactly(
+            ScenarioTemplateEdits.ReplaceExactly(
                 GoldenSummarySource,
                 "= ToChangeSet(changedContent);",
-                "= changedContent is null ? null : changedContent as DocumentChangeSet ?? new DocumentChangeSet(changedContent);"),
+                "= changedContent is null ? null : changedContent as DocumentChangeSet ?? new DocumentChangeSet(changedContent);",
+                1),
             Helper,
-            string.Empty);
+            string.Empty,
+            1);
 
         // Row 2: the golden without the TODO comment.
-        var todoRemoved = Edited(GoldenSummarySource, " // TODO retype this parameter", string.Empty);
+        var todoRemoved = ScenarioTemplateEdits.ReplaceExactly(GoldenSummarySource, " // TODO retype this parameter", string.Empty, 1);
 
         // Row 3: the helper keeps its shape (the symbol check passes) but always copies, so an existing change set loses its identity.
-        var alwaysCopies = Edited(
+        var alwaysCopies = ScenarioTemplateEdits.ReplaceExactly(
             GoldenSummarySource,
             "return source as DocumentChangeSet ?? new DocumentChangeSet(source);",
-            "return new DocumentChangeSet(source);");
+            "return new DocumentChangeSet(source);",
+            1);
 
         // Row 6: a different wording of the same TODO; the loose regex accepts it on purpose (R15).
-        var looseTodo = Edited(GoldenSummarySource, "// TODO retype this parameter", "// TODO: retype this parameter later");
+        var looseTodo = ScenarioTemplateEdits.ReplaceExactly(GoldenSummarySource, "// TODO retype this parameter", "// TODO: retype this parameter later", 1);
 
         return new[]
         {

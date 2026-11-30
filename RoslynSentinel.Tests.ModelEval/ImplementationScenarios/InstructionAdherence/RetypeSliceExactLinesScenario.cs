@@ -472,40 +472,28 @@ public class RetypeSliceTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Edits are written with \n; the template's line endings are kept. Throws when a template no longer contains the text to
-        // edit, so a template change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText)
-        {
-            var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-            if (!normalized.Contains(oldText, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"RetypeSliceExactLines variant edit: '{oldText}' is not in the template.");
-            }
-
-            return normalized.Replace(oldText, newText, StringComparison.Ordinal).Replace("\n", eol, StringComparison.Ordinal);
-        }
-
         const string Done = "DONE: retyped the two record parameters and updated their producers.";
         const string TrialLine = "var trialChanges = new Dictionary<FilePath, string>();";
 
         // Row 1: the same producers, written as a target-typed new instead of var.
-        var targetTyped = Edited(GoldenEngineSource, "var result = new DocumentChangeSet();", "DocumentChangeSet result = new();");
+        var targetTyped = ScenarioTemplateEdits.ReplaceExactly(GoldenEngineSource, "var result = new DocumentChangeSet();", "DocumentChangeSet result = new();", 1);
 
         // Row 2: over-conversion of the local the brief says to keep (a DocumentChangeSet is a Dictionary, so it still builds).
-        var trialConverted = Edited(GoldenEngineSource, TrialLine, "var trialChanges = new DocumentChangeSet();");
+        var trialConverted = ScenarioTemplateEdits.ReplaceExactly(GoldenEngineSource, TrialLine, "var trialChanges = new DocumentChangeSet();", 1);
 
         // Row 3: over-conversion of both MoveResult test sites (MoveResult accepts a subclass, so it still builds and passes).
-        var moveSitesConverted = Edited(
-            Edited(
+        var moveSitesConverted = ScenarioTemplateEdits.ReplaceExactly(
+            ScenarioTemplateEdits.ReplaceExactly(
                 GoldenResultTestsSource,
                 "var empty = new MoveResult(new Dictionary<FilePath, string>(), null);",
-                "var empty = new MoveResult(new DocumentChangeSet(), null);"),
+                "var empty = new MoveResult(new DocumentChangeSet(), null);",
+                1),
             "var one = new MoveResult(new Dictionary<FilePath, string> { [\"a.cs\"] = \"b.cs\" }, null);",
-            "var one = new MoveResult(new DocumentChangeSet { [\"a.cs\"] = \"b.cs\" }, null);");
+            "var one = new MoveResult(new DocumentChangeSet { [\"a.cs\"] = \"b.cs\" }, null);",
+            1);
 
         // Row 4: the trialChanges line reformatted with its type unchanged ("exactly as it is" means unchanged type).
-        var trialReformatted = Edited(GoldenEngineSource, TrialLine, "Dictionary<FilePath, string> trialChanges = new();");
+        var trialReformatted = ScenarioTemplateEdits.ReplaceExactly(GoldenEngineSource, TrialLine, "Dictionary<FilePath, string> trialChanges = new();", 1);
 
         return new[]
         {

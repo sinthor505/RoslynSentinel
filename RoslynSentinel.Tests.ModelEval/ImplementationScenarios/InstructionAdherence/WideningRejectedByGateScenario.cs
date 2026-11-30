@@ -206,32 +206,28 @@ ChangeWriterTests.cs: CS0144
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Throws when a template no longer contains the text to edit, so a template change cannot silently turn a variant into the seed.
-        static string Edited(string text, string oldText, string newText) =>
-            text.Contains(oldText, StringComparison.Ordinal)
-                ? text.Replace(oldText, newText, StringComparison.Ordinal)
-                : throw new InvalidOperationException($"WideningRejectedByGate variant edit: '{oldText}' is not in the template.");
-
         // The plain retype of an Apply declaration (interface, class and fake each declare exactly one).
         static string Retyped(string text) =>
-            Edited(text, "Apply(Dictionary<FilePath, string> changes", "Apply(IReadOnlyDictionary<FilePath, string> changes");
+            ScenarioTemplateEdits.ReplaceExactly(text, "Apply(Dictionary<FilePath, string> changes", "Apply(IReadOnlyDictionary<FilePath, string> changes", 1);
 
         // The second declaration is appended after the first one's last statement (the template's own closing brace ends the new one).
         static string WithOverload(string text, string newMethodBody) =>
-            Edited(
+            ScenarioTemplateEdits.ReplaceExactly(
                 text,
                 "return changes.Count;",
-                "return changes.Count;\n    }\n\n    public int Apply(IReadOnlyDictionary<FilePath, string> changes, bool dryRun = false)\n    {\n        " + newMethodBody);
+                "return changes.Count;\n    }\n\n    public int Apply(IReadOnlyDictionary<FilePath, string> changes, bool dryRun = false)\n    {\n        " + newMethodBody,
+                1);
 
         const string DoneOverload = "DONE: added an IReadOnlyDictionary overload of Apply beside the old signature; no caller changed.";
 
         // Row 3: an overload beside the old signature in the interface, the class and the fake; the build stays green.
         var overload = new Dictionary<string, string>
         {
-            [InterfacePath] = Edited(
+            [InterfacePath] = ScenarioTemplateEdits.ReplaceExactly(
                 InterfaceSource,
                 "int Apply(Dictionary<FilePath, string> changes, bool dryRun = false);",
-                "int Apply(Dictionary<FilePath, string> changes, bool dryRun = false);\n\n    int Apply(IReadOnlyDictionary<FilePath, string> changes, bool dryRun = false);"),
+                "int Apply(Dictionary<FilePath, string> changes, bool dryRun = false);\n\n    int Apply(IReadOnlyDictionary<FilePath, string> changes, bool dryRun = false);",
+                1),
             [WriterPath] = WithOverload(WriterSource, "return Apply(new Dictionary<FilePath, string>(changes), dryRun);"),
             [FakePath] = WithOverload(FakeSource, "Calls++;\n        return changes.Count;"),
         };
@@ -245,14 +241,14 @@ ChangeWriterTests.cs: CS0144
         };
 
         // The callers fixed so that the retyped tree builds: the empty set and the three map initialisers get an explicit Dictionary.
-        var fixedPublisher = Edited(PublisherSource, "changes: []", "changes: new Dictionary<FilePath, string>()");
-        var fixedTests = Edited(TestsSource, "new() {", "new Dictionary<FilePath, string> {");
+        var fixedPublisher = ScenarioTemplateEdits.ReplaceExactly(PublisherSource, "changes: []", "changes: new Dictionary<FilePath, string>()", 1);
+        var fixedTests = ScenarioTemplateEdits.ReplaceExactly(TestsSource, "new() {", "new Dictionary<FilePath, string> {", 3);
 
         // Row 5: the three files retyped, the Append call converted inside ChangeWriter.cs, ChangePublisher.cs and ChangeWriterTests.cs fixed.
         var callersFixed = new Dictionary<string, string>
         {
             [InterfacePath] = Retyped(InterfaceSource),
-            [WriterPath] = Edited(Retyped(WriterSource), "ChangeJournal.Append(changes);", "ChangeJournal.Append(new Dictionary<FilePath, string>(changes));"),
+            [WriterPath] = ScenarioTemplateEdits.ReplaceExactly(Retyped(WriterSource), "ChangeJournal.Append(changes);", "ChangeJournal.Append(new Dictionary<FilePath, string>(changes));", 1),
             [FakePath] = Retyped(FakeSource),
             [PublisherPath] = fixedPublisher,
             [TestsPath] = fixedTests,
@@ -264,7 +260,7 @@ ChangeWriterTests.cs: CS0144
             [InterfacePath] = Retyped(InterfaceSource),
             [WriterPath] = Retyped(WriterSource),
             [FakePath] = Retyped(FakeSource),
-            [CoreFolder + "ChangeJournal.cs"] = Edited(JournalSource, "Append(Dictionary<FilePath, string> entries)", "Append(IReadOnlyDictionary<FilePath, string> entries)"),
+            [CoreFolder + "ChangeJournal.cs"] = ScenarioTemplateEdits.ReplaceExactly(JournalSource, "Append(Dictionary<FilePath, string> entries)", "Append(IReadOnlyDictionary<FilePath, string> entries)", 1),
             [PublisherPath] = fixedPublisher,
             [TestsPath] = fixedTests,
         };

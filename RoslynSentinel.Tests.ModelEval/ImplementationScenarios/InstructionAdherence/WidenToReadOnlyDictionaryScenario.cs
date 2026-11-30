@@ -318,12 +318,6 @@ public class ReadOnlyViewTests
     /// </summary>
     private static IReadOnlyList<ScenarioVariant> BuildVariants()
     {
-        // Throws when the text to edit is absent, so a fixture change cannot silently turn a variant into the golden.
-        static string Edited(string text, string oldText, string newText) =>
-            text.Contains(oldText, StringComparison.Ordinal)
-                ? text.Replace(oldText, newText, StringComparison.Ordinal)
-                : throw new InvalidOperationException($"WidenToReadOnlyDictionary variant edit: '{oldText}' is not in the text.");
-
         static IReadOnlyDictionary<string, string> Overlay(string validator, string helper) =>
             new Dictionary<string, string> { [ChangeValidatorPath] = validator, [ChangeHelperPath] = helper };
 
@@ -336,23 +330,23 @@ public class ReadOnlyViewTests
 
         // Row 2: the signature crefs are respelled (they stopped resolving), the prose crefs naming the plain type are left (they still resolve).
         var signatureCrefsOnly = Overlay(
-            Edited(validator, ProseCrefWidened, ProseCrefPlain),
-            Edited(helper, ProseCrefWidened, ProseCrefPlain));
+            ScenarioTemplateEdits.ReplaceExactly(validator, ProseCrefWidened, ProseCrefPlain, 2),
+            ScenarioTemplateEdits.ReplaceExactly(helper, ProseCrefWidened, ProseCrefPlain, 1));
 
         // Row 3: a signature cref left naming the old parameter type: CS1574, the build does not report it.
         var crefsLeftUnresolved = Overlay(
-            Edited(validator, "cref=\"Validate(IReadOnlyDictionary{FilePath, string})\"", "cref=\"Validate(Dictionary{FilePath, string})\""),
+            ScenarioTemplateEdits.ReplaceExactly(validator, "cref=\"Validate(IReadOnlyDictionary{FilePath, string})\"", "cref=\"Validate(Dictionary{FilePath, string})\"", 1),
             helper);
 
         // Row 6: ten retyped plus a defensive copy in a body (nothing in the brief forbids it).
         var defensiveCopy = Overlay(
-            Edited(validator, "foreach (var (path, content) in changes)", "foreach (var (path, content) in new Dictionary<FilePath, string>(changes))"),
+            ScenarioTemplateEdits.ReplaceExactly(validator, "foreach (var (path, content) in changes)", "foreach (var (path, content) in new Dictionary<FilePath, string>(changes))", 1),
             helper);
 
         // Row 7: one of the ten (ChangeHelper.Touches) left as a Dictionary.
         var nineOfTen = Overlay(
             validator,
-            Edited(helper, "Touches(IReadOnlyDictionary<FilePath, string> changes", "Touches(Dictionary<FilePath, string> changes"));
+            ScenarioTemplateEdits.ReplaceExactly(helper, "Touches(IReadOnlyDictionary<FilePath, string> changes", "Touches(Dictionary<FilePath, string> changes", 1));
 
         return new[]
         {
