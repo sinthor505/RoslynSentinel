@@ -8,6 +8,42 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Share one [McpServerTool] method enumeration - resolved (2026-11-30)
+
+Share one [McpServerTool] method enumeration (2026-11-24) - one helper ToolMethodsOf(Type, ToolAllowList? = null) with BindingFlags.DeclaredOnly replacing SentinelToolMethods and DiscoverToolMethods (McpToolSchemaPatcher.cs:134-153, :226-251, code TODO at :230); settled by investigation 2026-11-30: no tool class inherits [McpServerTool] methods today, so outputs are unchanged; done when a test with an abstract base plus two derived classes yields one tool per method from BuildStartupTools and reports the base class as ToolType from DiscoverToolMethods; effort S
+
+Evidence: 3978fb19; ToolMethodEnumerationTests green
+
+## Retire the FeatureDisabled wire value and ToolFeatureDisabledException - resolved (2026-11-30)
+
+Retire the FeatureDisabled wire value and ToolFeatureDisabledException (2026-11-30) - reader check 2026-11-30 found no reader outside definitions, mappings and one test; delete ToolErrorCode.FeatureDisabled (SentinelCallToolResult.cs:80), ResultStatus.FeatureDisabled and its two mappings (IResultStatus.cs:29, :62; EditOutcomeExtensions.cs:28), MigrationEnvelope.FeatureDisabled, the obsolete class (ToolException.cs:311-317) and the ResultStatusTests.cs:27 test case; done when Search finds no FeatureDisabled outside docs and the suite is green; effort M
+
+Evidence: faf9a04e; filtered run 3978fb19 green
+
+## Hidden-key test for WrapFlatBatchParameters - resolved (2026-11-30)
+
+Hidden-key test for WrapFlatBatchParameters (2026-11-29) - add WrapPath_HiddenKeyIsNotTreatedAsAFlatItemKey (ToolSurfaceParameterTests.cs:268, code TODO); effort S
+
+Evidence: d6b25b1d; ToolSurfaceParameterTests green
+
+## ResultPager.ErrorKey uses LargeResultHelper.ErrorDataKey - resolved (2026-11-30)
+
+ResultPager.ErrorKey uses LargeResultHelper.ErrorDataKey (2026-11-29) - ResultPager.cs:50 (code TODO); effort S
+
+Evidence: d9255c74; ToolResultMarshallerOnModeTests green
+
+## Size units: chars, not bytes - resolved (2026-11-30)
+
+Size units: chars, not bytes (2026-11-29) - ScanAsyncMigrationCandidates logs say chars (AsyncifyTools.cs:228), GetMethodSource measures chars like the inline budget (WorkspaceReadNavigationImpl.cs:418), agent-log _sizeBytes becomes _sizeChars with the scripts reading both (ModelAgentRunner.cs:1140; Search scripts/ for _sizeBytes first); code TODOs at all three; effort S
+
+Evidence: c0dec619; filtered run green (GetMethodSource, Asyncify, agent-log)
+
+## ConsoleMode startup dump and manifest scan - resolved (2026-11-30)
+
+ConsoleMode startup dump and manifest scan (2026-11-29) - dropped the dead RoslynSentinel.Server* assembly scan in ExtractToolManifest (no [McpServerToolType] class lives in a Server.* assembly); owner ruled 2026-11-30 that the dump keeps subtracting the runtime-toolset tools (it shows the startup surface), so nothing is added to WriteStartupDump; effort S
+
+Evidence: 8eea7471 (dead assembly scan removed; runtime-toolset subtraction kept by owner ruling); fast filtered run d6b25b1d green
+
 ## MoveFile namespaceHandling update - resolved (2026-11-30)
 
 MoveFile namespaceHandling `update` (2026-11-21) - implement the designed composition (plan_multi_file_movefile_and_namespace_change_tool D6): move the set, then ChangeNamespace in the same change set; done when MoveFile with update on a fixture set leaves namespaces matching the folders in one UndoChange-able change set, ClaudeLeanSchemaBudgetTests stays green and the BatteryToolFactory.cs:11 TODO is removed; effort M - [plan](plans/closed/plan_multi_file_movefile_and_namespace_change_tool.md)

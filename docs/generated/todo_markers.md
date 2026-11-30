@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-337 markers in 160 files. Links are relative to this file.
+334 markers in 159 files. Links are relative to this file.
 
 ## RoslynSentinel.AgentLoop/LmStudioAgentClient.cs (1)
 
@@ -45,10 +45,9 @@
 - [67](../../RoslynSentinel.Common/FileNotFoundMessage.cs#L67) `// TODO optional per-error-code operator policy suffix (idea_error_policy_pointer)`
 - [173](../../RoslynSentinel.Common/FileNotFoundMessage.cs#L173) `// TODO remember server-side file renames (old path -> new path) and name the new path here instead of hedging.`
 
-## RoslynSentinel.Common/McpToolSchemaPatcher.cs (2)
+## RoslynSentinel.Common/McpToolSchemaPatcher.cs (1)
 
-- [230](../../RoslynSentinel.Common/McpToolSchemaPatcher.cs#L230) `// TODO this enumeration and SentinelToolMethods both walk a type's [McpServerTool] methods and derive the tool name; they differ in`
-- [506](../../RoslynSentinel.Common/McpToolSchemaPatcher.cs#L506) `// TODO remove ReplaceSnippet's lineBefore/lineAfter parameters and SnippetEdit.LineBefore/LineAfter once no caller sends them (hidden from the schema 2026-11-09; widen oldContent or use matchLine instead).`
+- [500](../../RoslynSentinel.Common/McpToolSchemaPatcher.cs#L500) `// TODO remove ReplaceSnippet's lineBefore/lineAfter parameters and SnippetEdit.LineBefore/LineAfter once no caller sends them (hidden from the schema 2026-11-09; widen oldContent or use matchLine instead).`
 
 ## RoslynSentinel.Common/NonProjectFile.cs (1)
 
@@ -80,7 +79,7 @@
 
 ## RoslynSentinel.Common/SentinelCallToolResult.cs (1)
 
-- [422](../../RoslynSentinel.Common/SentinelCallToolResult.cs#L422) `// TODO Non-nullable, so hasMoreData:false is serialized on every response; omit-when-default is a wire-shape change, see TODO.md.`
+- [421](../../RoslynSentinel.Common/SentinelCallToolResult.cs#L421) `// TODO Non-nullable, so hasMoreData:false is serialized on every response; omit-when-default is a wire-shape change, see TODO.md.`
 
 ## RoslynSentinel.Common/ServerBinaryStaleness.cs (2)
 
@@ -106,10 +105,9 @@
 
 - [3](../../RoslynSentinel.Common/TextSearchResult.cs#L3) `// TODO [ResultRecords] marks only LiteralResults; for a regex query the hits are in RegexResults, LiteralResults is empty and the pager falls back to inference (inferred: true) - both lists are records.`
 
-## RoslynSentinel.Common/ToolException.cs (2)
+## RoslynSentinel.Common/ToolException.cs (1)
 
-- [311](../../RoslynSentinel.Common/ToolException.cs#L311) `// TODO delete ToolFeatureDisabledException, ToolErrorCode.FeatureDisabled (SentinelCallToolResult.cs), ResultStatus.FeatureDisabled (IResultStatus.cs, EditOutcomeExtensions.cs), MigrationEnvelope.FeatureDisabled and their two tests once the wire value is retired (plan_analyzer_rules_replace_features Step 11).`
-- [360](../../RoslynSentinel.Common/ToolException.cs#L360) `// TODO area exceptions (BatchEditFailure, DiffApplyException, ToolBatchEditException) take their area namespaces in their area plans (D-Q3)`
+- [336](../../RoslynSentinel.Common/ToolException.cs#L336) `// TODO area exceptions (BatchEditFailure, DiffApplyException, ToolBatchEditException) take their area namespaces in their area plans (D-Q3)`
 
 ## RoslynSentinel.Common/ToolGraph.cs (2)
 
@@ -603,10 +601,6 @@
 ## RoslynSentinel.Tests.Server/ToolParameterAliasTests.cs (1)
 
 - [197](../../RoslynSentinel.Tests.Server/ToolParameterAliasTests.cs#L197) `// TODO repo state DOES matter for operation 'show': 'show HEAD' returns the HEAD patch, so a HEAD commit whose diff contains the text "Unknown parameter" fails the Not.Contain assert below; use a fixture repo or a ref with a known diff.`
-
-## RoslynSentinel.Tests.Server/ToolSurfaceParameterTests.cs (1)
-
-- [268](../../RoslynSentinel.Tests.Server/ToolSurfaceParameterTests.cs#L268) `// TODO WrapPath_HiddenKeyIsNotTreatedAsAFlatItemKey (ToolArgumentValidator.WrapFlatBatchParameters, IsHiddenParameter in`
 
 ## RoslynSentinel.Tests.Server/WirePathRelativizeFilterTests.cs (1)
 
