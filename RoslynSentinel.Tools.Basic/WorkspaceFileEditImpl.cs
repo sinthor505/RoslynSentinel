@@ -1407,9 +1407,10 @@ public class WorkspaceFileEditImpl
     /// <summary>
     /// The <c>errorData.structuredDetail</c> of a rejected ReplaceSnippet, single and batch alike: one <see cref="EditImpactDetail"/> holding the verdicts
     /// (the lift attempt first, then the symbol-diff verdicts) the compiler diagnostics as named lists, and the near-miss names (null when there are none). The lists may be empty; the shape does not vary.
+    /// File paths in it are relative to the solution root, which the detail carries once (see <see cref="EditImpactGate.BuildDetail"/>).
     /// </summary>
-    private static List<object> RejectionDetail(EditImpactResult? impact, IEnumerable<ImpactVerdict>? liftVerdicts, IReadOnlyList<DiagnosticInfo> diagnostics, IReadOnlyList<NearMissName>? nearMisses = null)
-        => EditImpactGate.BuildDetail(impact, diagnostics, liftVerdicts, nearMisses);
+    private List<object> RejectionDetail(EditImpactResult? impact, IEnumerable<ImpactVerdict>? liftVerdicts, IReadOnlyList<DiagnosticInfo> diagnostics, IReadOnlyList<NearMissName>? nearMisses = null)
+        => EditImpactGate.BuildDetail(impact, diagnostics, liftVerdicts, nearMisses, _workspaceManager.GetSolutionRoot());
 
     /// <summary>
     /// What other ReplaceSnippet edits say, for the impact analyzer's unapplied-name rule: full file path to newContent for every file except <paramref name="ownPaths"/>,

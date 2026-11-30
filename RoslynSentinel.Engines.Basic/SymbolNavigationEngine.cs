@@ -156,6 +156,9 @@ public class SymbolNavigationEngine
     private readonly ILogger<SymbolNavigationEngine> _logger;
     private readonly Func<string, bool>? _isCallable;
 
+    /// <summary>The loaded solution's root directory, or null when no solution with an on-disk path is loaded (in-memory test solutions).</summary>
+    public string? SolutionRoot => _workspaceManager.GetSolutionRoot();
+
     /// <summary>
     /// isCallable is required; pass null when every tool is callable (test hosts without an ActiveToolSurface).
     /// null isCallable means every tool is callable, so hint text names FindReferences; when FindReferences is

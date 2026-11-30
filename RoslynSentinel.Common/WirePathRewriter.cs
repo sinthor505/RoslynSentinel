@@ -91,6 +91,14 @@ public static class WirePathRewriter
     }
 
     /// <summary>
+    /// <see cref="TryRelativize"/> as one call: the root-relative forward-slash path when <paramref name="value"/> is under
+    /// <paramref name="root"/>, otherwise <paramref name="value"/> unchanged (also when <paramref name="root"/> is null or empty).
+    /// A value that is already relative is returned unchanged, so applying it twice is harmless.
+    /// </summary>
+    public static string RelativeOrSame(string value, string? root)
+        => !string.IsNullOrEmpty(root) && TryRelativize(value, root, out var relative) ? relative : value;
+
+    /// <summary>
     /// Substring rule: removes every case-insensitive occurrence of <c>&lt;root&gt;\</c> or
     /// <c>&lt;root&gt;/</c> from <paramref name="text"/> (an occurrence followed by a <c>..</c> segment
     /// is kept, so a <c>..</c> is never exposed).

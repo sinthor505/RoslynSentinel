@@ -113,10 +113,12 @@ public sealed record ImpactVerdict(
 /// <param name="Verdicts">One <see cref="ImpactVerdict"/> per changed symbol (see <see cref="EditImpactResult.Verdicts"/>), the lift attempt first; empty when no impact analysis was attributable.</param>
 /// <param name="Diagnostics">The compile gate's diagnostics for the rejected edit.</param>
 /// <param name="NearMisses">Unresolved member names with a close existing name on their receiver type (see <see cref="NearMissName"/>); null or empty when none were detected.</param>
+/// <param name="SolutionRoot">When set, the absolute solution root, and every file path in this detail that lies under it is relative to it (join root and path to act on a file); null when the paths are absolute.</param>
 public sealed record EditImpactDetail(
     IReadOnlyList<ImpactVerdict> Verdicts,
     IReadOnlyList<DiagnosticInfo> Diagnostics,
-    IReadOnlyList<NearMissName>? NearMisses = null);
+    IReadOnlyList<NearMissName>? NearMisses = null,
+    string? SolutionRoot = null);
 
 /// <summary>
 /// A compile diagnostic for an unresolved member name whose receiver type declares a close name. <see cref="Replacement"/> is the receiver as written plus

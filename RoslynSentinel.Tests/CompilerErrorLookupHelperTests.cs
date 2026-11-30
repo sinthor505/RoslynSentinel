@@ -984,14 +984,19 @@ public class CompilerErrorLookupHelperTests
         var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
         var lines = description.Split('\n');
 
-        Assert.That(lines, Has.Length.EqualTo(2), "13 identical CS7036s + 1 CS1002 should render as exactly 2 lines");
-        Assert.That(lines[0], Does.StartWith("CS7036 (x13): " + ctorMessage + " at: C:\\repo\\File1.cs:10, C:\\repo\\File2.cs:20"),
+        // A "Files:" line and one list line per file shown (the ten listed locations of the group, then Other.cs), then the two diagnostic lines.
+        Assert.That(lines, Has.Length.EqualTo(1 + 11 + 2), "13 identical CS7036s + 1 CS1002 should render as exactly 2 diagnostic lines under the Files list");
+        Assert.That(lines[0], Is.EqualTo("Files:"));
+        Assert.That(lines[1], Is.EqualTo("  [1] C:\\repo\\File1.cs"));
+        Assert.That(lines[10], Is.EqualTo("  [10] C:\\repo\\File10.cs"));
+        Assert.That(lines[11], Is.EqualTo("  [11] C:\\repo\\Other.cs"));
+        Assert.That(lines[12], Does.StartWith("CS7036 (x13): " + ctorMessage + " at: [1]:10, [2]:20"),
             "the grouped line comes first (first-occurrence order) and lists locations in original order");
-        Assert.That(lines[0], Does.EndWith("(+3 more)"),
+        Assert.That(lines[12], Does.EndWith("(+3 more)"),
             $"locations beyond the cap of {CompilerErrorLookupHelper.MaxGroupedLocations} must be summarized, not listed");
-        Assert.That(lines[0], Does.Not.Contain("File11.cs"), "the 11th+ location is past the cap");
-        Assert.That(lines[1], Is.EqualTo("CS1002 at C:\\repo\\Other.cs:7: ; expected"),
-            "a non-repeated diagnostic keeps the original single-diagnostic format");
+        Assert.That(description, Does.Not.Contain("File11.cs"), "the 11th+ location is past the cap, so its file is not listed either");
+        Assert.That(lines[13], Is.EqualTo("CS1002 at [11]:7: ; expected"),
+            "a non-repeated diagnostic keeps the single-diagnostic format, located by its file reference");
     }
 
     /// <summary>
@@ -1008,7 +1013,7 @@ public class CompilerErrorLookupHelperTests
 
         var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
 
-        Assert.That(description, Is.EqualTo("CS1002 at C:\\repo\\Other.cs:7: ; expected\n    > var x = 1"));
+        Assert.That(description, Is.EqualTo("Files:\n  [1] C:\\repo\\Other.cs\nCS1002 at [1]:7: ; expected\n    > var x = 1"));
     }
 
     /// <summary>
@@ -1028,7 +1033,7 @@ public class CompilerErrorLookupHelperTests
         var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Is.EqualTo(
-            "CS7036 (x2): " + ctorMessage + " at: C:\\repo\\A.cs:10, C:\\repo\\B.cs:20\n    > return Foo(a);"));
+            "Files:\n  [1] C:\\repo\\A.cs\n  [2] C:\\repo\\B.cs\nCS7036 (x2): " + ctorMessage + " at: [1]:10, [2]:20\n    > return Foo(a);"));
     }
 
     /// <summary>
@@ -1050,8 +1055,8 @@ public class CompilerErrorLookupHelperTests
 
         Assert.That(description, Does.Not.Contain("    > "),
             "a null SourceLine must not add a quote line to either the single or the grouped rendering");
-        Assert.That(description, Does.Contain("CS1002 at C:\\repo\\Other.cs:7: ; expected"));
-        Assert.That(description, Does.StartWith("CS1002 at C:\\repo\\Other.cs:7: ; expected\n"));
+        Assert.That(description, Does.Contain("CS1002 at [1]:7: ; expected"));
+        Assert.That(description, Does.StartWith("Files:\n  [1] C:\\repo\\Other.cs\n  [2] C:\\repo\\A.cs\n  [3] C:\\repo\\B.cs\nCS1002 at [1]:7: ; expected\n"));
     }
 
     /// <summary>
@@ -1088,7 +1093,7 @@ public class CompilerErrorLookupHelperTests
         var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("Expression the error points at"));
-        Assert.That(description, Is.EqualTo("CS1002 at C:\\repo\\Other.cs:7: ; expected\n    > var x = 1"));
+        Assert.That(description, Is.EqualTo("Files:\n  [1] C:\\repo\\Other.cs\nCS1002 at [1]:7: ; expected\n    > var x = 1"));
     }
 
     /// <summary>
@@ -1196,6 +1201,26 @@ public class CompilerErrorLookupHelperTests
         var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine);
 
         Assert.That(description, Does.Not.Contain("batchEdits"));
-        Assert.That(description, Does.StartWith("CS7036 at "));
+        Assert.That(description, Does.StartWith("Files:\n  [1] ").And.Contain("\nCS7036 at ["));
+    }
+
+    /// <summary>
+    /// With a solution root the Files list names each file once, relative to the root with forward slashes; a file outside the root keeps
+    /// its absolute path, and two diagnostics in one file share one list line.
+    /// </summary>
+    [Test]
+    public async Task DescribeAsync_WithSolutionRoot_ListsRootRelativePathsOnceAndKeepsOutsideFilesAbsolute()
+    {
+        var report = new DiagnosticReport(true, new List<DiagnosticInfo>
+        {
+            new DiagnosticInfo("CS1002", "Error", "; expected", @"C:\repo\src\Core\A.cs", 7, 1, 7, 2),
+            new DiagnosticInfo("CS1003", "Error", "Syntax error", @"C:\repo\src\Core\A.cs", 9, 1, 9, 2),
+            new DiagnosticInfo("CS1026", "Error", ") expected", @"D:\other\B.cs", 3, 1, 3, 2),
+        });
+
+        var description = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, solutionRoot: @"C:\repo");
+
+        Assert.That(description, Is.EqualTo(
+            "Files:\n  [1] src/Core/A.cs\n  [2] D:\\other\\B.cs\nCS1002 at [1]:7: ; expected\nCS1003 at [1]:9: Syntax error\nCS1026 at [2]:3: ) expected"));
     }
 }

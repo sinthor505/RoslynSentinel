@@ -32,16 +32,22 @@ public static class EditImpactGate
             var impact = await AnalyzeAsync(workspaceManager, changes, report, activeToolSurface, removePaths, deletePaths, ct);
             // The detail is built even when nothing is attributable, so the shape never varies (same as a rejected ReplaceSnippet).
             var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, ct);
-            return (impact?.Text, BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses));
+            return (impact?.Text, BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()));
         };
 
     /// <summary>
     /// The <c>errorData.structuredDetail</c> of a rejected edit, shared by every compile-gate site: one <see cref="EditImpactDetail"/> holding the verdicts
-    /// (<paramref name="liftVerdict"/> first when the edit was tried as a RenameSymbol, then the symbol-diff verdicts) and the compiler diagnostics, and the near-miss names when any were detected (null otherwise), as
+    /// (<paramref name="liftVerdicts"/> first when the edit was tried as a RenameSymbol, then the symbol-diff verdicts) and the compiler diagnostics, and the near-miss names when any were detected (null otherwise), as
     /// named lists. The verdicts and diagnostics lists may be empty; the shape does not vary.
     /// The diagnostics list holds only those that no verdict's brokenUses already carries, so no diagnostic is on the wire twice.
     /// </summary>
-    public static List<object> BuildDetail(EditImpactResult? impact, IReadOnlyList<DiagnosticInfo> diagnostics, IEnumerable<ImpactVerdict>? liftVerdicts = null, IReadOnlyList<NearMissName>? nearMisses = null)
+    /// <param name="solutionRoot">
+    /// The loaded solution's root. When set, every file path in the detail (diagnostics, verdict brokenUses, near-miss file and candidate paths) that is under it
+    /// is written root-relative and <see cref="EditImpactDetail.SolutionRoot"/> carries the root once, so a caller recombines root and relative path; the marshaller sizes the
+    /// response before the wire path filter runs, so the source has to emit the short form. Null leaves every path absolute (unit tests, no solution on disk).
+    /// The in-process <see cref="DiagnosticInfo"/> values stay absolute; only the copies placed in the detail change.
+    /// </param>
+    public static List<object> BuildDetail(EditImpactResult? impact, IReadOnlyList<DiagnosticInfo> diagnostics, IEnumerable<ImpactVerdict>? liftVerdicts = null, IReadOnlyList<NearMissName>? nearMisses = null, string? solutionRoot = null)
     {
         var verdicts = new List<ImpactVerdict>();
         if (liftVerdicts is not null)
@@ -56,8 +62,30 @@ public static class EditImpactGate
         // TODO the diagnostics inside verdicts[].BrokenUses and the analyzer text (EditImpactAnalyzer.SourceLineOf) are not redacted under Hide; they describe errors in unedited files, not the slipped name
         if (NearMissOptions.NameDisplay == NearMissNameDisplay.Hide)
             uncarried = RedactWrongNames(uncarried, nearMissList);
-        return [new EditImpactDetail(verdicts, uncarried, nearMissList)];
+        if (string.IsNullOrEmpty(solutionRoot))
+            return [new EditImpactDetail(verdicts, uncarried, nearMissList)];
+
+        // The comparisons above (carried, near-miss match in RedactWrongNames) ran on absolute paths; only now are the copies for the wire made root-relative.
+        var wireVerdicts = verdicts.Select(v => v with { BrokenUses = v.BrokenUses.Select(d => ToWireDiagnostic(d, solutionRoot)).ToList() }).ToList();
+        var wireDiagnostics = uncarried.Select(d => ToWireDiagnostic(d, solutionRoot)).ToList();
+        var wireNearMisses = nearMissList?.Select(n => n with
+        {
+            FilePath = ToWirePath(n.FilePath, solutionRoot),
+            Candidates = n.Candidates.Select(c => c.FilePath is null ? c : c with { FilePath = ToWirePath(c.FilePath, solutionRoot) }).ToList(),
+        }).ToList();
+        return [new EditImpactDetail(wireVerdicts, wireDiagnostics, wireNearMisses, solutionRoot)];
     }
+
+    // A diagnostic's path is a FilePathWrapper, which writes native separators even for a relative value; the near-miss strings use the same form so one detail never mixes the two.
+    private static string ToWirePath(string path, string solutionRoot)
+        => WirePathRewriter.TryRelativize(path, solutionRoot, out var relative) ? relative.Replace('/', Path.DirectorySeparatorChar) : path;
+
+    /// <summary>A copy of <paramref name="diagnostic"/> whose path is root-relative when it lies under <paramref name="solutionRoot"/>; otherwise the diagnostic itself.</summary>
+    private static DiagnosticInfo ToWireDiagnostic(DiagnosticInfo diagnostic, string solutionRoot)
+        => WirePathRewriter.TryRelativize(diagnostic.FilePath.ToString(), solutionRoot, out var relative) ? diagnostic with
+        {
+            FilePath = relative
+        } : diagnostic;
 
     /// <summary>
     /// Under <see cref="NearMissNameDisplay.Hide"/>, the diagnostics with the misspelled name (CS0117, CS1061, CS0103) with that name
@@ -133,7 +161,7 @@ public static class EditImpactGate
         var existingText = await describeExistingText(renamedAwayNames);
         var text = impact is null ? existingText : impact.Text + "\n" + existingText;
         var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, cancellationToken);
-        return new ResultError(ToolErrorCode.ValidationFailed, messagePrefix + text, StructuredDetail: BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses));
+        return new ResultError(ToolErrorCode.ValidationFailed, messagePrefix + text, StructuredDetail: BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()));
     }
 
     /// <summary>The analyzer's report for a rejected edit, or null when no error in an unedited file can be attributed.</summary>

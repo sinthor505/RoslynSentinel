@@ -197,6 +197,8 @@ public static class CompilerErrorLookupHelper
     // isToolActive: whether a tool may be named to the caller (ActiveToolSurface.IsCallable); null names no tool, so existing callers keep today's text.
     // renamedAwayNames: names the edit renamed away; a CS0103 for one of them is explained by the edit-impact attribution, so DescribeCs0103Async drops the typo/closest-name text.
     // isBatchEdit: the report comes from a batchEdits call; a CS1501/CS7036 then gets the callee-declaration hint (DescribeCallArityAsync), which assumes no batch item edited that declaration.
+    // solutionRoot: root the file list is made relative to; null takes it from the engine (SymbolNavigationEngine.SolutionRoot), and with no root known the files are listed by absolute path.
+    // Layout: a "Files:" list names each distinct file once ("  [1] path"), then every diagnostic locates itself as "[1]:line", so a 29-diagnostic rejection does not repeat the path 29 times.
     public static async Task<string> DescribeAsync(
         DiagnosticReport report,
         SymbolNavigationEngine symbolNavigationEngine,
@@ -204,8 +206,27 @@ public static class CompilerErrorLookupHelper
         IReadOnlyCollection<string>? editedFilePaths = null,
         Func<string, bool>? isToolActive = null,
         IReadOnlyCollection<string>? renamedAwayNames = null,
-        bool isBatchEdit = false)
+        bool isBatchEdit = false,
+        string? solutionRoot = null)
     {
+        var root = solutionRoot ?? symbolNavigationEngine.SolutionRoot;
+        var fileNumbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var fileList = new List<string>();
+
+        // The "[n]" reference of a diagnostic's file; the first use of a file adds its line to the Files list.
+        string FileRef(DiagnosticInfo diagnostic)
+        {
+            var path = diagnostic.FilePath.ToString();
+            if (!fileNumbers.TryGetValue(path, out var number))
+            {
+                number = fileNumbers.Count + 1;
+                fileNumbers[path] = number;
+                fileList.Add($"  [{number}] {WirePathRewriter.RelativeOrSame(path, root)}");
+            }
+
+            return $"[{number}]";
+        }
+
         // Identical diagnostics (same Id AND same Message text) collapse into one line: a single
         // root cause repeated at N sites (e.g. 86 identical CS7036s from one bad MoveMember
         // callSiteFixups value) otherwise reads as N separate problems. GroupBy preserves the
@@ -241,14 +262,14 @@ public static class CompilerErrorLookupHelper
             if (items.Count == 1)
             {
                 var singleParts = await HeaderPartsAsync(first, symbolNavigationEngine, cancellationToken);
-                var single = $"{first.Id} at {first.FilePath}:{first.StartLine}: {singleParts.Message}" + (string.IsNullOrEmpty(singleParts.SourceLine) ? string.Empty : "\n    > " + singleParts.SourceLine) + (string.IsNullOrEmpty(singleParts.SpanText) || string.Equals(first.SpanText, first.SourceLine, StringComparison.Ordinal) ? string.Empty : "\n    Expression the error points at: '" + singleParts.SpanText + "'");
+                var single = $"{first.Id} at {FileRef(first)}:{first.StartLine}: {singleParts.Message}" + (string.IsNullOrEmpty(singleParts.SourceLine) ? string.Empty : "\n    > " + singleParts.SourceLine) + (string.IsNullOrEmpty(singleParts.SpanText) || string.Equals(first.SpanText, first.SourceLine, StringComparison.Ordinal) ? string.Empty : "\n    Expression the error points at: '" + singleParts.SpanText + "'");
                 var singleHint = await HintAsync(first);
                 parts.Add(singleHint == null ? single : single + "\n" + singleHint);
                 continue;
             }
 
-            var locations = items.Select(d => $"{d.FilePath}:{d.StartLine}").Distinct().ToList();
-            var shown = string.Join(", ", locations.Take(MaxGroupedLocations));
+            var locations = items.DistinctBy(d => (d.FilePath.ToString(), d.StartLine)).ToList();
+            var shown = string.Join(", ", locations.Take(MaxGroupedLocations).Select(d => $"{FileRef(d)}:{d.StartLine}"));
             var more = locations.Count > MaxGroupedLocations ? $" (+{locations.Count - MaxGroupedLocations} more)" : string.Empty;
             var headerParts = await HeaderPartsAsync(first, symbolNavigationEngine, cancellationToken);
             var header = $"{first.Id} (x{items.Count}): {headerParts.Message} at: {shown}{more}" + (string.IsNullOrEmpty(headerParts.SourceLine) ? string.Empty : "\n    > " + headerParts.SourceLine) + (string.IsNullOrEmpty(headerParts.SpanText) || string.Equals(first.SpanText, first.SourceLine, StringComparison.Ordinal) ? string.Empty : "\n    Expression the error points at: '" + headerParts.SpanText + "'");
@@ -256,7 +277,9 @@ public static class CompilerErrorLookupHelper
             parts.Add(hint == null ? header : header + "\n" + hint);
         }
 
-        return string.Join("\n", parts);
+        return fileList.Count == 0
+            ? string.Join("\n", parts)
+            : "Files:\n" + string.Join("\n", fileList) + "\n" + string.Join("\n", parts);
     }
 
     /// <summary>
