@@ -64,7 +64,6 @@ public static class MoveSetEdgeAnalyzer
     /// (the GRANTING project, whose project file would carry the item) to ToProject (the RECEIVING project). Idempotent; an
     /// unknown project name, an existing reference or a reference that would close a cycle is skipped, never thrown.
     /// </summary>
-    // TODO the gate adds only direct edges; projects that reach the destination through another project still fail (INBOX 2026-11-27)
     public static Solution AugmentBaseline(Solution committed, IReadOnlyList<NeededProjectEdge> edges, bool addReferences, bool addInternalsVisibleTo)
     {
         var solution = committed;
@@ -301,8 +300,10 @@ public static class MoveSetEdgeAnalyzer
         }
 
         // (g) Decide on the dependency graph plus the edges accepted so far, never by letting Solution.AddProjectReference throw. A candidate is dropped when
-        // the destination already sees the project: it is in the ProjectReference closure OR its assembly is in the compilation's references (R8: it is
-        // unverified whether SDK-style transitive ProjectReference shows up in MSBuildWorkspace compilations, so both are honoured).
+        // the referencing project already sees the project directly: a direct ProjectReference (including one accepted earlier in this loop) OR its assembly is
+        // in the compilation's references (a transitive reference that the workspace surfaces). Mere reachability through another project does NOT count: a Roslyn
+        // workspace compilation (the edge gate compiles the move set in one) resolves types only through direct references, so a project that reaches the target
+        // only transitively still needs the direct edge (it is also what an explicit-reference or no-transitive-flow project file requires).
         var graph = committed.GetProjectDependencyGraph();
         var dependencies = committed.Projects.ToDictionary(p => p.Id, p => new HashSet<ProjectId>(graph.GetProjectsThatThisProjectDirectlyDependsOn(p.Id)));
         var cyclicPairs = new HashSet<(string Referencing, string Referenced)>();
@@ -313,7 +314,7 @@ public static class MoveSetEdgeAnalyzer
                 continue;
             }
 
-            if (Reaches(dependencies, from.Id, to.Id)
+            if (dependencies[from.Id].Contains(to.Id)
                 || (await ReferencedNamesAsync(from)).Contains(to.AssemblyName))
             {
                 continue;

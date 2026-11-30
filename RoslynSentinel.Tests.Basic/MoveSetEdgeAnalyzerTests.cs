@@ -114,9 +114,10 @@ public sealed class MoveSetEdgeAnalyzerTests
     }
 
     [Test]
-    public async Task Analyze_DestinationAlreadySeesProjectViaTransitiveReference_NoRedundantEdge()
+    public async Task Analyze_DestinationReachesProjectOnlyTransitively_DirectEdgeAdded()
     {
-        // Pins (R8): A references B, B references C, and the destination A uses C through that chain, so no A to C edge is added.
+        // Pins (R8, corrected): A references B, B references C, and the destination A uses C only through that chain. A Roslyn workspace compilation
+        // resolves types through direct references only, so the direct A to C edge is needed (it was wrongly dropped as "already reachable").
         var solution = BuildSolution(
             new SolutionProject("C", [], [new SourceFile("CType.cs", "namespace C { public class CType { } }")]),
             new SolutionProject("B", ["C"], [new SourceFile("BType.cs", "namespace B { public class BType { } }")]),
@@ -125,7 +126,58 @@ public sealed class MoveSetEdgeAnalyzerTests
 
         var edges = await MoveSetEdgeAnalyzer.AnalyzeAsync(PlanOf(Move("S", "Mover.cs", "A")), solution, CancellationToken.None);
 
+        Assert.That(Shape(edges), Is.EquivalentTo(new[] { (ProjectEdgeKind.ProjectReference, "A", "C") }));
+    }
+
+    [Test]
+    public async Task Analyze_DestinationAlreadyReferencesProjectDirectly_NoRedundantEdge()
+    {
+        // Pins: when the destination already has a direct ProjectReference to the project the moved file uses, no edge is added.
+        var solution = BuildSolution(
+            new SolutionProject("C", [], [new SourceFile("CType.cs", "namespace C { public class CType { } }")]),
+            new SolutionProject("A", ["C"], [new SourceFile("Placeholder.cs", "namespace A { public class Placeholder { } }")]),
+            new SolutionProject("S", ["C"], [new SourceFile("Mover.cs", "namespace S { public class Mover { public C.CType Make() => new C.CType(); } }")]));
+
+        var edges = await MoveSetEdgeAnalyzer.AnalyzeAsync(PlanOf(Move("S", "Mover.cs", "A")), solution, CancellationToken.None);
+
         Assert.That(edges, Is.Empty);
+    }
+
+    [Test]
+    public async Task AugmentBaseline_ConsumerReachesDestinationOnlyThroughAnotherProject_ConsumerCompilesAfterMove()
+    {
+        // Pins (INBOX 2026-11-27): the consumer Cons references the moved type's old project S and reaches the destination D only through M. The analysis must
+        // emit the direct Cons to D edge so the augmented baseline (what the edge gate compiles) resolves the moved type; without it Cons fails to compile.
+        var solution = BuildSolution(
+            new SolutionProject("D", [], [new SourceFile("Placeholder.cs", "namespace D { public class Placeholder { } }")]),
+            new SolutionProject("M", ["D"], [new SourceFile("MType.cs", "namespace M { public class MType { } }")]),
+            new SolutionProject("S", [], [
+                new SourceFile("Moved.cs", "namespace S { public class Moved { } }"),
+                new SourceFile("Stay.cs", "namespace S { public class Stay { } }"),
+            ]),
+            new SolutionProject("Cons", ["M", "S"], [new SourceFile("Consumer.cs", "namespace Cons { public class Consumer { public S.Moved Make() => new S.Moved(); } }")]));
+        var plan = PlanOf(Move("S", "Moved.cs", "D"));
+
+        var edges = await MoveSetEdgeAnalyzer.AnalyzeAsync(plan, solution, CancellationToken.None);
+        var augmented = MoveSetEdgeAnalyzer.AugmentBaseline(solution, edges, addReferences: true, addInternalsVisibleTo: false);
+        var withoutEdge = MoveSetEdgeAnalyzer.AugmentBaseline(solution, [], addReferences: true, addInternalsVisibleTo: false);
+
+        Assert.That(Shape(edges), Is.EquivalentTo(new[] { (ProjectEdgeKind.ProjectReference, "Cons", "D") }));
+        Assert.That(await ConsumerErrorsAfterMoveAsync(augmented), Is.Empty);
+        Assert.That(await ConsumerErrorsAfterMoveAsync(withoutEdge), Is.Not.Empty, "control: without the direct edge the consumer cannot see the moved type");
+    }
+
+    // The solution with Moved.cs taken out of S and put into D, then the error diagnostics of the consumer project Cons.
+    private static async Task<IReadOnlyList<Diagnostic>> ConsumerErrorsAfterMoveAsync(Solution baseline)
+    {
+        var source = baseline.Projects.Single(p => p.Name == "S").Documents.Single(d => d.Name == "Moved.cs");
+        var text = await source.GetTextAsync();
+        var destination = baseline.Projects.Single(p => p.Name == "D");
+        var moved = baseline.RemoveDocument(source.Id)
+            .AddDocument(DocumentId.CreateNewId(destination.Id, "Moved.cs"), "Moved.cs", text, filePath: Path.Combine(Root, "D", "Moved.cs"));
+        var consumer = moved.Projects.Single(p => p.Name == "Cons");
+        var compilation = await consumer.GetCompilationAsync();
+        return compilation!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
     }
 
     [Test]
