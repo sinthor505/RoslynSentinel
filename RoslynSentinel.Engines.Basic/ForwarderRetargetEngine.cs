@@ -32,6 +32,7 @@ public sealed class ForwarderRetargetEngine
         }
 
         // NameTargetLookup.RequireSingle collapses partial parts to the first, so the declaration is found directly.
+        // TODO first-match by class name: a same-named nested class elsewhere in the file would be picked silently (the DeclaringSyntaxReferences guard covers partial classes only); add an ambiguity guard
         var classDeclaration = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == className);
         if (classDeclaration is null || semanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol oldClass)
         {

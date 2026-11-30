@@ -145,6 +145,7 @@ public static class ForwarderCleanup
 
     private static ClassDeclarationSyntax? FindClass(SyntaxNode root, string className)
     {
+        // TODO first-match by class name: a same-named nested class elsewhere in the file would be picked silently; add an ambiguity guard (see ForwarderRetargetEngine.RetargetAsync)
         return root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == className);
     }
 
