@@ -1,6 +1,6 @@
 # Plan: typed `hints` slot on the tool response and a typed `callSites` list on RenameSymbol
 
-**Status:** APPROVED 2026-11-30. Scope, hint shape `{kind, text}` and "drop callSitesNote" settled with the owner; plan-design review applied 2026-11-30 (anchors refreshed, Step 5 tuple replaced by a named record); not started.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-6 done (39272e0d, c29d4eef, 4e253e74, ef2d69f0, 4ea04be2, Step 6 docs commit); only Step 7 (out-of-run live check after a server restart) is left.
 
 ## Problem
 
@@ -106,6 +106,7 @@ slice, so no co-dependent edits exist.
 ## Steps
 
 ### Step 1 - Envelope `hints` slot (Common)
+- Done: 39272e0d
 - Files: `RoslynSentinel.Common/ResponseHint.cs` (new: `ResponseHintKind`, `ResponseHint`),
   `RoslynSentinel.Common/SentinelCallToolResult.cs`.
 - Depends on: none (check `Git(status)` and `ListAgents` first, see Execution rules).
@@ -133,6 +134,7 @@ slice, so no co-dependent edits exist.
 - Effort: S.
 
 ### Step 2 - Typed rewritten call-site rows (Engines.Basic)
+- Done: c29d4eef
 - Files: `RoslynSentinel.Engines.Basic/RewrittenFileSites.cs` (new), `RoslynSentinel.Engines.Basic/RenameLifter.cs`.
 - Depends on: none (pairs with Step 1).
 - Effect: text-neutral. The output of the existing text members (`DescribeRewrittenLines` both overloads,
@@ -184,6 +186,7 @@ slice, so no co-dependent edits exist.
 - Effort: S.
 
 ### Step 3 - RenameSymbol returns `callSites` and a DoNotRepeat hint
+- Done: 4e253e74
 - Files: `RoslynSentinel.Tools.Basic/RefactoringSignatureService.cs`.
 - Depends on: Steps 1 and 2.
 - Effect: behaviour-changing. `successData.callSitesNote` is gone; `successData.callSites` (typed list) and top-level
@@ -211,6 +214,7 @@ slice, so no co-dependent edits exist.
 - Effort: S.
 
 ### Step 4 - Tests
+- Done: ef2d69f0
 - Files: `RoslynSentinel.Tests.Advanced/MassiveRefactoringTests.cs`,
   `RoslynSentinel.Tests.Tools.Basic/RenameSymbolRenamesFileTests.cs`, a new test file for the slot in
   `RoslynSentinel.Tests` (name it `ResponseHintsWireShapeTests.cs`).
@@ -262,6 +266,7 @@ slice, so no co-dependent edits exist.
 - Effort: S.
 
 ### Step 5 - Rename lift: DoNotRepeat as a hint
+- Done: 4ea04be2
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs` (`TryLiftRenameAsync` at line 1366 returning a
   5-element tuple, the sentence at 1397-1402; sole consumer `ApplyEditTailAsync` at 1621, final result built at 1686) and
   `RoslynSentinel.Tests/ReplaceSnippetRenameLiftTests.cs`.
@@ -295,6 +300,7 @@ slice, so no co-dependent edits exist.
 - Effort: S.
 
 ### Step 6 - Close-out: tracking and reference doc
+- Done: (this commit)
 - Files: `docs/current/references/reference_tool_response_pipeline.md`, `docs/current/TODO.md`,
   `docs/current/INBOX.md`.
 - Depends on: Steps 3-5.

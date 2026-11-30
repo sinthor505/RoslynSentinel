@@ -109,6 +109,13 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 | `SentinelCallToolResult.Paging` (`PagingHints`) | Set on the envelope; never serialized | Several lists form one sequence, or anonymous and bare-list shapes that cannot carry an attribute |
 | `SentinelCallToolResult.Detach(name, list)` / `ToolCallContext.DetachCurrent` | Set on the result or the call context; never serialized | A payload that must be stored, not inline (RunTest `fullResults`, apply `changedFiles`). Must be an array or string |
 | `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
+| `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Today only RenameSymbol and the ReplaceSnippet rename lift set it (`DoNotRepeat`) |
+
+`hints` rides the envelope inline: the marshaller, `ResultPager`, `SequencePager` and `StripToolPaging` leave it alone, and it is
+never paged or stored on the marshaller path. The `LargeResultOffloadFilter` backstop (`OffloadPointerResult`) keeps only
+`statusMessage`, `listSummary`, `errorData` and `isError`, so a hint on an exception body or string return is dropped there.
+`WirePathRewriter` skips the key `text`, so hint text is not path-relativized: never embed an absolute path in it. The envelope
+has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconnect.
 
 ### Call-tool filters
 
