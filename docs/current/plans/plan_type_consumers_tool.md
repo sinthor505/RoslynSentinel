@@ -1,6 +1,6 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** IN PROGRESS 2026-11-30. All in-run Steps 1-18 and 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932, aa2474a1, e4eec039, d34f2c1c); full tests 0 failures. Left: Step 19 (acceptance run and live timing, fresh chat after a server restart) and optional Step 20. Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IN PROGRESS 2026-11-30. All in-run Steps 1-18 and 3a done (5644a48f, 2f155650, 73b8a0dc, 8214d148, 04a6854f, 11a23162, 8b989397, 0eaa929f, 88b086eb, 1b2cb602, 0e745fc4, cb4c6114, 3a9a0ff4, af1e83ce, c1f7397d, 88bbe932, aa2474a1, e4eec039, d34f2c1c); full tests 0 failures. Step 19 done (EXPLAINED, 94.0 percent reproduced; walker retargeting bug fixed in ddabfa65). Left: optional Step 20 (compile check of the first slice). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
@@ -736,6 +736,11 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: outcome class, reproduced-rate and timing row recorded in the plan.
 - Defaults: one cold and one warm call; an unexplained case is never closed as EXPLAINED.
 - Effort: M
+- Done 2026-11-30: outcome EXPLAINED, reproduced-rate 94.0 percent (125 of 133 audit Moves rows), 0 unexplained
+  DANGEROUS rows, first slice 10 of 10, timing cold 44.5 s and warm 20.0 s (keep D6). The first live call exposed
+  a walker bug (symbol-equality on the declaring assembly dropped every cross-project use under retargeting);
+  fixed in `ddabfa65` with a regression test. Details and causes:
+  `docs/current/findings/finding_type_consumers_live_acceptance_retargeting_and_audit_agreement.md`.
 
 ### Step 20 - [OUT-OF-RUN, optional, last] Compile check of the first slice
 - Files: scratch worktree only.
