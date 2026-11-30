@@ -366,6 +366,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   (`AppliedChangeSummary.From(...)` as `ExtractClassWithForwardersTool` does; an empty change set is a no-op with `Status` `no_changes`, `ValidateAndApplyHelper.cs:297`, when every site is unresolved). Partial application is the default (D7): unresolved sites go in `Unresolved`, never an error.
 - Done when: `Build` 0 errors.
 - Effort: S, lane `implementer` (2 files)
+- Done: 87072b10
 
 ### Step 13 - Engine tests: sites
 - Files: `RoslynSentinel.Tests.Basic/ForwarderRetargetSiteTests.cs` (new)
@@ -375,6 +376,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   engine result's `Changes` (engine tests do not apply). Asserts: `UnresolvedSite.Reason`, counts, `RewrittenCallSite` new text and the resulting document text; never an error message. NUnit 5: `await` every async assert.
 - Done when: all tests in the class pass.
 - Effort: M, lane `test-writer`
+- Done: 0f846e9d (14 tests pass; fixtures declare `[Obsolete]` on forwarders and keep a read-use of the old holder field, because cleanup adds `[Obsolete]` and removes an unused old field)
 
 ### Step 14 - Engine tests: detection
 - Files: `RoslynSentinel.Tests.Basic/ForwarderDetectionTests.cs` (new)
@@ -383,6 +385,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
 - Change: T3, T4, T10 as in the test table (through `RetargetAsync`; assert via the dispositions and retargeted rows, which show which forwarders were detected and their targets).
 - Done when: all tests in the class pass.
 - Effort: S, lane `test-writer`
+- Done: 340d9691 (12 tests pass)
 
 ### Step 15 - Engine tests: introduce
 - Files: `RoslynSentinel.Tests.Basic/ForwarderIntroduceTests.cs` (new)
@@ -392,6 +395,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   are both covered. Use `await Assert.ThrowsAsync` for the exception cases.
 - Done when: all tests in the class pass.
 - Effort: S, lane `test-writer`
+- Done: fe273ac4 (10 tests pass)
 
 ### Step 16 - Engine tests: cleanup and whole-engine
 - Files: `RoslynSentinel.Tests.Basic/ForwarderCleanupTests.cs` (new), `RoslynSentinel.Tests.Basic/ForwarderRetargetEngineTests.cs` (new)
@@ -400,6 +404,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
 - Change: T18, T19 in the first file; T20, T21 in the second, as in the test table.
 - Done when: all tests in both classes pass.
 - Effort: M, lane `test-writer`
+- Done: 96c0d815 (6 tests pass)
 
 ### Step 17 - Tool method and registration
 - Files: `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs`, `RoslynSentinel.Common/ToolsetCatalog.cs`, `RoslynSentinel.Common/ErrorPolicyIntentTable.cs` (the dispatcher's `RoslynSentinel.Tests.Server/ClaudeLeanModeTests.cs` baseline edit
@@ -420,6 +425,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   `docs/generated` (`ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1`, `scripts/Generate-ArchitectureMap.ps1`); a regenerating run writes the files and fails once, rerun to confirm green.
 - Done when: `Build` 0 errors; T26 green (`ErrorPolicyIntentTableTests.EveryDeclaredTool_HasATableEntry`, the golden tests, `ArchitectureDocFreshnessTests`, `ClaudeLeanModeTests`, `ClaudeLeanSchemaBudgetTests`, `McpToolsetControlTests`).
 - Effort: S, lane `implementer`, then dispatcher edit and regeneration
+- Done: 5c868815 (committed with Step 18; `McpToolsetControlTools.cs` description also had to name the tool, `Catalog_EveryToolIsDeclared_AndTheDescriptionNamesEverySetAndTool`; the `ToolsetCatalog.cs` entry landed earlier inside 662d2855)
 
 ### Step 18 - Tool boundary tests and the D4 test
 - Files: `RoslynSentinel.Tests.Tools.Basic/RetargetForwarderCallersToolTests.cs` (new), `RoslynSentinel.Tests.Server/ClaudeLeanModeTests.cs` (edit)
@@ -429,6 +435,7 @@ Pairs run as two concurrent agents on disjoint files. Order: 1; 2 with 3; 4 with
   and file text, never message text. T24 `RetargetForwarderCallers_IsOnDemandOnlyInClaudeLean` in `ClaudeLeanModeTests` (pattern `ChangeNamespace_IsRegisteredInModeMap_AndOnDemandOnlyInClaudeLean`).
 - Done when: the new class and T24 pass.
 - Effort: S, lane `test-writer`
+- Done: 5c868815 (5 tool tests and T24 pass)
 
 ### Step 19 - Stub check, full baseline
 - Files: none (dispatcher run)
