@@ -74,9 +74,10 @@ public class BuildUnrestoredProjectFindingTests
             Assert.That(findings[0].Severity, Is.EqualTo(FindingSeverity.Info));
             Assert.That(findings[0].Message, Does.StartWith("Sample:"));
             Assert.That(findings[0].Message, Does.Contain("is missing"));
-            Assert.That(findings[0].Message, Does.Contain("Build"));
-            Assert.That(findings[0].Message, Does.Contain("fullBuild"));
             Assert.That(findings[0].Message, Does.Contain("LoadSolution"));
+            Assert.That(findings[0].Message, Does.Contain("forceReload"));
+            Assert.That(findings[0].Message, Does.Not.Contain("Build("), "LoadSolution restores by itself; no separate Build call is named");
+            Assert.That(findings[0].Message, Does.Not.Contain("fullBuild"));
         });
     }
 

@@ -313,11 +313,10 @@ public class WorkspaceBuildTestImpl
                 var cause = state == "assets missing"
                     ? "obj/project.assets.json is missing (no restore assets)"
                     : $"obj/project.assets.json is older than the project's restore inputs and no longer matches them ({state.Split('|', 4).Last()})";
-                // TODO this Options text still tells the caller to run Build(fullBuild) before LoadSolution(forceReload); LoadSolution now restores by itself, so name only LoadSolution(forceReload: true) (punchlist #19 follow-up)
                 findings.Add(new Finding(
                     "RestoreState",
                     $"{name}: {cause}, so its package and project references are not resolved; its CS0246/CS0234 errors can follow from that. "
-                    + $"Options: {ToolCallHint.Call("Build", ("level", "fullBuild"))} then {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} restores and reloads.",
+                    + $"Options: {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} restores and reloads.",
                     FindingSeverity.Info));
             }
 
@@ -342,8 +341,7 @@ public class WorkspaceBuildTestImpl
         {
             return (null, new Finding(
                 "BuildVerification",
-                $"The requested build verification did not run, so this result has no build verdict: {ex.Message} "
-                + $"Options: {ToolCallHint.Call("Build", ("level", "fullBuildThrowaway"))} once the cause above is cleared.",
+                $"The requested build verification did not run, so this result has no build verdict: {ex.Message}",
                 FindingSeverity.Caution));
         }
     }
@@ -496,6 +494,16 @@ public class WorkspaceBuildTestImpl
         }
     }
 
+    // The RunTest message for a run that did not complete. An adapter-rejected filter is not a compile problem, so it names a
+    // corrected RunTest filter; any other incomplete run (timeout, no TRX) keeps the quickBuild compile check.
+    internal static string IncompleteRunMessage(string? detail)
+    {
+        var text = detail ?? "Test run did not complete.";
+        return TestRunEngine.IsInvalidFilterDetail(detail)
+            ? text + " " + ToolCallHint.Next("RunTest", "with a corrected filter expression, for example FullyQualifiedName~ClassName.", ("filter", "FullyQualifiedName~ClassName"))
+            : text + " " + ToolCallHint.Next("Build", "to rule out compile errors, then retry the test run.", ("level", "quickBuild"));
+    }
+
     public async Task<SentinelCallToolResult<object>> RunTest(ToolCallReason reason, ToolScope scope = ToolScope.solution,
         string? scopeName = null, string? filter = null, TestSuite suite = TestSuite.fast, TestResultsFilter resultsType = TestResultsFilter.failed,
         int maxDetails = 50, int timeoutSeconds = 600, bool summary = false, bool useScratchDir = false, bool includeOutput = false,
@@ -540,7 +548,7 @@ public class WorkspaceBuildTestImpl
             // (fixture teardown/setup error, host crash) used to return isError false; that change is intended.
             if (!testRunResult.RanToCompletion)
             {
-                var incompleteMessage = (testRunResult.Detail ?? "Test run did not complete.") + " " + ToolCallHint.Next("Build", "to rule out compile errors, then retry the test run.", ("level", "quickBuild"));
+                var incompleteMessage = IncompleteRunMessage(testRunResult.Detail);
                 return new SentinelCallToolResult<object>() { IsError = true, SuccessData = projected, ErrorData = new ResultError(ToolErrorCode.TestRunIncomplete, incompleteMessage), StatusMessage = incompleteMessage, WorkspaceVersion = _workspaceManager.WorkspaceVersion };
             }
 

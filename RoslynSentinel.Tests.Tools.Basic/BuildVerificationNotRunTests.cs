@@ -75,6 +75,20 @@ public class BuildVerificationNotRunTests
     }
 
     [Test]
+    public async Task BuildNotRunFinding_CauseNamingFullBuildThrowaway_MentionsItExactlyOnce()
+    {
+        // The competing-build cause text (BuildIsolation.DescribeCompetingBuilds) already names the isolated level.
+        var cause = "Another build is running. Retry when it finishes, or use level=fullBuildThrowaway to build into an isolated per-server output folder instead.";
+
+        var (_, finding) = await WorkspaceBuildTestImpl.RunVerificationBuildAsync(
+            () => Task.FromException<BuildResult>(new BuildNotRunException(cause)));
+
+        Assert.That(finding, Is.Not.Null);
+        var occurrences = System.Text.RegularExpressions.Regex.Matches(finding!.Message, "fullBuildThrowaway").Count;
+        Assert.That(occurrences, Is.EqualTo(1), finding.Message);
+    }
+
+    [Test]
     public void VerificationBuildLevel_FullBuild_MapsToThrowaway()
     {
         Assert.That(WorkspaceBuildTestImpl.VerificationBuildLevel(BuildVerifyLevel.fullBuild), Is.EqualTo(BuildVerifyLevel.fullBuildThrowaway));

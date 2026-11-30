@@ -302,7 +302,6 @@ public class TestRunEngine
         {
             overallDetail = !string.IsNullOrEmpty(filter)
                 ? $"0 tests matched filter '{filter}' across {targets.Count} project(s)."
-                    + (TestSuiteFilter.ZeroMatchHint(suite, filter, totalCount, scope, scopeName) is { } zeroMatchHint ? " " + zeroMatchHint : "")
                 : "No test projects found under the resolved scope.";
         }
 
@@ -516,8 +515,15 @@ public class TestRunEngine
             line = line[..300];
         }
 
-        return $"The test adapter rejected the filter '{filter}' (dotnet test exited with code {exitCode}); no test ran. Adapter message: {line} The filter is a `dotnet test --filter` expression such as FullyQualifiedName~ClassName or FullyQualifiedName~Namespace.Class.Method.";
+        return $"{InvalidFilterDetailPrefix} '{filter}' (dotnet test exited with code {exitCode}); no test ran. Adapter message: {line} The filter is a `dotnet test --filter` expression such as FullyQualifiedName~ClassName or FullyQualifiedName~Namespace.Class.Method.";
     }
+
+    /// <summary>The opening words of every <see cref="InvalidFilterDetail"/> text.</summary>
+    public const string InvalidFilterDetailPrefix = "The test adapter rejected the filter";
+
+    /// <summary>True when a run's detail (a single project's, or the combined multi-project one) carries the adapter-rejected-filter text.</summary>
+    public static bool IsInvalidFilterDetail(string? detail) =>
+        detail is not null && detail.Contains(InvalidFilterDetailPrefix, StringComparison.Ordinal);
 
     /// <summary>The detail text for a run that exited without writing a TRX (and had no file lock or rejected filter to name): the exit code,
     /// and when stdout and stderr were both empty the known cause of a silent exit plus the ways to confirm it. Facts and options only.</summary>
