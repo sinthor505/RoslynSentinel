@@ -303,11 +303,13 @@ public sealed class ToolNotImplementedException : ToolException
 }
 
 /// <summary>
-/// The requested operation is switched off by configuration (SentinelConfiguration.IsFeatureEnabled returned false) -> nothing
+/// The requested operation is switched off by configuration (a configuration switch was off; no switch of that kind remains, see the TODO below) -> nothing
 /// was read or changed, and the caller cannot fix it by changing arguments. Distinct from <see cref="ToolNotImplementedException"/>
 /// (no implementation exists) and <see cref="ToolTargetIneligibleException"/> (this target is wrong). Maps to
 /// <see cref="ToolErrorCode.FeatureDisabled"/>.
 /// </summary>
+// TODO delete ToolFeatureDisabledException, ToolErrorCode.FeatureDisabled (SentinelCallToolResult.cs), ResultStatus.FeatureDisabled (IResultStatus.cs, EditOutcomeExtensions.cs), MigrationEnvelope.FeatureDisabled and their two tests once the wire value is retired (plan_analyzer_rules_replace_features Step 11).
+[Obsolete("Nothing throws this any more: analyzer rules (SentinelConfiguration.IsRuleEnabled) skip findings instead of failing; delete with ToolErrorCode.FeatureDisabled and ResultStatus.FeatureDisabled once the wire value can go.")]
 public sealed class ToolFeatureDisabledException : ToolException
 {
     public override string ErrorCode => ToolErrorCode.FeatureDisabled;

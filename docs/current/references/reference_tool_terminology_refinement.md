@@ -91,8 +91,8 @@ pick without reading both descriptions in full.
   → Rename bare `Generate` → `GenerateCodeArtifact`, or fold its sub-kinds into named
   siblings to match the specific ones.
 
-- **`Features` / `Git` / `ProjectDoc`** — all three are single "unified dispatcher" tools
-  named after their *domain* (feature flags; git status/log/diff/stage/commit/revert;
+- **`AnalyzerRules` / `Git` / `ProjectDoc`** — all three are single "unified dispatcher" tools
+  named after their *domain* (analyzer rule switches, formerly `Features`; git status/log/diff/stage/commit/revert;
   project docs read/write) rather than their *verb*. This is a defensible, consistent
   pattern once an agent has seen one of them — but on first encounter, `Git` in particular
   reads as read-only (given its `status`/`log`/`diff` sub-actions) and an agent may not
@@ -103,7 +103,7 @@ pick without reading both descriptions in full.
 
 ## Systemic issue — the highest-leverage fix
 
-`Generate`, `Introduce`, `Inline`, `Member`, `Features`, `Git`, and the `Apply*Codemod`
+`Generate`, `Introduce`, `Inline`, `Member`, `AnalyzerRules`, `Git`, and the `Apply*Codemod`
 family all disambiguate scope through an **untyped string** discriminator parameter
 (`kind`, `action`, `transform`, `operation`). For several of these (`Generate`, the codemod
 `transform` values, `async_migrate`'s `operation`, `scan`'s `detector`), the valid values

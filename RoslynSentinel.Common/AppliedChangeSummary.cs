@@ -36,9 +36,8 @@ public record AppliedChangeSummary(
     /// </summary>
     /// <remarks>
     /// "no_changes" exists because this used to report "applied" for an empty change set, which
-    /// told the agent its edit had landed when no file had been touched. Most reachable via an
-    /// operation whose refactoring feature is disabled in SentinelConfiguration -> those return an
-    /// empty dictionary rather than an error.
+    /// told the agent its edit had landed when no file had been touched. Reachable when an operation
+    /// finds nothing to change and returns an empty dictionary rather than an error.
     /// "not_written" is reported when the tool only proposed file contents (autoStage=false) and wrote nothing to disk.
     /// </remarks>
     public string Status => DryRun
