@@ -3,7 +3,13 @@
 // Timing assumption: a real solution load takes seconds (MSBuild opens the fixture solution). The
 // mid-load tests start LoadSolutionAsync unawaited and then call the tool while that load is still
 // running, so the tool sees SolutionLoadStatus.Loading and waits for it. This holds in practice
-// because the load has not finished by the time the synchronous part of the tool call has run.
+// because the load has not finished by the time the synchronous part of the tool call has run;
+// LoadSolutionAsync registers the load (BeginLoadTracking) synchronously, so Loading is already set when
+// it returns its task, and each test asserts that before the tool call (a load that finished first fails
+// with an explicit message instead of passing as a non-mid-load run).
+// The tool's wait is its timeoutSeconds (default 30 s), while the test manager's own load timeout is
+// 120 s because full/parallel runs contend on MSBuild; the mid-load calls therefore pass timeoutSeconds
+// 120 so a slow load is waited for instead of reported as a wait timeout (the flake cause).
 // The timeoutSeconds out-of-range cases are deterministic: validation runs before any load starts.
 // No test here uses timeoutSeconds 1 against a real load, because whether that load finishes
 // within one second is not deterministic.
@@ -27,7 +33,8 @@ public class LoadSolutionWaitTests
         var tool = CreateImpl(workspaceManager);
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var toolCall = tool.LoadSolution(new ToolCallReason("waits for a load already running"), fixture.SolutionPath);
+        Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
+        var toolCall = tool.LoadSolution(new ToolCallReason("waits for a load already running"), fixture.SolutionPath, timeoutSeconds: 120);
         await load;
         var loadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var result = await toolCall;
@@ -45,7 +52,8 @@ public class LoadSolutionWaitTests
         var tool = CreateImpl(workspaceManager);
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var toolCall = tool.LoadSolution(new ToolCallReason("forces a reload after a load already running"), fixture.SolutionPath, forceReload: true);
+        Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
+        var toolCall = tool.LoadSolution(new ToolCallReason("forces a reload after a load already running"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
         await load;
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var result = await toolCall;

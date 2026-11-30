@@ -81,8 +81,11 @@ public class SolutionLoadStatusTests
     }
 
     // Full-run flake: failed once in the full suite at 8f66a0a0 ("a mid-load path must resolve once the load finishes"),
-    // passed alone. TODO find the race - hypothesis: under full-suite load either the load outlasts ResolveFromWire's wait,
-    // or ResolveFromWire runs before LoadSolutionAsync marks the status Loading and so does not wait at all.
+    // passed alone. Cause found: not a status race (LoadSolutionAsync registers the load synchronously via BeginLoadTracking,
+    // so Loading is set before it returns its task; asserted below). ResolveFromWire waits a fixed SolutionLoadWait.DefaultTimeout
+    // (30 s) while the test manager's load timeout is 120 s (TestEngines), so a load slowed past 30 s by full-suite MSBuild
+    // contention makes the wait expire and ResolveFromWire returns NoSolutionLoaded.
+    // TODO make ResolveFromWire's wait follow PersistentWorkspaceManager.DefaultLoadTimeout; the test cannot widen the wait itself.
     [Test]
     public async Task ResolveFromWire_MidLoad_WaitsAndResolves()
     {
@@ -92,6 +95,7 @@ public class SolutionLoadStatusTests
         var relativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
         // ResolveFromWire blocks synchronously by design, so run it off the test's own context.
         var wrapper = await Task.Run(() => workspaceManager.ResolveFromWire(relativePath));
         await load;
