@@ -101,6 +101,7 @@ namespace RoslynSentinel.Server.Advanced
             {
                 builder.Services.AddRoslynSentinelHostOptions(operatingMode, HostTransport.Stdio, ServerStartupHelpers.ParseRespawn(args, "stdio"));
                 builder.Services.AddRoslynSentinelEnginesAdvanced();
+                builder.Services.AddCompilationWarmup();
                 builder.Services.AddHostedService<IdleRestartMonitor>();
                 builder.Services.AddRoslynSentinelLlmClient();
                 builder.Services.AddSingleton(new StoppedByScriptMarker(
