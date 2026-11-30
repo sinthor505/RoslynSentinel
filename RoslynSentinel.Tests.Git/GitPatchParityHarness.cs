@@ -1,8 +1,11 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Text;
+
 using LibGit2Sharp;
+
 using Microsoft.Extensions.Logging.Abstractions;
+
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 
