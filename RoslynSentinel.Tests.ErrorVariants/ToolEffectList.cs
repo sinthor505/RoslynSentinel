@@ -17,7 +17,7 @@ public enum ToolEffect
 
 /// <summary>
 /// The hand-classified read/write split of the MCP tools (no tool sets ReadOnly/Destructive, so the split is not derivable).
-/// Every tool in the 55-tool header of the checked-in F transcript is listed EXPLICITLY; a tool that is not listed is
+/// Every tool in the 55-tool header of the checked-in F transcript is listed EXPLICITLY (AddedSinceHeader lists the tools added since that header was recorded); a tool that is not listed is
 /// <see cref="ToolEffect.Unknown"/>, never silently a read. Whole-tool classification (<see cref="Classify"/>) stays conservative: a tool whose operation parameter picks
 /// read vs write (view/verify vs add/replace) is Write, so a replay never answers an edit from a recorded view.
 /// <see cref="ClassifyCall(string, IReadOnlyDictionary{string, object?})"/> reads the dispatch argument of those tools
@@ -47,6 +47,9 @@ public static class ToolEffectList
         "PreviewRenameImpact",
         "FindReferences",
     ];
+
+    /// <summary>Tools added after the checked-in F transcript header was recorded; they are classified explicitly but are not in the header.</summary>
+    private static readonly string[] AddedSinceHeaderNames = ["MoveFile", "ChangeNamespace"];
 
     private static readonly string[] WriteNames =
     [
@@ -89,6 +92,7 @@ public static class ToolEffectList
         "SummaryComment", // defaulted to Write: unclear (view vs add/remove)
         "SyncInterface", // defaulted to Write: unclear (verify coverage vs generate/sync stubs)
         "ProjectDoc", // defaulted to Write: unclear (read/list vs write/append/close)
+        .. AddedSinceHeaderNames,
     ];
 
     private static readonly HashSet<string> ReadSet = new(ReadNames, StringComparer.Ordinal);
@@ -99,6 +103,9 @@ public static class ToolEffectList
 
     /// <summary>Tools whose recorded result must not be served (they change state, or may), in list order.</summary>
     public static IReadOnlyCollection<string> WriteTools => WriteNames;
+
+    /// <summary>Tools added after the checked-in F transcript header was recorded; they are classified explicitly but are not in the header.</summary>
+    public static IReadOnlyCollection<string> AddedSinceHeader => AddedSinceHeaderNames;
 
     /// <summary>Read or Write for a listed tool (ordinal, case-sensitive), Unknown for any other name.</summary>
     public static ToolEffect Classify(string toolName)
