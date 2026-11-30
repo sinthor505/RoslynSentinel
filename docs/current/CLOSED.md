@@ -8,6 +8,42 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveFile namespaceHandling update - resolved (2026-11-30)
+
+MoveFile namespaceHandling `update` (2026-11-21) - implement the designed composition (plan_multi_file_movefile_and_namespace_change_tool D6): move the set, then ChangeNamespace in the same change set; done when MoveFile with update on a fixture set leaves namespaces matching the folders in one UndoChange-able change set, ClaudeLeanSchemaBudgetTests stays green and the BatteryToolFactory.cs:11 TODO is removed; effort M - [plan](plans/closed/plan_multi_file_movefile_and_namespace_change_tool.md)
+
+Evidence: 28bb1094, 58114fc1; MoveFileSetTests NamespaceHandling_Update_* (one UndoChange restores everything); follow-ups in INBOX (BatteryToolFactory shim, planner entry)
+
+## Forwarder tools refuse an ambiguous class name - resolved (2026-11-30)
+
+Forwarder tools refuse an ambiguous class name (2026-11-29) - use NameTargetLookup.RequireSingle in ForwarderRetargetEngine.cs:35 and ForwarderCleanup.cs:150 FindClass and delete their ratchet baseline entries (0d01cd0c); done when a fixture with a same-named nested class gets an Ambiguous refusal (test); effort S
+
+Evidence: acbf3bf7, 7753f026; ForwarderRetargetEngineTests Retarget_/Cleanup_SameNamedNestedClass_RefusesAsAmbiguous; two ratchet entries deleted
+
+## ChangeNamespace accepts a partially qualified name in a doc-comment cref - resolved (2026-11-30)
+
+ChangeNamespace accepts a partially qualified name in a doc-comment cref (2026-11-25) - make CopyAndObsoleteEdits.LeadsToSetMember treat the cref case as leading to a set member (CopyAndObsoleteEdits.cs:182, code TODO); done when ChangeNamespace on a fixture file with such a cref applies and the cref still binds; effort S
+
+Evidence: 56a23763; ChangeNamespaceEngineTests Change_CrefPartiallyQualifiedToASetMember_IsNotRefused_AndStillBinds
+
+## MoveMember accepts a record as source and target type - resolved (2026-11-30)
+
+MoveMember accepts a record as source and target type (2026-11-29) - look the type up as TypeDeclarationSyntax in MemberMoveEngine.MoveMemberAsync (~:233, code TODO); done when a static method moves out of a record to a static class in a fixture; effort M
+
+Evidence: edf93cdd, 289a65f5; MoveMemberCallBindingTests StaticMethodOutOfRecord_* and StaticMethodIntoRecord_*
+
+## MoveFile gate uses transitive project edges - resolved (2026-11-30)
+
+MoveFile gate uses transitive project edges (2026-11-29) - AugmentBaseline adds transitive edges when addProjectReferences is on (MoveSetEdgeAnalyzer.cs:67-68, code TODO); done when a fixture move whose consumer reaches the destination only through another project passes the gate; effort M
+
+Evidence: 2c7f7d9d; MoveSetEdgeAnalyzerTests AugmentBaseline_ConsumerReachesDestinationOnlyThroughAnotherProject_ConsumerCompilesAfterMove
+
+## MoveFile removes source folders it emptied - resolved (2026-11-30)
+
+MoveFile removes source folders it emptied (2026-11-29) - delete the emptied source folders after a folder-pair move and make UndoChange restore them (WholeFileWriteImpl.cs MoveFileTool :279-490); done when a folder-pair move leaves no empty source folder and UndoChange brings back files and folder (test); effort M
+
+Evidence: 28bb1094; MoveFileSetTests MoveFolderPair_* (folder removed, kept when non-empty, dry run, UndoChange restores)
+
 ## UndoChange restores multi-item files to their first BeforeSource - resolved (2026-11-30)
 
 UndoChange restores multi-item files to their first BeforeSource (2026-11-24) - restore the first item's BeforeSource per file instead of the last (WorkspaceFileEditImpl.cs:455, code TODO) and drop the AsyncifyTools stamping workaround; done when a two-item single-file change set undoes back to the original text (test); effort S
