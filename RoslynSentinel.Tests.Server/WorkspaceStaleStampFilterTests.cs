@@ -20,7 +20,7 @@ namespace RoslynSentinel.Tests.Server;
 /// the response, and stamps nothing otherwise. Modelled on <see cref="HaltStampFilterTests"/> (real in-process
 /// <see cref="McpClient"/>/<see cref="McpServer"/> pair); the failure is latched through the internal
 /// <c>RecordReloadFailure</c> seam (InternalsVisibleTo from Common). See
-/// docs/current/proposals/proposal_workspace_reload_failure_visibility.md (slice 3).
+/// docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md (slice 3).
 /// </summary>
 [TestFixture]
 [NonParallelizable]

@@ -10,7 +10,7 @@ using RoslynSentinel.Server.Advanced;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters), HiddenSchemaParams and the validator schema cache
+[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters) and the validator schema cache (ToolArgumentValidator.SchemaCacheBySnapshot)
 [Category("ToolClassRegistry")]
 public class ActiveToolSurfaceLiveTests
 {
