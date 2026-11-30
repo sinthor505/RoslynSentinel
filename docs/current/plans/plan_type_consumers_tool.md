@@ -1,6 +1,6 @@
 # Plan: TypeConsumers and SuggestTypePlacement - project-level consumer and placement tools
 
-**Status:** APPROVED 2026-11-30. Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-3 done (5644a48f, 2f155650, 73b8a0dc). Two read-only tools, TypeConsumers and SuggestTypePlacement, over one syntax-walk engine in Engines.Basic; independent readiness review clean.
 
 ## Problem
 Architecture cleanup asks "which types declared in project X can move to a lower-visibility project?".
@@ -278,6 +278,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: a signature the implementer believes wrong is reported, not changed (RESCOPE); tie goes to the
   lower-risk reading.
 - Effort: S
+- Done: 5644a48f
 
 ### Step 2 - Contract skeleton B (walker, engine) in Engines.Basic
 - Files (new): `RoslynSentinel.Engines.Basic/TypeUseWalker.cs`, `RoslynSentinel.Engines.Basic/TypeConsumersEngine.cs`.
@@ -302,6 +303,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Done when: `Build` 0 errors.
 - Defaults: as Step 1.
 - Effort: S
+- Done: 2f155650
 
 ### Step 3 - Contract skeleton C (impl and tool class) in Tools.Basic, not registered
 - Files (new): `RoslynSentinel.Tools.Basic/TypePlacementImpl.cs`, `RoslynSentinel.Tools.Basic/TypePlacementTools.cs`.
@@ -328,7 +330,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
   `[McpServerTool(Name = "SuggestTypePlacement", ReadOnly = true)]`, `[Produces(DataTag.Report)]`, a
   placeholder `[Description("TODO description (Step 11)")]`, `[Description(ToolParams.Reason)]` on `reason`,
   and a placeholder `[Description("TODO (Step 11)")]` on every other parameter. The progress parameter shape
-  is `requestParams` before `cancellationToken` as in `AsyncifyTools.cs:86-87`. Impl bodies `throw new
+  is `requestParams` before `cancellationToken` as in `RoslynSentinel.Tools.Advanced/AsyncifyTools.cs:86-87`. Impl bodies `throw new
   NotImplementedException(); // TODO implement (Step 11)`; tool bodies delegate to the impl.
   Do NOT touch `ToolClassRegistry.cs`, the DI extension files or `ToolsetCatalog.cs`.
   Add a comment on `projects` of `SuggestTypePlacementTool`: "deliberate deviation: a list parameter cannot
@@ -337,6 +339,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
 - Defaults: logger type and attribute order exactly as the template; unspecified parameter names are a
   RESCOPE.
 - Effort: S
+- Done: 73b8a0dc
 
 ### Step 3a - Shared multi-project test solution builder (enabling)
 - Files: `RoslynSentinel.Tests/TestSolutionBuilder.cs` (existing; `CreateTwoProjectSolution` at line 128).
@@ -541,7 +544,7 @@ previous types to compile); then (4, 5), (3a, 7), (6, 9), (8, 10), (11, 12), (13
   one `public static readonly` collection `TypeConsumersEngine.AllowedKinds`, added to the Step 2 skeleton,
   used by the impl for validation and by the engine for filtering); `ToolNotFoundException`
   and `ToolAmbiguousMatchException` from the engine pass through the mapper. Progress via the
-  `AsyncifyTools.cs:86-87` pattern (`requestParams` plus `McpProgressAdapter.ToEngineProgress()`).
+  `RoslynSentinel.Tools.Advanced/AsyncifyTools.cs:86-87` pattern (`requestParams` plus `McpProgressAdapter.ToEngineProgress()`).
   Tool descriptions (facts and options only; target about 1500 characters or less, an owner-set heuristic no
   test enforces; on-demand tools are outside the claude-lean budget), built with const-string interpolation
   from `nameof(...)` of the `Placement` and `ListAllKind` members so no value is typed twice: what a
