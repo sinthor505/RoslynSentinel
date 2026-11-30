@@ -71,7 +71,11 @@ the doc path, the checklist path and this brief. Per claim or anchor in the doc,
   means, current sampler or penalty values), with its definition and source, or "undefined";
 - prior attempts: `closed/` folders, `CLOSED.md`, `git log` for the doc ID and the key symbols;
 - overlaps: TODO.md and INBOX.md entries, plans IN PROGRESS in the same area (especially ones
-  splitting or moving the files this design touches), dirty files or peer sessions there (`ListAgents`);
+  splitting or moving the files this design touches), dirty files or peer sessions there (`ListAgents`).
+  Record in the draft plan the owning session, the files another session holds and, for an A/B or any
+  baseline-dependent step, how the baseline is pinned (a commit or checkout, never a HOLD message);
+- known defects: INBOX.md, TODO.md and `findings/` entries about any grader, classifier, harness or
+  script a measurement in the design depends on;
 - gaps: what the doc assumes but never names (config entry point, DTOs, transcript or output fields,
   parsers and scripts that read them, tests, docs to update);
 - for the checklist: existing helpers, DTOs, constants and factories near the change (items 1-3); the
@@ -89,7 +93,9 @@ small verification read.
 List every open question: the doc's own, the gaps from grounding, one question per hypothesis the
 design rests on (settled by investigation, probe or owner decision), and these standard ones when they
 apply - defaults and configuration surface, failure and cancel paths, backward compatibility of
-persisted output, tests and measurement (phase 6), and whether the doc holds **independent features**
+persisted output, tests and measurement (phase 6), **one probe question per tool route a step will
+rely on** (`MoveMember`, `MoveType`, `SemanticFindReplace`, a script, a host; phase 4, "Tool probes"),
+and whether the doc holds **independent features**
 (each useful alone, or one's design depending on another's measured result). A split is an owner
 decision: recommend separate plans when one feature's design depends on another's outcome.
 
@@ -130,6 +136,17 @@ phase 4 settles one group per round.
     Anything larger than a probe (an eval batch) needs owner OK and goes through the evalqueue.
   - Record the exact request, the result and the date in the Decision entry, so the plan cites a
     measured fact.
+- **Tool probes.** Every tool or route a step relies on is run once on a representative target, as a
+  dry run or on a throwaway worktree under the scratch root (never in the repo): the real target kind
+  (a static member, a record, a type with qualified references, a class taking `ILogger<Self>`, a
+  project with a partial class). Also confirm each tool a lane's brief names is active in the stated
+  mode or toolset (`McpServerStatus(toolListing: inactive)`). Record the call, the result and the date.
+  A route that fails or reports a count that disagrees with its effect becomes a design change or a
+  fallback step now, not a mid-run RESCOPE.
+- **Viability before enforcement.** Before designing a guard, cap or cut, probe that it can work and
+  what it breaks (a reasoning cap that breaks the stream; a guard that fails other fixtures). If an
+  option's cost or blast radius is unmeasured, measure it before asking the owner (hot-path
+  signatures: callers and cost per option).
 - **Record:** each answer becomes a dated `## Decision` entry (question number, choice, one line of
   why, evidence). Remove it from "Risks and open decisions"; update the Status line count.
 - A new question raised by an answer joins the inventory with the next number. A question too big for
@@ -163,10 +180,30 @@ Settle and record, before writing steps:
   and date; one older than a change affecting what it measures (server, harness, host, model,
   sampler) is re-run as a plan step.
 - **Size:** blast radius per changed member (count from `InspectSymbol(aspect: blastRadius)` or
-  `Search(mode: references)`), files and projects per step.
+  `Search(mode: references)`), files and projects per step. For a contract, count or output change also
+  list the tests that assert the old behaviour (`Search(mode: references)` in the test projects:
+  exact-count assertions, `Count == N` on a registry, pinned CSV columns, goldens).
+- **Numbers have sources.** Every cap, threshold, budget, turn limit or power target in the design cites
+  the command or file it came from (existing transcripts and results first); an unmeasured one becomes
+  a probe question.
+- **Schema, description and response size.** A change to a tool description, parameter or response:
+  state the character delta against the claude-lean schema budget test headroom (and the doc-freshness
+  regeneration it triggers), the unit of each budget (characters vs KB), the other budget or ratchet
+  tests it touches, and whether the answer is trim or raise; pre-authorize the raise formula
+  (measured + N) in the step.
 - **Eval or live work:** arms, scenarios, hosts, rounds per arm, pinned commit, outcome classes
   (`reference_model_eval_procedure.md`, "Scoring design"), and the decision thresholds agreed now,
-  before any run: what result keeps the feature, what result drops or parks it.
+  before any run: what result keeps the feature, what result drops or parks it. Also settle now:
+  - an **outcome-to-action table**: for each result (keep, drop, park, flip, "uninformative: floor or
+    ceiling cells, scenario cannot fire"), the next action, plus an arm and hour budget and a stop rule
+    for an open-ended series;
+  - a **reachability probe**: the scenario can reach the branch it measures under the host's context
+    size, sampler and caps (a few requests);
+  - a **validity probe** for any new instrument (a replay, a grader, a scorer), and the fallback "if it
+    is not faithful, then ...";
+  - per grader, a **verdict-by-example table**, one variant for each alternative valid solution (for
+    example `using static`) and for each cheap gameable pass (any comment);
+  - how each baseline is pinned (phase 2), so no run depends on a HOLD message.
 - **Instrumentation** the measurement needs (output fields, parser updates) becomes plan steps.
 
 ## 7. Write the plan
@@ -175,7 +212,10 @@ Load `.claude/skills/plan-writer/SKILL.md` and follow it. The main session write
 the decisions); dispatch `explore-tier1` to verify names, signatures and counts in bulk.
 - Slice map (checklist item 12): each step lists its files; interdependent new code gets a contract
   skeleton first; pairs touch disjoint files; enabling and text-neutral steps come first.
-- Every "implementer default" appears in its step with the default spelled out.
+- Every "implementer default" appears in its step with the default spelled out, and each step carries a
+  "Defaults" line (`plan-writer` skill, section 3).
+- Steps that need calendar time (a week of journal rows) or a host that is not free are marked
+  out-of-run, so a run can finish without them.
 - Each step names its tests from the phase 6 table; eval steps carry the phase 6 thresholds.
 - Show the owner the step list and the slice map before phase 8.
 
@@ -186,6 +226,11 @@ path only (not this chat or the decisions' reasoning). Brief:
 - for each step: could you write an implementer brief from this step alone? List every question you
   would have to ask, and every name, count or anchor that does not match the source;
 - check the plan against every checklist item, citing the step that fails;
+- run the `plan-writer` skill, sections 1, 3 and 5, as a check: for every named type, member, tool and
+  path, existence **and** usability (accessible, visible to the test project, on the active toolset,
+  the tool has the parameter under test, not git-ignored); tests asserting a changed contract; each
+  step's files, edits and projects against `implementer-tiers.json`; a probe record for every tool route
+  a step relies on; every number with a source; the schema-budget delta;
 - for every eval scenario, prompt or grader the plan touches: does the prompt ask for what the grader
   asserts, and do the golden snapshots match?
 - run the checklist in `.claude/skills/implement-plan/SKILL.md`, phase 1 (status, well-formed, rules,

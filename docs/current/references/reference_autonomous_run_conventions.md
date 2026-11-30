@@ -73,8 +73,9 @@ Status values: `TODO` / `WIP` / `DONE (hash)` / `PARTIAL (what is left)` / `DEFE
 - **Direct:** the main session briefs `implementer` / `implementer-sweep` / `test-writer` itself
   (load `dispatch-implementer` first), one slice or one disjoint pair at a time, reads the report,
   runs `Build`, commits, and starts the slice's filtered test run detached (`dispatch-implementer`,
-  "Tests and test runs"). For small, tier-sized work.
-- **Batched:** one `orchestrator` per batch; **one batch at a time**. Batches group work by code area
+  "Tests and test runs"). Only for a small, tier-sized plan that needs no supervision (conditions in
+  `implement-plan`, phase 3).
+- **Batched (the default):** one `orchestrator` per batch; **one batch at a time**. Batches group work by code area
   so no two touch the same files. The brief points at tracker rows rather than restating them and says:
   - run every child in the foreground (`run_in_background: false`); load `dispatch-implementer`;
     re-verify scoping anchors before briefing; append each dispatch to

@@ -17,7 +17,18 @@ template and checklists in `docs/current/references/reference_splitting_function
 - Each file path, type, member and signature the plan names: confirm it exists with `Search`
   (`mode: symbol` or a declaration-kind mode) or `GetFileOutline`. A name that will be created by the
   plan is marked `(new)`.
-- Quote existing signatures as they are in source, not from memory or another doc.
+- Quote existing signatures as they are in source, not from memory or another doc. This applies to
+  names quoted in the Decision log too, not only in the steps.
+- Existence is not usability. For each thing a step uses, also confirm:
+  - it is accessible from where the step uses it (`internal` helper reused from another project, a
+    private member behind a keep-mode move);
+  - the test project that needs it references the project that holds it (`Tests.Server` cannot see
+    `Tests.Harness`; a fixture lives where the unit-test projects can reach it);
+  - the tool a step names is active in the stated mode or toolset, and has the parameter under test
+    (`Member` has no `validateOnApply`; `ApplyDiff` needs a mode not on the default eval surface);
+  - each new path is not git-ignored (`git check-ignore`, e.g. `*.json`);
+  - for a changed contract, count or output shape: the tests that assert the old behaviour are in the
+    step's Files (`Search(mode: references)` over the test projects).
 - For a change to an existing member, measure its blast radius (`InspectSymbol(aspect: blastRadius)` or
   `Search(mode: references)`) and put the count in the step; a large count makes it a sweep or a
   migration-first sequence (new member beside the old, `[Obsolete("Use X")]`, callers in slices).
@@ -48,7 +59,17 @@ order and in parallel lanes, with no co-dependent edit ordering.
 - Per slice, state the lane (`implementer`, `implementer-sweep`, `implementer-senior`, `test-writer`)
   and, for a sweep, the exact call-site-updating tool call (`RenameSymbol`, `ChangeSignature`,
   `MethodSignature`) or the repeated `ReplaceSnippet` batch pattern.
-- Slices meant to run as a pair touch disjoint files, preferably different projects.
+- Slices meant to run as a pair touch disjoint files, preferably different projects. A pair names who
+  builds (one `Build`/`RunTest` at a time: the lanes edit, the dispatcher builds once). A pair whose tests
+  reference the sibling's new members needs a skeleton step first.
+- Put a per-step table in the plan's Execution rules: step, files, edits, call sites, projects, tier
+  limit, lane. A count over the limit is split or marked `implementer-senior`.
+- Order steps so no intermediate commit leaves a behaviour window (a token-match step before the
+  re-indent step it needs); a step that cannot compile alone is merged or preceded by a skeleton.
+- A step that needs calendar time or a host that may be busy is marked out-of-run.
+- Each step carries a **Defaults** line: ties go to the lower-risk option; a budget is raised to
+  measured + N; counts go by distinct path unless stated; behaviour the step does not specify is a
+  RESCOPE, not an extra.
 
 ## 3a. Effort scale (shared by all skills and questions)
 
@@ -73,8 +94,13 @@ implementers never run tests.
 
 ## 5. Before handing over
 
-- Every step has Files, Depends on (the real prerequisite), Effect, Change, Done when, lane, and an
-  effort tag (section 3a).
+- Every step has Files, Depends on (the real prerequisite), Effect, Change, Done when, Defaults, lane,
+  and an effort tag (section 3a).
+- Every tool route a step relies on has a probe record (`plan-design` phase 4, "Tool probes"), and every
+  cap, threshold or budget cites its source and, for a schema or description change, its character delta
+  against the budget test headroom.
+- The plan carries a "Run mode" line (recommended mode and why; template) and, where another session or
+  plan overlaps, the owning session, held files and baseline pin.
 - Open questions are in "Risks and open decisions" with options and a recommendation, not routed around.
 - DTO additions follow the `dto-conventions` skill (reuse or a NEW-DTO justification in the step).
 - A new MCP tool step lists both registration points (CLAUDE.md, Architecture): the class and its `ToolClassRegistry` entries.

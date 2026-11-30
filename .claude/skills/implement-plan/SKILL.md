@@ -1,6 +1,6 @@
 ---
 name: implement-plan
-description: Review a plan or proposal under docs/current/, settle its open decisions with the owner, then drive it to the end - Direct mode (main session dispatches implementers) for small plans, Batched mode (orchestrator per batch) for large ones - committing each slice with Plan/Closes trailers, tracking progress in a compaction-proof tracker, and closing the plan when done. Use when the user says "review and implement <plan>", "implement <plan/proposal path>" or asks to drive a plan or proposal to completion.
+description: Review a plan or proposal under docs/current/, settle its open decisions with the owner, then drive it to the end - Batched mode (orchestrator per batch) by default, Direct mode (main session dispatches implementers) only for a small plan that needs no supervision - committing each slice with Plan/Closes trailers, tracking progress in a compaction-proof tracker, and closing the plan when done. Use when the user says "review and implement <plan>", "implement <plan/proposal path>" or asks to drive a plan or proposal to completion.
 ---
 
 # Implement a plan
@@ -16,13 +16,19 @@ CLAUDE.md applies throughout.
 - Resolve the doc from the name or path (`plans/plan_<slug>.md`, `proposals/proposal_<slug>.md`;
   `Glob` on `docs/current/**/*<name>*.md`; built-in tools are fine for Markdown). Several matches:
   ask which.
-- **Proposal with no steps:** if it has open design questions, suggest the `plan-design` skill
-  first (a fresh chat). Otherwise dispatch `design-doc-scribe` to draft `plans/plan_<slug>.md` from
-  `templates/plan.md`, linking the proposal, and to follow `.claude/skills/plan-writer/SKILL.md`.
-  Show the owner the step list before reviewing.
+- **Gate (before the review).** Stop and propose `plan-design` in a fresh chat, stating how many owner
+  decisions are open, when the doc is a proposal with open design questions, a plan with no
+  `Readiness (plan-design)` Decision entry, or a plan whose "Risks and open decisions" holds more than 3
+  owner decisions. Without the gate a run pays for the missing design in mid-run questions and rework.
+  The owner may override; record it as an owner ruling in the tracker, then phase 2 settles them.
+- **Proposal with no open design questions and no steps:** dispatch `design-doc-scribe` to draft
+  `plans/plan_<slug>.md` from `templates/plan.md`, linking the proposal, and to follow
+  `.claude/skills/plan-writer/SKILL.md`. Show the owner the step list before reviewing.
 - **Plan with a `Readiness (plan-design)` Decision entry:** it is already settled. The review below
   shrinks to staleness: commits since the recorded hash that touch the plan's files, anchors and
-  counts still valid, overlapping work. Nothing stale: skip phase 2 except the presence question.
+  counts still valid, overlapping work (the plan's recorded owning session, held files and baseline
+  pin, and any plan or session that started in the same area since). Nothing stale: skip phase 2
+  except the presence and mode question.
 - Dispatch `explore-tier2` (`model: sonnet` for a plan over ~6 steps or crossing projects) to review
   the plan against the current source. Per step, at most 6 lines:
   - status: done already (`Git` log for `Plan: <id>` trailers, and the code), stale anchors, or not started;
@@ -45,20 +51,30 @@ CLAUDE.md applies throughout.
 - Open decisions = the plan's "Risks and open decisions" plus the review's questions. Ask them with
   `AskUserQuestion`, up to 4 per call, recommended option first, previews for code-shape choices,
   effort tag in each option label (S/M/L/DS, `plan-writer` skill, section 3a).
+- **Chat first.** Follow `plan-design`, "Asking the owner": a simple choice goes straight to the dialog;
+  anything else (behaviour, wire shape, test strategy, a choice an owner replied "explain with an
+  example" to before) is written in the chat first, with an example per option and a recommendation, in
+  a separate turn before the dialog. The same applies to any question asked mid-run.
 - Record each answer as a dated entry in the plan's `## Decision` section. A decision too big to
   settle now is deferred with the steps that depend on it (mark them in the plan).
-- Ask once: **will the owner be present during the run?** Present: mid-run decisions are asked with a
-  recommendation. Away: they are deferred (reference, "Standing rulings").
+- **Presence and mode, asked once, in one dialog call, only for what is missing.** The invoke line may
+  carry them (`/implement-plan <plan> away batched`); the plan's "Run mode" line (see
+  `templates/plan.md`) is the recommended mode. Question: **will the owner be present during the run?**
+  Present: mid-run decisions are asked with a recommendation. Away: they are deferred (reference,
+  "Standing rulings"). Mode: phase 3.
 - Set the Status line to `APPROVED <date>. <one sentence>` and commit the doc changes
   (`Git` scope `listed`, `Plan: <id>` trailer).
 
 ## 3. Choose the mode (propose, owner confirms)
 
-- **Direct:** 4 or fewer steps, each within D1 or S0, none needing a senior. The main session
-  dispatches implementers step by step (reference, "Dispatch modes").
-- **Batched:** anything larger. Batches are consecutive steps sharing a code area; one orchestrator
+- **Batched is the default.** Batches are consecutive steps sharing a code area; one orchestrator
   per batch, one batch at a time; inside a batch, up to two slices run in parallel when their files
-  are disjoint.
+  are disjoint. Propose it unless every Direct condition below holds.
+- **Direct only when the plan is small and needs no supervision:** 4 or fewer steps, each within D1 or
+  S0, none needing a senior, and none of: a live eval or a model host, a step waiting on a hold or on
+  another session or plan, an open or deferred decision, a step spanning calendar time. The main
+  session dispatches implementers step by step (reference, "Dispatch modes"). Say which Direct
+  condition fails when proposing Batched for a plan with 4 or fewer steps.
 
 ## 4. Tracker (write before the first dispatch)
 

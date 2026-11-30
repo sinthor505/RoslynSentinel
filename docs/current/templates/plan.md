@@ -9,7 +9,14 @@
 <!-- The chosen approach, stated up front. -->
 
 ## Execution rules
-<!-- Rules that apply to every step: build gates, test baselines, tooling constraints. Omit if none. -->
+<!-- Rules that apply to every step: build gates, test baselines, tooling constraints. Omit if none.
+     Run mode: <Batched | Direct>, one line of why. Batched is the default; Direct only for a small plan
+     that needs no supervision (implement-plan, phase 3).
+     Overlap (when another session or plan touches the same area): owning session, files it holds, how
+     each baseline is pinned (a commit or checkout, never a HOLD message).
+     Sizing table (plan-writer, section 3): step, files, edits, call sites, projects, tier limit, lane. -->
+
+Run mode: <Batched | Direct - why>.
 
 ## Steps
 <!-- One sub-heading per step, in order. Definitions before the call sites that use them.
@@ -35,6 +42,7 @@
 - Effect: <text-neutral | behaviour-changing: what a caller or model sees differently>
 - Change: <what, concretely>
 - Done when: <verifiable condition, e.g. Build 0 errors, named test passes>
+- Defaults: <tie-break and extras rule, e.g. lower-risk option on a tie; a budget raised to measured + N; unspecified behaviour is a RESCOPE>
 - Effort: <S | M | L | DS; scale in the plan-writer skill, section 3a>
 <!-- Test, eval or LIVE step: state the outcome classes it reports (ideal vs limit, one named class per outcome),
      not just pass/fail. See reference_model_eval_procedure.md, "Scoring design". -->
