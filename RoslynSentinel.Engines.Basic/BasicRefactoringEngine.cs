@@ -101,7 +101,6 @@ public class BasicRefactoringEngine
     private readonly ILogger<BasicRefactoringEngine> _logger;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly SentinelConfiguration _config;
-    private readonly SignatureEditEngine _signatureEditEngine;
     private static readonly string[] separator = new[]
     {
         "\r\n",
@@ -114,7 +113,6 @@ public class BasicRefactoringEngine
         _workspaceManager = workspaceManager;
         _logger = new NullLogger<BasicRefactoringEngine>();
         _config = new SentinelConfiguration();
-        _signatureEditEngine = new SignatureEditEngine(workspaceManager, _config);
     }
 
     public BasicRefactoringEngine(IWorkspaceManager workspaceManager, ILogger<BasicRefactoringEngine> logger, SentinelConfiguration config)
@@ -122,7 +120,6 @@ public class BasicRefactoringEngine
         _logger = logger;
         _workspaceManager = workspaceManager;
         _config = config;
-        _signatureEditEngine = new SignatureEditEngine(workspaceManager, config);
     }
 
     // DEAD CODE (owner decision 2026-10-22): FormatDocumentAsync has no production caller; it is kept only for tests.

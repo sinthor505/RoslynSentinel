@@ -55,7 +55,6 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<NamedArgumentsEngine>();
         services.AddSingleton<TestCategoryTaggingEngine>();
         services.AddSingleton<TestCategoryApplyEngine>();
-        services.AddSingleton<MemberRefactoringEngine>();
         services.AddSingleton<StaticConversionEngine>();
         services.AddSingleton<DeclarationModifierEngine>();
         services.AddSingleton<SignatureEditEngine>();
