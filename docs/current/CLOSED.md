@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Typed hints slot on the tool response and typed callSites on RenameSymbol - resolved (2026-11-30)
+
+Typed `hints` slot on the tool response and typed `callSites` on RenameSymbol (2026-11-30) - add `hints: [{kind, text}]` to the envelope, replace `callSitesNote` with a typed `callSites` list plus a `DoNotRepeat` hint, move the rename lift's sentence to a hint; other `*Note` fields migrate later (Step 6 lists them); 7 steps, Batched; effort M - [plan](plans/plan_typed_response_hints_slot.md)
+
+Evidence: 39272e0d, c29d4eef, 4e253e74, ef2d69f0, 4ea04be2, c1b41d38; ResponseHintsWireShapeTests; live check HINTS-SHOWN
+
 ## TypeConsumers and SuggestTypePlacement tools - resolved (2026-11-30)
 
 TypeConsumers and SuggestTypePlacement tools (2026-11-30) - built, live-accepted against RoslynSentinel.Common and compile-checked (Steps 1-20, full tests 0 failures); follow-up plan_batch_type_moves is not yet designed; effort M - [plan](plans/closed/plan_type_consumers_tool.md)

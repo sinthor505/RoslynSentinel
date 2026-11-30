@@ -1,6 +1,6 @@
 # Plan: typed `hints` slot on the tool response and a typed `callSites` list on RenameSymbol
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-6 done (39272e0d, c29d4eef, 4e253e74, ef2d69f0, 4ea04be2, Step 6 docs commit); only Step 7 (out-of-run live check after a server restart) is left.
+**Status:** IMPLEMENTED 2026-11-30. 39272e0d, c29d4eef, 4e253e74, ef2d69f0, 4ea04be2, c1b41d38; Step 7 live check HINTS-SHOWN (server at 4ea04be2, scratch solution: real rename showed relative `callSites` and `hints[0].kind` DoNotRepeat, dry run showed neither, undone).
 
 ## Problem
 
@@ -320,6 +320,7 @@ slice, so no co-dependent edits exist.
 - Effort: S.
 
 ### Step 7 - Live check (out-of-run)
+- Done: HINTS-SHOWN 2026-11-30 (scratch fixture, no commit)
 - Files: none.
 - Depends on: Steps 1-5 committed.
 - Effect: verification only.
