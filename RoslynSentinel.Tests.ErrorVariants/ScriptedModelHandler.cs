@@ -160,6 +160,30 @@ internal sealed class ScriptedModelHandler(params string[] responses) : HttpMess
         return $"event: response.completed\ndata: {payload}\n\n";
     }
 
+    /// <summary>
+    /// One response.completed event whose response is status=incomplete with the given incomplete_details.reason
+    /// (LM Studio's report of a turn cut off, e.g. at max_output_tokens) and carries a plain assistant message.
+    /// </summary>
+    internal static string IncompleteMessageSse(string text, string reason = "max_output_tokens")
+    {
+        var response = new Dictionary<string, object?>
+        {
+            ["status"] = "incomplete",
+            ["incomplete_details"] = new { reason },
+            ["output"] = new[]
+            {
+                new
+                {
+                    type = "message",
+                    content = new[] { new { type = "output_text", text } },
+                },
+            },
+        };
+
+        var payload = JsonSerializer.Serialize(new { response });
+        return $"event: response.completed\ndata: {payload}\n\n";
+    }
+
     /// <summary>The output of the single function_call_output item in a recorded request body: the tool result the model read.</summary>
     internal static string ToolOutput(string body)
     {

@@ -203,6 +203,7 @@ public sealed class LmStudioAgentClient
             return await CompleteOnceAsync(messages, tools, maxTokens, replayPolicy, thinking, cancellationToken);
         }
         // ContextSizeExceededException is deliberately excluded from this filter: the same prompt overflows again on retry.
+        // ResponseIncompleteException (status=incomplete) is excluded for the same reason: the same prompt truncates again on retry.
         // A StreamTruncatedException whose attempt already streamed ~the whole token cap (Spent) is excluded too: the retry would
         // stream the same ~cap of text again (phrase loops observed live), doubling the wasted time. A short truncation is still retried.
         catch (Exception ex) when (ex is not StreamTruncatedException { Spent: true }
@@ -421,9 +422,10 @@ public sealed class LmStudioAgentClient
         if (completedResponse.Status == "incomplete")
         {
             var reason = completedResponse.IncompleteDetails?.Reason ?? "unknown";
-            throw new InvalidOperationException(
+            throw new ResponseIncompleteException(
                 $"LM Studio response was truncated (status=incomplete, reason={reason}). " +
-                "The model likely hit maxTokensPerTurn before finishing its turn; raise it for this call site.");
+                "The model likely hit maxTokensPerTurn before finishing its turn; raise it for this call site.",
+                reason);
         }
 
         // LM Studio always echoes back whatever value it actually used, including its own default
@@ -1236,6 +1238,21 @@ public sealed class StreamTruncatedException(string message, bool spent = false)
 /// <see cref="AgentStopReason.ReasoningLoopDetected"/>.
 /// </summary>
 public sealed class StreamPhraseLoopException(string message) : Exception(message);
+
+/// <summary>
+/// Thrown when LM Studio reports a response with status=incomplete (for example <c>incomplete_details.reason</c>
+/// <c>max_output_tokens</c>), so the turn was cut off before it finished. Deliberately NOT an
+/// <see cref="InvalidOperationException"/>, so <c>CompleteAsync</c>'s generic retry filter does not retry it: the same
+/// prompt truncates again.
+/// </summary>
+public sealed class ResponseIncompleteException(string message, string reason) : Exception(message)
+{
+    /// <summary>The <c>incomplete_details.reason</c> the server reported, or "unknown" when it reported none.</summary>
+    public string Reason
+    {
+        get;
+    } = reason;
+}
 
 /// <summary>One message in the running conversation the harness maintains itself (not tied to the wire format).</summary>
 public sealed class AgentChatMessage
