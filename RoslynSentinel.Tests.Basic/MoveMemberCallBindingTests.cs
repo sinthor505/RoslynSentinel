@@ -641,4 +641,29 @@ public class MoveMemberCallBindingTests
         Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Helpers.Twice(2)"), "The call site is retargeted to the new owner");
         await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
     }
+
+    [TestCase("public record Target(int X)", true)]
+    [TestCase("public record class Target(int X)", true)]
+    [TestCase("public record struct Target(int X)", true)]
+    [TestCase("public record Target(int X)", false)]
+    public async Task StaticMethodIntoRecord_CallersBindAndAppliesCleanlyAsync(string targetDeclaration, bool hasBody)
+    {
+        // hasBody false is a bodyless positional record ("record Target(int X);"): it has no braces, so the move gives it a body.
+        var targetLines = hasBody ? new[] { "namespace Example;", "", targetDeclaration, "{", "}" } : new[] { "namespace Example;", "", targetDeclaration + ";" };
+        var files = new (string Name, string Content)[]
+        {
+        ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public static int Twice(int value) => value * 2;", "}")),
+        ("Target.cs", Lines(targetLines)),
+        ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run() => Source.Twice(2);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Twice" }, "Target", "Target.cs");
+
+        Assert.That(TextOf(result, "Target.cs"), Does.Contain("Twice(int value)"), "The method lands in the target record");
+        Assert.That(TextOf(result, "Source.cs"), Does.Not.Contain("Twice"), "The method leaves the source class");
+        Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Target.Twice(2)"), "The call site is retargeted to the new owner");
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
 }

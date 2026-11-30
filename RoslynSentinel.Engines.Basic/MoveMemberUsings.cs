@@ -26,7 +26,7 @@ public static class MoveMemberUsings
     /// Limitation: a using already supplied to the target by a global using elsewhere in its project is still added
     /// (harmless duplicate).
     /// </summary>
-    public static TextChange? BuildMissingUsingsEdit(SemanticModel sourceModel, IReadOnlyList<MemberDeclarationSyntax> movedMembers, ClassDeclarationSyntax targetClass, SourceText targetText, string eol)
+    public static TextChange? BuildMissingUsingsEdit(SemanticModel sourceModel, IReadOnlyList<MemberDeclarationSyntax> movedMembers, TypeDeclarationSyntax targetClass, SourceText targetText, string eol)
     {
         if (movedMembers.Count == 0 || movedMembers.Any(m => m.SyntaxTree != sourceModel.SyntaxTree) || sourceModel.SyntaxTree == targetClass.SyntaxTree)
         {
@@ -201,7 +201,7 @@ public static class MoveMemberUsings
     private static string Normalize(string text) => new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray()).Replace("global::", string.Empty);
 
     // Every namespace name the target class is declared in, plus each parent prefix (A.B.C also yields A.B and A).
-    private static HashSet<string> EnclosingNamespaceNames(ClassDeclarationSyntax targetClass)
+    private static HashSet<string> EnclosingNamespaceNames(TypeDeclarationSyntax targetClass)
     {
         var names = new HashSet<string>();
         var cumulative = string.Empty;

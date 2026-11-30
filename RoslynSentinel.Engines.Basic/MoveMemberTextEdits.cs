@@ -163,7 +163,7 @@ public static class MoveMemberTextEdits
     /// The indentation new members of <paramref name = "targetClass"/> should use: the first existing member's, or the
     /// class's own indentation plus one level (a tab when the class line is tab-indented, otherwise four spaces).
     /// </summary>
-    public static string GetTargetMemberIndentation(SourceText text, ClassDeclarationSyntax targetClass)
+    public static string GetTargetMemberIndentation(SourceText text, TypeDeclarationSyntax targetClass)
     {
         if (targetClass.Members.Count > 0)
         {
@@ -178,9 +178,16 @@ public static class MoveMemberTextEdits
     /// The insertion that appends <paramref name = "block"/> to <paramref name = "targetClass"/>: after its last member
     /// (preceded by a blank line) or straight after the open brace of an empty class. Touches nothing else.
     /// </summary>
-    public static TextChange BuildInsertion(SourceText targetText, ClassDeclarationSyntax targetClass, string block, string eol)
+    public static TextChange BuildInsertion(SourceText targetText, TypeDeclarationSyntax targetClass, string block, string eol)
     {
         var hasMembers = targetClass.Members.Count > 0;
+        if (!hasMembers && targetClass.OpenBraceToken.IsKind(SyntaxKind.None))
+        {
+            // A bodyless positional record ("record R(int X);") has no braces: give it a body holding the moved members.
+            var recordIndent = LeadingWhitespaceOfLine(targetText, targetClass.SpanStart);
+            return new TextChange(targetClass.SemicolonToken.Span, " {" + eol + block + eol + recordIndent + "}");
+        }
+
         if (!hasMembers)
         {
             // A one-line empty body ("class T { }" or "class T {}") has its open brace's trailing space inside FullSpan, so inserting after

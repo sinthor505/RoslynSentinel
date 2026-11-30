@@ -255,7 +255,7 @@ public class MemberMoveEngine
         {
             // TODO a targetFilePath that matches no document yields an empty search here, so a misspelt targetFilepath looks like "no existing class" (a new class is synthesized); route it through DocumentLookup so the miss is reported
             var targetSearchDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
-            var targetClassMatches = new List<ClassDeclarationSyntax>();
+            var targetClassMatches = new List<TypeDeclarationSyntax>();
             foreach (var doc in targetSearchDocs)
             {
                 if (doc?.FilePath == null)
@@ -264,7 +264,7 @@ public class MemberMoveEngine
                 }
 
                 var docRoot = await doc.GetSyntaxRootAsync(cancellationToken);
-                targetClassMatches.AddRange(docRoot?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == targetClassName) ?? Enumerable.Empty<ClassDeclarationSyntax>());
+                targetClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
             }
 
             var matchedTargetNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(targetClassMatches, "Class", targetClassName);
@@ -343,7 +343,7 @@ public class MemberMoveEngine
         }).ToList();
         // Look for an existing (non-base) class named targetClassName, optionally narrowed by targetFilePath.
         var candidateDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
-        var candidateClassMatches = new List<ClassDeclarationSyntax>();
+        var candidateClassMatches = new List<TypeDeclarationSyntax>();
         foreach (var doc in candidateDocs)
         {
             if (doc?.FilePath == null)
@@ -352,10 +352,10 @@ public class MemberMoveEngine
             }
 
             var docRoot = await doc.GetSyntaxRootAsync(cancellationToken);
-            candidateClassMatches.AddRange(docRoot?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == targetClassName) ?? Enumerable.Empty<ClassDeclarationSyntax>());
+            candidateClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
         }
 
-        ClassDeclarationSyntax? targetClassNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(candidateClassMatches, "Class", targetClassName);
+        TypeDeclarationSyntax? targetClassNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(candidateClassMatches, "Class", targetClassName);
         Document? targetDoc = targetClassNode == null ? null : solution.GetDocument(targetClassNode.SyntaxTree);
 
         if (nonStaticMembers.Count > 0 && targetClassSymbol is { IsStatic: true } && targetDoc?.FilePath != null && targetClassNode != null)
@@ -867,7 +867,7 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unavailable("syntax root", baseFile);
         }
 
-        var baseClassNode = baseRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.Text == baseType.Name);
+        var baseClassNode = FindClassOrRecords(baseRoot, baseType.Name).FirstOrDefault();
         if (baseClassNode == null)
         {
             throw MemberRefactoringNotFound.Class(baseType.Name, baseRoot, baseFile, "targetClassName");
@@ -957,7 +957,7 @@ public class MemberMoveEngine
     /// and each instance member gets a <c>static</c> modifier inside the text that moves. Spans are in each document's
     /// ORIGINAL text. Throws when a call site cannot be rewritten safely (for example a null-conditional chain).
     /// </summary>
-    private static async Task<(Dictionary<DocumentId, List<TextChange>> Edits, List<string> Notes)> CollectConversionMoveEditsAsync(Solution solution, Document sourceDocument, Document targetDocument, ClassDeclarationSyntax targetClassNode, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IReadOnlyList<MemberDeclarationSyntax> convertToStatic, IEnumerable<ISymbol> memberSymbols, CancellationToken cancellationToken)
+    private static async Task<(Dictionary<DocumentId, List<TextChange>> Edits, List<string> Notes)> CollectConversionMoveEditsAsync(Solution solution, Document sourceDocument, Document targetDocument, TypeDeclarationSyntax targetClassNode, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IReadOnlyList<MemberDeclarationSyntax> convertToStatic, IEnumerable<ISymbol> memberSymbols, CancellationToken cancellationToken)
     {
         var targetModel = await targetDocument.GetSemanticModelAsync(cancellationToken);
         var targetSymbol = targetModel?.GetDeclaredSymbol(targetClassNode, cancellationToken);
@@ -992,7 +992,7 @@ public class MemberMoveEngine
     /// rewrite is then unambiguous everywhere (ClassA.Foo() -> TargetClassName.Foo(), no receiver
     /// instance involved) -> MoveMemberAsync's caller already guarantees every member here is static.
     /// </summary>
-    private static async Task<MoveMemberResult> MoveMembersToExistingClassAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, FilePathWrapper targetFilePath, ClassDeclarationSyntax targetClassNode, string targetClassName, List<ISymbol> memberSymbols, List<MemberDeclarationSyntax>? convertToStatic, List<string>? notesSink, MoveMemberOldMember oldMember, IEolResolver eolResolver, CancellationToken cancellationToken)
+    private static async Task<MoveMemberResult> MoveMembersToExistingClassAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, FilePathWrapper targetFilePath, TypeDeclarationSyntax targetClassNode, string targetClassName, List<ISymbol> memberSymbols, List<MemberDeclarationSyntax>? convertToStatic, List<string>? notesSink, MoveMemberOldMember oldMember, IEolResolver eolResolver, CancellationToken cancellationToken)
     {
         var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
         var targetDocument = solution.GetDocumentIdsWithFilePath(targetFilePath).Select(solution.GetDocument).First()!;
@@ -1158,7 +1158,7 @@ public class MemberMoveEngine
     /// source positions into the trial text.
     /// </summary>
     // TODO Q8: carried tuple return; consider a result record
-    public static async Task<(Dictionary<DocumentId, SourceText> Texts, DocumentChangeSet NewFiles, List<MovedMemberRegion> MovedRegions)> AddInstanceMoveStructuralEditsAsync(Dictionary<DocumentId, List<TextChange>> editsByDocument, Document sourceDocument, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string targetClassName, Document? targetDocument, ClassDeclarationSyntax? targetClassNode, bool createNewClassFile, IEolResolver eolResolver, CancellationToken cancellationToken,
+    public static async Task<(Dictionary<DocumentId, SourceText> Texts, DocumentChangeSet NewFiles, List<MovedMemberRegion> MovedRegions)> AddInstanceMoveStructuralEditsAsync(Dictionary<DocumentId, List<TextChange>> editsByDocument, Document sourceDocument, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string targetClassName, Document? targetDocument, TypeDeclarationSyntax? targetClassNode, bool createNewClassFile, IEolResolver eolResolver, CancellationToken cancellationToken,
         // Deliberate deviation from the token-last rule: an existing test caller passes the token positionally, so the keep-mode parameters were appended after it instead of before.
         ISet<MemberDeclarationSyntax>? keptMembers = null, Func<MemberDeclarationSyntax, string>? forwarderText = null)
     {
@@ -1265,7 +1265,7 @@ public class MemberMoveEngine
         _ => true
     };
 
-    private async Task<MoveMemberResult> MoveInstanceMembersAsync(Solution solution, FilePathWrapper filePath, string className, List<MemberDeclarationSyntax> membersToMove, string targetClassName, string[] memberNames, FilePathWrapper? targetFilePath, Document? existingTargetDoc, ClassDeclarationSyntax? existingTargetClassNode, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? fieldMap, MoveMemberOldMember oldMember, string? forwarderReceiver, CancellationToken cancellationToken)
+    private async Task<MoveMemberResult> MoveInstanceMembersAsync(Solution solution, FilePathWrapper filePath, string className, List<MemberDeclarationSyntax> membersToMove, string targetClassName, string[] memberNames, FilePathWrapper? targetFilePath, Document? existingTargetDoc, TypeDeclarationSyntax? existingTargetClassNode, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? fieldMap, MoveMemberOldMember oldMember, string? forwarderReceiver, CancellationToken cancellationToken)
     {
         var silentFallbacks = new Dictionary<(string FilePath, int Line), string>();
         var rows = await PreviewInstanceMoveCallSitesAsync(filePath, className, memberNames, targetClassName, targetFilePath, cancellationToken, silentFallbacks);
@@ -1861,12 +1861,12 @@ public class MemberMoveEngine
         var memberSymbols = membersToMove.Select(m => semanticModel.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
         INamedTypeSymbol? destinationType = null;
         Document? destinationDoc = null;
-        ClassDeclarationSyntax? destinationClassNode = null;
-        var destinationClassMatches = new List<ClassDeclarationSyntax>();
+        TypeDeclarationSyntax? destinationClassNode = null;
+        var destinationClassMatches = new List<TypeDeclarationSyntax>();
         foreach (var doc in solution.Projects.SelectMany(p => p.Documents))
         {
             var docRoot = await doc.GetSyntaxRootAsync(cancellationToken);
-            destinationClassMatches.AddRange(docRoot?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == targetClassName) ?? Enumerable.Empty<ClassDeclarationSyntax>());
+            destinationClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
         }
 
         destinationClassNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(destinationClassMatches, "Class", targetClassName);
@@ -2124,7 +2124,7 @@ public class MemberMoveEngine
     /// SentinelConfiguration), which no compile gate can catch. A synthesized destination class (no
     /// existing target) always has an implicit public parameterless constructor, so it needs no check.
     /// </summary>
-    private static async Task EnsureNewFixupsAreConstructibleAsync(IEnumerable<(string Key, string Value)> callerFixups, Document? existingTargetDoc, ClassDeclarationSyntax? existingTargetClassNode, CancellationToken cancellationToken)
+    private static async Task EnsureNewFixupsAreConstructibleAsync(IEnumerable<(string Key, string Value)> callerFixups, Document? existingTargetDoc, TypeDeclarationSyntax? existingTargetClassNode, CancellationToken cancellationToken)
     {
         var newKeys = callerFixups.Where(f => f.Value == CallSiteFixupMap.NewKeyword).Select(f => f.Key).Distinct(StringComparer.Ordinal).ToList();
         if (newKeys.Count == 0 || existingTargetDoc == null || existingTargetClassNode == null)
