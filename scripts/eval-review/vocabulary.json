@@ -135,6 +135,15 @@
     { "name": "ModelKey", "path": "ModelKey", "inArmKey": true },
     { "name": "Boundary", "path": "<derived>", "inArmKey": true }
   ],
+  "samplerFields": [
+    "Temperature",
+    "TopP",
+    "TopK",
+    "MinP",
+    "PresencePenalty",
+    "FrequencyPenalty",
+    "RepeatPenalty"
+  ],
   "passRule": {
     "outcomes": [ "Pass" ],
     "outcomeClasses": [ "CorrectBlocked" ]

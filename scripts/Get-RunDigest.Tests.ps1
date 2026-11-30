@@ -95,6 +95,8 @@ try {
     # (a) Settings.Sampler is not a key field, so armKey and comparabilityKey keep their values.
     $sampler = Invoke-DigestTree (New-DigestTree 'sampler' { param($o) $o.Settings.Sampler.Temperature = 0.2 })
     Assert-That (($sampler.Digest.header.armKey -eq $baseHeader.armKey) -and ($sampler.Digest.header.comparabilityKey -eq $baseHeader.comparabilityKey)) 'Keys (a): Settings.Sampler change keeps armKey and comparabilityKey'
+    $samplerNames = @($base.Digest.header.sampler.PSObject.Properties.Name) -join ','
+    Assert-That ($samplerNames -eq (@($vocab.samplerFields) -join ',')) 'Keys (a2): header.sampler names equal vocabulary.json samplerFields in order'
 
     # (b) Tools and ToolResultFormat are arm keys, so both keys change.
     $tools = Invoke-DigestTree (New-DigestTree 'tools' { param($o) $o.Tools = @('ToolA', 'ToolB', 'ToolD') })
