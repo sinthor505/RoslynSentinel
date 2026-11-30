@@ -11,7 +11,7 @@ namespace RoslynSentinel.Tests.SubAgent;
 
 /// <summary>
 /// Run naming, argument validation, and the recursion guard on the child server's launch arguments.
-/// Pure unit tests: nothing here spawns a process.
+/// Pure unit tests, except RunProcessAsync_WhenTheChildOutlivesTheTimeout_* which starts one short-lived process.
 /// </summary>
 [TestFixture]
 public class SubAgentLaunchTests
@@ -364,6 +364,30 @@ public class SubAgentLaunchTests
             SubAgentChildServerLauncher.BuildServerAsync(
                 @"C:\wt\RoslynSentinel.Server.Advanced\x.csproj", @"C:\out", CancellationToken.None,
                 (_, _, _, _) => Task.FromResult((0, "", ""))));
+    }
+
+    // This is the one test in the fixture that starts a process, so it alone carries the OutOfProcess category.
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    [Category("OutOfProcess")] // starts a powershell process; excluded from RunTest suite "fast" (the default), run with suite "full"
+    public async Task RunProcessAsync_WhenTheChildOutlivesTheTimeout_ReturnsMinusOneWithATimeoutNoteQuickly()
+    {
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = await SubAgentChildServerLauncher.RunProcessAsync(
+            "powershell",
+            ["-NoProfile", "-NonInteractive", "-Command", "Start-Sleep -Seconds 60"],
+            Path.GetTempPath(),
+            TimeSpan.FromMilliseconds(1500),
+            CancellationToken.None);
+
+        stopwatch.Stop();
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.ExitCode, Is.EqualTo(-1));
+            Assert.That(result.StdErr, Does.Contain("'powershell' timed out after").And.Contain("and was stopped."));
+            Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(30)), "the hanging child must be killed at the timeout, not run its 60 s sleep");
+        });
     }
 
     // Restore step

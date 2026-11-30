@@ -299,7 +299,8 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
     /// Runs the child through <see cref="ChildProcessCapture"/> (stdin closed, process tree killed on timeout or cancellation).
     /// A timeout is reported as a failed run: ExitCode -1 and a timeout note appended to StdErr, so callers treat it like a non-zero exit.
     /// </summary>
-    private static async Task<(int ExitCode, string StdOut, string StdErr)> RunProcessAsync(
+    // Public (not private) only so a test can exercise the timeout branch with a short timeout: Tools.Advanced has no InternalsVisibleTo for the test project.
+    public static async Task<(int ExitCode, string StdOut, string StdErr)> RunProcessAsync(
         string fileName, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var request = new ChildProcessRequest(fileName, arguments, Timeout: timeout, WorkingDirectory: workingDirectory);

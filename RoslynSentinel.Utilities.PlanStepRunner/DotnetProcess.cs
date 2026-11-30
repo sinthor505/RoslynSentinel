@@ -12,9 +12,9 @@ namespace RoslynSentinel.Utilities.PlanStepRunner;
 /// </summary>
 public static class DotnetProcess
 {
-    public static async Task BuildAsync(string projectPath, string outputDirectory)
+    public static async Task BuildAsync(string projectPath, string outputDirectory, TimeSpan? timeout = null)
     {
-        var buildTimeout = TimeSpan.FromMinutes(10);
+        var buildTimeout = timeout ?? TimeSpan.FromMinutes(10);
         var request = new ChildProcessRequest(
             "dotnet",
             ["build", projectPath, "-c", "Debug", "-o", outputDirectory, "--nologo", "-v", "quiet"],
@@ -25,7 +25,7 @@ public static class DotnetProcess
         if (result.TimedOut)
         {
             throw new InvalidOperationException(
-                $"dotnet build timed out after {buildTimeout.TotalMinutes:0} minutes for {projectPath} and was stopped:\n{result.StdOut}\n{result.StdErr}");
+                $"dotnet build timed out after {FormatTimeout(buildTimeout)} for {projectPath} and was stopped:\n{result.StdOut}\n{result.StdErr}");
         }
 
         if (result.ExitCode != 0)
@@ -34,4 +34,10 @@ public static class DotnetProcess
                 $"dotnet build failed for {projectPath} (exit {result.ExitCode}):\n{result.StdOut}\n{result.StdErr}");
         }
     }
+
+    // Whole minutes read as "10 minutes" (the default); a shorter timeout reads as seconds so the message never overstates it.
+    private static string FormatTimeout(TimeSpan timeout) =>
+        timeout >= TimeSpan.FromMinutes(1)
+            ? $"{timeout.TotalMinutes.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} minutes"
+            : $"{timeout.TotalSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} seconds";
 }
