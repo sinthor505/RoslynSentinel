@@ -155,6 +155,72 @@ public class EditArmToolSurfaceTests
     }
 
     [Test]
+    public void ArmTextRewrites_OnlyTheReplaceRangeArmHasAny()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.Default), Is.Empty);
+            Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.ReplaceSnippet), Is.Empty);
+            Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.EditSnippets), Is.Empty);
+            Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.ReplaceRange), Is.Not.Empty);
+        });
+    }
+
+    /// <summary>
+    /// todo-punchlist #52: under the ReplaceRange arm no served tool text may name ReplaceSnippet, a tool that arm cannot call
+    /// (the ReplaceRange description, ReadFile's showLineEndings description). The arm variable value that selects it is
+    /// ROSLYNSENTINEL_MODELEVAL_EDIT_ARM=ReplaceRange; the Advanced cases cover the plain surface and the lean one.
+    /// </summary>
+    [TestCase("basic", null)]
+    [TestCase("advanced", null)]
+    [TestCase("advanced", "lean")]
+    [NonParallelizable]
+    public async Task ReplaceRangeArm_ServedToolText_NamesNoReplaceSnippet(string flavor, string? toolsetValue)
+    {
+        Action<IMcpServerBuilder, IServiceCollection> register = flavor == "basic"
+            ? EditArmToolSurface.RegisterBasic
+            : EditArmToolSurface.RegisterAdvanced;
+
+        var tools = await WithEnvironmentAsync("ReplaceRange", toolsetValue, () => ListOfferedToolsAsync(register));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tools.Select(t => t.Name), Does.Contain("ReplaceRange").And.Contain("ReadFile"));
+            Assert.That(tools.Select(t => t.Name), Does.Not.Contain("ReplaceSnippet"));
+            foreach (var tool in tools)
+            {
+                Assert.That(ModelVisibleText([tool]), Does.Not.Contain("ReplaceSnippet"), $"tool {tool.Name}");
+            }
+
+            var replaceRange = tools.Single(t => t.Name == "ReplaceRange").ProtocolTool.Description;
+            Assert.That(replaceRange, Does.Contain("not the whole block. Compile-checked before writing."));
+            var readFileText = ModelVisibleText([tools.Single(t => t.Name == "ReadFile")]);
+            Assert.That(readFileText, Does.Contain("never paste it into ReplaceRange"));
+        });
+    }
+
+    /// <summary>The default surface (variable unset) keeps its text: the same two tool texts still name ReplaceSnippet.</summary>
+    [TestCase("basic", null)]
+    [TestCase("advanced", "lean")]
+    [NonParallelizable]
+    public async Task DefaultArm_ServedToolText_IsUnchanged(string flavor, string? toolsetValue)
+    {
+        Action<IMcpServerBuilder, IServiceCollection> register = flavor == "basic"
+            ? EditArmToolSurface.RegisterBasic
+            : EditArmToolSurface.RegisterAdvanced;
+
+        var tools = await WithEnvironmentAsync("", toolsetValue, () => ListOfferedToolsAsync(register));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                tools.Single(t => t.Name == "ReplaceRange").ProtocolTool.Description,
+                Does.Contain("You send only the first and last line(s), not the whole block; use ReplaceSnippet for small exact text. Compile-checked before writing."));
+            Assert.That(ModelVisibleText([tools.Single(t => t.Name == "ReadFile")]), Does.Contain("never paste it into ReplaceSnippet."));
+        });
+    }
+
+    [Test]
     [NonParallelizable]
     public void RegisterAdvanced_UnknownArmValue_Throws()
     {
@@ -188,7 +254,7 @@ public class EditArmToolSurfaceTests
         });
     }
 
-    private static async Task<HashSet<string>> WithEnvironmentAsync(string armValue, string? toolsetValue, Func<Task<HashSet<string>>> action)
+    private static async Task<T> WithEnvironmentAsync<T>(string armValue, string? toolsetValue, Func<Task<T>> action)
     {
         var savedArm = Environment.GetEnvironmentVariable(EditArmToolSurface.EnvVar);
         var savedToolset = Environment.GetEnvironmentVariable(ChainEvalToolSurface.ToolsetEnvVar);
@@ -205,8 +271,17 @@ public class EditArmToolSurfaceTests
         }
     }
 
+    private static async Task<HashSet<string>> ListOfferedNamesAsync(Action<IMcpServerBuilder, IServiceCollection> register) =>
+        (await ListOfferedToolsAsync(register)).Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    // Every model-visible text of the served tools: the tool description plus the input and output schema text (parameter descriptions).
+    private static string ModelVisibleText(IEnumerable<McpClientTool> tools) =>
+        string.Join(
+            "\n",
+            tools.Select(t => $"{t.Name}: {t.ProtocolTool.Description} {t.ProtocolTool.InputSchema.GetRawText()} {t.ProtocolTool.OutputSchema?.GetRawText()}"));
+
     // Same in-process server wiring as ChainEvalToolSurfaceLeanTests.ListOfferedToolsAsync, with the registration supplied by the caller.
-    private static async Task<HashSet<string>> ListOfferedNamesAsync(Action<IMcpServerBuilder, IServiceCollection> register)
+    private static async Task<IList<McpClientTool>> ListOfferedToolsAsync(Action<IMcpServerBuilder, IServiceCollection> register)
     {
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -241,7 +316,7 @@ public class EditArmToolSurfaceTests
             client = await McpClient.CreateAsync(
                 clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
             var tools = await client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
-            return tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return tools;
         }
         finally
         {

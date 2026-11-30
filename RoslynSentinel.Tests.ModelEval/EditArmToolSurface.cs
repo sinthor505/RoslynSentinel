@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -103,6 +104,7 @@ public static class EditArmToolSurface
         var hidden = ChainEvalToolSurface.NewHiddenTools(arm == EditArm.EditSnippets ? ["EditSnippets"] : null);
         hidden.UnionWith(ArmHiddenTools(arm));
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, NewAdvancedModes(arm), hideTools: hidden);
+        AddArmTextPatch(services, arm);
     }
 
     /// <summary>The Basic-surface modes for the arm: the Basic modes, plus the EditSnippets experiment mode for that arm.</summary>
@@ -135,6 +137,33 @@ public static class EditArmToolSurface
         }
 
         mcpBuilder.AddRoslynSentinelToolsBasic(services, NewBasicModes(arm), hideTools: ArmHiddenTools(arm));
+        AddArmTextPatch(services, arm);
+    }
+
+    /// <summary>
+    /// The text rewrites that take a hidden edit tool's name out of the other tools' model-visible text. Only the
+    /// ReplaceRange arm has any (todo-punchlist #52: ReplaceRange's description and ReadFile's showLineEndings
+    /// description named ReplaceSnippet, a tool that arm cannot call); every other arm returns an empty list, so its
+    /// surface is unchanged. Each phrase is the exact source text in WorkspaceTools.cs; the arm test asserts the name is gone.
+    /// </summary>
+    // TODO audit the other error texts a ReplaceRange call can return for a ReplaceSnippet mention (only the CS0103 missing-callee hint is made arm-conditional), and give the EditSnippets arm the same description strip
+    public static IReadOnlyList<(string Phrase, string Replacement)> ArmTextRewrites(EditArm arm) =>
+        arm == EditArm.ReplaceRange
+            ?
+            [
+                ("; use ReplaceSnippet for small exact text.", "."),
+                ("never paste it into ReplaceSnippet", "never paste it into ReplaceRange"),
+            ]
+            : [];
+
+    /// <summary>Registers the arm's <see cref="ArmTextRewrites"/> as a schema patch; registers nothing for an arm with no rewrites.</summary>
+    public static void AddArmTextPatch(IServiceCollection services, EditArm arm)
+    {
+        var rewrites = ArmTextRewrites(arm);
+        if (rewrites.Count > 0)
+        {
+            services.AddSingleton<IToolSchemaPatch>(new TextRewriteToolSchemaPatch($"EditArm{arm}Text", rewrites));
+        }
     }
 
     private static void LogArm(EditArm arm) =>

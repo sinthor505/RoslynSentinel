@@ -460,6 +460,91 @@ public static class McpToolSchemaPatcher
     }
 
     /// <summary>
+    /// Rewrites the model-visible text of <paramref name="tool"/>: its description and every <c>description</c> string
+    /// in its input and output schema, each <paramref name="rewrites"/> phrase replaced (ordinal, in list order) by its
+    /// replacement. Used by a host that hides a tool and so must not show its name in the other tools' text (the
+    /// ReplaceRange eval arm). A phrase that no longer occurs is skipped silently; the host's test asserts the name is gone.
+    /// </summary>
+    internal static void ApplyTextRewrites(McpServerTool tool, IReadOnlyList<(string Phrase, string Replacement)> rewrites)
+    {
+        if (rewrites.Count == 0)
+        {
+            return;
+        }
+
+        if (tool.ProtocolTool.Description is { } description)
+        {
+            string rewritten = RewriteText(description, rewrites);
+            if (!string.Equals(rewritten, description, StringComparison.Ordinal))
+            {
+                tool.ProtocolTool.Description = rewritten;
+            }
+        }
+
+        JsonNode? inputNode = JsonNode.Parse(tool.ProtocolTool.InputSchema.GetRawText());
+        if (inputNode is not null && RewriteDescriptions(inputNode, rewrites))
+        {
+            tool.ProtocolTool.InputSchema = JsonSerializer.SerializeToElement(inputNode);
+        }
+
+        if (tool.ProtocolTool.OutputSchema is { } outputSchema)
+        {
+            JsonNode? outputNode = JsonNode.Parse(outputSchema.GetRawText());
+            if (outputNode is not null && RewriteDescriptions(outputNode, rewrites))
+            {
+                tool.ProtocolTool.OutputSchema = JsonSerializer.SerializeToElement(outputNode);
+            }
+        }
+
+        static string RewriteText(string text, IReadOnlyList<(string Phrase, string Replacement)> rewrites)
+        {
+            foreach (var (phrase, replacement) in rewrites)
+            {
+                text = text.Replace(phrase, replacement, StringComparison.Ordinal);
+            }
+
+            return text;
+        }
+
+        static bool RewriteDescriptions(JsonNode node, IReadOnlyList<(string Phrase, string Replacement)> rewrites)
+        {
+            bool changed = false;
+            if (node is JsonObject obj)
+            {
+                foreach (string key in obj.Select(p => p.Key).ToList())
+                {
+                    JsonNode? child = obj[key];
+                    if (key == "description" && child is JsonValue value && value.TryGetValue(out string? text) && text is not null)
+                    {
+                        string rewritten = RewriteText(text, rewrites);
+                        if (!string.Equals(rewritten, text, StringComparison.Ordinal))
+                        {
+                            obj[key] = rewritten;
+                            changed = true;
+                        }
+                    }
+                    else if (child is not null)
+                    {
+                        changed |= RewriteDescriptions(child, rewrites);
+                    }
+                }
+            }
+            else if (node is JsonArray array)
+            {
+                foreach (JsonNode? item in array)
+                {
+                    if (item is not null)
+                    {
+                        changed |= RewriteDescriptions(item, rewrites);
+                    }
+                }
+            }
+
+            return changed;
+        }
+    }
+
+    /// <summary>
     /// Post-processes <paramref name="tool"/>'s already-built <see cref="Tool.InputSchema"/> to inline
     /// the live <see cref="ReplaceSnippetOptions"/> line/char limits into the <c>oldContent</c>/
     /// <c>newContent</c> parameter descriptions of the <c>ReplaceSnippet</c> tool method.

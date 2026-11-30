@@ -397,6 +397,42 @@ public class CompilerErrorLookupHelperTests
         Assert.That(description, Does.Not.Contain("needs to be added"));
     }
 
+    /// <summary>
+    /// todo-punchlist #52: the missing-callee hint of CS0103 named ReplaceSnippet on the ReplaceRange eval arm, which hides it.
+    /// A predicate that rejects ReplaceSnippet drops that clause; a predicate that accepts it (and no predicate) keeps it.
+    /// </summary>
+    [Test]
+    public async Task DescribeAsync_Cs0103MissingCallee_NamesReplaceSnippetOnlyWhenItIsCallable()
+    {
+        var report = await CompileAndGetErrorsAsync(
+            ("Calc.cs", """
+            namespace TestProj;
+
+            public class Calc
+            {
+                public int Run()
+                {
+                    return ComputeTotal(5);
+                }
+            }
+            """));
+        var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
+        var withLine = new DiagnosticReport(true, [cs0103 with { SourceLine = "return ComputeTotal(5);" }]);
+
+        var hidden = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine, isToolActive: name => name != "ReplaceSnippet");
+        var callable = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine, isToolActive: _ => true);
+        var noPredicate = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hidden, Does.Not.Contain("ReplaceSnippet"));
+            Assert.That(hidden, Does.Contain("(the same newMemberSource for Member)"));
+            Assert.That(hidden, Does.Contain("addMember"));
+            Assert.That(callable, Does.Contain("(the same newContent for ReplaceSnippet, the same newMemberSource for Member)"));
+            Assert.That(noPredicate, Is.EqualTo(callable));
+        });
+    }
+
     [Test]
     public async Task DescribeAsync_Cs0103MissingNameNotCalled_KeepsThePlainNeedsToBeAddedText()
     {

@@ -281,7 +281,7 @@ public static class CompilerErrorLookupHelper
     {
         if (diagnostic.Id == "CS0103")
         {
-            return HideNameInHint(diagnostic, await DescribeCs0103Async(diagnostic, symbolNavigationEngine, cancellationToken, renamedAwayNames));
+            return HideNameInHint(diagnostic, await DescribeCs0103Async(diagnostic, symbolNavigationEngine, cancellationToken, renamedAwayNames, isToolActive));
         }
 
         if (diagnostic.Id is "CS0117" or "CS1061")
@@ -669,7 +669,8 @@ public static class CompilerErrorLookupHelper
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? renamedAwayNames = null)
+        IReadOnlyCollection<string>? renamedAwayNames = null,
+        Func<string, bool>? isToolActive = null)
     {
         var match = Cs0103NameRegex.Match(diagnostic.Message);
         if (!match.Success)
@@ -716,8 +717,12 @@ public static class CompilerErrorLookupHelper
                     ("operation", "addMember"),
                     ("containerName", callerType ?? "<the type that contains the call>"),
                     ("newMemberSource", $"<declaration of {name}>"));
+                // A surface that hides ReplaceSnippet (the ReplaceRange eval arm) must not be told to use it; null keeps today's text.
+                var sameEditTargets = isToolActive is null || isToolActive("ReplaceSnippet")
+                    ? "the same newContent for ReplaceSnippet, the same newMemberSource for Member"
+                    : "the same newMemberSource for Member";
                 // hint-ok: names the owning tool of the newMemberSource parameter in prose; it is not a call to make
-                return $"  No symbol named '{name}' was found anywhere in the solution, and it is called here, so the method itself is missing. Declare '{name}' in the same edit as the code that calls it (the same newContent for ReplaceSnippet, the same newMemberSource for Member), or add it first with {addCall} and then re-apply this edit." + closestNameSentence;
+                return $"  No symbol named '{name}' was found anywhere in the solution, and it is called here, so the method itself is missing. Declare '{name}' in the same edit as the code that calls it ({sameEditTargets}), or add it first with {addCall} and then re-apply this edit." + closestNameSentence;
             }
 
             return $"  No symbol named '{name}' was found anywhere in the solution. This is likely a typo, or the member genuinely doesn't exist yet and needs to be added." + closestNameSentence;
