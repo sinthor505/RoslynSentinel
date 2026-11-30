@@ -110,8 +110,8 @@ public sealed class TypeConsumersEngineTests
         // Pins: ExternalConsumers are a type's own production consumers; EffectiveConsumers are the consumers of its
         // component, so a type used only by a moving user reports that user as effective but not as external.
         var solution = Build(
-            Project("Common", [], "Model.cs", "namespace Contracts; public class Factory { public Token Make() => new Token(); } public class Token { }"),
-            Project("A", ["Common"], "Use.cs", "using Contracts; namespace ProjA; public static class AUse { public static Token Run() => new Factory().Make(); }"));
+            Project("Common", [], "Model.cs", "namespace Contracts; public class Factory { public void Touch() { var t = new Token(); } } public class Token { }"),
+            Project("A", ["Common"], "Use.cs", "using Contracts; namespace ProjA; public static class AUse { public static void Run() { new Factory().Touch(); } }"));
 
         var result = await AnalyzeAsync(solution);
 
