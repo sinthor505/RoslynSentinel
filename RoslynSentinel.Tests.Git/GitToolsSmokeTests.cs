@@ -2144,9 +2144,12 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Stash_List_CountBelowTotal_WarnsTruncatedFromCountsAsync()
     {
-        MakeOneStashEntry();
-        MakeOneStashEntry();
-        MakeOneStashEntry();
+        // Racy timestamp: identical size and content is seen as unchanged, so vary both per entry.
+        for (var i = 1; i <= 3; i++)
+        {
+            WriteFile("README.md", new string('x', i * 7));
+            RunGit(_repoDir, "stash", "push");
+        }
 
         var result = await _gitRemote.GitRemoteTool(reason: "list two of three stash entries", GitRemoteOperation.stash, action: GitAction.list, count: 2);
 
