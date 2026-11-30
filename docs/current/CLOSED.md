@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ReplaceRange arm shows no ReplaceSnippet text (punchlist #52) - resolved (2026-11-30)
+
+ReplaceRange arm shows no ReplaceSnippet text (2026-11-30) - eval re-run pending: text strip landed (82b6a3df, arm ROSLYNSENTINEL_MODELEVAL_EDIT_ARM=ReplaceRange); re-run OrderPricingRefactor on that arm via evalqueue; met = the arm score is recorded beside the 2026-11-23 three-arm result; effort S - [eval](evals/eval_edit_tool_three_arm_2026_11_23.md)
+
+Evidence: Strip landed 82b6a3df, fb28f3e1 (arm ROSLYNSENTINEL_MODELEVAL_EDIT_ARM=ReplaceRange). Eval at fb28f3e1, OrderPricingRefactor, 10 runs (112u 20261130-105917-001..005, 113u 20261130-105921-001..005): 10/10 pass, mean 16.5 calls, 1.6 tool errors, 534,956 input tokens, zero ReplaceSnippet mentions in tools, prompts, results and logs; earlier ReplaceRange cell (2026-11-23): 5/10, 24.0 calls, 5.5 errors, 783,932 tokens; ReplaceSnippet arm 7/10, 14.5 calls, 1.7 errors, 453,659 tokens. Not isolated from other commits since 2026-11-23, n=10 gives no variance estimate. Follow-up (code TODO above ArmTextRewrites in EditArmToolSurface.cs): audit other ReplaceRange error texts and strip the EditSnippets arm too.
+
 ## RunTest drops the OutOfProcess exclusion for an exact single-test filter - resolved (2026-11-30)
 
 RunTest drops the OutOfProcess exclusion for an exact single-test filter (2026-11-29) - when the filter is an exact FullyQualifiedName= or Name= match of one test, suite fast does not add the Category!=OutOfProcess exclusion, so a filter-selected [Explicit] test runs (TestSuiteFilter.cs AllSkippedNote area; ToolParams.RunTestSuite text names the rule within the claude-lean budget); done when RunTest(suite: fast) with an exact [Explicit] test name runs it and a broad filter still excludes OutOfProcess (tests); effort M
