@@ -335,7 +335,9 @@ public class EditEffectUndoTests
         NullLogger.Instance,
         Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
         Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-        WriteToolAdviceHelper.WithAllToolsExposed());
+        WriteToolAdviceHelper.WithAllToolsExposed(),
+        editEffectIndexProvider: _workspaceManager,
+        editAttributionLedgerProvider: _workspaceManager);
 
     [Test]
     [Category("RefactoringSignatureTools")]

@@ -327,7 +327,9 @@ public class UndoChangeConcurrentEditTests
         NullLogger.Instance,
         _validationEngine,
         Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-        WriteToolAdviceHelper.WithAllToolsExposed());
+        WriteToolAdviceHelper.WithAllToolsExposed(),
+        editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
+        editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
 
     private async Task<string> ApplyAsAgentAAsync()
     {
