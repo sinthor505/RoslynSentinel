@@ -5,7 +5,7 @@ namespace RoslynSentinel.Common;
 /// <summary>
 /// EVALUATION data (see <see cref="NearMissOptions"/>): a proposed changeset in which every unresolved near-miss name has been replaced
 /// by the one closest declared name, produced by the engine's correction builder and consumed by
-/// <see cref="ValidateAndApplyHelper.ValidateAndApplyAsync"/> through its <c>tryAutoCorrect</c> delegate (Common cannot call the engine).
+/// <see cref="ValidateAndApplyService.ValidateAndApplyAsync"/> through its <c>tryAutoCorrect</c> delegate (Common cannot call the engine).
 /// </summary>
 /// <param name="CorrectedChanges">A copy of the proposed changes with the wrong-name tokens replaced; the same files as the proposed changes.</param>
 /// <param name="CorrectionSpans">

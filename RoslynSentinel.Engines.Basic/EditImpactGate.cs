@@ -13,7 +13,7 @@ namespace RoslynSentinel.Engines.Basic;
 public static class EditImpactGate
 {
     /// <summary>
-    /// The callback shape <c>ValidateAndApplyHelper.ValidateAndApplyAsync(describeEditImpact:)</c> takes, closing over the
+    /// The callback shape <c>ValidateAndApplyService.ValidateAndApplyAsync(describeEditImpact:)</c> takes, closing over the
     /// change set the gate validates.
     /// </summary>
     /// <param name="workspaceManager">Supplies the committed (baseline) solution.</param>

@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
-using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Common;
 
@@ -77,45 +76,6 @@ public static class ValidateAndApplyHelper
             }
         }
     }
-
-    [Obsolete("Use ValidateAndApplyService")]
-    public static Task<ApplyOutcome> ValidateAndApplyAsync(
-        ValidationEngine validationEngine,
-        IWorkspaceManager workspaceManager,
-        ILogger logger,
-        IReadOnlyDictionary<FilePathWrapper, string> changes,
-        string operationName,
-        bool dryRun = false,
-        bool returnDiff = false,
-        IProgress<EngineProgress>? progress = default,
-        IReadOnlyCollection<FilePathWrapper>? removePaths = null,
-        CancellationToken cancellationToken = default,
-        IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        Func<DiagnosticReport, CancellationToken, Task<string>>? describeValidationFailure = null,
-        IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null,
-        StaleReadPolicy staleReadPolicy = StaleReadPolicy.RefuseIfObservedStaleQuiet,
-        Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>>? describeEditImpact = null,
-        Action? recordEffects = null,
-        Func<DiagnosticReport, CancellationToken, Task<NearMissCorrection?>>? tryAutoCorrect = null,
-        bool verbatim = false,
-        Solution? preValidatedAgainst = null)
-        => new ValidateAndApplyService(WorkspaceRoles.Of<IEditAttributionLedgerProvider>(workspaceManager)).ValidateAndApplyAsync(
-            validationEngine, workspaceManager, logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken,
-            deletePaths, describeValidationFailure, expectedEdits, staleReadPolicy, describeEditImpact, recordEffects, tryAutoCorrect, verbatim,
-            preValidatedAgainst);
-
-    // Builds the ValidationFailed rejection for a compile-gate failure (shared with tool-level gates; text unchanged).
-    [Obsolete("Use ValidateAndApplyService")]
-    internal static Task<ResultError> BuildValidationRejectionAsync(
-        string operationName,
-        DiagnosticReport validation,
-        IReadOnlyDictionary<FilePathWrapper, string> changes,
-        IWorkspaceManager workspaceManager,
-        Func<DiagnosticReport, CancellationToken, Task<string>>? describeValidationFailure,
-        Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>>? describeEditImpact,
-        CancellationToken cancellationToken)
-        => new ValidateAndApplyService(WorkspaceRoles.Of<IEditAttributionLedgerProvider>(workspaceManager)).BuildValidationRejectionAsync(
-            operationName, validation, changes, workspaceManager, describeValidationFailure, describeEditImpact, cancellationToken);
 
     /// <summary>The name the written files are detached under: the payload lands at <c>successData.changedFiles</c> in the result store.</summary>
     public const string ChangedFilesPayloadName = "changedFiles";
