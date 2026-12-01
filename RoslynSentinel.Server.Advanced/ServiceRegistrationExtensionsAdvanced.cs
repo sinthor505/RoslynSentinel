@@ -88,7 +88,14 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         }
 
         // Sees the claude-lean widening above, so it stays after that block.
-        RoslynSentinelServiceExtensionsBasic.AddStartupToolClasses(services, ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.AdvancedToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)));
+        var selectedAdvancedTypes = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.AdvancedToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
+
+        // Every [McpServerToolType] class of the Advanced and Experimental assemblies is registered; the filter carries
+        // today's served names (see the Basic registration).
+        var advancedAssemblies = ToolClassRegistry.AdvancedToolClassTypes.Select(t => t.Assembly).Distinct().ToArray();
+        var allAdvancedTypes = DeclaredToolCatalog.Instance.TypesIn(advancedAssemblies).Union(selectedAdvancedTypes).ToList();
+        ToolSurfaceFilterBuilder.GetOrAdd(services).AddSurface(allAdvancedTypes, selectedAdvancedTypes, resolvedExcludeTools, hideTools);
+        RoslynSentinelServiceExtensionsBasic.AddStartupToolClasses(services, allAdvancedTypes);
 
         return mcpBuilder;
     }

@@ -27,6 +27,14 @@ public class ToolSurfaceStartupPopulationTests
         new(new[] { typeof(WorkspaceTools) }),
     ];
 
+    // TODO test-writer: semantic rewrite for Step 5 (registry order, filter-driven Tools); this helper only keeps the file compiling.
+    private static ToolSurfaceStartupPopulation NewPopulation(IServiceProvider services, IEnumerable<ToolSurfaceStartupRequest> requests)
+    {
+        var registry = new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, requests);
+        var names = McpToolSchemaPatcher.DiscoverToolMethods(requests.SelectMany(r => r.ToolTypes).Select(t => t.Assembly).Distinct()).Select(t => t.ToolName);
+        return new ToolSurfaceStartupPopulation(registry, new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter(names, Array.Empty<string>()));
+    }
+
     // Reflection mirror of the expected order: request by request, type by type, each type's
     // [McpServerTool] methods in GetMethods order, named by the attribute Name or the method name.
     private static List<(MethodInfo Method, Type ToolType, string Name)> ExpectedMethods(IEnumerable<ToolSurfaceStartupRequest> requests)
@@ -84,7 +92,7 @@ public class ToolSurfaceStartupPopulationTests
     [Test]
     public void PostConfigure_TwoOptionsInstances_GetTheSameToolInstances()
     {
-        var population = new ToolSurfaceStartupPopulation(new ServiceCollection().BuildServiceProvider(), StartupRequests());
+        var population = NewPopulation(new ServiceCollection().BuildServiceProvider(), StartupRequests());
         var first = new McpServerOptions();
         var second = new McpServerOptions();
 
@@ -108,7 +116,7 @@ public class ToolSurfaceStartupPopulationTests
     [Test]
     public void PostConfigure_KeepsAnExistingCollection_AndItsEntriesFirst()
     {
-        var population = new ToolSurfaceStartupPopulation(new ServiceCollection().BuildServiceProvider(), StartupRequests());
+        var population = NewPopulation(new ServiceCollection().BuildServiceProvider(), StartupRequests());
         var builtNames = population.Tools.Select(t => t.ProtocolTool.Name).ToList();
         var duplicateName = builtNames[0];
         const string uniqueName = "ToolSurfaceStartupPopulationProbe";
@@ -139,8 +147,8 @@ public class ToolSurfaceStartupPopulationTests
     {
         // With no tools the population still creates an empty tool collection.
         var services = new ServiceCollection().BuildServiceProvider();
-        var emptyList = new ToolSurfaceStartupPopulation(services, Array.Empty<ToolSurfaceStartupRequest>());
-        var emptyTypes = new ToolSurfaceStartupPopulation(services, new[] { new ToolSurfaceStartupRequest(Array.Empty<Type>()) });
+        var emptyList = NewPopulation(services, Array.Empty<ToolSurfaceStartupRequest>());
+        var emptyTypes = NewPopulation(services, new[] { new ToolSurfaceStartupRequest(Array.Empty<Type>()) });
 
         var fromEmptyList = new McpServerOptions();
         emptyList.PostConfigure(null, fromEmptyList);

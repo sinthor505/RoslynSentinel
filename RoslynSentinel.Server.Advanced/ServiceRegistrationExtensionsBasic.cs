@@ -449,9 +449,14 @@ public static class RoslynSentinelServiceExtensionsBasic
         // startup. The per-tool allow-list already keeps the non-Core tools out of the startup surface
         // (ToolSurfaceStartupPopulation applies it), so widening the set here registers dependencies only. Rebinding (not mutating) keeps the
         // ActiveToolSurface/WriteToolAdviceHelper sets above - what McpServerStatusTool and advice report - exact.
+        // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
+        // Outside claude-lean (or with ToolsetControlTools excluded) the supported-class set is empty.
+        // TODO --toolsets outside claude-lean now reaches ToolsetService (no longer 'ignored'); revisit in the toolset-resolution step.
+        bool toolsetControlActive = false;
+        IReadOnlySet<string> toolsetSupportedClasses = new HashSet<string>(StringComparer.Ordinal);
         if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode))
         {
-            bool toolsetControlActive = activeToolClasses.Contains("ToolsetControlTools");
+            toolsetControlActive = activeToolClasses.Contains("ToolsetControlTools");
             activeToolClasses = new HashSet<string>(activeToolClasses, StringComparer.OrdinalIgnoreCase);
             foreach (var onDemandClass in ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Where(c => !resolvedExcludeTools.Contains(c)))
             {
@@ -462,14 +467,11 @@ public static class RoslynSentinelServiceExtensionsBasic
 
             if (toolsetControlActive)
             {
-                services.AddSingleton(sp => new ToolsetService(
-                    sp.GetRequiredService<ToolSurfaceController>(),
-                    sp,
-                    // Excluded classes stay unavailable to toolsets too: SubAgent is on demand (modelEval) and the
-                    // child server's --exclude-tools=SubAgentTools recursion guard must still hold there.
-                    new HashSet<string>(
-                        ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Where(c => !resolvedExcludeTools.Contains(c)),
-                        StringComparer.Ordinal)));
+                // Excluded classes stay unavailable to toolsets too: SubAgent is on demand (modelEval) and the
+                // child server's --exclude-tools=SubAgentTools recursion guard must still hold there.
+                toolsetSupportedClasses = new HashSet<string>(
+                    ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Where(c => !resolvedExcludeTools.Contains(c)),
+                    StringComparer.Ordinal);
                 // Per-tab toolset persistence (toolsets.json in the tab state dir). Only when the tab dir is known;
                 // ApplyStartupToolsets restores from it and subscribes Save to EnabledToolSetsChanged.
                 var tabStateDir = ServerInstancePaths.Current.TabStateDir;
@@ -483,8 +485,21 @@ public static class RoslynSentinelServiceExtensionsBasic
             }
         }
 
+        var supportedClasses = toolsetSupportedClasses;
+        services.AddSingleton(sp => new ToolsetService(sp.GetRequiredService<ToolSurfaceController>(), sp, supportedClasses));
+
         // Sees the claude-lean widened set, so this stays after the activeToolClasses rebinding in the claude-lean block above.
-        AddStartupToolClasses(services, ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)));
+        var selectedBasicTypes = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
+
+        // Every [McpServerToolType] class of the Basic assembly is registered (the registry builds every tool once); the filter
+        // below carries today's served names, so a mode still serves exactly the tools it served before. The union keeps a
+        // selected table class that lacks the attribute registered.
+        var allBasicTypes = DeclaredToolCatalog.Instance.TypesIn(typeof(ServerStatusTools).Assembly).Union(selectedBasicTypes).ToList();
+        var filterBuilder = ToolSurfaceFilterBuilder.GetOrAdd(services);
+        filterBuilder.AllowList = toolAllowList;
+        filterBuilder.AddSurface(allBasicTypes, selectedBasicTypes, resolvedExcludeTools, hideTools);
+        AddStartupToolClasses(services, allBasicTypes);
+        services.TryAddSingleton(sp => new ToolRegistry(sp, sp.GetServices<ToolSurfaceStartupRequest>()));
     }
 
     /// <summary>

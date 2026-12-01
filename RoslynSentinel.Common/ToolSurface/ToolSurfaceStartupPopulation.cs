@@ -1,36 +1,30 @@
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Common;
 
 /// <summary>
 /// Adds the startup tools to every <see cref="McpServerOptions"/> the options system builds (stateless HTTP builds one
 /// per request), creating the collection when it is null. The tools are built once, on first use, by
-/// <see cref="ToolSurfaceController.BuildStartupTools"/>.
+/// <see cref="ToolRegistry"/>; <see cref="ToolSurfaceFilter"/> picks the enabled ones on every call.
 /// </summary>
 public sealed class ToolSurfaceStartupPopulation : IPostConfigureOptions<McpServerOptions>
 {
-    private readonly IServiceProvider _services;
-    private readonly IEnumerable<ToolSurfaceStartupRequest> _requests;
-    private readonly ToolAllowList? _allowList;
-    private readonly Lazy<IReadOnlyList<McpServerTool>> _tools;
+    private readonly ToolRegistry _registry;
+    private readonly ToolSurfaceFilter _filter;
 
-    /// <summary>Creates the population service from the startup requests.</summary>
-    /// <param name="services">Service provider handed to <see cref="ToolSurfaceController.BuildStartupTools"/>.</param>
-    /// <param name="requests">The startup requests, one per registration method, in tools/list order.</param>
-    /// <param name="allowList">Optional allow list; null means no tool name is filtered out.</param>
-    public ToolSurfaceStartupPopulation(IServiceProvider services, IEnumerable<ToolSurfaceStartupRequest> requests, ToolAllowList? allowList = null)
+    /// <summary>Creates the population service over the tool registry and the enabled-name filter.</summary>
+    /// <param name="registry">Every tool, built once on first read.</param>
+    /// <param name="filter">The enabled-name set, read on every options build.</param>
+    public ToolSurfaceStartupPopulation(ToolRegistry registry, ToolSurfaceFilter filter)
     {
-        _services = services;
-        _requests = requests;
-        _allowList = allowList;
-        _tools = new Lazy<IReadOnlyList<McpServerTool>>(
-            () => ToolSurfaceController.BuildStartupTools(_requests.ToList(), _allowList, _services),
-            LazyThreadSafetyMode.ExecutionAndPublication);
+        _registry = registry;
+        _filter = filter;
     }
 
-    /// <summary>The startup tools in tools/list order, built on first read.</summary>
-    public IReadOnlyList<McpServerTool> Tools => _tools.Value;
+    /// <summary>The currently enabled tools in registry order; recomputed on every read.</summary>
+    public IReadOnlyList<McpServerTool> Tools => _registry.Tools.Where(t => _filter.IsEnabled(t.ProtocolTool.Name)).ToList();
 
     /// <summary>
     /// Adds the startup tools to the given options, creating its tool collection when it is null, even when there are no tools.
