@@ -77,6 +77,9 @@ public static class TestEngines
     public static ValidationEngine ValidationEngine(IWorkspaceManager workspaceManager, DiffEngine diffEngine, ILogger<ValidationEngine> logger) =>
         ActivatorUtilities.CreateInstance<ValidationEngine>(CreateProvider(workspaceManager), workspaceManager, diffEngine, logger);
 
+    public static ValidateAndApplyService ValidateAndApplyService(IWorkspaceManager workspaceManager) =>
+        new ValidateAndApplyService(workspaceManager as IEditAttributionLedgerProvider);
+
     public static StructuralRefinementEngine StructuralRefinementEngine(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<StructuralRefinementEngine>(CreateProvider(workspaceManager), workspaceManager);
 

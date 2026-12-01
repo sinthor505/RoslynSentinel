@@ -71,6 +71,7 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<TestInstanceLauncher>();
         services.AddSingleton<ThreadSafetyEngine>();
         services.AddSingleton<ValidationEngine>();
+        services.AddSingleton(sp => new ValidateAndApplyService(sp.GetService<IEditAttributionLedgerProvider>()));
         services.TryAddSingleton(new StoppedByScriptMarker(WasFound: false, Details: null));
 
         return services;
