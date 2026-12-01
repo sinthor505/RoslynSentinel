@@ -95,7 +95,7 @@ public class EditImpactGateWiringTests
             [new FilePathWrapper(workspace.PathOf(PricingRelativePath))] = PricingSource.Replace("CalcDisc", "CalculateDiscountedTotal"),
         };
 
-        var outcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             new ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, changes, "TestOperation",
             dryRun: true, describeEditImpact: describeEditImpact);
 

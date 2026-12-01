@@ -155,7 +155,7 @@ public class WorkspaceReloadTrackingTests
         var validationEngine = new ValidationEngine(_manager);
         var logger = NullLogger<IWorkspaceManager>.Instance;
 
-        var csprojOutcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var csprojOutcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             validationEngine,
             _manager,
             logger,
@@ -164,7 +164,7 @@ public class WorkspaceReloadTrackingTests
 
         Assert.That(csprojOutcome.ReloadPending, Is.True, "a .csproj write needed a full reload");
 
-        var csOutcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var csOutcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             validationEngine,
             _manager,
             logger,
