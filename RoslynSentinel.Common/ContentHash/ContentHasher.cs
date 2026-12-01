@@ -3,7 +3,7 @@ using System.Text;
 
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ContentHash;
 
 /// <summary>Computes the truncated content hash stored in <c>[ContentHash(purpose, hash)]</c> attributes.</summary>
 public static class ContentHasher

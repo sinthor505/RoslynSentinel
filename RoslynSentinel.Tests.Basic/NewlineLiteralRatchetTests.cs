@@ -19,7 +19,7 @@ public class NewlineLiteralRatchetTests
     {
         "RoslynSentinel.Common/RoslynFormattingHelper.cs",
         "RoslynSentinel.Common/EolUtilities.cs",
-        "RoslynSentinel.Common/ContentHasher.cs",
+        "RoslynSentinel.Common/ContentHash/ContentHasher.cs",
     };
 
     // These literals were measured on 2026-10-26 (Step 8z of docs/current/plans/closed/plan_eol_policy_and_write_chokepoint.md).

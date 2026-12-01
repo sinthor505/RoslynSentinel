@@ -1,6 +1,7 @@
 using System.Reflection;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 

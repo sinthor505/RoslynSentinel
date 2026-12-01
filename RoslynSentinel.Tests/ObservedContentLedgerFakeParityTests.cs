@@ -5,6 +5,7 @@
 #pragma warning disable CS8618
 
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

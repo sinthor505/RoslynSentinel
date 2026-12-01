@@ -44,9 +44,6 @@ RoslynSentinel.Common/Configuration/ExternalEnvironmentSettings.cs
 RoslynSentinel.Common/Configuration/StartupSetting.cs
 RoslynSentinel.Common/Configuration/StartupSettings.cs
 RoslynSentinel.Common/ConsumesAttribute.cs
-RoslynSentinel.Common/ContentFingerprint.cs
-RoslynSentinel.Common/ContentHashAttributeGenerator.cs
-RoslynSentinel.Common/ContentHasher.cs
 RoslynSentinel.Common/ContextHelper.cs
 RoslynSentinel.Common/CrossProcessWriteLock.cs
 RoslynSentinel.Common/DataTag.cs

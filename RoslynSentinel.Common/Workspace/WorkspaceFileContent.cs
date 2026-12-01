@@ -1,4 +1,5 @@
 using System.Text;
+using RoslynSentinel.Common.ContentHash;
 
 namespace RoslynSentinel.Common;
 

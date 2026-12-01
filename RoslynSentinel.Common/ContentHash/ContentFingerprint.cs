@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ContentHash;
 
 /// <summary>
 /// SHA-256 content fingerprint, hex-encoded lowercase. Not a security boundary; used only to
