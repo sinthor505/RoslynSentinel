@@ -40,11 +40,8 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<DiscoveryEngine>();
         services.AddSingleton<ImpactAnalyzer>();
         services.AddSingleton<InventoryEngine>();
-        services.AddSingleton<ISolutionProvider>(sp => sp.GetRequiredService<PersistentWorkspaceManager>());
-        services.AddSingleton<IWorkspaceManager>(sp => sp.GetRequiredService<PersistentWorkspaceManager>());
-        services.AddSingleton<IWorkspaceReader>(sp => sp.GetRequiredService<PersistentWorkspaceManager>());
+        services.AddPersistentWorkspace();
         services.AddSingleton<MsToolAugmentEngine>();
-        services.AddSingleton<PersistentWorkspaceManager>();
         services.AddSingleton<IRepoProbe>(_ => GitBackendWarmup.Shared);
         // Process-wide static installed here so both production hosts and the shared test host (TestEngines.CreateProvider calls this extension) install it in one place; a test that swaps it must restore it.
         RepoQueryProvider.Current = GitReaders.Default;
@@ -77,5 +74,78 @@ public static class EngineServiceCollectionExtensionsBasic
         services.TryAddSingleton(new StoppedByScriptMarker(WasFound: false, Details: null));
 
         return services;
+    }
+
+    /// <summary>
+    /// Workspace role interfaces that <see cref="PersistentWorkspaceManager"/> serves through the container.
+    /// IScopedOperationLedger is deliberately absent: PWM's constructor takes it, so forwarding it to PWM
+    /// would be circular, and the bare ledger engine would bypass PWM's opener logic.
+    /// </summary>
+    private static readonly System.Type[] WorkspaceRoleTypes = new System.Type[]
+    {
+        typeof(IWorkspaceManager),
+        typeof(ISolutionProvider),
+        typeof(IWorkspaceReader),
+        typeof(IWorkspaceMutator),
+        typeof(IWorkspaceHealthReporter),
+        typeof(IManualCircuitBreaker),
+        typeof(IAutomaticCircuitBreaker),
+        typeof(IUnrecoverableBreaker),
+        typeof(IRateLimiter),
+        typeof(ISymbolResolver),
+        typeof(IObservedContentLedger),
+        typeof(IWorkspaceReloadFailureProvider),
+        typeof(IEditAttributionLedgerProvider),
+        typeof(IEditEffectIndexProvider),
+        typeof(IEdgeGateLeaseSource),
+        typeof(IBackgroundReloadSource),
+    };
+
+    /// <summary>
+    /// Registers every workspace role interface as a forward to <paramref name="source"/>. A role resolves to
+    /// the source instance when that instance implements the role, otherwise to null.
+    /// </summary>
+    public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, System.Func<System.IServiceProvider, IWorkspaceManager> source)
+    {
+        foreach (var type in WorkspaceRoleTypes)
+        {
+            // type is a per-iteration local, so each registration's closure keeps its own role.
+            // null! is intended: it is the result when the instance lacks the role.
+            services.AddSingleton(type, sp => source(sp) is { } m && type.IsInstanceOfType(m) ? m : null!);
+        }
+        return services;
+    }
+
+    /// <summary>
+    /// Registers every workspace role interface against a fixed <paramref name="instance"/>. A role the instance
+    /// does not implement is registered as null.
+    /// </summary>
+    public static IServiceCollection AddWorkspaceRoles(this IServiceCollection services, IWorkspaceManager instance)
+    {
+        foreach (var type in WorkspaceRoleTypes)
+        {
+            // Last registration wins: a test container that also called AddRoslynSentinelEnginesBasic() must not
+            // fall through to the production factory and a second real PWM, so every role is re-registered here.
+            // AddSingleton(Type, object) rejects a null instance, hence the factory; null is intended when the
+            // instance lacks the role.
+            if (type.IsInstanceOfType(instance))
+            {
+                services.AddSingleton(type, instance);
+            }
+            else
+            {
+                services.AddSingleton(type, _ => null!);
+            }
+        }
+        return services;
+    }
+
+    /// <summary>
+    /// Registers <see cref="PersistentWorkspaceManager"/> and every workspace role interface as a forward to that singleton.
+    /// </summary>
+    public static IServiceCollection AddPersistentWorkspace(this IServiceCollection services)
+    {
+        services.AddSingleton<PersistentWorkspaceManager>();
+        return services.AddWorkspaceRoles(sp => sp.GetRequiredService<PersistentWorkspaceManager>());
     }
 }
