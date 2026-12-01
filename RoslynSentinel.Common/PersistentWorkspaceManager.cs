@@ -74,7 +74,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private const bool AllowExactRestoreWhenWorkspaceStale = false;
 
     /// <summary>Per-instance EOL mode override; the effective mode is this, else <see cref="EolPolicyOptions.Mode"/>. Lets tests pick a mode without touching the static.</summary>
-    public EolMode? EolModeOverride { get; set; }
+    public EolMode? EolModeOverride { get => _eolPrePass.ModeOverride; set => _eolPrePass.ModeOverride = value; }
 
     // Edit attribution ledger, not the scoped operation ledger. Owned here and deliberately not registered in DI,
     // so there is only one live instance; ScopedOperationLedgerEngine has a DI copy that differs from the live one.
@@ -353,6 +353,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <inheritdoc />
     public EdgeGateLease Lease => _edgeGateLease;
 
+    private readonly EolPrePass _eolPrePass;
+
     private readonly IRepoProbe? _repoProbe;
 
     private readonly IWorkspaceWarmup? _warmup;
@@ -362,6 +364,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IScopedOperationLedger? ledger = null, ActiveToolSurface? activeToolSurface = null, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
     {
         _logger = logger;
+        _eolPrePass = new EolPrePass(logger);
         _ledger = ledger ?? new ScopedOperationLedgerEngine();
         _activeToolSurface = activeToolSurface;
         _repoProbe = repoProbe;
@@ -2895,64 +2898,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     /// <inheritdoc/>
     public string ResolveEol(string filePath, string? preImageText)
-    {
-        return EolResolver.Resolve(EolModeOverride ?? EolPolicyOptions.Mode, preImageText, EditorConfigEolReader.Read(filePath));
-    }
+        => _eolPrePass.ResolveEol(filePath, preImageText);
 
-    // Resolver-based EOL pre-pass for ApplyProposedChangesAsync (plan_eol_policy_and_write_chokepoint.md step 5).
-    // For every change: computes the bytes to write (whole-file conversion to the resolved target), and records an
-    // attribution finding when the pre-image was itself not in the resolved style (it was written outside the
-    // chokepoint). The finding is a record, never a refusal. Refusal is non-null only when the converted content is not
-    // a single line-ending style; RefusalFile names the offending file. Nothing is written here.
-    private (Dictionary<string, string> ContentsToWrite, List<Finding> Findings, string? Refusal, string? RefusalFile) ComputeEolPrePass(
+    private EolPrePassResult ComputeEolPrePass(
         IReadOnlyDictionary<FilePathWrapper, string> changes,
         IReadOnlyDictionary<string, string?> preImages,
         bool exactRestore,
         string? operationLabel,
         bool verbatim = false)
-    {
-        var mode = EolModeOverride ?? EolPolicyOptions.Mode;
-        var contentsToWrite = new Dictionary<string, string>();
-        var findings = new List<Finding>();
-
-        foreach (var change in changes)
-        {
-            string filePath = change.Key;
-            var editorConfigEol = EditorConfigEolReader.Read(filePath);
-            preImages.TryGetValue(filePath, out var pre);
-
-            if (!EolWritePolicy.TryComputeContentToWrite(mode, filePath, pre, change.Value, editorConfigEol, exactRestore, out var contentToWrite, out var refusalMessage, verbatim))
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("{Message}", refusalMessage);
-                }
-
-                return (contentsToWrite, findings, refusalMessage ?? $"EOL change refused for '{filePath}'.", filePath);
-            }
-
-            contentsToWrite[filePath] = contentToWrite;
-
-            // A verbatim write keeps the text as given, so a differing pre-image style is not an attribution concern either.
-            if (exactRestore || verbatim || pre is null)
-            {
-                continue;
-            }
-
-            var preCounts = EolChangeGuard.Count(pre);
-            if (preCounts.Total > 0 && (!preCounts.IsSingleStyle || preCounts.DominantTerminator != ResolveEol(filePath, pre)))
-            {
-                var message = $"pre-image of '{filePath}' was written outside the chokepoint (line endings: {preCounts.Describe()}); caller: {operationLabel ?? "unknown caller"}";
-                findings.Add(new Finding("WriteChokepoint", message, FindingSeverity.Caution));
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("{Message}", message);
-                }
-            }
-        }
-
-        return (contentsToWrite, findings, null, null);
-    }
+        => _eolPrePass.ComputeEolPrePass(changes, preImages, exactRestore, operationLabel, verbatim);
 
     /// <summary>
     /// Builds the info finding reported when a batch wrote existing files this agent never read, so the stale-read guard could not check them.
