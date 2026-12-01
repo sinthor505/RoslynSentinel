@@ -1712,62 +1712,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// solutions (no real .sln backing) return an empty list.
     /// </summary>
     public List<SolutionFolderItem> GetSolutionFolderItems()
-    {
-        var slnPath = CurrentSolution?.FilePath ?? SolutionPath;
-        if (string.IsNullOrEmpty(slnPath) || !slnPath.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || !File.Exists(slnPath))
-        {
-            return [];
-        }
-
-        var items = new List<SolutionFolderItem>();
-        var currentFolderName = "";
-        var inSolutionItemsSection = false;
-
-        foreach (var rawLine in File.ReadLines(slnPath))
-        {
-            var line = rawLine.Trim();
-
-            if (line.StartsWith("Project(", StringComparison.Ordinal))
-            {
-                // Project("{TYPE-GUID}") = "Name", "Path-or-Name", "{PROJECT-GUID}"
-                var eq = line.IndexOf('=');
-                if (eq >= 0)
-                {
-                    var firstField = line[(eq + 1)..].Split(',').FirstOrDefault();
-                    currentFolderName = firstField?.Trim().Trim('"') ?? "";
-                }
-                continue;
-            }
-
-            if (line.StartsWith("ProjectSection(SolutionItems)", StringComparison.OrdinalIgnoreCase))
-            {
-                inSolutionItemsSection = true;
-                continue;
-            }
-
-            if (line.StartsWith("EndProjectSection", StringComparison.OrdinalIgnoreCase))
-            {
-                inSolutionItemsSection = false;
-                continue;
-            }
-
-            if (inSolutionItemsSection)
-            {
-                // Each line is "relative\path = relative\path" (the two sides are always identical).
-                var eq = line.IndexOf('=');
-                if (eq > 0)
-                {
-                    var relativePath = line[..eq].Trim();
-                    if (!string.IsNullOrEmpty(relativePath))
-                    {
-                        items.Add(new SolutionFolderItem(relativePath, currentFolderName));
-                    }
-                }
-            }
-        }
-
-        return items;
-    }
+        => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);
 
     /// <summary>
     /// Sliding-window rate limiter for MCP tool calls.
@@ -1924,25 +1869,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal CrossProcessWriteLockOptions WriteLockOptions { get; set; } = new();
 
     public HealthComponents GetHealthComponents()
-    {
-        var roslynVersion = typeof(Solution).Assembly.GetName().Version?.ToString() ?? "Unknown";
-        var msbuildInstance = MSBuildLocator.IsRegistered
-            ? MSBuildLocator.QueryVisualStudioInstances().FirstOrDefault(i => i.MSBuildPath == MSBuildLocator.QueryVisualStudioInstances().First().MSBuildPath)
-            : null; // Simplified logic to find registered instance
-
-        // Better way to find if any instance is registered
-        var instances = MSBuildLocator.QueryVisualStudioInstances().ToList();
-        var registeredInstance = instances.FirstOrDefault(); // MSBuildLocator doesn't expose which one is registered easily without trying
-
-        return new HealthComponents(
-            RoslynAvailable: true,
-            RoslynVersion: roslynVersion,
-            MsBuildFound: MSBuildLocator.IsRegistered || instances.Count != 0,
-            MsBuildVersion: instances.FirstOrDefault()?.Version.ToString(),
-            DotnetSdkAvailable: true, // We know it's available since we are running
-            DotnetSdkVersion: Environment.Version.ToString()
-        );
-    }
+        => WorkspaceStatusBuilder.BuildHealthComponents();
 
     public WorkspaceStatus GetWorkspaceStatus()
     {
