@@ -47,6 +47,7 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// <paramref name="includeTools"/>/<paramref name="excludeTools"/> overrides -> see
     /// <see cref="ServerStartupHelpers.ResolveActiveToolClasses"/>) and the centralized error filter.
     /// </summary>
+    [Obsolete("Use the ToolsetResolveResult overload")]
     public static IMcpServerBuilder AddRoslynSentinelToolsBasic(
         this IMcpServerBuilder mcpBuilder,
         IServiceCollection services,
@@ -54,6 +55,28 @@ public static class RoslynSentinelServiceExtensionsBasic
         HashSet<string>? includeTools = null,
         HashSet<string>? excludeTools = null,
         IReadOnlySet<string>? hideTools = null)
+    {
+        var surface = LegacyModeToolset.Build(
+            activeModes,
+            includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            hideTools ?? new HashSet<string>(StringComparer.Ordinal),
+            DeclaredToolCatalog.Instance);
+        return AddRoslynSentinelToolsBasicCore(mcpBuilder, services, activeModes, includeTools, excludeTools, surface);
+    }
+
+    /// <summary>
+    /// The registration shared by the legacy and the resolved-surface overloads. <paramref name="activeModes"/>, <paramref name="includeTools"/>
+    /// and <paramref name="excludeTools"/> still feed the status report and the claude-lean dependency registrations;
+    /// the served and locked names come from <paramref name="surface"/> only.
+    /// </summary>
+    internal static IMcpServerBuilder AddRoslynSentinelToolsBasicCore(
+        IMcpServerBuilder mcpBuilder,
+        IServiceCollection services,
+        HashSet<string> activeModes,
+        HashSet<string>? includeTools,
+        HashSet<string>? excludeTools,
+        ToolsetResolveResult surface)
     {
         // Wire result marshaller (plan_wire_result_marshaller.md Step 2). Registered unless the switch is off (the default is on),
         // so with ROSLYNSENTINEL_RESULT_MARSHALLER=off there is no IToolResultMarshaller and MarshalResult stays the SDK's identity.
@@ -85,7 +108,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // once that response has been written. Shared by both flavors and both transports because Advanced calls this method.
         services.TryAddSingleton(_ => new ResponseGatedProcessExit());
 
-        RegisterRoslynSentinelToolsBasic(services, mcpBuilder, activeModes, includeTools, excludeTools, hideTools);
+        RegisterRoslynSentinelToolsBasic(services, mcpBuilder, activeModes, includeTools, excludeTools, surface);
 
         // Add centralized error filters, in CallToolFilterRegistrations order (the first registered is the outermost).
         mcpBuilder.WithRequestFilters(filters =>
@@ -107,7 +130,26 @@ public static class RoslynSentinelServiceExtensionsBasic
     public static IMcpServerBuilder AddRoslynSentinelToolsBasic(this IMcpServerBuilder mcpBuilder,
         IServiceCollection services, ToolsetResolveResult surface)
     {
-        throw new NotImplementedException(); // TODO implement (Step 10)
+        var (activeModes, includeTools) = LegacyArgsFor(surface);
+        return AddRoslynSentinelToolsBasicCore(mcpBuilder, services, activeModes, includeTools, null, surface);
+    }
+
+    /// <summary>
+    /// The status-report and dependency inputs of the shared registration for a resolved surface: claude-lean keeps its mode (its
+    /// toolset-service and tab-store registrations key on it); any other surface names its tools' classes as the active classes.
+    /// </summary>
+    // TODO P2 (Step 11): the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.
+    internal static (HashSet<string> ActiveModes, HashSet<string> IncludeTools) LegacyArgsFor(ToolsetResolveResult surface)
+    {
+        if (string.Equals(surface.ToolsetName, ToolClassRegistry.ClaudeLeanMode, StringComparison.OrdinalIgnoreCase))
+        {
+            return (new HashSet<string>([ToolClassRegistry.ClaudeLeanMode], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
+
+        var classByTool = DeclaredToolCatalog.Instance.ClassByTool;
+        var classes = surface.EnabledToolNames.Where(classByTool.ContainsKey).Select(n => classByTool[n]);
+        return (new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(classes, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -341,7 +383,7 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// <summary>Names of the call-tool filters in the order <see cref="AddRoslynSentinelToolsBasic"/> registers them (outermost first), for the current error-policy mode.</summary>
     public static IReadOnlyList<string> CallToolFilterNames => BuildCallToolFilterRegistrations().Select(r => r.Name).ToArray();
 
-    private static void RegisterRoslynSentinelToolsBasic(IServiceCollection services, IMcpServerBuilder mcpBuilder, HashSet<string> activeModes, HashSet<string>? includeTools = null, HashSet<string>? excludeTools = null, IReadOnlySet<string>? hideTools = null)
+    private static void RegisterRoslynSentinelToolsBasic(IServiceCollection services, IMcpServerBuilder mcpBuilder, HashSet<string> activeModes, HashSet<string>? includeTools, HashSet<string>? excludeTools, ToolsetResolveResult surface)
     {
         // The input is static, so every host and test host fails the same way, instead of a silently dead tool.
         var tableProblems = ToolClassRegistry.DescribeToolClassTableProblems(ToolClassRegistry.ModeToToolClasses, ToolClassRegistry.BasicToolClassTypes, ToolClassRegistry.AdvancedToolClassTypes);
@@ -364,22 +406,10 @@ public static class RoslynSentinelServiceExtensionsBasic
         // every class declaring a tool WriteToolAdviceHelper may name is in
         // ModeToToolClasses, so this resolution already sees all of them -> Advanced adds no
         // whole-file-write tools. See WriteToolAdviceHelper's remarks.
-        // The exclusive claude-lean mode also restricts WHICH tools of its classes are registered.
-        // The legacy path's per-tool name set (claude-lean: its Core tool names; --hide-tools: every discovered tool minus
-        // the hidden names; otherwise null = no per-tool narrowing). It is only an input to the ToolSurfaceFilterBuilder;
-        // the ToolAllowList singleton is no longer registered. Per-tool hiding (--hide-tools) exists because WriteFile
-        // shares a class with DeleteFile, so the per-class --exclude-tools cannot hide it alone. WriteToolAdviceHelper and
-        // ActiveToolSurface read ToolSurfaceFilter.EnabledToolNames (resolved lazily, after the Basic and Advanced
-        // registrations have both fed the builder), so advice and status are per-tool in every mode.
-        IReadOnlySet<string>? legacyAllowedNames = activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)
-            ? new HashSet<string>(ToolClassRegistry.ClaudeLeanToolNames.Where(n => hideTools is null || !hideTools.Contains(n)), StringComparer.Ordinal)
-            : hideTools is { Count: > 0 }
-                ? new HashSet<string>(McpToolSchemaPatcher.DiscoverToolMethods(
-                        AppDomain.CurrentDomain.GetAssemblies()
-                            .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true))
-                    .Select(t => t.ToolName)
-                    .Where(n => !hideTools.Contains(n)), StringComparer.Ordinal)
-                : null;
+        // The per-tool served and locked names come from the resolved surface (the legacy path computes them in
+        // LegacyModeToolset.Build); WriteToolAdviceHelper and ActiveToolSurface read ToolSurfaceFilter.EnabledToolNames
+        // (resolved lazily, after the Basic and Advanced registrations have both fed the builder), so advice and status
+        // are per-tool in every mode.
 
         // The default schema patches are registered as instances from DefaultToolSchemaPatches.All (the classes are
         // internal to Common, so the generic ServiceDescriptor.Singleton<IToolSchemaPatch, X>() form would be CS0122 here).
@@ -500,8 +530,9 @@ public static class RoslynSentinelServiceExtensionsBasic
         // selected table class that lacks the attribute registered.
         var allBasicTypes = DeclaredToolCatalog.Instance.TypesIn(typeof(ServerStatusTools).Assembly).Union(selectedBasicTypes).ToList();
         var filterBuilder = ToolSurfaceFilterBuilder.GetOrAdd(services);
-        filterBuilder.AllowedNames = legacyAllowedNames;
-        filterBuilder.AddSurface(allBasicTypes, selectedBasicTypes, resolvedExcludeTools, hideTools);
+        // The surface names what is served and locked; the builder keeps the tools of the registered types it names.
+        filterBuilder.AllowedNames = surface.EnabledToolNames;
+        filterBuilder.AddSurface(allBasicTypes, allBasicTypes, null, surface.LockedToolNames);
         AddStartupToolClasses(services, allBasicTypes);
         services.TryAddSingleton(sp => new ToolRegistry(sp, sp.GetServices<ToolSurfaceStartupRequest>()));
     }

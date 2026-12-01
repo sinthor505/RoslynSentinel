@@ -49,6 +49,7 @@ public static class RoslynSentinelServiceExtensionsAdvanced
     /// time because nothing forced the two lists to stay in sync). Only registers the additional
     /// tool classes/modes Advanced has that Basic doesn't.
     /// </summary>
+    [Obsolete("Use the ToolsetResolveResult overload")]
     public static IMcpServerBuilder AddRoslynSentinelToolsAdvanced(
         this IMcpServerBuilder mcpBuilder,
         IServiceCollection services,
@@ -56,6 +57,24 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         HashSet<string>? includeTools = null,
         HashSet<string>? excludeTools = null,
         IReadOnlySet<string>? hideTools = null)
+    {
+        var surface = LegacyModeToolset.Build(
+            activeModes,
+            includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            hideTools ?? new HashSet<string>(StringComparer.Ordinal),
+            DeclaredToolCatalog.Instance);
+        return AddRoslynSentinelToolsAdvancedCore(mcpBuilder, services, activeModes, includeTools, excludeTools, surface);
+    }
+
+    /// <summary>The registration shared by the legacy and the resolved-surface overloads (see the Basic core).</summary>
+    private static IMcpServerBuilder AddRoslynSentinelToolsAdvancedCore(
+        IMcpServerBuilder mcpBuilder,
+        IServiceCollection services,
+        HashSet<string> activeModes,
+        HashSet<string>? includeTools,
+        HashSet<string>? excludeTools,
+        ToolsetResolveResult surface)
     {
         var resolvedIncludeTools = includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var resolvedExcludeTools = excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -65,7 +84,7 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         // Basic's registration only acts on the Basic tool classes in ModeToToolClasses, so an
         // Advanced-only --include-tools name (e.g. AsyncifyTools) is inert there -> it's
         // handled below against the same map instead.
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, resolvedIncludeTools, resolvedExcludeTools, hideTools);
+        RoslynSentinelServiceExtensionsBasic.AddRoslynSentinelToolsBasicCore(mcpBuilder, services, activeModes, resolvedIncludeTools, resolvedExcludeTools, surface);
 
         // Unconditional, mode-independent dependencies of the Advanced tool classes (ToolGraph, FailureRouter).
         services.AddRoslynSentinelToolServicesAdvanced();
@@ -94,7 +113,9 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         // today's served names (see the Basic registration).
         var advancedAssemblies = ToolClassRegistry.AdvancedToolClassTypes.Select(t => t.Assembly).Distinct().ToArray();
         var allAdvancedTypes = DeclaredToolCatalog.Instance.TypesIn(advancedAssemblies).Union(selectedAdvancedTypes).ToList();
-        ToolSurfaceFilterBuilder.GetOrAdd(services).AddSurface(allAdvancedTypes, selectedAdvancedTypes, resolvedExcludeTools, hideTools);
+        var filterBuilder = ToolSurfaceFilterBuilder.GetOrAdd(services);
+        filterBuilder.AllowedNames = surface.EnabledToolNames;
+        filterBuilder.AddSurface(allAdvancedTypes, allAdvancedTypes, null, surface.LockedToolNames);
         RoslynSentinelServiceExtensionsBasic.AddStartupToolClasses(services, allAdvancedTypes);
 
         return mcpBuilder;
@@ -104,6 +125,7 @@ public static class RoslynSentinelServiceExtensionsAdvanced
     public static IMcpServerBuilder AddRoslynSentinelToolsAdvanced(this IMcpServerBuilder mcpBuilder,
         IServiceCollection services, ToolsetResolveResult surface)
     {
-        throw new NotImplementedException(); // TODO implement (Step 10)
+        var (activeModes, includeTools) = RoslynSentinelServiceExtensionsBasic.LegacyArgsFor(surface);
+        return AddRoslynSentinelToolsAdvancedCore(mcpBuilder, services, activeModes, includeTools, null, surface);
     }
 }
