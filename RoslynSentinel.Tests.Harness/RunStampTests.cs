@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Tests.ModelEval;

@@ -205,7 +205,6 @@ RoslynSentinel.Common/ReferenceInfo.cs
 RoslynSentinel.Common/ReplaceNodesResult.cs
 RoslynSentinel.Common/ReplaceSnippetOptions.cs
 RoslynSentinel.Common/ReplaceSnippetResult.cs
-RoslynSentinel.Common/RepoQuery.cs
 RoslynSentinel.Common/RepoRootLocator.cs
 RoslynSentinel.Common/ResponseGatedProcessExit.cs
 RoslynSentinel.Common/ResponseHint.cs

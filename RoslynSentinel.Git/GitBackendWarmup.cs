@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using LibGit2Sharp;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.RepoQuery;
 
 namespace RoslynSentinel.Git;
 

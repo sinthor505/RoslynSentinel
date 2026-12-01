@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using RoslynSentinel.Common.RepoQuery;
 
 namespace RoslynSentinel.Common;
 

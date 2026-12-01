@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using LibGit2Sharp;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.RepoQuery;
 
 namespace RoslynSentinel.Git;
 

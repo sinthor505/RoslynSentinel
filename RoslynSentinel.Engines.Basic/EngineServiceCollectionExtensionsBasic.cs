@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Common;
 using Microsoft.Extensions.Logging;
