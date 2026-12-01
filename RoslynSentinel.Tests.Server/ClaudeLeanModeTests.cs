@@ -372,4 +372,53 @@ public class ClaudeLeanModeTests
         using var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<WriteToolAdviceHelper>();
     }
+
+    // ---- non-claude-lean modes: the allow-list and write advice are per-tool too ----
+
+    [Test]
+    public void AllowedToolNames_NonLeanMode_ArePerTool()
+    {
+        // Admin selects AdminTools only: ExternalFileDrift (declared there) is allowed, Build (WorkspaceTools) is not.
+        var surface = ResolveActiveToolSurfaceForModes("Admin");
+
+        Assert.That(surface.AllowedToolNames, Is.Not.Null, "a non-claude-lean mode now carries a per-tool allow-list");
+        Assert.That(surface.AllowedToolNames, Does.Contain("ExternalFileDrift"));
+        Assert.That(surface.AllowedToolNames, Does.Not.Contain("Build"));
+    }
+
+    [Test]
+    public void WriteAdvice_NonLeanMode_FollowsServedTools()
+    {
+        // WholeFileWrite is selected alongside Admin, so WriteFile is served and may be named (positive control).
+        // Member lives in a class that is not selected, so the advice must not name it.
+        var helper = ResolveWriteToolAdviceHelperForModes("Admin", "WholeFileWrite");
+
+        Assert.That(helper.IsExposed("WriteFile"), Is.True, "positive control: WriteFile's class is selected");
+        Assert.That(helper.IsExposed("Member"), Is.False);
+        var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
+        Assert.That(advice.ToolNames, Does.Contain("WriteFile"));
+        Assert.That(advice.ToolNames, Does.Not.Contain("Member"));
+    }
+
+    private static ActiveToolSurface ResolveActiveToolSurfaceForModes(params string[] modes)
+    {
+        var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesAdvanced();
+        var mcpBuilder = services.AddMcpServer();
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: null);
+
+        using var provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<ActiveToolSurface>();
+    }
+
+    private static WriteToolAdviceHelper ResolveWriteToolAdviceHelperForModes(params string[] modes)
+    {
+        var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesAdvanced();
+        var mcpBuilder = services.AddMcpServer();
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: null);
+
+        using var provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<WriteToolAdviceHelper>();
+    }
 }
