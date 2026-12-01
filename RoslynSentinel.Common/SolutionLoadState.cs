@@ -126,18 +126,6 @@ public static class SolutionNotLoadedMessage
     }
 
     /// <summary>
-    /// Picks <see cref="LoadWaitTimedOutAfterReload"/> when <paramref name="provider"/> reports a background reload in progress,
-    /// else <see cref="LoadWaitTimedOut"/>. Takes <c>object?</c> and tests for <see cref="IBackgroundReloadSource"/> (an <c>is</c>
-    /// check) on purpose: the narrow interface keeps <see cref="IWorkspaceManager"/>, <see cref="ISolutionProvider"/> and every
-    /// fake unchanged, so a provider that does not implement it gets the plain text.
-    /// </summary>
-    [Obsolete("Use the IBackgroundReloadSource overload")]
-    public static string LoadWaitTimedOutFor(object? provider, TimeSpan waited)
-        => provider is IBackgroundReloadSource { BackgroundReloadInProgress: true }
-            ? LoadWaitTimedOutAfterReload(waited)
-            : LoadWaitTimedOut(waited);
-
-    /// <summary>
     /// Picks <see cref="LoadWaitTimedOutAfterReload"/> when <paramref name="reloadSource"/> reports a background reload in progress,
     /// else <see cref="LoadWaitTimedOut"/>.
     /// </summary>

@@ -10,7 +10,7 @@ public static class WriteRefusal
 {
     /// <summary>
     /// Maps a refused write to its <see cref="ResultError"/>. Returns false, with <paramref name="error"/> null, for any code not mapped here.
-    /// When <paramref name="ledger"/> is given (see <see cref="LedgerOf"/>), a StaleRead message names the last writer of each failed file; without it the message is unchanged.
+    /// When <paramref name="ledger"/> is given (see <see cref="LedgerOf(IEditAttributionLedgerProvider)"/>), a StaleRead message names the last writer of each failed file; without it the message is unchanged.
     /// </summary>
     public static bool TryMap(string toolName, ApplyChangesResult result, out ResultError error, EditAttributionLedger? ledger = null)
     {
@@ -63,14 +63,6 @@ public static class WriteRefusal
         var message = $"{toolName}: {count} target file(s) changed after you last read them; nothing was written: {list}. Next: {reread}, then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).";
         return new ResultError(ToolErrorCode.StaleRead, message, StructuredDetail: structuredDetail);
     }
-
-    /// <summary>
-    /// The edit attribution ledger a workspace manager exposes, or null when it exposes none; pass it to
-    /// <see cref="TryMap"/> so a StaleRead refusal names the last writer.
-    /// </summary>
-    [Obsolete("Use LedgerOf(IEditAttributionLedgerProvider?)")]
-    public static EditAttributionLedger? LedgerOf(object? workspaceManager) =>
-        (workspaceManager as IEditAttributionLedgerProvider)?.EditAttributions;
 
     /// <summary>
     /// The edit attribution ledger a provider exposes, or null when the provider is null; pass it to
