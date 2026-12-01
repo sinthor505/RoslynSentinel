@@ -1,6 +1,6 @@
 # Plan: Tool surfaces from JSON toolset files over a registry of every tool, filtered live (P1)
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1a-9 done (786dbf21, 1a004c09, fff8044a, cf572c7a, 8088e396, 2f3676eb, 13c96e7f, de24ec41, 30af6eb6, 0e143b96, 8a8223a0, c17b661e, dd46e3d5, 33a65485, 4235d668, f7ab251a, a609fa30, 032672fc, 17679633, b22263d3, af4db85d, 686b225f, f54d6dde); next Step 10. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
+**Status:** IN PROGRESS 2026-11-30. Steps 1a-10 done (786dbf21, 1a004c09, fff8044a, cf572c7a, 8088e396, 2f3676eb, 13c96e7f, de24ec41, 30af6eb6, 0e143b96, 8a8223a0, c17b661e, dd46e3d5, 33a65485, 4235d668, f7ab251a, a609fa30, 032672fc, 17679633, b22263d3, af4db85d, 686b225f, f54d6dde, 1a8193be, 2c8c59d6, 2e66c689, ec724b43); next Step 11. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
 for startup (`--toolset`, `--toolset-file`, `--tools`) and `McpToolsetControl(names)` at runtime; 15 steps; not started.
 Implements [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md)
 as redesigned on 2026-11-30 (Decision log below). The 2026-11-23 draft of this file (24 steps, written for the
@@ -661,6 +661,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer-senior` (9a), then `test-writer` (9b). Effort: M.
 
 ### Step 10 - Startup resolves through toolset files; new flags; `--mode` union
+- Done: 1a8193be, 2c8c59d6, 2e66c689, ec724b43
 - Files (10a): `RoslynSentinel.Server.Advanced/ToolSurfaceArgs.cs`, `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`,
   `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsAdvanced.cs`. (10b): `ServerStdio.cs`, `ServerHttp.cs`,
   `ServerStartupHelpers.cs`. (10c tests): `ToolSurfaceArgsTests.cs` (new), `ClaudeLeanModeTests.cs` (`ParseArgs_*`
