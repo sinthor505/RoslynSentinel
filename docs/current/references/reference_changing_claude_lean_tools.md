@@ -1,46 +1,44 @@
 # Reference: changing the claude-lean tool surface (and the tests that pin it)
 
-**Status:** CURRENT 2026-10-14. Verified by a throwaway trial (adding `BridgeAsyncMethods` to the Advanced claude-lean surface, since reverted) and by implementing the streamlining changes listed at the end.
+**Status:** CURRENT 2026-12-01. Rewritten for the JSON toolset files (plan_json_toolset_definitions, P1); the claude-lean surface is data in `claude-lean.json`.
 
 ## Purpose
-Consult this before adding, removing, renaming or re-describing a tool in `--mode claude-lean`, or changing a tool's schema or behaviour. It lists the edit points, the tests that fail when they are missed, and the fast loop to run them.
+Consult this before adding, removing, renaming or re-describing a tool in `--mode claude-lean` (or `--toolset=claude-lean`), or changing a tool's schema or behaviour. It lists the edit points, the tests that fail when they are missed, and the fast loop to run them.
 
 ## How it works
 
 ### 1. First, which surface are you changing?
-claude-lean is an exclusive mode with a per-tool allow-list. A tool you know from another mode may not be in it, or may be there under a merged name.
+Every tool is registered; the exposed surface is the registry filtered by a name set. claude-lean is the shipped file `RoslynSentinel.Common/ToolSurface/Shipped/claude-lean.json`.
 
 | Question | Where to look |
 | --- | --- |
 | Is the tool in claude-lean at all? | `McpServerStatus(toolListing: inactive, toolNameFilter: <name>)`. `enabledBy` says why it is gated. |
-| Core (always on) | `ClaudeLeanToolNames` in `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs`. Do not trust counts written in prose; the tests derive them. |
-| On demand (hidden until `McpToolsetControl(toolSet: ..., enabled: true)`) | `ToolsetCatalog.ToolsBySet` / `Summaries` in `RoslynSentinel.Common/ToolsetCatalog.cs`; classes listed in `ClaudeLeanOnDemandToolClasses`. |
-| Merged replacements | In claude-lean `MethodSignature` and `ConstructorParameter` do not exist. `ParameterEdit` (`Tools.Basic/ParameterEditTools.cs`) replaces them, in the `declarations` toolset. `Declaration` likewise replaces ModifyModifier, ChangeAccessibility, ModifyAttribute and ModifyBaseType. |
+| Core (always on) | The `tools` list of `claude-lean.json`. Do not trust counts written in prose; the tests derive them. |
+| On demand (hidden until `McpToolsetControl(names: [...], enabled: true)`) | Any registered tool, class or shipped toolset name; nothing to declare. |
+| Merged replacements | In claude-lean `MethodSignature` and `ConstructorParameter` are not listed. `ParameterEdit` (`Tools.Basic/ParameterEditTools.cs`) replaces them, `Declaration` likewise replaces ModifyModifier, ChangeAccessibility, ModifyAttribute and ModifyBaseType; the originals stay reachable by name. |
 
 Behaviour changes go in the shared impl or engine (for MethodSignature: `Tools.Basic/RefactoringSignatureService.cs`), and every mode sees them. `ParameterEditTools` delegates to the same impl.
 
 ### 2. Edit points by kind of change
 
-**A. Change a tool's behaviour (all modes).** Edit the impl or engine. No registry edits. Run the behaviour tests (section 3, rows marked B).
+**A. Change a tool's behaviour (all modes).** Edit the impl or engine. No surface edits. Run the behaviour tests (section 3, rows marked B).
 
 **B. Change a tool's description or parameter schema.**
 - Text duplicated between a merged tool and its source tools lives in shared constants in `RoslynSentinel.Common/ToolParams.cs` (the "Merged-tool shared text" block). Edit the constant once; both tools change.
 - Wrapper text that differs on purpose (per-tool examples) stays on each tool.
-- `MergedToolDescriptionSyncTests` fails if a listed parameter description or shared clause differs between a merged tool and a source tool. Its failure message names the `ToolParams` constant. If you introduce a new duplicated clause, add it to that test's table by hand.
-- `ParameterEdit_EmittedSchema_IsSmallerThanTheTwoToolsItMerges` fails if the merged schema grows past its sources.
+- `MergedToolDescriptionSyncTests` fails if a listed parameter description or shared clause differs between a merged tool and a source tool. Its failure message names the `ToolParams` constant.
 - `ClaudeLeanSchemaBudgetTests` fails if the core surface grows past its absolute budget (see Gotchas).
-- Regenerate the docs (step 4 below).
+- Regenerate the goldens and docs (step 4 below); a schema change shows as a hash line in the `ToolSurfaceGolden` cases that serve the tool.
 
 **C. Add an existing tool to claude-lean (core).**
-1. Add the tool name to `ClaudeLeanToolNames`.
+1. Add the tool name (or its class name, for all its tools) to `claude-lean.json`.
 2. Add the same name to `ClaudeLeanModeTests.CoreTools`, the one explicit oracle list. Counts are derived from it.
-3. Make sure its class is in the claude-lean class set (`ClaudeLeanToolClasses` in `ToolClassRegistry`, referenced by `ModeToToolClasses[claude-lean]`). There is one server project and one map, so a class from `Tools.Basic`, `Tools.Advanced` or `Tools.Experimental` is added the same way.
-4. No registration edit is needed when the class already has its `BasicToolClassTypes`/`AdvancedToolClassTypes` row. Other tools on the same class stay hidden by the allow-list (`ToolAllowList`, applied when `ToolSurfaceStartupPopulation` builds the startup tools).
-5. Regenerate the docs, check `ClaudeLeanSchemaBudgetTests`.
+3. The legacy `--mode claude-lean` path still reads `ToolClassRegistry.ClaudeLeanToolNames` until plan P4; keep it equal to the JSON file (the parity tests in `ToolsetSurfaceParityTests` fail when they differ).
+4. Regenerate the goldens and `docs/generated/toolsets/claude-lean.txt` (step 4), check `ClaudeLeanSchemaBudgetTests`.
 
-**D. Add a brand-new tool.** Do the two registration steps in CLAUDE.md (the tool class, and its `ToolClassRegistry` entries: a mode plus a table row), then C above.
+**D. Add a brand-new tool.** Add the `[McpServerToolType]` class in a `Tools.*` project (reflection discovers it; no registry entry), then C above.
 
-**E. Move a tool to or from an on-demand toolset.** Edit `ToolsetCatalog` (`ToolsBySet`, `Summaries`) and the hand-listed names in the `McpToolsetControl` `[Description]` (`ToolsetControlTools.cs`), then the toolset tests in section 3.
+**E. Move a tool to or from on-demand.** Remove it from or add it to `claude-lean.json`; no other edit. `McpToolsetControl` needs no description change (it takes names).
 
 ### 3. Tests that pin the surface
 
@@ -49,14 +47,12 @@ All are in `RoslynSentinel.Tests.Server` unless noted. Rows marked B pin behavio
 | Test | Pins | Typical edit |
 | --- | --- | --- |
 | `ClaudeLeanModeTests`: `ClaudeLean_ExposesExactlyTheCoreTools` | The exposed tool set and count, derived from `CoreTools` | Edit `CoreTools` |
-| `ClaudeLeanModeTests`: `Registry_ListsClaudeLean_AndCoreSetMatches` | Registry allow-list equals `CoreTools` | Add the name to both. The message says so. |
-| `ClaudeLeanModeTests`: class-set tests | The claude-lean class set equals the registry's | Only when the class set changes |
+| `ClaudeLeanModeTests`: `Registry_ListsClaudeLean_AndCoreSetMatches` | Registry list equals `CoreTools` | Add the name to both. The message says so. |
+| `ToolsetSurfaceParityTests` (`Tests.Harness`) | Each shipped toolset's resolved names equal its golden case | Fix the JSON file, never a golden |
 | `McpToolsetControlTests`: `LeanHost_StartsWithNoDynamicToolsAndTheExactCoreSurface` | Host-start surface equals `CoreTools` | None beyond `CoreTools` |
-| `McpToolsetControlTests`: disjointness, "every set described", "description names every tool" | The on-demand toolset catalogue | Only when `ToolsetCatalog` changes |
-| `McpToolsetControlTests`: ParameterEdit and Declaration tests | Merged-tool errors and schema-size check | Text edits |
 | `MergedToolDescriptionSyncTests` | Shared text between merged tools and sources | Edit the `ToolParams` constant |
 | `ClaudeLeanSchemaBudgetTests` | Absolute serialized schema size of the core surface, total and per tool, per flavour | Raise the constants if growth is intended; say why in the commit message |
-| `ArchitectureDocFreshnessTests` | `docs/generated/architecture_*.md` equals fresh output. On failure the message lists the first differing lines and the regen command. | Regenerate (step 4) |
+| `ArchitectureDocFreshnessTests` | `docs/generated/architecture_*.md` and `docs/generated/toolsets/*.txt` equal fresh output. On failure the message lists the first differing lines and the regen command. | Regenerate (step 4) |
 | `ArchitectureDocFreshnessTests` `*_RegeneratesFile` twins | Regeneration only | Skipped unless `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS` is set |
 | `McpServerStatusToolListingTests.ClaudeLeanAllowList...` (`Tests.Tools.Basic`) | Inactive-tool hints | Rarely |
 | `ParameterEditToolTests`, `BatteryTwentyFourTests` (B) | MethodSignature/ParameterEdit behaviour | Behaviour changes only |
@@ -64,18 +60,13 @@ All are in `RoslynSentinel.Tests.Server` unless noted. Rows marked B pin behavio
 
 ### 4. Procedure
 1. Identify the surface (section 1) and the kind of change (section 2).
-2. Make the code edit. In this repo implementation is dispatched to `implementer`/`implementer-senior`; the brief must name the registry and test files.
+2. Make the edit. In this repo implementation is dispatched to `implementer`/`implementer-senior`; the brief must name the JSON file and test files.
 3. Run the fast loop: `.\scripts\Test-ClaudeLeanSurface.ps1`. Expect any first failure to name what to edit.
-4. Regenerate the docs: `.\scripts\Test-ClaudeLeanSurface.ps1 -Regenerate` (or `.\scripts\Generate-ArchitectureMap.ps1`). Review the diff of `docs/generated/architecture_tools.md`, then commit it with the change.
-5. `Build(fullBuild)` with 0 errors, then `RunTest` on `RoslynSentinel.Tests.Server`. Add `Tests.Tools.Basic` / `Tests.Tools.Advanced` for behaviour or description changes. A whole-solution full run takes a median of 1,328 s (about 22 minutes, 47 runs); a fast run (`-Suite fast`, skips `[Category("OutOfProcess")]` fixtures) took 567 s once, build included (measured 2026-11-22; source: `scripts/Get-TestRunTimings.ps1`). Run one only for wide changes.
-6. Compare failures with the baseline (no known failures per `reference_known_failing_tests`). Before blaming your change, check `git status` for uncommitted work from another session.
+4. Regenerate: `.\scripts\Test-ClaudeLeanSurface.ps1 -Regenerate` (docs) and the golden cases with `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Harness, filter: "FullyQualifiedName~ToolSurface", environment: {ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN: "1"})` (the run writes, then fails by design; re-run without the variable). Review each diff against the change you made.
+5. `Build(fullBuild)` with 0 errors, then `RunTest` on `RoslynSentinel.Tests.Server`. Add `Tests.Tools.Basic` / `Tests.Tools.Advanced` for behaviour or description changes. A whole-solution full run takes a median of 1,328 s; a fast run took 567 s once (measured 2026-11-22; source: `scripts/Get-TestRunTimings.ps1`). Run one only for wide changes.
+6. Compare failures with the baseline (no known failures per `reference_known_failing_tests`). Before blaming your change, check `Git(status)` for uncommitted work from another session.
 7. A live check needs a server restart: `McpServerControl(StopServer)`, then `LoadSolution`. `Build(fullBuild)` makes the running binary stale.
-8. Commit only the files you changed, including `docs/generated/*`.
-
-### 5. Trial run evidence (2026-10-14, reverted)
-Change: `BridgeAsyncMethods` (`Tools.Advanced/AsyncifyTools.cs:576`) made a core Advanced claude-lean tool. Files edited: `ToolClassRegistry.cs`, `ClaudeLeanModeTests.cs`, `McpToolsetControlTests.cs`, `docs/generated/architecture_tools.md`. No DI edit. The trial was thrown away after the process was documented.
-
-With the old hand-copied counts, one `RunTest` on `Tests.Server` after the registry edit alone gave 4 failures: two count assertions (25 vs 24), the registry-vs-`CoreTools` set check, and the generated-doc freshness check. After the streamlining below, the same change needs the allow-list, `CoreTools` and a regeneration.
+8. Commit only the files you changed, including `docs/generated/*` and the golden files.
 
 ## Usage
 Fast loop for any claude-lean surface change:
@@ -89,23 +80,10 @@ It runs `RoslynSentinel.Tests.Server` filtered to ClaudeLean, ToolsetControl, Ar
 Live surface check: `McpServerStatus(toolListing: inactive, toolNameFilter: <tool>)`.
 
 ## Gotchas
-- A tool can be declared, registered in DI and still invisible: the allow-list hides it. `enabledBy` in `McpServerStatus` says which switch is missing.
-- The generated Modes column is per tool for claude-lean: `claude-lean` means core, `claude-lean (on demand)` means a toolset member. Classes that are only in `ClaudeLeanOnDemandToolClasses` also get the on-demand label on their toolset tools.
-- `ClaudeLeanSchemaBudgetTests` budgets are the measured size rounded up to the next 500 characters (2026-10-14: Advanced 42186 of 42500 total, Basic 40216 of 40500, per-tool 7500 against `Git` at 7415). Headroom is small on purpose; a small `Git` description edit can trip the per-tool limit. Raise the constant and say why in the commit message.
+- A tool can be declared and registered yet invisible: the filter hides it. `enabledBy` in `McpServerStatus` says which switch is missing.
+- `ClaudeLeanSchemaBudgetTests` budgets are the measured size rounded up to the next 500 characters; a small `Git` description edit can trip the per-tool limit. Raise the constant and say why in the commit message. The ceiling cannot fail on a shrink.
 - The `*_RegeneratesFile` tests are skipped unless the env var is set, so a green run does not mean docs were regenerated. The freshness test is the check.
 - The freshness diff is positional. An inserted or removed row shifts every later line; read the first differing line.
 - `--schema-profile=lean` is unrelated to `--mode claude-lean`.
-- `ClaudeLeanSchemaBudgetTests` copies the host construction from `McpToolsetControlTests.BuildHost` (private). A shared helper would remove the duplication.
-- Editing a `.cs` file outside the server (for example `git restore` in a shell) no longer halts the session (the drift latch was removed 2026-11-09). The drifted path is listed by `ExternalFileDrift(List)`, and a file the agent had read or edited is refused with `StaleRead` until it is re-read. Acknowledging only clears that list; it is not needed to resume writes. (Older runs and journals mention `SessionHalted: externalDrift`; that no longer occurs.)
-
-## Streamlining changes (implemented 2026-10-14)
-1. Test counts derived from `ClaudeLeanModeTests.CoreTools`, with failure messages naming the list to edit.
-2. Merged-tool text single-sourced in `ToolParams`, with `MergedToolDescriptionSyncTests`.
-3. Generated Modes column made per tool for claude-lean.
-4. Doc-freshness failure message shows the differing lines.
-5. Absolute schema size budget (`ClaudeLeanSchemaBudgetTests`).
-6. `*_RegeneratesFile` tests skip when the env var is unset.
-7. Stale names, counts and comments fixed (test name, comments, `ClaudeLeanToolNames` doc comment, "Phase 2" in the generator script, counts in `proposal_reduce_tool_schema_token_cost.md`).
-8. `scripts/Test-ClaudeLeanSurface.ps1` fast loop.
-
-Remaining ideas: share the host builder between `McpToolsetControlTests` and `ClaudeLeanSchemaBudgetTests`; extend the sync test to derive its parameter list instead of a hand table.
+- `tools/list` is ordered by declaring class name, then tool name (ordinal), so adding a tool moves later names in every golden case that serves its class.
+- Editing a `.cs` file outside the server (for example `git restore` in a shell) does not halt the session; the drifted path is listed by `ExternalFileDrift(List)`, and a file the agent had read or edited is refused with `StaleRead` until it is re-read.

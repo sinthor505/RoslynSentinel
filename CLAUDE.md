@@ -171,10 +171,9 @@ and fix the map.
 - **Sibling projects cannot see each other** (`Tools.Advanced` not `Tools.Basic`; `Engines.Basic` not
   `Engines.Advanced`). Shared engine logic goes to `Engines.Core`,
   never to `Common`; `Common` keeps result/MCP plumbing. Advanced is additive, not a fork: verify with `scripts/build.ps1 -Flavor Solution`.
-- **A new MCP tool needs two things**, or startup or tests fail: the `[McpServerToolType]` class in a
-  `Tools.*` project and its `Server.Advanced/ToolClassRegistry.cs` entries (a mode plus a
-  `BasicToolClassTypes`/`AdvancedToolClassTypes` row, in tools/list order).
-  A new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced`.
+- **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**; tool classes are
+  discovered by reflection and every tool is registered, filtered by the active toolset (JSON files in
+  `Common/ToolSurface/Shipped/`). A new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced`.
 - **Tool responses:** tools return DTOs and never measure, store or trim them. Before changing response shape, size,
   paging, `GetLargeResult` or a call-tool filter, read `docs/current/references/reference_tool_response_pipeline.md`.
 - The `*Tools` suffix is reserved for classes declaring `[McpServerTool]` methods.
