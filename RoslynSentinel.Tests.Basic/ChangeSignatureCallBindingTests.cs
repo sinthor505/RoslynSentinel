@@ -508,14 +508,15 @@ public class ChangeSignatureCallBindingTests
         using var workspace = InMemoryWorkspace.Create(files);
         var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "7"));
+        // The new parameter sits before original parameter b, so it is required and every form receives its default.
+        var result = await ChangeAsync(engine, workspace, "Widget.cs", "Widget", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "7"), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var maker = ChangedText(result, "Maker.cs");
-        Assert.That(maker, Does.Contain("public Widget Field = new(1, \"a\", 7);"), "The field initializer carries the default");
-        Assert.That(maker, Does.Contain("return new(1, \"a\", 7);"), "The return carries the default");
-        Assert.That(maker, Does.Contain("Widget w = new(1, \"a\", 7);"), "The local initializer carries the default");
-        Assert.That(maker, Does.Contain("Use(new(1, \"a\", 7));"), "The argument carries the default");
+        Assert.That(maker, Does.Contain("public Widget Field = new(1, 7, \"a\");"), "The field initializer carries the default");
+        Assert.That(maker, Does.Contain("return new(1, 7, \"a\");"), "The return carries the default");
+        Assert.That(maker, Does.Contain("Widget w = new(1, 7, \"a\");"), "The local initializer carries the default");
+        Assert.That(maker, Does.Contain("Use(new(1, 7, \"a\"));"), "The argument carries the default");
         AssertCompiles(AfterChange(result, files));
     }
 
@@ -678,17 +679,18 @@ public class ChangeSignatureCallBindingTests
         using var workspace = InMemoryWorkspace.Create(files);
         var engine = CreateEngine(workspace);
 
-        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new ExistingParameterSpec(0), new NewParameterSpec("c", "long", "0"));
+        // The new parameter sits between the two original parameters, so it is required and the call sites receive its default.
+        var result = await ChangeAsync(engine, workspace, "Saver.cs", "Save", null, ChangeSignatureOldSignature.remove, new ExistingParameterSpec(1), new NewParameterSpec("c", "long", "0"), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty, "A cref with a parameter list is rewritten, not skipped");
         var saver = ChangedText(result, "Saver.cs");
         var other = ChangedText(result, "Other.cs");
-        Assert.That(saver, Does.Contain("<see cref=\"Save(string, int, long)\"/>"), "The unqualified cref takes the new parameter types in order");
-        Assert.That(saver, Does.Contain("<see cref=\"Saver.Save(string, int, long)\"/>"), "The qualified cref takes the new parameter types in order");
-        Assert.That(other, Does.Contain("<see cref=\"Saver.Save(string, int, long)\"/>"), "A cref in a second file is rewritten too");
+        Assert.That(saver, Does.Contain("<see cref=\"Save(string, long, int)\"/>"), "The unqualified cref takes the new parameter types in order");
+        Assert.That(saver, Does.Contain("<see cref=\"Saver.Save(string, long, int)\"/>"), "The qualified cref takes the new parameter types in order");
+        Assert.That(other, Does.Contain("<see cref=\"Saver.Save(string, long, int)\"/>"), "A cref in a second file is rewritten too");
         Assert.That(other, Does.Contain("<see cref=\"Saver.Save\"/>"), "A cref without a parameter list stays as written");
-        Assert.That(other, Does.Contain("s.Save(\"x\", 1, 0)"), "The call site is still migrated");
+        Assert.That(other, Does.Contain("s.Save(\"x\", 0, 1)"), "The call site is still migrated");
         var after = AfterChange(result, files);
         AssertCompiles(after);
         AssertNoCrefDiagnostics(after);

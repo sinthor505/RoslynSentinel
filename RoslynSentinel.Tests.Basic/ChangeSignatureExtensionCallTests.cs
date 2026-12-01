@@ -74,7 +74,7 @@ public class ChangeSignatureExtensionCallTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task ReducedExtensionCall_AddParameterWithDefault_AppendsDefaultToBothForms_Succeeds()
+    public async Task ReducedExtensionCall_AddParameterWithDefault_InsertsDefaultBeforeFirstArgument_BothForms_Succeeds()
     {
         const string source = @"public static class Ext
 {
@@ -82,13 +82,14 @@ public class ChangeSignatureExtensionCallTests
     public static int Run() => ""a"".Foo(1, 2) + Ext.Foo(""a"", 1, 2);
 }";
         SetFile("Ext.cs", source);
-        var result = await Change("Ext.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new ExistingParameterSpec(2), new NewParameterSpec("c", "int", "9"));
+        // The new parameter sits before original parameter a, so it is required and both call forms receive its default.
+        var result = await Change("Ext.cs", "Foo", new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "9"), new ExistingParameterSpec(1), new ExistingParameterSpec(2));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Ext.cs"];
-        Assert.That(after, Does.Contain("\"a\".Foo(1, 2, 9)"), "The reduced extension call carries the default for the new parameter");
-        Assert.That(after, Does.Contain("Ext.Foo(\"a\", 1, 2, 9)"), "The static call carries the default for the new parameter");
+        Assert.That(after, Does.Contain("\"a\".Foo(9, 1, 2)"), "The reduced extension call carries the default for the new parameter");
+        Assert.That(after, Does.Contain("Ext.Foo(\"a\", 9, 1, 2)"), "The static call carries the default for the new parameter");
         AssertCompiles(after);
     }
 

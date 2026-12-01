@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ChangeSignature optional add rewrote every call site - resolved (2026-11-30)
+
+INBOX 2026-11-30 17:28: adding an optional trailing parameter rewrote every call site; omitted optional arguments became positional defaults (nulls) and named arguments became positional (ServerStatusTools ctor probe touched 11 test files).
+
+Evidence: FIXED 2026-11-30 in `SignatureEditEngine.ChangeSignatureAsync` (`PlanCallSiteArguments`, `ClassifySlots`). Owner decision "A+B, no new tool parameter": (A) named arguments stay named and arguments after an omitted optional slot are written named instead of materializing defaults (positional fill kept only where a params argument follows); (B) a new parameter that is optional in the final declaration is not written into call sites, a required one still is. Also fixed: a kept default in front of a required parameter is dropped in every mode (was CS1737 without a wrapper). New fixture `ChangeSignatureNamedArgumentTests`; 17 existing expectations updated. Tests: Tests.Basic ChangeSignature filter 219 passed + 1 skipped, Tests.Advanced 205/205, Tests.Tools.Basic 91/91.
+
 ## Slim PersistentWorkspaceManager, first slice of low-risk extractions - resolved (2026-11-30)
 
 Slim PersistentWorkspaceManager, first slice of low-risk extractions (2026-11-30) - plan APPROVED after plan-design: public API and 20 interfaces unchanged (API snapshot test first), internal helpers extracted (path filters, reload classifier, file content, solution path resolver, hash ledger, EOL pre-pass, status builder), dead confirmation-code members removed, shared lock and `Refuse` helpers; 14 steps, run `/implement-plan` in a fresh chat; the stateful kernel splits (F2-F7) stay deferred; effort L - [plan](plans/closed/plan_split_persistent_workspace_manager.md)

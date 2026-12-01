@@ -992,8 +992,8 @@ public class SignatureEditEngine
             throw new ToolTargetIneligibleException(removedParameterStillUsed);
         }
 
-        // remove and auto hand every call site the new parameter's defaultValue as its fill-in argument, so a new parameter without one is refused up front
-        // (keepAsDeprecatedWrapper refuses it in Prepare with the wrapper-specific text).
+        // A new parameter's defaultValue is its declaration default and, where the parameter ends up required, the fill-in argument of every call site, so a new parameter
+        // without one is refused up front (keepAsDeprecatedWrapper refuses it in Prepare with the wrapper-specific text).
         if (!keepRequested && parameters.OfType<NewParameterSpec>().FirstOrDefault(s => string.IsNullOrWhiteSpace(s.DefaultValueExpression)) is { } noDefault)
         {
             return Refuse($"New parameter '{noDefault.Name}' has no defaultValue, and every migrated call site receives it as its fill-in argument. Nothing was changed. Pass defaultValue for '{noDefault.Name}'.");
@@ -1045,7 +1045,12 @@ public class SignatureEditEngine
         FilePathWrapper declPath = document.FilePath ?? filePath;
         var rootByPath = new Dictionary<FilePathWrapper, SyntaxNode> { [declPath] = root };
         var documentByPath = new Dictionary<FilePathWrapper, Document> { [declPath] = document };
-        var callSitePlansByPath = new Dictionary<FilePathWrapper, Dictionary<SyntaxNode, List<(int SrcIndex, ExpressionSyntax? Literal)>>> { [declPath] = new() };
+        // Per call site the argument list is planned twice, because the old-signature decision (wrapperMode, below) is only made once every site is planned and it changes which
+        // new parameters the declaration makes optional: Optional is the plan for a change without a wrapper, Filled the one with a wrapper (every new parameter required). A plan
+        // is null when its variant leaves the call exactly as written (that call is not edited, not even formatted) or the variant is not needed for this oldSignature.
+        var callSitePlansByPath = new Dictionary<FilePathWrapper, Dictionary<SyntaxNode, (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Optional, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Filled)>> { [declPath] = new() };
+        var optionalSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode: false);
+        var filledSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode: true);
         var skippedCallSites = new List<SkippedCallSite>();
         // Doc-comment crefs with a parameter list that bind to the changed member: the original list and its replacement (the new signature's types), per file.
         var crefListsByPath = new Dictionary<FilePathWrapper, Dictionary<CrefParameterListSyntax, CrefParameterListSyntax>>();
@@ -1251,102 +1256,43 @@ public class SignatureEditEngine
                         continue;
                     }
 
-                    // Build the new argument list in new-parameter order. A kept parameter whose argument
-                    // was omitted at this call site only stays omitted if every slot after it is also
-                    // omitted-or-newly-added-with-default (i.e. it's still a valid trailing-optional gap);
-                    // otherwise its original default value expression is materialized explicitly so the
-                    // call keeps compiling positionally.
-                    var slotHasExplicitArg = new bool[parameters.Count];
-                    var slotArgExpr = new ArgumentSyntax?[parameters.Count];
-                    // A reduced extension call has no argument slot for the receiver (checked above to stay parameter 0).
-                    for (int slot = receiverOffset; slot < parameters.Count; slot++)
+                    // Build the new argument list in new-parameter order (PlanCallSiteArguments). An omitted optional parameter stays omitted and a later argument is then written
+                    // named (`loopLatch: latch`); a named argument stays named. A new parameter is NOT written into the call when the declaration makes it optional (the call
+                    // omits it and keeps compiling); it is filled with its defaultValue only when it ends up required (wrapper mode, a required parameter after it, or a non-constant
+                    // default). Only a params argument, which cannot be named, still gets every earlier omitted slot materialized. Decided: no per-call flag.
+                    // The plans are computed for the variants this oldSignature can still end up as (remove: no wrapper, keepAsDeprecatedWrapper: wrapper, auto: either), and the
+                    // site is skipped when any of them cannot be planned.
+                    List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? optionalPlan = null;
+                    List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? filledPlan = null;
+                    string? planSkipReason = null;
+                    if (!keepRequested)
                     {
-                        if (parameters[slot] is ExistingParameterSpec existing)
-                        {
-                            var boundArg = argsByOriginalIndex[existing.OriginalIndex];
-                            if (boundArg != null)
-                            {
-                                slotHasExplicitArg[slot] = true;
-                                slotArgExpr[slot] = SyntaxFactory.Argument(boundArg.Expression);
-                            }
-                        }
-                        else if (parameters[slot] is NewParameterSpec added)
-                        {
-                            // Always fill in the literal default value at existing call sites when a
-                            // parameter is added (decided: no per-call flag).
-                            // (A defaultValue that names something was checked to bind at this site above.)
-                            slotHasExplicitArg[slot] = true;
-                            slotArgExpr[slot] = SyntaxFactory.Argument(SyntaxFactory.ParseExpression(added.DefaultValueExpression));
-                        }
+                        (optionalPlan, planSkipReason) = PlanCallSiteArguments(parameters, originalParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, optionalSlots.AddedRequired, optionalSlots.DefaultDropped);
                     }
 
-                    // Walk from the end: once we've seen an explicit arg, every earlier omitted slot must
-                    // also be materialized (can't leave a positional gap before a later real argument).
-                    bool sawExplicitFromEnd = false;
-                    bool unresolvableGap = false;
-                    for (int slot = parameters.Count - 1; slot >= receiverOffset; slot--)
+                    if (planSkipReason is null && oldSignature != ChangeSignatureOldSignature.remove)
                     {
-                        if (slotHasExplicitArg[slot])
-                        {
-                            sawExplicitFromEnd = true;
-                            continue;
-                        }
-                        if (!sawExplicitFromEnd)
-                        {
-                            continue; // trailing omitted slot: still fine to omit
-                        }
-                        if (parameters[slot] is ExistingParameterSpec existing)
-                        {
-                            var originalDefault = originalParams[existing.OriginalIndex].Default?.Value;
-                            if (originalDefault == null)
-                            {
-                                skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call site omits a required argument for a parameter that must be materialized in its new position, and the original parameter has no default value to fall back on."));
-                                unresolvableGap = true;
-                                break;
-                            }
-                            slotArgExpr[slot] = SyntaxFactory.Argument(originalDefault);
-                        }
+                        (filledPlan, planSkipReason) = PlanCallSiteArguments(parameters, originalParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, filledSlots.AddedRequired, filledSlots.DefaultDropped);
                     }
-                    if (unresolvableGap)
+
+                    if (planSkipReason is not null)
                     {
+                        skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, planSkipReason));
                         continue;
                     }
 
-                    // Record the new argument list as a plan over the ORIGINAL node: each slot either carries over the
-                    // argument at a given index of the (possibly already-rewritten) current argument list, or inserts a
-                    // literal expression. Resolving carried arguments from the rewritten node at apply time keeps edits to
-                    // call sites nested inside an argument (e.g. Process(Process(...), ...)).
-                    var slotPlan = new List<(int SrcIndex, ExpressionSyntax? Literal)>();
-                    for (int slot = receiverOffset; slot < parameters.Count; slot++)
-                    {
-                        var slotArg = slotArgExpr[slot];
-                        if (slotArg == null)
-                        {
-                            continue;
-                        }
-
-                        if (parameters[slot] is ExistingParameterSpec boundSpec && argsByOriginalIndex[boundSpec.OriginalIndex] is { } boundSrc)
-                        {
-                            slotPlan.Add((arguments.IndexOf(boundSrc), null));
-                            if (boundSpec.OriginalIndex == paramsOrdinal)
-                            {
-                                // The rest of an expanded params call follows its slot; when the params parameter is removed this branch is never
-                                // reached, so all of its arguments go with it.
-                                slotPlan.AddRange(paramsExtraIndexes.Select(index => (index, (ExpressionSyntax?)null)));
-                            }
-                        }
-                        else
-                        {
-                            slotPlan.Add((-1, slotArg.Expression));
-                        }
-                    }
-
-                    if (callSitePlansByPath[refDocPath].TryAdd(invocation, slotPlan))
+                    // Each plan is over the ORIGINAL node: every slot either carries over the argument at a given index of the (possibly already-rewritten) current argument
+                    // list, or inserts a literal expression. Resolving carried arguments from the rewritten node at apply time keeps edits to call sites nested inside an
+                    // argument (e.g. Process(Process(...), ...)). A call a plan would leave as written is stored as null: it is no edit, but it is still a planned site for the
+                    // call-binding check (it binds to the new member).
+                    var optionalEdit = optionalPlan != null && !LeavesCallUnchanged(optionalPlan, arguments) ? optionalPlan : null;
+                    var filledEdit = filledPlan != null && !LeavesCallUnchanged(filledPlan, arguments) ? filledPlan : null;
+                    if (callSitePlansByPath[refDocPath].TryAdd(invocation, (optionalEdit, filledEdit)))
                     {
                         plannedCallSiteLines.Add((refDocPath.ToString(), refLineNumber));
-                        if (oldSignature != ChangeSignatureOldSignature.remove)
+                        if (filledPlan != null)
                         {
-                            migratedCallSites.Add(ChangeSignatureWrapper.DescribeMigratedCall(refDocPath, refLineNumber, invocation, arguments, slotPlan));
+                            migratedCallSites.Add(ChangeSignatureWrapper.DescribeMigratedCall(refDocPath, refLineNumber, invocation, arguments, filledPlan));
                         }
                     }
                 }
@@ -1390,19 +1336,15 @@ public class SignatureEditEngine
         // The declaration side. A kept wrapper declares every new parameter REQUIRED (defaultValue only fills call sites and the wrapper body): an optional one
         // would make the new signature compete with the wrapper for old-shaped calls. Without a wrapper a new parameter stays optional unless a later parameter has
         // no default (an optional parameter before a required one is CS1737, and every call site receives the value anyway). Existing defaults in front of a
-        // required parameter are dropped on the new member in wrapper mode (migrated call sites pass them explicitly; the wrapper keeps the old list and its defaults).
+        // required parameter are dropped on the new member in every mode (call sites that omitted them pass them explicitly; the wrapper keeps the old list and its defaults).
         var newParameterSyntaxes = new ParameterSyntax[parameters.Count];
-        var laterParameterRequired = false;
+        var declaredSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode);
         for (var slot = parameters.Count - 1; slot >= 0; slot--)
         {
             if (parameters[slot] is ExistingParameterSpec keptSpec)
             {
                 var kept = originalParams[keptSpec.OriginalIndex].WithoutTrivia();
-                if (kept.Default == null)
-                {
-                    laterParameterRequired |= !kept.Modifiers.Any(SyntaxKind.ParamsKeyword);
-                }
-                else if ((wrapperMode || nonConstantDefaultSlots.Count > 0) && laterParameterRequired)
+                if (declaredSlots.DefaultDropped[slot])
                 {
                     kept = kept.WithDefault(null);
                 }
@@ -1411,7 +1353,7 @@ public class SignatureEditEngine
             }
             else if (parameters[slot] is NewParameterSpec addedSpec)
             {
-                var addedRequired = wrapperMode || laterParameterRequired || nonConstantDefaultSlots.Contains(slot);
+                var addedRequired = declaredSlots.AddedRequired[slot];
                 // Built with its own whitespace (type, space, name, " = ", default), so a list that keeps its layout needs no formatter pass over it.
                 var addedParameter = SyntaxFactory.Parameter(SyntaxFactory.Identifier(addedSpec.Name))
                     .WithType(SyntaxFactory.ParseTypeName(addedSpec.Type.Trim()).WithTrailingTrivia(SyntaxFactory.Space));
@@ -1420,7 +1362,6 @@ public class SignatureEditEngine
                     : addedParameter.WithDefault(SyntaxFactory.EqualsValueClause(
                         SyntaxFactory.Token(SyntaxKind.EqualsToken).WithLeadingTrivia(SyntaxFactory.Space).WithTrailingTrivia(SyntaxFactory.Space),
                         SyntaxFactory.ParseExpression(addedSpec.DefaultValueExpression.Trim())));
-                laterParameterRequired |= addedRequired;
             }
         }
 
@@ -1429,19 +1370,24 @@ public class SignatureEditEngine
             declaredParameterList.Parameters,
             newParameterSyntaxes.Select((syntax, slot) => (syntax, parameters[slot] is ExistingParameterSpec existingSpec ? existingSpec.OriginalIndex : -1)).ToList()));
 
-        static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<(int SrcIndex, ExpressionSyntax? Literal)> plan)
+        static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
         {
-            // A carried argument keeps its ref/out/in keyword; dropping it would not compile. A multi-line call keeps its layout (RebuildListKeepingLayout).
-            return RebuildListKeepingLayout(current, plan.Select(p => p.Literal != null
-                ? (SyntaxFactory.Argument(p.Literal), -1)
-                : (SyntaxFactory.Argument(null, current[p.SrcIndex].RefKindKeyword, current[p.SrcIndex].Expression), p.SrcIndex)).ToList());
+            // A carried argument keeps its ref/out/in keyword (dropping it would not compile) and is written under its parameter name when the plan names it (the colon carries its
+            // own space, so a list that is not formatted needs no formatter pass). A multi-line call keeps its layout (RebuildListKeepingLayout).
+            return RebuildListKeepingLayout(current, plan.Select(p =>
+            {
+                var nameColon = p.Name == null ? null : SyntaxFactory.NameColon(SyntaxFactory.IdentifierName(p.Name), SyntaxFactory.Token(SyntaxKind.ColonToken).WithTrailingTrivia(SyntaxFactory.Space));
+                return p.Literal != null
+                    ? (SyntaxFactory.Argument(nameColon, default, p.Literal), -1)
+                    : (SyntaxFactory.Argument(nameColon, current[p.SrcIndex].RefKindKeyword, current[p.SrcIndex].Expression), p.SrcIndex);
+            }).ToList());
         }
 
         // A multi-line list (the declaration's parameter list, a `: this(...)` / `: base(...)` argument list) keeps its layout from RebuildListKeepingLayout and every token it
         // adds carries its own whitespace, so it is not annotated for formatting: formatting a list that spans lines would also move a body brace on its closing line onto its
         // own line. A single-line list still takes the formatter (its separators need it).
         var parameterListKeepsLayout = ListKeepsLayout(declaredParameterList.Parameters);
-        static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<(int SrcIndex, ExpressionSyntax? Literal)> plan)
+        static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
         {
             var keepsLayout = ListKeepsLayout(initializer.ArgumentList.Arguments);
             var rebuilt = initializer.WithArgumentList(initializer.ArgumentList.WithArguments(RebuildArguments(initializer.ArgumentList.Arguments, plan)));
@@ -1456,7 +1402,9 @@ public class SignatureEditEngine
         var memberAnnotation = new SyntaxAnnotation();
         foreach (var (path, plans) in callSitePlansByPath)
         {
-            var nodes = new List<SyntaxNode>(plans.Keys);
+            // A site whose plan for the old-signature outcome is null needs no edit (the call is already right as written); it is never looked up below.
+            List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
+            var nodes = plans.Where(site => (wrapperMode ? site.Value.Filled : site.Value.Optional) != null).Select(site => site.Key).ToList();
             if (path.Equals(declPath))
             {
                 nodes.Add(declaredParameterList);
@@ -1471,11 +1419,11 @@ public class SignatureEditEngine
             var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => rewritten switch
             {
                 ParameterListSyntax => parameterListKeepsLayout ? newParameterList.WithAdditionalAnnotations(memberAnnotation) : newParameterList.WithAdditionalAnnotations(Formatter.Annotation, memberAnnotation),
-                InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, plans[original]))).WithAdditionalAnnotations(Formatter.Annotation),
-                BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, plans[original]))).WithAdditionalAnnotations(Formatter.Annotation),
+                InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
+                BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
                 CrefParameterListSyntax => crefListsInFile![(CrefParameterListSyntax)original],
-                ConstructorInitializerSyntax init => RebuildInitializer(init, plans[original]),
-                PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.WithArgumentList(primaryBase.ArgumentList.WithArguments(RebuildArguments(primaryBase.ArgumentList.Arguments, plans[original]))).WithAdditionalAnnotations(Formatter.Annotation),
+                ConstructorInitializerSyntax init => RebuildInitializer(init, PlanFor(original)),
+                PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.WithArgumentList(primaryBase.ArgumentList.WithArguments(RebuildArguments(primaryBase.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
                 _ => rewritten
             });
             var eol = await _workspaceManager.ResolveEolAsync(documentByPath[path], cancellationToken);
@@ -1524,6 +1472,201 @@ public class SignatureEditEngine
         return wrapperMode
             ? new ChangeSignatureResult(result, skippedCallSites, null, migratedCallSites, oldSignatureText, newSignatureText, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, reflectiveSites)
             : new ChangeSignatureResult(result, skippedCallSites, OldSignatureOutcome: ChangeSignatureOldSignature.remove, ReflectiveConstructionSites: reflectiveSites);
+    }
+
+    /// <summary>
+    /// Which slots of the new parameter list are required in the declaration ChangeSignatureAsync writes, per slot. <c>AddedRequired</c>: a new parameter is
+    /// declared without a default (wrapper mode, a required parameter after it, or a defaultValue that is not a compile-time constant). <c>DefaultDropped</c>: a kept
+    /// parameter loses its default because a required parameter follows it (optional before required is CS1737); it is then required, so a call that omits it passes the original default. The declaration loop and the call-site
+    /// planner both read this, so a call site omits a new parameter exactly when the declaration makes it optional.
+    /// </summary>
+    private static (bool[] AddedRequired, bool[] DefaultDropped) ClassifySlots(IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, HashSet<int> nonConstantDefaultSlots, bool wrapperMode)
+    {
+        var addedRequired = new bool[parameters.Count];
+        var defaultDropped = new bool[parameters.Count];
+        var laterParameterRequired = false;
+        for (var slot = parameters.Count - 1; slot >= 0; slot--)
+        {
+            if (parameters[slot] is ExistingParameterSpec keptSpec)
+            {
+                var kept = originalParams[keptSpec.OriginalIndex];
+                if (kept.Default == null)
+                {
+                    laterParameterRequired |= !kept.Modifiers.Any(SyntaxKind.ParamsKeyword);
+                }
+                else if (laterParameterRequired)
+                {
+                    // An optional parameter in front of a required one is CS1737 in every mode, so it becomes required.
+                    defaultDropped[slot] = true;
+                }
+            }
+            else if (parameters[slot] is NewParameterSpec)
+            {
+                addedRequired[slot] = wrapperMode || laterParameterRequired || nonConstantDefaultSlots.Contains(slot);
+                laterParameterRequired |= addedRequired[slot];
+            }
+        }
+
+        return (addedRequired, defaultDropped);
+    }
+
+    /// <summary>
+    /// Plans the new argument list of one call site as a list of slots, each either carrying the argument at <c>SrcIndex</c> of the call's current argument list or inserting
+    /// <c>Literal</c> (SrcIndex -1); <c>Name</c> is the parameter name the argument is written under, or null for a positional one. An omitted optional parameter stays
+    /// omitted, and every argument after such a gap is written named, so a later argument still binds to its own parameter. An argument that was named in the source stays
+    /// named. A new parameter is written only when <paramref name="addedRequired"/> says its slot is required. A params argument cannot be named, so a call that passes
+    /// one is written positionally: every omitted slot before it is materialized with its default value instead. Returns a skip reason (Plan null) when that cannot be done.
+    /// </summary>
+    private static (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Plan, string? SkipReason) PlanCallSiteArguments(
+        IReadOnlyList<SignatureParameterSpec> parameters,
+        IReadOnlyList<ParameterSyntax> originalParams,
+        ArgumentSyntax?[] argsByOriginalIndex,
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        IReadOnlyList<int> paramsExtraIndexes,
+        int receiverOffset,
+        int paramsOrdinal,
+        bool[] addedRequired,
+        bool[] defaultDropped)
+    {
+        const string NoDefaultToMaterialize = "Call site omits a required argument for a parameter that must be materialized in its new position, and the original parameter has no default value to fall back on.";
+        var slotCount = parameters.Count;
+        var hasArgument = new bool[slotCount];
+        var carried = new ArgumentSyntax?[slotCount];
+        var literal = new ExpressionSyntax?[slotCount];
+        var slotNames = new string[slotCount];
+        var paramsSlot = -1;
+        // A reduced extension call has no argument slot for the receiver (checked by the caller to stay parameter 0).
+        for (var slot = receiverOffset; slot < slotCount; slot++)
+        {
+            if (parameters[slot] is ExistingParameterSpec existing)
+            {
+                var original = originalParams[existing.OriginalIndex];
+                slotNames[slot] = original.Identifier.Text;
+                if (argsByOriginalIndex[existing.OriginalIndex] is { } bound)
+                {
+                    carried[slot] = bound;
+                    hasArgument[slot] = true;
+                    if (original.Modifiers.Any(SyntaxKind.ParamsKeyword))
+                    {
+                        paramsSlot = slot;
+                    }
+                }
+                else if (defaultDropped[slot] && original.Default?.Value is { } droppedDefault)
+                {
+                    // The new declaration makes this parameter required, so the call must pass it: its original default goes in.
+                    literal[slot] = droppedDefault;
+                    hasArgument[slot] = true;
+                }
+            }
+            else if (parameters[slot] is NewParameterSpec added)
+            {
+                slotNames[slot] = added.Name;
+                if (addedRequired[slot])
+                {
+                    // (A defaultValue that names something was checked to bind at this site by the caller.)
+                    literal[slot] = SyntaxFactory.ParseExpression(added.DefaultValueExpression);
+                    hasArgument[slot] = true;
+                }
+            }
+        }
+
+        if (paramsSlot >= 0)
+        {
+            // Expanded params arguments cannot be named, so no gap may remain before the params slot: materialize every omitted one.
+            for (var slot = receiverOffset; slot < paramsSlot; slot++)
+            {
+                if (hasArgument[slot])
+                {
+                    continue;
+                }
+
+                if (parameters[slot] is ExistingParameterSpec existing)
+                {
+                    var originalDefault = originalParams[existing.OriginalIndex].Default?.Value;
+                    if (originalDefault == null)
+                    {
+                        return (null, NoDefaultToMaterialize);
+                    }
+
+                    literal[slot] = originalDefault;
+                }
+                else if (parameters[slot] is NewParameterSpec { DefaultValueExpression: { } newDefault } && !string.IsNullOrWhiteSpace(newDefault))
+                {
+                    literal[slot] = SyntaxFactory.ParseExpression(newDefault);
+                }
+                else
+                {
+                    return (null, NoDefaultToMaterialize);
+                }
+
+                hasArgument[slot] = true;
+            }
+        }
+        else
+        {
+            // A required parameter the call omits before a later argument cannot be bridged by a name either: the call was not valid to begin with.
+            var lastArgumentSlot = Array.FindLastIndex(hasArgument, has => has);
+            for (var slot = receiverOffset; slot < lastArgumentSlot; slot++)
+            {
+                if (!hasArgument[slot] && parameters[slot] is ExistingParameterSpec existing
+                    && originalParams[existing.OriginalIndex] is { Default: null } required
+                    && !required.Modifiers.Any(SyntaxKind.ParamsKeyword))
+                {
+                    return (null, NoDefaultToMaterialize);
+                }
+            }
+        }
+
+        var plan = new List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>();
+        var gapSeen = false;
+        for (var slot = receiverOffset; slot < slotCount; slot++)
+        {
+            if (!hasArgument[slot])
+            {
+                gapSeen = true;
+                continue;
+            }
+
+            // Named only where needed: after a gap, or where the source already named it. A call with a params argument is positional throughout.
+            var name = paramsSlot < 0 && (gapSeen || carried[slot]?.NameColon != null) ? slotNames[slot] : null;
+            if (carried[slot] is { } source)
+            {
+                plan.Add((arguments.IndexOf(source), null, name));
+                if (parameters[slot] is ExistingParameterSpec { } boundSpec && boundSpec.OriginalIndex == paramsOrdinal)
+                {
+                    // The rest of an expanded params call follows its slot; when the params parameter is removed this branch is never
+                    // reached, so all of its arguments go with it.
+                    plan.AddRange(paramsExtraIndexes.Select(index => (index, (ExpressionSyntax?)null, (string?)null)));
+                }
+            }
+            else
+            {
+                plan.Add((-1, literal[slot], name));
+            }
+        }
+
+        return (plan, null);
+    }
+
+    /// <summary>True when rewriting the call with <paramref name="plan"/> would give back its current argument list: same arguments, same order, same names, nothing inserted.</summary>
+    private static bool LeavesCallUnchanged(IReadOnlyList<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan, SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        if (plan.Count != arguments.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < plan.Count; index++)
+        {
+            var (srcIndex, literal, name) = plan[index];
+            if (literal != null || srcIndex != index || (name != null) != (arguments[index].NameColon != null)
+                || (name != null && arguments[index].NameColon!.Name.Identifier.Text != name))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     internal static bool IsCommentTrivia(SyntaxTrivia trivia) =>

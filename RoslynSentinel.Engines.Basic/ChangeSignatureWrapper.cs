@@ -194,7 +194,7 @@ internal static class ChangeSignatureWrapper
     }
 
     /// <summary>One migrated call site as reported to the caller: the call before and after, on a single line, with the 1-based line in the ORIGINAL text.</summary>
-    internal static RewrittenCallSite DescribeMigratedCall(FilePathWrapper filePath, int line, SyntaxNode call, SeparatedSyntaxList<ArgumentSyntax> arguments, IReadOnlyList<(int SrcIndex, ExpressionSyntax? Literal)> plan)
+    internal static RewrittenCallSite DescribeMigratedCall(FilePathWrapper filePath, int line, SyntaxNode call, SeparatedSyntaxList<ArgumentSyntax> arguments, IReadOnlyList<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
     {
         static string ArgumentText(ArgumentSyntax a) => (a.RefKindKeyword.IsKind(SyntaxKind.None) ? string.Empty : a.RefKindKeyword.ValueText + " ") + a.Expression;
 
@@ -208,7 +208,8 @@ internal static class ChangeSignatureWrapper
             PrimaryConstructorBaseTypeSyntax primaryBase => (primaryBase.Type.ToString(), string.Empty),
             _ => (call.ToString(), string.Empty),
         };
-        var newArguments = plan.Select(p => p.Literal != null ? p.Literal.ToString() : ArgumentText(arguments[p.SrcIndex]));
+        // An argument the plan names is shown as `name: value`, as it is written at the call site.
+        var newArguments = plan.Select(p => (p.Name == null ? string.Empty : p.Name + ": ") + (p.Literal != null ? p.Literal.ToString() : ArgumentText(arguments[p.SrcIndex])));
         return new RewrittenCallSite(filePath.ToString(), line, OneLine(call.ToString()), OneLine(callee + "(" + string.Join(", ", newArguments) + ")" + tail));
     }
 

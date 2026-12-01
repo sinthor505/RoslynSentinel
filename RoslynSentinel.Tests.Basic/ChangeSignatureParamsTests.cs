@@ -100,10 +100,10 @@ public class ChangeSignatureParamsTests
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Totals.cs"];
         Assert.That(after, Does.Contain("var a = Total(0, \"x\", 1, 2, 3);"), "All three params arguments follow the new parameter's slot");
-        Assert.That(after, Does.Contain("var b = Total(0, \"x\");"), "No params arguments");
+        Assert.That(after, Does.Contain("var b = Total(0);"), "No params arguments: the new optional parameter is trailing at this call, so the call is left as written");
         Assert.That(after, Does.Contain("var c = Total(0, \"x\", 1);"), "One params argument");
         Assert.That(after, Does.Contain("var d = Total(0, \"x\", new[] { 1, 2 });"), "Array form stays one argument");
-        AssertCallsBindToMember(after, "Total", 5, 2, 3, 3);
+        AssertCallsBindToMember(after, "Total", 5, 1, 3, 3);
     }
 
     [Test]

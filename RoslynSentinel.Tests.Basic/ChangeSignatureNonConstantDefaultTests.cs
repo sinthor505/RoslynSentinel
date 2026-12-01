@@ -185,7 +185,8 @@ public class ChangeSignatureNonConstantDefaultTests
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
         Assert.That(after, Does.Contain("Save(int a, int b = 5)"), "A constant default stays an optional parameter");
-        Assert.That(after, Does.Contain("Save(1, 5)"));
+        Assert.That(after, Does.Contain("Save(1)"), "An optional new argument is not written into the existing call");
+        Assert.That(after, Does.Not.Contain("Save(1, 5)"));
         AssertCompiles("Svc.cs", after);
     }
 

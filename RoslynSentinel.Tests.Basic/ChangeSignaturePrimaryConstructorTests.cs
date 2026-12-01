@@ -79,17 +79,18 @@ public class ChangeSignaturePrimaryConstructorTests
     public async Task AddParameterWithDefault_ClassPrimaryConstructor_RewritesDeclarationAndEveryNewSite()
     {
         SetFiles(("Widget.cs", WidgetSource), ("Maker.cs", MakerSource));
-        var result = await Change("Widget.cs", "Widget", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "bool", "true"));
+        // The new parameter sits before b, so it is required: the declaration carries no default and every site receives the fill-in value.
+        var result = await Change("Widget.cs", "Widget", new ExistingParameterSpec(0), new NewParameterSpec("c", "bool", "true"), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var widget = TextOf(result, "Widget.cs", WidgetSource);
         var maker = TextOf(result, "Maker.cs", MakerSource);
-        Assert.That(widget, Does.Contain("class Widget(int a, string b, bool c = true)"), "The type's parameter list gains the new parameter with its default");
+        Assert.That(widget, Does.Contain("class Widget(int a, bool c, string b)"), "The type's parameter list gains the new parameter before b");
         Assert.That(widget, Does.Contain("public int A => a;"), "The body is untouched");
-        Assert.That(maker, Does.Contain("new Widget(1, \"x\", true)"));
-        Assert.That(maker, Does.Contain("new(2, \"y\", true)"), "A target-typed new is migrated too");
-        Assert.That(maker, Does.Contain("new Widget(3, \"z\", true)").Or.Contain("new Widget(b: \"z\", a: 3, true)"), "The named-argument site is migrated");
+        Assert.That(maker, Does.Contain("new Widget(1, true, \"x\")"));
+        Assert.That(maker, Does.Contain("new(2, true, \"y\")"), "A target-typed new is migrated too");
+        Assert.That(maker, Does.Contain("new Widget(a: 3, true, b: \"z\")").Or.Contain("new Widget(a: 3, c: true, b: \"z\")"), "The named-argument site stays named and receives the default");
         AssertCompiles(("Widget.cs", widget), ("Maker.cs", maker));
     }
 
@@ -111,13 +112,14 @@ public class ChangeSignaturePrimaryConstructorTests
             }
             """;
         SetFiles(("Pair.cs", pair), ("User.cs", user));
-        var result = await Change("Pair.cs", "Pair", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("c", "int", "0"));
+        // The new parameter sits before b, so it is required and the construction site receives its default.
+        var result = await Change("Pair.cs", "Pair", new ExistingParameterSpec(0), new NewParameterSpec("c", "int", "0"), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var pairAfter = TextOf(result, "Pair.cs", pair);
         var userAfter = TextOf(result, "User.cs", user);
-        Assert.That(pairAfter, Does.Contain("struct Pair(int a, int b, int c = 0)"));
-        Assert.That(userAfter, Does.Contain("new Pair(1, 2, 0)"));
+        Assert.That(pairAfter, Does.Contain("struct Pair(int a, int c, int b)"));
+        Assert.That(userAfter, Does.Contain("new Pair(1, 0, 2)"));
         AssertCompiles(("Pair.cs", pairAfter), ("User.cs", userAfter));
     }
 
@@ -180,7 +182,7 @@ public class ChangeSignaturePrimaryConstructorTests
         Assert.That(widget, Does.Contain("class Widget(string b, int a)"));
         Assert.That(maker, Does.Contain("new Widget(\"x\", 1)"), "A positional site is reordered");
         Assert.That(maker, Does.Contain("new(\"y\", 2)"));
-        Assert.That(maker, Does.Contain("new Widget(\"z\", 3)"), "A named-argument site ends up in the new order");
+        Assert.That(maker, Does.Contain("new Widget(b: \"z\", a: 3)"), "A named-argument site stays named in the new order");
         AssertCompiles(("Widget.cs", widget), ("Maker.cs", maker));
     }
 
@@ -257,13 +259,14 @@ public class ChangeSignaturePrimaryConstructorTests
             }
             """;
         SetFiles(("Point.cs", point), ("User.cs", user));
-        var result = await Change("Point.cs", "Point", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("Z", "int", "0"));
+        // The new parameter sits before Y, so it is required and carries no declaration default.
+        var result = await Change("Point.cs", "Point", new ExistingParameterSpec(0), new NewParameterSpec("Z", "int", "0"), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         var pointAfter = TextOf(result, "Point.cs", point);
         var userAfter = TextOf(result, "User.cs", user);
-        Assert.That(pointAfter, Does.Contain("record Point(int X, int Y, int Z = 0);"));
-        Assert.That(userAfter, Does.Contain("new Point(1, 2, 0)"));
+        Assert.That(pointAfter, Does.Contain("record Point(int X, int Z, int Y);"));
+        Assert.That(userAfter, Does.Contain("new Point(1, 0, 2)"));
         Assert.That(userAfter, Does.Contain("p with { X = p.X + 1 }"), "The with-expression is untouched");
         AssertCompiles(("Point.cs", pointAfter), ("User.cs", userAfter));
     }

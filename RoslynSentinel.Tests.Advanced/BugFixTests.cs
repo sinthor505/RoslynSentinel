@@ -197,7 +197,7 @@ public class Svc { public void Foo() {} }";
         Assert.That(result.Changes.Keys.Select(k => k.ToString()), Has.Some.Contains("Calculator.cs"), "Declaration should be reordered");
         Assert.That(result.SkippedCallSites, Is.Empty, "Named-argument call site should be correctly resolved via the semantic model, not skipped");
         Assert.That(result.Changes.Keys.Select(k => k.ToString()), Has.Some.Contains("Caller.cs"), "Caller.cs should be included in the changes");
-        Assert.That(result.Changes.Single(kv => kv.Key.ToString() == "Caller.cs").Value, Does.Contain("calc.Add(3, 1, 2)"), "Caller.cs should carry the reordered named-argument call");
+        Assert.That(result.Changes.Single(kv => kv.Key.ToString() == "Caller.cs").Value, Does.Contain("calc.Add(c: 3, 1, b: 2)"), "Caller.cs should carry the reordered call with its named arguments still named");
     }
 
     [Test]
@@ -217,6 +217,8 @@ public class Svc { public void Foo() {} }";
         Assert.That(result.Changes.Keys.Select(k => k.ToString()), Has.Some.Contains("Caller.cs"), "Caller.cs should be included in the changes");
         var callerContent = result.Changes.First(kvp => kvp.Key.ToString().Contains("Caller.cs")).Value;
         Assert.That(callerContent, Does.Contain("Add(0, 1, 2)"), "Omitted 'c' must be materialized as its default (0) since it moved to a non-trailing position");
+        var declarationContent = result.Changes.First(kvp => kvp.Key.ToString().Contains("Calculator.cs")).Value;
+        Assert.That(declarationContent, Does.Contain("Add(int c, int a, int b)"), "c sits in front of required parameters, so the declaration drops its default (optional before required is CS1737)");
     }
 
     [Test]

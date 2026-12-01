@@ -209,7 +209,7 @@ public class ChangeSignatureLayoutTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task ChangeSignatureLayout_MultiLineCall_AddParameterAtEnd_NewArgumentFollowsNeighbours()
+    public async Task ChangeSignatureLayout_MultiLineCall_AddParameterInMiddle_NewArgumentFollowsNeighbours()
     {
         SetFile("Svc.cs", Lines(
             "public class Svc",
@@ -219,7 +219,7 @@ public class ChangeSignatureLayoutTests
             "        1,",
             "        2);",
             "}"));
-        var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("z", "int", "9"));
+        var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(0), new NewParameterSpec("z", "int", "9"), new ExistingParameterSpec(1));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
@@ -227,8 +227,8 @@ public class ChangeSignatureLayoutTests
         Assert.That(after, Does.Contain(Lines(
             "    public int Run() => Foo(",
             "        1,",
-            "        2,",
-            "        9);")), "The new argument goes on its own line with the neighbours' indentation");
+            "        9,",
+            "        2);")), "The new argument goes on its own line with the neighbours' indentation");
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
     }
@@ -332,8 +332,7 @@ public class ChangeSignatureLayoutTests
             "    public int Run() => Foo(",
             "        1,",
             "        2,",
-            "        3,",
-            "        4);")), "The new argument goes on its own line in the call");
+            "        3);")), "An optional new parameter is not written into the call, so the call keeps its layout");
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
     }
@@ -381,12 +380,12 @@ public class ChangeSignatureLayoutTests
     {
         const string source = "public class Svc\r\n{\r\n    public int Foo(int a, int b, int c) => 0;\r\n    public int Run() => Foo(1, 2, 3);\r\n}";
         SetFile("Svc.cs", source);
-        var result = await Change("Svc.cs", "Foo", new ExistingParameterSpec(2), new ExistingParameterSpec(0), new NewParameterSpec("z", "int", "9"));
+        var result = await Change("Svc.cs", "Foo", new NewParameterSpec("z", "int", "9"), new ExistingParameterSpec(2), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Svc.cs"];
-        Assert.That(after, Does.Contain("    public int Run() => Foo(3, 1, 9);"), "A single-line call keeps its single-line style");
+        Assert.That(after, Does.Contain("    public int Run() => Foo(9, 3, 1);"), "A single-line call keeps its single-line style");
         Assert.That(after.Split("\r\n").Length, Is.EqualTo(source.Split("\r\n").Length), "No line break is introduced into a single-line call");
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
@@ -502,7 +501,8 @@ public class ChangeSignatureLayoutTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task ChangeSignatureLayout_Constructors_SingleArgumentMultiLineThisCall_AddParameter_BodyBraceStaysOnClosingLine()
+    // TODO restore coverage: a REQUIRED new parameter rewriting a multi-line `: this(` call must keep the body brace on the closing line (lost when optional adds stopped touching calls)
+    public async Task ChangeSignatureLayout_Constructors_SingleArgumentMultiLineThisCall_AddOptionalParameter_CallLayoutUnchanged()
     {
         SetFile("C.cs", Lines(
             "public class C",
@@ -519,7 +519,7 @@ public class ChangeSignatureLayoutTests
         Assert.That(after, Does.Contain("    public C(int a, int z = 0) { }"), "The changed constructor declaration");
         Assert.That(after, Does.Contain(Lines(
             "    public C(string s) : this(",
-            "        1, 0) { }")), "The one argument stays on its own line, the added argument follows it, and the body brace stays after the closing parenthesis");
+            "        1) { }")), "An optional new argument is not written into the this-call; its layout and the body brace stay as they were");
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
     }
@@ -592,7 +592,8 @@ public class ChangeSignatureLayoutTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task ChangeSignatureLayout_CrlfConstructor_AddParameterWithDefault_OnlyDeclarationAndCallLinesChange()
+    // TODO restore coverage: a REQUIRED new parameter rewriting CRLF constructor call lines must change only those lines (lost when optional adds stopped touching calls)
+    public async Task ChangeSignatureLayout_CrlfConstructor_AddOptionalParameter_OnlyDeclarationLineChanges()
     {
         var original = Lines(
             "using System;",
@@ -614,8 +615,8 @@ public class ChangeSignatureLayoutTests
             "    public string Describe() => \"Widget \" + _name;",
             "    public int Other(int x) => x + 1;",
             "}");
-        // Zero-based indices of the lines the edit must change: the declaration and one line per call site.
-        int[] expectedChanged = [8, 11, 12, 14];
+        // Zero-based index of the only line the edit must change: the declaration. The optional new argument is not written into the call sites.
+        int[] expectedChanged = [8];
         SetFile("Widget.cs", original);
         var result = await ChangeAt("Widget.cs", "Widget", "public Widget(string name)", new ExistingParameterSpec(0), new NewParameterSpec("hint", "string?", "null"));
 
@@ -629,7 +630,7 @@ public class ChangeSignatureLayoutTests
         var afterLines = after.Split("\r\n");
         Assert.That(afterLines, Has.Length.EqualTo(beforeLines.Length), "The edit adds no lines");
         var changed = Enumerable.Range(0, beforeLines.Length).Where(i => beforeLines[i] != afterLines[i]).ToArray();
-        Assert.That(changed, Is.EqualTo(expectedChanged), "Only the declaration and the call lines may differ; every other line stays byte-identical");
+        Assert.That(changed, Is.EqualTo(expectedChanged), "Only the declaration may differ; every call site and every other line stays byte-identical");
 
         var change = FileLineChange.Compute("Widget.cs", original, after);
         Assert.That(change.LinesAdded, Is.EqualTo(expectedChanged.Length));
@@ -654,7 +655,7 @@ public class ChangeSignatureLayoutTests
         lines.Add("}");
         var original = Lines(lines.ToArray());
         SetFile("Widget.cs", original);
-        var result = await ChangeAt("Widget.cs", "Widget", "public Widget(string name)", new ExistingParameterSpec(0), new NewParameterSpec("hint", "string?", "null"));
+        var result = await ChangeAt("Widget.cs", "Widget", "public Widget(string name)", new NewParameterSpec("hint", "string?", "null"), new ExistingParameterSpec(0));
 
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);

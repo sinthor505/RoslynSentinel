@@ -625,7 +625,7 @@ public class ChangeSignatureWrapperTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task ChangeSignature_Auto_GenericMethod_MigratesEveryCallerAndCompiles()
+    public async Task ChangeSignature_Auto_GenericMethod_OptionalAddLeavesCallersUntouchedAndCompiles()
     {
         const string pickerSource = @"public class Picker
 {
@@ -643,8 +643,8 @@ public class ChangeSignatureWrapperTests
         Assert.That(result.OldSignatureOutcome, Is.EqualTo(ChangeSignatureOldSignature.remove));
         Assert.That(result.SkippedCallSites, Is.Empty);
         Assert.That(result.Changes["Picker.cs"], Does.Contain("where T : class"), "The constraint is kept");
-        Assert.That(result.Changes["Picker.cs"], Does.Contain("Pick(\"a\", \"b\", 0)"), "The in-file call passes the default");
-        Assert.That(result.Changes["Consumer.cs"], Does.Contain("p.Pick<string>(\"a\", \"b\", 0)"), "The cross-file generic call is migrated");
+        Assert.That(result.Changes["Picker.cs"], Does.Contain("Pick(\"a\", \"b\")"), "The in-file call is not written: the new parameter is optional");
+        Assert.That(result.Changes.Any(kv => kv.Key.ToString().Contains("Consumer.cs")), Is.False, "A cross-file generic call whose arguments do not change is not edited");
 
         AssertCompiles(CompileFiles(AfterChange(result.Changes, ("Picker.cs", pickerSource), ("Consumer.cs", consumerSource))));
     }
