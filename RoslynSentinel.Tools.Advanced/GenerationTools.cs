@@ -22,22 +22,10 @@ public class GenerationTools
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<GenerationTools> _logger;
+    private readonly ValidateAndApplyService _validateAndApply;
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
-
-    public GenerationTools(
-    IWorkspaceManager workspaceManager,
-    ILogger<GenerationTools> logger)
-    {
-        _codeGenerationEngine = new CodeGenerationEngine(workspaceManager);
-        _apiGenerationEngine = new ApiGenerationEngine(workspaceManager);
-        _mappingEngine = new MappingEngine(workspaceManager);
-        _symbolNavigationEngine = new SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance, isCallable: null); // null predicate: every tool callable (no ActiveToolSurface on this convenience path)
-        _validationEngine = new ValidationEngine(workspaceManager);
-        _workspaceManager = workspaceManager;
-        _logger = logger;
-    }
 
     public GenerationTools(
         CodeGenerationEngine codeGenerationEngine,
@@ -47,6 +35,7 @@ public class GenerationTools
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
         ILogger<GenerationTools> logger,
+        ValidateAndApplyService validateAndApply,
         ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
@@ -57,6 +46,7 @@ public class GenerationTools
         _validationEngine = validationEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
+        _validateAndApply = validateAndApply;
     }
 
     /// <summary>
@@ -75,7 +65,7 @@ public class GenerationTools
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null) =>
-        ValidateAndApplyHelper.ValidateAndApplyAsync(
+        _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable),

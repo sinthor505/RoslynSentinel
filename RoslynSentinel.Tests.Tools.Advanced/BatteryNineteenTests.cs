@@ -76,7 +76,7 @@ public interface IOrderRepository
         _validationEngine = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _generationTools = new GenerationTools(_codeGenerationEngine, _apiGenerationEngine, _mappingEngine, _symbolNavigationEngine, _validationEngine, _workspaceManager, NullLogger<GenerationTools>.Instance);
+        _generationTools = new GenerationTools(_codeGenerationEngine, _apiGenerationEngine, _mappingEngine, _symbolNavigationEngine, _validationEngine, _workspaceManager, NullLogger<GenerationTools>.Instance, new ValidateAndApplyService(null));
     }
 
     [TearDown]

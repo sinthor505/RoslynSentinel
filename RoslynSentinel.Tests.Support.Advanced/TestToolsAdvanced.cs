@@ -15,8 +15,8 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 
 public static class TestToolsAdvanced
 {
-    // AdvancedRefactoringTools and GenerationTools have a convenience (wm) constructor beside the all-engines one, so the
-    // manager is passed explicitly (the shape existing call sites use); the rest have a single constructor.
+    // The factories resolve each class's DI constructor from the container, so only the manager (and the logger for
+    // GenerationTools) is passed explicitly; the rest have a single constructor.
     public static AdvancedRefactoringTools AdvancedRefactoringTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<AdvancedRefactoringTools>(TestEnginesAdvanced.CreateProvider(workspaceManager), workspaceManager);
 
