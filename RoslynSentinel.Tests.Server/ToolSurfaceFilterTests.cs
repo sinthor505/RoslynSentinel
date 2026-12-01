@@ -24,7 +24,7 @@ public class ToolSurfaceFilterTests
 
     private static readonly string[] StartupNames = [StartupName, ToolSurfaceNames.StatusTool, ToolSurfaceNames.ControlTool];
 
-    /// <summary>Test-only tool class: a startup tool, an optional tool, a locked tool, and the status and control tools.</summary>
+    /// <summary>Test-only tool class: a startup tool, an optional tool and a locked tool. Names never collide with real tools.</summary>
     [McpServerToolType]
     public class SurfaceFilterProbeTools
     {
@@ -39,17 +39,16 @@ public class ToolSurfaceFilterTests
         [McpServerTool(Name = LockedName)]
         [System.ComponentModel.Description("Test-only locked tool for the tool surface filter tests.")]
         public string Locked() => "locked";
-
-        [McpServerTool(Name = ToolSurfaceNames.StatusTool)]
-        [System.ComponentModel.Description("Test-only stand-in for the status tool in the tool surface filter tests.")]
-        public string Status() => "status";
-
-        [McpServerTool(Name = ToolSurfaceNames.ControlTool)]
-        [System.ComponentModel.Description("Test-only stand-in for the control tool in the tool surface filter tests.")]
-        public string Control() => "control";
     }
 
     private sealed record Fixture(ToolSurfaceController Controller, McpServerPrimitiveCollection<McpServerTool> Collection, ToolSurfaceFilter Filter);
+
+    /// <summary>Builds a stand-in tool by name without an attribute, so attribute scans never see the real status or control name.</summary>
+    private static McpServerTool StandInTool(string name)
+    {
+        Func<string> stub = () => name;
+        return McpServerTool.Create(stub, new McpServerToolCreateOptions { Name = name });
+    }
 
     private static Fixture CreateFixture()
     {
@@ -61,7 +60,8 @@ public class ToolSurfaceFilterTests
         var collection = new McpServerPrimitiveCollection<McpServerTool>();
         foreach (var name in StartupNames)
         {
-            collection.Add(registry.Find(name)!);
+            // Status and control are not probe tools here; stand-ins carry their names for the presence and refusal checks.
+            collection.Add(registry.Find(name) ?? StandInTool(name));
         }
 
         var options = Options.Create(new McpServerOptions { ToolCollection = collection });
