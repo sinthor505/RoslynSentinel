@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 
 namespace RoslynSentinel.Tests.ModelEval;

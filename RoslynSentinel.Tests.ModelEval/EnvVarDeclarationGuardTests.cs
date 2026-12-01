@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

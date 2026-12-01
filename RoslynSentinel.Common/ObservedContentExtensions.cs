@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Paths;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Shared whole-file observed-content recording for read tools.</summary>

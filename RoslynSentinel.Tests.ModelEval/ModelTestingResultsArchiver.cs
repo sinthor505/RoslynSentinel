@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

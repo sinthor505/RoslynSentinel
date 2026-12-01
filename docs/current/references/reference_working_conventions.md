@@ -31,7 +31,7 @@ The lower-frequency conventions. Consult when touching tests, docs, scripts or t
 - **Rule:** no tool writes into the repo root. A new output folder goes under `<scratch>`.
 - **Scratch root:** `<scratch>` = env `ROSLYNSENTINEL_SCRATCH_ROOT` (must be absolute; a relative or unexpanded
   `%VAR%` value is an error), else `<parent of the repo>\RoslynSentinel-ScratchDir` (a repo at a drive root uses
-  the temp folder). Resolved by C# `RoslynSentinel.Common.ScratchRoot` (`RoslynSentinel.Common/ScratchRoot.cs`) and
+  the temp folder). Resolved by C# `RoslynSentinel.Common.ScratchRoot` (`RoslynSentinel.Common/Paths/ScratchRoot.cs`) and
   PowerShell `scripts\roslynsentinel-scratch.ps1` (dot-sourced), same rules.
 - `ROSLYNSENTINEL_RESULTS_ROOT` (absolute) overrides only the results folder.
 - A testhost running from `<scratch>\build\...` finds the repo through `RoslynSentinel.Common.RepoRootLocator`: env

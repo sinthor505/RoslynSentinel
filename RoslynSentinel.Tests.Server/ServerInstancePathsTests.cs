@@ -1,6 +1,6 @@
 // Coverage for plan_build_isolation_prod_instances_and_test_servers.md Step 3.1: --working-dir resolution.
 // Uses the pure ServerInstancePaths.Resolve only; Current is process-static and would race under parallel tests.
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Server;
 

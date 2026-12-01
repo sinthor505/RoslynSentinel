@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Git;
 

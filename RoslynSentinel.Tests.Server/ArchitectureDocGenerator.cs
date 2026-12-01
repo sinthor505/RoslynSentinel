@@ -6,6 +6,7 @@ using System.Xml.Linq;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Basic;
 

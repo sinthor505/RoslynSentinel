@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 

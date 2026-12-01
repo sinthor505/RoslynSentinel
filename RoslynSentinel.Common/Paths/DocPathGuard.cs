@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paths;
 
 /// <summary>
 /// Defense-in-depth filename validation for scoped documentation tools.

@@ -34,12 +34,12 @@ public class ModelTestingResultsArchiverTests
     public void ArchiveRunDirectory_UsesTheScratchRoot_AndWritesNothingUnderTheRepo()
     {
         var tmp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var originalScratch = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable);
-        var originalResults = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable);
+        var originalScratch = Environment.GetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable);
+        var originalResults = Environment.GetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable);
         try
         {
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable, Path.Combine(tmp, "scratch"));
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable, null);
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable, Path.Combine(tmp, "scratch"));
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable, null);
 
             var runDirectory = Path.Combine(tmp, "work", "model-eval", "SomeTest", "20260101-000000-000");
             Directory.CreateDirectory(runDirectory);
@@ -51,13 +51,13 @@ public class ModelTestingResultsArchiverTests
             var archivedLog = Path.Combine(tmp, "scratch", "ModelTestingResults", suffix, "SomeTest", "20260101-000000-000", "agent.log");
             Assert.That(File.Exists(archivedLog), Is.True, $"expected archived log at '{archivedLog}'");
 
-            var repoArchive = Path.Combine(RoslynSentinel.Common.RepoRootLocator.Find(), "ModelTestingResults", suffix, "SomeTest", "20260101-000000-000");
+            var repoArchive = Path.Combine(RoslynSentinel.Common.Paths.RepoRootLocator.Find(), "ModelTestingResults", suffix, "SomeTest", "20260101-000000-000");
             Assert.That(Directory.Exists(repoArchive), Is.False, $"archive must not be written under the repo at '{repoArchive}'");
         }
         finally
         {
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable, originalScratch);
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable, originalResults);
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable, originalScratch);
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable, originalResults);
             if (Directory.Exists(tmp))
             {
                 Directory.Delete(tmp, recursive: true);
@@ -70,12 +70,12 @@ public class ModelTestingResultsArchiverTests
     public void ArchiveRunDirectory_ResultsRootEnvBeatsTheScratchRoot()
     {
         var tmp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var originalScratch = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable);
-        var originalResults = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable);
+        var originalScratch = Environment.GetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable);
+        var originalResults = Environment.GetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable);
         try
         {
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable, Path.Combine(tmp, "scratch"));
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable, Path.Combine(tmp, "results"));
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable, Path.Combine(tmp, "scratch"));
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable, Path.Combine(tmp, "results"));
 
             var runDirectory = Path.Combine(tmp, "work", "model-eval", "SomeTest", "20260101-000000-000");
             Directory.CreateDirectory(runDirectory);
@@ -92,8 +92,8 @@ public class ModelTestingResultsArchiverTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable, originalScratch);
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable, originalResults);
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable, originalScratch);
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable, originalResults);
             if (Directory.Exists(tmp))
             {
                 Directory.Delete(tmp, recursive: true);
@@ -106,12 +106,12 @@ public class ModelTestingResultsArchiverTests
     public void ArchiveRunDirectory_FromTheTestBody_WritesAnUnfinishedOutcome()
     {
         var tmp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var originalScratch = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable);
-        var originalResults = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable);
+        var originalScratch = Environment.GetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable);
+        var originalResults = Environment.GetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable);
         try
         {
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable, Path.Combine(tmp, "scratch"));
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable, Path.Combine(tmp, "results"));
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable, Path.Combine(tmp, "scratch"));
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable, Path.Combine(tmp, "results"));
 
             var runDirectory = Path.Combine(tmp, "work", "model-eval", "SomeTest", "20260101-000000-000");
             Directory.CreateDirectory(runDirectory);
@@ -126,8 +126,8 @@ public class ModelTestingResultsArchiverTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.EnvironmentVariable, originalScratch);
-            Environment.SetEnvironmentVariable(RoslynSentinel.Common.ScratchRoot.ResultsRootEnvironmentVariable, originalResults);
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.EnvironmentVariable, originalScratch);
+            Environment.SetEnvironmentVariable(RoslynSentinel.Common.Paths.ScratchRoot.ResultsRootEnvironmentVariable, originalResults);
             if (Directory.Exists(tmp))
             {
                 Directory.Delete(tmp, recursive: true);

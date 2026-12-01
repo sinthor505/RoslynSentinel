@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 

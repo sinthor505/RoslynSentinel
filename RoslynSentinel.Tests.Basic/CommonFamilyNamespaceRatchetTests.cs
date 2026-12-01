@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Basic;
 

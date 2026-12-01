@@ -2,11 +2,12 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Basic;
 
 // Ratchet for the write chokepoint (plan_eol_policy_and_write_chokepoint.md Step 6): fails when a production .cs file calls
-// System.IO File.WriteAll*/AppendAll*/Create/CreateText/Copy outside RoslynSentinel.Common/FileIoHelper.cs.
+// System.IO File.WriteAll*/AppendAll*/Create/CreateText/Copy outside RoslynSentinel.Common/Paths/FileIoHelper.cs.
 // Workspace-file writes go through PersistentWorkspaceManager.ApplyProposedChangesAsync or EolFileWriter; other writes are allowlisted below.
 // To add an entry, key it "<relative file>::<enclosing member>" with the exact call count and a reason; prefer routing the write instead.
 // Only invocation nodes are counted, so comments and string literals never match. Counts may only shrink.
@@ -156,7 +157,7 @@ public class BareFileWriteRatchetTests
         var actual = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (var (relativePath, root) in sources)
         {
-            if (relativePath == "RoslynSentinel.Common/FileIoHelper.cs")
+            if (relativePath == "RoslynSentinel.Common/Paths/FileIoHelper.cs")
             {
                 continue;
             }

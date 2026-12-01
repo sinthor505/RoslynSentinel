@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 
 namespace RoslynSentinel.Tests.ModelEval;

@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Paths;
+
 namespace RoslynSentinel.Tools.Basic;
 
 internal static class ExistingTextReader

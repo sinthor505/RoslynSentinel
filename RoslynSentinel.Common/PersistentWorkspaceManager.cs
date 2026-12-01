@@ -14,6 +14,7 @@ using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Locking;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Services.Core.Hints;

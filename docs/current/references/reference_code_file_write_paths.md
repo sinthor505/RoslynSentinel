@@ -139,7 +139,7 @@ and the `DocumentationTools` `.md`/`.json`/`.yaml` writes.
 
 **Ratchets** (all in `Tests.Basic`, counts may only shrink):
 
-- `BareFileWriteRatchetTests`: fails on `File.WriteAll*/AppendAll*/Create/CreateText/Copy` in any production project outside `Common/FileIoHelper.cs`,
+- `BareFileWriteRatchetTests`: fails on `File.WriteAll*/AppendAll*/Create/CreateText/Copy` in any production project outside `Common/Paths/FileIoHelper.cs`,
   with an allowlist of non-workspace writes keyed `<file>::<member>` plus a reason. Route a new workspace write through the chokepoint or `EolFileWriter`.
 - `NewlineLiteralRatchetTests`: fails on `SyntaxFactory.LineFeed`, `CarriageReturnLineFeed`, `EndOfLine(...)` or an argument-less `NormalizeWhitespace()` in
   `Common` and `Engines.*` (syntax scan, so comments and strings never match), except `RoslynFormattingHelper.cs` and `EolUtilities.cs` and a

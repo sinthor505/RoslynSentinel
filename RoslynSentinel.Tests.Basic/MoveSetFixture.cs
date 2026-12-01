@@ -1,4 +1,5 @@
 using System.Text;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Basic;
 

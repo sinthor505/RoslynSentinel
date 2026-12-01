@@ -9,6 +9,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 

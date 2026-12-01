@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paths;
 
 /// <summary>
 /// Where this server process writes its per-process output (logs, crash.log, tool_list*.json) and where it

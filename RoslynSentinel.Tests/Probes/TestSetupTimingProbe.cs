@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;
 

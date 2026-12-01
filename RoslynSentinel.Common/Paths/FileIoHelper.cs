@@ -1,7 +1,7 @@
 using System.Text;
 using RoslynSentinel.Common.Locking;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paths;
 
 /// <summary>
 /// Thin chokepoint for filesystem mutations and mutation-adjacent reads. Each method is a direct

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paths;
 
 /// <summary>Finds the RoslynSentinel source checkout by its solution file.</summary>
 [StartupSettingGroup("Repository roots")]

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paths;
 
 internal static class SolutionPathResolver
 {

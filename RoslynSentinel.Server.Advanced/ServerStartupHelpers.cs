@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ToolSurface;
 
 using Serilog;

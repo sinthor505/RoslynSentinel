@@ -547,7 +547,7 @@ public class ImplementationScenarioGoldenTests
             CultureInfo.InvariantCulture,
             $"fixture copy+restore seconds={elapsed.TotalSeconds:F1} (first fixture, scenario {scenario.Id}, {DateTime.UtcNow:O})");
         TestContext.Progress.WriteLine(line);
-        var directory = Path.Combine(RoslynSentinel.Common.ScratchRoot.Resolve(), "ImplementationScenarios");
+        var directory = Path.Combine(RoslynSentinel.Common.Paths.ScratchRoot.Resolve(), "ImplementationScenarios");
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "restore-time.txt"), line + "\r\n");
     }

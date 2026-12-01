@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Git.Worktrees;
 
 namespace RoslynSentinel.Tools.Advanced;
