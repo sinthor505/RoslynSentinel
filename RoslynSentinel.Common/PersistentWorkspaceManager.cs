@@ -1249,6 +1249,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal static readonly string[] WatchedFilePatterns = { "*.cs", "*.csproj", "*.sln", "*.slnx", "*.props", "*.targets" };
 
     // True when the file extension (with the dot) is one OnFileSystemChanged acts on; must stay in step with WatchedFilePatterns.
+    // TODO derive IsWatchedExtension from WatchedFilePatterns (single definition)
     internal static bool IsWatchedExtension(string extension)
         => extension.ToLowerInvariant() is ".cs" or ".csproj" or ".sln" or ".slnx" or ".props" or ".targets";
 
@@ -1383,7 +1384,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    private static bool IsUnderDirectory(string candidate, string root)
+    internal static bool IsUnderDirectory(string candidate, string root)
     {
         var rootWithSep = root + Path.DirectorySeparatorChar;
         return candidate.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase);
