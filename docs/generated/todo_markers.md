@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-340 markers in 161 files. Links are relative to this file.
+350 markers in 164 files. Links are relative to this file.
 
 ## RoslynSentinel.AgentLoop/LmStudioAgentClient.cs (1)
 
@@ -57,20 +57,25 @@
 
 - [152](../../RoslynSentinel.Common/OperationBlobWriter.cs#L152) `// TODO cancellation: propagating OCE would report cancelled for a change already applied with no undo blob; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 
-## RoslynSentinel.Common/PersistentWorkspaceManager.cs (12)
+## RoslynSentinel.Common/PersistentWorkspaceManager.cs (17)
 
 - [56](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L56) `// TODO _compilationCache has no production readers (GetCompilationAsync callers: 0); see docs/current/INBOX.md`
-- [798](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L798) `// TODO a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.`
-- [842](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L842) `// TODO a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.`
-- [848](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L848) `// TODO an open that succeeds with zero projects still replaces a previously good solution (same as before this change); consider keeping the old one.`
-- [881](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L881) `// TODO a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.`
-- [1540](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L1540) `// TODO the debounce busy path waits up to DebounceWait while holding _solutionLock (accepted for v1, plan_stale_read_guard_followups Step 9c)`
-- [2079](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2079) `// TODO _sessionHalted can no longer be set; remove the dead latch and its readers (HaltInfo, IdleRestartPolicy, HaltStamp) in a cleanup slice`
-- [2294](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2294) `// TODO cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-- [2411](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2411) `// TODO cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-- [2571](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2571) `// TODO the release-on-exception path (Step 9b test row X) is untested: it needs a fault-injection seam (a test hook that throws after the lock is acquired and before the write completes) so a test can prove the lock is released when the write faults.`
-- [2879](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2879) `// TODO this persisting-mismatch Warning reuses WorkspaceStaleText.Recovery, whose text talks about a broken .csproj/.sln; the persisting-mismatch case needs its own recovery wording.`
-- [3079](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L3079) `// TODO a ProjectLoadFailedException here does not re-baseline the structural file hashes (the debounce path does, under the lock), so reverting a broken project file to its previous content is hash-confirmed as a no-op and the failure stays until a LoadSolution(forceReload) or another edit.`
+- [106](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L106) `// TODO BOM-only external changes are dropped (the hash gate is BOM-blind) and this map has no per-write refresh (only RegisterOwnWrites and PopulateKnownFileHashes write it, despite the comment above), so the next write can flip the BOM.`
+- [799](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L799) `// TODO a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.`
+- [843](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L843) `// TODO a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.`
+- [849](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L849) `// TODO an open that succeeds with zero projects still replaces a previously good solution (same as before this change); consider keeping the old one.`
+- [882](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L882) `// TODO a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.`
+- [1158](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L1158) `// TODO renames use only e.FullPath (RenamedEventArgs.OldFullPath is never read), so the old document and its hash baseline persist after a rename.`
+- [1468](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L1468) `// TODO snapshot-then-Clear race: an event added between this ToList and the Clear below is lost, possibly a .csproj that should force a reload (hypothesis, timing unverified).`
+- [1543](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L1543) `// TODO the debounce busy path waits up to DebounceWait while holding _solutionLock (accepted for v1, plan_stale_read_guard_followups Step 9c)`
+- [2082](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2082) `// TODO _sessionHalted can no longer be set; remove the dead latch and its readers (HaltInfo, IdleRestartPolicy, HaltStamp) in a cleanup slice`
+- [2297](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2297) `// TODO cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [2414](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2414) `// TODO cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
+- [2574](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2574) `// TODO the release-on-exception path (Step 9b test row X) is untested: it needs a fault-injection seam (a test hook that throws after the lock is acquired and before the write completes) so a test can prove the lock is released when the write faults.`
+- [2579](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2579) `// TODO not nested: if writeLease.DisposeAsync throws (CrossProcessWriteLock stream dispose is unguarded) this Release is skipped and _solutionLock leaks.`
+- [2883](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2883) `// TODO this persisting-mismatch Warning reuses WorkspaceStaleText.Recovery, whose text talks about a broken .csproj/.sln; the persisting-mismatch case needs its own recovery wording.`
+- [2981](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L2981) `// TODO the delete-fold keeps this path's _knownFileHashes entry, so an external re-create with identical content hash-matches in OnFileSystemChanged and is dropped (hypothesis, untested).`
+- [3084](../../RoslynSentinel.Common/PersistentWorkspaceManager.cs#L3084) `// TODO a ProjectLoadFailedException here does not re-baseline the structural file hashes (the debounce path does, under the lock), so reverting a broken project file to its previous content is hash-confirmed as a no-op and the failure stays until a LoadSolution(forceReload) or another edit.`
 
 ## RoslynSentinel.Common/RoslynFormattingHelper.cs (2)
 
@@ -124,6 +129,10 @@
 - [130](../../RoslynSentinel.Common/ValidateAndApplyHelper.cs#L130) `// TODO cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 - [190](../../RoslynSentinel.Common/ValidateAndApplyHelper.cs#L190) `// TODO cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 
+## RoslynSentinel.Common/Workspace/ReloadTriggerClassifier.cs (1)
+
+- [3](../../RoslynSentinel.Common/Workspace/ReloadTriggerClassifier.cs#L3) `// TODO ClassifyReloadTrigger and RequiresFullReload hand-enumerate the same structural-extension rules; share one predicate`
+
 ## RoslynSentinel.Common/Workspace/SolutionPathResolver.cs (1)
 
 - [73](../../RoslynSentinel.Common/Workspace/SolutionPathResolver.cs#L73) `// TODO name ListWorkspaceSolutions (it lists the solutions under the base directory) as an option here once Common`
@@ -131,6 +140,10 @@
 ## RoslynSentinel.Common/Workspace/WatcherPathFilters.cs (1)
 
 - [10](../../RoslynSentinel.Common/Workspace/WatcherPathFilters.cs#L10) `// TODO derive IsWatchedExtension from WatchedFilePatterns (single definition)`
+
+## RoslynSentinel.Common/Workspace/WorkspaceRoles.cs (1)
+
+- [6](../../RoslynSentinel.Common/Workspace/WorkspaceRoles.cs#L6) `// TODO remove when ValidateAndApplyHelper becomes an injected service (follow-up F-P1a in plan_pwm_di_role_registration)`
 
 ## RoslynSentinel.Common/WorkspaceReloadFailure.cs (1)
 
@@ -357,7 +370,7 @@
 - [775](../../RoslynSentinel.Engines.Basic/SignatureEditEngine.cs#L775) `// TODO a MethodSignature option could replace this (params toggle, no call-site rewrite); no production caller`
 - [845](../../RoslynSentinel.Engines.Basic/SignatureEditEngine.cs#L845) `// TODO Q8: tuple result with nested tuple list; replace with a named record`
 - [860](../../RoslynSentinel.Engines.Basic/SignatureEditEngine.cs#L860) `// TODO fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)`
-- [1797](../../RoslynSentinel.Engines.Basic/SignatureEditEngine.cs#L1797) `// TODO rebind refusals show file paths with backslashes, unlike other results (paths come from declPath.ToString() and skippedSites FilePath.ToString())`
+- [1940](../../RoslynSentinel.Engines.Basic/SignatureEditEngine.cs#L1940) `// TODO rebind refusals show file paths with backslashes, unlike other results (paths come from declPath.ToString() and skippedSites FilePath.ToString())`
 
 ## RoslynSentinel.Engines.Basic/StaticConversionEngine.cs (1)
 
@@ -421,9 +434,10 @@
 
 - [43](../../RoslynSentinel.Server.Advanced/ServerStdio.cs#L43) `// TODO symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses`
 
-## RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs (1)
+## RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs (2)
 
 - [240](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L240) `// TODO generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.`
+- [954](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L954) `// TODO migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) when AgentIdentityCapture.Enter takes an async source (plan_pwm_di_role_registration, Step 5a)`
 
 ## RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs (1)
 
@@ -453,8 +467,8 @@
 
 ## RoslynSentinel.Tests.Advanced/BugFixTests.cs (2)
 
-- [364](../../RoslynSentinel.Tests.Advanced/BugFixTests.cs#L364) `// TODO: fix later`
-- [3154](../../RoslynSentinel.Tests.Advanced/BugFixTests.cs#L3154) `// TODO fixture has no private/readonly fields, so this asserts the NoCandidatesFound path; add a private field to exercise field-based constructor generation`
+- [366](../../RoslynSentinel.Tests.Advanced/BugFixTests.cs#L366) `// TODO: fix later`
+- [3156](../../RoslynSentinel.Tests.Advanced/BugFixTests.cs#L3156) `// TODO fixture has no private/readonly fields, so this asserts the NoCandidatesFound path; add a private field to exercise field-based constructor generation`
 
 ## RoslynSentinel.Tests.Advanced/PocoEditNormalizeCharacterizationTests.cs (3)
 
@@ -469,6 +483,11 @@
 ## RoslynSentinel.Tests.Basic/CallBindingCheckTests.cs (1)
 
 - [372](../../RoslynSentinel.Tests.Basic/CallBindingCheckTests.cs#L372) `// TODO CallBindingCheck: nameof(method group) binds as "candidates:..." (Describe, CallBindingCheck.cs:350), not the doc id; FINDING kept red`
+
+## RoslynSentinel.Tests.Basic/ChangeSignatureLayoutTests.cs (2)
+
+- [504](../../RoslynSentinel.Tests.Basic/ChangeSignatureLayoutTests.cs#L504) `// TODO restore coverage: a REQUIRED new parameter rewriting a multi-line ': this(' call must keep the body brace on the closing line (lost when optional adds stopped touching calls)`
+- [595](../../RoslynSentinel.Tests.Basic/ChangeSignatureLayoutTests.cs#L595) `// TODO restore coverage: a REQUIRED new parameter rewriting CRLF constructor call lines must change only those lines (lost when optional adds stopped touching calls)`
 
 ## RoslynSentinel.Tests.Basic/ChangeSignatureWrapperTests.cs (2)
 
@@ -717,7 +736,7 @@
 
 ## RoslynSentinel.Tools.Advanced/SubAgentModelRun.cs (1)
 
-- [200](../../RoslynSentinel.Tools.Advanced/SubAgentModelRun.cs#L200) `// TODO SubAgent/SubAgentEval do not coordinate with roslynsentinel-evalqueue.ps1, so a call can still land on a host that is mid-queue (the pre-run check only proves the host answers and lists the model)`
+- [201](../../RoslynSentinel.Tools.Advanced/SubAgentModelRun.cs#L201) `// TODO SubAgent/SubAgentEval do not coordinate with roslynsentinel-evalqueue.ps1, so a call can still land on a host that is mid-queue (the pre-run check only proves the host answers and lists the model)`
 
 ## RoslynSentinel.Tools.Basic/AdminTools.cs (3)
 
@@ -762,22 +781,22 @@
 
 ## RoslynSentinel.Tools.Basic/WholeFileWriteService.cs (7)
 
-- [62](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L62) `// TODO reads existing text from disk, not the workspace document`
-- [235](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L235) `// TODO DeleteFile with no solution loaded returns NotFound; the cause is SolutionNotLoaded (ResolveFromWire yields an empty path), so the code is wrong.`
-- [672](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L672) `// TODO ChangeNamespaceEngine derives a file's declared namespace privately (DeclaredNamespacesAsync); expose a planner entry that takes only destination paths and drop this copy.`
-- [1373](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1373) `// TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)`
-- [1375](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1375) `// TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)`
-- [1516](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1516) `// TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)`
-- [1518](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1518) `// TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)`
+- [66](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L66) `// TODO reads existing text from disk, not the workspace document`
+- [239](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L239) `// TODO DeleteFile with no solution loaded returns NotFound; the cause is SolutionNotLoaded (ResolveFromWire yields an empty path), so the code is wrong.`
+- [676](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L676) `// TODO ChangeNamespaceEngine derives a file's declared namespace privately (DeclaredNamespacesAsync); expose a planner entry that takes only destination paths and drop this copy.`
+- [1377](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1377) `// TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)`
+- [1379](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1379) `// TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)`
+- [1520](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1520) `// TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)`
+- [1522](../../RoslynSentinel.Tools.Basic/WholeFileWriteService.cs#L1522) `// TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)`
 
 ## RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs (6)
 
-- [1158](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1158) `// TODO ReplaceSnippet silently applies an edit that strips only the file-scoped namespace line (its types move to the global namespace); flag it like this check does`
-- [1159](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1159) `// TODO pre-check whether an edit's new text declares a type that already exists in another file, ahead of compile validation`
-- [1389](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1389) `// TODO the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
-- [1612](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1612) `// TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)`
-- [2495](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L2495) `// TODO duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)`
-- [2704](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L2704) `// TODO a .cs file outside every project folder (e.g. the solution root) is written without compile validation: no project owns it, so the gate compiles nothing; WriteFile has the same gap`
+- [1162](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1162) `// TODO ReplaceSnippet silently applies an edit that strips only the file-scoped namespace line (its types move to the global namespace); flag it like this check does`
+- [1163](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1163) `// TODO pre-check whether an edit's new text declares a type that already exists in another file, ahead of compile validation`
+- [1393](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1393) `// TODO the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
+- [1616](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L1616) `// TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)`
+- [2499](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L2499) `// TODO duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)`
+- [2708](../../RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs#L2708) `// TODO a .cs file outside every project folder (e.g. the solution root) is written without compile validation: no project owns it, so the gate compiles nothing; WriteFile has the same gap`
 
 ## RoslynSentinel.Tools.Basic/WorkspaceHealthMiscService.cs (1)
 
@@ -785,9 +804,9 @@
 
 ## RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs (3)
 
-- [218](../../RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs#L218) `// TODO ListWorkspaceSolutions directory miss is coded InvalidArgument; the cause is a missing directory (NotFound).`
-- [923](../../RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs#L923) `// TODO the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)`
-- [1052](../../RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs#L1052) `// TODO surface resolution.Note (a parameter-list-less id was resolved to the only method of that name) in the response WarningDetails, as RenameSymbol does with docCommentIdNote`
+- [223](../../RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs#L223) `// TODO ListWorkspaceSolutions directory miss is coded InvalidArgument; the cause is a missing directory (NotFound).`
+- [928](../../RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs#L928) `// TODO the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)`
+- [1057](../../RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs#L1057) `// TODO surface resolution.Note (a parameter-list-less id was resolved to the only method of that name) in the response WarningDetails, as RenameSymbol does with docCommentIdNote`
 
 ## RoslynSentinel.Tools.Basic/WorkspaceReadNavigationService.cs (2)
 

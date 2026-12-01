@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: APPROVED 2026-11-30, plan: plans/plan_pwm_di_role_registration.md.
+**Status:** PROPOSED 2026-11-30. Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
 ## Motivation
 
@@ -119,7 +119,7 @@ hypotheses (delete-fold baseline, pending-queue race) get a failing test first. 
 the singleton. Replace casts with constructor injection in slices, `as`/`is` sites first (they fail silently). Give
 `FakeWorkspaceManager` the five interfaces it lacks today (`IWorkspaceReloadFailureProvider`,
 `IEditAttributionLedgerProvider`, `IEditEffectIndexProvider`, `IEdgeGateLeaseSource`, `IBackgroundReloadSource`) or a
-role property for each. After P1 no consumer depends on PWM implementing a role interface.
+role property for each. After P1 no consumer depends on PWM implementing a role interface. Done 2026-11-30; left out by decision D6: the 94 READCHOKEPOINT-CAST sites, the ledger (P2) and the ValidateAndApplyHelper conversion (follow-up F-P1a).
 
 **P2 - Roles that are ready now (S-M, public-API exception).** Re-point registrations and remove the interfaces from
 PWM for the roles that already have their own object or no typed consumer: the three breakers (`_mutationBreaker`,
