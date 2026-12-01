@@ -1,6 +1,6 @@
 using System.Linq;
 using System.Text;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.LineEndings;
 
 namespace RoslynSentinel.Tests.Basic;
 

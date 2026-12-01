@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 //using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;

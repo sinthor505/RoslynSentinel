@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Advanced;
 
 using static RoslynSentinel.Tests.Support.FormatKit;

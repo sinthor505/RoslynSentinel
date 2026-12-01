@@ -16,6 +16,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;

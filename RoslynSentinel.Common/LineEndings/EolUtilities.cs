@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.CodeAnalysis.Text;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 /// <summary>How ReadFile renders line endings: none leaves the output unchanged, summary adds a lineEndings field, all also annotates every source line with its terminator.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

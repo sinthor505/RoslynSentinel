@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 /// <summary>
 /// Pure line-ending resolution: the terminator a write should use. Never reads

@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Fakes;

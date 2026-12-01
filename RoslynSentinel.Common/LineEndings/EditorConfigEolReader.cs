@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 public static class EditorConfigEolReader
 {

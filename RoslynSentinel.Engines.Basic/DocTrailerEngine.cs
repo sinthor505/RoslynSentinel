@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
 

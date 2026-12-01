@@ -19,7 +19,7 @@ public class NewlineLiteralRatchetTests
     private static readonly HashSet<string> ExemptFiles = new(StringComparer.Ordinal)
     {
         "RoslynSentinel.Common/RoslynFormattingHelper.cs",
-        "RoslynSentinel.Common/EolUtilities.cs",
+        "RoslynSentinel.Common/LineEndings/EolUtilities.cs",
         "RoslynSentinel.Common/ContentHash/ContentHasher.cs",
     };
 

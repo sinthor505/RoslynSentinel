@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 /// <summary>
 /// Output of <see cref="EolPrePass.ComputeEolPrePass"/>: the bytes to write per file, the attribution findings,

@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 /// <summary>Document-based access to <see cref="IEolResolver.ResolveEol"/> for engines.</summary>
 public static class WorkspaceMutatorEolExtensions

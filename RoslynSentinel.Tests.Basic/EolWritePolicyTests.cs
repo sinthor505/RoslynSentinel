@@ -1,6 +1,6 @@
 namespace RoslynSentinel.Tests.Basic;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.LineEndings;
 
 public class EolWritePolicyTests
 {

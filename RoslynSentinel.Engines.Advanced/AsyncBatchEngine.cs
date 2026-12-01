@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;

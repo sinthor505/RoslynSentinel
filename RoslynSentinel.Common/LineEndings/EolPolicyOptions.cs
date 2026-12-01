@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 /// <summary>
 /// Startup switch for the line-ending policy: <c>--eol=auto|crlf|lf</c> first, then the

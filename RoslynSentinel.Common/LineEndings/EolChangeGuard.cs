@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 /// <summary>Counts of each physical line-ending style in a piece of text.</summary>
 /// <param name="Crlf">Number of CR+LF pairs.</param>

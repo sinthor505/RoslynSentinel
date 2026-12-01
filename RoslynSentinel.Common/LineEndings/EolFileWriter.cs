@@ -1,7 +1,7 @@
 using System.Text;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.LineEndings;
 
 /// <summary>
 /// Writes a workspace file that cannot go through PersistentWorkspaceManager.ApplyProposedChangesAsync (no solution loaded, or a file a CLI tool just created) with the EOL the resolver picks, so the Step 6 bare-write ratchet has no workspace-file exception. Returns null on success or a refusal message.

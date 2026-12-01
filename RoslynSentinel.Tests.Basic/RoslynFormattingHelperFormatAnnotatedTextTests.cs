@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.LineEndings;
 
 namespace RoslynSentinel.Tests.Basic;
 
