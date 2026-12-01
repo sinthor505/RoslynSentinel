@@ -36,7 +36,7 @@ public class WorkspaceBuildConfigAndFoldTests
     {
         var path = Path.Combine(Path.GetTempPath(), "repo", fileName);
 
-        var trigger = PersistentWorkspaceManager.ClassifyReloadTrigger([path], watcherErrored: false, overflowed: false, out var triggerFile);
+        var trigger = ReloadTriggerClassifier.ClassifyReloadTrigger([path], watcherErrored: false, overflowed: false, out var triggerFile);
 
         Assert.That(trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ProjectFileChange));
         Assert.That(triggerFile, Is.EqualTo(fileName));
@@ -45,7 +45,7 @@ public class WorkspaceBuildConfigAndFoldTests
     [Test]
     public void ClassifyReloadTrigger_SourceFileOnly_IsSourceFileChange()
     {
-        var trigger = PersistentWorkspaceManager.ClassifyReloadTrigger([Path.Combine(Path.GetTempPath(), "A.cs")], watcherErrored: false, overflowed: false, out var triggerFile);
+        var trigger = ReloadTriggerClassifier.ClassifyReloadTrigger([Path.Combine(Path.GetTempPath(), "A.cs")], watcherErrored: false, overflowed: false, out var triggerFile);
 
         Assert.That(trigger, Is.EqualTo(WorkspaceReloadTriggerKind.SourceFileChange));
         Assert.That(triggerFile, Is.EqualTo("A.cs"));

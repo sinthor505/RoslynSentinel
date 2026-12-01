@@ -1504,43 +1504,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _debounceTimer.Change(500, Timeout.Infinite);
     }
 
-    internal static WorkspaceReloadTriggerKind ClassifyReloadTrigger(IReadOnlyList<string> changes, bool watcherErrored, bool overflowed, out string? triggerFile)
-    {
-        if (watcherErrored)
-        {
-            triggerFile = null;
-            return WorkspaceReloadTriggerKind.WatcherError;
-        }
-
-        if (overflowed)
-        {
-            triggerFile = null;
-            return WorkspaceReloadTriggerKind.WatcherOverflow;
-        }
-
-        foreach (var path in changes)
-        {
-            var ext = Path.GetExtension(path).ToLowerInvariant();
-            if (ext is ".sln" or ".slnx")
-            {
-                triggerFile = Path.GetFileName(path);
-                return WorkspaceReloadTriggerKind.SolutionFileChange;
-            }
-        }
-
-        foreach (var path in changes)
-        {
-            if (string.Equals(Path.GetExtension(path), ".csproj", StringComparison.OrdinalIgnoreCase) || WorkspaceStaleText.IsBuildConfigFile(path))
-            {
-                triggerFile = Path.GetFileName(path);
-                return WorkspaceReloadTriggerKind.ProjectFileChange;
-            }
-        }
-
-        triggerFile = changes.Count > 0 ? Path.GetFileName(changes[0]) : null;
-        return WorkspaceReloadTriggerKind.SourceFileChange;
-    }
-
     // Read-path fold for one file. Lock rules: (a) _solutionLock is taken first, then the OS write lock, never the reverse;
     // (b) the OS lock is a FileShare.None FileStream and NOT re-entrant, so it is taken only at this entry point and in
     // FlushPendingFoldsAsync, never inside ApplyInMemoryDocumentUpdatesAsync and never from a region already holding it;
@@ -1644,7 +1607,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             try
             {
                 var snapshot = _pendingChanges.Keys.ToList();
-                if (CurrentSolution is null || _watcherOverflowed || RequiresFullReload(snapshot))
+                if (CurrentSolution is null || _watcherOverflowed || ReloadTriggerClassifier.RequiresFullReload(snapshot))
                 {
                     return;
                 }
@@ -1718,23 +1681,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    // True when a change set needs a full solution reload: a .sln/.slnx, a .csproj, or a build config file (.props/.targets)
-    // that can change any project's evaluation. A changed .csproj cannot be reopened per project (OpenProjectAsync throws
-    // "already part of the workspace"), and the full reload also refreshes the structural file hashes.
-    private static bool RequiresFullReload(IEnumerable<string> changes)
-    {
-        foreach (var path in changes)
-        {
-            var ext = Path.GetExtension(path).ToLowerInvariant();
-            if (ext is (".sln" or ".slnx") || ext == ".csproj" || WorkspaceStaleText.IsBuildConfigFile(path))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     [System.Diagnostics.CodeAnalysis.SuppressMessage("AsyncUsage", "AsyncFixer03:Fire-and-forget async-void methods or delegates", Justification = "Event handler")]
     private async void OnDebounceTimerElapsed(object? state)
     {
@@ -1768,7 +1714,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 _logger.LogInformation("Processing {Count} file system changes and reloading solution if necessary...", changes.Count);
             }
 
-            bool solutionNeedsReload = overflowed || RequiresFullReload(changes);
+            bool solutionNeedsReload = overflowed || ReloadTriggerClassifier.RequiresFullReload(changes);
 
             if (solutionNeedsReload)
             {
@@ -1805,7 +1751,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 }
                 else
                 {
-                    var emptyPathTrigger = ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
+                    var emptyPathTrigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
                     RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
                 }
             }
@@ -1868,7 +1814,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
                     else
                     {
-                        var emptyPathTrigger = ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
+                        var emptyPathTrigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var emptyPathFile);
                         RecordReloadFailure(emptyPathTrigger, emptyPathFile, new InvalidOperationException("The loaded solution has no file path, so it cannot be reloaded."), oldWorkspaceKept: true);
                     }
                 }
@@ -1921,7 +1867,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             else
             {
                 _debounceRetryCount = 0;
-                var trigger = ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var triggerFile);
+                var trigger = ReloadTriggerClassifier.ClassifyReloadTrigger(changes, watcherErrored, overflowed, out var triggerFile);
                 RecordReloadFailure(trigger, triggerFile, ex, oldWorkspaceKept: true);
                 if (ex is ProjectLoadFailedException)
                 {
