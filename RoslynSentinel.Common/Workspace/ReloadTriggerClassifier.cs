@@ -1,5 +1,6 @@
 namespace RoslynSentinel.Common;
 
+// TODO ClassifyReloadTrigger and RequiresFullReload hand-enumerate the same structural-extension rules; share one predicate
 internal static class ReloadTriggerClassifier
 {
     internal static WorkspaceReloadTriggerKind ClassifyReloadTrigger(IReadOnlyList<string> changes, bool watcherErrored, bool overflowed, out string? triggerFile)
