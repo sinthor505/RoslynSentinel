@@ -1711,7 +1711,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// to surface them instead. Classic .sln format only; .slnx (XML) solutions and in-memory/test
     /// solutions (no real .sln backing) return an empty list.
     /// </summary>
-    public List<(string RelativePath, string SolutionFolder)> GetSolutionFolderItems()
+    public List<SolutionFolderItem> GetSolutionFolderItems()
     {
         var slnPath = CurrentSolution?.FilePath ?? SolutionPath;
         if (string.IsNullOrEmpty(slnPath) || !slnPath.EndsWith(".sln", StringComparison.OrdinalIgnoreCase) || !File.Exists(slnPath))
@@ -1719,7 +1719,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             return [];
         }
 
-        var items = new List<(string, string)>();
+        var items = new List<SolutionFolderItem>();
         var currentFolderName = "";
         var inSolutionItemsSection = false;
 
@@ -1760,7 +1760,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     var relativePath = line[..eq].Trim();
                     if (!string.IsNullOrEmpty(relativePath))
                     {
-                        items.Add((relativePath, currentFolderName));
+                        items.Add(new SolutionFolderItem(relativePath, currentFolderName));
                     }
                 }
             }

@@ -317,7 +317,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public List<string> GetExternalFileChanges() => [];
     public HealthComponents GetHealthComponents() => throw new NotImplementedException();
     public bool IsSessionHalted() => false;
-    public List<(string RelativePath, string SolutionFolder)> GetSolutionFolderItems() => throw new NotImplementedException();
+    public List<SolutionFolderItem> GetSolutionFolderItems() => throw new NotImplementedException();
 
     // Mirrors PersistentWorkspaceManager.GetSolutionRoot(): CurrentSolution built via
     // TestSolutionBuilder has no FilePathWrapper (it's an AdhocWorkspace solution), so this falls

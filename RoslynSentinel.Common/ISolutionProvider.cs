@@ -50,7 +50,7 @@ public interface ISolutionProvider
     /// <summary>Waits up to <paramref name="timeout"/> for any queued or running solution load to finish and returns the status afterwards. <see cref="SolutionLoadStatus.Loading"/> means the wait timed out; a timeout never cancels the load. A cancelled <paramref name="cancellationToken"/> propagates.</summary>
     Task<SolutionLoadStatus> WaitForLoadAsync(TimeSpan timeout, CancellationToken cancellationToken);
     /// <summary>Lists solution-folder items (non-project files shown in Solution Explorer).</summary>
-    List<(string RelativePath, string SolutionFolder)> GetSolutionFolderItems();
+    List<SolutionFolderItem> GetSolutionFolderItems();
     /// <summary>Directory containing the loaded solution/project, or null if none is loaded.</summary>
     string? GetSolutionRoot();
     /// <summary>Resolves a wire-format relative path against the solution root into a validated FilePathWrapper.</summary>

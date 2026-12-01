@@ -45,7 +45,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "GetHealthComponents", "RoslynSentinel.Common.HealthComponents", ""),
         new("Method", "GetOpenEntries", "System.Collections.Generic.IReadOnlyList<RoslynSentinel.Common.LedgerEntryBase>", ""),
         new("Method", "GetSolutionAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.Solution>", "RoslynSentinel.Common.ReadSource, System.Threading.CancellationToken"),
-        new("Method", "GetSolutionFolderItems", "System.Collections.Generic.List<System.ValueTuple<System.String, System.String>>", ""),
+        new("Method", "GetSolutionFolderItems", "System.Collections.Generic.List<RoslynSentinel.Common.SolutionFolderItem>", ""),
         new("Method", "GetSolutionRoot", "System.String", ""),
         new("Method", "GetWorkspaceLoadErrors", "System.Collections.Generic.List<System.String>", ""),
         new("Method", "GetWorkspaceStatus", "RoslynSentinel.Common.WorkspaceStatus", ""),
