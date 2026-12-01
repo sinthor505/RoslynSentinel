@@ -1,6 +1,6 @@
 # Plan: Register every PersistentWorkspaceManager role interface in DI and replace cross-interface casts with injection
 
-**Status:** APPROVED 2026-11-30. Proposal phase P1 (DI step zero): 21 steps, readiness review clean, no open questions.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-6b done (03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846).
 
 ## Problem
 
@@ -151,6 +151,10 @@ casts in production code returns 0 hits.
   `EngineServiceCollectionExtensionsBasic.cs` (Engines.Basic) and replaces lines 43-47; Q3 test-code casts are out of
   scope; Q12 injected roles are optional trailing ctor parameters (`= null`); Q13 `WarmupAndAutoLoadBasic` keeps the
   concrete resolution with a comment naming the 5-argument `LoadSolutionAsync` overload.
+- 2026-11-30 Run deviation, Step 5a (orchestrator ruling, owner away): `ISolutionProvider.CurrentSolution` is `[Obsolete]`, so
+  resolving `ISolutionProvider` for the `CurrentSolution` lambda in `AddAgentIdentityFilter` added a CS0618. The lambda feeds a
+  synchronous `Func`; `GetSolutionAsync` would change behaviour. Wrapped in `#pragma warning disable CS0618` with a `// TODO` and an
+  INBOX line. Owner may prefer `GetSolutionAsync` (a separate change to `AgentIdentityCapture.Enter`).
 
 ## Current design
 
@@ -259,6 +263,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `TestServiceProviderBuilderTests`, `DependencyInjectionTests`.
 - Defaults: plan-wide. Registration style matches the file (`AddSingleton`, last wins).
 - Effort: S.
+- Done: 03a7f24f
 
 ### Step 2 - Test containers register roles through `AddWorkspaceRoles` (D8, D14)
 - Files: `RoslynSentinel.Tests.Support.Basic/TestEngines.cs`, `RoslynSentinel.Tests.Support.Advanced/TestEnginesAdvanced.cs`,
@@ -278,6 +283,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Defaults: plan-wide. If a line differs from the description (variable type, extra registration), keep its behaviour
   and report it.
 - Effort: S.
+- Done: 0b644cd8
 
 ### Step 3 - DI registration tests (D15)
 - Files: `RoslynSentinel.Tests.Server/PersistentWorkspaceRegistrationTests.cs` (new).
@@ -295,6 +301,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Done when: `Build` 0 errors; the four tests pass.
 - Defaults: plan-wide. Assert identity and null only; no text.
 - Effort: S.
+- Done: 1dbee1ac
 
 ### Step 4a - Breaker casts become implicit upcasts in tools (D16)
 - Files: `RoslynSentinel.Tools.Basic/ServerStatusTools.cs`, `RoslynSentinel.Tools.Advanced/AsyncifyTools.cs`.
@@ -311,6 +318,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `McpServerStatusToolListingTests`, `McpServerStatusOperatingModeTests`, `AsyncifyToolsTests`.
 - Defaults: plan-wide. Size (item 4): `AsyncifyTools.cs` is 4,047 lines; the edit is one cast expression, no new logic.
 - Effort: S.
+- Done: 66039949
 
 ### Step 4b - `Trip` casts become direct calls (D16)
 - Files: `RoslynSentinel.Common/OperationBlobHelper.cs`, `RoslynSentinel.Common/ValidateAndApplyHelper.cs`.
@@ -324,6 +332,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `UnrecoverableBreakerTests`, `WriteChokepointGuardrailTests`.
 - Defaults: plan-wide.
 - Effort: S.
+- Done: 2f7847d1
 
 ### Step 5a - Server filters resolve roles instead of the concrete manager (D2, D6, Q13)
 - Files: `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`.
@@ -342,6 +351,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): all of `RoslynSentinel.Tests.Server` (includes `HaltStampFilterTests`).
 - Defaults: plan-wide. A filter whose fake-container test changes branch is a RESCOPE, not a test edit.
 - Effort: S.
+- Done: c0feebcc
 
 ### Step 5b - Remaining concrete lookups (D2)
 - Files: `RoslynSentinel.Server.Advanced/BreakerFilters.cs`, `RoslynSentinel.Server.Advanced/LargeResultOffloadFilter.cs`,
@@ -357,6 +367,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): all of `RoslynSentinel.Tests.Server`; `GetLargeResultTests`.
 - Defaults: plan-wide.
 - Effort: S.
+- Done: 58a53a1b
 
 ### Step 6a - `WorkspaceRoles.Of<T>` and typed `LedgerOf` (D17, D11)
 - Files: `RoslynSentinel.Common/Workspace/WorkspaceRoles.cs` (new), `RoslynSentinel.Common/WriteRefusal.cs`.
@@ -373,6 +384,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `StaleReadGuardTests` (StaleRead refusals name the last writer through `LedgerOf`).
 - Defaults: plan-wide. `internal`: every caller is in `Common`; tests reach it through the existing IVT.
 - Effort: S.
+- Done: b96800ce
 
 ### Step 6b - Typed `ForCurrentCaller` and `LoadWaitTimedOutFor` (D11)
 - Files: `RoslynSentinel.Common/EditAttributionFindings.cs`, `RoslynSentinel.Common/SolutionLoadState.cs`.
@@ -389,6 +401,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `SolutionNotLoadedMessageTests`, `EditAttributionFindingsTests`.
 - Defaults: plan-wide.
 - Effort: S.
+- Done: c4ecf846
 
 ### Step 7a - `ServerStatusTools` injects `IWorkspaceReloadFailureProvider` (D4)
 - Files: `RoslynSentinel.Tools.Basic/ServerStatusTools.cs`; sweep batch A: `new ServerStatusTools(` sites in
