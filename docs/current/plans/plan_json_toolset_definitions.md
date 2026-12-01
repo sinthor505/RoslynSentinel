@@ -1,6 +1,6 @@
 # Plan: Tool surfaces from JSON toolset files over a registry of every tool, filtered live (P1)
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1a-5 done (786dbf21, 1a004c09, fff8044a, cf572c7a, 8088e396, 2f3676eb, 13c96e7f, de24ec41, 30af6eb6, 0e143b96, 8a8223a0); next Step 6. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
+**Status:** IN PROGRESS 2026-11-30. Steps 1a-8b done (786dbf21, 1a004c09, fff8044a, cf572c7a, 8088e396, 2f3676eb, 13c96e7f, de24ec41, 30af6eb6, 0e143b96, 8a8223a0, c17b661e, dd46e3d5, 33a65485, 4235d668, f7ab251a, a609fa30, 032672fc, 17679633); next Step 9. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
 for startup (`--toolset`, `--toolset-file`, `--tools`) and `McpToolsetControl(names)` at runtime; 15 steps; not started.
 Implements [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md)
 as redesigned on 2026-11-30 (Decision log below). The 2026-11-23 draft of this file (24 steps, written for the
@@ -536,6 +536,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer-senior` (DI ordering), then `test-writer`. Effort: M.
 
 ### Step 6 - Author the shipped toolset files
+- Done: c17b661e, dd46e3d5, 33a65485, 4235d668
 - Files: `RoslynSentinel.Common/ToolSurface/Shipped/*.json` (new, 31). Mode files follow `ModeToToolClasses` key order,
   skipping the `claude-lean` key (25 mode files). 6a: `all` plus the first 7 mode files; 6b: the next 8 mode files;
   6c: the next 8; 6d: the last 2 mode files plus `claude-lean`, `subagent-child`, `eval-lean`, `eval-full`,
@@ -549,6 +550,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer-sweep` (one operation: write the listed JSON files; sweep tier 0, at most 8 files). Effort: S.
 
 ### Step 7 - Parity proof and generated catalog
+- Done: f7ab251a
 - Files: `RoslynSentinel.Tests.Harness/ToolSurfaceGolden.cs` (add a name reader), `RoslynSentinel.Tests.Harness/ToolsetSurfaceParityTests.cs`
   (new), `RoslynSentinel.Tests.ModelEval/EvalToolsetParityTests.cs` (new), `RoslynSentinel.Tests.Server/ArchitectureDocFreshnessTests.cs`;
   output `docs/generated/toolsets/*.txt` (new).
@@ -583,6 +585,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `test-writer`. Effort: M.
 
 ### Step 8 - Typed candidates on configuration problems
+- Done: a609fa30, 032672fc
 - Files: `RoslynSentinel.Common/Configuration/StartupSettings.cs`, the status DTO that carries configuration problems
   (the `McpServerStatus` configuration section in `RoslynSentinel.Tools.Basic/ServerStatusTools.cs`; confirm with
   `Search(mode: references, query: "ConfigurationProblem", projectName: "RoslynSentinel.Tools.Basic")`), and the
@@ -600,6 +603,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer` (D1). Effort: S.
 
 ### Step 8b - One definition for the surface names
+- Done: 17679633
 - Files: `RoslynSentinel.Tools.Basic/ServerStatusTools.cs` (`ToolName`, `:14`), `RoslynSentinel.Common/ToolsetCatalog.cs`
   (`ControlToolName`, `:30`), `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs` (`ClaudeLeanMode`, `:25`).
 - Depends on: 1a. Pairs with: Step 7.
