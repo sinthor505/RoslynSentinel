@@ -276,10 +276,12 @@ public static class ValidateAndApplyHelper
         // failed would invite the model to retry it -> a corruption path worse than a missing undo
         // record. Instead the result tells the truth (applied, not reversible) and the breaker
         // refuses every subsequent mutation.
+        // The direct call compiles only while IWorkspaceManager carries IUnrecoverableBreaker,
+        // so a later role move fails at compile time instead of at runtime.
         if (blob.IsIntegrityFailure)
         {
             var reason = blob.Diagnostic ?? "the operation blob could not be written";
-            ((IUnrecoverableBreaker)workspaceManager).Trip(operationName, changeId, reason);
+            workspaceManager.Trip(operationName, changeId, reason);
 
             // No changeId: one UndoChange cannot resolve is worse than none.
             return new ApplyOutcome(null, null, false, appliedDiff, reason, LineChanges: lineChanges, Findings: successFindings, ReloadPending: applyResult.NeedsFullReload);
