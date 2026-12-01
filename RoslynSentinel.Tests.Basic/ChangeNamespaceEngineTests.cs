@@ -498,4 +498,36 @@ public class ChangeNamespaceEngineTests
         Assert.That(NewTextOf(result, "Models/Foo.cs"), Does.Contain("namespace Demo.Other;").And.Contain("Demo.Other.Bar").And.Not.Contain("Demo.Models"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
+
+    [Test]
+    public async Task Change_ExtensionMethodCalledUnqualified_CallerGetsTheNewUsing()
+    {
+        // The caller never names the static class (x.Twice()), so no type reference exists; it still needs the new using or the extension no longer binds (CS1061).
+        var ext = ("Models/IntExtensions.cs", Lf("namespace Demo.Models;", "", "public static class IntExtensions { public static int Twice(this int value) => value * 2; }"));
+        var caller = ("Consumers/User.cs", Lf("using System;", "using Demo.Models;", "", "namespace Demo.Consumers;", "", "public class User { public int Run(int x) => x.Twice(); }"));
+        var solution = CreateSolution(ext, caller);
+
+        var result = await PlanAsync(solution, Move("Models/IntExtensions.cs", "Demo.Models", "Demo.Other"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        AssertOnlyFiles(result, "Models/IntExtensions.cs", "Consumers/User.cs");
+        Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Other;").And.Not.Contain("using Demo.Models;"));
+        Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
+    }
+
+    [Test]
+    public async Task Change_ExtensionMethodCalledFromTheOldNamespace_CallerGetsTheNewUsing()
+    {
+        // The caller sits in the old namespace, so it never had a using for it; once the class moves it needs one.
+        var ext = ("Models/IntExtensions.cs", Lf("namespace Demo.Models;", "", "public static class IntExtensions { public static int Twice(this int value) => value * 2; }"));
+        var caller = ("Models/Sibling.cs", Lf("namespace Demo.Models;", "", "public class Sibling { public int Run(int x) => x.Twice(); }"));
+        var solution = CreateSolution(ext, caller);
+
+        var result = await PlanAsync(solution, Move("Models/IntExtensions.cs", "Demo.Models", "Demo.Other"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        AssertOnlyFiles(result, "Models/IntExtensions.cs", "Models/Sibling.cs");
+        Assert.That(NewTextOf(result, "Models/Sibling.cs"), Does.Contain("using Demo.Other;"));
+        Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
+    }
 }

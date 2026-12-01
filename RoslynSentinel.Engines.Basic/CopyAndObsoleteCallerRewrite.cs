@@ -200,7 +200,7 @@ public static class CopyAndObsoleteCallerRewrite
         var movedStarts = new Dictionary<string, HashSet<int>>(PathComparison.Comparer);
         foreach (var (pair, pairSymbols) in symbolsByPair.OrderBy(entry => entry.Key.Old, StringComparer.Ordinal).ThenBy(entry => entry.Key.New, StringComparer.Ordinal))
         {
-            var found = await FindReferenceSitesAsync(solution, pairSymbols, cancellationToken);
+            var found = await FindReferenceSitesAsync(solution, pairSymbols, cancellationToken, includeExtensionMethods: true);
             foreach (var (sitePath, sites) in found)
             {
                 if (!sitesByPath.TryGetValue(sitePath, out var perPair))
@@ -529,9 +529,37 @@ public static class CopyAndObsoleteCallerRewrite
     }
 
     // Reference locations grouped by file path; a file shared by several projects keeps one entry per document so the text can be compared.
-    private static async Task<Dictionary<string, List<(Document Document, TextSpan Span, string TypeName)>>> FindReferenceSitesAsync(Solution solution, List<INamedTypeSymbol> symbols, CancellationToken cancellationToken)
+    private static async Task<Dictionary<string, List<(Document Document, TextSpan Span, string TypeName)>>> FindReferenceSitesAsync(Solution solution, List<INamedTypeSymbol> symbols, CancellationToken cancellationToken, bool includeExtensionMethods = false)
     {
         var byPath = new Dictionary<string, List<(Document Document, TextSpan Span, string TypeName)>>(PathComparison.Comparer);
+
+        // A call of an extension method of a moved static class does not name the class, so the class reference search misses it; when the class moves (not copied) the
+        // caller still needs a using of the new namespace. Such a site is recorded with the method name as its TypeName and is told apart from a type reference by its symbol.
+        if (includeExtensionMethods)
+        {
+            foreach (var method in symbols.Where(type => type.IsStatic).SelectMany(type => type.GetMembers().OfType<IMethodSymbol>()).Where(method => method.IsExtensionMethod))
+            {
+                foreach (var group in await SymbolFinder.FindReferencesAsync(method, solution, cancellationToken))
+                {
+                    foreach (var location in group.Locations)
+                    {
+                        if (location.Alias is not null || location.IsImplicit || location.Document.FilePath is not { Length: > 0 } path)
+                        {
+                            continue;
+                        }
+
+                        if (!byPath.TryGetValue(path, out var list))
+                        {
+                            list = [];
+                            byPath[path] = list;
+                        }
+
+                        list.Add((location.Document, location.Location.SourceSpan, method.Name));
+                    }
+                }
+            }
+        }
+
         foreach (var symbol in symbols)
         {
             var referenced = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
@@ -652,9 +680,22 @@ public static class CopyAndObsoleteCallerRewrite
 
         var edits = new List<(int Position, int Length, string Text)>();
         var simple = new List<SimpleNameSyntax>();
+        var extensionCalls = 0;
         var rewritten = 0;
         foreach (var name in names)
         {
+            // A call of a moved class's extension method (x.M()): nothing names the class, so it can only be fixed by a using of the new namespace (qualifying the
+            // method name would be wrong). A static-form call (Ext.M(x)) is a reference to the class and is handled through that reference; skip the method site.
+            if (model.GetSymbolInfo(name, cancellationToken) is { } nameInfo && (nameInfo.Symbol ?? nameInfo.CandidateSymbols.FirstOrDefault()) is IMethodSymbol { MethodKind: not MethodKind.Constructor } calledMethod)
+            {
+                if (calledMethod.ReducedFrom is not null || (calledMethod.IsExtensionMethod && name.Parent is MemberAccessExpressionSyntax { Expression: var receiver } && model.GetSymbolInfo(receiver, cancellationToken).Symbol is not INamedTypeSymbol))
+                {
+                    extensionCalls++;
+                }
+
+                continue;
+            }
+
             if (TryGetQualifier(name, out var left))
             {
                 if (!LeftIsOldNamespace(model, left, oldNamespace, cancellationToken))
@@ -687,6 +728,12 @@ public static class CopyAndObsoleteCallerRewrite
         if (selfNewNamespace is not null && (string.Equals(selfNewNamespace, newNamespace, StringComparison.Ordinal) || selfNewNamespace.StartsWith(newNamespace + ".", StringComparison.Ordinal)))
         {
             simple.Clear();
+        }
+
+        // A file that already declares code inside the new namespace (or the file itself moving into it) reaches the extension methods without a using.
+        if (extensionCalls > 0 && ((selfNewNamespace is not null && (string.Equals(selfNewNamespace, newNamespace, StringComparison.Ordinal) || selfNewNamespace.StartsWith(newNamespace + ".", StringComparison.Ordinal))) || DeclaresWithin(root, newNamespace)))
+        {
+            extensionCalls = 0;
         }
 
         var oldUsings = root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
@@ -780,12 +827,17 @@ public static class CopyAndObsoleteCallerRewrite
         {
             edits.AddRange(simple.Select(name => (name.SpanStart, 0, newNamespace + ".")));
         }
-        else if (simple.Count > 0)
+
+        // TODO a global using of the new namespace in another file of the project is not looked for, so a redundant using can be added (harmless to the compile)
+        var usingNeeded = (simple.Count > 0 && applied != CallerRewriteMode.Qualify) || extensionCalls > 0;
+        if (usingNeeded)
         {
-            AddUsingEdits(edits, root, text, eol, bomOffset, oldUsings, newNamespace, removeOld: oldUsings.Count > 0 && !Used().Any(type => IsInNamespace(type, oldNamespace)));
+            // In Qualify mode the qualified references need no using; the extension calls (and Using mode) get the new one.
+            var removeOld = oldUsings.Count > 0 && !Used().Any(type => IsInNamespace(type, oldNamespace));
+            AddUsingEdits(edits, root, text, eol, bomOffset, oldUsings, newNamespace, removeOld);
         }
 
-        rewritten += simple.Count;
+        rewritten += simple.Count + extensionCalls;
         return (text, edits, applied, rewritten);
     }
 
