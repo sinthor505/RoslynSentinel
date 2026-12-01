@@ -45,4 +45,8 @@
 		<InternalsVisibleTo Include="RoslynSentinel.Engines.Core" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<EmbeddedResource Include="ToolSurface\Shipped\*.json" LogicalName="RoslynSentinel.Common.ToolSurface.Shipped.%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>
