@@ -1,4 +1,5 @@
 using ModelContextProtocol;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Common;
 

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
 

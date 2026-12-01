@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Engines.Advanced;
 

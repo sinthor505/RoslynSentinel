@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Experimental;
 

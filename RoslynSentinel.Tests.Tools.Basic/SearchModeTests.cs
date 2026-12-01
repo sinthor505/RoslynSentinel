@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 

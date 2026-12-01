@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Basic;

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Common;
 

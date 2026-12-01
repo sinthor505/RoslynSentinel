@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Tools.Basic;
 

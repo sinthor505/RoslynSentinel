@@ -1,0 +1,13 @@
+using System.Text.Json.Serialization;
+
+namespace RoslynSentinel.Common.Data;
+
+public record AntiPatternFinding(
+    [property: JsonPropertyName("patternType")] string Pattern,
+    string Description,
+    string Severity,
+    FilePathWrapper FilePath,
+    int Line,
+    string Snippet,
+    string Remediation = ""
+);

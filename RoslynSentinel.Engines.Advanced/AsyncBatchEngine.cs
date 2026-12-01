@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Engines.Advanced;
 

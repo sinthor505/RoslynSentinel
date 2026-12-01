@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

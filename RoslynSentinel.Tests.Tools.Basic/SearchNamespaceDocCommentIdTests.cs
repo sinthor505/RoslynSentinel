@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;

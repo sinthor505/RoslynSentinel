@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Data;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Selects whether ApplyProposedChangesAsync checks writes against the calling agent's observed-content ledger.</summary>

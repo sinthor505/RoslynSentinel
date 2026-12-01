@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Data;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Canonical batch input -> used by all batch-first mutation tools.</summary>

@@ -1,6 +1,7 @@
 using System;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
