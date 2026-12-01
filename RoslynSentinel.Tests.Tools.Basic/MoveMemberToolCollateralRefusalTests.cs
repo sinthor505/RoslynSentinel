@@ -105,7 +105,8 @@ public class MoveMemberToolCollateralRefusalTests
             symbolNav,
             _workspaceManager,
             validation,
-            NullLogger<CoreRefactoringTools>.Instance);
+            NullLogger<CoreRefactoringTools>.Instance,
+            new ValidateAndApplyService(null));
     }
 
     private async Task<string> ReadCommittedRefactorText()
