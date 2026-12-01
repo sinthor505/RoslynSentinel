@@ -264,27 +264,6 @@ public class McpToolsetControlTests
         }
     }
 
-    [Test]
-    [Category("ToolsetControlTools")] // sentinel:auto-category
-    public void Catalog_EveryToolIsDeclared_AndTheDescriptionNamesEverySetAndTool()
-    {
-        var declared = McpToolSchemaPatcher.DiscoverToolMethods(ToolAssemblies).Select(t => t.ToolName).ToHashSet(StringComparer.Ordinal);
-        Assert.That(declared, Is.SupersetOf(ToolsetCatalog.AllToolNames));
-
-        var tool = typeof(ToolsetControlTools).GetMethod(nameof(ToolsetControlTools.McpToolsetControlTool))!;
-        string description = ((System.ComponentModel.DescriptionAttribute)Attribute.GetCustomAttribute(tool, typeof(System.ComponentModel.DescriptionAttribute))!).Description;
-        foreach (var set in Enum.GetValues<ToolSetName>())
-        {
-            Assert.That(description, Does.Contain(set.ToString()));
-        }
-
-        // Extract*/InlineSymbolTool*/IntroduceSymbolTool* are spelled as wildcards in the description; everything else by exact name.
-        foreach (var name in ToolsetCatalog.AllToolNames.Where(n => !n.StartsWith("Extract") && !n.StartsWith("Inline") && !n.StartsWith("Introduce")))
-        {
-            Assert.That(description, Does.Contain(name), $"description should list {name}");
-        }
-    }
-
     // ---- schema parity with startup registration ----
 
     [Test]
@@ -463,11 +442,11 @@ public class McpToolsetControlTests
         public async Task<CallToolResult> CallAsync(string tool, Dictionary<string, object?> args) =>
             await Client.CallToolAsync(tool, args, cancellationToken: TestContext.CurrentContext.CancellationToken);
 
-        public Task<CallToolResult> ToggleAsync(string toolSet, bool enabled) =>
+        public Task<CallToolResult> ToggleAsync(string name, bool enabled) =>
             CallAsync("McpToolsetControl", new()
             {
                 ["reason"] = Reason,
-                ["toolSet"] = toolSet,
+                ["names"] = new[] { name },
                 ["enabled"] = enabled
             });
 
@@ -491,7 +470,7 @@ public class McpToolsetControlTests
         var before = await live.ToolNamesAsync();
         Assert.That(before, Does.Contain("McpToolsetControl"));
 
-        var on = await live.ToggleAsync("projectAdmin", enabled: true);
+        var on = await live.ToggleAsync("GetWorkspaceHealth", enabled: true);
         Assert.That(on.IsError, Is.Not.True, LiveServer.Text(on));
         Assert.That(await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10)), Is.True, $"no tools/list_changed after enabling (negotiated protocol {live.Client.NegotiatedProtocolVersion})");
         await Task.Delay(300);
@@ -501,12 +480,12 @@ public class McpToolsetControlTests
         Assert.That(during, Is.SupersetOf(before));
         Assert.That(during, Does.Contain("GetWorkspaceHealth"));
 
-        var off = await live.ToggleAsync("projectAdmin", enabled: false);
+        var off = await live.ToggleAsync("GetWorkspaceHealth", enabled: false);
         Assert.That(off.IsError, Is.Not.True, LiveServer.Text(off));
         Assert.That(await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10)), Is.True, "no tools/list_changed after disabling");
         Assert.That(await live.ToolNamesAsync(), Is.EqualTo(before));
 
-        var again = await live.ToggleAsync("projectAdmin", enabled: false);
+        var again = await live.ToggleAsync("GetWorkspaceHealth", enabled: false);
         await Task.Delay(300);
         Assert.That(LiveServer.Text(again), Does.Contain("already off"));
         Assert.That(live.ListChangedCount, Is.EqualTo(2), "a no-op must not notify");
@@ -563,7 +542,7 @@ public class McpToolsetControlTests
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean", protocolVersion: null);
         Assert.That(live.Client.NegotiatedProtocolVersion, Is.EqualTo("2026-07-28"));
 
-        await live.ToggleAsync("declarations", enabled: true);
+        await live.ToggleAsync("DeclarationTools", enabled: true);
         await Task.Delay(500);
         Assert.That(live.ListChangedCount, Is.Zero, "no subscription yet, so no notification");
         Assert.That(await live.ToolNamesAsync(), Does.Contain("Declaration"), "a re-list sees the new tools");
@@ -578,7 +557,7 @@ public class McpToolsetControlTests
             cts.Token);
         await Task.Delay(500);
 
-        await live.ToggleAsync("declarations", enabled: false);
+        await live.ToggleAsync("DeclarationTools", enabled: false);
         bool notified = await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10));
         cts.Cancel();
         try
@@ -599,7 +578,7 @@ public class McpToolsetControlTests
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
 
         // GetWorkspaceHealthTool lives in a class whose dependencies are registered for dynamic use only. It was not listed before the enable.
-        await live.ToggleAsync("projectAdmin", enabled: true);
+        await live.ToggleAsync("GetWorkspaceHealth", enabled: true);
 
         var health = await live.CallAsync("GetWorkspaceHealth", new() { ["reason"] = Reason });
         Assert.That(LiveServer.Text(health), Does.Not.Contain("Unable to resolve"), "dependencies of on-demand classes must be registered");
@@ -612,7 +591,7 @@ public class McpToolsetControlTests
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
 
-        var result = await live.ToggleAsync("projectAdmin", enabled: true);
+        var result = await live.ToggleAsync("GetWorkspaceHealth", enabled: true);
 
         Assert.That(LiveServer.Text(result), Does.Contain("/mcp"));
         Assert.That(LiveServer.Text(result), Does.Not.Contain("called by name"));
@@ -621,7 +600,8 @@ public class McpToolsetControlTests
     [Test]
     public async Task StartupToolsets_Declarations_ListsTheSetInTheFirstToolsList()
     {
-        await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean", startupArgs: new[] { "--toolsets=declarations" });
+        // --toolsets takes names now: the declaration tools are addressed by tool name, not by the retired group name.
+        await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean", startupArgs: new[] { "--toolsets=Declaration,ModifyEnum,TypedMember" });
 
         var names = await live.ToolNamesAsync();
 
@@ -651,36 +631,36 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public void ApplyStartupToolsets_UnknownName_WarnsAndStillAppliesTheValidOnes()
+    public void ApplyStartupToolsets_UnknownName_WarnsAndAppliesNothingFromThatList()
     {
+        // An unknown --toolsets name rejects the whole list (ToolsetValidationException), so GitRemote is not applied either.
         using var host = BuildHost(advanced: true, "claude-lean", null);
 
-        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=nope,git" });
+        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=nope,GitRemote" });
 
         Assert.That(warnings, Has.Count.EqualTo(1));
-        Assert.That(warnings[0], Does.Contain("nope").And.Contain("Valid values"));
-        Assert.That(host.Services.GetRequiredService<ToolsetService>().EnabledToolSets, Is.EqualTo(new[] { ToolSetName.git }));
+        Assert.That(warnings[0], Does.Contain("nope"));
+        Assert.That(host.Services.GetRequiredService<ToolSurfaceController>().RuntimeToolNames, Does.Not.Contain("GitRemote"));
     }
 
     [Test]
-    public void ApplyStartupToolsets_OutsideClaudeLean_ReportsUnavailableTools()
+    public void ApplyStartupToolsets_OutsideClaudeLean_AppliesRegisteredToolByName()
     {
-        // The old 'needs claude-lean' branch is dead since Q25 (ToolsetService is registered in every mode); Step 11 replaces this path.
+        // Every registered tool is reachable by name on every server, so a name outside the claude-lean set is applied silently on the Workspace host.
         using var host = BuildHost(advanced: true, "Workspace", null);
 
-        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=declarations" });
+        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=Declaration" });
 
-        Assert.That(warnings, Has.Count.EqualTo(1));
-        Assert.That(warnings[0], Does.Contain("not available on this server"));
-        Assert.That(warnings[0], Does.Contain("Declaration"));
+        Assert.That(warnings, Is.Empty);
+        Assert.That(host.Services.GetRequiredService<ToolSurfaceController>().RuntimeToolNames, Does.Contain("Declaration"));
     }
 
     [Test]
     public async Task DisabledTool_IsNotCallable()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
-        await live.ToggleAsync("projectAdmin", enabled: true);
-        await live.ToggleAsync("projectAdmin", enabled: false);
+        await live.ToggleAsync("GetWorkspaceHealth", enabled: true);
+        await live.ToggleAsync("GetWorkspaceHealth", enabled: false);
 
         var call = await live.CallAsync("GetWorkspaceHealth", new() { ["reason"] = Reason });
 
@@ -695,14 +675,13 @@ public class McpToolsetControlTests
 
         var inactive = await live.CallAsync("McpServerStatus", new() { ["toolListing"] = "inactive", ["toolNameFilter"] = "Declaration", ["reason"] = Reason });
         Assert.That(LiveServer.Text(inactive), Does.Contain("McpToolsetControl(reason:"));
-        Assert.That(LiveServer.Text(inactive), Does.Contain("toolSet: declarations"));
-        Assert.That(LiveServer.Text(inactive), Does.Contain("enabled: true"));
+        Assert.That(LiveServer.Text(inactive), Does.Contain("names: [\\\"Declaration\\\"]"));
 
-        await live.ToggleAsync("declarations", enabled: true);
+        await live.ToggleAsync("Declaration", enabled: true);
 
         var after = await live.CallAsync("McpServerStatus", new() { ["toolListing"] = "inactive", ["toolNameFilter"] = "Declaration", ["reason"] = Reason });
         Assert.That(LiveServer.Text(after), Does.Not.Contain("McpToolsetControl(reason:"));
-        Assert.That(LiveServer.Text(after), Does.Not.Contain("toolSet: declarations"));
+        Assert.That(LiveServer.Text(after), Does.Not.Contain("names: [\\\"Declaration\\\"]"));
         Assert.That(after.IsError, Is.Not.True, LiveServer.Text(after));
         Assert.That(LiveServer.Text(after), Does.Contain("Declaration"));
     }
@@ -810,12 +789,37 @@ public class McpToolsetControlTests
         Assert.That(LiveServer.Text(call), Does.Contain("notASet"));
     }
 
+    [TestCase("Declaration", "Declaration")]
+    [TestCase("DeclarationTools", "Declaration")]
+    [TestCase("GetWorkspaceHealth", "GetWorkspaceHealth")]
+    public async Task Names_ToolAndClassEntries_Enable(string entry, string expectedTool)
+    {
+        await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
+        Assert.That(await live.ToolNamesAsync(), Does.Not.Contain(expectedTool));
+
+        var call = await live.ToggleAsync(entry, enabled: true);
+
+        Assert.That(call.IsError, Is.Not.True, LiveServer.Text(call));
+        Assert.That(await live.ToolNamesAsync(), Does.Contain(expectedTool));
+    }
+
+    [Test]
+    public void Schema_HasNamesArray_AndNoToolSetProperty()
+    {
+        var services = new ServiceCollection().BuildServiceProvider();
+        var json = Json(McpToolSchemaPatcher.CreateSentinelTool(
+            typeof(ToolsetControlTools).GetMethod(nameof(ToolsetControlTools.McpToolsetControlTool))!, typeof(ToolsetControlTools), services));
+
+        Assert.That(json, Does.Contain("\"names\""));
+        Assert.That(json, Does.Not.Contain("\"toolSet\""));
+    }
+
     // ---- DeclarationTool (step 4a-1): merges ModifyModifierTool, ChangeAccessibilityTool, ModifyAttributeTool and ModifyBaseTypeTool; on-demand in claude-lean only ----
 
     private static readonly string[] DeclarationOriginals = ["ModifyModifier", "ChangeAccessibility", "ModifyAttribute", "ModifyBaseType"];
 
     [Test]
-    public async Task Declaration_IsAbsentFromLeanUntilTheDeclarationsToolsetIsEnabled_AndReplacesTheFourOriginalsThere()
+    public async Task Declaration_IsAbsentFromLeanUntilItsClassIsEnabled_AndReplacesTheFourOriginalsThere()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
 
@@ -823,7 +827,7 @@ public class McpToolsetControlTests
         Assert.That(before, Does.Not.Contain("Declaration"));
         Assert.That(before, Does.Not.Contain("ModifyModifier"));
 
-        await live.ToggleAsync("declarations", enabled: true);
+        await live.ToggleAsync("DeclarationTools", enabled: true);
         var on = await live.ToolNamesAsync();
         Assert.That(on, Does.Contain("Declaration"));
         foreach (var original in DeclarationOriginals)
@@ -831,7 +835,7 @@ public class McpToolsetControlTests
             Assert.That(on, Does.Not.Contain(original), $"Declaration replaces {original} in claude-lean");
         }
 
-        await live.ToggleAsync("declarations", enabled: false);
+        await live.ToggleAsync("DeclarationTools", enabled: false);
         Assert.That(await live.ToolNamesAsync(), Does.Not.Contain("Declaration"));
     }
 
@@ -839,7 +843,7 @@ public class McpToolsetControlTests
     public async Task Declaration_EnabledOnLean_IsCallable_AndRejectsAWrongParamSubsetByName()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
-        await live.ToggleAsync("declarations", enabled: true);
+        await live.ToggleAsync("DeclarationTools", enabled: true);
 
         var call = await live.CallAsync("Declaration", new() { ["reason"] = Reason, ["operation"] = "accessibility", ["filePath"] = "X.cs", ["targetName"] = "M" });
 
@@ -900,7 +904,7 @@ public class McpToolsetControlTests
     private static readonly string[] ParameterEditOriginals = ["MethodSignature", "ConstructorParameter"];
 
     [Test]
-    public async Task ParameterEdit_IsAbsentFromLeanUntilTheDeclarationsToolsetIsEnabled_AndReplacesTheTwoOriginalsThere()
+    public async Task ParameterEdit_IsAbsentFromLeanUntilItsClassIsEnabled_AndReplacesTheTwoOriginalsThere()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
 
@@ -908,7 +912,7 @@ public class McpToolsetControlTests
         Assert.That(before, Does.Not.Contain("ParameterEdit"));
         Assert.That(before, Does.Not.Contain("MethodSignature"));
 
-        await live.ToggleAsync("declarations", enabled: true);
+        await live.ToggleAsync("ParameterEditTools", enabled: true);
         var on = await live.ToolNamesAsync();
         Assert.That(on, Does.Contain("ParameterEdit"));
         foreach (var original in ParameterEditOriginals)
@@ -916,7 +920,7 @@ public class McpToolsetControlTests
             Assert.That(on, Does.Not.Contain(original), $"ParameterEdit replaces {original} in claude-lean");
         }
 
-        await live.ToggleAsync("declarations", enabled: false);
+        await live.ToggleAsync("ParameterEditTools", enabled: false);
         Assert.That(await live.ToolNamesAsync(), Does.Not.Contain("ParameterEdit"));
     }
 
@@ -924,7 +928,7 @@ public class McpToolsetControlTests
     public async Task ParameterEdit_EnabledOnLean_IsCallable_AndRejectsAWrongParamSubsetByName()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
-        await live.ToggleAsync("declarations", enabled: true);
+        await live.ToggleAsync("ParameterEditTools", enabled: true);
 
         var call = await live.CallAsync("ParameterEdit", new() { ["reason"] = Reason, ["operation"] = "method", ["filePath"] = "X.cs", ["action"] = "add", ["methodName"] = "M" });
 

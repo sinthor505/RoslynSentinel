@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Server;
@@ -68,6 +69,47 @@ public class ActiveToolSurfaceLiveTests
     }
 
     [Test]
+    public void ToolsetEnableByName_MakesTheToolCallable_LiveFilterFollowsTheChange()
+    {
+        // Names overload: the change goes through ToolSurfaceController.ApplyNames and the live ToolSurfaceFilter, which
+        // ActiveToolSurface reads on every IsCallable, so no re-registration or snapshot refresh is needed in between.
+        using var host = BuildHost();
+        var surface = host.Services.GetRequiredService<ActiveToolSurface>();
+        var toolsets = host.Services.GetRequiredService<ToolsetService>();
+        host.Services.GetRequiredService<ToolSurfaceController>().Refresh("test");
+        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.False, "claude-lean does not serve it at startup");
+
+        var enabled = toolsets.SetEnabled(new[] { ListSolutionItemsTool }, true);
+
+        Assert.That(enabled.Changed, Is.True);
+        Assert.That(surface.AllowedToolNames, Does.Contain(ListSolutionItemsTool), "the live allow-list follows the runtime enable");
+        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.True, "the enabled name is callable");
+
+        toolsets.SetEnabled(new[] { ListSolutionItemsTool }, false);
+        Assert.That(surface.AllowedToolNames, Does.Not.Contain(ListSolutionItemsTool), "the live allow-list follows the runtime disable");
+        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.False, "disabling the name revokes it");
+    }
+
+    [Test]
+    public void WithLiveFilter_AllowedNamesAndIsCallable_FollowRuntimeChanges()
+    {
+        var none = new HashSet<string>();
+        var filter = new ToolSurfaceFilter(["ReadFile"], []);
+        var unbound = new ActiveToolSurface("test", none, none, none, new HashSet<string> { "WorkspaceTools" }, null, new HashSet<string> { "ReadFile" });
+        var live = unbound.WithLiveFilter(filter);
+
+        Assert.That(live.IsCallable("ReadFile"), Is.True, "enabled at startup");
+
+        filter.Set("ReadFile", false);
+        Assert.That(live.AllowedToolNames, Does.Not.Contain("ReadFile"), "AllowedToolNames reads the live filter, not the construction-time list");
+        Assert.That(live.IsCallable("ReadFile"), Is.False, "a runtime disable is seen without rebuilding the surface");
+
+        filter.Set("ReadFile", true);
+        Assert.That(live.IsCallable("ReadFile"), Is.True, "a runtime enable is seen without rebuilding the surface");
+        Assert.That(unbound.IsCallable("ReadFile"), Is.True, "the unbound original keeps its construction-time allow-list");
+    }
+
+    [Test]
     public void BeforeFirstSnapshot_UsesTheStartupRule_AndForcesNoBuild()
     {
         using var host = BuildHost();
@@ -88,7 +130,7 @@ public class ActiveToolSurfaceLiveTests
         var surface = host.Services.GetRequiredService<ActiveToolSurface>();
         var controller = host.Services.GetRequiredService<ToolSurfaceController>();
 
-        ServerStartupHelpers.ApplyStartupToolsets(host.Services, ["--toolsets=git"]);
+        ServerStartupHelpers.ApplyStartupToolsets(host.Services, ["--toolsets=GitRemote"]);
         controller.Refresh("startup");
 
         Assert.That(surface.IsCallable("GitRemote"), Is.True);

@@ -45,6 +45,18 @@ public class TabToolsetStateStoreTests
     }
 
     [Test]
+    public void SaveLoad_RoundTripsResolvedToolNames()
+    {
+        new TabToolsetStateStore(TabA, "session-1").Save(new[] { "GitRemote" }, new[] { "Declaration" });
+
+        var loaded = new TabToolsetStateStore(TabA, "session-1").Load();
+
+        Assert.That(loaded, Is.Not.Null);
+        Assert.That(loaded!.EnabledToolSets, Is.EqualTo(new[] { "GitRemote" }));
+        Assert.That(loaded.DisabledTools, Is.EqualTo(new[] { "Declaration" }));
+    }
+
+    [Test]
     public void Load_NoFile_SeedsFromNewestSiblingWithSameSession()
     {
         WriteState(TabB, new[] { "git" }, "session-1", new DateTime(2026, 11, 15, 9, 0, 0, DateTimeKind.Utc));

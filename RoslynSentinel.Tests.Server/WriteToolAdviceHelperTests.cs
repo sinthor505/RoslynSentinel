@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.ToolSurface;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -24,6 +26,25 @@ public class WriteToolAdviceHelperTests
         var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass]);
 
         Assert.That(helper.IsExposed("SomeToolThatDoesNotExist"), Is.False);
+    }
+
+    [Test]
+    public void IsExposed_LiveFilter_FollowsRuntimeEnableAndDisable_AndAdviceDropsTheToolWhenDisabled()
+    {
+        // The filter replaces the construction-time allow-list, so a runtime name switch shows in IsExposed and in
+        // the advice on the next call, with no new helper built.
+        var filter = new ToolSurfaceFilter(["WriteFile"], []);
+        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass], null, filter);
+
+        Assert.That(helper.IsExposed("WriteFile"), Is.True, "enabled at startup");
+        Assert.That(helper.AdviseForOversizedEdit("ReplaceSnippet").ToolNames, Does.Contain("WriteFile"));
+
+        filter.Set("WriteFile", false);
+        Assert.That(helper.IsExposed("WriteFile"), Is.False, "a runtime disable is seen on the next call");
+        Assert.That(helper.AdviseForOversizedEdit("ReplaceSnippet").ToolNames, Does.Not.Contain("WriteFile"));
+
+        filter.Set("WriteFile", true);
+        Assert.That(helper.IsExposed("WriteFile"), Is.True, "a runtime enable is seen on the next call");
     }
 
     [Test]

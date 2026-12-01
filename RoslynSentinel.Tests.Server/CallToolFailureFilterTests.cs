@@ -51,6 +51,26 @@ public class CallToolFailureFilterTests
         InvalidParameterName: null,
         InvalidParameterValue: null);
 
+    // Builds a claude-lean host (not started), the same way ActiveToolSurfaceLiveTests.BuildHost does.
+    private static IHost BuildLeanHost()
+    {
+        var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
+
+        var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" };
+        var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var mcpBuilder = services.AddMcpServer();
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
+
+        var hostBuilder = Host.CreateApplicationBuilder();
+        foreach (var descriptor in services)
+        {
+            hostBuilder.Services.Add(descriptor);
+        }
+
+        return hostBuilder.Build();
+    }
+
     [Test]
     public async Task ToolNotFoundException_WithSnippet_KeepsNotFoundCodeAndStructuredDetail()
     {
@@ -160,16 +180,19 @@ public class CallToolFailureFilterTests
     [Test]
     public async Task UnknownTool_InOnDemandToolset_NamesMcpToolsetControl()
     {
+        // The hint names McpToolsetControl only when the control tool is served, so the handler needs the live
+        // registry and filter from a claude-lean host, where GitRemote is declared but not enabled at startup.
+        using var host = BuildLeanHost();
         var thrown = new ModelContextProtocol.McpProtocolException("Unknown tool: 'GitRemote'", ModelContextProtocol.McpErrorCode.InvalidParams);
 
         var result = await CallToolFailureHandler.InvokeAsync(
-            () => ValueTask.FromException<CallToolResult>(thrown), "GitRemote", CancellationToken.None);
+            () => ValueTask.FromException<CallToolResult>(thrown), "GitRemote", CancellationToken.None, host.Services);
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.Not.EqualTo(ToolErrorCode.Exception));
         var message = errorData["message"]!.GetValue<string>();
-        Assert.That(message, Does.Contain("McpToolsetControl").And.Contain("git"));
+        Assert.That(message, Does.Contain("McpToolsetControl").And.Contain("GitRemote"));
         Assert.That(message, Does.Not.Contain("McpProtocolException"));
     }
 

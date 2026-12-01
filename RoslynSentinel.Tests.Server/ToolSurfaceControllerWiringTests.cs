@@ -62,15 +62,14 @@ public class ToolSurfaceControllerWiringTests
         var controller = host.Services.GetRequiredService<ToolSurfaceController>();
         var toolsets = host.Services.GetRequiredService<ToolsetService>();
 
-        toolsets.SetEnabled(ToolSetName.git, true);
+        toolsets.SetEnabled(new[] { GitRemoteTool }, true);
 
-        Assert.That(controller.RuntimeToolSets, Does.Contain(ToolSetName.git));
+        Assert.That(controller.RuntimeToolNames, Does.Contain(GitRemoteTool));
 
         var snapshot = controller.Refresh("test");
         var gitRemote = snapshot.Find(GitRemoteTool);
         Assert.That(gitRemote, Is.Not.Null);
         Assert.That(gitRemote!.Origin, Is.EqualTo(ToolSurfaceOrigin.RuntimeToolset));
-        Assert.That(gitRemote.ToolSet, Is.EqualTo(GitSet));
     }
 
     [Test]
@@ -80,7 +79,7 @@ public class ToolSurfaceControllerWiringTests
         var controller = host.Services.GetRequiredService<ToolSurfaceController>();
         var toolsets = host.Services.GetRequiredService<ToolsetService>();
 
-        toolsets.SetEnabled(ToolSetName.git, true);
+        toolsets.SetEnabled(new[] { GitRemoteTool }, true);
 
         Assert.That(toolsets.EnabledToolSets, Is.EqualTo(controller.RuntimeToolSets));
         Assert.That(toolsets.DynamicToolNames, Is.EqualTo(controller.RuntimeToolNames));
@@ -92,14 +91,13 @@ public class ToolSurfaceControllerWiringTests
         using var host = BuildHost(ClaudeLeanMode);
         var controller = host.Services.GetRequiredService<ToolSurfaceController>();
 
-        ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=git" });
+        ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { $"--toolsets={GitRemoteTool}" });
         var snapshot = controller.Refresh("startup");
 
         Assert.That(snapshot.Version, Is.EqualTo(1));
         var gitRemote = snapshot.Find(GitRemoteTool);
         Assert.That(gitRemote, Is.Not.Null);
         Assert.That(gitRemote!.Origin, Is.EqualTo(ToolSurfaceOrigin.RuntimeToolset));
-        Assert.That(gitRemote.ToolSet, Is.EqualTo(GitSet));
     }
 
     [Test]
