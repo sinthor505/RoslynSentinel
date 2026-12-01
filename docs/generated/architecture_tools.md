@@ -100,7 +100,7 @@
 | SymbolRelationshipTools | PreviewRenameImpact | Claude, claude-lean (on demand), SymbolRelationship, Workspace | - | Previews the impact of renaming a symbol across the solution without applying changes. |
 | SymbolRelationshipTools | QuerySymbolRelationships | Claude, claude-lean (on demand), SymbolRelationship, Workspace | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
 | TestCategoryTaggingTools | TagTestCategories | claude-lean (on demand), TestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
-| ToolsetControlTools | McpToolsetControl | claude-lean | - | Switches an on-demand toolset on or off (tools/list_changed refreshes your tool list). declarations = Declaration,... |
+| ToolsetControlTools | McpToolsetControl | claude-lean | - | Enables or disables tools on this server's surface by tool, class or toolset name; McpServerStatus(toolListing:... |
 | TypedMemberTools | TypedMember | Claude, claude-lean (on demand), Refactor, RefactoringStructural | - | Generates a typed property or field in an existing type. |
 | TypePlacementTools | SuggestTypePlacement | claude-lean (on demand), TypePlacement, Workspace | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
 | TypePlacementTools | TypeConsumers | claude-lean (on demand), TypePlacement, Workspace | - | Finds the consumers of each type declared in a project and suggests where each type belongs. |
