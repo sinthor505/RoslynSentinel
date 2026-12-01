@@ -1,6 +1,6 @@
 # Plan: Slim PersistentWorkspaceManager by extracting internal helpers, public API unchanged
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-5 done (affecad0, 9cb63e6f, ef84cf4b, d67b3e76, edf1db9c, b2f7294f). Was APPROVED 2026-11-30. First slice of low-risk PWM extractions (Steps 1-5, 7-9, 10a, 10, 11, 15, 16, 22; 14 run steps, one implementer-senior); Steps 6, 12-14 and 17-21 are deferred designs (F6, F7). No owner question gates the run; Q1-Q4, Q8, Q11-Q13, Q21-Q24 settled, Q2 revised to "warm-up plan first" (its Step 6 landed at b38f0afd); Q5, Q9, Q10 belong to follow-ups F2/F4; 7 implementer defaults (Q14-Q20).
+**Status:** IN PROGRESS 2026-11-30. Steps 1-5, 7-11 done (affecad0, 9cb63e6f, ef84cf4b, d67b3e76, edf1db9c, b2f7294f, 8b72a252, 028a321d, 6c9bc51d, bb5648dd, a32dcc8a, 31b2358e). Was APPROVED 2026-11-30. First slice of low-risk PWM extractions (Steps 1-5, 7-9, 10a, 10, 11, 15, 16, 22; 14 run steps, one implementer-senior); Steps 6, 12-14 and 17-21 are deferred designs (F6, F7). No owner question gates the run; Q1-Q4, Q8, Q11-Q13, Q21-Q24 settled, Q2 revised to "warm-up plan first" (its Step 6 landed at b38f0afd); Q5, Q9, Q10 belong to follow-ups F2/F4; 7 implementer defaults (Q14-Q20).
 
 ## Problem
 
@@ -231,6 +231,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: M.
 
 ### Step 7 - Remove the dead confirmation-code members (public-API exception, Q24)
+- Done: 8b72a252
 - Files: `RoslynSentinel.Common/IWorkspaceMutator.cs`; PWM; `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`;
   `PersistentWorkspaceManagerApiSnapshotTests.cs` (Step 1).
 - Depends on: Step 1.
@@ -252,6 +253,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 8 - `ObservedHashLedger` (Tier 1, kernel-free)
+- Done: 028a321d
 - Files: `RoslynSentinel.Common/Workspace/ObservedHashLedger.cs` (new); PWM.
 - Depends on: none.
 - Effect: text-neutral.
@@ -267,6 +269,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 9 - `EolPrePass` (Tier 1, kernel-free)
+- Done: 6c9bc51d
 - Files: `RoslynSentinel.Common/Workspace/EolPrePass.cs` (new), `.../EolPrePassResult.cs` (new); PWM.
 - Depends on: none (the warm-up plan's ctor edit is committed at `b38f0afd`).
 - Effect: text-neutral.
@@ -286,6 +289,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 10a - `GetSolutionFolderItems` returns `List<SolutionFolderItem>` (Q23; public-API exception)
+- Done: bb5648dd
 - Files: `RoslynSentinel.Common/SolutionFolderItem.cs` (new); `RoslynSentinel.Common/ISolutionProvider.cs`; PWM;
   `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`; `PersistentWorkspaceManagerApiSnapshotTests.cs`.
 - Depends on: Step 1.
@@ -306,6 +310,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 10 - `SolutionFolderItemReader` and `WorkspaceStatusBuilder` (Tier 1, kernel-free)
+- Done: a32dcc8a
 - Files: `RoslynSentinel.Common/Workspace/SolutionFolderItemReader.cs` (new), `.../WorkspaceStatusBuilder.cs` (new); PWM.
 - Depends on: none.
 - Effect: text-neutral.
@@ -320,6 +325,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 11 - Unit tests for the new helpers
+- Done: 31b2358e
 - Files: `RoslynSentinel.Tests/SolutionPathResolverTests.cs` (new).
 - Depends on: Step 5. Pairs with: Step 8.
 - Effect: text-neutral.
