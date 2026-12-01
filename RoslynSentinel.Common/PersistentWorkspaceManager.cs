@@ -108,57 +108,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // Used to preserve the original file's encoding when writing changes back.
     private readonly ConcurrentDictionary<FilePathWrapper, bool> _knownFileBomPresence = new();
 
-    /// <summary>
-    /// Changesets rejected by <c>ApplyDiff</c>'s whole-file-rewrite size guard, keyed by a
-    /// randomly generated confirmation code. A caller that intended the large rewrite replays
-    /// <c>ApplyDiff(action: confirmationCode, confirmationCode: "...")</c> to apply the exact
-    /// changeset that was rejected, without resending file content. Entries expire after
-    /// <see cref="PendingConfirmationTtl"/> and are swept lazily on each cache/take call.
-    /// </summary>
-    private readonly ConcurrentDictionary<string, PendingChangeset> _pendingConfirmations = new();
-    private static readonly TimeSpan PendingConfirmationTtl = TimeSpan.FromMinutes(10);
-
-    private sealed record PendingChangeset(
-        DocumentChangeSet Changes, int RetryCount, bool ValidateOnApply, DateTime ExpiresAtUtc);
-
-    /// <summary>
-    /// Caches <paramref name="changes"/> under a fresh confirmation code and returns the code.
-    /// Also opportunistically sweeps expired entries so the cache doesn't grow unbounded across
-    /// a long-running server session.
-    /// </summary>
-    public string CachePendingChangeset(DocumentChangeSet changes, int retryCount, bool validateOnApply)
-    {
-        foreach (var kvp in _pendingConfirmations)
-        {
-            if (kvp.Value.ExpiresAtUtc <= DateTime.UtcNow)
-            {
-                _pendingConfirmations.TryRemove(kvp.Key, out _);
-            }
-        }
-
-        var code = Guid.NewGuid().ToString("N")[..8];
-        _pendingConfirmations[code] = new PendingChangeset(changes, retryCount, validateOnApply, DateTime.UtcNow.Add(PendingConfirmationTtl));
-        return code;
-    }
-
-    /// <summary>
-    /// Retrieves and removes the changeset cached under <paramref name="confirmationCode"/>.
-    /// Returns null if the code is unrecognized or has expired (one-time use).
-    /// </summary>
-    public (DocumentChangeSet Changes, int RetryCount, bool ValidateOnApply)? TakePendingChangeset(string confirmationCode)
-    {
-        if (!_pendingConfirmations.TryRemove(confirmationCode, out var pending))
-        {
-            return null;
-        }
-
-        if (pending.ExpiresAtUtc <= DateTime.UtcNow)
-        {
-            return null;
-        }
-
-        return (pending.Changes, pending.RetryCount, pending.ValidateOnApply);
-    }
     private volatile int _workspaceVersion = 0;
     private DateTime _lastLoadedAt = DateTime.MinValue;
     // Unlike _lastLoadedAt (also bumped by in-memory updates and reloads, and set before a failed

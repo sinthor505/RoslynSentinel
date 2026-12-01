@@ -53,17 +53,4 @@ public interface IWorkspaceMutator : IEolResolver
     /// Anything needing a full reload, a watcher overflow, a busy lock or a missing solution stays queued for the debounce handler. Never throws on IO errors.
     /// </summary>
     Task FlushPendingFoldsAsync(CancellationToken ct);
-
-    /// <summary>
-    /// Caches a changeset that <c>ApplyDiff</c>'s whole-file-rewrite size guard rejected, under a
-    /// fresh confirmation code, so a caller that intended the large rewrite can replay just the
-    /// code via <see cref="TakePendingChangeset"/> instead of resending file content.
-    /// </summary>
-    string CachePendingChangeset(DocumentChangeSet changes, int retryCount, bool validateOnApply);
-
-    /// <summary>
-    /// Retrieves and removes (one-time use) the changeset cached under <paramref name="confirmationCode"/>
-    /// by <see cref="CachePendingChangeset"/>. Returns null if the code is unrecognized or expired.
-    /// </summary>
-    (DocumentChangeSet Changes, int RetryCount, bool ValidateOnApply)? TakePendingChangeset(string confirmationCode);
 }
