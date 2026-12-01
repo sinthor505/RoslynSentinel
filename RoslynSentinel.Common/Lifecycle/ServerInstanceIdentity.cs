@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
 /// A random id for this server process, fixed at first use. It differs for every process, including two servers started from the

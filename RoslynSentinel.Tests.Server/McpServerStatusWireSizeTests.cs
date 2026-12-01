@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Basic;
 

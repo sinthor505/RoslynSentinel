@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
 /// The launcher's shared build selection, read from <c>latest.json</c> in the builds root. <c>HeadSha</c> is the dev repo

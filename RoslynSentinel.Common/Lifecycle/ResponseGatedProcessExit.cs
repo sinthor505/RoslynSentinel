@@ -1,7 +1,7 @@
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
 /// Exits the server process only after the JSON-RPC response to one named request has been written to the transport, so a

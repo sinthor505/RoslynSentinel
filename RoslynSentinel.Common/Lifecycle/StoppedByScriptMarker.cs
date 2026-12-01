@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>Captures whether THIS process's instance folder had a stopped-by-script marker at
 /// startup (see ServerStartupHelpers.ReadAndConsumeStoppedByScriptMarker), so

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tools.Basic;
 

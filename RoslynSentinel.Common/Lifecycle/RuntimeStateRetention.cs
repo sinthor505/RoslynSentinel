@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>Age and count limits for runtime state, and the sweeps that enforce them.</summary>
 public static class RuntimeStateRetention

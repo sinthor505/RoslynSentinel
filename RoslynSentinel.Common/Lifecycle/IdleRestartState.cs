@@ -1,6 +1,6 @@
 using System;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
 /// Last idle-restart decision, written by the stdio server's IdleRestartMonitor each tick and read by

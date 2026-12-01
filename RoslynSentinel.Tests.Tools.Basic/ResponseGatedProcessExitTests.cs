@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
+using RoslynSentinel.Common.Lifecycle;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

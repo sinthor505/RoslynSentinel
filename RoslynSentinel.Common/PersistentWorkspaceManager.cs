@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;

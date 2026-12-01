@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Lifecycle;
+
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]

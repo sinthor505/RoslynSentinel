@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lifecycle;
 
 namespace RoslynSentinel.Tests.Basic;
 

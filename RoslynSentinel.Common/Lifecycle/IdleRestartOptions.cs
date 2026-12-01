@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
 /// Resolved settings for the idle stale-restart monitor. Populated once at startup via <see cref="Configure"/>: each

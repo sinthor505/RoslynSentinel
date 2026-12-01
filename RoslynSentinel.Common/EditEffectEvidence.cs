@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Common.Lifecycle;
 
 namespace RoslynSentinel.Common;
 

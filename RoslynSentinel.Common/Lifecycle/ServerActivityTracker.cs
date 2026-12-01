@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
 /// Tracks when the server last did work and how many tool calls are in flight. The idle-restart guard

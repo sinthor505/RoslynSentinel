@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common.Lifecycle;
 
 namespace RoslynSentinel.Common;
 

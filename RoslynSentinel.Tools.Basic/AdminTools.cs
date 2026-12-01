@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
 

@@ -4,7 +4,7 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using RoslynSentinel.Common.RepoQuery;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>A RoslynSentinel assembly the running server has loaded (identity read from the loaded module, not the file).</summary>
 public sealed record LoadedBinary(string Name, string Path, Guid Mvid, string? Configuration);

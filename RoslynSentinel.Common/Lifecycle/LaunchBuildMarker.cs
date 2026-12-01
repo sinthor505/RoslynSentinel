@@ -3,7 +3,7 @@ using System.Text.Json;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>
 /// The launcher's last build outcome, read from <c>launch-outcome.json</c> in the instance folder. When

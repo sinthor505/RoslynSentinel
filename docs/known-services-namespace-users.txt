@@ -13,7 +13,7 @@ RoslynSentinel.Common/FileNotFoundMessage.cs
 RoslynSentinel.Common/GuidanceHint.cs
 RoslynSentinel.Common/HaltInfo.cs
 RoslynSentinel.Common/LargeResultHints.cs
-RoslynSentinel.Common/LaunchBuildMarker.cs
+RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/NameTargetLookup.cs
 RoslynSentinel.Common/OrientationCircuitBreaker.cs
