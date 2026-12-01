@@ -5,7 +5,7 @@ using System.Runtime.ExceptionServices;
 namespace RoslynSentinel.Common;
 
 public sealed record ConfigurationProblem(ConfigurationProblemKind Kind, string? SettingName,
-    string? Flag, string? EnvName, string? RawValue, string? Expected);
+    string? Flag, string? EnvName, string? RawValue, string? Expected, IReadOnlyList<string>? Candidates = null);
 
 public sealed record ConfigurationReport(IReadOnlyList<StartupSetting> Settings,
     IReadOnlyList<ConfigurationProblem> Problems, IReadOnlyList<string> UndeclaredEnv, bool Halted);
@@ -201,7 +201,7 @@ public static class StartupSettings
         }
     }
 
-    /// <summary>One "&lt;SettingName&gt; (&lt;Flag&gt;, &lt;EnvName&gt;): &lt;Kind&gt;, raw '&lt;RawValue&gt;', expected &lt;Expected&gt;" line per problem, null parts omitted; always contains the flag and env names.</summary>
+    /// <summary>One "&lt;SettingName&gt; (&lt;Flag&gt;, &lt;EnvName&gt;): &lt;Kind&gt;, raw '&lt;RawValue&gt;', expected &lt;Expected&gt;, candidates &lt;Candidates&gt;" line per problem, null parts omitted; always contains the flag and env names.</summary>
     public static string DescribeProblems(IReadOnlyList<ConfigurationProblem> problems)
     {
         ArgumentNullException.ThrowIfNull(problems);
@@ -236,6 +236,11 @@ public static class StartupSettings
         if (problem.Expected is not null)
         {
             line.Append(", expected ").Append(problem.Expected);
+        }
+
+        if (problem.Candidates is { Count: > 0 } candidates)
+        {
+            line.Append(", candidates ").Append(string.Join(", ", candidates));
         }
 
         return line.ToString();

@@ -260,4 +260,15 @@ public class StartupSettingRegistryTests
 
         Assert.DoesNotThrow(() => StartupSettings.ThrowIfInvalid(report));
     }
+
+    [Test]
+    public void ConfigurationProblem_Candidates_DefaultNull_AndCarriedToStatus()
+    {
+        var defaulted = new ConfigurationProblem(ConfigurationProblemKind.UnknownFlag, null, "--test-fixture-bogus", null, null, null);
+        Assert.That(defaulted.Candidates, Is.Null);
+        Assert.That(StartupSettings.DescribeProblems(new[] { defaulted }), Does.Not.Contain("candidates"));
+
+        var withCandidates = new ConfigurationProblem(ConfigurationProblemKind.UnknownFlag, null, "--test-fixture-bogus", null, null, null, new[] { "a", "b" });
+        Assert.That(StartupSettings.DescribeProblems(new[] { withCandidates }), Does.Contain("candidates a, b"));
+    }
 }
