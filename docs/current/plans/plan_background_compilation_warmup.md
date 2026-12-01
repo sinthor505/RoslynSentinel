@@ -1,6 +1,6 @@
 # Plan: warm project compilations in the background after LoadSolution
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-11 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd, c7de10cb, 1281dd37, e631fba3, 285f28ea, 23aec696); full suite 0 failures at 23aec696. Left: Step 12 (live A/B and reload experiment), owner, out-of-run: needs the server restarted from the committed result and the `.mcp.json` edit.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-11 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd, c7de10cb, 1281dd37, e631fba3, 285f28ea, 23aec696); full suite 0 failures at 23aec696. Step 12 A/B done 2026-11-30 (result note in Step 12: keep `models` as default depth). Left: the reload experiment (owner, several days): add `ROSLYNSENTINEL_WARMUP_ON_RELOAD=true` to the `env` block of `C:\Users\Administrator\.mcp.json`, read `compilationWarmup` in `McpServerStatus`, then decide whether the reload toggle should default on.
 
 ## Problem
 The first tool call that needs compilations after a load or restart pays for building all of them.
@@ -463,6 +463,23 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Effort: S
 
 ### Step 12 - Live A/B and reload experiment (out-of-run, owner)
+- Result note, A/B part (2026-11-30, run by the main session with `scripts/Measure-CompilationWarmup.ps1 -Snapshot`, harness commit `3fa7b20c` plus the
+  `-Snapshot` switch; production binary `builds\1281dd37`; 17 restarts, one call each, arms interleaved, machine gated to under 25% CPU before each
+  restart, workspace version unchanged in all 17 rows; results `<scratch>\warmup-ab\20261130-180815\results.csv`). Run 1 on the shared tree was
+  discarded for the decision: 10 of 17 rows were contaminated by a peer session's edits (workspace version changed); its clean rows agreed in direction.
+  | Measure (seconds) | off | compilations | models |
+  | first `TypeConsumers(RoslynSentinel.Common)` | 42.9, 37.6 (median 40.3) | 34.6, 36.7 (35.7) | 21.5 (within 2 s of Completed), 17.2 (after 10.1 min idle) (median 19.4) |
+  | first `Search` references on `ReadSource`, 8 s after load | 14.2, 15.1 (cold) | 6.3, 7.2 (6.75) | 6.4, 7.3 (6.85; stage 2 running) |
+  | `Build(quickBuild)`, 8 s after load | - | 28.5, 27.9 (28.2) | 30.6, 30.9 (30.75; stage 2 running) |
+  | `GetDiagnostics` on `RoslynSentinel.Common` right after load | 6.1 (one restart) | - | - |
+  Warm-up passes: stage 1 5.1-6.2 s, stage 2 24.2-32.0 s (stage 2 is slower while the 8 s `Build` runs).
+  Q15 table: median first `TypeConsumers` (models) 19.4 s is at or under 32 s; in-window `Search` on `models` is 0.1 s worse than the `compilations`
+  arm (limit 1 s); `Build` on `models` is 2.55 s (9.0%) slower than the `compilations` arm (limit 10%, narrow); recovery exceeds the cold-warm gap
+  (40.3 s cold, 19.4 s models, prior warm figure 20.0 s). Outcome: keep `models` as the default depth; no code change. Model retention: the idle sample
+  (17.2 s after about 10 minutes, no other call in between) shows the warmed semantic models survived the gap (hypothesis confirmed on one sample).
+  Reading note: the "`off` arm within 25 s of warm" uninformative rule was read as the `off` arm's absolute time at or under 25 s (cold 40.3 s, so
+  informative); read literally as a gap it would always trigger on the 24.5 s baseline gap, so the owner may want to reword it.
+  Not yet done: the reload experiment (see Change below), a multi-day owner activity that needs the `.mcp.json` env edit.
 - Files: none (journal and a short result note in this plan).
 - Depends on: Step 11 committed, server restarted from that commit (`McpServerStatus.lastLaunch.servedSha` equals it).
 - Effect: measurement.

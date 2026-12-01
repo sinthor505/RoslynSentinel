@@ -27,6 +27,9 @@
 
 .PARAMETER Only
     Regex over the run id (arm/measure#n, for example 'models/' or 'tc#1') to run a subset or repeat rows.
+.PARAMETER Snapshot
+    Measure a private copy of the working tree under the scratch root (refreshed with robocopy /MIR) instead of the shared
+    tree, so peer sessions' edits cannot change the workspace mid-run. Run -Snapshot -Smoke once first to prime its restore.
 .PARAMETER Smoke
     One cheap run (models arm): prints the raw wire format, the depth the server reports and a Search call; no timings kept.
 .PARAMETER DryRun
@@ -49,6 +52,7 @@ param(
     [int]$QuietMaxWaitSeconds = 300,
     [int]$FinalStateTimeoutSeconds = 180,
     [string]$Only,
+    [switch]$Snapshot,
     [switch]$Smoke,
     [switch]$DryRun
 )
@@ -68,6 +72,18 @@ if (-not $ServerDir) {
 }
 $exe = Join-Path $ServerDir 'RoslynSentinel.Server.Advanced.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw "Server binary not found: $exe (pass -ServerDir)." }
+
+# -Snapshot: measure a private copy of the working tree (no .git, bin, obj of peers...) so peer sessions' edits to the
+# shared tree cannot fold into the servers' workspaces mid-run. The copy keeps its own obj\ between runs (restore once).
+if ($Snapshot) {
+    $snapDir = Join-Path (Get-RoslynSentinelScratchRoot -RepoRoot $repoRoot) 'warmup-ab\snapshot'
+    if (-not $DryRun) {
+        New-Item -ItemType Directory -Force -Path $snapDir | Out-Null
+        & robocopy $repoRoot $snapDir /MIR /XD .git bin obj .roslynsentinel bin-vscode .vs node_modules TestResults Worktree '_scratchbuild_*' /XF '*.log' /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy of the snapshot failed (exit $LASTEXITCODE)." }
+    }
+    $SolutionPath = Join-Path $snapDir 'RoslynSentinel.slnx'
+}
 
 # ---- run list (plan Step 12, Q17): 5 off + 6 compilations + 6 models = 17 restarts, interleaved ----
 function New-Run([string]$Arm, [string]$Measure, [int]$N) {
