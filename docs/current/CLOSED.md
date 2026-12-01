@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## F-P1a ValidateAndApplyService replaces static helper, WorkspaceRoles deleted - resolved (2026-11-30)
+
+F-P1a: turn ValidateAndApplyHelper into an injected ValidateAndApplyService, then delete WorkspaceRoles (2026-11-30) - follow-up of the PWM DI role registration plan (15 consumer classes, 17 test callers; migration-first; removes the temporary WorkspaceRoles.Of lookup and its TODO); effort L - [plan](plans/closed/plan_validate_and_apply_service.md)
+
+Evidence: a6998fd4..ceebc069 (Plan: plan_validate_and_apply_service); full run at ceebc069 green except 2 Harness tests from the JSON toolset session
+
 ## PWM DI role registration (proposal P1) - resolved (2026-11-30)
 
 PWM DI role registration (2026-11-30) - proposal phase P1: one `AddPersistentWorkspace()` role list, test containers on the same list, silent `as`/`is` role casts replaced by optional ctor injection and typed helper overloads; 21 steps, Batched; effort L - [plan](plans/closed/plan_pwm_di_role_registration.md), [proposal](proposals/proposal_pwm_composition_facade.md)

@@ -149,7 +149,7 @@ and the `DocumentationTools` `.md`/`.json`/`.yaml` writes.
 
 ### Callers (2026-10-04, non-test)
 
-Most tools do not call the chokepoint raw: they call `Common/ValidateAndApplyHelper.ValidateAndApplyAsync`, which adds
+Most tools do not call the chokepoint raw: they call the injected `Common/ValidateAndApplyService.ValidateAndApplyAsync`, which adds
 compile validation, the collateral-change check, dry-run and a diff, then calls it.
 
 | Caller | Project | Notes |
@@ -199,7 +199,7 @@ was never marked. The shared `ValidateAndApplyHelper` was extracted in commit `c
 ## Usage
 
 Adding a tool or engine that persists a source edit: build the `Dictionary<FilePathWrapper,string>` of new contents and call
-`ValidateAndApplyHelper.ValidateAndApplyAsync` (preferred) or `ApplyProposedChangesAsync` directly. Never call `File.WriteAllText*`
+`ValidateAndApplyService.ValidateAndApplyAsync` (preferred; take the service by constructor injection) or `ApplyProposedChangesAsync` directly. Never call `File.WriteAllText*`
 on workspace source. `Tests.Basic/WriteChokepointGuardrailTests.cs` and `EolChokepointConversionTests.cs` cover EOL conversion and line-count
 reporting of the shared path; `BareFileWriteRatchetTests` fails a new bare `File.Write*` in production code (see "EOL policy" above).
 

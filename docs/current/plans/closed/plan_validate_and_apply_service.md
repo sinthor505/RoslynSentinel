@@ -1,6 +1,6 @@
 # Plan: turn ValidateAndApplyHelper into an injected ValidateAndApplyService and delete WorkspaceRoles
 
-**Status:** APPROVED 2026-11-30. Convert `ValidateAndApplyHelper` into an injected `ValidateAndApplyService` in 16 steps and slices, then delete `WorkspaceRoles`; independent readiness review clean after two rounds.
+**Status:** IMPLEMENTED 2026-11-30. a6998fd4 (1), f1e398ad (2), 938a4a5c (2t), 7c7ced35 (3), 47f427b0 (4), 3c976cb7 (5), 52958a34 (6), 0f22f75c (7), aab2e827 (8), 0708ef92 (9), 1c205ce6 (10a), 4e4d1849 (10b), 49895bfd (10c), f40bb281 (11a), ceebc069 (11b); full run at ceebc069 had only 2 Harness failures from the JSON toolset session.
 
 ## Problem
 `ValidateAndApplyHelper` (static, `RoslynSentinel.Common/ValidateAndApplyHelper.cs`, 549 lines) is the shared write
@@ -11,7 +11,7 @@ three sites only (`ValidateAndApplyHelper.cs:237`, `:246`, `:336`) plus `Workspa
 `SolutionNotLoadedMessageTests.cs:171`. This plan is F-P1a: the two role-reading members become instance members of an
 injected `ValidateAndApplyService`, their callers move over migration-first, and `WorkspaceRoles` is deleted.
 
-Sources: [TODO.md F-P1a](../TODO.md), [closed plan](closed/plan_pwm_di_role_registration.md) (D17), INBOX 2026-11-30 19:48.
+Sources: [TODO.md F-P1a](../../TODO.md), [closed plan](plan_pwm_di_role_registration.md) (D17), INBOX 2026-11-30 19:48.
 
 Goal: no static role lookup; the apply chokepoint receives its role by constructor injection. Non-goals: moving roles out of
 `IWorkspaceManager` (proposal P2), any change to validation or apply behaviour or wire output.
