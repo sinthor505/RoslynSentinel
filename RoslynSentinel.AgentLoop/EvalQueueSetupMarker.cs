@@ -21,7 +21,7 @@ public static class EvalQueueSetupMarker
     /// <summary>Returns the marker path for a job id under the given scratch root.</summary>
     public static string PathFor(string scratchRoot, string jobId)
     {
-        return Path.Combine(scratchRoot, "evalqueue-setup-complete-" + jobId + ".marker");
+        return Path.Combine(scratchRoot, "evalqueue", "evalqueue-setup-complete-" + jobId + ".marker");
     }
 
     /// <summary>
@@ -45,9 +45,10 @@ public static class EvalQueueSetupMarker
                 }
 
                 string root = ScratchRoot.Resolve();
-                Directory.CreateDirectory(root);
+                string markerPath = PathFor(root, jobId);
+                Directory.CreateDirectory(Path.GetDirectoryName(markerPath)!);
                 File.WriteAllText(
-                    PathFor(root, jobId),
+                    markerPath,
                     DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) + Environment.NewLine);
                 lastWrittenJobId = jobId;
             }

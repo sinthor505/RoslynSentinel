@@ -1040,6 +1040,28 @@ function Invoke-Worker {
         return Get-RoslynSentinelScratchRoot -RepoRoot $Job.sourceRepoRoot
     }
 
+    # Must match EvalQueueSetupMarker.PathFor in RoslynSentinel.AgentLoop.
+    function Get-SetupMarkerPath($Job) {
+        return Join-Path (Join-Path (Get-JobScratchRoot $Job) 'evalqueue') ("evalqueue-setup-complete-" + $Job.id + ".marker")
+    }
+
+    # A marker only matters while its job runs. Removes this job's own marker, then any marker older than a day,
+    # including loose ones that older commits wrote straight into the scratch root.
+    function Clear-SetupMarkers($Job) {
+        try {
+            Remove-Item -LiteralPath (Get-SetupMarkerPath $Job) -ErrorAction SilentlyContinue
+            $scratch = Get-JobScratchRoot $Job
+            $cutoff = [datetime]::UtcNow.AddDays(-1)
+            foreach ($dir in @((Join-Path $scratch 'evalqueue'), $scratch)) {
+                if (-not (Test-Path -LiteralPath $dir)) { continue }
+                Get-ChildItem -LiteralPath $dir -Filter 'evalqueue-setup-complete-*.marker' -File -ErrorAction SilentlyContinue |
+                    Where-Object { $_.LastWriteTimeUtc -lt $cutoff } |
+                    Remove-Item -ErrorAction SilentlyContinue
+            }
+        }
+        catch { Write-WorkerLog "setup marker cleanup failed: $($_.Exception.Message)" }
+    }
+
     function Get-RunFolders($Job) {
         # Run folders are timestamp-named leaves under ModelTestingResults\<suffix>\<TestName>\ (one level
         # deeper for SizeThreshold). roslynsentinel-modeleval.ps1 copies each run there when it ends.
@@ -1094,7 +1116,7 @@ function Invoke-Worker {
         $startInfo.Environment['ROSLYNSENTINEL_RESULTS_ROOT'] = Join-Path $jobScratch 'ModelTestingResults'
         # SetUp-complete marker written by the run when its first agent turn starts. Delete a stale one first so
         # an old job's marker cannot end SetUp early.
-        $setupMarker = Join-Path $jobScratch ("evalqueue-setup-complete-" + $Job.id + ".marker")
+        $setupMarker = Get-SetupMarkerPath $Job
         Remove-Item -LiteralPath $setupMarker -ErrorAction SilentlyContinue
 
         # durationSeconds (and so the ETA in Get-ExpectedSeconds) covers the run only: the clock starts here, after
@@ -1380,6 +1402,7 @@ function Invoke-Worker {
                     $job = Start-PinnedJob $job
                 }
                 if ($job) { Invoke-JobRun $job }
+                if ($dispatched) { Clear-SetupMarkers $dispatched }
                 if ($dispatched -and $dispatched.pinnedCommit) { Invoke-CheckoutRetention $dispatched.checkoutRoot }
             }
             if ($dispatched) {
