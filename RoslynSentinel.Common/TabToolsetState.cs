@@ -136,33 +136,7 @@ public sealed class TabToolsetStateStore
     [Obsolete("Use Save(IReadOnlyList<string>, IReadOnlyList<string>)")]
     public void Save(IReadOnlyList<ToolSetName> enabled)
     {
-        string? tempPath = null;
-        try
-        {
-            Directory.CreateDirectory(TabStateDir);
-            var state = new TabToolsetState(enabled.Select(s => s.ToString()).ToArray(), SessionId, DateTime.UtcNow);
-            tempPath = Path.Combine(TabStateDir, FileName + "." + Guid.NewGuid().ToString("N") + ".tmp");
-            File.WriteAllText(tempPath, System.Text.Json.JsonSerializer.Serialize(state, JsonOptions));
-            File.Move(tempPath, Path.Combine(TabStateDir, FileName), overwrite: true);
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(ex, "Could not save tab toolset state to {TabStateDir}", TabStateDir);
-        }
-        finally
-        {
-            try
-            {
-                if (tempPath is not null && File.Exists(tempPath))
-                {
-                    File.Delete(tempPath);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogWarning(ex, "Could not delete temp toolset file {TempPath}", tempPath);
-            }
-        }
+        Save(enabled.Select(s => s.ToString()).ToArray(), Array.Empty<string>());
     }
 
     /// <summary>
