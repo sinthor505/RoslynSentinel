@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Migration;
 
 /// <summary>
 /// Return type for <c>get_async_migration_progress</c>.

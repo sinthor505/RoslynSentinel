@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Migration;
 
 // ── ErrorData codes ───────────────────────────────────────────────────────────────
 public static class MigrationErrorCode

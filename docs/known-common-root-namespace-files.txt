@@ -9,15 +9,11 @@ RoslynSentinel.Common/AppliedEditSpan.cs
 RoslynSentinel.Common/ApplyCancellationTokenToFileResult.cs
 RoslynSentinel.Common/ApplyChangesResult.cs
 RoslynSentinel.Common/ApplyOutcome.cs
-RoslynSentinel.Common/AsyncMigrationProgressReport.cs
 RoslynSentinel.Common/BatchFailureMessage.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
 RoslynSentinel.Common/BatchSnippetMiss.cs
 RoslynSentinel.Common/BatchTypes.cs
 RoslynSentinel.Common/BreakerStatusReport.cs
-RoslynSentinel.Common/BridgeAppliedInfo.cs
-RoslynSentinel.Common/BridgeBatchResult.cs
-RoslynSentinel.Common/BridgeSkippedInfo.cs
 RoslynSentinel.Common/BuildResult.cs
 RoslynSentinel.Common/BuildResultProjector.cs
 RoslynSentinel.Common/CandidateScoreAnalyzer.cs
@@ -68,7 +64,6 @@ RoslynSentinel.Common/FileLineChange.cs
 RoslynSentinel.Common/FileMoveMemory.cs
 RoslynSentinel.Common/FileNotFoundMessage.cs
 RoslynSentinel.Common/Finding.cs
-RoslynSentinel.Common/FlagMigrationCandidateResult.cs
 RoslynSentinel.Common/FoldComparison.cs
 RoslynSentinel.Common/FullSuiteStalenessOptions.cs
 RoslynSentinel.Common/GuidanceHint.cs
@@ -111,9 +106,6 @@ RoslynSentinel.Common/LineBlockAligner.cs
 RoslynSentinel.Common/LoopLatchOptions.cs
 RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
-RoslynSentinel.Common/MigrationCandidateFinding.cs
-RoslynSentinel.Common/MigrationEnvelope.cs
-RoslynSentinel.Common/MigrationLedger.cs
 RoslynSentinel.Common/MissingParameterListResolver.cs
 RoslynSentinel.Common/MissingTargetKinds.cs
 RoslynSentinel.Common/MultiDocumentEditResult.cs

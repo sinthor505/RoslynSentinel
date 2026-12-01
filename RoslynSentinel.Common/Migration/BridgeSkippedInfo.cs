@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Migration;
 
 /// <summary>
 /// Describes a method that could not be bridged during a <c>run_bridge_batch</c> operation.

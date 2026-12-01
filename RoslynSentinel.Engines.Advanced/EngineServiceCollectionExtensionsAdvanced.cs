@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
 
 namespace Microsoft.Extensions.DependencyInjection;

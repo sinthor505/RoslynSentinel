@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Migration;
 
 /// <summary>
 /// Slim return type for <c>flag_migration_candidate</c>.

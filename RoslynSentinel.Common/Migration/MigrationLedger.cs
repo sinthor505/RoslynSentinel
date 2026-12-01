@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Migration;
 
 /// <summary>One recorded touch of a method by a migration phase.</summary>
 public class LedgerOperation

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Migration;
 
 /// <summary>
 /// Aggregate result of a <c>run_bridge_batch</c> call.
