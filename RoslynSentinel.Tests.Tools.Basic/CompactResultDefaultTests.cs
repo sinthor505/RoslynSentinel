@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;

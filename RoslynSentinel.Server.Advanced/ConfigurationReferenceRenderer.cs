@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Server.Advanced;
 

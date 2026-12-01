@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 /// <summary>Which hosts a setting applies to. Flags: a setting may apply to several.</summary>
 [Flags]

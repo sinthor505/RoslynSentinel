@@ -1,6 +1,6 @@
 using System.Text;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
 

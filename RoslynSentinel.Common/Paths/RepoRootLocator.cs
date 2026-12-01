@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Configuration;
+
 namespace RoslynSentinel.Common.Paths;
 
 /// <summary>Finds the RoslynSentinel source checkout by its solution file.</summary>

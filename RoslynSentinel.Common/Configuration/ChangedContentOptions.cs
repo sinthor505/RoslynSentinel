@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 [StartupSettingGroup("Changed content")]
 public static class ChangedContentOptions

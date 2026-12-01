@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Configuration;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Mode of the wire result marshaller hook (plan_wire_result_marshaller.md).</summary>

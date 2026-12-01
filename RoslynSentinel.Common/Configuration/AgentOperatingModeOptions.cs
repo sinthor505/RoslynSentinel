@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 /// <summary>
 /// Operating mode of the agent workflow. Not the same as <see cref="OperatingMode"/> (Production/Testing, from --testing).

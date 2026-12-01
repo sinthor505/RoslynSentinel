@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;

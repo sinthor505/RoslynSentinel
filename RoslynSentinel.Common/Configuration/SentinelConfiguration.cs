@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common.AnalyzerRules;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 public class SentinelConfiguration
 {

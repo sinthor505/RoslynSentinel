@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Configuration;
+
 namespace RoslynSentinel.Common.Lifecycle;
 
 /// <summary>

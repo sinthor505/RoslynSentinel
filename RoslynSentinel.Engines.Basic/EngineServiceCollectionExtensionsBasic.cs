@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Snippets;

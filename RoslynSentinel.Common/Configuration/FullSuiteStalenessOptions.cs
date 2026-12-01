@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 /// <summary>
 /// Startup thresholds for the full-suite staleness warning. The full suite counts as stale when the last full run is

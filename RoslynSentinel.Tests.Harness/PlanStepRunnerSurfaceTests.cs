@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Utilities.PlanStepRunner;

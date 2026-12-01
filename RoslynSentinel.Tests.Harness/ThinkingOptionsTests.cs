@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

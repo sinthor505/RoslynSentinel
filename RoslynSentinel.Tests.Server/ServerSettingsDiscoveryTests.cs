@@ -5,7 +5,7 @@
 // Discover only reflects over the assemblies and caches group instances; it neither reads StartupSettings.EnvironmentReader
 // nor sets LastReport, so this fixture needs no [NonParallelizable].
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Server;

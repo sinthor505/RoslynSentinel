@@ -4,6 +4,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

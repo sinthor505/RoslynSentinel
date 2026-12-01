@@ -2,7 +2,6 @@
 # Shrink-only ratchet for plan_common_family_namespace_sweep (Step 1); enforced by CommonFamilyNamespaceRatchetTests.
 # Remove a line when its file moves to its family folder and namespace. Never add a line.
 RoslynSentinel.Common/ActiveToolSurface.cs
-RoslynSentinel.Common/AgentOperatingModeOptions.cs
 RoslynSentinel.Common/AmbiguousCandidate.cs
 RoslynSentinel.Common/AppliedChangeSummary.cs
 RoslynSentinel.Common/AppliedEditSpan.cs
@@ -13,14 +12,10 @@ RoslynSentinel.Common/BatchItemFieldAttribute.cs
 RoslynSentinel.Common/BatchTypes.cs
 RoslynSentinel.Common/BuildResult.cs
 RoslynSentinel.Common/BuildResultProjector.cs
-RoslynSentinel.Common/ChangedContentOptions.cs
 RoslynSentinel.Common/CodeTransformCatalogues.cs
 RoslynSentinel.Common/CollateralChangeGuard.cs
 RoslynSentinel.Common/CompilationWarmupModels.cs
 RoslynSentinel.Common/CompilationWarmupOptions.cs
-RoslynSentinel.Common/Configuration/ExternalEnvironmentSettings.cs
-RoslynSentinel.Common/Configuration/StartupSetting.cs
-RoslynSentinel.Common/Configuration/StartupSettings.cs
 RoslynSentinel.Common/ConsumesAttribute.cs
 RoslynSentinel.Common/ContextHelper.cs
 RoslynSentinel.Common/DataTag.cs
@@ -58,7 +53,6 @@ RoslynSentinel.Common/FileMoveMemory.cs
 RoslynSentinel.Common/FileNotFoundMessage.cs
 RoslynSentinel.Common/Finding.cs
 RoslynSentinel.Common/FoldComparison.cs
-RoslynSentinel.Common/FullSuiteStalenessOptions.cs
 RoslynSentinel.Common/GuidanceHint.cs
 RoslynSentinel.Common/HealthReport.cs
 RoslynSentinel.Common/IBackgroundReloadSource.cs
@@ -86,7 +80,6 @@ RoslynSentinel.Common/LargeResultHelper.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/LedgerEntryBase.cs
 RoslynSentinel.Common/LedgerMessages.cs
-RoslynSentinel.Common/LiftRenamesOptions.cs
 RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
 RoslynSentinel.Common/MissingParameterListResolver.cs
@@ -123,8 +116,6 @@ RoslynSentinel.Common/RoslynFormattingHelper.cs
 RoslynSentinel.Common/SchemaOptions.cs
 RoslynSentinel.Common/ScopedOperationLedgerEngine.cs
 RoslynSentinel.Common/SentinelCallToolResult.cs
-RoslynSentinel.Common/SentinelConfiguration.cs
-RoslynSentinel.Common/SentinelHostOptions.cs
 RoslynSentinel.Common/SentinelToolFactory.cs
 RoslynSentinel.Common/SequenceMessages.cs
 RoslynSentinel.Common/SequencePager.cs

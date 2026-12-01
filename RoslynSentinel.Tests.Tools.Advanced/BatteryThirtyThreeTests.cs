@@ -15,6 +15,7 @@
 //   inside an ObjectCreationExpressionSyntax whose type contains "ValueTask".
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;

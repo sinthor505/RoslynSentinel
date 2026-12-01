@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 public sealed record ConfigurationProblem(ConfigurationProblemKind Kind, string? SettingName,
     string? Flag, string? EnvName, string? RawValue, string? Expected, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Candidates = null);

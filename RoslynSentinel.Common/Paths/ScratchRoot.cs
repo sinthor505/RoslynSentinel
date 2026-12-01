@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Configuration;
+
 namespace RoslynSentinel.Common.Paths;
 
 /// <summary>Resolves the out-of-repo folders that hold test, eval and run output.</summary>

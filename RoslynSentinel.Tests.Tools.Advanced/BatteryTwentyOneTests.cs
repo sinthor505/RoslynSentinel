@@ -2,6 +2,7 @@
 // Tests all 26 public methods of ModernizationTools in-memory via TestSolutionBuilder.
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;

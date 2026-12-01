@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 /// <summary>
 /// Whether this server process is serving real work or an automated evaluation run.

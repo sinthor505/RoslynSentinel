@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Configuration;
 
 /// <summary>
 /// Environment variables owned by other tools (kind External). The registry reports only whether

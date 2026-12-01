@@ -3,6 +3,7 @@ using System.Diagnostics;
 
 using Microsoft.CodeAnalysis;
 
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 

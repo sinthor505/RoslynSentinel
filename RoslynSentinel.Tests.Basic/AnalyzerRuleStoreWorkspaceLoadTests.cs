@@ -4,6 +4,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
+using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Tests.Basic;
 

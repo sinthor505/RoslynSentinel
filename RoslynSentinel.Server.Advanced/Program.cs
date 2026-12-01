@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Configuration;
+
 // Program.cs v1
 namespace RoslynSentinel.Server.Advanced;
 

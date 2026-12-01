@@ -21,7 +21,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
 
     private static readonly Entry[] ExpectedSurface =
     [
-        new("Constructor", ".ctor", "System.Void", "Microsoft.Extensions.Logging.ILogger<RoslynSentinel.Common.IWorkspaceManager>, RoslynSentinel.Common.IScopedOperationLedger, RoslynSentinel.Common.ActiveToolSurface, RoslynSentinel.Common.RepoQuery.IRepoProbe, RoslynSentinel.Common.SentinelConfiguration, RoslynSentinel.Common.IWorkspaceWarmup"),
+        new("Constructor", ".ctor", "System.Void", "Microsoft.Extensions.Logging.ILogger<RoslynSentinel.Common.IWorkspaceManager>, RoslynSentinel.Common.IScopedOperationLedger, RoslynSentinel.Common.ActiveToolSurface, RoslynSentinel.Common.RepoQuery.IRepoProbe, RoslynSentinel.Common.Configuration.SentinelConfiguration, RoslynSentinel.Common.IWorkspaceWarmup"),
         new("Method", "ApplyProposedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.ApplyChangesResult>", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.IProgress<RoslynSentinel.Common.Data.EngineProgress>, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.StaleReadPolicy, System.Boolean"),
         new("Method", "CheckBreaker", "RoslynSentinel.Common.BatchResultSummary", ""),
         new("Method", "CheckRateLimit", "System.String", "System.String, System.Int32"),

@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Utilities.PlanStepRunner;

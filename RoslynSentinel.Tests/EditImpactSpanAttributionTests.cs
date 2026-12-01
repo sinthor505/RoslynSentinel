@@ -2,6 +2,7 @@
 // edited span are attributed like errors in an unedited file, locals and local functions are diffed, and a name that only a rejected sibling
 // edit declares (pattern B: parallel calls) is attributed to that unapplied edit. Runs on InMemoryWorkspace (real compile gate, no disk writes).
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Extensions.Tasks;
 
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
