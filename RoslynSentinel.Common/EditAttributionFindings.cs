@@ -82,10 +82,27 @@ public static class EditAttributionFindings
     /// Reports foreign edits for the paths, using the agent id of the current tool call and the workspace manager's edit attribution ledger.
     /// Returns an empty list when no caller identity or no ledger is available.
     /// </summary>
+    [Obsolete("Use the IEditAttributionLedgerProvider overload")]
     public static IReadOnlyList<Finding> ForCurrentCaller(object? workspaceManager, IEnumerable<string> paths)
     {
         var callerId = ToolCallContext.Current?.AgentId;
         var ledger = (workspaceManager as IEditAttributionLedgerProvider)?.EditAttributions;
+        if (callerId is null || ledger is null)
+        {
+            return Array.Empty<Finding>();
+        }
+
+        return ForPaths(ledger, callerId, paths, DateTime.UtcNow, ToolCallContext.Current?.SessionId);
+    }
+
+    /// <summary>
+    /// Reports foreign edits for the paths, using the agent id of the current tool call and the workspace manager's edit attribution ledger.
+    /// Returns an empty list when no caller identity or no ledger is available.
+    /// </summary>
+    public static IReadOnlyList<Finding> ForCurrentCaller(IEditAttributionLedgerProvider? provider, IEnumerable<string> paths)
+    {
+        var callerId = ToolCallContext.Current?.AgentId;
+        var ledger = provider?.EditAttributions;
         if (callerId is null || ledger is null)
         {
             return Array.Empty<Finding>();
