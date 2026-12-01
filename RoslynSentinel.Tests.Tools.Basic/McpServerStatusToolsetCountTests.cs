@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -28,11 +29,17 @@ public class McpServerStatusToolsetCountTests
     {
         var collection = new McpServerPrimitiveCollection<McpServerTool>();
         var options = Options.Create(new McpServerOptions { ToolCollection = collection });
+        var registry = new ToolRegistry(
+            new ServiceCollection().BuildServiceProvider(),
+            [new ToolSurfaceStartupRequest([typeof(TestCategoryTaggingTools)])]);
+        var filter = new ToolSurfaceFilter(Array.Empty<string>(), Array.Empty<string>());
+        var controller = new ToolSurfaceController(options, registry: registry, filter: filter);
         var service = new ToolsetService(
-            new ToolSurfaceController(options),
+            controller,
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { nameof(TestCategoryTaggingTools) },
-            () => new[] { typeof(TestCategoryTaggingTools).Assembly });
+            () => new[] { typeof(TestCategoryTaggingTools).Assembly },
+            new Battery.Basic.TestDeclaredToolCatalog());
         return (service, collection);
     }
 
@@ -49,7 +56,7 @@ public class McpServerStatusToolsetCountTests
     {
         var (service, _) = CreateService();
 
-        var change = service.SetEnabled(ToolSetName.testCategories, true);
+        var change = service.SetEnabled(["testCategories"], true);
 
         Assert.That(change.AddedTools, Is.Not.Empty, "testCategories should add TagTestCategories from this assembly");
         Assert.That(service.ToolListChangedRaised, Is.EqualTo(1));
@@ -59,9 +66,9 @@ public class McpServerStatusToolsetCountTests
     public void SwitchingTheToolsetOff_CountsTwo()
     {
         var (service, _) = CreateService();
-        service.SetEnabled(ToolSetName.testCategories, true);
+        service.SetEnabled(["testCategories"], true);
 
-        var change = service.SetEnabled(ToolSetName.testCategories, false);
+        var change = service.SetEnabled(["testCategories"], false);
 
         Assert.That(change.RemovedTools, Is.Not.Empty);
         Assert.That(service.ToolListChangedRaised, Is.EqualTo(2));
@@ -71,11 +78,57 @@ public class McpServerStatusToolsetCountTests
     public void SetEnabledThatChangesNoTools_DoesNotCount()
     {
         var (service, _) = CreateService();
+        service.SetEnabled(["testCategories"], true);
 
-        // SubAgent lives in Tools.Advanced, so enabling modelEval on this Basic-only assembly adds nothing.
-        service.SetEnabled(ToolSetName.modelEval, true);
+        // Enabling a toolset that is already on adds and removes nothing, so it must not count again.
+        service.SetEnabled(["testCategories"], true);
 
-        Assert.That(service.ToolListChangedRaised, Is.EqualTo(0));
+        Assert.That(service.ToolListChangedRaised, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ResolveNames_ToolClassAndToolsetNames_ResolveToTheSameToolName()
+    {
+        var (service, _) = CreateService();
+
+        Assert.That(service.ResolveNames(["TagTestCategories"]), Does.Contain("TagTestCategories"));
+        Assert.That(service.ResolveNames(["TestCategoryTaggingTools"]), Does.Contain("TagTestCategories"));
+        Assert.That(service.ResolveNames(["testCategories"]), Does.Contain("TagTestCategories"));
+    }
+
+    [Test]
+    public void ResolveNames_UnknownName_ThrowsValidationExceptionWithCandidates()
+    {
+        var (service, _) = CreateService();
+
+        Assert.That(() => service.ResolveNames(["notASet"]), Throws.TypeOf<ToolsetValidationException>());
+    }
+
+    [Test]
+    public void GetRuntimeDelta_ReportsToolsSwitchedOnByName()
+    {
+        var (service, _) = CreateService();
+        service.SetEnabled(["testCategories"], true);
+
+        var delta = service.GetRuntimeDelta();
+
+        Assert.That(delta, Is.Not.Null);
+        Assert.That(delta!.Value.Enabled, Does.Contain("TagTestCategories"));
+        Assert.That(delta.Value.Disabled, Is.Empty);
+    }
+
+    [Test]
+    public void GetRuntimeDelta_WithoutEnabledNameFilter_IsNull()
+    {
+        var options = Options.Create(new McpServerOptions { ToolCollection = new McpServerPrimitiveCollection<McpServerTool>() });
+        var service = new ToolsetService(
+            new ToolSurfaceController(options),
+            new ServiceCollection().BuildServiceProvider(),
+            new HashSet<string> { nameof(TestCategoryTaggingTools) },
+            () => new[] { typeof(TestCategoryTaggingTools).Assembly },
+            new Battery.Basic.TestDeclaredToolCatalog());
+
+        Assert.That(service.GetRuntimeDelta(), Is.Null);
     }
 
     [Test]
@@ -101,7 +154,7 @@ public class McpServerStatusToolsetCountTests
     public void McpServerStatus_WithoutRequestContext_ReportsNullProtocolVersionAndCount()
     {
         var (service, _) = CreateService();
-        service.SetEnabled(ToolSetName.testCategories, true);
+        service.SetEnabled(["testCategories"], true);
         var none = new HashSet<string>();
         var tools = new ServerStatusTools(
             _manager,

@@ -389,20 +389,15 @@ public class AdminToolsTests
         }
     }
 
-    private static ToolsetService CreateToolsetService(params ToolSetName[] enable)
+    private static ToolsetService CreateToolsetService()
     {
         var options = Options.Create(new McpServerOptions { ToolCollection = new McpServerPrimitiveCollection<McpServerTool>() });
-        var service = new ToolsetService(
+        return new ToolsetService(
             new ToolSurfaceController(options),
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { "GitRemoteTools", "DeclarationTools", "ParameterEditTools" },
-            () => new[] { typeof(AdminTools).Assembly });
-        foreach (var set in enable)
-        {
-            service.SetEnabled(set, true);
-        }
-
-        return service;
+            () => new[] { typeof(AdminTools).Assembly },
+            new TestDeclaredToolCatalog());
     }
 
     [Test]
@@ -411,15 +406,18 @@ public class AdminToolsTests
         var stateDir = NewStateDir();
         try
         {
-            var store = new TabToolsetStateStore(stateDir, sessionId: null);
-            var service = CreateToolsetService(ToolSetName.git);
+            var store = new TabToolsetStateStore(stateDir, sessionId: null)
+            {
+                ConfiguredEnabledTools = new[] { "RunTest" },
+            };
+            var service = CreateToolsetService();
 
-            var line = AdminTools.ApplyStopToolsets(store, service, keepToolsets: true, added: new[] { ToolSetName.declarations });
+            var line = AdminTools.ApplyStopToolsets(store, service, keepToolsets: true, added: new[] { "FileTools" });
 
-            Assert.That(store.Load()!.EnabledToolSets, Is.EqualTo(new[] { "git", "declarations" }));
-            Assert.That(line, Does.Contain("Toolsets after restart:"));
-            Assert.That(line, Does.Contain("git"));
-            Assert.That(line, Does.Contain("declarations"));
+            Assert.That(store.Load()!.EnabledToolSets, Is.EqualTo(new[] { "GetFileOutline", "ReadFile", "RunTest" }));
+            Assert.That(line, Does.Contain("after restart"));
+            Assert.That(line, Does.Contain("ReadFile"));
+            Assert.That(line, Does.Contain("RunTest"));
         }
         finally
         {
@@ -433,12 +431,15 @@ public class AdminToolsTests
         var stateDir = NewStateDir();
         try
         {
-            var store = new TabToolsetStateStore(stateDir, sessionId: null);
-            var service = CreateToolsetService(ToolSetName.git);
+            var store = new TabToolsetStateStore(stateDir, sessionId: null)
+            {
+                ConfiguredEnabledTools = new[] { "ReadFile" },
+            };
+            var service = CreateToolsetService();
 
-            AdminTools.ApplyStopToolsets(store, service, keepToolsets: true, added: Array.Empty<ToolSetName>());
+            AdminTools.ApplyStopToolsets(store, service, keepToolsets: true, added: Array.Empty<string>());
 
-            Assert.That(store.Load()!.EnabledToolSets, Is.EqualTo(new[] { "git" }));
+            Assert.That(store.Load()!.EnabledToolSets, Is.EqualTo(new[] { "ReadFile" }));
         }
         finally
         {
@@ -453,10 +454,10 @@ public class AdminToolsTests
         try
         {
             var store = new TabToolsetStateStore(stateDir, sessionId: null);
-            store.Save(new[] { ToolSetName.git });
-            var service = CreateToolsetService(ToolSetName.declarations);
+            store.Save(new[] { "ReadFile" }, Array.Empty<string>());
+            var service = CreateToolsetService();
 
-            var line = AdminTools.ApplyStopToolsets(store, service, keepToolsets: false, added: Array.Empty<ToolSetName>());
+            var line = AdminTools.ApplyStopToolsets(store, service, keepToolsets: false, added: Array.Empty<string>());
 
             Assert.That(File.Exists(Path.Combine(stateDir, TabToolsetStateStore.FileName)), Is.False);
             Assert.That(store.Load(), Is.Null);
@@ -476,13 +477,13 @@ public class AdminToolsTests
         {
             var store = new TabToolsetStateStore(stateDir, sessionId: null)
             {
-                ConfiguredToolSets = new[] { ToolSetName.git },
+                ConfiguredEnabledTools = new[] { "RunTest" },
             };
-            var service = CreateToolsetService(ToolSetName.projectAdmin);
+            var service = CreateToolsetService();
 
-            AdminTools.ApplyStopToolsets(store, service, keepToolsets: false, added: new[] { ToolSetName.declarations });
+            AdminTools.ApplyStopToolsets(store, service, keepToolsets: false, added: new[] { "FileTools" });
 
-            Assert.That(store.Load()!.EnabledToolSets, Is.EqualTo(new[] { "git", "declarations" }));
+            Assert.That(store.Load()!.EnabledToolSets, Is.EqualTo(new[] { "GetFileOutline", "ReadFile", "RunTest" }));
         }
         finally
         {
@@ -493,16 +494,19 @@ public class AdminToolsTests
     [Test]
     public async Task StopServer_UnknownToolset_InvalidArgumentListsValidNames()
     {
-        var result = await _tools.McpServerControlTool(
+        var tools = new AdminTools(_workspaceManager, toolsetService: CreateToolsetService());
+
+        var result = await tools.McpServerControlTool(
             reason: "test message",
             operation: AdminTools.McpServerControlOperation.StopServer,
             confirmServerStop: AdminTools.McpServerStopConfirmation.ConfirmServerStop,
-            toolsets: "git,notASet");
+            toolsets: "FileTools,notASet");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("notASet"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("git"));
+        Assert.That(result.ErrorData!.Message, Does.Contain("'notASet'"));
+        Assert.That(result.ErrorData!.Message, Does.Not.Contain("'FileTools'"));
+        Assert.That(result.ErrorData!.Message, Does.Contain("The server was not stopped"));
     }
 
     [Test]
@@ -512,14 +516,14 @@ public class AdminToolsTests
         try
         {
             var store = new TabToolsetStateStore(stateDir, sessionId: null);
-            var service = CreateToolsetService(ToolSetName.git);
+            var service = CreateToolsetService();
             var tools = new AdminTools(_workspaceManager, tabToolsetState: store, toolsetService: service);
 
             var result = await tools.McpServerControlTool(
                 reason: "test message",
                 operation: AdminTools.McpServerControlOperation.StopServer,
                 confirmServerStop: null,
-                toolsets: "git");
+                toolsets: "FileTools");
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConfirmationRequired));
@@ -534,10 +538,10 @@ public class AdminToolsTests
     [Test]
     public void StopServer_NoTabStateDir_SaysOptionsHadNoEffect()
     {
-        var line = AdminTools.ApplyStopToolsets(null, null, keepToolsets: false, added: Array.Empty<ToolSetName>());
+        var line = AdminTools.ApplyStopToolsets(null, null, keepToolsets: false, added: Array.Empty<string>());
         Assert.That(line, Does.Contain("had no effect"));
 
-        var quiet = AdminTools.ApplyStopToolsets(null, null, keepToolsets: true, added: Array.Empty<ToolSetName>());
+        var quiet = AdminTools.ApplyStopToolsets(null, null, keepToolsets: true, added: Array.Empty<string>());
         Assert.That(quiet, Is.Empty);
     }
 }

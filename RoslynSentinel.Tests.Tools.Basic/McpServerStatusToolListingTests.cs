@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -306,6 +307,7 @@ public class McpServerStatusToolListingTests
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { nameof(TestCategoryTaggingTools) },
             () => new[] { typeof(TestCategoryTaggingTools).Assembly });
+        // TODO migrate to the names overload: this fixture's controller has no ToolSurfaceFilter (CS0618 until then)
         toolsets.SetEnabled(ToolSetName.testCategories, true);
         controller.Refresh("test");
 
@@ -314,6 +316,52 @@ public class McpServerStatusToolListingTests
         var row = status.AllDeclaredTools.Single(t => t.Name == "TagTestCategories");
         Assert.That(row.ActiveForThisMode, Is.True);
         Assert.That(row.ExposedBy, Is.EqualTo("toolset:testCategories"));
+    }
+
+    private McpServerStatusResult CallRegisteredButDisabled(bool serveControlTool, string toolName)
+    {
+        var options = Options.Create(new McpServerOptions { ToolCollection = CreateCollection() });
+        var registry = new ToolRegistry(
+            new ServiceCollection().BuildServiceProvider(),
+            [new ToolSurfaceStartupRequest([typeof(TestCategoryTaggingTools)])]);
+        var startup = serveControlTool ? new[] { ToolSurfaceNames.ControlTool } : Array.Empty<string>();
+        var filter = new ToolSurfaceFilter(startup, Array.Empty<string>());
+        var controller = new ToolSurfaceController(options, registry: registry, filter: filter);
+        var tools = new ServerStatusTools(
+            _manager,
+            NoActiveClasses(),
+            new StoppedByScriptMarker(WasFound: false, Details: null),
+            surface: controller,
+            registry: registry,
+            reloadFailureProvider: _manager);
+
+        var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.all, toolName);
+        return result.SuccessData!;
+    }
+
+    [Test]
+    [Category("ServerStatusTools")]
+    public void RegisteredButDisabledTool_WhenControlToolServed_HintsMcpToolsetControlByName()
+    {
+        var status = CallRegisteredButDisabled(serveControlTool: true, toolName: "TagTestCategories");
+
+        var row = status.AllDeclaredTools.Single(t => t.Name == "TagTestCategories");
+        Assert.That(row.ActiveForThisMode, Is.False);
+        Assert.That(row.EnabledBy, Does.StartWith("registered but not enabled; "));
+        Assert.That(row.EnabledBy, Does.Contain("names: [\"TagTestCategories\"]"));
+        Assert.That(row.EnabledBy, Does.Contain("enables it for this server"));
+    }
+
+    [Test]
+    [Category("ServerStatusTools")]
+    public void RegisteredButDisabledTool_WhenControlToolNotServed_PointsAtStartupFixedSet()
+    {
+        var status = CallRegisteredButDisabled(serveControlTool: false, toolName: "TagTestCategories");
+
+        var row = status.AllDeclaredTools.Single(t => t.Name == "TagTestCategories");
+        Assert.That(row.ActiveForThisMode, Is.False);
+        Assert.That(row.EnabledBy, Does.StartWith("registered but not enabled; this server does not serve "));
+        Assert.That(row.EnabledBy, Does.Not.Contain("names:"));
     }
 
     [Test]

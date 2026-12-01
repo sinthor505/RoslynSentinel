@@ -392,9 +392,19 @@ public class TestInstanceLauncherTests
 
         var toolName = TestInstanceLauncher.ValidateToolSelection("Git", null, known);
         Assert.That(toolName, Does.Contain("'Git'").And.Contain("not tool names (Git)"));
+    }
 
-        var badToolset = TestInstanceLauncher.ValidateToolSelection(null, "git,gti", known);
-        Assert.That(badToolset, Does.Contain("'gti'").And.Contain("moveExtract"));
+    [Test]
+    public void ValidateToolSelection_ToolsetNames_AcceptedAndBlankEntryListRejected()
+    {
+        var known = new FakeKnownToolClasses().Names;
+
+        // Toolset entries are tool, class or toolset names; the child server resolves them, so the launcher does not check them.
+        Assert.That(TestInstanceLauncher.ValidateToolSelection(null, "ReadFile,FileTools,claude-lean", known), Is.Null);
+        Assert.That(TestInstanceLauncher.ValidateToolSelection(null, "notASet", known), Is.Null);
+
+        var emptyNames = TestInstanceLauncher.ValidateToolSelection(null, " , ", known);
+        Assert.That(emptyNames, Does.Contain("toolsets").And.Contain("no name in it"));
     }
 
     [Test]
@@ -402,7 +412,7 @@ public class TestInstanceLauncherTests
     {
         var known = new FakeKnownToolClasses().Names;
 
-        Assert.That(TestInstanceLauncher.ValidateToolSelection("GitTools", "git,moveExtract", known), Is.Null);
+        Assert.That(TestInstanceLauncher.ValidateToolSelection("GitTools", "GitRemoteTools,claude-lean", known), Is.Null);
         Assert.That(TestInstanceLauncher.ValidateToolSelection("SentinelGitTools", null, known), Is.Null);
         Assert.That(TestInstanceLauncher.ValidateToolSelection("symbolnavigationtools", null, known), Is.Null);
         Assert.That(TestInstanceLauncher.ValidateToolSelection("GitTool", null, null), Is.Null, "a null registry skips the class-name check");

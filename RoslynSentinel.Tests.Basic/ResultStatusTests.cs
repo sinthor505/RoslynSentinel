@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 
@@ -417,6 +418,21 @@ public class ResultStatusTests
         Assert.That(rootProperties, Does.Not.Contain("Status"));
         Assert.That(rootProperties, Does.Not.Contain("Code"));
         Assert.That(rootProperties, Does.Not.Contain("Message"));
+
+        IOperationResult surfaceChanged = new ToolSurfaceChange(["ReadFile"], true, true, [], [], [], []);
+        IOperationResult surfaceNoop = new ToolSurfaceChange(["ReadFile"], true, false, [], [], [], []);
+
+        Assert.That(surfaceChanged.IsError, Is.False);
+        Assert.That(surfaceChanged.Status, Is.EqualTo(ResultStatus.Success));
+        Assert.That(surfaceNoop.IsError, Is.False);
+        Assert.That(surfaceNoop.Status, Is.EqualTo(ResultStatus.AlreadyInState));
+
+        using JsonDocument surfaceDoc = JsonDocument.Parse(JsonSerializer.Serialize((ToolSurfaceChange)surfaceNoop));
+        string[] surfaceProperties = surfaceDoc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
+        Assert.That(surfaceProperties, Does.Not.Contain("IsError"));
+        Assert.That(surfaceProperties, Does.Not.Contain("Status"));
+        Assert.That(surfaceProperties, Does.Not.Contain("Code"));
+        Assert.That(surfaceProperties, Does.Not.Contain("Message"));
     }
 
     [Test]
