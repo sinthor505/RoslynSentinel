@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Locking;
 
 namespace RoslynSentinel.Tests.Basic;
 

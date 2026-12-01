@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Locking;
 
 /// <summary>
 /// Cross-process write lock for the solution's write chokepoint, held as a FileShare.None lock file under

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Locking;
 
 /// <summary>
 /// Per-path async lock keyed by normalized full path. Used to serialize writes to the same file

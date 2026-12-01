@@ -28,7 +28,7 @@ public class BareFileWriteRatchetTests
         ["RoslynSentinel.AgentLoop/RunDirectoryArchive.cs::CopyDirectoryRecursive"] = 1,
         ["RoslynSentinel.AgentLoop/RunDirectoryArchive.cs::WriteTestResult"] = 1,
         // Lock holder sidecar under .roslynsentinel/ (server state, not a workspace source file), written while holding the exclusive OS write lock.
-        ["RoslynSentinel.Common/CrossProcessWriteLock.cs::WriteHolderSidecar"] = 1,
+        ["RoslynSentinel.Common/Locking/CrossProcessWriteLock.cs::WriteHolderSidecar"] = 1,
         // In-process commit route outcome log under <common git dir>/roslynsentinel/ (server state inside .git, not a workspace file; best-effort append).
         ["RoslynSentinel.Git/InProcessCommitRoute.cs::AppendOutcome"] = 1,
         // Large-result cache under .roslynsentinel/largeresults (server state, not workspace files).

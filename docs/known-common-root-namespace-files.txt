@@ -31,7 +31,6 @@ RoslynSentinel.Common/Configuration/StartupSetting.cs
 RoslynSentinel.Common/Configuration/StartupSettings.cs
 RoslynSentinel.Common/ConsumesAttribute.cs
 RoslynSentinel.Common/ContextHelper.cs
-RoslynSentinel.Common/CrossProcessWriteLock.cs
 RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/DetachedPayloads.cs
 RoslynSentinel.Common/DiagnosticReport.cs
@@ -70,7 +69,6 @@ RoslynSentinel.Common/FileIoHelper.cs
 RoslynSentinel.Common/FileLineChange.cs
 RoslynSentinel.Common/FileMoveMemory.cs
 RoslynSentinel.Common/FileNotFoundMessage.cs
-RoslynSentinel.Common/FilePathLock.cs
 RoslynSentinel.Common/FilePathWrapper.cs
 RoslynSentinel.Common/Finding.cs
 RoslynSentinel.Common/FlagMigrationCandidateResult.cs

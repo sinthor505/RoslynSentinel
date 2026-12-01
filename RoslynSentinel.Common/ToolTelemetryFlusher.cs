@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Common;

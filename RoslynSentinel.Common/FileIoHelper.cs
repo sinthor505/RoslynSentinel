@@ -1,4 +1,5 @@
 using System.Text;
+using RoslynSentinel.Common.Locking;
 
 namespace RoslynSentinel.Common;
 

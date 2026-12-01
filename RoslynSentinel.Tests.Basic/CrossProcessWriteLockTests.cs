@@ -1,6 +1,7 @@
 using NUnit.Framework;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Locking;
 
 namespace RoslynSentinel.Tests.Basic;
 

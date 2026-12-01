@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Basic;
