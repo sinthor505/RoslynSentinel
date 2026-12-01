@@ -48,7 +48,7 @@ public class MoveMemberCallBindingTests
             Assert.That(CollateralChangeGuard.ApplyEdits(original, edits), Is.EqualTo(result.Changes[path]), $"Replaying the recorded edits on {FileName(path)} must reproduce the engine's text");
         }
 
-        var outcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
+        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
         Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
     }
 
@@ -89,7 +89,7 @@ public class MoveMemberCallBindingTests
             Assert.That(CollateralChangeGuard.ApplyEdits(original, edits), Is.EqualTo(result.Changes[path]), $"Replaying the recorded edits on {FileName(path)} must reproduce the engine's text");
         }
 
-        var outcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(validation, manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
+        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(validation, manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
         Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
     }
 

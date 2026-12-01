@@ -24,7 +24,7 @@ public class WriteChokepointGuardrailTests
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null)
     {
         var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        return await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, changes, "GuardrailTest", dryRun: dryRun,
             expectedEdits: expectedEdits);
     }

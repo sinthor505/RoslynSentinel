@@ -131,7 +131,7 @@ public class MoveMemberCollateralTripwireGuardFiresTests
 
         var normalized = new Dictionary<FilePathWrapper, string>(result.Changes) { [sourcePath] = normalizedText };
 
-        var refused = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var refused = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
             dryRun: false, expectedEdits: result.AppliedEdits);
 
@@ -144,14 +144,14 @@ public class MoveMemberCollateralTripwireGuardFiresTests
             Assert.That(workspace.ReadText(name), Is.EqualTo(content), $"{name} must be unchanged on disk after a refusal");
         }
 
-        var unguarded = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var unguarded = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
             dryRun: true, expectedEdits: null);
 
         Assert.That(unguarded.Error?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.CollateralChangeRefused),
             "Without expectedEdits the same altered text is not refused by the guard, so the refusal above is the guard's doing");
 
-        var control = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var control = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember",
             dryRun: false, expectedEdits: result.AppliedEdits);
 

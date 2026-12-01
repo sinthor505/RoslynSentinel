@@ -166,7 +166,7 @@ public class MoveMemberCollateralTripwireRouteTests
                 $"Replaying the recorded edits on the original {name} must reproduce the engine's text");
         }
 
-        var outcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember",
             dryRun: false, expectedEdits: result.AppliedEdits);
 
