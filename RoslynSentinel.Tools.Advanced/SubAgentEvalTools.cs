@@ -9,9 +9,9 @@ public class SubAgentEvalTools
 {
     private readonly SubAgentEvalService _service;
 
-    public SubAgentEvalTools(IWorkspaceManager workspaceManager, ILogger<SubAgentEvalTools> logger)
+    public SubAgentEvalTools(IWorkspaceManager workspaceManager, ILogger<SubAgentEvalTools> logger, IBackgroundReloadSource? backgroundReloadSource = null)
     {
-        _service = new SubAgentEvalService(workspaceManager, logger);
+        _service = new SubAgentEvalService(workspaceManager, logger, backgroundReloadSource);
     }
 
     [McpServerTool(Name = "SubAgentEval")]

@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tools.Advanced;
 /// Plain DI-constructed implementation backing <see cref="SubAgentEvalTools"/>: runs a prompt against
 /// a real model (on a model host chosen per call) in a throwaway worktree, then builds and tests whatever the model left.
 /// </summary>
-public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILogger logger)
+public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILogger logger, IBackgroundReloadSource? backgroundReloadSource = null)
 {
     public async Task<SentinelCallToolResult<SubAgentEvalResult>> SubAgentEval(
         ToolCallReason reason, string prompt, string model, int maxTokensPerTurn,
@@ -22,7 +22,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
             return Failure(validationError);
         }
 
-        var loadError = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, cancellationToken);
+        var loadError = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, cancellationToken, backgroundReloadSource);
         if (loadError is not null)
         {
             return Failure(loadError);

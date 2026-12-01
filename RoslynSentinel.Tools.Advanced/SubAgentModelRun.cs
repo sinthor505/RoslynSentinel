@@ -171,7 +171,8 @@ public static class SubAgentModelRun
     /// <summary>
     /// Waits, bounded by SolutionLoadWait.DefaultTimeout like GetCurrentSolutionAsync, for a queued or running solution load; returns a SolutionLoadTimeout error when it is still running, else null.
     /// </summary>
-    public static async Task<ResultError?> AwaitSolutionLoadAsync(IWorkspaceManager workspaceManager, CancellationToken cancellationToken)
+    // reloadSource is deliberately trailing (not token-last) so the two existing 2-argument test callers compile unchanged.
+    public static async Task<ResultError?> AwaitSolutionLoadAsync(IWorkspaceManager workspaceManager, CancellationToken cancellationToken, IBackgroundReloadSource? reloadSource = null)
     {
         if (workspaceManager.SolutionLoadStatus != SolutionLoadStatus.Loading)
         {
@@ -180,7 +181,7 @@ public static class SubAgentModelRun
 
         var status = await workspaceManager.WaitForLoadAsync(SolutionLoadWait.DefaultTimeout, cancellationToken);
         return status == SolutionLoadStatus.Loading
-            ? new ResultError(ToolErrorCode.SolutionLoadTimeout, SolutionNotLoadedMessage.LoadWaitTimedOutFor(workspaceManager, SolutionLoadWait.DefaultTimeout))
+            ? new ResultError(ToolErrorCode.SolutionLoadTimeout, SolutionNotLoadedMessage.LoadWaitTimedOutFor(reloadSource, SolutionLoadWait.DefaultTimeout))
             : null;
     }
 

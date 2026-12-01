@@ -8,7 +8,7 @@ namespace RoslynSentinel.Tools.Advanced;
 /// real model (on a model host chosen per call) in a throwaway worktree and returns what the model said. Unlike
 /// <see cref="SubAgentEvalService"/> it has no build/test opinion.
 /// </summary>
-public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger logger)
+public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger logger, IBackgroundReloadSource? backgroundReloadSource = null)
 {
     /// <summary>
     /// System prompt for the dispatched model. Not the coding-agent prompt: that one tells the model to
@@ -49,7 +49,7 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
             return Failure(validationError);
         }
 
-        var loadError = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, cancellationToken);
+        var loadError = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, cancellationToken, backgroundReloadSource);
         if (loadError is not null)
         {
             return Failure(loadError);
