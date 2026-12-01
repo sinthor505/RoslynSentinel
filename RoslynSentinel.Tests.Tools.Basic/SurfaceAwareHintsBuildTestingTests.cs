@@ -245,7 +245,8 @@ public class SurfaceAwareHintsBuildTestingTests
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var impl = new WorkspaceBuildTestService(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager),
             TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager)),
-            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance);
+            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance,
+            editAttributionLedgerProvider: workspaceManager);
 
         var result = await impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 
@@ -274,7 +275,8 @@ public class SurfaceAwareHintsBuildTestingTests
         var surface = new ActiveToolSurface("test", none, none, none, activeClasses, classModes: null, allowedToolNames: LeanSurface);
         var impl = new WorkspaceBuildTestService(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager),
             TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager)),
-            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance, surface);
+            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance, surface,
+            editAttributionLedgerProvider: workspaceManager);
 
         var result = await impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 

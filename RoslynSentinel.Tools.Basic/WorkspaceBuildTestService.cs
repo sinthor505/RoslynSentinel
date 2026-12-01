@@ -22,9 +22,11 @@ public class WorkspaceBuildTestService
 
     // Which tools this server can serve, for the build zero-project hints; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
+    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     public WorkspaceBuildTestService(IWorkspaceManager workspaceManager, DiagnosticEngine diagnosticEngine,
-        BuildEngine buildEngine, TestRunEngine testRunEngine, ILogger logger, ActiveToolSurface? activeToolSurface = null)
+        BuildEngine buildEngine, TestRunEngine testRunEngine, ILogger logger, ActiveToolSurface? activeToolSurface = null,
+        IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _workspaceManager = workspaceManager;
         _diagnosticEngine = diagnosticEngine;
@@ -32,6 +34,7 @@ public class WorkspaceBuildTestService
         _testRunEngine = testRunEngine;
         _logger = logger;
         _activeToolSurface = activeToolSurface;
+        _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
     private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
@@ -260,7 +263,7 @@ public class WorkspaceBuildTestService
     private IReadOnlyList<Finding> WithForeignWriterFindings(IReadOnlyList<Finding> existing, IEnumerable<DiagnosticInfo> diagnostics)
     {
         var errorFiles = diagnostics.Where(d => d.Severity == "Error").Select(d => d.FilePath.ToString());
-        var attribution = EditAttributionFindings.ForCurrentCaller(_workspaceManager, errorFiles);
+        var attribution = EditAttributionFindings.ForCurrentCaller(_editAttributionLedgerProvider, errorFiles);
         return attribution.Count == 0 ? existing : existing.Concat(attribution).ToList();
     }
 
@@ -272,7 +275,7 @@ public class WorkspaceBuildTestService
             return WithForeignWriterFindings(existing, summary.Details);
         }
 
-        var attribution = EditAttributionFindings.ForCurrentCaller(_workspaceManager, summary.ErrorFilePaths);
+        var attribution = EditAttributionFindings.ForCurrentCaller(_editAttributionLedgerProvider, summary.ErrorFilePaths);
         return attribution.Count == 0 ? existing : existing.Concat(attribution).ToList();
     }
 

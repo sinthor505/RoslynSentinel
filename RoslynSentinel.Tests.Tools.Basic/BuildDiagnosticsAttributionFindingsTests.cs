@@ -61,7 +61,8 @@ public class BuildDiagnosticsAttributionFindingsTests
             Battery.Basic.TestEngines.DiagnosticEngine(_manager),
             Battery.Basic.TestEngines.BuildEngine(_manager),
             Battery.Basic.TestEngines.TestRunEngine(_manager),
-            NullLogger<WorkspaceBuildTestService>.Instance);
+            NullLogger<WorkspaceBuildTestService>.Instance,
+            editAttributionLedgerProvider: _manager);
     }
 
     [Test]

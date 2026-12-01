@@ -64,7 +64,8 @@ public class WorkspaceTools
             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
             new SolutionStructureEngine(workspaceManager, config),
             backgroundReloadSource: backgroundReloadSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
-        _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, activeToolSurface);
+        _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, activeToolSurface,
+            editAttributionLedgerProvider: editAttributionLedgerProvider);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface,
             editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger, activeToolSurface);
