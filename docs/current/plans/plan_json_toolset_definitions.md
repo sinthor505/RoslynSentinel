@@ -194,6 +194,9 @@ registry is built (`ServerHostSettings.cs:17-29` declares `--mode`, `--modes`, `
   `using RoslynSentinel.Common.ToolSurface;`. Behaviour-neutral; no new review round.
 - **Readiness (plan-design): independent review clean at 3d0b2732** (2026-11-30, three rounds, same reviewer for
   rounds 2-3 after a list of fixes).
+- **Run settings (2026-11-30, /implement-plan):** owner present; Batched mode, batches A (Steps 1a-4), B (5), C (6-8b),
+  D (9), E (10), F (11), G (12-14); batch B and later wait for the owner's go-ahead. Staleness review at HEAD c36ae36a:
+  no drift; `ApplyStartupToolsets` is at `ServerStartupHelpers.cs:151` (Step 11 cites `:149`).
 
 ## Execution rules
 
