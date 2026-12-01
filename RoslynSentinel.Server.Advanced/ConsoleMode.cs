@@ -64,6 +64,7 @@ public static class ConsoleMode
             var runtimeNames = new HashSet<string>(
                 services.GetService<ToolSurfaceController>()?.RuntimeToolNames ?? Array.Empty<string>(),
                 StringComparer.Ordinal);
+            // TODO --list-tools sorts by name, not by the registry order (class name, then tool name; plan_json_toolset_definitions Step 5)
             tools = collection
                 .Select(t => t.ProtocolTool)
                 .Where(t => !runtimeNames.Contains(t.Name))

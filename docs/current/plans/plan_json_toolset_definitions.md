@@ -1,6 +1,6 @@
 # Plan: Tool surfaces from JSON toolset files over a registry of every tool, filtered live (P1)
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1a-4 done (786dbf21, 1a004c09, fff8044a, cf572c7a, 8088e396, 2f3676eb); next Step 5. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
+**Status:** IN PROGRESS 2026-11-30. Steps 1a-5 done (786dbf21, 1a004c09, fff8044a, cf572c7a, 8088e396, 2f3676eb, 13c96e7f, de24ec41, 30af6eb6, 0e143b96, 8a8223a0); next Step 6. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
 for startup (`--toolset`, `--toolset-file`, `--tools`) and `McpToolsetControl(names)` at runtime; 15 steps; not started.
 Implements [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md)
 as redesigned on 2026-11-30 (Decision log below). The 2026-11-23 draft of this file (24 steps, written for the
@@ -484,6 +484,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer` (D1), then `test-writer`. Effort: S.
 
 ### Step 5 - Register every class, build every tool once, sort; served names unchanged
+- Done: 13c96e7f, de24ec41, 30af6eb6, 0e143b96, 8a8223a0
 - Files: `RoslynSentinel.Common/ToolSurface/ToolRegistry.cs`, `RoslynSentinel.Common/ToolSurface/ToolSurfaceFilter.cs`,
   `RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupPopulation.cs`,
   `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`,
