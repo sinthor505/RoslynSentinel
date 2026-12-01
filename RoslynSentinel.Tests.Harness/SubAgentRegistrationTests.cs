@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
@@ -36,50 +37,54 @@ public class SubAgentRegistrationTests
     {
         using var provider = BuildProvider("SubAgentEval", "SubAgent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(provider.GetService<SubAgentEvalTools>(), Is.Not.Null, "SubAgentEvalTools: check its constructor dependencies and DI block");
             Assert.That(provider.GetService<SubAgentTools>(), Is.Not.Null, "SubAgentTools: check its constructor dependencies and DI block");
-        });
+        }
     }
 
     [Test]
-    public void EachToolClass_IsRegisteredOnlyByItsOwnMode()
+    public void EachToolClass_IsServedOnlyByItsOwnMode()
     {
+        // Every tool class is registered in every mode (ToolRegistry); the mode only decides which names are enabled.
         using var evalOnly = BuildProvider("SubAgentEval");
         using var agentOnly = BuildProvider("SubAgent");
+        var evalFilter = evalOnly.GetRequiredService<ToolSurfaceFilter>();
+        var agentFilter = agentOnly.GetRequiredService<ToolSurfaceFilter>();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(evalOnly.GetService<SubAgentEvalTools>(), Is.Not.Null);
-            Assert.That(evalOnly.GetService<SubAgentTools>(), Is.Null);
-            Assert.That(agentOnly.GetService<SubAgentTools>(), Is.Not.Null);
-            Assert.That(agentOnly.GetService<SubAgentEvalTools>(), Is.Null);
-        });
+            Assert.That(evalFilter.IsEnabled("SubAgentEval"), Is.True);
+            Assert.That(evalFilter.IsEnabled("SubAgent"), Is.False);
+            Assert.That(agentFilter.IsEnabled("SubAgent"), Is.True);
+            Assert.That(agentFilter.IsEnabled("SubAgentEval"), Is.False);
+        }
     }
 
     [Test]
-    public void ClaudeMode_DoesNotExposeEitherTool()
+    public void ClaudeMode_DoesNotServeEitherTool()
     {
-        // The Claude mode is what a child server is launched with, so it must never carry the tools.
+        // The Claude mode is what a child server is launched with, so it must never serve the tools.
         using var provider = BuildProvider("Claude");
+        var filter = provider.GetRequiredService<ToolSurfaceFilter>();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(provider.GetService<SubAgentEvalTools>(), Is.Null);
-            Assert.That(provider.GetService<SubAgentTools>(), Is.Null);
-        });
+            Assert.That(filter.IsEnabled("SubAgentEval"), Is.False);
+            Assert.That(filter.IsEnabled("SubAgent"), Is.False);
+        }
     }
 
     [Test]
     [Category("ToolClassRegistry")] // sentinel:auto-category
     public void ToolClassRegistry_MapsEachModeToItsClass()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ToolClassRegistry.ModeToToolClasses["SubAgentEval"], Is.EqualTo(new[] { "SubAgentEvalTools" }));
             Assert.That(ToolClassRegistry.ModeToToolClasses["SubAgent"], Is.EqualTo(new[] { "SubAgentTools" }));
-        });
+        }
     }
 
     [TestCase(typeof(SubAgentEvalTools), "SubAgentEval")]
@@ -92,11 +97,11 @@ public class SubAgentRegistrationTests
             .Single(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name == toolName);
         var parameter = method.GetParameters().Single(p => p.Name == "maxTokensPerTurn");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(parameter.HasDefaultValue, Is.False);
             Assert.That(parameter.ParameterType, Is.EqualTo(typeof(int)), "must not be nullable either");
-        });
+        }
     }
 
     [TestCase(typeof(SubAgentEvalTools), "SubAgentEval")]

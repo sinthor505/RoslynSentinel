@@ -21,7 +21,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 [NonParallelizable]
 public class EvalSurfaceCallabilityTests
 {
-    public static IEnumerable<TestCaseData> SurfaceCases()
+    private static IEnumerable<TestCaseData> SurfaceCases()
     {
         // The ModelEvalMcpEnvironment default registration, for both toolset values.
         foreach (var toolset in new[] { "lean", "full" })
@@ -131,9 +131,9 @@ public class EvalSurfaceCallabilityTests
             }
         }
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(toolsetService, Is.Null, $"{caseName}: ToolsetService must not be registered on an eval host");
+            Assert.That(toolsetService, Is.Not.Null, $"{caseName}: ToolsetService must be registered on an eval host (since Q25 it is registered in every mode)");
 
             var runtimeRows = snapshot.Tools
                 .Where(t => t.Origin == ToolSurfaceOrigin.RuntimeToolset)
@@ -146,7 +146,7 @@ public class EvalSurfaceCallabilityTests
                 Is.Empty,
                 $"{caseName}: IsCallable differs between the DI instance and the unbound copy:{Environment.NewLine}"
                 + string.Join(Environment.NewLine, callabilityMismatches));
-        });
+        }
     }
 
     private static TestCaseData Case(string name, Action<IMcpServerBuilder, IServiceCollection> register) =>
