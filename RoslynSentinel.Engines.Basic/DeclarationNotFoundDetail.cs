@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;

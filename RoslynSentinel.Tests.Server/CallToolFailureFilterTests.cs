@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Server.Advanced;
 

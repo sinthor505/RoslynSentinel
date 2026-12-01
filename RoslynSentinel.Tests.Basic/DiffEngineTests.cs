@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Basic;

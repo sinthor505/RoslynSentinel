@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// One near-miss event of a tool call, recorded through <see cref="NearMissRecorder.Record"/> and written by the call-tool filter into the result's

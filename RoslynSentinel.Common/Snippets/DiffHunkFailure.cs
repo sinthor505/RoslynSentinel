@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// One hunk that a unified diff could not apply, carried on <see cref="DiffApplyException.FailedHunks"/>.

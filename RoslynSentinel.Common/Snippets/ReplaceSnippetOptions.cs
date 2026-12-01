@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// Resolved size limits for <c>ReplaceSnippet</c>'s oldContent/newContent guard.

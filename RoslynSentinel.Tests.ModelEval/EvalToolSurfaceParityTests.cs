@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;

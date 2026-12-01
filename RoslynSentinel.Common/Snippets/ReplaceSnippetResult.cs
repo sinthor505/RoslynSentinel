@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// Converging success payload for ReplaceSnippet/ReplaceSnippetBatch. Exactly one of

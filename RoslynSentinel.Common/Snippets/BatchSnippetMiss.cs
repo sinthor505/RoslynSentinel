@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>One closest window of a snippet miss, reduced to where it starts and how close it scored (no file lines).</summary>
 /// <param name="StartLine">1-based line in the file where the window starts.</param>

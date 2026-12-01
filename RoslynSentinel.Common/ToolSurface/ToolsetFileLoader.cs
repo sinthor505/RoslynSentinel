@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Common.ToolSurface;
 

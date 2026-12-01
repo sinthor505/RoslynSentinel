@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Tests.Basic;
 

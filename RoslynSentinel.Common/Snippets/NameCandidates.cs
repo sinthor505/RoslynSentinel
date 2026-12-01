@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// Name-similarity ranking for "did you mean" hints in not-found errors. Compare is the similarity rule (edit distance,

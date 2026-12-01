@@ -2,6 +2,7 @@
 // Tests all ~65 public methods of RefactoringStructuralTools in-memory via TestSolutionBuilder.
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support;

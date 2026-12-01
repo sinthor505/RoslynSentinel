@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Engines.Basic;
 

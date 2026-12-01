@@ -9,14 +9,11 @@ RoslynSentinel.Common/AppliedEditSpan.cs
 RoslynSentinel.Common/ApplyCancellationTokenToFileResult.cs
 RoslynSentinel.Common/ApplyChangesResult.cs
 RoslynSentinel.Common/ApplyOutcome.cs
-RoslynSentinel.Common/BatchFailureMessage.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
-RoslynSentinel.Common/BatchSnippetMiss.cs
 RoslynSentinel.Common/BatchTypes.cs
 RoslynSentinel.Common/BreakerStatusReport.cs
 RoslynSentinel.Common/BuildResult.cs
 RoslynSentinel.Common/BuildResultProjector.cs
-RoslynSentinel.Common/CandidateScoreAnalyzer.cs
 RoslynSentinel.Common/ChangedContentOptions.cs
 RoslynSentinel.Common/CodeTransformCatalogues.cs
 RoslynSentinel.Common/CollateralChangeGuard.cs
@@ -30,9 +27,6 @@ RoslynSentinel.Common/ContextHelper.cs
 RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/DetachedPayloads.cs
 RoslynSentinel.Common/DiagnosticReport.cs
-RoslynSentinel.Common/DiffEngine.cs
-RoslynSentinel.Common/DiffHunkAnalyzer.cs
-RoslynSentinel.Common/DiffHunkFailure.cs
 RoslynSentinel.Common/DocumentChangeSet.cs
 RoslynSentinel.Common/DocumentEditResult.cs
 RoslynSentinel.Common/DocumentLookup.cs
@@ -102,7 +96,6 @@ RoslynSentinel.Common/LaunchBuildMarker.cs
 RoslynSentinel.Common/LedgerEntryBase.cs
 RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/LiftRenamesOptions.cs
-RoslynSentinel.Common/LineBlockAligner.cs
 RoslynSentinel.Common/LoopLatchOptions.cs
 RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
@@ -110,12 +103,7 @@ RoslynSentinel.Common/MissingParameterListResolver.cs
 RoslynSentinel.Common/MissingTargetKinds.cs
 RoslynSentinel.Common/MultiDocumentEditResult.cs
 RoslynSentinel.Common/MutationCircuitBreaker.cs
-RoslynSentinel.Common/NameCandidates.cs
 RoslynSentinel.Common/NameTargetLookup.cs
-RoslynSentinel.Common/NearMissCorrection.cs
-RoslynSentinel.Common/NearMissOptions.cs
-RoslynSentinel.Common/NearMissRecorder.cs
-RoslynSentinel.Common/NearMissSubstitution.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/NonProjectFile.cs
 RoslynSentinel.Common/NotFoundEvidence.cs
@@ -141,8 +129,6 @@ RoslynSentinel.Common/ProjectEditResult.cs
 RoslynSentinel.Common/ProjectLookup.cs
 RoslynSentinel.Common/ProjectNotFoundDetail.cs
 RoslynSentinel.Common/ReadEnvelope.cs
-RoslynSentinel.Common/ReplaceSnippetOptions.cs
-RoslynSentinel.Common/ReplaceSnippetResult.cs
 RoslynSentinel.Common/ResponseGatedProcessExit.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultMarshallerOptions.cs
@@ -161,9 +147,6 @@ RoslynSentinel.Common/SequencePager.cs
 RoslynSentinel.Common/ServerActivityTracker.cs
 RoslynSentinel.Common/ServerBinaryStaleness.cs
 RoslynSentinel.Common/ServerInstanceIdentity.cs
-RoslynSentinel.Common/SnippetClosestWindow.cs
-RoslynSentinel.Common/SnippetFailureDetail.cs
-RoslynSentinel.Common/SnippetFilterStep.cs
 RoslynSentinel.Common/SolutionLoadState.cs
 RoslynSentinel.Common/SolutionProjectLocator.cs
 RoslynSentinel.Common/SpeculativeAdvice.cs

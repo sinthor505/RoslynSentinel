@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Engines.Core.SnippetMatching;
 

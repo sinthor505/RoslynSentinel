@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Snippets;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>
@@ -68,7 +70,7 @@ public sealed class ToolNotFoundException : ToolException
 
     /// <summary>Builds a not-found error; <paramref name="candidates"/> carries same-named candidates for structured retry hints when the throw site has them.</summary>
     /// <param name="candidates">Candidates that made the lookup fail to pick one (for example same-named declarations); null when the throw site did not supply them.</param>
-    public ToolNotFoundException(string message, string? missingTargetKind = null, string? missingTargetName = null, RoslynSentinel.Common.SnippetFailureDetail? snippet = null, IReadOnlyList<AmbiguousCandidate>? candidates = null) : base(message)
+    public ToolNotFoundException(string message, string? missingTargetKind = null, string? missingTargetName = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null, IReadOnlyList<AmbiguousCandidate>? candidates = null) : base(message)
     {
         MissingTargetKind = missingTargetKind;
         MissingTargetName = missingTargetName;
@@ -95,7 +97,7 @@ public sealed class ToolNotFoundException : ToolException
     }
 
     /// <summary>Set when the not-found cause is a snippet that did not match; null otherwise.</summary>
-    public RoslynSentinel.Common.SnippetFailureDetail? Snippet
+    public RoslynSentinel.Common.Snippets.SnippetFailureDetail? Snippet
     {
         get;
     }
@@ -192,7 +194,7 @@ public sealed class ToolAmbiguousMatchException : ToolException
 {
     public override string ErrorCode => ToolErrorCode.Ambiguous;
 
-    public ToolAmbiguousMatchException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.SnippetFailureDetail? snippet = null) : base(message)
+    public ToolAmbiguousMatchException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null) : base(message)
     {
         Candidates = candidates;
         Snippet = snippet;
@@ -205,7 +207,7 @@ public sealed class ToolAmbiguousMatchException : ToolException
     }
 
     /// <summary>Set when the ambiguity came from a snippet match; null otherwise.</summary>
-    public RoslynSentinel.Common.SnippetFailureDetail? Snippet
+    public RoslynSentinel.Common.Snippets.SnippetFailureDetail? Snippet
     {
         get;
     }

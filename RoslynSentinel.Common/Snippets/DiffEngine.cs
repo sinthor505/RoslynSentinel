@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 public class DiffEngine
 {

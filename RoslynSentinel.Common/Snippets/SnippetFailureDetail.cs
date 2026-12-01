@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// Wire-safe projection of a <c>SnippetMatchResult</c> for the tool layer: the lookup outcome and the

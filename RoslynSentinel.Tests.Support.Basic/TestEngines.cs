@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Basic;

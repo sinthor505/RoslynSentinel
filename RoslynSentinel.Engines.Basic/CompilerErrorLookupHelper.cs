@@ -79,7 +79,7 @@ public static class CompilerErrorLookupHelper
     /// </summary>
     private static string HideNameInHint(DiagnosticInfo diagnostic, string hint)
     {
-        if (RoslynSentinel.Common.NearMissOptions.NameDisplay != RoslynSentinel.Common.NearMissNameDisplay.Hide)
+        if (RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay != RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide)
         {
             return hint;
         }
@@ -100,7 +100,7 @@ public static class CompilerErrorLookupHelper
         CancellationToken cancellationToken)
     {
         var wrongName = WrongNameOf(diagnostic);
-        if (RoslynSentinel.Common.NearMissOptions.NameDisplay != RoslynSentinel.Common.NearMissNameDisplay.Hide
+        if (RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay != RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide
             || string.IsNullOrEmpty(wrongName))
         {
             return (diagnostic.Message, diagnostic.SourceLine, diagnostic.SpanText);
@@ -806,7 +806,7 @@ public static class CompilerErrorLookupHelper
 
         var typeName = match.Groups[1].Value;
         var memberName = match.Groups[2].Value;
-        var hide = RoslynSentinel.Common.NearMissOptions.NameDisplay == RoslynSentinel.Common.NearMissNameDisplay.Hide;
+        var hide = RoslynSentinel.Common.Snippets.NearMissOptions.NameDisplay == RoslynSentinel.Common.Snippets.NearMissNameDisplay.Hide;
         var isExtensionCandidate = diagnostic.Id == "CS1061";
 
         // LocateSymbolAsync's containingType filter matches MinimallyQualifiedFormat (simple name,
@@ -878,7 +878,7 @@ public static class CompilerErrorLookupHelper
             {
                 membersClause = $" Members of '{typeName}': {string.Join(", ", memberNames)}.";
                 // Ranked over every member (not only the 20 listed) in ordinal order, so a tie resolves the same way on every run.
-                var closest = RoslynSentinel.Common.NameCandidates.Rank(memberName, allMemberNames.OrderBy(n => n, StringComparer.Ordinal), n => n, cap: 1);
+                var closest = RoslynSentinel.Common.Snippets.NameCandidates.Rank(memberName, allMemberNames.OrderBy(n => n, StringComparer.Ordinal), n => n, cap: 1);
                 if (closest.Count > 0)
                 {
                     var closestName = closest[0].Item;

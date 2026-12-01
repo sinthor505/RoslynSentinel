@@ -1,6 +1,7 @@
 // Umbrella-include pin: --include-tools naming a mode (tool-set) rather
 // than a tool class is ignored, and the startup warning names it. The served surface is compared through the parity argv
 // helper, which goes through ToolSurfaceGolden.ListToolsAsync.
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;

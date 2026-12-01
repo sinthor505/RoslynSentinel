@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// EVALUATION option, off by default and not meant for production use: startup switches for near-miss rejection hints.

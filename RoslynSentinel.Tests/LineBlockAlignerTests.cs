@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Snippets;
+
 namespace RoslynSentinel.Tests;
 
 [Parallelizable(ParallelScope.All)]

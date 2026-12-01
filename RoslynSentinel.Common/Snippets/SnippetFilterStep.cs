@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// One entry of a result's filter trail: a selector that was applied after tier resolution and how many matches it

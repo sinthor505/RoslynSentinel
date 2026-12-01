@@ -3,6 +3,7 @@
 // rejected-edit memory (a validate is a dry run, so a following apply of the same edit is not a "repeat"). Runs on InMemoryWorkspace (real compile gate).
 // The rename-lift flag is forced off per test through an AsyncLocal override, so these tests are safe under the assembly's parallel-fixtures setting.
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;

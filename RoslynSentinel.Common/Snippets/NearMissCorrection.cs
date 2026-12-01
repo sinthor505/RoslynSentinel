@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// EVALUATION data (see <see cref="NearMissOptions"/>): a proposed changeset in which every unresolved near-miss name has been replaced

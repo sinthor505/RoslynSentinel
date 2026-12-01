@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 using Microsoft.Extensions.Logging;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// EVALUATION plumbing for <see cref="NearMissOptions"/>: records every near-miss substitution and every ambiguous near-miss hint of a tool

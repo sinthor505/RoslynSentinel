@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Tools.Basic;
 

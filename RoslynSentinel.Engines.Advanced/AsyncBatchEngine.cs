@@ -10,6 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Engines.Advanced;
 

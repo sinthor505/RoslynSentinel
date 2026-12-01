@@ -3,6 +3,7 @@
 // caller's call shape. A caller-first edit is rejected in the edited file, so it must not claim an untouched file.
 // Runs on InMemoryWorkspace (real compile gate, no disk writes).
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Snippets;
 
 /// <summary>
 /// Content rule for the text of a failed multi-edit batch (ReplaceSnippet, ModifyModifier, ModifyAttribute and

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 
 using Microsoft.Extensions.Logging;
