@@ -107,7 +107,8 @@ public class McpServerStatusToolsetCountTests
             _manager,
             new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            toolsets: service);
+            toolsets: service,
+            reloadFailureProvider: _manager);
 
         var status = ((SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.none)).SuccessData!;
 

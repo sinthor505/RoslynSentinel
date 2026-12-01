@@ -188,7 +188,8 @@ public class ToolTelemetryTests
             manager,
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            toolTelemetry: telemetry);
+            toolTelemetry: telemetry,
+            reloadFailureProvider: (IWorkspaceReloadFailureProvider)manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         return result.SuccessData!;

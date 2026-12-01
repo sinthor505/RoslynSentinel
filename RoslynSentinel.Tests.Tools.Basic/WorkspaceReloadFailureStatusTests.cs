@@ -38,7 +38,8 @@ public class WorkspaceReloadFailureStatusTests
         var tools = new ServerStatusTools(
             manager,
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
-            new StoppedByScriptMarker(WasFound: false, Details: null));
+            new StoppedByScriptMarker(WasFound: false, Details: null),
+            reloadFailureProvider: manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         return result.SuccessData!;

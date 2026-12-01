@@ -23,6 +23,7 @@ public class ServerStatusTools
     private readonly ToolLoopLatch? _loopLatch;
     private readonly ToolSurfaceController? _surface;
     private readonly IWorkspaceWarmup? _warmup;
+    private readonly IWorkspaceReloadFailureProvider? _reloadFailureProvider;
 
     /// <param name="toolsets">Present only in claude-lean, where McpToolsetControlTool can switch tools on at runtime.</param>
     /// <param name="toolTelemetry">Per-tool call counters; null (tests, hosts without the telemetry filter) omits the toolTelemetry field.</param>
@@ -30,6 +31,7 @@ public class ServerStatusTools
     /// <param name="loopLatch">Per-agent loop latch state (proposal_loop_latch.md); reported as loopLatch only while --loop-latch is on. Null (tests, hosts without it) omits the field.</param>
     /// <param name="surface">Live tool collection snapshot; null (tests, modes without it) keeps the declared-versus-allowed answer.</param>
     /// <param name="warmup">Background compilation warm-up; its Status feeds the compilationWarmup field. Null (tests, hosts without it) omits the field.</param>
+    /// <param name="reloadFailureProvider">Source of the workspace reload failure; null (fake-based tests) omits the field.</param>
     public ServerStatusTools(
         IWorkspaceManager workspaceManager,
         ActiveToolSurface activeToolSurface,
@@ -40,11 +42,13 @@ public class ServerStatusTools
         GitBackendWarmup? gitBackend = null,
         ToolLoopLatch? loopLatch = null,
         ToolSurfaceController? surface = null,
-        IWorkspaceWarmup? warmup = null)
+        IWorkspaceWarmup? warmup = null,
+        IWorkspaceReloadFailureProvider? reloadFailureProvider = null)
     {
         _loopLatch = loopLatch;
         _surface = surface;
         _warmup = warmup;
+        _reloadFailureProvider = reloadFailureProvider;
         _gitBackend = gitBackend ?? GitBackendWarmup.Shared;
         _toolTelemetry = toolTelemetry;
         _hostOptions = hostOptions;
@@ -135,7 +139,7 @@ public class ServerStatusTools
                 || t.ClassName.Contains(toolNameFilter, StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        var reloadFailure = (_workspaceManager as IWorkspaceReloadFailureProvider)?.ReloadFailure;
+        var reloadFailure = _reloadFailureProvider?.ReloadFailure;
 
         return new SentinelCallToolResult<McpServerStatusResult>
         {

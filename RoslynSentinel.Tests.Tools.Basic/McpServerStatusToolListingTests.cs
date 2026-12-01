@@ -35,7 +35,8 @@ public class McpServerStatusToolListingTests
         var tools = new ServerStatusTools(
             _manager,
             new ActiveToolSurface("test", none, none, new HashSet<string>(excluded ?? []), active, classModes),
-            new StoppedByScriptMarker(WasFound: false, Details: null));
+            new StoppedByScriptMarker(WasFound: false, Details: null),
+            reloadFailureProvider: _manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", listing, filter);
         return result.SuccessData!;
@@ -208,7 +209,8 @@ public class McpServerStatusToolListingTests
                 new HashSet<string> { "WorkspaceTools", "GitTools" },
                 modes,
                 allowedToolNames: new HashSet<string> { "Build", "Git" }),
-            new StoppedByScriptMarker(WasFound: false, Details: null));
+            new StoppedByScriptMarker(WasFound: false, Details: null),
+            reloadFailureProvider: _manager);
 
         var status = ((SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.all, null)).SuccessData!;
         McpServerStatusDeclaredTool Tool(string name) => status.AllDeclaredTools.Single(t => t.Name == name);
@@ -247,7 +249,8 @@ public class McpServerStatusToolListingTests
                 none,
                 new HashSet<string> { "WorkspaceTools" },
                 modes),
-            new StoppedByScriptMarker(WasFound: false, Details: null));
+            new StoppedByScriptMarker(WasFound: false, Details: null),
+            reloadFailureProvider: _manager);
 
         var status = ((SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.all, null)).SuccessData!;
 
@@ -268,7 +271,8 @@ public class McpServerStatusToolListingTests
             surface,
             new StoppedByScriptMarker(WasFound: false, Details: null),
             toolsets: toolsets,
-            surface: controller);
+            surface: controller,
+            reloadFailureProvider: _manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", listing, filter);
         return result.SuccessData!;

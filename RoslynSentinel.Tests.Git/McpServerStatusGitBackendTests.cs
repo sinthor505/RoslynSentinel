@@ -36,7 +36,8 @@ public class McpServerStatusGitBackendTests
             _manager,
             new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            gitBackend: warmup);
+            gitBackend: warmup,
+            reloadFailureProvider: _manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", McpServerStatusToolListing.none);
         return result.SuccessData!.GitBackend!;

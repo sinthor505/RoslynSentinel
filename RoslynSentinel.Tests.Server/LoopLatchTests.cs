@@ -360,7 +360,8 @@ public class LoopLatchTests
             manager,
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            loopLatch: latch);
+            loopLatch: latch,
+            reloadFailureProvider: (IWorkspaceReloadFailureProvider)manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         return result.SuccessData!;

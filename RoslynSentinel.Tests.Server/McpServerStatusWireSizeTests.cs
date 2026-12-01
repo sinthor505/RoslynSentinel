@@ -40,7 +40,8 @@ public class McpServerStatusWireSizeTests
         var tools = new ServerStatusTools(
             _manager,
             LeanSurface(),
-            new StoppedByScriptMarker(WasFound: false, Details: null));
+            new StoppedByScriptMarker(WasFound: false, Details: null),
+            reloadFailureProvider: _manager);
 
         var result = tools.McpServerStatusTool(
             "test reason",
