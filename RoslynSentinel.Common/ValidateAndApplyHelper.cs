@@ -234,7 +234,7 @@ public static class ValidateAndApplyHelper
         if (applyResult.IsError)
         {
             // The chokepoint's own EOL backstop reports RefusalCode; surface it as its distinct code.
-            var applyError = WriteRefusal.TryMap(operationName, applyResult, out var mappedRefusal, WriteRefusal.LedgerOf(workspaceManager))
+            var applyError = WriteRefusal.TryMap(operationName, applyResult, out var mappedRefusal, WriteRefusal.LedgerOf(WorkspaceRoles.Of<IEditAttributionLedgerProvider>(workspaceManager)))
                 ? mappedRefusal
                 : applyResult.RefusalCode != null
                     ? new ResultError(applyResult.RefusalCode, applyResult.Summary)
@@ -243,7 +243,7 @@ public static class ValidateAndApplyHelper
             var refusedPaths = applyResult.RefusalCode == ToolErrorCode.ConcurrentEditRefused
                 ? Array.Empty<string>()
                 : applyResult.FailedFiles.Keys.Select(k => k.ToString());
-            var refusalFindings = EditAttributionFindings.ForCurrentCaller(workspaceManager, refusedPaths);
+            var refusalFindings = EditAttributionFindings.ForCurrentCaller(WorkspaceRoles.Of<IEditAttributionLedgerProvider>(workspaceManager), refusedPaths);
             return new ApplyOutcome(null, applyError with { Findings = refusalFindings.Count > 0 ? refusalFindings.ToList() : null }, false);
         }
 
@@ -333,7 +333,7 @@ public static class ValidateAndApplyHelper
             impactDetail ?? detail.Cast<object>().ToList());
         // Foreign-agent findings for the files that failed the compile gate; null when there are none so single-agent output is unchanged.
         var validationFindings = EditAttributionFindings.ForCurrentCaller(
-            workspaceManager, detail.Select(d => d.FilePath.ToString()));
+            WorkspaceRoles.Of<IEditAttributionLedgerProvider>(workspaceManager), detail.Select(d => d.FilePath.ToString()));
         return validationError with { Findings = validationFindings.Count > 0 ? validationFindings.ToList() : null };
     }
 
