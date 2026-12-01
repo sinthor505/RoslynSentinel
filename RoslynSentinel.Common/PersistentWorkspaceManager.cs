@@ -103,6 +103,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // has a UTF-8 BOM. Populated wholesale on LoadSolutionAsync, updated per-file on a successful
     // ApplyProposedChangesAsync write (checked by reading the file's first bytes after initial load).
     // Used to preserve the original file's encoding when writing changes back.
+    // TODO BOM-only external changes are dropped (the hash gate is BOM-blind) and this map has no per-write refresh (only RegisterOwnWrites and PopulateKnownFileHashes write it, despite the comment above), so the next write can flip the BOM.
     private readonly ConcurrentDictionary<FilePathWrapper, bool> _knownFileBomPresence = new();
 
     private volatile int _workspaceVersion = 0;
@@ -1154,6 +1155,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
     {
+        // TODO renames use only e.FullPath (RenamedEventArgs.OldFullPath is never read), so the old document and its hash baseline persist after a rename.
         if (!WatcherPathFilters.IsWatchedExtension(Path.GetExtension(e.FullPath)))
         {
             return;
@@ -1463,6 +1465,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             await _solutionLock.WaitAsync();
             acquired = true;
+            // TODO snapshot-then-Clear race: an event added between this ToList and the Clear below is lost, possibly a .csproj that should force a reload (hypothesis, timing unverified).
             changes = _pendingChanges.Keys.ToList();
             _pendingChanges.Clear();
             overflowed = _watcherOverflowed;
@@ -2573,6 +2576,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 await writeLease.DisposeAsync();
             }
+            // TODO not nested: if writeLease.DisposeAsync throws (CrossProcessWriteLock stream dispose is unguarded) this Release is skipped and _solutionLock leaks.
             _solutionLock.Release();
 
             // The watcher suppresses the echo of our own write, so a failed post-write fold is not repaired by it.
@@ -2974,6 +2978,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 var deletedDocId = CurrentSolution.GetDocumentIdsWithFilePath(filePath).FirstOrDefault();
                 if (deletedDocId != null)
                 {
+                    // TODO the delete-fold keeps this path's _knownFileHashes entry, so an external re-create with identical content hash-matches in OnFileSystemChanged and is dropped (hypothesis, untested).
                     CurrentSolution = CurrentSolution.RemoveDocument(deletedDocId);
                 }
                 continue;

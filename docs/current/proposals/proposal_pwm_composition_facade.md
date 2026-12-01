@@ -1,6 +1,6 @@
 # Turn PersistentWorkspaceManager into a facade that composes named roles
 
-**Status:** PROPOSED 2026-11-30. Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass.
+**Status:** PROPOSED 2026-11-30. Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: APPROVED 2026-11-30, plan: plans/plan_pwm_di_role_registration.md.
 
 ## Motivation
 
@@ -90,6 +90,24 @@ public sealed class PersistentWorkspaceManager
   `FoldPendingGuardTests.cs:393-394` on `_foldRefusedFiles`, `WorkspaceDebounceReloadTests.cs:273` on
   `ReloadWorkspaceFromDiskAsync`) get a test seam on the helper in the slice that moves the field.
 
+### Test doubles (consequence, owner-endorsed 2026-11-30)
+
+`FakeWorkspaceManager` reimplements 13 interfaces by hand, including its own observed-hash ledger
+(`RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs:20`); `ObservedContentLedgerFakeParityTests` exists only to keep that
+copy in step with production. Once roles are separate objects, a test double holds real roles and fakes only what is
+expensive or has side effects:
+
+| Role kind | In a test double |
+| --- | --- |
+| Pure in-memory state (breakers, scoped ledger, rate limiter, observed ledger, load tracker) | the production object |
+| Solution-dependent (`SolutionReader`, symbol resolution) | the production object over a kernel seeded with an in-memory `AdhocWorkspace` solution |
+| Disk, timers, OS locks (watcher, chokepoint writes, `FileBaseline` disk reads, cross-process lock) | faked, or the production object behind a file-system seam (P6/P7 add the seam if wanted) |
+
+End state: the double is the real hub built with an in-memory kernel and no watcher, through the roles-record
+constructor (`defaults with { OperationLedger = fake }`); `FakeWorkspaceManager` shrinks to a factory or goes away, and
+parity tests go away for every shared role. Caveat: tests that relied on a fake's simplification (for example a breaker
+that never trips) surface when the real role is used; each is found and fixed in the phase that swaps the role in.
+
 ### Phases
 
 Each phase leaves a green, shippable state. Size tags: S, M, L, DS (needs a design session).
@@ -109,6 +127,13 @@ PWM for the roles that already have their own object or no typed consumer: the t
 (`ToolCallRateLimiter`), `ISymbolResolver` (`SymbolResolver`; move `ResolveFromWire`/`ResolveFromWireAsync`/`CountLines`,
 3789-3865, into it), `IObservedContentLedger` (`ObservedHashLedger`, plan Step 8). 7 of 17 interfaces; removes the
 forwarders at 3715-3787 and 3874-3937.
+Breaker cleanup, last in P2: once no class implements more than one breaker interface (PWM, `IWorkspaceManager` and
+`FakeWorkspaceManager` no longer carry them), drop the `new bool IsTripped()` / `new string? StateMessage()`
+redeclarations on `IManualCircuitBreaker`, `IAutomaticCircuitBreaker` and `IUnrecoverableBreaker`
+(`ICircuitBreaker.cs:21-28, 51-52, 89-90`; they exist only so one class can give each breaker its own body), delete
+PWM's throwing `ICircuitBreaker` members and `AmbiguousBreakerView`, and remove the disambiguation casts
+(`ServerStatusTools`, `AsyncifyTools`). `Reset()` stays off `ICircuitBreaker` (the unrecoverable breaker keeps no reset
+path) and `IAutomaticCircuitBreaker.StateMessage(Func<string, bool>?)` stays.
 
 **P3 - Kernel with lock API and lock-free reads (L, DS, behaviour change).** `WorkspaceKernel` owns `_workspace`,
 `Solution`, version, `_solutionLock` and load timestamps (plan deferred Step 6), plus:
