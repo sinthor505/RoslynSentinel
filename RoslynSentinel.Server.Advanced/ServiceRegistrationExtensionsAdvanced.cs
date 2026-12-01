@@ -1,8 +1,10 @@
+using System;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Experimental;
@@ -89,5 +91,12 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         RoslynSentinelServiceExtensionsBasic.AddStartupToolClasses(services, ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.AdvancedToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)));
 
         return mcpBuilder;
+    }
+
+    /// <summary>Registers the Advanced tools for a resolved tool surface (Step 1c skeleton).</summary>
+    public static IMcpServerBuilder AddRoslynSentinelToolsAdvanced(this IMcpServerBuilder mcpBuilder,
+        IServiceCollection services, ToolsetResolveResult surface)
+    {
+        throw new NotImplementedException(); // TODO implement (Step 10)
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.Threading;
 
@@ -10,6 +11,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
@@ -99,6 +101,13 @@ public static class RoslynSentinelServiceExtensionsBasic
         AddProtocolDiagnosticsMessageFilter(mcpBuilder);
 
         return mcpBuilder;
+    }
+
+    /// <summary>Registers the Basic tools for a resolved tool surface (Step 1c skeleton).</summary>
+    public static IMcpServerBuilder AddRoslynSentinelToolsBasic(this IMcpServerBuilder mcpBuilder,
+        IServiceCollection services, ToolsetResolveResult surface)
+    {
+        throw new NotImplementedException(); // TODO implement (Step 10)
     }
 
     /// <summary>
