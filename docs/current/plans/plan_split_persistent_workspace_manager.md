@@ -682,6 +682,11 @@ into `.Load.cs`); the dispatcher also runs `WorkspaceWarmupWiringTests` after St
   first remark that `DocumentChangeSet` looks dead was corrected by the owner and by a search: it has 465 uses and stays.
   Evidence: no caller outside the declarations (search 2026-11-30); removal comment at `Common/ToolEnums.cs:124-131`.
 
+- 2026-11-30 Run start (owner): Batched, owner away. Pre-run staleness review clean (HEAD 58dfd56c, no manager commit since b38f0afd);
+  no owner decision open. Brief defaults found by the review: `CreateFile` with explicit `content:` for `internal static` shells (the
+  `typeKind` path seeds `public static class`); `MoveMember` also needs `filePath` and `className`; `EolPrePass` needs a `DTO-EXEMPT`
+  reason; Step 15 uses `withinMember` (the two sites are textually identical); Step 7 dry-runs the nested-record removal.
+
 ### Test table (checklist 8-11)
 
 | Test | Behaviour covered | Fixture | Asserts | Pass criterion |
