@@ -1,6 +1,6 @@
 # Plan: Tool surfaces from JSON toolset files over a registry of every tool, filtered live (P1)
 
-**Status:** APPROVED 2026-11-30. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
+**Status:** IN PROGRESS 2026-11-30. Steps 1a-4 done (786dbf21, 1a004c09, fff8044a, cf572c7a, 8088e396, 2f3676eb); next Step 5. P1 of four: a registry of every tool filtered live by one name set, JSON toolset files
 for startup (`--toolset`, `--toolset-file`, `--tools`) and `McpToolsetControl(names)` at runtime; 15 steps; not started.
 Implements [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md)
 as redesigned on 2026-11-30 (Decision log below). The 2026-11-23 draft of this file (24 steps, written for the
@@ -241,6 +241,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 ## Steps
 
 ### Step 1a - Contract skeleton: toolset model, loader, resolver
+- Done: 786dbf21
 - Files: `RoslynSentinel.Common/ToolSurface/ToolsetModels.cs` (new), `RoslynSentinel.Common/ToolSurface/ToolsetFileLoader.cs`
   (new), `RoslynSentinel.Common/ToolSurface/ToolsetResolver.cs` (new).
 - Depends on: none. Pairs with: Step 1b.
@@ -325,6 +326,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer` (D1). Effort: S.
 
 ### Step 1b - Contract skeleton: filter and registry
+- Done: 1a004c09
 - Files: `RoslynSentinel.Common/ToolSurface/ToolSurfaceFilter.cs` (new), `RoslynSentinel.Common/ToolSurface/ToolRegistry.cs` (new).
 - Depends on: none. Pairs with: Step 1a.
 - Effect: text-neutral.
@@ -357,6 +359,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer` (D1). Effort: S.
 
 ### Step 1c - Contract skeleton: startup resolution and registration overloads (Server.Advanced)
+- Done: fff8044a
 - Files: `RoslynSentinel.Server.Advanced/ToolSurfaceArgs.cs` (new), `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`,
   `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsAdvanced.cs`.
 - Depends on: 1a. Pairs with: Step 2 or Step 3.
@@ -389,6 +392,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer` (D1). Effort: S.
 
 ### Step 2 - Loader implementation, embedded resources, git-ignore negation, tests
+- Done: cf572c7a
 - Files: `RoslynSentinel.Common/ToolSurface/ToolsetFileLoader.cs`, `RoslynSentinel.Common/RoslynSentinel.Common.csproj`,
   `.gitignore`; `RoslynSentinel.Tests.Server/ToolsetFileLoaderTests.cs` (new; test-writer half).
 - Depends on: 1a. Pairs with: Step 1c, 3 or 4.
@@ -421,6 +425,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer` (D1), then `test-writer`. Effort: S.
 
 ### Step 3 - Resolver implementation and tests
+- Done: 8088e396
 - Files: `RoslynSentinel.Common/ToolSurface/ToolsetResolver.cs`, `RoslynSentinel.Tests.Server/ToolsetResolverTests.cs` (new).
 - Depends on: 1a. Pairs with: Step 2 or Step 4.
 - Effect: text-neutral.
@@ -449,6 +454,7 @@ Sizing (depth tier 1: 3 files, 10 edits; sweep tier 0: 8 files, 1 operation; `.c
 - Lane: `implementer` (D1), then `test-writer`. Effort: S.
 
 ### Step 4 - Declared tool catalog in Server.Advanced
+- Done: 2f3676eb
 - Files: `RoslynSentinel.Server.Advanced/DeclaredToolCatalog.cs` (new), `RoslynSentinel.Server.Advanced/ServerStartupHelpers.cs`,
   `RoslynSentinel.Tests.Server/DeclaredToolCatalogTests.cs` (new).
 - Depends on: 1a. Pairs with: Step 2 or Step 3.
