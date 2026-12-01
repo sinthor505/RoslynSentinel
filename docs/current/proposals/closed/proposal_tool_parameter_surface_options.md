@@ -186,7 +186,7 @@ toolset format needs no nested per-parameter objects.
 ## Related
 
 - [proposal_json_toolset_definitions.md](../proposal_json_toolset_definitions.md) and
-  [plan_json_toolset_definitions.md](../../plans/plan_json_toolset_definitions.md) - consumer of `hideParams`.
+  [plan_json_toolset_definitions.md](../../plans/closed/plan_json_toolset_definitions.md) - consumer of `hideParams`.
 - [plan_modeleval_workflow_contract_phase1.md](../../plans/closed/plan_modeleval_workflow_contract_phase1.md) - added
   the eval-world hiding of `validateOnApply` (Steps 12-14, 20).
 - [proposal_reduce_tool_schema_token_cost.md](proposal_reduce_tool_schema_token_cost.md) - origin of

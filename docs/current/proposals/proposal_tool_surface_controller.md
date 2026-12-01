@@ -207,6 +207,6 @@ problem by elimination.
 - [plan_stateless_http_toolset_enablement.md](../plans/plan_stateless_http_toolset_enablement.md) - shared
   collection and delivery routes; independent and can land first.
 - [proposal_json_toolset_definitions.md](proposal_json_toolset_definitions.md) and
-  [plan_json_toolset_definitions.md](../plans/plan_json_toolset_definitions.md) - becomes a layer source.
+  [plan_json_toolset_definitions.md](../plans/closed/plan_json_toolset_definitions.md) - becomes a layer source.
 - [reference_architecture_map.md](../references/reference_architecture_map.md) - "Tool registration: three
   places" changes at stage 5.
