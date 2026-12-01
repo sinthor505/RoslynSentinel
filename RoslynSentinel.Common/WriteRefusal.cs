@@ -68,8 +68,15 @@ public static class WriteRefusal
     /// The edit attribution ledger a workspace manager exposes, or null when it exposes none; pass it to
     /// <see cref="TryMap"/> so a StaleRead refusal names the last writer.
     /// </summary>
+    [Obsolete("Use LedgerOf(IEditAttributionLedgerProvider?)")]
     public static EditAttributionLedger? LedgerOf(object? workspaceManager) =>
         (workspaceManager as IEditAttributionLedgerProvider)?.EditAttributions;
+
+    /// <summary>
+    /// The edit attribution ledger a provider exposes, or null when the provider is null; pass it to
+    /// <see cref="TryMap"/> so a StaleRead refusal names the last writer.
+    /// </summary>
+    public static EditAttributionLedger? LedgerOf(IEditAttributionLedgerProvider? provider) => provider?.EditAttributions;
 
     // Empty when there is nothing to look up in: no ledger and no solution root on the call.
     private static IReadOnlyDictionary<string, EditAttribution> LastWritersFor(IReadOnlyDictionary<FilePathWrapper, string> files, EditAttributionLedger? ledger)
