@@ -1,6 +1,6 @@
 # Plan: Register every PersistentWorkspaceManager role interface in DI and replace cross-interface casts with injection
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-6b done (03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846).
+**Status:** IN PROGRESS 2026-11-30. Steps 1-7e done (03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf); 7f-7h, 8, 8b, 9, 10 left.
 
 ## Problem
 
@@ -418,6 +418,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `WorkspaceReloadFailureStatusTests`, `WorkspaceBrokenProjectReloadTests`, `McpServerStatusToolListingTests`.
 - Defaults: plan-wide.
 - Effort: S.
+- Done: 0e525dec
 
 ### Step 7b - `WorkspaceFileEditService` injects attribution and edit-effect roles (D4, D11)
 - Files: slice 1 `RoslynSentinel.Tools.Basic/WorkspaceFileEditService.cs` (fields, ctor, the three cast sites); slice 2
@@ -439,6 +440,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Defaults: plan-wide. Size (item 4): `WorkspaceFileEditService.cs` is 2,760 lines; edits are a ctor parameter pair and
   call-site reads, no new logic.
 - Effort: S.
+- Done: 0c244775
 
 ### Step 7c - `WholeFileWriteService` injects edge-gate and attribution roles (D4, D11)
 - Files: slice 1 `RoslynSentinel.Tools.Basic/WholeFileWriteService.cs` (fields, ctor, line 924); slice 2 the same
@@ -458,6 +460,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Defaults: plan-wide. Size (item 4): `WholeFileWriteService.cs` is 1,593 lines; edits are a ctor parameter pair and
   call-site arguments, no new logic.
 - Effort: S.
+- Done: 9d3c96f7
 
 ### Step 7d - `WorkspaceProjectManagementService` injects reload and attribution roles (D4, D11)
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceProjectManagementService.cs`, `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`;
@@ -473,6 +476,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `LoadSolutionWaitTests`, `CreateProjectOwnWritesTests`, `StaleReadEngineToolsTests`.
 - Defaults: plan-wide.
 - Effort: S.
+- Done: d601aa50
 
 ### Step 7e - `WorkspaceBuildTestService` injects the attribution role (D4, D11)
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceBuildTestService.cs`, `RoslynSentinel.Tools.Basic/WorkspaceTools.cs`; sweep:
@@ -486,6 +490,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
   `RepoPathWorktreeTests` with suite "full" (`[Category("OutOfProcess")]`).
 - Defaults: plan-wide.
 - Effort: S.
+- Done: ed034dbf
 
 ### Step 7f - `GitService` injects the attribution role (D4, D11)
 - Files: `RoslynSentinel.Tools.Basic/GitService.cs`, `RoslynSentinel.Tools.Basic/GitTools.cs`; sweep: the `new GitTools(`
