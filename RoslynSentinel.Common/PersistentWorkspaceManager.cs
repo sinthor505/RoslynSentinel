@@ -1324,20 +1324,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     return;
                 }
 
-                WriteLockLease? lease = null;
-                var lockRoot = WriteLockRoot();
-                if (lockRoot is not null)
+                var acquired = await AcquireFoldOnReadLockAsync(ct);
+                if (acquired is { Acquired: false })
                 {
-                    var ctx = ToolCallContext.Current;
-                    var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.ToolName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
-                    var acquired = await CrossProcessWriteLock.AcquireAsync(lockRoot, holder, WriteLockOptions.FoldOnReadWait, ct);
-                    if (!acquired.Acquired)
-                    {
-                        return;
-                    }
-
-                    lease = acquired.Lease;
+                    return;
                 }
+
+                var lease = acquired?.Lease;
 
                 try
                 {
@@ -1392,20 +1385,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     return;
                 }
 
-                WriteLockLease? lease = null;
-                var lockRoot = WriteLockRoot();
-                if (lockRoot is not null)
+                var acquired = await AcquireFoldOnReadLockAsync(ct);
+                if (acquired is { Acquired: false })
                 {
-                    var ctx = ToolCallContext.Current;
-                    var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.ToolName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
-                    var acquired = await CrossProcessWriteLock.AcquireAsync(lockRoot, holder, WriteLockOptions.FoldOnReadWait, ct);
-                    if (!acquired.Acquired)
-                    {
-                        return;
-                    }
-
-                    lease = acquired.Lease;
+                    return;
                 }
+
+                var lease = acquired?.Lease;
 
                 try
                 {
@@ -1864,6 +1850,20 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// taken, which keeps the in-memory SetTestSolution tests off the filesystem.
     /// </summary>
     private string? WriteLockRoot() => _testSolutionRoot ?? GetSolutionRoot();
+
+    /// <summary>Acquires the cross-process write lock for the FoldOnRead paths. Null: no lock root (test solutions); not Acquired: busy; else Lease.</summary>
+    private async Task<WriteLockAcquireResult?> AcquireFoldOnReadLockAsync(CancellationToken ct)
+    {
+        var lockRoot = WriteLockRoot();
+        if (lockRoot is null)
+        {
+            return null;
+        }
+
+        var ctx = ToolCallContext.Current;
+        var holder = new WriteLockHolder(ctx?.SessionId, ctx?.AgentId, ctx?.ToolName ?? "FoldOnRead", ctx?.Reason, DateTime.UtcNow);
+        return await CrossProcessWriteLock.AcquireAsync(lockRoot, holder, WriteLockOptions.FoldOnReadWait, ct);
+    }
 
     /// <summary>Wait budgets for the write lock; tests shorten ChokepointWait.</summary>
     internal CrossProcessWriteLockOptions WriteLockOptions { get; set; } = new();
