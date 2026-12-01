@@ -1,11 +1,11 @@
 # Plan: Common family namespace sweep (easy and medium families; the hubs follow in a second plan)
 
-**Status:** APPROVED 2026-12-01. Sweeps the easy and medium `Common` families into `Common.<Family>` folders and namespaces (16 steps, readiness review clean at dc2b9343); the hub families follow in a second plan.
+**Status:** IMPLEMENTED 2026-12-01. Steps 1 and 3-15 committed (98df24d4 .. f2e87011, run notes in the roadmap Phase 4.0b); Step 16 closing commit follows. 18 families moved, 155 files remain in the root namespace for the hub plan and Phase 6. Full run on f2e87011: 6 failures, all also failing on the pre-sweep commit e87b0509 (INBOX).
 
 ## Problem
 
-Phase 4.0b of [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md) (layering proposal D-Q91, owner 2026-11-28,
-[proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)). `RoslynSentinel.Common`
+Phase 4.0b of [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md) (layering proposal D-Q91, owner 2026-11-28,
+[proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)). `RoslynSentinel.Common`
 is 324 files / 37,726 lines (the roadmap's 308 / 39,583 is stale) doing about 30 jobs under one namespace, and 297 of the files sit in the
 project root folder. Phase 4.0 proved the namespace-first route on the hint machinery. This plan gives the easy and medium families their own
 folder and namespace so the `using` lines show each cross-family dependency; those lines are the evidence Phase 6 (rest of Common) is planned from.
@@ -31,7 +31,7 @@ Non-goals: moving any file out of the `Common` project, wire text changes, the h
 - **2026-12-01, Q18 = A (owner). D-Q18: tool-layer families are not swept here** (ToolSurface, Hints, ToolMetadata, ToolVocabulary, ResultDelivery; 65 files). Phase 6 moves them to `Services.*` in one rename.
 - **2026-12-01, Q19 = A (owner). D-Q19: error vocabulary, lookup and call context go to the hub plan** with the five hubs (Phase 4.1b rewrites the exception channel; `ToolCallContext` has eight role users).
 - **Implementer defaults (no longer open):**
-  - Q10: the family folder name is the namespace segment is the family column of [reference_common_family_map.md](../references/reference_common_family_map.md) (the one definition).
+  - Q10: the family folder name is the namespace segment is the family column of [reference_common_family_map.md](../../references/reference_common_family_map.md) (the one definition).
   - Q11: one commit per family; `HOLD` on the family's files and the dry run's affected files while it runs.
   - Q12: the map doc supersedes roadmap Appendix B; a row that a dry run proves wrong is corrected in the map in the same commit.
   - Q13: order is the step order below (smallest and most leaf first, extension-class families last).
@@ -78,7 +78,7 @@ Overlap: a peer session holds the untracked draft `plan_services_docs_engine_pil
 ## Steps
 
 ### Step 1 - Ratchet test and baseline
-- Files: `RoslynSentinel.Tests.Basic/CommonFamilyNamespaceRatchetTests.cs` (new), `docs/known-common-root-namespace-files.txt` (new). The map doc [reference_common_family_map.md](../references/reference_common_family_map.md) is already committed with this plan.
+- Files: `RoslynSentinel.Tests.Basic/CommonFamilyNamespaceRatchetTests.cs` (new), `docs/known-common-root-namespace-files.txt` (new). The map doc [reference_common_family_map.md](../../references/reference_common_family_map.md) is already committed with this plan.
 - Depends on: none
 - Effect: text-neutral (test and data only).
 - Change: a source-scan fixture mirroring `LayeringRatchetTests` (baseline plus shrink-only; its helpers `RepoRoot`, `IsExcludedPath`, `LoadBaseline` are private, so the new fixture carries its own small copies: it scans `namespace` declarations, not usings). Two tests: (1) `RootNamespaceFiles_AreExactlyTheBaseline`: the set of `RoslynSentinel.Common/**/*.cs` files whose namespace is exactly `RoslynSentinel.Common` equals the baseline, in both directions (a new root file fails; a baseline entry that no longer qualifies fails, so the list only shrinks). (2) `FamilyFolders_FilesMatchTheirFolderNamespace`: every file under a `RoslynSentinel.Common/<Folder>/` folder, except the exempt folders `ToolSurface`, `Workspace`, `AgentLoop` (mixed or hub content) and `Configuration` (its 3 files declare plain `Common` until Step 12, which removes this exemption), declares `RoslynSentinel.Common.<Folder>`. Mark the fixture `[Category("Ratchet")]` like `LayeringRatchetTests` (`:19-20`) so the dispatcher's `-WithRatchets` runs pick it up. The baseline starts as every current root-namespace file (312 on 2026-12-01: 324 minus 12 files in other namespaces), one repo-relative path per line, sorted; `.txt` is not git-ignored (checked).
@@ -214,7 +214,7 @@ Overlap: a peer session holds the untracked draft `plan_services_docs_engine_pil
 - Effort: S
 
 ### Step 16 - Closing
-- Files: `docs/known-common-root-namespace-files.txt`, [reference_common_family_map.md](../references/reference_common_family_map.md), the roadmap, `docs/current/TODO.md`.
+- Files: `docs/known-common-root-namespace-files.txt`, [reference_common_family_map.md](../../references/reference_common_family_map.md), the roadmap, `docs/current/TODO.md`.
 - Depends on: Steps 3-15
 - Effect: text-neutral.
 - Change: dispatcher verifies the baseline holds exactly the deferred files (hub, tool-layer, MULTI, and the two folders `Workspace/` and `ToolSurface/` that this plan exempts); corrects the map doc; updates the roadmap (Phase 4.0b done for these families, the remaining sweep named as the hub plan, Appendix B counts replaced by the map's totals); adds a TODO.md line for the hub plan (written after Phase 4.1 and PWM P1); checks `docs/generated/todo_markers.md` (it links Common file paths; regenerate it if a generator or freshness test flags it); starts `-Suite fast` and then `-Suite full` (process-spawning code moved, Step 5), each as two runs: the default set, and `-Projects RoslynSentinel.Tests.ModelEval` alone for the configuration guards (the default set excludes ModelEval; a `-Projects` run does not reset the full-run marker, so the default full run is the one that counts). Records the results.

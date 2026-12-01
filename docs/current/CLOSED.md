@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Common family namespace sweep (roadmap Phase 4.0b, easy and medium families) - resolved (2026-12-01)
+
+Common family namespace sweep, roadmap Phase 4.0b (2026-12-01) - family map, ratchet, then one folder and namespace slice per easy or medium Common family (16 steps; hubs and tool-layer families excluded); run `/implement-plan` in a fresh chat; effort L - [plan](plans/closed/plan_common_family_namespace_sweep.md)
+
+Evidence: plan_common_family_namespace_sweep: steps 1,3-15 commits 98df24d4..f2e87011; full run f2e87011 green except 6 failures that also fail on e87b0509
+
 ## F-P1a ValidateAndApplyService replaces static helper, WorkspaceRoles deleted - resolved (2026-11-30)
 
 F-P1a: turn ValidateAndApplyHelper into an injected ValidateAndApplyService, then delete WorkspaceRoles (2026-11-30) - follow-up of the PWM DI role registration plan (15 consumer classes, 17 test callers; migration-first; removes the temporary WorkspaceRoles.Of lookup and its TODO); effort L - [plan](plans/closed/plan_validate_and_apply_service.md)

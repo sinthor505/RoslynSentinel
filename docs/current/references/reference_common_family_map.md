@@ -1,6 +1,6 @@
 # Reference: Common family map (which family each RoslynSentinel.Common file belongs to)
 
-**Status:** CURRENT 2026-12-01. Per-file family assignment for the namespace sweep ([plan_common_family_namespace_sweep.md](../plans/plan_common_family_namespace_sweep.md), roadmap Phase 4.0b). Name-based hypothesis for rows not marked body-verified; a slice corrects a wrong row when its dry run disagrees.
+**Status:** CURRENT 2026-12-01. Per-file family assignment for the namespace sweep ([plan_common_family_namespace_sweep.md](../plans/closed/plan_common_family_namespace_sweep.md), roadmap Phase 4.0b). Name-based hypothesis for rows not marked body-verified; a slice corrects a wrong row when its dry run disagrees.
 
 ## Purpose
 
