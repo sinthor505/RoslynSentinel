@@ -84,9 +84,10 @@ public class ServerStatusTools
         var surfaceSnapshot = _surface?.Current;
         var useSnapshot = surfaceSnapshot is { Version: > 0 };
 
-        var manual = (IManualCircuitBreaker)_workspaceManager;
-        var automatic = (IAutomaticCircuitBreaker)_workspaceManager;
-        var unrecoverable = (IUnrecoverableBreaker)_workspaceManager;
+        // Implicit upcasts: these compile only while IWorkspaceManager carries the breaker roles, so moving a role off it fails at compile time instead of throwing at runtime.
+        IManualCircuitBreaker manual = _workspaceManager;
+        IAutomaticCircuitBreaker automatic = _workspaceManager;
+        IUnrecoverableBreaker unrecoverable = _workspaceManager;
 
         var declaredToolAssemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)

@@ -4024,7 +4024,9 @@ public class AsyncifyTools
     [Description("Resets the batch-mutation circuit breaker and all failure counters, re-enabling Asyncify/BulkComment-style batch mutating tools. Only call after investigating and addressing the root cause of the failures that tripped the breaker. Unrelated to the SearchSolutionText orientation breaker, which resets itself automatically.")]
     public SentinelCallToolResult<object> ResetAsyncifyMutationBreakerTool([Description(ToolParams.Reason)] ToolCallReason reason)
     {
-        ((IManualCircuitBreaker)_workspaceManager).Reset();
+        // Implicit upcast: compiles only while IWorkspaceManager carries the manual breaker role, so moving it off fails at compile time instead of throwing at runtime.
+        IManualCircuitBreaker manualBreaker = _workspaceManager;
+        manualBreaker.Reset();
         return new SentinelCallToolResult<object>()
         {
             IsError = false,
