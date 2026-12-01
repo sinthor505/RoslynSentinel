@@ -12,9 +12,10 @@ public class GitTools
     private readonly GitService _service;
 
     public GitTools(IWorkspaceManager workspaceManager,
-        ILogger<GitTools> logger)
+        ILogger<GitTools> logger,
+        IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
-        _service = new GitService(workspaceManager, logger);
+        _service = new GitService(workspaceManager, logger, editAttributionLedgerProvider);
     }
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]

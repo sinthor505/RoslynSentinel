@@ -10,12 +10,15 @@ public class GitService
 {
     private readonly IGitOperations _gitOperations;
     private readonly IWorkspaceManager _workspaceManager;
+    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     public GitService(IWorkspaceManager workspaceManager,
-        ILogger<GitTools> logger)
+        ILogger<GitTools> logger,
+        IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _gitOperations = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
         _workspaceManager = workspaceManager;
+        _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
     /// <summary>
@@ -35,7 +38,7 @@ public class GitService
             paths.Add(Path.Combine(gitRoot, untracked.Replace('/', '\\')));
         }
 
-        return EditAttributionFindings.ForCurrentCaller(_workspaceManager, paths);
+        return EditAttributionFindings.ForCurrentCaller(_editAttributionLedgerProvider, paths);
     }
 
     /// <summary>

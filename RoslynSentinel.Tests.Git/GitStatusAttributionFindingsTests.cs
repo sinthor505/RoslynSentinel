@@ -35,7 +35,7 @@ public class GitStatusAttributionFindingsTests
         // GitTool finds the git root from the manager's solution root, so point the real manager at the temp repo.
         _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _manager.SolutionPath = Path.Combine(_repoDir, "Fake.sln");
-        _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance);
+        _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance, editAttributionLedgerProvider: _manager);
     }
 
     [TearDown]
