@@ -183,6 +183,14 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | SchemaOptions.HiddenParameters | `--hide-params` | `ROSLYNSENTINEL_HIDE_PARAMS` | IReadOnlySet`1 | `(none)` | Server | Startup | Parameter names hidden from tool schemas; a Tool.param entry scopes the hide to that tool. |
 | SchemaOptions.Profile | `--schema-profile` | `ROSLYNSENTINEL_SCHEMA_PROFILE` | SchemaProfile | `Full` | Server | Startup | Input-schema profile emitted by tools/list (Full keeps every parameter; Lean hides boilerplate parameters). |
 
+## Tool surface
+
+| Setting | Flag | Env | Type | Default | Scope | Kind | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ToolSurfaceSettings.Tools | `--tools` |  | string | `(none)` | Server | Startup | Tool or class names served, comma separated, plus McpServerStatus. |
+| ToolSurfaceSettings.Toolset | `--toolset` |  | string | `(none)` | Server | Startup | Name of a shipped toolset that defines the served tools. |
+| ToolSurfaceSettings.ToolsetFile | `--toolset-file` |  | string | `(none)` | Server | Startup | Path of a toolset JSON file that defines the served tools. |
+
 ## Tool-call echo
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |
