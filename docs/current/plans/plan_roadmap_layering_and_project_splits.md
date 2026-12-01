@@ -162,6 +162,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: S
 
 ### Phase 4.0b - Common family namespace sweep (layering proposal, D-Q91)
+- Status 2026-12-01: DONE for the easy and medium families (18 families moved, 312 -> 155 files still in the root namespace, listed in `docs/known-common-root-namespace-files.txt`); the remaining sweep is the hub plan (to be written after Phase 4.1 and PWM P1) and Phase 6. Appendix B counts are superseded by the map's totals.
 - Doc: [plan_common_family_namespace_sweep.md](plan_common_family_namespace_sweep.md) (APPROVED 2026-12-01, readiness review clean at dc2b9343; 16 steps) sweeps the easy and medium families with the map [reference_common_family_map.md](../references/reference_common_family_map.md). The hub families (Workspace manager and contracts, result envelope, edit application, operation ledger, not-found, plus error vocabulary, lookup, call context) go to a second plan after Phase 4.1 and PWM P1 (D-Q3, D-Q19); the tool-layer families (65 files) wait for Phase 6 (D-Q18). The `ChangeNamespace` extension-call-site fix this needed is commit dc2b9343.
 - Depends on: Phase 4.0 (proves the namespace-first route)
 - Effect: text-neutral.
@@ -348,6 +349,8 @@ Only Build/RunTest can become its own project by mechanical moves; the other are
 the Advanced engines -> shared not-found helpers and `BasicRefactoringEngine`).
 
 ## Appendix B - Common by role (survey 2026-11-27; 308 files, 39,583 lines)
+
+Superseded 2026-12-01 by [reference_common_family_map.md](../references/reference_common_family_map.md) (324 files, 37,726 lines, per-file families).
 
 | Role | Files / lines | Belongs to | Split difficulty |
 | --- | --- | --- | --- |
