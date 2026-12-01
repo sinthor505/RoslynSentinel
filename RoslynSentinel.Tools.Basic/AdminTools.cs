@@ -3,6 +3,7 @@ using System.ComponentModel;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
 
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

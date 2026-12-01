@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Utilities;
 
 public static class DelimitedListParser
 {

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

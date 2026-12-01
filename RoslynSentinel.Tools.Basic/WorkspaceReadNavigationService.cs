@@ -56,7 +56,7 @@ public class WorkspaceReadNavigationService
     // rather than constructing its own, per docs/current/plans/closed/plan_shared_json_serializer_options.md.
     // Kept as a same-named field rather than replacing all 28 call sites with the fully-qualified
     // name, since this is an internal serialize/deserialize round-trip within this class either way.
-    private static readonly JsonSerializerOptions _jsonOptions = RoslynSentinel.Common.SharedJsonOptions.Default;
+    private static readonly JsonSerializerOptions _jsonOptions = RoslynSentinel.Common.Utilities.SharedJsonOptions.Default;
     // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
     private readonly ActiveToolSurface? _activeToolSurface;
 

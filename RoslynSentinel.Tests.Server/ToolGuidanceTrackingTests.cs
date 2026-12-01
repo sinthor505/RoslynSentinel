@@ -7,6 +7,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Server.Advanced;
 

@@ -48,7 +48,6 @@ RoslynSentinel.Common/ContextHelper.cs
 RoslynSentinel.Common/CrossProcessWriteLock.cs
 RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/DeadCodeReport.cs
-RoslynSentinel.Common/DelimitedListParser.cs
 RoslynSentinel.Common/DependencyReport.cs
 RoslynSentinel.Common/DetachedPayloads.cs
 RoslynSentinel.Common/DiagnosticReport.cs
@@ -225,7 +224,6 @@ RoslynSentinel.Common/ServerActivityTracker.cs
 RoslynSentinel.Common/ServerBinaryStaleness.cs
 RoslynSentinel.Common/ServerInstanceIdentity.cs
 RoslynSentinel.Common/ServerInstancePaths.cs
-RoslynSentinel.Common/SharedJsonOptions.cs
 RoslynSentinel.Common/SnippetClosestWindow.cs
 RoslynSentinel.Common/SnippetFailureDetail.cs
 RoslynSentinel.Common/SnippetFilterStep.cs

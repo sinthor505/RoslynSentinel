@@ -6,6 +6,7 @@ using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Tests.Basic;
 

@@ -2,7 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Utilities;
 
 /// <summary>
 /// Single shared <see cref="JsonSerializerOptions"/> for all MCP tool request/response

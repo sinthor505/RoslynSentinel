@@ -220,7 +220,7 @@ public class AsyncifyTools
                 FlagPhase: flagPhaseResult);
 
             // B1 Fix 4: overflow safety net -> should be unreachable with slim types + caps.
-            var summaryJson = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(summary, RoslynSentinel.Common.SharedJsonOptions.Default);
+            var summaryJson = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(summary, RoslynSentinel.Common.Utilities.SharedJsonOptions.Default);
 
             if (_logger.IsEnabled(LogLevel.Information))
             {

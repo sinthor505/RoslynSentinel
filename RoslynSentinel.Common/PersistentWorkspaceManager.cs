@@ -12,6 +12,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.RepoQuery;
+using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
