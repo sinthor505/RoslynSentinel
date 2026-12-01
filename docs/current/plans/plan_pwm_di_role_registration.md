@@ -1,6 +1,6 @@
 # Plan: Register every PersistentWorkspaceManager role interface in DI and replace cross-interface casts with injection
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-7e done (03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf); 7f-7h, 8, 8b, 9, 10 left.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-7h done (7b sweep fix c697da1e); 8, 8b, 9, 10 left.
 
 ## Problem
 
@@ -155,6 +155,11 @@ casts in production code returns 0 hits.
   resolving `ISolutionProvider` for the `CurrentSolution` lambda in `AddAgentIdentityFilter` added a CS0618. The lambda feeds a
   synchronous `Func`; `GetSolutionAsync` would change behaviour. Wrapped in `#pragma warning disable CS0618` with a `// TODO` and an
   INBOX line. Owner may prefer `GetSolutionAsync` (a separate change to `AgentIdentityCapture.Enter`).
+- 2026-11-30 Run deviation, Step 7b (D18 sweep gap): the literal `new WorkspaceFileEditService(` inventory missed three
+  target-typed `NewEditService() => new(` test helpers (`EditEffectEmitterTests.cs:332`, `MemberAddManyUndoTests.cs:67`,
+  `UndoChangeConcurrentEditTests.cs:324`); their tests got null roles and two failed in the post-batch fast run. Fixed in
+  `c697da1e`. Sweep inventories for an optional-role consumer must also search target-typed `=> new(` helpers; no other
+  consumer (7a, 7d, 7e, 7f) had such sites.
 
 ## Current design
 
@@ -506,6 +511,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
   (`[Category("OutOfProcess")]`).
 - Defaults: plan-wide.
 - Effort: S.
+- Done: 353b20aa
 
 ### Step 7g - `ValidateAndApplyHelper` uses `WorkspaceRoles.Of` (D17)
 - Files: `RoslynSentinel.Common/ValidateAndApplyHelper.cs`.
@@ -518,6 +524,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
 - Tests (dispatcher): `EditAttributionFindingsSurfaceTests`, `EditAttributionRevalidationTests`, `WriteChokepointGuardrailTests`.
 - Defaults: plan-wide.
 - Effort: S.
+- Done: aa41b309
 
 ### Step 7h - `SubAgentModelRun.AwaitSolutionLoadAsync` takes a typed reload source (D17)
 - Files: slice 1 `RoslynSentinel.Tools.Advanced/SubAgentModelRun.cs`, `SubAgentService.cs`, `SubAgentTools.cs`; slice 2
@@ -536,6 +543,7 @@ edit `WorkspaceTools.cs` and run in that order; 4a precedes 7a (`ServerStatusToo
   timed-out message is covered by `SolutionNotLoadedMessageTests`, the pass-through by Q21's test).
 - Defaults: plan-wide.
 - Effort: S.
+- Done: fd9a9b6a
 
 ### Step 8 - Tests for the typed helpers and `WorkspaceRoles`
 - Files: `RoslynSentinel.Tests/SolutionNotLoadedMessageTests.cs`, `RoslynSentinel.Tests.Basic/EditAttributionFindingsTests.cs`,
