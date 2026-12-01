@@ -84,9 +84,7 @@ public static class ServerStartupHelpers
         // modes (OptInModes, e.g. the EditSnippets experiment) are experiment-only; so "all" must
         // pick up neither; they apply only when named explicitly.
         activeModes = requestedModes.Contains("all")
-            ? new HashSet<string>(
-                allModes.Where(m => !ToolClassRegistry.ExclusiveModes.Contains(m) && !ToolClassRegistry.OptInModes.Contains(m)),
-                StringComparer.OrdinalIgnoreCase)
+            ? ExpandAllModes(allModes)
             : requestedModes;
         if (requestedModes.Contains("all"))
         {
@@ -324,6 +322,28 @@ public static class ServerStartupHelpers
         }
 
         return activeToolClasses;
+    }
+
+    /// <summary>
+    /// Expands "all" to the modes it activates: every entry of <paramref name="allModes"/> except the
+    /// exclusive and opt-in modes, which apply only when named explicitly.
+    /// </summary>
+    internal static HashSet<string> ExpandAllModes(HashSet<string> allModes) =>
+        new(allModes.Where(m => !ToolClassRegistry.ExclusiveModes.Contains(m) && !ToolClassRegistry.OptInModes.Contains(m)),
+            StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The tool-class names that --mode=all activates, computed the same way ParseArgs does it
+    /// (no include or exclude lists).
+    /// </summary>
+    internal static IReadOnlySet<string> AllModeClasses()
+    {
+        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
+        return ResolveActiveToolClasses(
+            ExpandAllModes(allModes),
+            ToolClassRegistry.ModeToToolClasses,
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Reads one host setting's effective value from <paramref name="args"/> without touching registry state.</summary>
