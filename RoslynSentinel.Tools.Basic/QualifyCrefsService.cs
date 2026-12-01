@@ -19,12 +19,14 @@ public class QualifyCrefsService
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
+    private readonly ValidateAndApplyService _validateAndApply;
 
-    public QualifyCrefsService(ValidationEngine validationEngine, IWorkspaceManager workspaceManager, ILogger logger)
+    public QualifyCrefsService(ValidationEngine validationEngine, IWorkspaceManager workspaceManager, ILogger logger, ValidateAndApplyService validateAndApply)
     {
         _validationEngine = validationEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
+        _validateAndApply = validateAndApply;
     }
 
     /// <summary>
@@ -174,7 +176,7 @@ public class QualifyCrefsService
             ApplyOutcome? apply = null;
             if (changes.Count > 0)
             {
-                apply = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+                apply = await _validateAndApply.ValidateAndApplyAsync(
                     _validationEngine,
                     _workspaceManager,
                     _logger,

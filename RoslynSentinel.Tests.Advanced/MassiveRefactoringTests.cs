@@ -62,7 +62,8 @@ public class MassiveRefactoringTests
             _workspaceManager,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-            NullLogger<RefactoringSignatureService>.Instance));
+            NullLogger<RefactoringSignatureService>.Instance,
+            new ValidateAndApplyService(null)));
 
         // ExtractMembersTool / MoveTypeTool moved to AdvancedRefactoringTools in the server split.
         _advancedRefactoringTools = Battery.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);

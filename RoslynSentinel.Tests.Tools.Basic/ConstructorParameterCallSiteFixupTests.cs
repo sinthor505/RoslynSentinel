@@ -76,7 +76,8 @@ public class Caller
             _workspaceManager,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
             _symbolNavigationEngine,
-            NullLogger<RefactoringSignatureService>.Instance));
+            NullLogger<RefactoringSignatureService>.Instance,
+            new ValidateAndApplyService(null)));
 
     [Test]
     public async Task AddConstructorParameter_CallSiteFixups_ExactKey_AddsArgumentAtThatSite()

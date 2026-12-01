@@ -15,7 +15,7 @@ public sealed class QualifyCrefsProjectMissTests
     private const string Source = "public class Alpha\r\n{\r\n}\r\n";
 
     private static QualifyCrefsTools ToolFor(InMemoryWorkspace workspace) => new(
-        new QualifyCrefsService(Battery.Basic.TestEngines.ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance));
+        new QualifyCrefsService(Battery.Basic.TestEngines.ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, new ValidateAndApplyService(null)));
 
     private static Task<SentinelCallToolResult<object>> QualifyProjectAsync(QualifyCrefsTools tool, string scopeName) =>
         tool.QualifyCrefsTool(

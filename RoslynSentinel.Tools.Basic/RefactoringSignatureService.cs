@@ -23,6 +23,7 @@ public class RefactoringSignatureService
     private readonly ValidationEngine _validationEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ILogger _logger;
+    private readonly ValidateAndApplyService _validateAndApply;
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
@@ -34,6 +35,7 @@ public class RefactoringSignatureService
         ValidationEngine validationEngine,
         SymbolNavigationEngine symbolNavigationEngine,
         ILogger logger,
+        ValidateAndApplyService validateAndApply,
         ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
@@ -43,6 +45,7 @@ public class RefactoringSignatureService
         _validationEngine = validationEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _logger = logger;
+        _validateAndApply = validateAndApply;
     }
 
     /// <summary>
@@ -62,7 +65,7 @@ public class RefactoringSignatureService
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
         Action? recordEffects = null) =>
-        ValidateAndApplyHelper.ValidateAndApplyAsync(
+        _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable),
