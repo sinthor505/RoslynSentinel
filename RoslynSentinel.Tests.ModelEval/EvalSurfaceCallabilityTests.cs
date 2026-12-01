@@ -21,7 +21,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 [NonParallelizable]
 public class EvalSurfaceCallabilityTests
 {
-    private static IEnumerable<TestCaseData> SurfaceCases()
+    public static IEnumerable<TestCaseData> SurfaceCases()
     {
         // The ModelEvalMcpEnvironment default registration, for both toolset values.
         foreach (var toolset in new[] { "lean", "full" })
