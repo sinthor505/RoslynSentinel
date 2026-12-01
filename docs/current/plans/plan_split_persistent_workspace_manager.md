@@ -1,6 +1,6 @@
 # Plan: Slim PersistentWorkspaceManager by extracting internal helpers, public API unchanged
 
-**Status:** APPROVED 2026-11-30. First slice of low-risk PWM extractions (Steps 1-5, 7-9, 10a, 10, 11, 15, 16, 22; 14 run steps, one implementer-senior); Steps 6, 12-14 and 17-21 are deferred designs (F6, F7). No owner question gates the run; Q1-Q4, Q8, Q11-Q13, Q21-Q24 settled, Q2 revised to "warm-up plan first" (its Step 6 landed at b38f0afd); Q5, Q9, Q10 belong to follow-ups F2/F4; 7 implementer defaults (Q14-Q20).
+**Status:** IN PROGRESS 2026-11-30. Steps 1-5 done (affecad0, 9cb63e6f, ef84cf4b, d67b3e76, edf1db9c, b2f7294f). Was APPROVED 2026-11-30. First slice of low-risk PWM extractions (Steps 1-5, 7-9, 10a, 10, 11, 15, 16, 22; 14 run steps, one implementer-senior); Steps 6, 12-14 and 17-21 are deferred designs (F6, F7). No owner question gates the run; Q1-Q4, Q8, Q11-Q13, Q21-Q24 settled, Q2 revised to "warm-up plan first" (its Step 6 landed at b38f0afd); Q5, Q9, Q10 belong to follow-ups F2/F4; 7 implementer defaults (Q14-Q20).
 
 ## Problem
 
@@ -126,6 +126,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 ## Steps
 
 ### Step 1 - Public API snapshot test (Q14)
+- Done: affecad0
 - Files: `RoslynSentinel.Tests/PersistentWorkspaceManagerApiSnapshotTests.cs` (new).
 - Depends on: the warm-up plan's Step 6 (manager hook wiring), committed at `b38f0afd` (Q2 revised; it added the optional ctor parameter); the baselines are generated at or after that commit.
 - Effect: text-neutral (test only).
@@ -141,6 +142,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 2 - Watcher path filters to `WatcherPathFilters` (Tier 0; 2a implementer, 2b implementer-senior)
+- Done: 9cb63e6f, ef84cf4b
 - Files: `RoslynSentinel.Common/Workspace/WatcherPathFilters.cs` (new); PWM;
   `RoslynSentinel.Tests.Tools.Basic/WorkspaceBuildConfigAndFoldTests.cs`; `RoslynSentinel.Tests/PersistentWorkspaceManagerWatcherPathTests.cs`.
 - Depends on: none (Step 1 recommended first).
@@ -159,6 +161,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 3 - Reload-trigger classification to `ReloadTriggerClassifier` (Tier 0)
+- Done: d67b3e76
 - Files: `RoslynSentinel.Common/Workspace/ReloadTriggerClassifier.cs` (new); PWM; `WorkspaceBuildConfigAndFoldTests.cs`.
 - Depends on: none.
 - Effect: text-neutral.
@@ -173,6 +176,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 4 - File-content statics to `WorkspaceFileContent` (Tier 0)
+- Done: edf1db9c
 - Files: `RoslynSentinel.Common/Workspace/WorkspaceFileContent.cs` (new); PWM.
 - Depends on: none.
 - Effect: text-neutral.
@@ -185,6 +189,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 5 - `SolutionPathResolver` (Tier 0)
+- Done: b2f7294f
 - Files: `RoslynSentinel.Common/Workspace/SolutionPathResolver.cs` (new); PWM.
 - Depends on: none.
 - Effect: text-neutral.
