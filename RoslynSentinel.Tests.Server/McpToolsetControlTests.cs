@@ -663,14 +663,16 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public void ApplyStartupToolsets_OutsideClaudeLean_WarnsThatToolsetsNeedClaudeLean()
+    public void ApplyStartupToolsets_OutsideClaudeLean_ReportsUnavailableTools()
     {
+        // The old 'needs claude-lean' branch is dead since Q25 (ToolsetService is registered in every mode); Step 11 replaces this path.
         using var host = BuildHost(advanced: true, "Workspace", null);
 
         var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=declarations" });
 
         Assert.That(warnings, Has.Count.EqualTo(1));
-        Assert.That(warnings[0], Does.Contain("claude-lean"));
+        Assert.That(warnings[0], Does.Contain("not available on this server"));
+        Assert.That(warnings[0], Does.Contain("Declaration"));
     }
 
     [Test]
