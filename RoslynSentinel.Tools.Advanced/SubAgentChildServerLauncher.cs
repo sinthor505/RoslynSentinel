@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git.Worktrees;
 

@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ChildProcess;
 
 /// <summary>
 /// What <see cref="ChildProcessCapture.RunAsync(Process, TimeSpan, CancellationToken, TimeSpan?)"/> observed. ExitCode is null when the root process never exited on its own (timeout kill).

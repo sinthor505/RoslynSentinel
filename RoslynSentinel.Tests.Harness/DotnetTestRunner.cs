@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using RoslynSentinel.Common.ChildProcess;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

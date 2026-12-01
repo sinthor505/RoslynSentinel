@@ -6,6 +6,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 

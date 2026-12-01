@@ -194,7 +194,7 @@ public sealed class TestSolutionFixture : IDisposable
         environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
 
         // A leaked MSBuild worker node (nodeReuse) keeps the redirected pipes open after restore exits, so stop it from being spawned.
-        var request = new RoslynSentinel.Common.ChildProcessRequest(
+        var request = new RoslynSentinel.Common.ChildProcess.ChildProcessRequest(
             "dotnet",
             ["restore", solutionPath, "-nodeReuse:false", "--disable-build-servers", "-bl:" + binlogPath],
             TimeSpan.FromMinutes(5),
@@ -202,7 +202,7 @@ public sealed class TestSolutionFixture : IDisposable
             environment);
 
         // Waits for the root process to exit, not for pipe EOF, so a grandchild holding the pipes cannot stall the fixture; stdin is closed by the runner.
-        var result = RoslynSentinel.Common.ChildProcessCapture
+        var result = RoslynSentinel.Common.ChildProcess.ChildProcessCapture
             .RunAsync(request, System.Threading.CancellationToken.None)
             .GetAwaiter().GetResult();
 

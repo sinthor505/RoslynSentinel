@@ -1785,14 +1785,14 @@ public class SolutionStructureEngine
         // (timeout and exit code) before the next runs, so a failed `dotnet new` never reaches `dotnet sln add`.
         var csprojPath = Path.Combine(projectDir, projectName + ".csproj");
         var createTimeout = TimeSpan.FromMinutes(5);
-        var createRequest = new RoslynSentinel.Common.ChildProcessRequest(
+        var createRequest = new RoslynSentinel.Common.ChildProcess.ChildProcessRequest(
             "dotnet",
             ["new", projectType, "-n", projectName, "-o", projectDir],
             Timeout: createTimeout);
 
         // The runner pumps both redirected streams while waiting, closes stdin and kills the process tree on timeout or
         // cancellation; the text itself is not returned (it can contain absolute paths).
-        var createResult = await RoslynSentinel.Common.ChildProcessCapture.RunAsync(createRequest, cancellationToken);
+        var createResult = await RoslynSentinel.Common.ChildProcess.ChildProcessCapture.RunAsync(createRequest, cancellationToken);
 
         if (createResult.TimedOut)
         {
@@ -1805,11 +1805,11 @@ public class SolutionStructureEngine
         }
 
         var addTimeout = TimeSpan.FromMinutes(5);
-        var addRequest = new RoslynSentinel.Common.ChildProcessRequest(
+        var addRequest = new RoslynSentinel.Common.ChildProcess.ChildProcessRequest(
             "dotnet",
             ["sln", solution.FilePath ?? slnPath, "add", csprojPath],
             Timeout: addTimeout);
-        var addResult = await RoslynSentinel.Common.ChildProcessCapture.RunAsync(addRequest, cancellationToken);
+        var addResult = await RoslynSentinel.Common.ChildProcess.ChildProcessCapture.RunAsync(addRequest, cancellationToken);
 
         if (addResult.TimedOut)
         {

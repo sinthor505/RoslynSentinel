@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
+using RoslynSentinel.Common.ChildProcess;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

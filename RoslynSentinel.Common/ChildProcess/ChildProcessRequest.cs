@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ChildProcess;
 
 /// <summary>
 /// Everything <see cref="ChildProcessCapture.RunAsync(ChildProcessRequest, CancellationToken)"/> needs to start a child

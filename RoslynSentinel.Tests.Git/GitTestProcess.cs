@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Tests.Battery.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

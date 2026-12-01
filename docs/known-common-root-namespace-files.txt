@@ -22,8 +22,6 @@ RoslynSentinel.Common/BuildResult.cs
 RoslynSentinel.Common/BuildResultProjector.cs
 RoslynSentinel.Common/CandidateScoreAnalyzer.cs
 RoslynSentinel.Common/ChangedContentOptions.cs
-RoslynSentinel.Common/ChildProcessCapture.cs
-RoslynSentinel.Common/ChildProcessRequest.cs
 RoslynSentinel.Common/CodeTransformCatalogues.cs
 RoslynSentinel.Common/CollateralChangeGuard.cs
 RoslynSentinel.Common/CompilationWarmupModels.cs
