@@ -468,7 +468,7 @@ public class BasicRefactoringEngine
         if (classNode == null)
         {
             var fileClassNames = root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classNode2 => classNode2.Identifier.Text) ?? Enumerable.Empty<string>();
-            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", "className", className, fileClassNames, filePath.ToString()), MissingTargetKinds.Class, className);
+            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, fileClassNames, filePath.ToString()), MissingTargetKinds.Class, className);
         }
 
         // Extract public instance methods (exclude static, constructors)
@@ -1029,7 +1029,7 @@ public class BasicRefactoringEngine
         method ??= RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to list its methods, or {ToolCallHint.Call("Search", ("mode", "method"), ("query", methodName))}. {DeclarationNotFoundDetail.Build("method", "methodName", methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, includeOutlineCall: false)}", MissingTargetKinds.Method, methodName);
+            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to list its methods, or {ToolCallHint.Call("Search", ("mode", "method"), ("query", methodName))}. {DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, includeOutlineCall: false)}", MissingTargetKinds.Method, methodName);
         }
 
         if (method.Body == null)
@@ -1071,7 +1071,7 @@ public class BasicRefactoringEngine
         method ??= RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to list its methods, or {ToolCallHint.Call("Search", ("mode", "method"), ("query", methodName))}. {DeclarationNotFoundDetail.Build("method", "methodName", methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, includeOutlineCall: false)}", MissingTargetKinds.Method, methodName);
+            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. Searched: method declarations in the file by name. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to list its methods, or {ToolCallHint.Call("Search", ("mode", "method"), ("query", methodName))}. {DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath, includeOutlineCall: false)}", MissingTargetKinds.Method, methodName);
         }
 
         if (method.Body == null)
@@ -1229,7 +1229,7 @@ public class BasicRefactoringEngine
             var usingNames = root.Usings.Select(u => (u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) ? "static " : "") + u.Name?.ToString()).OfType<string>().ToList();
             var detail = usingNames.Count == 0
                 ? DeclarationNotFoundDetail.BuildNoneDeclared("using directive", filePath)
-                : DeclarationNotFoundDetail.Build("using directive", "namespaceName", namespaceName, usingNames, filePath);
+                : DeclarationNotFoundDetail.Build("using directive", nameof(namespaceName), namespaceName, usingNames, filePath);
             throw new ToolNotFoundException($"Using directive '{namespaceName}' not found. {detail}", MissingTargetKinds.UsingDirective, namespaceName);
         }
 
@@ -1289,7 +1289,7 @@ public class BasicRefactoringEngine
 
         if (target == null)
         {
-            throw new ToolNotFoundException($"Cannot edit: target not found. {DeclarationNotFoundDetail.Build("declaration", "targetName", targetName, DeclarationNamesIn(root), filePath)}", MissingTargetKinds.Declaration, targetName);
+            throw new ToolNotFoundException($"Cannot edit: target not found. {DeclarationNotFoundDetail.Build("declaration", nameof(targetName), targetName, DeclarationNamesIn(root), filePath)}", MissingTargetKinds.Declaration, targetName);
         }
 
         // baseIndent is derived first because docText bakes it into every line of the synthetic doc
@@ -1434,7 +1434,7 @@ public class BasicRefactoringEngine
 
         if (target == null)
         {
-            throw new ToolNotFoundException($"Cannot edit: target not found. {DeclarationNotFoundDetail.Build("declaration", "targetName", targetName, DeclarationNamesIn(root), filePath)}", MissingTargetKinds.Declaration, targetName);
+            throw new ToolNotFoundException($"Cannot edit: target not found. {DeclarationNotFoundDetail.Build("declaration", nameof(targetName), targetName, DeclarationNamesIn(root), filePath)}", MissingTargetKinds.Declaration, targetName);
         }
 
         if (!target.GetLeadingTrivia().Any(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia)))
@@ -1478,7 +1478,7 @@ public class BasicRefactoringEngine
 
         if (target == null)
         {
-            throw new ToolNotFoundException($"Target '{targetName}' not found in '{filePath}'. Searched: symbols named '{targetName}' in the file. Next: {ToolCallHint.Call("Search", ("mode", "symbol"), ("query", targetName))} or {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}. {DeclarationNotFoundDetail.Build("declaration", "targetName", targetName, DeclarationNamesIn(root), filePath, includeOutlineCall: false)}", MissingTargetKinds.Symbol, targetName);
+            throw new ToolNotFoundException($"Target '{targetName}' not found in '{filePath}'. Searched: symbols named '{targetName}' in the file. Next: {ToolCallHint.Call("Search", ("mode", "symbol"), ("query", targetName))} or {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}. {DeclarationNotFoundDetail.Build("declaration", nameof(targetName), targetName, DeclarationNamesIn(root), filePath, includeOutlineCall: false)}", MissingTargetKinds.Symbol, targetName);
         }
 
         var docTrivia = target.GetLeadingTrivia().FirstOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));
@@ -1748,7 +1748,7 @@ public class BasicRefactoringEngine
         var method = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. {DeclarationNotFoundDetail.Build("method", "methodName", methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath)}", MissingTargetKinds.Method, methodName);
+            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. {DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath)}", MissingTargetKinds.Method, methodName);
         }
 
         var currentParams = method.ParameterList.Parameters.Select(p => p.Identifier.Text).ToList();

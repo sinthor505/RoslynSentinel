@@ -159,7 +159,7 @@ internal sealed class ProjectLoadFailureCollector
 {
     private static readonly string[] ProjectFileExtensions = [".csproj", ".vbproj", ".fsproj"];
 
-    private readonly object _sync = new();
+    private readonly Lock _sync = new();
     private readonly List<string> _messages = new();
 
     /// <summary>True when at least one project-load failure was observed.</summary>

@@ -52,7 +52,7 @@ public class StructuralRefinementEngine
             primaryType = RoslynSentinel.Common.NameTargetLookup.RequireSingle(topLevelTypes.Where(t => t.Identifier.Text == targetTypeName).ToList(), "Type", targetTypeName);
             if (primaryType == null)
             {
-                var message = MemberRefactoringNotFound.DeclarationMessage("top-level type", targetTypeName, "targetTypeName", topLevelTypes.Select(t => t.Identifier.Text), filePath.ToString());
+                var message = MemberRefactoringNotFound.DeclarationMessage("top-level type", targetTypeName, nameof(targetTypeName), topLevelTypes.Select(t => t.Identifier.Text), filePath.ToString());
                 if (topLevelTypes.Count > 0)
                 {
                     message += $" Top-level types declared in '{filePath}': {string.Join(", ", topLevelTypes.Select(t => t.Identifier.Text))}.";
@@ -209,7 +209,7 @@ public class StructuralRefinementEngine
         {
             if (candidates.Count == 0)
             {
-                throw MemberRefactoringNotFound.Declaration(MissingTargetKinds.Symbol, symbolName, "symbolName", root.DescendantNodes().Select(GetDeclaredNodeName).OfType<string>(), filePath.ToString());
+                throw MemberRefactoringNotFound.Declaration(MissingTargetKinds.Symbol, symbolName, nameof(symbolName), root.DescendantNodes().Select(GetDeclaredNodeName).OfType<string>(), filePath.ToString());
             }
 
             var startLines = MemberRefactoringNotFound.StartLines(sourceText, candidates);

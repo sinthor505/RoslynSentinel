@@ -168,7 +168,7 @@ public class ConstructionSiteFindingsTests
         Assert.That(LinesOf(result.Findings, "Reflective construction"), Is.EqualTo(new[] { 7 }));
         Assert.That(LinesOf(result.Findings, "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }));
         var report = (ImpactReport)result.SuccessData!;
-        Assert.That(report.References.Where(r => r.filePath.ToString().EndsWith("Use.cs", StringComparison.Ordinal)).Select(r => r.Line).ToList(), Is.EqualTo(new[] { 11 }), "No site is a reference row");
+        Assert.That(report.References.Where(r => r.FilePath.ToString().EndsWith("Use.cs", StringComparison.Ordinal)).Select(r => r.Line).ToList(), Is.EqualTo(new[] { 11 }), "No site is a reference row");
     }
 
     [Test]

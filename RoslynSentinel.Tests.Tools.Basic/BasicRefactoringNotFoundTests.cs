@@ -17,7 +17,7 @@ public sealed class BasicRefactoringNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
         var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "CalcDsc", new[] { new ChangeSignatureParameterInput(originalIndex: 0) });
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "CalcDsc", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'CalcDisc'"));
         Assert.That(workspace.ReadText("Calculator.cs"), Is.EqualTo(CalculatorSource), "A refused call must not write.");
@@ -29,7 +29,7 @@ public sealed class BasicRefactoringNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
         var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(originalIndex: 0) });
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("has a similar name").And.Contain("it does not exist in this file.").And.Contain("GetFileOutline"));
         Assert.That(result.ErrorData?.Message, Does.Not.Contain("tell the user"));

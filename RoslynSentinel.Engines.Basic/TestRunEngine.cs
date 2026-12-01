@@ -149,7 +149,7 @@ public class TestRunEngine
             var project = ProjectLookup.FindProject(solution, scopeName);
             if (project is null)
             {
-                throw new ToolNotFoundException(ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), "scopeName"), missingTargetKind: MissingTargetKinds.Project, missingTargetName: scopeName);
+                throw new ToolNotFoundException(ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName)), missingTargetKind: MissingTargetKinds.Project, missingTargetName: scopeName);
             }
 
             if (project.FilePath is null)

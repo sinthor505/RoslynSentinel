@@ -21,7 +21,7 @@ public sealed class RewrittenLineMemory
     public static RewrittenLineMemory Shared { get; } = new();
 
     private readonly Dictionary<string, List<(string Source, int Line, string OldText, string NewText, DateTime At)>> _byFile = new(StringComparer.OrdinalIgnoreCase);
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly Func<DateTime> _utcNow;
 
     /// <param name="utcNow">The clock, replaceable so a test can age entries; null uses the system clock.</param>

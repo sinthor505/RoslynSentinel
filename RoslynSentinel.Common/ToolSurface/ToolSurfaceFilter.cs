@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 // ToolSurfaceFilter.cs - the one enabled-name set (Q18); thread-safe (lock); registered once per host from one
 // resolved surface; the controller is its only runtime writer.
 namespace RoslynSentinel.Common.ToolSurface;
@@ -16,7 +13,7 @@ public sealed class ToolSurfaceFilter
         _enabled = new HashSet<string>(_startup, StringComparer.Ordinal);
     }
 
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly HashSet<string> _startup;
     private readonly HashSet<string> _locked;
     private readonly HashSet<string> _enabled; // guarded by _gate

@@ -235,7 +235,7 @@ public static class StaticConversionEdits
     internal static string Shorten(SyntaxNode node)
     {
         var text = string.Join(" ", node.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return text.Length > 60 ? text.Substring(0, 57) + "..." : text;
+        return text.Length > 60 ? string.Concat(text.AsSpan(0, 57), "...") : text;
     }
 
     private static bool IsConverted(ISymbol? symbol, ISet<ISymbol> convertedSymbols) => symbol != null && convertedSymbols.Contains(symbol.OriginalDefinition);

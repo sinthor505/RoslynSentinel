@@ -2,7 +2,7 @@ namespace RoslynSentinel.Common;
 
 public record PathDrivenTestReport(
     string MethodName,
-    FilePathWrapper filePath,
+    FilePathWrapper FilePath,
     string ClassName,
     int PathCount,
     List<PathDrivenTestCase> TestCases,

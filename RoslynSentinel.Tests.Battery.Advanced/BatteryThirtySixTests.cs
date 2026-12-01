@@ -141,7 +141,7 @@ class C {
         var results = await _securityEngine.FindHardcodedPathsAsync();
         Assert.That(results, Has.Count.EqualTo(1), "Solution-wide scan should find exactly one hardcoded path");
         Assert.That(results[0].IssueType, Is.EqualTo("HardcodedPath"));
-        Assert.That(results[0].filePath.Absolute, Does.EndWith("Paths.cs"), "FilePathWrapper must be set on the finding");
+        Assert.That(results[0].FilePath.Absolute, Does.EndWith("Paths.cs"), "FilePathWrapper must be set on the finding");
     }
 
     [Test]

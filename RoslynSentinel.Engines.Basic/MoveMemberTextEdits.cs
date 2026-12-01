@@ -124,7 +124,7 @@ public static class MoveMemberTextEdits
             {
                 if (lines[i].Length > 0 && lines[i].StartsWith(fromIndent, StringComparison.Ordinal))
                 {
-                    lines[i] = toIndent + lines[i].Substring(fromIndent.Length);
+                    lines[i] = string.Concat(toIndent, lines[i].AsSpan(fromIndent.Length));
                 }
             }
         }

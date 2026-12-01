@@ -898,7 +898,7 @@ public class SignatureEditEngine
             {
                 var fileMethodNames = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(methodNode => methodNode.Identifier.Text);
                 var fileCtorNames = root.DescendantNodes().OfType<ConstructorDeclarationSyntax>().Select(ctorNode => ctorNode.Identifier.Text);
-                return Refuse($"Method or constructor '{methodName}' was not found in '{filePath}' (a constructor is matched by its class name). Nothing was changed. " + DeclarationNotFoundDetail.Build("method or constructor", "methodName", methodName, fileMethodNames.Concat(fileCtorNames), filePath.ToString()));
+                return Refuse($"Method or constructor '{methodName}' was not found in '{filePath}' (a constructor is matched by its class name). Nothing was changed. " + DeclarationNotFoundDetail.Build("method or constructor", nameof(methodName), methodName, fileMethodNames.Concat(fileCtorNames), filePath.ToString()));
             }
         }
 

@@ -1,6 +1,4 @@
-using System;
 using System.Globalization;
-using System.IO;
 
 namespace RoslynSentinel.Common.AgentLoop;
 
@@ -17,7 +15,7 @@ public static class EvalQueueSetupMarker
 
     public static readonly StartupSetting<string?> JobSetting = StartupSetting.String(null, JobEnvironmentVariable, null, "Job id the evalqueue script is running; when present, the process writes the setup-complete marker.", SettingScope.AgentLoop, SettingKind.Live);
 
-    private static readonly object Gate = new object();
+    private static readonly Lock Gate = new Lock();
     private static string? lastWrittenJobId;
 
     /// <summary>Returns the marker path for a job id under the given scratch root.</summary>

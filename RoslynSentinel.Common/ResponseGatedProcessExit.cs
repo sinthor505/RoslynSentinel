@@ -27,7 +27,7 @@ public sealed class ResponseGatedProcessExit
     private readonly Action _exit;
     private readonly TimeSpan _grace;
     private readonly TimeSpan _fallback;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private RequestId? _expected;
     private int _exitStarted;
 

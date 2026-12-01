@@ -239,24 +239,24 @@ public class CoreRefactoringService
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
-            if (entry.originalIndex is not int index || index < 0 || index >= existing.Count)
+            if (entry.OriginalIndex is not int index || index < 0 || index >= existing.Count)
             {
                 continue;
             }
 
             var current = existing[index];
-            var typeDiffers = !string.IsNullOrWhiteSpace(entry.type) && WithoutWhitespace(entry.type) != WithoutWhitespace(current.Type);
-            var nameDiffers = !string.IsNullOrWhiteSpace(entry.name) && entry.name.Trim() != current.Name;
+            var typeDiffers = !string.IsNullOrWhiteSpace(entry.Type) && WithoutWhitespace(entry.Type) != WithoutWhitespace(current.Type);
+            var nameDiffers = !string.IsNullOrWhiteSpace(entry.Name) && entry.Name.Trim() != current.Name;
             if (!typeDiffers && !nameDiffers)
             {
                 continue;
             }
 
-            var asks = typeDiffers && nameDiffers ? $"type {entry.type} / name {entry.name}" : typeDiffers ? $"type {entry.type}" : $"name {entry.name}";
+            var asks = typeDiffers && nameDiffers ? $"type {entry.Type} / name {entry.Name}" : typeDiffers ? $"type {entry.Type}" : $"name {entry.Name}";
             return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type and name; entry {i} (0-based) has originalIndex {index} and asks for {asks}, the existing parameter is {current.Type} {current.Name}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
         }
 
-        var isIdentity = entries.Count == existing.Count && entries.Select((entry, position) => entry.originalIndex == position).All(same => same);
+        var isIdentity = entries.Count == existing.Count && entries.Select((entry, position) => entry.OriginalIndex == position).All(same => same);
         return isIdentity
             ? new ResultError(ToolErrorCode.InvalidArgument, $"The requested parameter list equals the current one ({existing.Count} parameter(s), same order, none added or removed), so nothing would change. Option: pass the changed list - reorder the originalIndex entries, omit an originalIndex to remove that parameter, or add a {{name, type, defaultValue}} entry.")
             : null;
@@ -275,14 +275,14 @@ public class CoreRefactoringService
             var specs = new List<SignatureParameterSpec>();
             foreach (var p in parameters)
             {
-                if (p.originalIndex is int idx)
+                if (p.OriginalIndex is int idx)
                 {
                     specs.Add(new ExistingParameterSpec(idx));
                 }
                 // With oldSignature auto or keepAsDeprecatedWrapper a new parameter without a defaultValue is passed through so the engine refuses it with its own explanation (the call sites and the wrapper have nothing to pass).
-                else if (!string.IsNullOrEmpty(p.name) && !string.IsNullOrEmpty(p.type) && (!string.IsNullOrEmpty(p.defaultValue) || oldSignature != ChangeSignatureOldSignature.remove))
+                else if (!string.IsNullOrEmpty(p.Name) && !string.IsNullOrEmpty(p.Type) && (!string.IsNullOrEmpty(p.DefaultValue) || oldSignature != ChangeSignatureOldSignature.remove))
                 {
-                    specs.Add(new NewParameterSpec(p.name, p.type, p.defaultValue ?? string.Empty));
+                    specs.Add(new NewParameterSpec(p.Name, p.Type, p.DefaultValue ?? string.Empty));
                 }
                 else
                 {

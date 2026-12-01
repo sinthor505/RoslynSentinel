@@ -78,7 +78,7 @@ public static class BatchFailureMessage
             return line;
         }
 
-        return line.Substring(0, OneLineMaxChars - 3) + "...";
+        return string.Concat(line.AsSpan(0, OneLineMaxChars - 3), "...");
     }
 
     private static string CutEntry(string entry, int perEntry)

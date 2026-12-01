@@ -22,13 +22,13 @@ public sealed class ToolSurfaceController
 
     // Serializes ApplyToolset calls. Held across the createTool callback and the SDK collection mutation; the
     // collection's Changed handler (Refresh) runs on the applying thread while this gate is held.
-    private readonly object _applyGate = new();
+    private readonly Lock _applyGate = new();
 
     // Guards _current/_built/_subscribed only. Lock order is _applyGate -> _lock, never the reverse (an apply's own
     // Changed handler calls Refresh, which takes _lock while the apply holds _applyGate). _lock is never held
     // while calling into the SDK collection or ToolsetService. Refresh reads _runtimeLayer without a lock: the
     // layer is an immutable dictionary replaced wholesale by reference.
-    private readonly object _lock = new();
+    private readonly Lock _lock = new();
 
     // The runtime toolsets currently on and the tool instances each apply added. Replaced, never mutated.
     private volatile IReadOnlyDictionary<ToolSetName, IReadOnlyList<McpServerTool>> _runtimeLayer =

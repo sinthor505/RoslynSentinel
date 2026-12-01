@@ -117,7 +117,7 @@ public class MemberExtractionEngine
         {
             if (!named.Any(m => m.Name == name))
             {
-                throw MemberRefactoringNotFound.Method(name, root, filePath.ToString(), "methodNames");
+                throw MemberRefactoringNotFound.Method(name, root, filePath.ToString(), nameof(methodNames));
             }
         }
 

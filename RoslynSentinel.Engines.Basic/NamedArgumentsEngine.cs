@@ -142,7 +142,7 @@ public sealed class NamedArgumentsEngine
                 if (projects.Count == 0)
                 {
                     // The retry names the parameter this tool takes the project in (scopeName), not the shared default.
-                    return ([], new ResultError(ToolErrorCode.NotFound, ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), "scopeName")));
+                    return ([], new ResultError(ToolErrorCode.NotFound, ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName))));
                 }
 
                 return (projects.SelectMany(p => p.Documents).ToList(), null);

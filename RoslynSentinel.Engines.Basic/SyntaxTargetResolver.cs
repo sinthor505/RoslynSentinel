@@ -476,7 +476,7 @@ public static class SyntaxTargetResolver
                 return LocalFunctionDescription(c);
             }
 
-            var text = c.Preview.Length > 50 ? c.Preview.Substring(0, 47) + "..." : c.Preview;
+            var text = c.Preview.Length > 50 ? string.Concat(c.Preview.AsSpan(0, 47), "...") : c.Preview;
             return $"line {c.StartLine} `{text}`";
         });
         var count = candidates.Count;
@@ -603,7 +603,7 @@ public static class SyntaxTargetResolver
             var preview = node.ToString().Split('\n').First().Trim();
             if (preview.Length > 80)
             {
-                preview = preview.Substring(0, 77) + "...";
+                preview = string.Concat(preview.AsSpan(0, 77), "...");
             }
 
             results.Add(new SyntaxNodeCandidate(node, kind, candidateName, containingTypeName, startLine, endLine, preview, enclosingMemberName));

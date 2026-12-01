@@ -21,7 +21,7 @@ public class EditAttributionLedger
     /// <summary>Maximum length of a stored reason.</summary>
     public const int MaxReasonLength = 200;
 
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly Dictionary<string, List<EditAttribution>> _byPath = new(PathComparison.Comparer);
     private long _seq;
 

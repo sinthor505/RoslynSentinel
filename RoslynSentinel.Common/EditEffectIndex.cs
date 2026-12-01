@@ -10,7 +10,7 @@ public class EditEffectIndex
     /// <summary>Maximum effects kept; the oldest is dropped first.</summary>
     public const int MaxEffects = 500;
 
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
 
     // Oldest first. A single list rather than a dictionary per name: the bound is global, and Find scans at most MaxEffects entries.
     private readonly List<EditEffect> _effects = [];

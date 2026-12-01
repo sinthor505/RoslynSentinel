@@ -12,6 +12,6 @@ public record SourceTransformResult(
     string UpdatedSource,
     bool WroteToFile,
     bool WorkspaceUpdated,
-    FilePathWrapper filePath
+    FilePathWrapper FilePath
 );
 // v2 -> ScanOptions() now derived from ScanTools.scan_descriptors (single source of truth)

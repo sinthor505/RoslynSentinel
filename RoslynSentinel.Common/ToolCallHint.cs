@@ -14,7 +14,7 @@ public static class ToolCallHint
 {
     private const string ReasonPlaceholder = "\"<why you call this>\"";
 
-    private static readonly object FallbackLock = new();
+    private static readonly Lock FallbackLock = new();
 
     /// <summary>Explicit override set through the Current setter; null means no override.</summary>
     private static ToolSignatureCatalog? _override;

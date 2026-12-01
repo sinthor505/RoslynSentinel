@@ -1,7 +1,7 @@
 namespace RoslynSentinel.Common;
 
 public record CodeInventoryReport(
-    FilePathWrapper filePath,
+    FilePathWrapper FilePath,
     List<string> Namespaces,
     List<string> Classes,
     List<string> Interfaces,

@@ -1315,7 +1315,7 @@ public class WorkspaceReadNavigationService
             string? warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;
             var payload = new TextSearchResult(literalResults, regexResults, regexOverlapCount, regexPatternValid);
             var allMatches = literalResults.Concat(regexResults).ToList();
-            var matchSummary = SummarizeListResult.Build(allMatches, m => m.filePath.Absolute);
+            var matchSummary = SummarizeListResult.Build(allMatches, m => m.FilePath.Absolute);
             // ListSummary and its message describe the returned rows; when the cap cut some, say returned of total rather than present the capped count as the total.
             var summaryMessage = totalMatchCount > returnedMatchCount
                 ? $"{returnedMatchCount} of {totalMatchCount} matches returned across {matchSummary.FileCount} file{(matchSummary.FileCount == 1 ? "" : "s")}."

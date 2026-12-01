@@ -80,7 +80,7 @@ public record ActiveToolSurface
     // Read by IsCallable for the runtime-toolset rule.
     private Func<ToolSurfaceSnapshot?>? _liveSnapshot;
 
-    private static readonly object DeclaringClassesLock = new();
+    private static readonly Lock DeclaringClassesLock = new();
     private static int _declaringClassesAssemblyCount = -1;
     private static IReadOnlyDictionary<string, string> _declaringClassByTool = new Dictionary<string, string>();
 

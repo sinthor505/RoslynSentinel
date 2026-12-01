@@ -29,7 +29,7 @@ public sealed class ClassCandidateSummary
 {
     public string ClassName { get; set; } = string.Empty;
     public string ProjectName { get; set; } = string.Empty;  // .csproj name, not full path
-    public FilePathWrapper filePath { get; set; } = string.Empty;  // absolute path to the source file
+    public FilePathWrapper FilePath { get; set; } = string.Empty;  // absolute path to the source file
     public int Count
     {
         get; set;

@@ -1,16 +1,12 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
-using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Engines.Core.CompilationWarmup;
 
 /// <summary>Drives background compilation warm-up in response to workspace load, reload and swap events.</summary>
 public sealed class CompilationWarmupCoordinator : IWorkspaceWarmup
 {
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly ICompilationWarmupPass _pass;
     private readonly CompilationWarmupSettings _settings;
     private readonly ILogger<CompilationWarmupCoordinator> _logger;

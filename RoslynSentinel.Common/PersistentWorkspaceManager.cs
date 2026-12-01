@@ -117,7 +117,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // LoadState.LoadInProgress and SolutionLoadStatus. Mutated only under _loadStatusSync (never
     // _solutionLock) via BeginLoadTracking/EndLoadTracking; read lock-free with Volatile.Read.
     private int _loadsInProgress;
-    private readonly object _loadStatusSync = new();
+    private readonly Lock _loadStatusSync = new();
     // Outcome of the last finished load (a SolutionLoadStatus value); written before _loadsInProgress falls to zero.
     private int _terminalLoadStatus;
     // Completed when the pending-load count returns to zero; null while no load is pending.

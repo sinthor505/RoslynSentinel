@@ -46,7 +46,7 @@ public class SeededEngineFindingTests
 
         Assert.That(issues, Has.Count.EqualTo(1), "Exactly one unguarded parameter is seeded.");
         var issue = issues[0];
-        Assert.That(issue.filePath.Absolute, Is.Not.Null.And.Not.Empty);
+        Assert.That(issue.FilePath.Absolute, Is.Not.Null.And.Not.Empty);
         Assert.That(issue.Type, Is.EqualTo("MissingNullCheck"));
         Assert.That(issue.Description, Does.Contain("'text'").And.Contain("'Len'"));
         Assert.That(issue.Line, Is.EqualTo(3));
@@ -127,7 +127,7 @@ public class SeededEngineFindingTests
 
         Assert.That(issues, Has.Count.EqualTo(1), "Exactly one hardcoded secret is seeded.");
         var issue = issues[0];
-        Assert.That(issue.filePath.Absolute, Is.Not.Null.And.Not.Empty);
+        Assert.That(issue.FilePath.Absolute, Is.Not.Null.And.Not.Empty);
         Assert.That(issue.IssueType, Is.EqualTo("HardcodedSecret"));
         Assert.That(issue.Description, Does.Contain("'password'"));
         Assert.That(issue.Line, Is.EqualTo(3));

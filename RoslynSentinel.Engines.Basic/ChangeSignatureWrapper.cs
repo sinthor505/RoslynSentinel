@@ -391,6 +391,6 @@ internal static class ChangeSignatureWrapper
     private static string OneLine(string text)
     {
         var collapsed = Regex.Replace(text, @"\s+", " ").Trim();
-        return collapsed.Length <= 160 ? collapsed : collapsed.Substring(0, 157) + "...";
+        return collapsed.Length <= 160 ? collapsed : string.Concat(collapsed.AsSpan(0, 157), "...");
     }
 }

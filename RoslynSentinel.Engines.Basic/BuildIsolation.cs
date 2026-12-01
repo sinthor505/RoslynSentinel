@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Management;
 using System.Runtime.Versioning;
-using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -437,13 +436,22 @@ public sealed class BuildGateBusyException : Exception
     }
 
     /// <summary>The operation holding the gate, or null when it was released between the timeout and the read.</summary>
-    public string? InFlightOperation { get; }
+    public string? InFlightOperation
+    {
+        get;
+    }
 
     /// <summary>When the holder acquired the gate (UTC), or null as for <see cref="InFlightOperation"/>.</summary>
-    public DateTime? InFlightStartedUtc { get; }
+    public DateTime? InFlightStartedUtc
+    {
+        get;
+    }
 
     /// <summary>The operation that gave up waiting.</summary>
-    public string RequestedOperation { get; }
+    public string RequestedOperation
+    {
+        get;
+    }
 }
 
 /// <summary>Holds a <see cref="BuildGate"/> until disposed. Disposing more than once is harmless.</summary>
@@ -474,7 +482,7 @@ public sealed class BuildGate
     public bool IsBusy => _semaphore.CurrentCount == 0;
 
     private readonly SemaphoreSlim _semaphore = new(1, 1);
-    private readonly object _holderLock = new();
+    private readonly Lock _holderLock = new();
     private string? _holderOperation;
     private DateTime? _holderStartedUtc;
 

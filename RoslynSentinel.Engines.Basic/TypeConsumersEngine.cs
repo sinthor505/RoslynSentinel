@@ -64,7 +64,7 @@ public sealed class TypeConsumersEngine
         {
             foreach (var name in treatAsTestProjects)
             {
-                namedTestProjects.Add(ProjectLookup.RequireProject(solution, name, paramName: "treatAsTestProjects").Name);
+                namedTestProjects.Add(ProjectLookup.RequireProject(solution, name, paramName: nameof(treatAsTestProjects)).Name);
             }
         }
 

@@ -8,7 +8,7 @@ public class SentinelConfiguration
 {
     private readonly ConcurrentDictionary<string, bool> _features = new(StringComparer.Ordinal);
     private AnalyzerRuleStore? _store;
-    private readonly object _storeLock = new();
+    private readonly Lock _storeLock = new();
 
     public SentinelConfiguration()
     {

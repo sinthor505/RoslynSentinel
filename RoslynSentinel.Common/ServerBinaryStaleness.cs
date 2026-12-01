@@ -33,7 +33,7 @@ public static class ServerBinaryStaleness
     private const string AssemblyPrefix = "RoslynSentinel.";
 
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(5);
-    private static readonly object Gate = new();
+    private static readonly Lock Gate = new();
     private static ServerBinaryStalenessReport? _cached;
     private static long _cachedAtTimestamp;
     private static volatile bool _cacheInvalidated;

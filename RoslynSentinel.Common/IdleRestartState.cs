@@ -9,7 +9,7 @@ namespace RoslynSentinel.Common;
 /// </summary>
 public static class IdleRestartState
 {
-    private static readonly object _gate = new();
+    private static readonly Lock _gate = new();
     private static string? _lastUnmetGuard;
     private static DateTime? _lastCheckedUtc;
 

@@ -111,7 +111,7 @@ public class WorkspaceFileEditService
     {
         private const int MaxEntriesPerFile = 3;
         private readonly Dictionary<string, List<(string? OldContent, string NewContent)>> _byFile = new(StringComparer.OrdinalIgnoreCase);
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
 
         private static string Key(string path)
         {
@@ -216,7 +216,7 @@ public class WorkspaceFileEditService
     {
         private const int MaxEntriesPerFile = 3;
         private readonly Dictionary<string, List<(string OldContent, string NewContent, string WrittenContent, string ChangeId)>> _byFile = new(StringComparer.OrdinalIgnoreCase);
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
 
         private static string Key(string path)
         {
@@ -283,7 +283,7 @@ public class WorkspaceFileEditService
     private sealed class InFlightEditMemory
     {
         private readonly Dictionary<Guid, List<(string Path, string NewContent)>> _byCall = new();
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
 
         private static string Key(string path)
         {

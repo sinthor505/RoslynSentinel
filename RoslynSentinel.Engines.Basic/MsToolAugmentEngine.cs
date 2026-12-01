@@ -120,7 +120,7 @@ public class MsToolAugmentEngine
         if (field == null)
         {
             var declaredFields = root.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(f => f.Declaration.Variables).Select(v => v.Identifier.Text);
-            return MsAugmentResult.Fail(MemberRefactoringNotFound.DeclarationMessage("field", fieldName, "fieldName", declaredFields, filePath.Absolute), ToolErrorCode.NotFound);
+            return MsAugmentResult.Fail(MemberRefactoringNotFound.DeclarationMessage("field", fieldName, nameof(fieldName), declaredFields, filePath.Absolute), ToolErrorCode.NotFound);
         }
 
         // ── Compute names ──
@@ -1267,7 +1267,7 @@ public class MsToolAugmentEngine
         if (typeDecl == null)
         {
             // The names offered are every class, struct, interface and record declared in the file (the lookup above matches TypeDeclarationSyntax).
-            return MsAugmentResult.Fail(MemberRefactoringNotFound.DeclarationMessage("type", typeName, "typeName", root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(t => t.Identifier.Text), filePath.Absolute), ToolErrorCode.NotFound);
+            return MsAugmentResult.Fail(MemberRefactoringNotFound.DeclarationMessage("type", typeName, nameof(typeName), root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(t => t.Identifier.Text), filePath.Absolute), ToolErrorCode.NotFound);
         }
 
         if (typeDecl.Members.OfType<MethodDeclarationSyntax>()
@@ -1487,7 +1487,7 @@ public class MsToolAugmentEngine
             {
                 // With extractEntireBody, contextSnippet carries the method name, so the wanted name and the retry parameter are contextSnippet.
                 return MsAugmentResult.Fail(
-                    MemberRefactoringNotFound.DeclarationMessage("method", contextSnippet, "contextSnippet", MemberRefactoringNotFound.MethodNames(root), filePath.Absolute)
+                    MemberRefactoringNotFound.DeclarationMessage("method", contextSnippet, nameof(contextSnippet), MemberRefactoringNotFound.MethodNames(root), filePath.Absolute)
                     + " With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted.", ToolErrorCode.NotFound);
             }
 

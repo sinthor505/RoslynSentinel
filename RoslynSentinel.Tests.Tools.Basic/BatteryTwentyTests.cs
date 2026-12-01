@@ -659,7 +659,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        var matchedFiles = payload.LiteralResults.Select(m => m.filePath.Absolute).Distinct().ToList();
+        var matchedFiles = payload.LiteralResults.Select(m => m.FilePath.Absolute).Distinct().ToList();
         Assert.That(matchedFiles, Has.Count.EqualTo(2), "both alternatives in the brace group should match");
     }
 
@@ -676,7 +676,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Select(m => m.filePath.Absolute).Distinct().Count(), Is.EqualTo(2));
+        Assert.That(payload.LiteralResults.Select(m => m.FilePath.Absolute).Distinct().Count(), Is.EqualTo(2));
     }
 
 
@@ -745,7 +745,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Select(m => m.filePath.Absolute).Distinct().Count(), Is.EqualTo(expectedFiles));
+        Assert.That(payload.LiteralResults.Select(m => m.FilePath.Absolute).Distinct().Count(), Is.EqualTo(expectedFiles));
     }
 
 
@@ -783,8 +783,8 @@ public class BatteryTwentyTests
 
         var firstPayload = (TextSearchResult)firstRun.SuccessData!;
         var secondPayload = (TextSearchResult)secondRun.SuccessData!;
-        var firstOrder = firstPayload.LiteralResults.Select(m => m.filePath.Absolute).ToList();
-        var secondOrder = secondPayload.LiteralResults.Select(m => m.filePath.Absolute).ToList();
+        var firstOrder = firstPayload.LiteralResults.Select(m => m.FilePath.Absolute).ToList();
+        var secondOrder = secondPayload.LiteralResults.Select(m => m.FilePath.Absolute).ToList();
 
         Assert.That(firstOrder, Is.EqualTo(secondOrder), "identical repeated searches must return matches in the same order");
         Assert.That(firstOrder, Is.Ordered, "results should be sorted deterministically (by file path)");
@@ -843,7 +843,7 @@ public class BatteryTwentyTests
             var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 5);
 
             var payload = (TextSearchResult)result.SuccessData!;
-            Assert.That(payload.LiteralResults.Select(r => Path.GetFileName(r.filePath.Absolute)), Is.EqualTo(expectedFiles), $"run {run}: the cap must keep the first five matches by path");
+            Assert.That(payload.LiteralResults.Select(r => Path.GetFileName(r.FilePath.Absolute)), Is.EqualTo(expectedFiles), $"run {run}: the cap must keep the first five matches by path");
             Assert.That(result.TotalRecords, Is.EqualTo(40), $"run {run}");
             Assert.That(result.HasMoreData, Is.True, $"run {run}");
         }

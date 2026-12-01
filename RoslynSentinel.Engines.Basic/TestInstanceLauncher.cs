@@ -806,7 +806,7 @@ public sealed class TestInstanceLauncher
     private sealed class OutputCapture : IDisposable
     {
         private const int TailLines = 20;
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private readonly Queue<string> _tail = new();
         private readonly StreamWriter _writer;
         private bool _disposed;

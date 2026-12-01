@@ -60,7 +60,7 @@ namespace ExpressRecipe.Services
     }
 }");
         var report = await _engine.GetCodeInventoryAsync("Test.cs");
-        Assert.That(report.filePath.Absolute, Is.EqualTo("Test.cs"));
+        Assert.That(report.FilePath.Absolute, Is.EqualTo("Test.cs"));
         Assert.That(report.Namespaces, Contains.Item("ExpressRecipe.Services"));
         Assert.That(report.Classes, Contains.Item("ProductService"));
         Assert.That(report.Interfaces, Contains.Item("IProductService"));

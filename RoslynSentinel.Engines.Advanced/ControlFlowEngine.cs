@@ -2,8 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using RoslynSentinel.Common;
-
 namespace RoslynSentinel.Engines.Advanced;
 
 public record ControlFlowAnalysisResult(
@@ -60,7 +58,7 @@ public record TestCoverageMap(
     bool HasAnyCoverage);
 
 public record EnumSwitchGap(
-    FilePathWrapper filePath,
+    FilePathWrapper FilePath,
     int Line,
     string EnumTypeName,
     List<string> MissingMembers,

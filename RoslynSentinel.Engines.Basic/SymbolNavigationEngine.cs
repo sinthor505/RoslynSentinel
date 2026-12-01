@@ -1685,7 +1685,7 @@ public class SymbolNavigationEngine
                 if (symbol == null)
                 {
                     throw new ToolNotFoundException(
-                        MemberRefactoringNotFound.DeclarationMessage("symbol", symbolName, "symbolName", MemberRefactoringNotFound.MemberNames(root), filePath) +
+                        MemberRefactoringNotFound.DeclarationMessage("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath) +
                         " The lookup never ran, so this is not a zero-references result. Omitting filePath resolves symbolName by name across the solution.", MissingTargetKinds.Symbol, missingTargetName: symbolName);
                 }
             }
@@ -2090,7 +2090,7 @@ public class SymbolNavigationEngine
                     symbol ??= FindPositionalRecordProperty(model, root, symbolName);
                     if (symbol == null)
                     {
-                        scopedResolutionFailure = MemberRefactoringNotFound.DeclarationMessage("symbol", symbolName, "symbolName", MemberRefactoringNotFound.MemberNames(root), filePath);
+                        scopedResolutionFailure = MemberRefactoringNotFound.DeclarationMessage("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath);
                         scopedFailureNamesCandidates = true;
                     }
                 }
@@ -2725,7 +2725,7 @@ public class SymbolNavigationEngine
             var text = c.ToString().Split('\n').First().Trim();
             if (text.Length > 50)
             {
-                text = text.Substring(0, 47) + "...";
+                text = string.Concat(text.AsSpan(0, 47), "...");
             }
 
             return $"line {line} `{text}`";
@@ -3097,7 +3097,7 @@ public class SymbolNavigationEngine
         if (containerNode == null || containerNode is not TypeDeclarationSyntax typeDecl)
         {
             throw new ToolNotFoundException(
-                MemberRefactoringNotFound.DeclarationMessage("container", containerName, "containerName", MemberRefactoringNotFound.TypeNames(root), filePath.ToString()) +
+                MemberRefactoringNotFound.DeclarationMessage("container", containerName, nameof(containerName), MemberRefactoringNotFound.TypeNames(root), filePath.ToString()) +
                 " Searched: class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. " +
                 $"{ToolCallHint.Call("Search", ("mode", "text"), ("query", containerName))} finds the name as text.", MissingTargetKinds.Container, containerName);
         }
@@ -3253,7 +3253,7 @@ public class SymbolNavigationEngine
                     {
                         var entries = candidates.Select(c =>
                         {
-                            var text = c.Preview.Length > 50 ? c.Preview.Substring(0, 47) + "..." : c.Preview;
+                            var text = c.Preview.Length > 50 ? string.Concat(c.Preview.AsSpan(0, 47), "...") : c.Preview;
                             return $"line {c.StartLine} `{text}`";
                         });
                         hint = $"'{memberName}' matches {candidates.Count} declarations in this file: {string.Join(", ", entries)}. ReadFile takes no contextSnippet; ReadFile with startLine/endLine reads one of these lines, and {ToolCallHint.Call("Member", ("operation", "view"), ("memberName", memberName), ("contextSnippet", "<its declaration line>"))} returns one by its declaration line.";

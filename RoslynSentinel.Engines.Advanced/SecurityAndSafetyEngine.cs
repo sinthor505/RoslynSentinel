@@ -2,11 +2,9 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using RoslynSentinel.Common;
-
 namespace RoslynSentinel.Engines.Advanced;
 
-public record SafetyIssue(FilePathWrapper filePath, int Line, int Column, string Type, string Description);
+public record SafetyIssue(FilePathWrapper FilePath, int Line, int Column, string Type, string Description);
 
 public class SecurityAndSafetyEngine
 {

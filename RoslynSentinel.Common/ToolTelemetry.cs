@@ -56,7 +56,7 @@ public sealed class ToolTelemetry
     // oldest first, and the count of calls started so far. Counts are APPROXIMATE with concurrent subagents: stdio carries
     // no session id, so interleaved agents can consume each other's suggestions (and push each other's past the call-distance
     // limit).
-    private readonly object _guidanceGate = new();
+    private readonly Lock _guidanceGate = new();
     private readonly List<PendingSuggestion> _pending = [];
     private long _callSequence;
 
@@ -339,7 +339,7 @@ public sealed class ToolTelemetry
 
     private sealed class ToolEntry
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private readonly Dictionary<string, int> _errorsByCode = new(StringComparer.Ordinal);
         private long _calls;
         private long _errors;

@@ -26,7 +26,7 @@ public class ApiGenerationEngine
         var controller = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == controllerName).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", controllerName);
         if (controller == null)
         {
-            throw new ToolNotFoundException($"Controller class '{controllerName}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", "controllerName", controllerName, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, controllerName);
+            throw new ToolNotFoundException($"Controller class '{controllerName}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", nameof(controllerName), controllerName, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, controllerName);
         }
 
         var sb = new System.Text.StringBuilder();
@@ -120,7 +120,7 @@ public class ApiGenerationEngine
         var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", "className", className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
         }
 
         // Helper: check whether a property already carries an attribute (avoids duplicates)

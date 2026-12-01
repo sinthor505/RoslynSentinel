@@ -245,7 +245,7 @@ public class AdvancedRefactoringEngine
         var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' was not found in '{System.IO.Path.GetFileName(filePath)}'." + " " + DeclarationNotFoundDetail.Build(MissingTargetKinds.Class, "className", className, classRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath), MissingTargetKinds.Class, className);
+            throw new ToolNotFoundException($"Class '{className}' was not found in '{System.IO.Path.GetFileName(filePath)}'." + " " + DeclarationNotFoundDetail.Build(MissingTargetKinds.Class, nameof(className), className, classRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath), MissingTargetKinds.Class, className);
         }
 
         // Collect public non-static non-override methods and properties from the class

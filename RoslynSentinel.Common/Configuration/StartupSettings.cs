@@ -41,7 +41,7 @@ public static class StartupSettings
     // Discovery cache, guarded by GroupLock: one entry per group type so Name is set once and every path
     // (Discover, ConfigureAll, ConfigureGroup) sees the same setting instances. SettingGroupType maps a setting
     // back to its group so ConfigureAll can run the touched groups' PostConfigure from a flat setting list.
-    private static readonly object GroupLock = new();
+    private static readonly Lock GroupLock = new();
     private static readonly Dictionary<Type, IReadOnlyList<StartupSetting>> GroupSettings = new();
     private static readonly Dictionary<Type, MethodInfo?> GroupPostConfigure = new();
     private static readonly ConditionalWeakTable<StartupSetting, Type> SettingGroupType = new();

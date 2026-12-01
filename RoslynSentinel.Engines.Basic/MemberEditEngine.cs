@@ -145,7 +145,7 @@ public class MemberEditEngine
             var lines = member.ToString().Split('\n').Select(l => l.Trim()).ToList();
             var headerIndex = Math.Max(0, lines.FindIndex(l => l.Length > 0 && !l.StartsWith('[')));
             var header = lines[headerIndex];
-            var shown = header.Length > 100 ? header.Substring(0, 100) + "..." : header;
+            var shown = header.Length > 100 ? string.Concat(header.AsSpan(0, 100), "...") : header;
             var line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1 + headerIndex;
             candidates.Add(new AmbiguousCandidate(filePath.ToString(), line, member.Kind().ToString().Replace("Declaration", string.Empty).ToLowerInvariant(), shown, containerName, shown, null, true));
         }

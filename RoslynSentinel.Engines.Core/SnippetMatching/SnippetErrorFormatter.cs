@@ -927,7 +927,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                 {
                     if (shown == 0)
                     {
-                        sb.Append('\n').Append(line.Substring(0, Math.Min(line.Length, Math.Max(remaining, 40)))).Append(" (line truncated)");
+                        sb.Append('\n').Append(line.AsSpan(0, Math.Min(line.Length, Math.Max(remaining, 40)))).Append(" (line truncated)");
                         shown++;
                     }
 

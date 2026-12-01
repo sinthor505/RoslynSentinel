@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace RoslynSentinel.Engines.Advanced;
 
 public record DuplicateBlockLocation(
-    FilePathWrapper filePath,
+    FilePathWrapper FilePath,
     string MethodName,
     string ContainingType,
     int StartLine,

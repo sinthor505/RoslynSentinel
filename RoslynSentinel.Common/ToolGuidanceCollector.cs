@@ -27,7 +27,7 @@ public sealed class ToolGuidanceCollector : IDisposable
 
     private static readonly AsyncLocal<ToolGuidanceCollector?> Slot = new();
 
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly List<(string ToolName, string? Operation)> _items = [];
     private readonly ToolGuidanceCollector? _previous;
     private bool _closed;

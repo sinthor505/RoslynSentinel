@@ -48,7 +48,7 @@ public static class NameTargetLookup
             var path = string.IsNullOrEmpty(m.SyntaxTree.FilePath) ? "<unknown>" : m.SyntaxTree.FilePath;
             var line = m.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             var firstLine = m.ToString().Split('\n')[0].Trim();
-            var snippet = firstLine.Length > 80 ? firstLine.Substring(0, 80) + "..." : firstLine;
+            var snippet = firstLine.Length > 80 ? string.Concat(firstLine.AsSpan(0, 80), "...") : firstLine;
             return $"{path}:{line} `{snippet}`";
         });
         var next = retryCall is null

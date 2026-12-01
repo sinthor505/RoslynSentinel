@@ -21,7 +21,7 @@ public sealed class FileMoveMemory
     public static FileMoveMemory Shared { get; } = new();
 
     private readonly Dictionary<string, (string NewPath, string ToolName)> _moves = new(PathComparison.Comparer);
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
 
     /// <summary>Records that <paramref name="toolName"/> moved the file at <paramref name="oldPath"/> to <paramref name="newPath"/> (both absolute).</summary>
     public void Record(string oldPath, string newPath, string toolName)

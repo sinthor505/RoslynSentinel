@@ -5,14 +5,13 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
-public record GenerationResult(FilePathWrapper filePath, string Content);
+public record GenerationResult(FilePathWrapper FilePath, string Content);
 
 public record RepositoryInterfaceResult(
     string InterfaceName,
@@ -39,7 +38,10 @@ public record FluentBuilderResult(
 
     // Cause of Error when it is not an internal fault; null means Exception.
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? ErrorCode { get; init; }
+    public string? ErrorCode
+    {
+        get; init;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
@@ -207,7 +209,7 @@ public class CodeGenerationEngine
         var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", "className", className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
         }
 
         if (classNode.Members.OfType<ConstructorDeclarationSyntax>().Any())
@@ -514,7 +516,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", "className", className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
 
         // Determine namespace
         var ns = root?.DescendantNodes()
@@ -621,7 +623,7 @@ public class CodeGenerationEngine
 
         if (typeNode == null)
         {
-            throw new ToolNotFoundException($"Class or record '{className}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("class or record", "className", className, root?.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(t => t is ClassDeclarationSyntax or RecordDeclarationSyntax).Select(t => t.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Type, className);
+            throw new ToolNotFoundException($"Class or record '{className}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("class or record", nameof(className), className, root?.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(t => t is ClassDeclarationSyntax or RecordDeclarationSyntax).Select(t => t.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Type, className);
         }
 
         var ns = root?.DescendantNodes()
@@ -665,7 +667,9 @@ public class CodeGenerationEngine
                 Error: $"No settable public properties or primary constructor parameters found on '{className}'. " +
                        $"generate_fluent_builder is designed for POCOs and records with settable properties, not " +
                        $"DI-injected classes. Consider exposing public properties or using a record type.")
-            { ErrorCode = ToolErrorCode.TargetIneligible };
+            {
+                ErrorCode = ToolErrorCode.TargetIneligible
+            };
         }
 
         var builderClassName = className + "Builder";
@@ -878,7 +882,7 @@ public class CodeGenerationEngine
         var classDecl = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classDecl == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in file." + " " + DeclarationNotFoundDetail.Build("class", "className", className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw new ToolNotFoundException($"Class '{className}' not found in file." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
         }
 
         var classSymbol = semanticModel.GetDeclaredSymbol(classDecl, cancellationToken: cancellationToken) as INamedTypeSymbol;
@@ -905,7 +909,7 @@ public class CodeGenerationEngine
         var ifaceSymbol = ifaceMatches.FirstOrDefault();
         if (ifaceSymbol == null)
         {
-            throw new ToolNotFoundException($"Interface '{interfaceName}' is not in the base list of class '{className}'." + " " + DeclarationNotFoundDetail.Build("interface", "interfaceName", interfaceName, classDecl.BaseList?.Types.Select(bt => bt.Type.ToString()) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Interface, interfaceName);
+            throw new ToolNotFoundException($"Interface '{interfaceName}' is not in the base list of class '{className}'." + " " + DeclarationNotFoundDetail.Build("interface", nameof(interfaceName), interfaceName, classDecl.BaseList?.Types.Select(bt => bt.Type.ToString()) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Interface, interfaceName);
         }
 
         var unimplemented = ifaceSymbol.GetMembers()
@@ -1041,7 +1045,7 @@ public class CodeGenerationEngine
 
         if (propNode == null)
         {
-            throw new ToolNotFoundException($"Property '{propertyName}' not found." + " " + DeclarationNotFoundDetail.Build("property", "propertyName", propertyName, root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString()), MissingTargetKinds.Property, propertyName);
+            throw new ToolNotFoundException($"Property '{propertyName}' not found." + " " + DeclarationNotFoundDetail.Build("property", nameof(propertyName), propertyName, root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString()), MissingTargetKinds.Property, propertyName);
         }
 
         SyntaxNode newRoot = direction switch

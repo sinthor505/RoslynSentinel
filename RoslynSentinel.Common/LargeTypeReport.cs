@@ -1,3 +1,3 @@
 namespace RoslynSentinel.Common;
 
-public record LargeTypeReport(FilePathWrapper filePath, string TypeName, int LineCount);
+public record LargeTypeReport(FilePathWrapper FilePath, string TypeName, int LineCount);

@@ -52,7 +52,7 @@ public sealed record ToolsetChange(
 /// </remarks>
 public sealed class ToolsetService
 {
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly ToolSurfaceController _surface;
     private readonly IServiceProvider _services;
     private readonly IReadOnlySet<string> _supportedClassNames;

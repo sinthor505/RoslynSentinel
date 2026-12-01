@@ -1,7 +1,7 @@
 namespace RoslynSentinel.Common;
 
 public record ReferenceInfo(
-    FilePathWrapper filePath,
+    FilePathWrapper FilePath,
     int Line,
     int Column,
     string Preview

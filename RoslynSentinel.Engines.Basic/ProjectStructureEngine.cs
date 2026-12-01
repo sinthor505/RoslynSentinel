@@ -1874,7 +1874,7 @@ public class SolutionStructureEngine
     {
         // 1. Resolve the source project first: a name that does not resolve must not leave a created target project behind.
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var sourceProject = ProjectLookup.FindProject(solution, sourceProjectName) ?? throw ProjectNotFound(sourceProjectName, solution, "sourceProjectName");
+        var sourceProject = ProjectLookup.FindProject(solution, sourceProjectName) ?? throw ProjectNotFound(sourceProjectName, solution, nameof(sourceProjectName));
 
         // 2. The move itself is not implemented. The former body created the target project and reported "Moved N files"
         // without moving any file, a false success; it now fails before creating anything.

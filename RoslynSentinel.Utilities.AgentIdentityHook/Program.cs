@@ -1,25 +1,28 @@
-public static class Program
+namespace RoslynSentinel.Utilities.AgentIdentityHook
 {
-    public static int Main()
+    public static class Program
     {
-        try
+        public static int Main()
         {
-            using Stream stdin = Console.OpenStandardInput();
-            using MemoryStream buffer = new();
-            stdin.CopyTo(buffer);
-            byte[]? output = RoslynSentinel.Utilities.AgentIdentityHook.AgentIdentityHookTransform.Transform(buffer.ToArray());
-            if (output is not null)
+            try
             {
-                using Stream stdout = Console.OpenStandardOutput();
-                stdout.Write(output, 0, output.Length);
-                stdout.Flush();
+                using Stream stdin = Console.OpenStandardInput();
+                using MemoryStream buffer = new();
+                stdin.CopyTo(buffer);
+                byte[]? output = RoslynSentinel.Utilities.AgentIdentityHook.AgentIdentityHookTransform.Transform(buffer.ToArray());
+                if (output is not null)
+                {
+                    using Stream stdout = Console.OpenStandardOutput();
+                    stdout.Write(output, 0, output.Length);
+                    stdout.Flush();
+                }
             }
-        }
-        catch (Exception)
-        {
-            // Fail open deliberately: this runs on every tool call, so a hook problem must never block one.
-        }
+            catch (Exception)
+            {
+                // Fail open deliberately: this runs on every tool call, so a hook problem must never block one.
+            }
 
-        return 0;
+            return 0;
+        }
     }
 }

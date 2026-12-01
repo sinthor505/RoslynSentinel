@@ -28,7 +28,7 @@ public record MethodFieldUsage(
 
 public record CohesionAnalysis(
     string TypeName,
-    FilePathWrapper filePath,
+    FilePathWrapper FilePath,
     int Line,
     int FieldCount,
     int MethodCount,

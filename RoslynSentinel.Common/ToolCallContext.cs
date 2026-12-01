@@ -20,11 +20,11 @@ public sealed class ToolCallContext : IDetachedPayloadSource
 
     // Edit effects recorded by this call's operations. Pending until the write chokepoint commits them with the write; committed ones
     // wait here (with the index that holds them) until the blob writer stamps them with the blob's change id.
-    private readonly object _effectsLock = new();
+    private readonly Lock _effectsLock = new();
     private readonly List<EditEffect> _pendingEffects = [];
     private readonly List<(EditEffectIndex Index, EditEffect Effect)> _committedUnstamped = [];
 
-    private readonly object _detachedLock = new();
+    private readonly Lock _detachedLock = new();
     private readonly List<(string Name, object Payload)> _detached = [];
 
     /// <summary>Creates the context for one tool call.</summary>

@@ -46,7 +46,7 @@ public sealed class ToolCallTranscript
 
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    private readonly object _writeLock = new();
+    private readonly Lock _writeLock = new();
     private bool _directoryCreated;
     private int _failureLogged;
 

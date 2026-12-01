@@ -162,7 +162,7 @@ public class EditEffectMoveSignatureEmitterTests
             reason: "swap the parameters",
             workspace.PathOf(WidgetPath),
             "Size",
-            [new ChangeSignatureParameterInput(originalIndex: 1), new ChangeSignatureParameterInput(originalIndex: 0)]);
+            [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]);
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var effects = context.TakePendingEffects();
@@ -193,7 +193,7 @@ public class EditEffectMoveSignatureEmitterTests
             reason: "dry run swap",
             workspace.PathOf(WidgetPath),
             "Size",
-            [new ChangeSignatureParameterInput(originalIndex: 1), new ChangeSignatureParameterInput(originalIndex: 0)],
+            [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)],
             dryRun: true);
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
@@ -212,7 +212,7 @@ public class EditEffectMoveSignatureEmitterTests
             reason: "change a method that does not exist",
             workspace.PathOf(WidgetPath),
             "NoSuchMethod",
-            [new ChangeSignatureParameterInput(originalIndex: 0)]);
+            [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(context.TakePendingEffects(), Is.Empty);

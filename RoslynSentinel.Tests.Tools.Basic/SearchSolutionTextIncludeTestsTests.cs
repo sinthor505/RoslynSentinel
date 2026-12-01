@@ -75,7 +75,7 @@ public class SearchSolutionTextIncludeTestsTests
     }
 
     private static IEnumerable<string> PathsOf(TextSearchResult payload) =>
-        payload.LiteralResults.Select(m => m.filePath.Absolute);
+        payload.LiteralResults.Select(m => m.FilePath.Absolute);
 
     [Test]
     public async Task IncludeTestsFalse_SkipsDocumentsOfTestProjects()

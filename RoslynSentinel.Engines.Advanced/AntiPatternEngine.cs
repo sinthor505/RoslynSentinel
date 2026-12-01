@@ -7,13 +7,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;
 
 public record DuplicateMethodGroup(string Hash, List<MethodLocation> Locations);
-public record MethodLocation(FilePathWrapper filePath, string TypeName, string MethodName);
+public record MethodLocation(FilePathWrapper FilePath, string TypeName, string MethodName);
 public record MagicValueLocation(FilePathWrapper FilePath, int Line, string Snippet);
 public record MagicValueFinding(string Value, int OccurrenceCount, string SuggestedConstantName, List<MagicValueLocation> Locations);
 public record OutParamMethodFinding(string MethodName, string ContainingType, FilePathWrapper FilePath, int Line, string CurrentReturnType, List<string> OutParamNames, List<string> OutParamTypes, string SuggestedTupleReturn);
@@ -2845,7 +2844,7 @@ public class AntiPatternEngine
         var methodNode = SymbolNavigationEngine.ResolveCallGraphMethod(candidates, sourceText, filePath, methodName, "tree", contextSnippet, lineBefore, lineAfter);
         if (methodNode == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("method", "methodName", actualMethodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, actualMethodName);
+            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), actualMethodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, actualMethodName);
         }
 
         if (semanticModel == null)
@@ -2919,7 +2918,7 @@ public class AntiPatternEngine
 
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", "className", className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
         }
 
         // Gather fields with their types (private instance fields only -> skip const, static, backing fields)
