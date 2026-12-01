@@ -124,10 +124,18 @@ public static class ServerStartupHelpers
     public static HashSet<string> ParseHideTools(string[] args) => ParseNameList(ReadHostSetting(ServerHostSettings.HideToolsSetting, args));
 
     /// <summary>
+    /// Reads the comma-separated <c>--toolsets</c> list as tool, class or toolset names, in the order given and without
+    /// duplicates. Validation is <see cref="ToolsetResolver.ResolveNames"/>'s, done by <see cref="ApplyStartupToolsets"/>.
+    /// </summary>
+    public static IReadOnlyList<string> ParseToolsetNames(string[] args) =>
+        ParseNameList(ReadHostSetting(ServerHostSettings.ToolsetsSetting, args)).ToList();
+
+    /// <summary>
     /// Reads the comma-separated <c>--toolsets</c> list: on-demand toolset names to switch on at startup.
     /// Matching ignores case, hyphens and underscores, so <c>move-extract</c> and <c>project_admin</c> also work.
     /// Returns the recognised sets (in the order given, without duplicates) and the names that did not match.
     /// </summary>
+    [Obsolete("Use ParseToolsetNames")]
     public static (IReadOnlyList<ToolSetName> Sets, IReadOnlyList<string> Unknown) ParseToolsets(string[] args)
     {
         var sets = new List<ToolSetName>();
@@ -151,47 +159,40 @@ public static class ServerStartupHelpers
     }
 
     /// <summary>
-    /// Switches on the <c>--toolsets</c> sets at startup. Call it after the host is built and BEFORE the host
-    /// starts, so the first tools/list already contains the tools. Returns one warning per problem (empty = clean).
-    /// When a <see cref="TabToolsetStateStore"/> is registered, the sets saved by an earlier run replace the
-    /// <c>--toolsets</c> sets, and every later change to the enabled sets is written back to the tab's state file.
+    /// Switches on the <c>--toolsets</c> names (tool, class or toolset names) at startup. Call it after the host is built and
+    /// BEFORE the host starts, so the first tools/list already contains the tools. Returns one warning per problem (empty = clean).
+    /// When a <see cref="TabToolsetStateStore"/> is registered, the tool names saved by an earlier run replace the
+    /// <c>--toolsets</c> names (names the registry does not have are dropped, with one warning for the whole restore), and every
+    /// later runtime change is written back to the tab's state file through <see cref="ToolsetService.RuntimeNamesChanged"/>.
+    /// An unknown <c>--toolsets</c> name is reported as a configuration problem with candidates and nothing from that list is applied.
     /// Never throws: a bad toolset list must not stop the server, which can still run with a smaller surface.
     /// </summary>
     public static IReadOnlyList<string> ApplyStartupToolsets(IServiceProvider services, string[] args)
     {
-        var (argSets, argUnknown) = ParseToolsets(args);
-        var sets = argSets.ToList();
-        var unknown = argUnknown.ToList();
+        var requested = ParseToolsetNames(args);
+        var enable = requested.ToList();
+        var disable = new List<string>();
         var warnings = new List<string>();
         var toolsetService = services.GetService<ToolsetService>();
         var store = services.GetService<TabToolsetStateStore>();
 
         if (store is not null)
         {
-            store.ConfiguredToolSets = sets;
+            store.ConfiguredEnabledTools = requested;
             try
             {
                 var saved = store.Load();
                 if (saved is not null)
                 {
-                    sets = new List<ToolSetName>();
-                    foreach (var name in saved.EnabledToolSets)
-                    {
-                        if (ToolsetCatalog.TryParseSetName(name, out var set))
-                        {
-                            if (!sets.Contains(set))
-                            {
-                                sets.Add(set);
-                            }
-                        }
-                        else
-                        {
-                            unknown.Add(name);
-                        }
-                    }
-
+                    var registry = services.GetService<ToolRegistry>();
+                    var dropped = new List<string>();
+                    enable = KeepRegisteredNames(saved.EnabledToolSets, registry, dropped);
+                    disable = KeepRegisteredNames(saved.DisabledTools ?? Array.Empty<string>(), registry, dropped);
                     store.RestoredAtStartup = true;
-                    warnings.Add($"toolsets restored from tab state: {string.Join(",", sets.Select(s => s.ToString()))}");
+                    var restored = $"toolsets restored from tab state: enabled {string.Join(",", enable)}; disabled {string.Join(",", disable)}";
+                    warnings.Add(dropped.Count == 0
+                        ? restored
+                        : $"{restored}; dropped (no registered tool has the name): {string.Join(",", dropped)}");
                 }
             }
             catch (Exception ex)
@@ -200,52 +201,78 @@ public static class ServerStartupHelpers
             }
         }
 
-        if (sets.Count == 0 && unknown.Count == 0 && store is null)
+        if (enable.Count == 0 && disable.Count == 0 && store is null)
         {
             return Array.Empty<string>();
         }
 
         if (toolsetService is null)
         {
-            if (sets.Count > 0 || unknown.Count > 0)
+            if (enable.Count > 0 || disable.Count > 0)
             {
-                var requested = string.Join(",", sets.Select(s => s.ToString()).Concat(unknown));
-                warnings.Add($"--toolsets={requested} ignored: toolsets exist only in --mode claude-lean.");
+                warnings.Add($"--toolsets={string.Join(",", enable)} ignored: this server has no toolset service.");
             }
 
             return warnings;
         }
 
-        foreach (var name in unknown)
-        {
-            // A warning, not a startup failure, matching --hide-tools (unknown names are ignored): a server that
-            // starts with a smaller surface than asked is still usable, and the warning is logged at startup.
-            warnings.Add($"Unknown toolset '{name}' in --toolsets ignored. Valid values: {string.Join(", ", Enum.GetNames<ToolSetName>())}.");
-        }
+        ApplyStartupNames(toolsetService, enable, enabled: true, warnings);
+        ApplyStartupNames(toolsetService, disable, enabled: false, warnings);
 
-        foreach (var set in sets)
-        {
-            try
-            {
-                var change = toolsetService.SetEnabled(set, enabled: true);
-                if (change.UnavailableTools.Count > 0)
-                {
-                    warnings.Add($"--toolsets={set}: not available on this server: {string.Join(", ", change.UnavailableTools)}.");
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                warnings.Add($"--toolsets={set} not applied: {ex.Message}");
-            }
-        }
-
-        // Subscribed after the apply loop on purpose: enabling the startup sets must not itself rewrite the file.
+        // Subscribed after the apply on purpose: applying the startup names must not itself rewrite the file.
         if (store is not null)
         {
-            toolsetService.EnabledToolSetsChanged += store.Save;
+            toolsetService.RuntimeNamesChanged += store.Save;
         }
 
         return warnings;
+    }
+
+    private static List<string> KeepRegisteredNames(IEnumerable<string> names, ToolRegistry? registry, List<string> dropped)
+    {
+        var kept = new List<string>();
+        foreach (var name in names.Distinct(StringComparer.Ordinal))
+        {
+            if (registry is null || registry.Find(name) is not null)
+            {
+                kept.Add(name);
+            }
+            else
+            {
+                dropped.Add(name);
+            }
+        }
+
+        return kept;
+    }
+
+    private static void ApplyStartupNames(ToolsetService toolsetService, List<string> names, bool enabled, List<string> warnings)
+    {
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var change = toolsetService.SetEnabled(names, enabled);
+            if (change.Refused.Count > 0)
+            {
+                warnings.Add($"--toolsets: not applied (locked or always on): {string.Join(", ", change.Refused)}.");
+            }
+        }
+        catch (ToolsetValidationException ex)
+        {
+            // Same shape as a startup-configuration problem (Step 10): the flag, the unknown name and its candidates.
+            var setting = ServerHostSettings.ToolsetsSetting;
+            warnings.Add(StartupSettings.DescribeProblems(ex.Problems
+                .Select(p => new ConfigurationProblem(ConfigurationProblemKind.PostConfigure, setting.Name, setting.Flag, null, p.Name, null, p.Candidates))
+                .ToList()));
+        }
+        catch (InvalidOperationException ex)
+        {
+            warnings.Add($"--toolsets={string.Join(",", names)} not applied: {ex.Message}");
+        }
     }
 
     /// <summary>

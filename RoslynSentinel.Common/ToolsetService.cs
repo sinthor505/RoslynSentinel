@@ -3,9 +3,11 @@ using System.Reflection;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.ToolSurface;
+
 namespace RoslynSentinel.Common;
 
-/// <summary>What one <see cref="ToolsetService.SetEnabled"/> call did.</summary>
+/// <summary>What one <see cref="ToolsetService.SetEnabled(ToolSetName, bool)"/> call did.</summary>
 /// <param name="ToolSet">The set that was switched.</param>
 /// <param name="Enabled">Whether the set is on after the call.</param>
 /// <param name="Changed">False when the call was a no-op (already in the requested state).</param>
@@ -57,14 +59,23 @@ public sealed class ToolsetService
     private readonly IServiceProvider _services;
     private readonly IReadOnlySet<string> _supportedClassNames;
     private readonly Func<IEnumerable<Assembly>> _assemblySource;
+    private readonly IDeclaredToolCatalog? _catalog;
     private int _toolListChangedRaised; // guarded by _gate
     private int _toolListSubscriptionRequests; // guarded by _gate
 
     /// <summary>
     /// Raised after a real enable or disable (not a no-op), outside the lock, with every set that is on after the call.
-    /// A subscriber that throws is swallowed by <see cref="SetEnabled"/>.
+    /// A subscriber that throws is swallowed by <see cref="SetEnabled(ToolSetName, bool)"/>.
     /// </summary>
+    [Obsolete("Use RuntimeNamesChanged")]
     public event Action<IReadOnlyList<ToolSetName>>? EnabledToolSetsChanged;
+
+    /// <summary>
+    /// Raised after a real name-based enable or disable (not a no-op), outside the lock, with the tool names enabled and
+    /// the tool names disabled relative to <see cref="ToolSurfaceFilter.StartupToolNames"/>. A subscriber that throws is
+    /// swallowed by <see cref="SetEnabled(IReadOnlyCollection{string}, bool)"/>.
+    /// </summary>
+    public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? RuntimeNamesChanged;
 
     /// <summary>Creates the service over a tool surface controller, which supplies the server options it mutates.</summary>
     /// <param name="surface">The controller whose server options' <c>ToolCollection</c> is mutated.</param>
@@ -74,16 +85,19 @@ public sealed class ToolsetService
     /// outside this set is reported unavailable rather than added in a state that would fail when called.
     /// </param>
     /// <param name="assemblySource">Assemblies to scan for tool methods; defaults to the loaded RoslynSentinel.Tools.* assemblies.</param>
+    /// <param name="catalog">The declared tool catalog the names overload of <c>SetEnabled</c> resolves against; null makes that overload throw <see cref="InvalidOperationException"/>.</param>
     public ToolsetService(
         ToolSurfaceController surface,
         IServiceProvider services,
         IReadOnlySet<string> supportedClassNames,
-        Func<IEnumerable<Assembly>>? assemblySource = null)
+        Func<IEnumerable<Assembly>>? assemblySource = null,
+        IDeclaredToolCatalog? catalog = null)
     {
         _surface = surface;
         _services = services;
         _supportedClassNames = supportedClassNames;
         _assemblySource = assemblySource ?? LoadedToolAssemblies;
+        _catalog = catalog;
     }
 
     /// <summary>The sets currently on, in enum order. Read from the controller's runtime layer.</summary>
@@ -170,7 +184,52 @@ public sealed class ToolsetService
         {
             try
             {
+#pragma warning disable CS0618 // the legacy event is raised until P2 removes it
                 EnabledToolSetsChanged?.Invoke(result.EnabledToolSets);
+#pragma warning restore CS0618
+            }
+            catch
+            {
+                // Persistence subscribers must never fail a toolset switch.
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Switches the tools named by <paramref name="names"/> (tool, class or toolset names) on or off. Idempotent.
+    /// The names are resolved with <see cref="ToolsetResolver.ResolveNames"/> and applied by
+    /// <see cref="ToolSurfaceController.ApplyNames"/>; the returned change carries the requested names.
+    /// </summary>
+    /// <exception cref="ToolsetValidationException">An entry is not a tool, class or toolset name; nothing was changed. The problems carry candidates.</exception>
+    /// <exception cref="InvalidOperationException">The service has no declared tool catalog, or the server has no tool collection or filter.</exception>
+    public ToolSurfaceChange SetEnabled(IReadOnlyCollection<string> names, bool enabled)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        var catalog = _catalog
+            ?? throw new InvalidOperationException("This toolset service was built without a declared tool catalog, so tools cannot be switched by name.");
+
+        // Throws ToolsetValidationException before any change when an entry is unknown.
+        var resolved = ToolsetResolver.ResolveNames(names, ToolsetFileLoader.TryLoadShipped, catalog);
+        var applied = _surface.ApplyNames(resolved.Order(StringComparer.Ordinal).ToArray(), enabled);
+        var result = applied with { Names = names.ToArray() };
+        lock (_gate)
+        {
+            if (result.AddedTools.Count + result.RemovedTools.Count > 0)
+            {
+                _toolListChangedRaised++;
+            }
+        }
+
+        if (result.Changed && _surface.Filter is { } filter)
+        {
+            var enabledNow = filter.EnabledToolNames;
+            var added = enabledNow.Where(n => !filter.StartupToolNames.Contains(n)).Order(StringComparer.Ordinal).ToArray();
+            var removed = filter.StartupToolNames.Where(n => !enabledNow.Contains(n)).Order(StringComparer.Ordinal).ToArray();
+            try
+            {
+                RuntimeNamesChanged?.Invoke(added, removed);
             }
             catch
             {

@@ -1,8 +1,11 @@
 using System.Diagnostics;
 using System.Text.Json;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -25,10 +28,13 @@ public static class CallToolFailureHandler
     /// <paramref name="requestCancellationToken"/> is cancelled (the client aborted the request): that is
     /// rethrown unchanged for the SDK to handle. An <see cref="OperationCanceledException"/> or
     /// <see cref="TimeoutException"/> with the request token still live is an internal cancellation or
-    /// timeout and becomes the structured Cancelled / TimedOut error.
+    /// timeout and becomes the structured Cancelled / TimedOut error. <paramref name="services"/> (the server's
+    /// provider) lets an unknown-tool error see the tool registry and the live filter; without it the error falls
+    /// back to the declared-tool lookup.
     /// </summary>
     public static async ValueTask<CallToolResult> InvokeAsync(
-        Func<ValueTask<CallToolResult>> invoke, string? toolName, CancellationToken requestCancellationToken)
+        Func<ValueTask<CallToolResult>> invoke, string? toolName, CancellationToken requestCancellationToken,
+        IServiceProvider? services = null)
     {
         try
         {
@@ -40,7 +46,7 @@ public static class CallToolFailureHandler
         }
         catch (Exception ex)
         {
-            return ToFailureResult(ex, toolName);
+            return ToFailureResult(ex, toolName, services);
         }
     }
 
@@ -50,7 +56,7 @@ public static class CallToolFailureHandler
     /// for a tool's own return value so the two shapes match. A non-<see cref="ToolException"/> is logged
     /// first because it is an unexpected escape (an SDK binding failure or a genuine bug). A JsonException maps to InvalidArgument instead.
     /// </summary>
-    public static CallToolResult ToFailureResult(Exception ex, string? toolName)
+    public static CallToolResult ToFailureResult(Exception ex, string? toolName, IServiceProvider? services = null)
     {
         if (ex is not ToolException)
         {
@@ -68,7 +74,7 @@ public static class CallToolFailureHandler
         var error = ex is JsonException
             ? new ResultError(ToolErrorCode.InvalidArgument, $"{name}: invalid arguments - {ex.Message} Fix the argument and call again.")
             : ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)
-                ? UnknownToolError(toolName, message)
+                ? UnknownToolError(toolName, message, services)
                 : ToolErrorMapper.ToResultError(ex, null!, name);
         var envelope = new SentinelCallToolResult<object>
         {
@@ -86,11 +92,11 @@ public static class CallToolFailureHandler
     }
 
     /// <summary>
-    /// Explains an unknown-tool protocol error: the tool is in an on-demand toolset (reset by a server restart),
-    /// or it is declared but not enabled in this mode, or no tool has that name. A failed lookup falls through to
-    /// the not-declared text, so this never throws.
+    /// Explains an unknown-tool protocol error: the tool is registered but not enabled on the live surface (a server
+    /// restart resets runtime changes), or it is declared but not enabled in this mode, or no tool has that name. A failed
+    /// lookup falls through to the not-declared text, so this never throws.
     /// </summary>
-    private static ResultError UnknownToolError(string? toolName, string message)
+    private static ResultError UnknownToolError(string? toolName, string message, IServiceProvider? services)
     {
         var tool = toolName ?? string.Empty;
         try
@@ -102,13 +108,16 @@ public static class CallToolFailureHandler
                 tool = open >= 0 && close > open ? message.Substring(open + 1, close - open - 1) : string.Empty;
             }
 
-            var set = ToolsetCatalog.FindSet(tool);
-            if (set is not null)
+            var registry = services?.GetService<ToolRegistry>();
+            var filter = services?.GetService<ToolSurfaceFilter>();
+            if (registry is not null && filter is not null && registry.Find(tool) is not null && !filter.IsEnabled(tool))
             {
+                var enableText = filter.IsEnabled(ToolSurfaceNames.ControlTool)
+                    ? "Option: " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{tool}\"]")) + " enables it for this server instance, then the call can be retried."
+                    : "Option: " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", tool)) + " shows how it is enabled.";
                 return new ResultError(
                     ToolErrorCode.TargetIneligible,
-                    $"{tool} is not active on this server instance: its on-demand toolset is not enabled here (the client's tool list can still show a tool from an earlier server). Call "
-                    + ToolCallHint.Call("McpToolsetControl", ("toolSet", set.Value.ToString()), ("enabled", "true")) + " and retry.");
+                    $"{tool} is registered on this server but not enabled on its tool surface (the client's tool list can still show a tool from an earlier server instance). {enableText}");
             }
 
             var assemblies = AppDomain.CurrentDomain.GetAssemblies()

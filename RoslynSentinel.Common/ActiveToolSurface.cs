@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.ToolSurface;
+
 namespace RoslynSentinel.Common;
 
 public record ActiveToolSurface
@@ -38,12 +40,19 @@ public record ActiveToolSurface
     /// <summary>Per-tool allow-list in effect (the exclusive claude-lean mode), or null when every
     /// tool of every active class is registered. A tool is active only if its class is active AND,
     /// when this is non-null, its name is listed here.</summary>
-    public IReadOnlySet<string>? AllowedToolNames
-    {
-        get;
-    }
+    public IReadOnlySet<string>? AllowedToolNames => _liveFilter?.EnabledToolNames ?? _allowedToolNames;
 
-    public bool IsToolAllowed(string toolName) => AllowedToolNames is null || AllowedToolNames.Contains(toolName);
+    private readonly IReadOnlySet<string>? _allowedToolNames;
+
+    // Set by WithLiveFilter; when present it is the allow-list, read on every use so runtime changes show.
+    private ToolSurfaceFilter? _liveFilter;
+
+    /// <summary>Returns a copy whose allow-list is the live enabled set of <paramref name="filter"/> instead of the names
+    /// captured at construction, so McpServerStatus and IsCallable follow runtime enable and disable.</summary>
+    public ActiveToolSurface WithLiveFilter(ToolSurfaceFilter filter) => this with { _liveFilter = filter };
+
+    public bool IsToolAllowed(string toolName) =>
+        _liveFilter is { } filter ? filter.IsEnabled(toolName) : _allowedToolNames is null || _allowedToolNames.Contains(toolName);
 
     /// <summary>True when a call to <paramref name="toolName"/> can be served by this server. Two rules, either suffices:
     /// the startup rule (a class declaring the tool is in <see cref="ActiveToolClasses"/> AND <see cref="IsToolAllowed"/>
@@ -118,7 +127,7 @@ public record ActiveToolSurface
         IReadOnlyDictionary<string, IReadOnlyList<string>>? classModes = null,
         IReadOnlySet<string>? allowedToolNames = null)
     {
-        AllowedToolNames = allowedToolNames;
+        _allowedToolNames = allowedToolNames;
         ModeArg = modeArg;
         ActiveModes = activeModes;
         IncludeTools = includeTools;

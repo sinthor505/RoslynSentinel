@@ -68,6 +68,9 @@ public sealed class ToolSurfaceController
             : DefaultToolSchemaPatches.All.Select(p => p.Name).ToList();
     }
 
+    /// <summary>The enabled-name set this controller writes, or null when it was built without one.</summary>
+    public ToolSurfaceFilter? Filter => _filter;
+
     /// <summary>The parameter-visibility rules this controller applies when it builds a snapshot.</summary>
     public ParameterSurface Parameters { get; }
 

@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
@@ -116,6 +117,7 @@ public sealed class WriteToolAdviceHelper
 
     private readonly HashSet<string> _activeToolClasses;
     private readonly IReadOnlySet<string>? _allowedToolNames;
+    private readonly ToolSurfaceFilter? _filter;
 
     /// <param name="activeToolClasses">
     /// The resolved tool-class set for this server -> the same value
@@ -126,10 +128,16 @@ public sealed class WriteToolAdviceHelper
     /// Per-tool allow-list (exclusive claude-lean mode), or null when every tool of an active class
     /// is exposed. A tool of an active class that is not listed is not callable, so it is not named.
     /// </param>
-    public WriteToolAdviceHelper(IEnumerable<string> activeToolClasses, IReadOnlySet<string>? allowedToolNames = null)
+    /// <param name="filter">
+    /// The live enabled-name set. When given it replaces <paramref name="allowedToolNames"/>: a tool is exposed only while the
+    /// filter has it enabled, read on each call, so advice follows runtime enable and disable.
+    /// </param>
+    public WriteToolAdviceHelper(IEnumerable<string> activeToolClasses, IReadOnlySet<string>? allowedToolNames = null,
+        ToolSurfaceFilter? filter = null)
     {
         _activeToolClasses = new HashSet<string>(activeToolClasses, StringComparer.OrdinalIgnoreCase);
         _allowedToolNames = allowedToolNames;
+        _filter = filter;
     }
 
     /// <summary>
@@ -149,7 +157,7 @@ public sealed class WriteToolAdviceHelper
     public bool IsExposed(string toolName) =>
         ToolToDeclaringClass.TryGetValue(toolName, out var declaringClass) &&
         _activeToolClasses.Contains(declaringClass) &&
-        (_allowedToolNames is null || _allowedToolNames.Contains(toolName));
+        (_filter is not null ? _filter.IsEnabled(toolName) : _allowedToolNames is null || _allowedToolNames.Contains(toolName));
 
     /// <summary>
     /// Picks the best available way to land an edit that was rejected for being too large, in

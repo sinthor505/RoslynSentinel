@@ -433,7 +433,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
         // Captured before the claude-lean rebinding of activeToolClasses below, which must not leak into advice or status.
         var surfaceToolClasses = activeToolClasses;
-        services.AddSingleton(sp => new WriteToolAdviceHelper(surfaceToolClasses, sp.GetRequiredService<ToolSurfaceFilter>().EnabledToolNames));
+        services.AddSingleton(sp => new WriteToolAdviceHelper(surfaceToolClasses, null, sp.GetRequiredService<ToolSurfaceFilter>()));
 
         // Captured once here (the same values ResolveActiveToolClasses/DescribeNoActiveToolsFailure
         // use to build the startup guidance message) so McpServerStatusTool can report today's actual
@@ -448,6 +448,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Nothing reads ServiceDescriptor.ImplementationInstance, so the factory form breaks no reader.
         services.AddSingleton<ActiveToolSurface>(sp =>
         {
+            var surfaceFilter = sp.GetRequiredService<ToolSurfaceFilter>();
             var activeToolSurface = new ActiveToolSurface(
                 modeArg: surfaceModeArg,
                 activeModes: activeModes,
@@ -455,9 +456,10 @@ public static class RoslynSentinelServiceExtensionsBasic
                 excludeTools: resolvedExcludeTools,
                 activeToolClasses: surfaceToolClasses,
                 classModes: surfaceClassModes,
-                allowedToolNames: sp.GetRequiredService<ToolSurfaceFilter>().EnabledToolNames);
+                allowedToolNames: surfaceFilter.EnabledToolNames);
             var controller = new Lazy<ToolSurfaceController?>(() => sp.GetService<ToolSurfaceController>());
-            return activeToolSurface.WithLiveSnapshot(() => controller.Value?.CurrentIfBuilt);
+            // The live filter replaces the construction-time names, so allowed names follow runtime changes.
+            return activeToolSurface.WithLiveFilter(surfaceFilter).WithLiveSnapshot(() => controller.Value?.CurrentIfBuilt);
         });
         // The controller owns the runtime-toolset layer; claude-lean's ToolsetService takes it, so both see one state.
         services.AddSingleton(sp => new ToolSurfaceController(
@@ -520,7 +522,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         }
 
         var supportedClasses = toolsetSupportedClasses;
-        services.AddSingleton(sp => new ToolsetService(sp.GetRequiredService<ToolSurfaceController>(), sp, supportedClasses));
+        services.AddSingleton(sp => new ToolsetService(sp.GetRequiredService<ToolSurfaceController>(), sp, supportedClasses, null, DeclaredToolCatalog.Instance));
 
         // Sees the claude-lean widened set, so this stays after the activeToolClasses rebinding in the claude-lean block above.
         var selectedBasicTypes = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
@@ -602,7 +604,7 @@ public static class RoslynSentinelServiceExtensionsBasic
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             (context, cancellationToken) => CallToolFailureHandler.InvokeAsync(
-                () => next(context, cancellationToken), context.Params?.Name, cancellationToken)));
+                () => next(context, cancellationToken), context.Params?.Name, cancellationToken, context.Server.Services)));
     }
 
     private static void AddToolErrorFilter(IMcpRequestFilterBuilder filters)
