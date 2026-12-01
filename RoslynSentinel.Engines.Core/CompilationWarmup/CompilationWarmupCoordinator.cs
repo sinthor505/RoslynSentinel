@@ -14,6 +14,7 @@ public sealed class CompilationWarmupCoordinator : IWorkspaceWarmup
     private readonly ICompilationWarmupPass _pass;
     private readonly CompilationWarmupSettings _settings;
     private readonly ILogger<CompilationWarmupCoordinator> _logger;
+    private readonly CompilationWarmupMetricsLog? _metrics;
     private readonly System.Threading.Timer _reloadTimer;
     private CancellationTokenSource? _passCts;
     private long _generation;
@@ -59,19 +60,19 @@ public sealed class CompilationWarmupCoordinator : IWorkspaceWarmup
         try
         {
             var result = await _pass.RunAsync(solution, _settings.Depth, stage => SetStage(generation, stage), token).ConfigureAwait(false);
-            if (SetTerminal(generation, CompilationWarmupState.Completed, result))
+            if (SetTerminal(generation, CompilationWarmupState.Completed, result, solution.FilePath))
             {
                 _logger.LogInformation("Compilation warm-up finished: {ProjectsCompiled} projects compiled, {TreesBound} trees bound, compilations {CompilationsMs} ms, models {ModelsMs} ms", result.ProjectsCompiled, result.TreesBound, result.CompilationsMs, result.ModelsMs);
             }
         }
         catch (OperationCanceledException)
         {
-            SetTerminal(generation, CompilationWarmupState.Cancelled, null);
+            SetTerminal(generation, CompilationWarmupState.Cancelled, null, solution.FilePath);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Compilation warm-up failed");
-            SetTerminal(generation, CompilationWarmupState.Failed, null);
+            SetTerminal(generation, CompilationWarmupState.Failed, null, solution.FilePath);
         }
     }
 
@@ -90,8 +91,9 @@ public sealed class CompilationWarmupCoordinator : IWorkspaceWarmup
     }
 
     /// <summary>Records a terminal state when its generation is still current; returns whether it was recorded.</summary>
-    private bool SetTerminal(long generation, CompilationWarmupState state, CompilationWarmupResult? result)
+    private bool SetTerminal(long generation, CompilationWarmupState state, CompilationWarmupResult? result, string? solutionFilePath)
     {
+        CompilationWarmupSnapshot snapshot;
         lock (_gate)
         {
             if (generation != _generation)
@@ -100,14 +102,39 @@ public sealed class CompilationWarmupCoordinator : IWorkspaceWarmup
             }
 
             _snapshot = _snapshot with { State = state, Result = result };
-            return true;
+            snapshot = _snapshot;
+        }
+
+        AppendMetrics(solutionFilePath, snapshot);
+        return true;
+    }
+
+    /// <summary>Appends a finished pass to the metrics log. Runs outside the gate and never throws into the pass task.</summary>
+    private void AppendMetrics(string? solutionFilePath, CompilationWarmupSnapshot snapshot)
+    {
+        try
+        {
+            if (_metrics is null)
+            {
+                return;
+            }
+
+            if (!_metrics.Append(solutionFilePath, snapshot))
+            {
+                _logger.LogDebug("warm-up metrics row not written");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "warm-up metrics row not written");
         }
     }
 
     /// <summary>Creates a coordinator over the given pass seam, settings and logger.</summary>
-    internal CompilationWarmupCoordinator(ICompilationWarmupPass pass, CompilationWarmupSettings settings, ILogger<CompilationWarmupCoordinator> logger)
+    internal CompilationWarmupCoordinator(ICompilationWarmupPass pass, CompilationWarmupSettings settings, ILogger<CompilationWarmupCoordinator> logger, CompilationWarmupMetricsLog? metrics = null)
     {
         _pass = pass;
+        _metrics = metrics;
         _settings = settings;
         _logger = logger;
         _snapshot = new CompilationWarmupSnapshot(CompilationWarmupState.NotRun, null, settings.Depth, null, 0, null);
@@ -115,7 +142,7 @@ public sealed class CompilationWarmupCoordinator : IWorkspaceWarmup
     }
 
     /// <summary>Creates a coordinator over the Roslyn-backed warm-up engine.</summary>
-    public CompilationWarmupCoordinator(CompilationWarmupEngine engine, CompilationWarmupSettings settings, ILogger<CompilationWarmupCoordinator> logger) : this((ICompilationWarmupPass)engine, settings, logger) { }
+    public CompilationWarmupCoordinator(CompilationWarmupEngine engine, CompilationWarmupSettings settings, ILogger<CompilationWarmupCoordinator> logger) : this((ICompilationWarmupPass)engine, settings, logger, new CompilationWarmupMetricsLog()) { }
 
     /// <summary>Called when a solution is first loaded.</summary>
     public void OnSolutionLoaded(Solution solution, int workspaceVersion)
