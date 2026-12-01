@@ -41,7 +41,8 @@ internal static class MoveFileCopyAndObsolete
         FilePathWrapper source,
         FilePathWrapper destination,
         string sourceText,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ValidateAndApplyService validateAndApply)
     {
         var check = await CopyAndObsoleteChecks.CheckAsync(solution, source, destination, cancellationToken);
         if (check.Refusal is { } checkRefusal)
@@ -68,7 +69,7 @@ internal static class MoveFileCopyAndObsolete
         // final compile; the fall-back set is the base set, which was compiled first), against `solution`. The only difference is a BOM char put back in front of a
         // caller's text above, which the compiler reads as whitespace. The helper skips its duplicate compile only while the committed solution is still that instance;
         // the chokepoint's re-validation after a foreign write, drift and stale-read checks still run.
-        var apply = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var apply = await validateAndApply.ValidateAndApplyAsync(
             validationEngine, workspaceManager, logger, changes, OperationName,
             cancellationToken: cancellationToken,
             verbatim: true,

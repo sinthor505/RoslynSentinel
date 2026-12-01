@@ -19,8 +19,9 @@ public class WholeFileWriteService
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly IEdgeGateLeaseSource? _edgeGateLeaseSource;
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
+    private readonly ValidateAndApplyService _validateAndApply;
 
-    public WholeFileWriteService(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ActiveToolSurface? activeToolSurface = null, IEdgeGateLeaseSource? edgeGateLeaseSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+    public WholeFileWriteService(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, IEdgeGateLeaseSource? edgeGateLeaseSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _activeToolSurface = activeToolSurface;
         _edgeGateLeaseSource = edgeGateLeaseSource;
@@ -30,6 +31,7 @@ public class WholeFileWriteService
         _diffEngine = diffEngine;
         _logger = logger;
         _symbolNavigationEngine = symbolNavigationEngine;
+        _validateAndApply = validateAndApply;
     }
     public async Task<SentinelCallToolResult<object>> WriteFileTool(
         ToolCallReason reason,
@@ -361,7 +363,7 @@ public class WholeFileWriteService
                 }
 
                 // The copyAndObsolete engine keeps its own checks and operation name (copy_and_obsolete_file): the original stays, so the blob must not read as a move.
-                return await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _activeToolSurface, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], cancellationToken);
+                return await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _activeToolSurface, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], cancellationToken, _validateAndApply);
             }
 
             plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, solution, cancellationToken);
@@ -901,7 +903,7 @@ public class WholeFileWriteService
     // preValidatedAgainst: the committed solution the edge gate compiled this exact set against (with its added edges); null compiles as usual.
     private Task<ApplyOutcome> ApplyMoveAsync(
         MoveSetPlanResult plan, IReadOnlyDictionary<FilePathWrapper, string> changes, bool dryRun, Solution? preValidatedAgainst, CancellationToken cancellationToken) =>
-        ValidateAndApplyHelper.ValidateAndApplyAsync(
+        _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, MoveFileOperation.Name,
             dryRun: dryRun,
             cancellationToken: cancellationToken,
@@ -945,7 +947,7 @@ public class WholeFileWriteService
                 var compiled = await ValidationEngine.ValidateChangesAgainstBaselineAsync(committed, augmented, plan.Changes, plan.DeletePaths, cancellationToken);
                 if (compiled.Report.IsError)
                 {
-                    var rejection = await ValidateAndApplyHelper.BuildValidationRejectionAsync(
+                    var rejection = await _validateAndApply.BuildValidationRejectionAsync(
                         MoveFileOperation.Name, compiled.Report, plan.Changes, _workspaceManager, DescribeMoveValidationFailureAsync, MoveEditImpactDescriber(plan, plan.Changes), cancellationToken);
                     last = new ApplyOutcome(null, rejection, dryRun, Validation: compiled.Report);
                     if (await CommittedIsAsync(committed, cancellationToken))
