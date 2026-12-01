@@ -21,8 +21,8 @@ internal sealed class ToolSurfaceFilterBuilder
     private readonly HashSet<string> _startup = new(StringComparer.Ordinal);
     private readonly HashSet<string> _locked = new(StringComparer.Ordinal);
 
-    /// <summary>The per-tool allow list of the legacy path (set by the Basic registration), or null for no filtering.</summary>
-    public ToolAllowList? AllowList { get; set; }
+    /// <summary>The per-tool allowed names of the legacy path (set by the Basic registration), or null for no narrowing.</summary>
+    public IReadOnlySet<string>? AllowedNames { get; set; }
 
     /// <summary>Returns the builder registered in <paramref name="services"/>, registering it and the filter factory on first use.</summary>
     public static ToolSurfaceFilterBuilder GetOrAdd(IServiceCollection services)
@@ -50,7 +50,7 @@ internal sealed class ToolSurfaceFilterBuilder
         {
             foreach (var name in ToolNamesOf(type))
             {
-                if (AllowList is null || AllowList.Allows(name))
+                if (AllowedNames is null || AllowedNames.Contains(name))
                 {
                     _startup.Add(name);
                 }

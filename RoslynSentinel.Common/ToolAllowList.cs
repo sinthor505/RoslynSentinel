@@ -9,6 +9,7 @@ namespace RoslynSentinel.Common;
 /// non-empty (every discovered tool minus the hidden names); absent otherwise, where every tool of every active
 /// class stays registered.
 /// </summary>
+[Obsolete("Use ToolSurfaceFilter")]
 public sealed class ToolAllowList
 {
     public IReadOnlySet<string> ToolNames { get; }

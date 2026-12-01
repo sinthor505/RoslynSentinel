@@ -365,26 +365,21 @@ public static class RoslynSentinelServiceExtensionsBasic
         // ModeToToolClasses, so this resolution already sees all of them -> Advanced adds no
         // whole-file-write tools. See WriteToolAdviceHelper's remarks.
         // The exclusive claude-lean mode also restricts WHICH tools of its classes are registered.
-        // Registered here because ToolSurfaceStartupPopulation reads the ToolAllowList singleton from DI
-        // when it builds the startup tools. Present only in claude-lean or when hideTools is non-empty.
-        // Per-tool hiding (--hide-tools) exists because WriteFile shares a class with DeleteFile, so the
-        // per-class --exclude-tools cannot hide it alone. WriteToolAdviceHelper and ActiveToolSurface read
-        // toolAllowList.ToolNames, so advice and status follow the filtered list automatically.
-        // Outside claude-lean, hideTools builds an allow-list of every discovered RoslynSentinel tool minus the hidden
-        // names, so hiding one tool of a shared class works in every mode. Class gating still applies on top.
-        var toolAllowList = activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)
-            ? new ToolAllowList(ToolClassRegistry.ClaudeLeanToolNames.Where(n => hideTools is null || !hideTools.Contains(n)))
+        // The legacy path's per-tool name set (claude-lean: its Core tool names; --hide-tools: every discovered tool minus
+        // the hidden names; otherwise null = no per-tool narrowing). It is only an input to the ToolSurfaceFilterBuilder;
+        // the ToolAllowList singleton is no longer registered. Per-tool hiding (--hide-tools) exists because WriteFile
+        // shares a class with DeleteFile, so the per-class --exclude-tools cannot hide it alone. WriteToolAdviceHelper and
+        // ActiveToolSurface read ToolSurfaceFilter.EnabledToolNames (resolved lazily, after the Basic and Advanced
+        // registrations have both fed the builder), so advice and status are per-tool in every mode.
+        IReadOnlySet<string>? legacyAllowedNames = activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)
+            ? new HashSet<string>(ToolClassRegistry.ClaudeLeanToolNames.Where(n => hideTools is null || !hideTools.Contains(n)), StringComparer.Ordinal)
             : hideTools is { Count: > 0 }
-                ? new ToolAllowList(McpToolSchemaPatcher.DiscoverToolMethods(
+                ? new HashSet<string>(McpToolSchemaPatcher.DiscoverToolMethods(
                         AppDomain.CurrentDomain.GetAssemblies()
                             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true))
                     .Select(t => t.ToolName)
-                    .Where(n => !hideTools.Contains(n)))
+                    .Where(n => !hideTools.Contains(n)), StringComparer.Ordinal)
                 : null;
-        if (toolAllowList is not null)
-        {
-            services.AddSingleton(toolAllowList);
-        }
 
         // The default schema patches are registered as instances from DefaultToolSchemaPatches.All (the classes are
         // internal to Common, so the generic ServiceDescriptor.Singleton<IToolSchemaPatch, X>() form would be CS0122 here).
@@ -406,32 +401,41 @@ public static class RoslynSentinelServiceExtensionsBasic
         // (plain AddSingleton, last wins) overrides the default. See Tools.Basic's ToolServiceCollectionExtensionsBasic.
         services.AddRoslynSentinelToolServicesBasic();
 
-        services.AddSingleton(new WriteToolAdviceHelper(activeToolClasses, toolAllowList?.ToolNames));
+        // Captured before the claude-lean rebinding of activeToolClasses below, which must not leak into advice or status.
+        var surfaceToolClasses = activeToolClasses;
+        services.AddSingleton(sp => new WriteToolAdviceHelper(surfaceToolClasses, sp.GetRequiredService<ToolSurfaceFilter>().EnabledToolNames));
 
         // Captured once here (the same values ResolveActiveToolClasses/DescribeNoActiveToolsFailure
         // use to build the startup guidance message) so McpServerStatusTool can report today's actual
         // mode/include-tools/exclude-tools resolution instead of a caller having to guess or
         // restart the server to find out.
-        var activeToolSurface = new ActiveToolSurface(
-            modeArg: string.Join(",", activeModes.OrderBy(m => m, StringComparer.OrdinalIgnoreCase)),
-            activeModes: activeModes,
-            includeTools: resolvedIncludeTools,
-            excludeTools: resolvedExcludeTools,
-            activeToolClasses: activeToolClasses,
-            classModes: ToolClassRegistry.BuildClassToModes(),
-            allowedToolNames: toolAllowList?.ToolNames);
-        // The instance is built eagerly above so the claude-lean rebinding of activeToolClasses below cannot leak into it.
+        var surfaceModeArg = string.Join(",", activeModes.OrderBy(m => m, StringComparer.OrdinalIgnoreCase));
+        var surfaceClassModes = ToolClassRegistry.BuildClassToModes();
+        // The instance is built in the factory from surfaceToolClasses (captured above, before the claude-lean rebinding of
+        // activeToolClasses) and the filter's enabled names, which exist only once both registrations have fed the builder.
         // The controller is resolved lazily and read through CurrentIfBuilt, so resolving ActiveToolSurface (14 constructors,
         // the engine closure, three filters) never builds the tool collection. No consumer is edited: they all take the DI instance.
-        // Nothing reads ServiceDescriptor.ImplementationInstance (ToolAllowList reaches ToolSurfaceStartupPopulation as an injected
-        // singleton), so the factory form breaks no reader.
+        // Nothing reads ServiceDescriptor.ImplementationInstance, so the factory form breaks no reader.
         services.AddSingleton<ActiveToolSurface>(sp =>
         {
+            var activeToolSurface = new ActiveToolSurface(
+                modeArg: surfaceModeArg,
+                activeModes: activeModes,
+                includeTools: resolvedIncludeTools,
+                excludeTools: resolvedExcludeTools,
+                activeToolClasses: surfaceToolClasses,
+                classModes: surfaceClassModes,
+                allowedToolNames: sp.GetRequiredService<ToolSurfaceFilter>().EnabledToolNames);
             var controller = new Lazy<ToolSurfaceController?>(() => sp.GetService<ToolSurfaceController>());
             return activeToolSurface.WithLiveSnapshot(() => controller.Value?.CurrentIfBuilt);
         });
         // The controller owns the runtime-toolset layer; claude-lean's ToolsetService takes it, so both see one state.
-        services.AddSingleton<ToolSurfaceController>();
+        services.AddSingleton(sp => new ToolSurfaceController(
+            sp.GetRequiredService<IOptions<McpServerOptions>>(),
+            sp.GetServices<IToolSchemaPatch>(),
+            sp.GetService<ParameterSurface>(),
+            sp.GetRequiredService<ToolRegistry>(),
+            sp.GetRequiredService<ToolSurfaceFilter>()));
         services.AddHostedService<ToolSurfaceStartup>();
 
         // Singleton so its cache outlives the transient OptionsFactory. The population reads the ToolAllowList and the
@@ -496,7 +500,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // selected table class that lacks the attribute registered.
         var allBasicTypes = DeclaredToolCatalog.Instance.TypesIn(typeof(ServerStatusTools).Assembly).Union(selectedBasicTypes).ToList();
         var filterBuilder = ToolSurfaceFilterBuilder.GetOrAdd(services);
-        filterBuilder.AllowList = toolAllowList;
+        filterBuilder.AllowedNames = legacyAllowedNames;
         filterBuilder.AddSurface(allBasicTypes, selectedBasicTypes, resolvedExcludeTools, hideTools);
         AddStartupToolClasses(services, allBasicTypes);
         services.TryAddSingleton(sp => new ToolRegistry(sp, sp.GetServices<ToolSurfaceStartupRequest>()));

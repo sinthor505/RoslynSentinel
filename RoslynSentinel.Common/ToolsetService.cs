@@ -139,6 +139,7 @@ public sealed class ToolsetService
     /// runtime layer. This method supplies the tool factory, the tools/list_changed counter and the persistence event.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The server has no tool collection to mutate.</exception>
+    [Obsolete("Use ApplyNames")]
     public ToolsetChange SetEnabled(ToolSetName toolSet, bool enabled)
     {
         if (!Enum.IsDefined(toolSet))

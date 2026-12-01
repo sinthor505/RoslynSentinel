@@ -135,8 +135,16 @@ public static class McpToolSchemaPatcher
     /// <param name="allowList">Optional allow list; a tool whose name it rejects is skipped. Null means no filtering.</param>
     /// <returns>The kept tool methods with their tool names, lazily enumerated.</returns>
     internal static IEnumerable<(MethodInfo Method, string ToolName)> ToolMethodsOf(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods)] Type toolType) =>
+#pragma warning disable CS0618 // the obsolete overload with a null allow list is the shared implementation until P2 deletes it
+        ToolMethodsOf(toolType, null);
+#pragma warning restore CS0618
+
+    /// <summary>The allow-list form of <see cref="ToolMethodsOf(Type)"/>; P2 deletes it with <see cref="ToolAllowList"/>.</summary>
+    [Obsolete("Use ToolSurfaceFilter")]
+    internal static IEnumerable<(MethodInfo Method, string ToolName)> ToolMethodsOf(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods)] Type toolType,
-        ToolAllowList? allowList = null)
+        ToolAllowList? allowList)
     {
         foreach (var toolMethod in toolType.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
         {
