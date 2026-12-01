@@ -244,11 +244,11 @@ public class SchemaLeanProfileTests
 
         // Snapshot and validator match tool names ordinally, so no case-insensitive lookup is pinned here.
         var replaceSnippetHidden = snapshot.Find("ReplaceSnippet")!.HiddenParameters;
-        Assert.That(replaceSnippetHidden.Contains("returnDiff"), Is.True);
-        Assert.That(replaceSnippetHidden.Contains("validateOnApply"), Is.True);
+        Assert.That(replaceSnippetHidden, Does.Contain("returnDiff"));
+        Assert.That(replaceSnippetHidden, Does.Contain("validateOnApply"));
         // ReplaceSnippetTool has no autoStage parameter, so it must not be hidden for it.
         Assert.That(replaceSnippetHidden, Does.Not.Contain("autoStage"));
-        Assert.That(snapshot.Find("Member")!.HiddenParameters.Contains("returnDiff"), Is.True);
+        Assert.That(snapshot.Find("Member")!.HiddenParameters, Does.Contain("returnDiff"));
         // Never hides names that stay in the schema.
         Assert.That(replaceSnippetHidden, Does.Not.Contain("dryRun"));
         Assert.That(replaceSnippetHidden, Does.Not.Contain("reason"));
@@ -300,7 +300,7 @@ public class SchemaLeanProfileTests
         // If neither is listed in this harness, only the positive assertions above apply.
         foreach (var name in new[] { "Git", "Member" }.Where(readOnlyByName.ContainsKey))
         {
-            Assert.That(readOnlyByName[name] == true, Is.False, $"{name} is multi-operation and must not advertise readOnlyHint = true.");
+            Assert.That(readOnlyByName[name], Is.Not.EqualTo(true), $"{name} is multi-operation and must not advertise readOnlyHint = true.");
         }
 
         // Advanced-only tool: asserted only when it is listed in this harness.
@@ -313,7 +313,7 @@ public class SchemaLeanProfileTests
         // When no Generate* tool is listed this loop passes vacuously.
         foreach (var name in readOnlyByName.Keys.Where(k => k.StartsWith("Generate", StringComparison.Ordinal)))
         {
-            Assert.That(readOnlyByName[name] == true, Is.False, $"{name} returns generated content, not solution information, so it must not advertise readOnlyHint = true.");
+            Assert.That(readOnlyByName[name], Is.Not.EqualTo(true), $"{name} returns generated content, not solution information, so it must not advertise readOnlyHint = true.");
         }
     }
 

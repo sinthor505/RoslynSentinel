@@ -59,7 +59,7 @@ public sealed class CsprojEdgeWriterTests
 
         var spliced = CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(lf), Edges);
 
-        Assert.That(spliced.StartsWith('﻿'), Is.False);
+        Assert.That(spliced, Does.Not.StartWith(""));
         Assert.That(spliced, Does.Not.Contain('\r'));
         Assert.That(spliced, Does.Contain(ProjectReferenceItem));
         Assert.That(CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(spliced), Edges), Is.EqualTo(spliced));

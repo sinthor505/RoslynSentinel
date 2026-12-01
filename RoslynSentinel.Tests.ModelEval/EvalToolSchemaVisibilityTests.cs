@@ -101,7 +101,7 @@ public class EvalToolSchemaVisibilityTests
         var parameters = ParameterNamesByTool(await ListToolsAsync(world));
 
         Assert.That(parameters.ContainsKey(ReplaceSnippetName), Is.True, "the full surface must list ReplaceSnippet");
-        Assert.That(parameters[ReplaceSnippetName].Contains(ValidateOnApply), Is.True, "fullToolSchema: true must list validateOnApply on ReplaceSnippet");
+        Assert.That(parameters[ReplaceSnippetName], Does.Contain(ValidateOnApply), "fullToolSchema: true must list validateOnApply on ReplaceSnippet");
 
         // The call may still fail for other reasons (the sample file may not exist); only the refusal is ruled out.
         var text = await CallValidateOnApplyFalseAsync(world);
@@ -131,7 +131,7 @@ public class EvalToolSchemaVisibilityTests
         {
             await using var full = await CreateWorldAsync(fullToolSchema: true);
             var fullParameters = ParameterNamesByTool(await ListToolsAsync(full));
-            Assert.That(fullParameters[ReplaceSnippetName].Contains(ValidateOnApply), Is.True, "the full world must offer validateOnApply first");
+            Assert.That(fullParameters[ReplaceSnippetName], Does.Contain(ValidateOnApply), "the full world must offer validateOnApply first");
         }
 
         await using var defaults = await CreateWorldAsync(fullToolSchema: false);

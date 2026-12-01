@@ -141,7 +141,7 @@ public class SurfaceAwareHintsBuildTestingTests
         Assert.That(message, Does.Not.Contain("LoadSolution"));
         foreach (System.Text.RegularExpressions.Match call in System.Text.RegularExpressions.Regex.Matches(message, @"\b([A-Z][A-Za-z]+)\(reason:"))
         {
-            Assert.That(LeanSurface.Contains(call.Groups[1].Value), Is.True, message);
+            Assert.That(LeanSurface, Does.Contain(call.Groups[1].Value), message);
         }
     }
 

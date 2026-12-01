@@ -207,7 +207,7 @@ public class ClaudeLeanModeTests
         var hidden = ServerStartupHelpers.ParseHideTools(["--hide-tools=A, b ,,C"]);
 
         Assert.That(hidden, Is.EquivalentTo(new[] { "A", "b", "C" }));
-        Assert.That(hidden.Contains("a"), Is.True);
+        Assert.That(hidden, Does.Contain("a"));
     }
 
     [Test]

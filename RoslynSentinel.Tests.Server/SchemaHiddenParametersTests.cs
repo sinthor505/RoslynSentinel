@@ -215,7 +215,7 @@ public class SchemaHiddenParametersTests
         var (_, snapshot) = await ListInputSchemasWithSnapshotAsync("--hide-params=validateOnApply");
 
         var hidden = snapshot.Find("ReplaceSnippet")!.HiddenParameters;
-        Assert.That(hidden.Contains("validateOnApply"), Is.True);
+        Assert.That(hidden, Does.Contain("validateOnApply"));
         Assert.That(hidden, Does.Not.Contain("returnDiff"), "returnDiff was not named, so it is not hidden.");
     }
 

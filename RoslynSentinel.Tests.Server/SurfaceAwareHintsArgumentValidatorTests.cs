@@ -177,7 +177,7 @@ public class SurfaceAwareHintsArgumentValidatorTests
             Assert.That(error, Is.Not.Null, $"Omitting '{omitted}' must be rejected.");
             foreach (Match call in Regex.Matches(error!, @"\b([A-Z][A-Za-z]+)\(reason:"))
             {
-                Assert.That(leanSurface.Contains(call.Groups[1].Value), Is.True,
+                Assert.That(leanSurface, Does.Contain(call.Groups[1].Value),
                     $"The hint for '{omitted}' renders {call.Groups[1].Value}, which is not on the lean surface. Got: {error}");
             }
             Assert.That(error, Does.Not.Contain("ListWorkspaceSolutions"),

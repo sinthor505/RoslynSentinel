@@ -29,7 +29,7 @@ internal sealed class InProcessCommitRoute
     private static readonly string[] UnsupportedCommitHooks = ["reference-transaction", "post-index-change"];
 
     // Serialises the commit-route log appends of this process: the route is called from concurrent tool calls.
-    private static readonly object AppendLock = new();
+    private static readonly Lock AppendLock = new();
 
     /// <summary>The process-wide route the Git tool uses and the status block reports.</summary>
     internal static InProcessCommitRoute Shared { get; } = new();

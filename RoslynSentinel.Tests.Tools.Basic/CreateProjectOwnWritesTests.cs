@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
@@ -13,7 +12,8 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 // Suspected cause: child-process pipe reads starved under load. Reference fix to copy if confirmed: GitProcess.TryRun dedicated reader threads (docs/current/issues/closed/issue_process_spawn_test_flake.md).
 [TestFixture]
 [Category("SolutionManagementEngine")] // sentinel:auto-category
-[NonParallelizable]
+//[NonParallelizable]
+[Parallelizable(ParallelScope.All)]
 [Category("OutOfProcess")] // starts git/dotnet/powershell processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class CreateProjectOwnWritesTests
 {
