@@ -437,7 +437,7 @@
 ## RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs (2)
 
 - [240](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L240) `// TODO generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.`
-- [954](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L954) `// TODO migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) when AgentIdentityCapture.Enter takes an async source (plan_pwm_di_role_registration, Step 5a)`
+- [954](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L954) `// TODO migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) by making the evidence chain async; see docs/current/TODO.md "Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution" (plan_pwm_di_role_registration, Step 5a)`
 
 ## RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs (1)
 

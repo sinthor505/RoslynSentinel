@@ -951,7 +951,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                     // The edit effect note (EditEffectEvidence) needs the index and the in-memory solution; both are read lazily or only for mapped-term calls.
                     () => context.Server.Services?.GetService<IEditEffectIndexProvider>()?.EditEffects,
                     // Sync read of the obsolete ISolutionProvider.CurrentSolution on purpose: the capture takes a synchronous Func and an async GetSolutionAsync read would change behaviour.
-                    // TODO migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) when AgentIdentityCapture.Enter takes an async source (plan_pwm_di_role_registration, Step 5a)
+                    // TODO migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) by making the evidence chain async; see docs/current/TODO.md "Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution" (plan_pwm_di_role_registration, Step 5a)
 #pragma warning disable CS0618
                     () => context.Server.Services?.GetService<ISolutionProvider>()?.CurrentSolution,
 #pragma warning restore CS0618
