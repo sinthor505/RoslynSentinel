@@ -11,11 +11,12 @@
   },
   "sweep": {
     "agent": "implementer-sweep",
-    "tier": 0,
+    "tier": 3,
     "tiers": [
       { "maxOperations": 1, "maxFiles": 8, "maxCallSites": 25, "maxProjects": 2, "maxToolCalls": 30 },
       { "maxOperations": 2, "maxFiles": 15, "maxCallSites": 50, "maxProjects": 2, "maxToolCalls": 45 },
-      { "maxOperations": 2, "maxFiles": 25, "maxCallSites": 100, "maxProjects": 3, "maxToolCalls": 60 }
+      { "maxOperations": 2, "maxFiles": 25, "maxCallSites": 100, "maxProjects": 3, "maxToolCalls": 60 },
+      { "maxOperations": 2, "maxFiles": 200, "maxCallSites": 500, "maxProjects": 14, "maxToolCalls": 30 }
     ]
   }
 }
