@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Slim PersistentWorkspaceManager, first slice of low-risk extractions - resolved (2026-11-30)
+
+Slim PersistentWorkspaceManager, first slice of low-risk extractions (2026-11-30) - plan APPROVED after plan-design: public API and 20 interfaces unchanged (API snapshot test first), internal helpers extracted (path filters, reload classifier, file content, solution path resolver, hash ledger, EOL pre-pass, status builder), dead confirmation-code members removed, shared lock and `Refuse` helpers; 14 steps, run `/implement-plan` in a fresh chat; the stateful kernel splits (F2-F7) stay deferred; effort L - [plan](plans/closed/plan_split_persistent_workspace_manager.md)
+
+Evidence: IMPLEMENTED 2026-11-30. All 14 run steps: affecad0, 9cb63e6f, ef84cf4b, d67b3e76, edf1db9c, b2f7294f, 8b72a252, 028a321d, 6c9bc51d, bb5648dd, a32dcc8a, 31b2358e, 0926d8c2, eccedbf8, 9b9fb5b0, 8d6f6741; full suite green at 8d6f6741. PWM 3,975 -> 3,551 lines. Deferred designs F1-F7 (kernel, stateful helpers, partial files, watcher, chokepoint stages, cleanup, _compilationCache removal) remain below and are tracked in TODO.md.
+
 ## Typed hints slot on the tool response and typed callSites on RenameSymbol - resolved (2026-11-30)
 
 Typed `hints` slot on the tool response and typed `callSites` on RenameSymbol (2026-11-30) - add `hints: [{kind, text}]` to the envelope, replace `callSitesNote` with a typed `callSites` list plus a `DoNotRepeat` hint, move the rename lift's sentence to a hint; other `*Note` fields migrate later (Step 6 lists them); 7 steps, Batched; effort M - [plan](plans/plan_typed_response_hints_slot.md)

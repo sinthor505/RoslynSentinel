@@ -1,6 +1,6 @@
 # Plan: Slim PersistentWorkspaceManager by extracting internal helpers, public API unchanged
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-5, 7-11 done (affecad0, 9cb63e6f, ef84cf4b, d67b3e76, edf1db9c, b2f7294f, 8b72a252, 028a321d, 6c9bc51d, bb5648dd, a32dcc8a, 31b2358e). Was APPROVED 2026-11-30. First slice of low-risk PWM extractions (Steps 1-5, 7-9, 10a, 10, 11, 15, 16, 22; 14 run steps, one implementer-senior); Steps 6, 12-14 and 17-21 are deferred designs (F6, F7). No owner question gates the run; Q1-Q4, Q8, Q11-Q13, Q21-Q24 settled, Q2 revised to "warm-up plan first" (its Step 6 landed at b38f0afd); Q5, Q9, Q10 belong to follow-ups F2/F4; 7 implementer defaults (Q14-Q20).
+**Status:** IMPLEMENTED 2026-11-30. All 14 run steps: affecad0, 9cb63e6f, ef84cf4b, d67b3e76, edf1db9c, b2f7294f, 8b72a252, 028a321d, 6c9bc51d, bb5648dd, a32dcc8a, 31b2358e, 0926d8c2, eccedbf8, 9b9fb5b0, 8d6f6741; full suite green at 8d6f6741. PWM 3,975 -> 3,551 lines. Deferred designs F1-F7 (kernel, stateful helpers, partial files, watcher, chokepoint stages, cleanup, _compilationCache removal) remain below and are tracked in TODO.md.
 
 ## Problem
 
@@ -392,6 +392,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 15 - Shared FoldOnRead lock helper (Q20)
+- Done: 0926d8c2
 - Files: PWM.
 - Depends on: none.
 - Effect: text-neutral.
@@ -404,6 +405,7 @@ Rows 6, 12-14 and 17-21 are deferred (F6, F7) and are not part of this run.
 - Effort: S.
 
 ### Step 16 - `Refuse()` factory for `ApplyChangesResult` refusals (Q8 = A: private helper in the manager)
+- Done: eccedbf8
 - Files: PWM only (Q8 = A: no DTO change; `dto-conventions` not needed).
 - Depends on: none.
 - Effect: text-neutral (same codes, same text).
@@ -449,6 +451,7 @@ into `.Load.cs`); the dispatcher also runs `WorkspaceWarmupWiringTests` after St
 - **Step 21 - `.Load.cs`**: the four `LoadSolutionAsync` overloads (889-1136).
 
 ### Step 22 - Docs and close-out
+- Done: 9b9fb5b0, 8d6f6741
 - Files: `docs/generated/todo_markers.md` (`scripts/Get-TodoMarkers.ps1`). The Q12 reference docs
   (`reference_file_watcher_and_drift_detection.md`, `reference_architecture_map.md` 168-211 and 255-288,
   `reference_code_file_write_paths.md`) describe code this run does not move; they update with F6/F7.
@@ -693,6 +696,7 @@ into `.Load.cs`); the dispatcher also runs `WorkspaceWarmupWiringTests` after St
   first remark that `DocumentChangeSet` looks dead was corrected by the owner and by a search: it has 465 uses and stays.
   Evidence: no caller outside the declarations (search 2026-11-30); removal comment at `Common/ToolEnums.cs:124-131`.
 
+- 2026-11-30 Run result: all 14 run steps done in 3 batches (A ~26 min, B ~29 min, C ~10 min). PWM 3,975 -> 3,551 lines. Step 4 had 24 call sites (plan said 19). The run's commits up to 9b9fb5b0 carry the trailer `Plan: split_persistent_workspace_manager` (missing the `plan_` prefix, dispatcher slip); 8d6f6741 and the close commit use the correct ID. Follow-ups F1-F7 stay as designs below and get a TODO.md line.
 - 2026-11-30 Run start (owner): Batched, owner away. Pre-run staleness review clean (HEAD 58dfd56c, no manager commit since b38f0afd);
   no owner decision open. Brief defaults found by the review: `CreateFile` with explicit `content:` for `internal static` shells (the
   `typeKind` path seeds `public static class`); `MoveMember` also needs `filePath` and `className`; `EolPrePass` needs a `DTO-EXEMPT`
