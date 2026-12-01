@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common;
 

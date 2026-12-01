@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Advanced;

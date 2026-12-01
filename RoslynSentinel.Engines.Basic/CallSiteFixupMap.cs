@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;
 

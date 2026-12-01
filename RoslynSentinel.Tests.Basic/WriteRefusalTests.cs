@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Paths;
+
 namespace RoslynSentinel.Tests.Basic;
 
 // Pure unit tests for WriteRefusal.TryMap: the write-chokepoint refusal to structured ResultError mapping.

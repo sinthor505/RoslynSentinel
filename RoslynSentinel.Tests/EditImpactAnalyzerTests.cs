@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests;

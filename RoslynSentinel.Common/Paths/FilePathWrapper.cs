@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paths;
 
 /// <summary>
 /// Why a <see cref="FilePathWrapper"/> failed to validate. <c>Validated == false</c> can mean either

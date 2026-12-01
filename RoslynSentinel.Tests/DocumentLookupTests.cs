@@ -7,6 +7,7 @@
 // first-wins `Name ==` / FirstOrDefault lookups, which silently picked an arbitrary duplicate.
 
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests;
 

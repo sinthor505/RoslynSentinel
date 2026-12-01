@@ -3,6 +3,7 @@
 // All tests run in-memory via AdhocWorkspace (no MSBuild/project-file loading).
 
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;

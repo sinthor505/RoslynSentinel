@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

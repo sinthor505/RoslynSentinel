@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests;
 

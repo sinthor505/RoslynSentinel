@@ -67,7 +67,6 @@ RoslynSentinel.Common/FailureRouter.cs
 RoslynSentinel.Common/FileLineChange.cs
 RoslynSentinel.Common/FileMoveMemory.cs
 RoslynSentinel.Common/FileNotFoundMessage.cs
-RoslynSentinel.Common/FilePathWrapper.cs
 RoslynSentinel.Common/Finding.cs
 RoslynSentinel.Common/FlagMigrationCandidateResult.cs
 RoslynSentinel.Common/FoldComparison.cs

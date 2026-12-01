@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Server;
 

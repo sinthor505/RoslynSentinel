@@ -4,6 +4,7 @@
 //   2. convert_method_to_indexer had silent no-op on method-not-found / wrong param count
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;

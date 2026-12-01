@@ -11,6 +11,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 
 #pragma warning disable CS0618, CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;

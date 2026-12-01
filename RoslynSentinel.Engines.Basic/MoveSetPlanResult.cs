@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -1,5 +1,6 @@
 using System.Text;
 using RoslynSentinel.Common.Locking;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common.Paths;
 

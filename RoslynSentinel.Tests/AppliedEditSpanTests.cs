@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests;
 

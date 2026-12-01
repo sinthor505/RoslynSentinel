@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

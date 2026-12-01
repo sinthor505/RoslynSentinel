@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;

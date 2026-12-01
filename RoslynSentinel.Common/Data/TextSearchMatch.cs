@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Paths;
+
 namespace RoslynSentinel.Common.Data;
 
 /// <summary>Single text-search hit returned by search_solution_text.</summary>

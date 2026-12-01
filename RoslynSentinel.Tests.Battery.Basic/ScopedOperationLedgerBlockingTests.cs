@@ -5,6 +5,7 @@
 // failed ApplyChangesResult rather than throwing SessionHaltedException.
 
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.Paths;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Basic;

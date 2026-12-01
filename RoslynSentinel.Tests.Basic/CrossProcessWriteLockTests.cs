@@ -2,6 +2,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Locking;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Basic;
 

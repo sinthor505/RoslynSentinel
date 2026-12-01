@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using RoslynSentinel.Common.ContentHash;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common;
 

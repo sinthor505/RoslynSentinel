@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 //using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
@@ -587,7 +588,7 @@ public class CreateFileDeleteFileTests
         var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
             .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .GetValue(workspaceManager)!;
-        var key = new RoslynSentinel.Common.FilePathWrapper(projectFile);
+        var key = new RoslynSentinel.Common.Paths.FilePathWrapper(projectFile);
 
         static string HashOf(string content)
             => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content)));
@@ -668,7 +669,7 @@ public class CreateFileDeleteFileTests
             var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
                 .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
                 .GetValue(workspaceManager)!;
-            var key = new RoslynSentinel.Common.FilePathWrapper(slnxPath);
+            var key = new RoslynSentinel.Common.Paths.FilePathWrapper(slnxPath);
 
             static string HashOf(string content)
                 => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content)));
@@ -734,7 +735,7 @@ public class CreateFileDeleteFileTests
         var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
             .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .GetValue(workspaceManager)!;
-        var key = new RoslynSentinel.Common.FilePathWrapper(targetFile);
+        var key = new RoslynSentinel.Common.Paths.FilePathWrapper(targetFile);
         var loadTimeHash = (string)hashes[key]!;
 
         static string HashOf(string content)

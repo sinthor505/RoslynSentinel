@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Advanced;
 

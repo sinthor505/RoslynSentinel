@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;
 

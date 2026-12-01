@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Basic;
 

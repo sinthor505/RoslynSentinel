@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -2,6 +2,7 @@
 // InMemoryWorkspace (real metadata references, so CS1061 binds to real members). Each proposed file goes in `changes`, and the
 // diagnostics are derived from the proposed text instead of a compile of it.
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 

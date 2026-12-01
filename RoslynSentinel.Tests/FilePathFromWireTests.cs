@@ -5,6 +5,8 @@
 // own try/catch, so a null root used to reach Path.Combine and throw a raw ArgumentNullException
 // out of the MCP boundary instead of returning a structured error.
 
+using RoslynSentinel.Common.Paths;
+
 namespace RoslynSentinel.Tests;
 
 [TestFixture]

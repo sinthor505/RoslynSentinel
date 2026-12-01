@@ -16,7 +16,7 @@ public class BatchTarget
     public string FilePath
     {
         get;
-        set => field = RoslynSentinel.Common.FilePathWrapper.NormalizeWirePath(value ?? "");
+        set => field = RoslynSentinel.Common.Paths.FilePathWrapper.NormalizeWirePath(value ?? "");
     } = "";
     public string[]? MethodNames
     {

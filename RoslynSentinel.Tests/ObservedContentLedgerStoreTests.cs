@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ContentHash;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests;
 

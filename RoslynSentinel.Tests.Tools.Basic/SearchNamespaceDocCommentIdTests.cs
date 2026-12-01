@@ -10,6 +10,7 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
