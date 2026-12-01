@@ -173,15 +173,5 @@ public static class ToolsetResolver
     private static IReadOnlyList<string> RankCandidates(string wanted, IEnumerable<string> pool) =>
         NameCandidates.Rank(wanted, pool, name => name).Select(match => match.Item).ToList();
 
-    private static IReadOnlyList<string> ShippedNamesOrEmpty()
-    {
-        try
-        {
-            return ToolsetFileLoader.ShippedNames;
-        }
-        catch (NotImplementedException)
-        {
-            return Array.Empty<string>(); // TODO remove the tolerance after Step 2 (ShippedNames is a stub until then)
-        }
-    }
+    private static IReadOnlyList<string> ShippedNamesOrEmpty() => ToolsetFileLoader.ShippedNames;
 }

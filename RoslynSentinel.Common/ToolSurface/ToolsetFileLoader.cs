@@ -22,7 +22,7 @@ public static class ToolsetFileLoader
         .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal) && n.EndsWith(".json", StringComparison.Ordinal))
         .Select(n => n[ResourcePrefix.Length..^".json".Length])
         .OrderBy(n => n, StringComparer.Ordinal)
-        .ToList(); // TODO implement (Step 2)
+        .ToList();
 
     /// <summary>Loads a shipped toolset by name; throws when unknown.</summary>
     /// <param name="name">The shipped toolset name.</param>
