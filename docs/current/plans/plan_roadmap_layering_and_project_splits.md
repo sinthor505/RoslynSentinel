@@ -162,7 +162,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: S
 
 ### Phase 4.0b - Common family namespace sweep (layering proposal, D-Q91)
-- Doc: one plan, written after Phase 4.0.
+- Doc: [plan_common_family_namespace_sweep.md](plan_common_family_namespace_sweep.md) (APPROVED 2026-12-01, readiness review clean at dc2b9343; 16 steps) sweeps the easy and medium families with the map [reference_common_family_map.md](../references/reference_common_family_map.md). The hub families (Workspace manager and contracts, result envelope, edit application, operation ledger, not-found, plus error vocabulary, lookup, call context) go to a second plan after Phase 4.1 and PWM P1 (D-Q3, D-Q19); the tool-layer families (65 files) wait for Phase 6 (D-Q18). The `ChangeNamespace` extension-call-site fix this needed is commit dc2b9343.
 - Depends on: Phase 4.0 (proves the namespace-first route)
 - Effect: text-neutral.
 - Change: first a family map (each `Common` file to its family, from Appendix B) as a reference doc; then one slice per family, easiest first

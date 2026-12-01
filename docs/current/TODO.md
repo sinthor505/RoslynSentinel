@@ -14,6 +14,8 @@ In-flight slices.
 
 Committed, not started.
 
+- [READY] Common family namespace sweep, roadmap Phase 4.0b (2026-12-01) - family map, ratchet, then one folder and namespace slice per easy or medium Common family (16 steps; hubs and tool-layer families excluded); run `/implement-plan` in a fresh chat; effort L - [plan](plans/plan_common_family_namespace_sweep.md)
+
 - [READY] Background compilation warm-up after LoadSolution (2026-11-30) - staged pass (compilations, then per-tree semantic models) in Engines.Core with an `IWorkspaceWarmup` hook in the manager, depth/reload/debounce startup settings and a `McpServerStatus` field; measured in a spike: first TypeConsumers walk 33 s to 16 s, first Search references 7.2 s to about 4 s; Steps 1-11 built and tested, Step 12 A/B done (keep `models` as default depth: first TypeConsumers 40.3 s off, 35.7 s compilations, 19.4 s models); remaining: the reload experiment (running since 2026-11-30, see the review item below) - [plan](plans/plan_background_compilation_warmup.md)
 - [OPEN] Review warm-up metrics and close the warm-up plan (2026-11-30) - reload toggle is on in `.mcp.json` since 2026-11-30; after about 3 days of use (around 2026-12-03) read `.roslynsentinel/metrics/warmup-passes.csv` (reload rows: how often, `compilationsMs`/`modelsMs`, Cancelled share), decide whether `ROSLYNSENTINEL_WARMUP_ON_RELOAD` defaults on (`CompilationWarmupOptions.OnReloadSetting`; frequent and cheap: on, rare: leave off) and whether the 30 s debounce default needs changing, then set the plan Status IMPLEMENTED, move it to `plans/closed/`, close its entry here with `scripts/Close-TodoItem.ps1` and add a `Closes: plan_background_compilation_warmup` trailer; effort S - [plan](plans/plan_background_compilation_warmup.md)
 
