@@ -583,10 +583,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             try
             {
                 var key = new FilePathWrapper(path);
-                _knownFileHashes[key] = ComputeContentHash(ReadAllTextShared(path));
+                _knownFileHashes[key] = WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path));
                 if (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
                 {
-                    _knownFileBomPresence[key] = HasUtf8BomAsync(path);
+                    _knownFileBomPresence[key] = WorkspaceFileContent.HasUtf8BomAsync(path);
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -613,17 +613,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     {
         _sessionHalted = false;
     }
-
-    // SHA-256 of the given content, hex-encoded lowercase. Cheap relative to the I/O already
-    // being done on both the write side (content is already in memory) and the watcher side
-    // (which already reads the file to do an equivalent content comparison -> see
-    // OnFileSystemChanged). Not a security boundary -> just a fast, collision-safe-enough content
-    // fingerprint -> so SHA-256 is used for its BCL support and zero extra dependency, not because
-    // cryptographic strength matters here.
-    private static string ComputeContentHash(string content) => ContentFingerprint.Compute(content);
-
-    // The text a File.ReadAllText of the written file returns: a verbatim write of text that starts with U+FEFF emits the UTF-8 BOM, which that read drops.
-    private static string DiskReadView(string writtenText, bool verbatim) => verbatim && writtenText.Length > 0 && writtenText[0] == '﻿' ? writtenText[1..] : writtenText;
 
     private static string ObservedAgentKey() => ToolCallContext.Current?.AgentId ?? "";
 
@@ -666,22 +655,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    // Same decoding as File.ReadAllText (UTF-8 default, BOM detection) so hashes/comparisons are
-    // byte-identical, but opened FileShare.ReadWrite | Delete: File.ReadAllText uses FileShare.Read, which
-    // makes a concurrent File.Delete/rename of the same path by another fixture or process fail with an
-    // IOException while this (watcher-thread) read has it open.
-    private static string ReadAllTextShared(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return reader.ReadToEnd();
-    }
-
-    // The single definition of "this document's in-memory text equals what is on disk", shared by
-    // GetContentExternalFileChangesAsync (full scan) and IsTrackedDocumentUnchangedOnDisk (watcher).
-    private static bool DocumentTextMatchesDisk(string inMemoryText, string onDiskText)
-        => string.Equals(inMemoryText, onDiskText, StringComparison.Ordinal);
-
     // Watcher-side check for a Changed event on a path with NO recorded baseline hash: true only when
     // the path is a CurrentSolution document whose ALREADY-MATERIALIZED text equals the file on disk,
     // i.e. a timestamp-only touch (nothing to reload, nothing to refuse a write over). Every doubt
@@ -704,7 +677,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return false;
             }
 
-            return DocumentTextMatchesDisk(inMemoryText.ToString(), ReadAllTextShared(fullPath));
+            return WorkspaceFileContent.DocumentTextMatchesDisk(inMemoryText.ToString(), WorkspaceFileContent.ReadAllTextShared(fullPath));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -735,11 +708,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             try
             {
-                var content = ReadAllTextShared(document.FilePath);
+                var content = WorkspaceFileContent.ReadAllTextShared(document.FilePath);
                 var filePath = new FilePathWrapper(document.FilePath);
-                _knownFileHashes[filePath] = ComputeContentHash(content);
+                _knownFileHashes[filePath] = WorkspaceFileContent.ComputeContentHash(content);
                 // Detect whether the file has a UTF-8 BOM by checking the first three bytes.
-                _knownFileBomPresence[filePath] = HasUtf8BomAsync(document.FilePath);
+                _knownFileBomPresence[filePath] = WorkspaceFileContent.HasUtf8BomAsync(document.FilePath);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -772,7 +745,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             try
             {
-                _knownFileHashes[new FilePathWrapper(structuralFilePath)] = ComputeContentHash(ReadAllTextShared(structuralFilePath));
+                _knownFileHashes[new FilePathWrapper(structuralFilePath)] = WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(structuralFilePath));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -796,7 +769,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             try
             {
-                _knownFileHashes[new FilePathWrapper(path)] = ComputeContentHash(ReadAllTextShared(path));
+                _knownFileHashes[new FilePathWrapper(path)] = WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -825,25 +798,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 _logger.LogWarning(ex, "Re-baselining project file hashes after a failed reload did not complete.");
             }
-        }
-    }
-
-    /// <summary>
-    /// Returns true if the file at the given path starts with a UTF-8 BOM (0xEF 0xBB 0xBF).
-    /// </summary>
-    private static bool HasUtf8BomAsync(string filePath)
-    {
-        try
-        {
-            using var file = System.IO.File.OpenRead(filePath);
-            Span<byte> buffer = stackalloc byte[3];
-            int bytesRead = file.Read(buffer);
-            return bytesRead == 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF;
-        }
-        catch
-        {
-            // If we can't read the file, assume no BOM.
-            return false;
         }
     }
 
@@ -881,7 +835,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             }
 
             var inMemoryText = (await document.GetTextAsync(cancellationToken)).ToString();
-            if (!DocumentTextMatchesDisk(inMemoryText, onDiskText))
+            if (!WorkspaceFileContent.DocumentTextMatchesDisk(inMemoryText, onDiskText))
             {
                 driftedFiles.Add(document.FilePath);
             }
@@ -1407,8 +1361,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
 
                     // Throws here are common if the watcher checks are fill in response to the server writing it, and does not indicate a problem. The exception will be caught and handled.
-                    var onDiskContent = File.Exists(e.FullPath) ? ReadAllTextShared(e.FullPath) : null;
-                    var onDiskHash = onDiskContent is null ? null : ComputeContentHash(onDiskContent);
+                    var onDiskContent = File.Exists(e.FullPath) ? WorkspaceFileContent.ReadAllTextShared(e.FullPath) : null;
+                    var onDiskHash = onDiskContent is null ? null : WorkspaceFileContent.ComputeContentHash(onDiskContent);
                     if (_logger.IsEnabled(LogLevel.Debug))
                     {
                         _logger.LogDebug(
@@ -1477,7 +1431,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 try
                 {
-                    var onDiskContent = File.Exists(e.FullPath) ? ReadAllTextShared(e.FullPath) : null;
+                    var onDiskContent = File.Exists(e.FullPath) ? WorkspaceFileContent.ReadAllTextShared(e.FullPath) : null;
                     if (onDiskContent == recordedChange.Content)
                     {
                         return;
@@ -2640,7 +2594,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 var contentToWrite = contentsToWrite[filePath];
                 // What a disk read of the written bytes returns: File.ReadAllText drops the BOM, so a verbatim text that starts
                 // with U+FEFF is compared against (watcher), hashed and recorded without it. Identical to contentToWrite otherwise.
-                var contentAsRead = DiskReadView(contentToWrite, verbatim);
+                var contentAsRead = WorkspaceFileContent.DiskReadView(contentToWrite, verbatim);
 
                 // Mark as internal change before writing to avoid FileSystemWatcher loop.
                 // Content is recorded alongside the timestamp so the watcher handler can verify
@@ -2675,9 +2629,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         }
                         // Update the hash baseline with what we just wrote -> no extra I/O, contentToWrite
                         // is already in memory. See _knownFileHashes's declaration-site comment.
-                        _knownFileHashes[filePath] = ComputeContentHash(contentAsRead);
+                        _knownFileHashes[filePath] = WorkspaceFileContent.ComputeContentHash(contentAsRead);
                         // Hash of contentToWrite (the EOL-normalized text that reached disk), not newContent.
-                        RefreshObservedForWriter(filePath, ComputeContentHash(contentAsRead));
+                        RefreshObservedForWriter(filePath, WorkspaceFileContent.ComputeContentHash(contentAsRead));
                         if (_logger.IsEnabled(LogLevel.Information))
                         {
                             _logger.LogInformation("Wrote changes to {FilePathWrapper} (Attempt {Attempt})", filePath, attempt + 1);
@@ -2739,8 +2693,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         else
                         {
                             await FileIoHelper.WriteAllTextAsync(filePath, original, _knownFileBomPresence.TryGetValue(filePath, out var hadBomOnRestore) && hadBomOnRestore ? new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true) : null, CancellationToken.None);
-                            _knownFileHashes[filePath] = ComputeContentHash(original);
-                            RefreshObservedForWriter(filePath, ComputeContentHash(original));
+                            _knownFileHashes[filePath] = WorkspaceFileContent.ComputeContentHash(original);
+                            RefreshObservedForWriter(filePath, WorkspaceFileContent.ComputeContentHash(original));
                         }
                         rolledBack.Add(filePath);
                     }
@@ -2767,7 +2721,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     continue;
                 }
-                RefreshObservedForWriter(filePath, ComputeContentHash(DiskReadView(contentsToWrite[filePath], verbatim)), createIfMissing: true);
+                RefreshObservedForWriter(filePath, WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.DiskReadView(contentsToWrite[filePath], verbatim)), createIfMissing: true);
             }
 
             if (succeeded.Count > 0)
@@ -3278,7 +3232,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // updates: otherwise the document would be baseline-less, and a later real external edit could be
     // missed by the hash gate while the workspace still serves the folded (stale) text.
     private void RecordFoldedDocumentBaseline(string filePath, string content)
-        => _knownFileHashes[new FilePathWrapper(filePath)] = ComputeContentHash(content);
+        => _knownFileHashes[new FilePathWrapper(filePath)] = WorkspaceFileContent.ComputeContentHash(content);
 
     // Fast in-memory path -> O(files), no MSBuild, no I/O beyond reading .cs file content.
     // Returns true when a structural file (.csproj / .sln / .props / .targets) was among the affected files and a
