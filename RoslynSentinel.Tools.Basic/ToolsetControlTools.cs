@@ -1,5 +1,8 @@
 using System.ComponentModel;
 
+using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Services.Core.Hints;
+
 namespace RoslynSentinel.Tools.Basic;
 
 /// <summary>
@@ -19,64 +22,64 @@ public class ToolsetControlTools
         _toolsets = toolsets;
     }
 
-    [McpServerTool(Name = ToolsetCatalog.ControlToolName)]
+    [McpServerTool(Name = ToolSurfaceNames.ControlTool)]
     [Produces(DataTag.ResultOnly)]
-    [Description("Switches an on-demand toolset on or off (tools/list_changed refreshes your tool list). " +
-        "declarations = Declaration, ParameterEdit, ModifyEnum, SyncTypeAndFilename, TypedMember. " +
-        "moveExtract = MoveType, MoveAllTypesToFiles, ChangeNamespace, RetargetForwarderCallers, Extract*, Inline*, Introduce*, WrapRange, InvertAssignments, ConvertAnonymousToNamed, SyncInterface, SummaryComment, DeleteUnusedSymbol, PreviewRenameImpact, ApplyDiff, ApplyUnifiedDiff, NamedArguments, QualifyCrefs. " +
-        "projectAdmin = CreateProject, SplitProjectByFolder, ListSolutionItems, ListWorkspaceSolutions, ListProjectFrameworkTargets, AnalyzerRules, ProjectDoc, GetWorkspaceHealth, GetOperationDetail, RetryFailedChanges, GetTypeInfo, QuerySymbolRelationships, GetBestInsertionPoint, TypeConsumers, SuggestTypePlacement. " +
-        "testCategories = TagTestCategories (dry run by default). " +
-        "modelEval = SubAgent (Advanced only). " +
-        "git = GitRemote (branch, checkout, push, fetch, pull, tag, stash, worktree, config). Already on the startup surface, no enable needed: SemanticFindReplace, InspectSymbol, MoveMember, UsingDirective, GetDiagnostics.")]
+    [Description("Enables or disables tools on this server's surface by tool, class or toolset name; McpServerStatus(toolListing: inactive) lists the disabled tools.")]
     public SentinelCallToolResult<object> McpToolsetControlTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("The toolset to switch.")] ToolSetName toolSet,
-        [Description("true = add the set's tools; false = remove them.")] bool enabled,
+        [Description("Tool, class or toolset names.")] string[] names,
+        [Description("true = add the named tools; false = remove them.")] bool enabled,
         CancellationToken cancellationToken = default)
     {
         _ = reason;
         cancellationToken.ThrowIfCancellationRequested();
 
-        ToolsetChange change;
+        ToolSurfaceChange change;
         try
         {
-            change = _toolsets.SetEnabled(toolSet, enabled);
+            change = _toolsets.SetEnabled(names ?? [], enabled);
         }
-        catch (ArgumentOutOfRangeException ex)
+        catch (ToolsetValidationException ex)
         {
+            var unknown = ex.Problems
+                .Select(p => p.Candidates.Count > 0
+                    ? $"'{p.Name}' (closest: {string.Join(", ", p.Candidates)})"
+                    : $"'{p.Name}'")
+                .ToList();
+            var listHint = ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "all"));
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
                 ErrorData = new ResultError(
-                    ErrorCode: "UnknownToolset",
-                    Message: ex.Message,
-                    Detail: $"Valid values for toolSet: {string.Join(", ", Enum.GetNames<ToolSetName>())}."),
+                    ErrorCode: ToolErrorCode.InvalidArgument,
+                    Message: $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. Nothing was changed.",
+                    Detail: $"names takes tool names (for example Git), class names (for example GitTools) or toolset names. {listHint} lists the declared tools."),
             };
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException)
         {
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
                 ErrorData = new ResultError(
                     ErrorCode: "ToolsetsUnavailable",
-                    Message: ex.Message,
-                    Detail: "Restart the server in a mode with a mutable tool collection, or use a static mode such as --mode claude."),
+                    Message: "This server cannot switch tools at runtime (no mutable tool collection or enabled-name filter).",
+                    Detail: "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime."),
             };
         }
 
-        string state = change.Enabled ? "on" : "off";
-        string summary = change.Changed
-            ? $"Toolset {toolSet} is now {state}: {change.AddedTools.Count} tool(s) added, {change.RemovedTools.Count} removed."
-            : $"Toolset {toolSet} was already {state}; nothing changed.";
-        if (change.UnavailableTools.Count > 0)
+        var state = change.Enabled ? "on" : "off";
+        var summary = change.Changed
+            ? $"Tools {string.Join(", ", change.Names)} are now {state}: {change.AddedTools.Count} tool(s) added, {change.RemovedTools.Count} removed."
+            : $"Tools {string.Join(", ", change.Names)} were already {state}; nothing changed.";
+        if (change.Refused.Count > 0)
         {
-            summary += $" Not available on this server: {string.Join(", ", change.UnavailableTools)}.";
+            summary += $" Not applied: {string.Join(", ", change.Refused)}.";
         }
 
         if (change.Changed)
         {
-            summary += " A server started by the launcher saves enabled toolsets per Claude Code tab and restores them after a restart, a /mcp reconnect or a tab resume; other servers start from --toolsets. A client that does not refresh its tool list after this call needs a /mcp reconnect, or a startup surface that already includes the tool (--toolsets=<set> adds a set at startup).";
+            summary += " A server started by the launcher saves the enabled tools per Claude Code tab and restores them after a restart, a /mcp reconnect or a tab resume; other servers start from --toolsets. A client that does not refresh its tool list after this call needs a /mcp reconnect.";
         }
 
         return new SentinelCallToolResult<object>

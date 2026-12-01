@@ -222,11 +222,8 @@ public sealed class ToolsetService
             }
         }
 
-        if (result.Changed && _surface.Filter is { } filter)
+        if (result.Changed && GetRuntimeDelta() is var (added, removed))
         {
-            var enabledNow = filter.EnabledToolNames;
-            var added = enabledNow.Where(n => !filter.StartupToolNames.Contains(n)).Order(StringComparer.Ordinal).ToArray();
-            var removed = filter.StartupToolNames.Where(n => !enabledNow.Contains(n)).Order(StringComparer.Ordinal).ToArray();
             try
             {
                 RuntimeNamesChanged?.Invoke(added, removed);
@@ -238,6 +235,36 @@ public sealed class ToolsetService
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Resolves tool, class or toolset names to tool names without changing the surface.
+    /// </summary>
+    /// <exception cref="ToolsetValidationException">An entry is not a tool, class or toolset name; the problems carry candidates.</exception>
+    /// <exception cref="InvalidOperationException">The service has no declared tool catalog.</exception>
+    public IReadOnlySet<string> ResolveNames(IReadOnlyCollection<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        var catalog = _catalog
+            ?? throw new InvalidOperationException("This toolset service was built without a declared tool catalog, so tool names cannot be resolved.");
+        return ToolsetResolver.ResolveNames(names, ToolsetFileLoader.TryLoadShipped, catalog);
+    }
+
+    /// <summary>
+    /// The tool names enabled and the tool names disabled at runtime, relative to <see cref="ToolSurfaceFilter.StartupToolNames"/>;
+    /// null when the server has no enabled-name filter.
+    /// </summary>
+    public (IReadOnlyList<string> Enabled, IReadOnlyList<string> Disabled)? GetRuntimeDelta()
+    {
+        if (_surface.Filter is not { } filter)
+        {
+            return null;
+        }
+
+        var enabledNow = filter.EnabledToolNames;
+        var added = enabledNow.Where(n => !filter.StartupToolNames.Contains(n)).Order(StringComparer.Ordinal).ToArray();
+        var removed = filter.StartupToolNames.Where(n => !enabledNow.Contains(n)).Order(StringComparer.Ordinal).ToArray();
+        return (added, removed);
     }
 
     private Dictionary<string, (Type ToolType, MethodInfo Method)> ResolveCandidates()

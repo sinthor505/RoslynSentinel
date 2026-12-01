@@ -25,6 +25,7 @@ public class ServerStatusTools
     private readonly ToolSurfaceController? _surface;
     private readonly IWorkspaceWarmup? _warmup;
     private readonly IWorkspaceReloadFailureProvider? _reloadFailureProvider;
+    private readonly ToolRegistry? _registry;
 
     /// <param name="toolsets">Present only in claude-lean, where McpToolsetControlTool can switch tools on at runtime.</param>
     /// <param name="toolTelemetry">Per-tool call counters; null (tests, hosts without the telemetry filter) omits the toolTelemetry field.</param>
@@ -33,6 +34,7 @@ public class ServerStatusTools
     /// <param name="surface">Live tool collection snapshot; null (tests, modes without it) keeps the declared-versus-allowed answer.</param>
     /// <param name="warmup">Background compilation warm-up; its Status feeds the compilationWarmup field. Null (tests, hosts without it) omits the field.</param>
     /// <param name="reloadFailureProvider">Source of the workspace reload failure; null (fake-based tests) omits the field.</param>
+    /// <param name="registry">Registry of every tool; with the surface's enabled-name filter it tells a registered-but-disabled tool from an unregistered one. Null (tests, modes without it) skips that hint.</param>
     public ServerStatusTools(
         IWorkspaceManager workspaceManager,
         ActiveToolSurface activeToolSurface,
@@ -44,8 +46,10 @@ public class ServerStatusTools
         ToolLoopLatch? loopLatch = null,
         ToolSurfaceController? surface = null,
         IWorkspaceWarmup? warmup = null,
-        IWorkspaceReloadFailureProvider? reloadFailureProvider = null)
+        IWorkspaceReloadFailureProvider? reloadFailureProvider = null,
+        ToolRegistry? registry = null)
     {
+        _registry = registry;
         _loopLatch = loopLatch;
         _surface = surface;
         _warmup = warmup;
@@ -293,10 +297,12 @@ public class ServerStatusTools
             return $"excluded by --exclude-tools {className}; remove it from --exclude-tools";
         }
 
-        // claude-lean with McpToolsetControlTool: a tool in an on-demand set is enabled at runtime, not by a restart.
-        if (_toolsets is not null && ToolsetCatalog.FindSet(toolName) is { } toolSet)
+        // A registered tool that the enabled-name filter has off: switched on at runtime by name when the control tool is served.
+        if (_registry is not null && _surface?.Filter is { } filter && _registry.Find(toolName) is not null && !filter.IsEnabled(toolName))
         {
-            return ToolCallHint.Call("McpToolsetControl", ("toolSet", toolSet.ToString()), ("enabled", "true"));
+            return filter.IsEnabled(ToolSurfaceNames.ControlTool)
+                ? "registered but not enabled; " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{toolName}\"]"), ("enabled", "true")) + " enables it for this server"
+                : "registered but not enabled; this server does not serve " + ToolSurfaceNames.ControlTool + ", so the enabled set is fixed at startup (see " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", toolName)) + ")";
         }
 
         // A per-tool allow-list (claude-lean) filters the tool out whether or not its class is active.

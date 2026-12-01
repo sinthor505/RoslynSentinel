@@ -581,11 +581,10 @@ public sealed class TestInstanceLauncher
 
         if (!string.IsNullOrWhiteSpace(toolsets))
         {
-            var valid = Enum.GetNames<ToolSetName>();
-            var unknownSets = SplitList(toolsets).Where(name => !valid.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (unknownSets.Count > 0)
+            // Names are resolved by the child server (Q4), so the launcher only rejects a list with no name in it.
+            if (!SplitList(toolsets).Any())
             {
-                return $"toolsets takes ToolSetName values, comma-separated. Unknown: {Quote(unknownSets)}. Valid values: {string.Join(", ", valid)}.";
+                return "toolsets takes comma-separated tool, class or toolset names; the list given has no name in it.";
             }
         }
 

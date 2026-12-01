@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
@@ -557,7 +558,7 @@ public class AdminTools
      string? mode = null,
      [Description("Tool CLASS names (e.g. GitTools), not tool names (Git).")]
      string? includeTools = null,
-     [Description("ToolSetName values, e.g. git,moveExtract. LaunchTestInstance: the child's. StopServer: added to the restarted server's.")]
+     [Description("Comma-separated tool, class or toolset names. LaunchTestInstance: the child's --toolsets. StopServer: added to the restarted server's enabled tools.")]
      string? toolsets = null,
      [Description("StopServer: false = restart from the configured --toolsets, not the current ones.")]
      bool keepToolsets = true,
@@ -576,39 +577,30 @@ public class AdminTools
         // falls back to the blind timer. McpServerControl is not task-eligible (TaskEnabledToolsHelper), so the id is always
         // the one answered with this call's own response; if it ever became task-augmented the response would be a task
         // handle for that id and the gate's fallback timer would end the process instead.
-        IReadOnlyList<ToolSetName> added = Array.Empty<ToolSetName>();
+        IReadOnlyList<string> added = Array.Empty<string>();
         if (operation == McpServerControlOperation.StopServer && !string.IsNullOrWhiteSpace(toolsets))
         {
-            var parsed = new List<ToolSetName>();
-            var unknown = new List<string>();
-            foreach (var raw in toolsets.Split(','))
+            added = toolsets.Split(',').Select(name => name.Trim()).Where(name => name.Length > 0).ToList();
+            try
             {
-                var name = raw.Trim();
-                if (name.Length == 0)
-                {
-                    continue;
-                }
-
-                if (ToolsetCatalog.TryParseSetName(name, out var set))
-                {
-                    parsed.Add(set);
-                }
-                else
-                {
-                    unknown.Add(name);
-                }
+                // Checked before the stop so an unknown name stops nothing; the saved state holds the resolved tool names.
+                _toolsetService?.ResolveNames(added);
             }
-
-            if (unknown.Count > 0)
+            catch (ToolsetValidationException ex)
             {
+                var unknown = ex.Problems
+                    .Select(p => p.Candidates.Count > 0 ? $"'{p.Name}' (closest: {string.Join(", ", p.Candidates)})" : $"'{p.Name}'")
+                    .ToList();
                 return new SentinelCallToolResult<object>
                 {
                     IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown toolset name(s): {string.Join(", ", unknown)}. Valid names: {string.Join(", ", Enum.GetNames<ToolSetName>())}."),
+                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. The server was not stopped."),
                 };
             }
-
-            added = parsed;
+            catch (InvalidOperationException)
+            {
+                // No declared tool catalog on this service: the names are saved as given and checked at restore.
+            }
         }
 
         var stopLine = string.Empty;
@@ -712,6 +704,51 @@ public class AdminTools
     /// Records the toolset state a restarted server starts with, for StopServer. Static so tests can call it directly
     /// (the confirmed-stop path calls Environment.Exit). Returns the text appended to the StopServer response.
     /// </summary>
+    public static string ApplyStopToolsets(TabToolsetStateStore? store, ToolsetService? toolsetService, bool keepToolsets, IReadOnlyList<string> added)
+    {
+        if (store is null)
+        {
+            return keepToolsets && added.Count == 0
+                ? string.Empty
+                : "toolsets/keepToolsets had no effect: this server has no --tab-state-dir (not started by the MCP launcher).";
+        }
+
+        if (!keepToolsets && added.Count == 0)
+        {
+            store.Clear();
+            return "Tools after restart: configured --toolsets.";
+        }
+
+        IReadOnlyCollection<string> addedTools = added;
+        if (added.Count > 0)
+        {
+            try
+            {
+                addedTools = toolsetService?.ResolveNames(added) ?? addedTools;
+            }
+            catch (Exception ex) when (ex is ToolsetValidationException or InvalidOperationException)
+            {
+                // Unresolvable here (the caller validated first): saved as given, dropped with a warning at restore.
+            }
+        }
+
+        IReadOnlyList<string> baseEnabled = store.ConfiguredEnabledTools;
+        IReadOnlyList<string> baseDisabled = store.ConfiguredDisabledTools;
+        if (keepToolsets && toolsetService?.GetRuntimeDelta() is { } delta)
+        {
+            baseEnabled = delta.Enabled;
+            baseDisabled = delta.Disabled;
+        }
+
+        var enabled = baseEnabled.Union(addedTools, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var disabled = baseDisabled.Where(name => !addedTools.Contains(name, StringComparer.Ordinal)).Order(StringComparer.Ordinal).ToList();
+        store.Save(enabled, disabled);
+        var names = enabled.Count == 0 ? "none" : string.Join(", ", enabled);
+        return $"Tools enabled beyond the startup surface after restart: {names}.";
+    }
+
+    /// <summary>Enum-based form of StopServer's toolset recording; kept for its callers until the tests move to names.</summary>
+    [Obsolete("Use ApplyStopToolsets with tool, class or toolset names")]
     public static string ApplyStopToolsets(TabToolsetStateStore? store, ToolsetService? toolsetService, bool keepToolsets, IReadOnlyList<ToolSetName> added)
     {
         if (store is null)
