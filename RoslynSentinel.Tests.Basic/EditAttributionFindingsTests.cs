@@ -124,12 +124,12 @@ public class EditAttributionFindingsTests
     }
 
     [Test]
-    public void ForCurrentCaller_ManagerWithoutLedgerProvider_ReturnsEmpty()
+    public void ForCurrentCaller_NullLedgerProvider_ReturnsEmpty()
     {
         ToolCallContext.Set(new ToolCallContext("agent-1", "coder", "WriteFile", null, 0));
         try
         {
-            var findings = EditAttributionFindings.ForCurrentCaller(new object(), new[] { PathA });
+            var findings = EditAttributionFindings.ForCurrentCaller((IEditAttributionLedgerProvider?)null, new[] { PathA });
 
             Assert.That(findings, Is.Empty);
         }
