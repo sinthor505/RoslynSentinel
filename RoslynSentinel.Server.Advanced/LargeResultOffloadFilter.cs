@@ -24,7 +24,7 @@ public static class LargeResultOffloadFilter
             ModelContextProtocol.Protocol.CallToolResult>(
             (context, cancellationToken) => InvokeAsync(
                 context.Params?.Name,
-                () => context.Server.Services?.GetService<PersistentWorkspaceManager>()?.GetSolutionRoot(),
+                () => context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot(),
                 context.Server.Services?.GetService<ILogger<PersistentWorkspaceManager>>(),
                 () => next(context, cancellationToken),
                 cancellationToken)));

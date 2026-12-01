@@ -91,7 +91,7 @@ public static class BreakerFilters
             {
                 try
                 {
-                    IUnrecoverableBreaker? breaker = context.Server.Services?.GetService<PersistentWorkspaceManager>();
+                    IUnrecoverableBreaker? breaker = context.Server.Services?.GetService<IUnrecoverableBreaker>();
                     var toolName = context.Params?.Name;
 
                     if (breaker is not null && breaker.IsTripped() &&

@@ -68,7 +68,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
 
     /// <summary>The DI constructor: the solution root comes from the loaded workspace, looked up on each call.</summary>
     public ToolResultMarshaller(ILogger<ToolResultMarshaller> logger, IServiceProvider services)
-        : this(logger, () => services.GetService<PersistentWorkspaceManager>()?.GetSolutionRoot())
+        : this(logger, () => services.GetService<ISolutionProvider>()?.GetSolutionRoot())
     {
     }
 
