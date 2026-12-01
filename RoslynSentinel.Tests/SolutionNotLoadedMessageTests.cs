@@ -168,7 +168,7 @@ public class SolutionNotLoadedMessageTests
         var waited = TimeSpan.FromSeconds(30);
         using var fake = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
 
-        Assert.That(SolutionNotLoadedMessage.LoadWaitTimedOutFor(WorkspaceRoles.Of<IBackgroundReloadSource>(fake), waited), Is.EqualTo(SolutionNotLoadedMessage.LoadWaitTimedOut(waited)));
+        Assert.That(SolutionNotLoadedMessage.LoadWaitTimedOutFor(((IWorkspaceManager)fake) as IBackgroundReloadSource, waited), Is.EqualTo(SolutionNotLoadedMessage.LoadWaitTimedOut(waited)));
         Assert.That(SolutionNotLoadedMessage.LoadWaitTimedOutFor(null, waited), Is.EqualTo(SolutionNotLoadedMessage.LoadWaitTimedOut(waited)));
     }
 
