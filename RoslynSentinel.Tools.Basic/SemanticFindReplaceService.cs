@@ -18,17 +18,20 @@ public class SemanticFindReplaceService
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
+    private readonly ValidateAndApplyService _validateAndApply;
 
     public SemanticFindReplaceService(
         SemanticReplaceEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<SemanticFindReplaceTools> logger)
+        ILogger<SemanticFindReplaceTools> logger,
+        ValidateAndApplyService validateAndApply)
     {
         _engine = engine;
         _validationEngine = validationEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
+        _validateAndApply = validateAndApply;
     }
 
     public async Task<SentinelCallToolResult<object>> SemanticFindReplaceTool(
@@ -190,7 +193,7 @@ public class SemanticFindReplaceService
         }
 
         // Apply mode: validate and apply the changes
-        var applyOutcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var applyOutcome = await _validateAndApply.ValidateAndApplyAsync(
             _validationEngine,
             _workspaceManager,
             _logger,

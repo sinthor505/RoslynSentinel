@@ -23,9 +23,10 @@ public class SemanticFindReplaceTools
         SemanticReplaceEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<SemanticFindReplaceTools> logger)
+        ILogger<SemanticFindReplaceTools> logger,
+        ValidateAndApplyService validateAndApply)
     {
-        _semanticFindReplaceService = new SemanticFindReplaceService(engine, validationEngine, workspaceManager, logger);
+        _semanticFindReplaceService = new SemanticFindReplaceService(engine, validationEngine, workspaceManager, logger, validateAndApply);
     }
 
     [McpServerTool(Name = "SemanticFindReplace")]

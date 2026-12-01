@@ -46,7 +46,8 @@ public class SemanticReplaceUnresolvedIdTests
             new SemanticReplaceEngine(workspace.Manager),
             Battery.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<SemanticFindReplaceTools>.Instance);
+            NullLogger<SemanticFindReplaceTools>.Instance,
+            new ValidateAndApplyService(null));
 
         var result = await tools.SemanticFindReplaceTool(new ToolCallReason("testing an unresolved id"), operation, symbol, SemanticReplaceMode.apply, newName: newName, factory: factory);
 

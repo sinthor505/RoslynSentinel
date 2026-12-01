@@ -60,7 +60,8 @@ public class UndoChangeConcurrentEditTests
             new SemanticReplaceEngine(_workspaceManager),
             _validationEngine,
             _workspaceManager,
-            NullLogger<SemanticFindReplaceTools>.Instance);
+            NullLogger<SemanticFindReplaceTools>.Instance,
+            new ValidateAndApplyService(null));
     }
 
     [TearDown]

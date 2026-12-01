@@ -287,5 +287,6 @@ public class Usage
     new(new SemanticReplaceEngine(workspaceManager),
         Battery.Basic.TestEngines.ValidationEngine(workspaceManager),
         workspaceManager,
-        NullLogger<SemanticFindReplaceTools>.Instance);
+        NullLogger<SemanticFindReplaceTools>.Instance,
+        new ValidateAndApplyService(null));
 }
