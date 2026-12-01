@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallGuards;
 
 [StartupSettingGroup("Orientation breaker")]
 public static class OrientationBreakerOptions

@@ -12,6 +12,7 @@
 // member to call, so these tests guard the tool/write surface rather than the interface.
 
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Paths;
 
 #pragma warning disable CS8618

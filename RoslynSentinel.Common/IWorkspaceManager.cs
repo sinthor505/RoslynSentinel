@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.CallGuards;
 namespace RoslynSentinel.Common;
 
 /// <summary>

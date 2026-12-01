@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Basic;

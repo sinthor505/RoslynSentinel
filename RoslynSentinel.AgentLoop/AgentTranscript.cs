@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Common.AgentLoop;

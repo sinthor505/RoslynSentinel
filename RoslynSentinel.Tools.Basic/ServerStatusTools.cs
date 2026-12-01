@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Telemetry;

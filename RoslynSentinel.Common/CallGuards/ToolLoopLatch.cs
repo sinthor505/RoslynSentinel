@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>One latched tool of one agent, as McpServerStatus reports it (only when --loop-latch is on).</summary>
 /// <param name="AgentId">The caller agent id, or <see cref="ToolLoopLatch.DefaultAgentKey"/> for a call with none.</param>

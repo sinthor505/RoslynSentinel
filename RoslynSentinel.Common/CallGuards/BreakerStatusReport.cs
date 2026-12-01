@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Data;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>Snapshot of circuit breaker state returned by get_breaker_status.</summary>
 public record BreakerStatusReport(

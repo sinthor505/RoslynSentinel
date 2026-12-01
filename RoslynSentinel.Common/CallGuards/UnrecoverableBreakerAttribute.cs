@@ -2,7 +2,7 @@ using System.Reflection;
 
 using ModelContextProtocol.Server;
 
-namespace RoslynSentinel;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>
 /// Access level for a tool method during an unrecoverable breaker trip.

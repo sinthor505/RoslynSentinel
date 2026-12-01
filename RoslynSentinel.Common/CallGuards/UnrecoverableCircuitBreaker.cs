@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>
 /// Server-integrity faults - currently a failed operation-blob write, which means a change landed on disk with no undo record - that no agent action can clear. Cleared only by restarting the server, after an operator investigates the logged diagnostic.

@@ -12,6 +12,7 @@
 // OrientationBreakerFilterTests.cs, which drives a real MCP client/server round trip.
 
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.CallGuards;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

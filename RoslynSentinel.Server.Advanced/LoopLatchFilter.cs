@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using RoslynSentinel.Common.CallGuards;
 
 namespace RoslynSentinel.Server.Advanced;
 

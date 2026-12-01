@@ -1,6 +1,6 @@
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>
 /// Describes why the session (or part of its tool surface) is currently halted, in one place, so a

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;

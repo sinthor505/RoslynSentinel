@@ -7,6 +7,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json;

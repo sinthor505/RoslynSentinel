@@ -11,7 +11,6 @@ RoslynSentinel.Common/ApplyChangesResult.cs
 RoslynSentinel.Common/ApplyOutcome.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
 RoslynSentinel.Common/BatchTypes.cs
-RoslynSentinel.Common/BreakerStatusReport.cs
 RoslynSentinel.Common/BuildResult.cs
 RoslynSentinel.Common/BuildResultProjector.cs
 RoslynSentinel.Common/ChangedContentOptions.cs
@@ -61,16 +60,13 @@ RoslynSentinel.Common/Finding.cs
 RoslynSentinel.Common/FoldComparison.cs
 RoslynSentinel.Common/FullSuiteStalenessOptions.cs
 RoslynSentinel.Common/GuidanceHint.cs
-RoslynSentinel.Common/HaltInfo.cs
 RoslynSentinel.Common/HealthReport.cs
 RoslynSentinel.Common/IBackgroundReloadSource.cs
-RoslynSentinel.Common/ICircuitBreaker.cs
 RoslynSentinel.Common/IEolResolver.cs
 RoslynSentinel.Common/IKnownToolClassNames.cs
 RoslynSentinel.Common/IObservedContentLedger.cs
 RoslynSentinel.Common/IOperationError.cs
 RoslynSentinel.Common/IOperationResult.cs
-RoslynSentinel.Common/IRateLimiter.cs
 RoslynSentinel.Common/IResultStatus.cs
 RoslynSentinel.Common/IScopedOperationLedger.cs
 RoslynSentinel.Common/ISolutionProvider.cs
@@ -91,13 +87,11 @@ RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/LedgerEntryBase.cs
 RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/LiftRenamesOptions.cs
-RoslynSentinel.Common/LoopLatchOptions.cs
 RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
 RoslynSentinel.Common/MissingParameterListResolver.cs
 RoslynSentinel.Common/MissingTargetKinds.cs
 RoslynSentinel.Common/MultiDocumentEditResult.cs
-RoslynSentinel.Common/MutationCircuitBreaker.cs
 RoslynSentinel.Common/NameTargetLookup.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/NonProjectFile.cs
@@ -113,8 +107,6 @@ RoslynSentinel.Common/OperationDetailResult.cs
 RoslynSentinel.Common/OperationItemRecord.cs
 RoslynSentinel.Common/OperationOutcome.cs
 RoslynSentinel.Common/OperationSummary.cs
-RoslynSentinel.Common/OrientationBreakerOptions.cs
-RoslynSentinel.Common/OrientationCircuitBreaker.cs
 RoslynSentinel.Common/OversizeUnitSignal.cs
 RoslynSentinel.Common/PagingHints.cs
 RoslynSentinel.Common/PersistentWorkspaceManager.cs
@@ -151,7 +143,6 @@ RoslynSentinel.Common/TabToolsetState.cs
 RoslynSentinel.Common/ToolAllowList.cs
 RoslynSentinel.Common/ToolCallContext.cs
 RoslynSentinel.Common/ToolCallEchoOptions.cs
-RoslynSentinel.Common/ToolCallRateLimiter.cs
 RoslynSentinel.Common/ToolCallReason.cs
 RoslynSentinel.Common/ToolCallTranscript.cs
 RoslynSentinel.Common/ToolEnums.cs
@@ -159,7 +150,6 @@ RoslynSentinel.Common/ToolErrorDetail.cs
 RoslynSentinel.Common/ToolException.cs
 RoslynSentinel.Common/ToolGraph.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
-RoslynSentinel.Common/ToolLoopLatch.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs
 RoslynSentinel.Common/ToolParams.cs
 RoslynSentinel.Common/ToolResultMarshaller.cs
@@ -175,7 +165,6 @@ RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupRequest.cs
 RoslynSentinel.Common/ToolsetCatalog.cs
 RoslynSentinel.Common/ToolsetService.cs
 RoslynSentinel.Common/UndoLastOnlyGuard.cs
-RoslynSentinel.Common/UnrecoverableCircuitBreaker.cs
 RoslynSentinel.Common/ValidateAndApplyHelper.cs
 RoslynSentinel.Common/ValidateAndApplyService.cs
 RoslynSentinel.Common/ValidationEngine.cs

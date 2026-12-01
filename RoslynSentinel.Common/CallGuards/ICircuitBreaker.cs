@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>Minimal shape shared by any breaker: whether it's currently blocking callers, and why.</summary>
 /// <remarks>

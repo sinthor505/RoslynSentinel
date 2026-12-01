@@ -9,6 +9,8 @@
 // durable fix: it holds for any future name regardless of caller discipline. These tests pin the
 // sink, so a reverted rename can no longer reintroduce the bug.
 
+using RoslynSentinel.Common.CallGuards;
+
 namespace RoslynSentinel.Tests;
 
 [TestFixture]

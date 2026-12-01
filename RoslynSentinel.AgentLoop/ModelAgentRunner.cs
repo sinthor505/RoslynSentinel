@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Common.AgentLoop;

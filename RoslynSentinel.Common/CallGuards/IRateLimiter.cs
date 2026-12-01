@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>Per-tool call-rate limiting.</summary>
 public interface IRateLimiter

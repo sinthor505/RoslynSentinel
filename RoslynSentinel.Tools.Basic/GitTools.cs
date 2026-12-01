@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Tools.Basic;

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
 using ModelContextProtocol.Protocol;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Server.Advanced;
