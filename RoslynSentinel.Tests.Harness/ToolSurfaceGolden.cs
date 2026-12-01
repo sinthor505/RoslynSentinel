@@ -16,6 +16,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 
 // Same namespace as ModelEvalToolSurfaces (also in this project), so the ModelEval project needs no extra using.

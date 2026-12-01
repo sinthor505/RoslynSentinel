@@ -78,7 +78,6 @@ RoslynSentinel.Common/IBackgroundReloadSource.cs
 RoslynSentinel.Common/ICircuitBreaker.cs
 RoslynSentinel.Common/IEolResolver.cs
 RoslynSentinel.Common/IKnownToolClassNames.cs
-RoslynSentinel.Common/ILlmClient.cs
 RoslynSentinel.Common/IObservedContentLedger.cs
 RoslynSentinel.Common/IOperationError.cs
 RoslynSentinel.Common/IOperationResult.cs
@@ -109,8 +108,6 @@ RoslynSentinel.Common/LedgerEntryBase.cs
 RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/LiftRenamesOptions.cs
 RoslynSentinel.Common/LineBlockAligner.cs
-RoslynSentinel.Common/LlmOptions.cs
-RoslynSentinel.Common/LmStudioClient.cs
 RoslynSentinel.Common/LoopLatchOptions.cs
 RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
@@ -151,7 +148,6 @@ RoslynSentinel.Common/ProducesAttribute.cs
 RoslynSentinel.Common/ProjectEditResult.cs
 RoslynSentinel.Common/ProjectLookup.cs
 RoslynSentinel.Common/ProjectNotFoundDetail.cs
-RoslynSentinel.Common/PromptTokenEstimator.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ReplaceSnippetOptions.cs
 RoslynSentinel.Common/ReplaceSnippetResult.cs
@@ -180,7 +176,6 @@ RoslynSentinel.Common/SolutionLoadState.cs
 RoslynSentinel.Common/SolutionProjectLocator.cs
 RoslynSentinel.Common/SpeculativeAdvice.cs
 RoslynSentinel.Common/StoppedByScriptMarker.cs
-RoslynSentinel.Common/SubAgentResult.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/SymbolHandle.cs

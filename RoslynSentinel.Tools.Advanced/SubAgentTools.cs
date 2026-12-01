@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tools.Advanced;
 

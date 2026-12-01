@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

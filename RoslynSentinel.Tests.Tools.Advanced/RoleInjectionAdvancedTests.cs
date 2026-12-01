@@ -8,6 +8,7 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;

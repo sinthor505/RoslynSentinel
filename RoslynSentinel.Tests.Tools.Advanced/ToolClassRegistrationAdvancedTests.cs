@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;

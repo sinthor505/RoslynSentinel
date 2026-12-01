@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 

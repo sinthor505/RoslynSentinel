@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Llm;
 
 /// <summary>
 /// Estimates prompt token counts ahead of an LLM call so oversized requests can be rejected

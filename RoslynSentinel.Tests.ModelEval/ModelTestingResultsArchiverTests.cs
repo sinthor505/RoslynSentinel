@@ -47,7 +47,7 @@ public class ModelTestingResultsArchiverTests
 
             ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory);
 
-            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.LlmOptions.BaseUrl);
+            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
             var archivedLog = Path.Combine(tmp, "scratch", "ModelTestingResults", suffix, "SomeTest", "20260101-000000-000", "agent.log");
             Assert.That(File.Exists(archivedLog), Is.True, $"expected archived log at '{archivedLog}'");
 
@@ -83,7 +83,7 @@ public class ModelTestingResultsArchiverTests
 
             ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory);
 
-            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.LlmOptions.BaseUrl);
+            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
             var archivedLog = Path.Combine(tmp, "results", suffix, "SomeTest", "20260101-000000-000", "agent.log");
             Assert.That(File.Exists(archivedLog), Is.True, $"expected archived log at '{archivedLog}'");
 
@@ -119,7 +119,7 @@ public class ModelTestingResultsArchiverTests
 
             ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory);
 
-            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.LlmOptions.BaseUrl);
+            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
             var archivedResult = Path.Combine(tmp, "results", suffix, "SomeTest", "20260101-000000-000", "test-result.txt");
             Assert.That(File.Exists(archivedResult), Is.True, $"expected archived test-result.txt at '{archivedResult}'");
             Assert.That(File.ReadAllLines(archivedResult)[0], Is.EqualTo("Outcome: Unfinished (overwritten when the test ends)"));

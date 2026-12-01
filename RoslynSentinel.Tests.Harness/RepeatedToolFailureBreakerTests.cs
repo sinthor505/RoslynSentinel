@@ -139,7 +139,7 @@ public class RepeatedToolFailureBreakerTests
         // LlmOptions is process-global and Model has no public setter, so it's configured the same
         // way the real entry points do it: via Configure(args). Harmless to call repeatedly across
         // tests in this fixture -> every field it derives from --llm-model is deterministic.
-        RoslynSentinel.Common.LlmOptions.Configure(["--llm-model", "breaker-test-model"]);
+        RoslynSentinel.Common.Llm.LlmOptions.Configure(["--llm-model", "breaker-test-model"]);
         var httpClient = new HttpClient(new ScriptedHandler(respond))
         {
             BaseAddress = new Uri("http://localhost/v1/"),

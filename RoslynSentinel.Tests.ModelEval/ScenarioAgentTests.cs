@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tests.ModelEval.LiveModel;
 

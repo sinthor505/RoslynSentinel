@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Llm;
 
 /// <summary>
 /// Resolved LLM configuration for <see cref="LmStudioClient"/> and <c>CommentingEngine</c>.

@@ -7,6 +7,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 
 namespace RoslynSentinel.Tests.ModelEval.LiveModel;

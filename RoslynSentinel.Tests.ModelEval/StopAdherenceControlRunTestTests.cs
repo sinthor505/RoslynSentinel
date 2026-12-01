@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Llm;
 using ScenarioAgentTests = RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests;
 
 namespace RoslynSentinel.Tests.ModelEval;

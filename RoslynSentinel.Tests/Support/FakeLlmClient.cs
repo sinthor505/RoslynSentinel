@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Llm;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 /// <summary>

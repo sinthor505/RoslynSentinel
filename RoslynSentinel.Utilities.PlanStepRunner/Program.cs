@@ -4,6 +4,7 @@ using ModelContextProtocol.Client;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Git.Worktrees;
 
 namespace RoslynSentinel.Utilities.PlanStepRunner;

@@ -30,7 +30,7 @@ internal static class ModelTestingResultsArchiver
             var result = TestContext.CurrentContext.Result;
             RunDirectoryArchive.WriteTestResult(runDirectory, null, TestContext.CurrentContext.Test.FullName, result.Message, result.StackTrace);
 
-            var destination = RunDirectoryArchive.CopyToResults(runDirectory, ScratchRoot.ResultsRoot(), EvalHostTable.DeriveSuffix(RoslynSentinel.Common.LlmOptions.BaseUrl));
+            var destination = RunDirectoryArchive.CopyToResults(runDirectory, ScratchRoot.ResultsRoot(), EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl));
             PendingArchivedOutcomes.Register(TestContext.CurrentContext.Test.ID, runDirectory, destination);
         }
         catch (Exception ex)

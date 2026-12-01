@@ -1,5 +1,5 @@
 using System.Globalization;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tests.ErrorVariants;
 

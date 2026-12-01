@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Llm;
 
 /// <summary>How the SubAgent tool asks the dispatched model to shape its final message.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

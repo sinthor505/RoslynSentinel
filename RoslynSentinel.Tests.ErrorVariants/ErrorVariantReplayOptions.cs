@@ -5,7 +5,7 @@ namespace RoslynSentinel.Tests.ErrorVariants;
 /// <summary>
 /// What one error-variant replay run covers: which source transcripts, which variants, how many samples per
 /// (source, variant) cell and how many live turns after the cut. Read from VARIANT_* environment variables by
-/// <see cref="FromEnvironment"/>; the model host, model key and sampling come from <see cref="RoslynSentinel.Common.LlmOptions"/>.
+/// <see cref="FromEnvironment"/>; the model host, model key and sampling come from <see cref="RoslynSentinel.Common.Llm.LlmOptions"/>.
 /// </summary>
 public sealed record ErrorVariantReplayOptions
 {

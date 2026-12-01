@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Llm;
 
 /// <summary>
 /// <see cref="ILlmClient"/> implementation talking to a locally-hosted LM Studio server over its

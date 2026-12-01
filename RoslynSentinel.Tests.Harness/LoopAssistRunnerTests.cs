@@ -312,7 +312,7 @@ public class LoopAssistRunnerTests
     {
         var bodies = new List<string>();
         var logger = new ListLogger();
-        RoslynSentinel.Common.LlmOptions.Configure(["--llm-model", "loopassist-test-model"]);
+        RoslynSentinel.Common.Llm.LlmOptions.Configure(["--llm-model", "loopassist-test-model"]);
         var httpClient = new HttpClient(new ScriptedHandler(bodies, BuildCompletedSse("LocateSymbol", """{"reason":"loop assist test","symbolName":"NoSuchSymbol"}""")))
         {
             BaseAddress = new Uri("http://localhost/v1/"),
