@@ -1,0 +1,1 @@
+{"name": "refactor", "tools": ["RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools"]}
