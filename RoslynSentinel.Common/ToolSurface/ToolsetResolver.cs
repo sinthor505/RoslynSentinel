@@ -11,7 +11,19 @@ public static class ToolsetResolver
     public static ToolsetResolveResult Resolve(ToolsetDefinition root, ToolSurfaceSource source,
         Func<string, ToolsetDefinition?> loadByName, IDeclaredToolCatalog catalog)
     {
-        throw new NotImplementedException(); // TODO implement (Step 3)
+        var problems = new List<ToolsetProblem>();
+        var enabled = WalkChain(root, loadByName, catalog, problems, out var locked);
+        if (!locked.Contains(ToolSurfaceNames.StatusTool))
+        {
+            enabled.Add(ToolSurfaceNames.StatusTool);
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new ToolsetValidationException(problems);
+        }
+
+        return new ToolsetResolveResult(root.Name, source, enabled, locked);
     }
 
     /// <summary>Resolves a list of toolset or tool names to the set of tool names they enable.</summary>
@@ -21,6 +33,155 @@ public static class ToolsetResolver
     public static IReadOnlySet<string> ResolveNames(IReadOnlyCollection<string> names,
         Func<string, ToolsetDefinition?> loadByName, IDeclaredToolCatalog catalog)
     {
-        throw new NotImplementedException(); // TODO implement (Step 3)
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        var problems = new List<ToolsetProblem>();
+        foreach (var name in names)
+        {
+            if (catalog.ClassByTool.ContainsKey(name))
+            {
+                result.Add(name);
+                continue;
+            }
+
+            var classTools = ClassTools(name, catalog);
+            if (classTools.Count > 0)
+            {
+                result.UnionWith(classTools);
+                continue;
+            }
+
+            var toolset = loadByName(name);
+            if (toolset is not null)
+            {
+                result.UnionWith(WalkChain(toolset, loadByName, catalog, problems, out _));
+                continue;
+            }
+
+            problems.Add(new ToolsetProblem(ToolsetProblemKind.UnknownName, name, ToolSurfaceNames.Inline, null,
+                RankCandidates(name, DeclaredNames(catalog).Concat(ShippedNamesOrEmpty()))));
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new ToolsetValidationException(problems);
+        }
+
+        return result;
+    }
+
+    private static HashSet<string> WalkChain(ToolsetDefinition root, Func<string, ToolsetDefinition?> loadByName,
+        IDeclaredToolCatalog catalog, List<ToolsetProblem> problems, out HashSet<string> locked)
+    {
+        var chain = new List<ToolsetDefinition>();
+        WalkExtends(root, loadByName, new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase), chain, problems);
+
+        var tools = new HashSet<string>(StringComparer.Ordinal);
+        locked = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var definition in chain)
+        {
+            foreach (var entry in definition.Tools)
+            {
+                ExpandEntry(entry, false, definition.Name, catalog, tools, problems);
+            }
+
+            foreach (var entry in definition.Exclude)
+            {
+                ExpandEntry(entry, true, definition.Name, catalog, locked, problems);
+            }
+        }
+
+        tools.ExceptWith(locked);
+        return tools;
+    }
+
+    private static void WalkExtends(ToolsetDefinition definition, Func<string, ToolsetDefinition?> loadByName,
+        HashSet<string> path, HashSet<string> done, List<ToolsetDefinition> chain, List<ToolsetProblem> problems)
+    {
+        chain.Add(definition);
+        path.Add(definition.Name);
+        foreach (var parent in definition.Extends)
+        {
+            if (path.Contains(parent))
+            {
+                problems.Add(new ToolsetProblem(ToolsetProblemKind.Cycle, parent, definition.Name, null,
+                    Array.Empty<string>()));
+                continue;
+            }
+
+            if (done.Contains(parent))
+            {
+                continue;
+            }
+
+            var loaded = loadByName(parent);
+            if (loaded is null)
+            {
+                problems.Add(new ToolsetProblem(ToolsetProblemKind.UnknownToolset, parent, definition.Name, null,
+                    Array.Empty<string>()));
+                continue;
+            }
+
+            WalkExtends(loaded, loadByName, path, done, chain, problems);
+        }
+
+        path.Remove(definition.Name);
+        done.Add(definition.Name);
+    }
+
+    private static void ExpandEntry(string entry, bool isExclude, string source, IDeclaredToolCatalog catalog,
+        HashSet<string> into, List<ToolsetProblem> problems)
+    {
+        if (catalog.ClassByTool.ContainsKey(entry))
+        {
+            into.Add(entry);
+            return;
+        }
+
+        var classTools = ClassTools(entry, catalog);
+        if (classTools.Count > 0)
+        {
+            into.UnionWith(classTools);
+            return;
+        }
+
+        if (entry == ToolSurfaceNames.Wildcard)
+        {
+            if (isExclude)
+            {
+                problems.Add(new ToolsetProblem(ToolsetProblemKind.WildcardOutsideTools, entry, source, null,
+                    Array.Empty<string>()));
+                return;
+            }
+
+            into.UnionWith(catalog.ClassByTool.Where(pair => catalog.WildcardClasses.Contains(pair.Value))
+                .Select(pair => pair.Key));
+            return;
+        }
+
+        problems.Add(new ToolsetProblem(ToolsetProblemKind.UnknownName, entry, source, null,
+            RankCandidates(entry, DeclaredNames(catalog))));
+    }
+
+    private static List<string> ClassTools(string className, IDeclaredToolCatalog catalog) =>
+        catalog.ClassByTool.Where(pair => string.Equals(pair.Value, className, StringComparison.OrdinalIgnoreCase))
+            .Select(pair => pair.Key).ToList();
+
+    private static List<string> DeclaredNames(IDeclaredToolCatalog catalog) =>
+        catalog.ClassByTool.Keys.Concat(catalog.ClassByTool.Values).Distinct(StringComparer.Ordinal).ToList();
+
+    private static IReadOnlyList<string> RankCandidates(string wanted, IEnumerable<string> pool) =>
+        NameCandidates.Rank(wanted, pool, name => name).Select(match => match.Item).ToList();
+
+    private static IReadOnlyList<string> ShippedNamesOrEmpty()
+    {
+        try
+        {
+            return ToolsetFileLoader.ShippedNames;
+        }
+        catch (NotImplementedException)
+        {
+            return Array.Empty<string>(); // TODO remove the tolerance after Step 2 (ShippedNames is a stub until then)
+        }
     }
 }
