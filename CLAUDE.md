@@ -4,10 +4,14 @@ An MCP server exposing Roslyn-backed C# analysis and refactoring to AI agents.
 
 ## Mission
 
-Let agents - **especially weak or self-hosted models** - navigate and refactor C# semantically by
-calling structured tools, never by grep, regex replace, file-read loops or manual text edits. If an
-agent reaches for a shell command to inspect or modify C# code, that is a gap in the tool surface, not
-a deficiency in the agent.
+Roslyn-backed C# analysis, refactoring and compiler validation: C# work is semantic and verified, not text edits.
+
+- **Strong callers first.** Claude is the primary user; no tool may slow or limit it. Ask: how is this
+  done efficiently with the server's semantics and validation instead of shell edits?
+- **Guardrails are training wheels:** weak models get opt-in modes, toolsets and assistance levels, never
+  mandatory params, extra round-trips or restricted defaults.
+- **Automate the bulk, hand-fix the edge cases:** a playbook or script through the tools does most of the
+  work, even via a non-compiling intermediate state; don't build a tool for every edge case.
 
 ## What belongs in this file
 
@@ -29,7 +33,7 @@ checks it; the `tidy-guidance` skill cleans up and promotes memory entries).
   it and suggest a fresh chat. An exploratory or design session continues in place.
 - A new `[McpServerToolType]` class needs a fresh chat session as well as a server restart.
 - Comment intentional deviations from a codebase pattern, and a `[Test]` that fails only on full/parallel runs.
-- A tool param added to stop a known model failure is mandatory unless a concrete usage needs the fallback.
+- A guard param for a known weak-model failure is optional or mode-enabled; mandatory only if free for strong callers.
 - In agent/plan docs state the allowed workflow positively; never name a tool that is gated off.
 - Script/harness/fixture/test bug: fix it unasked only if it meets every criterion in
   `docs/current/references/reference_harness_bug_autofix.md`, reporting it in one line; else propose a fix.
@@ -62,10 +66,9 @@ Empty listing: `Search(mode: "text", query: "Name = \"ToolName\"")`.
   is design, planning and orchestration. Edit directly when the change is small (up to ~3 edits in
   2 files) and part of the current discussion: files already in context (non-C# files, comments, a
   small `.cs` change the session has just read), with the MCP tools for `.cs`. If it will exceed those
-  caps, ask first. Dispatch `implementer` (several edits, few files), `implementer-sweep` (one
-  mechanical operation, many files), `implementer-senior` (over the limits) or `test-writer` when the
-  work is larger, needs code the session has not read, or would interrupt design or orchestration still
-  in progress. Unsure: ask. Load the `dispatch-implementer` skill before the first dispatch (limits, and
+  caps, ask first. Dispatch an implementer lane (the skill picks it) or `test-writer` when the work is
+  larger, needs code the session has not read, or would interrupt design or orchestration still in
+  progress. Unsure: ask. Load the `dispatch-implementer` skill before the first dispatch (limits, and
   the two-concurrent-agents trial rule); the `enforce-dogfood.ps1` hook refuses a non-conforming brief.
   Why: implementation churn crowds out planning in the main context.
 - **Exploration and review are dispatched.** The main session does only small reads (one outline,
@@ -81,7 +84,7 @@ If no tool can do a task as one semantic operation (a limit blocks it, or no too
 blast radius is large, stop. Do not use many manual edits, a shell loop or text replace. Report
 `TOOL-GAP:` (task, tool tried and its limit or "no tool", measured call sites/files/projects, suggested
 change); the dispatcher records it in `docs/current/TODO.md` or a proposal and continues with any
-staged slice. Prefer migration-first changes: new member beside the old, `[Obsolete("Use X")]`, move
+staged slice. For repetitive work prefer a playbook running the tools. Prefer migration-first changes: new member beside the old, `[Obsolete("Use X")]`, move
 callers in slices, remove the old one last. Why: brute force hides the gap and burns context.
 
 ## Dog-fooding (hard rule)
