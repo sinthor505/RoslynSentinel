@@ -10,6 +10,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Utilities;

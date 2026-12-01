@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.AnalyzerRules;
 
 /// <summary>
 /// Persists only the disabled analyzer rule names per solution root, in

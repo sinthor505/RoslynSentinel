@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.AnalyzerRules;
 
 /// <summary>The family an analyzer rule belongs to.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

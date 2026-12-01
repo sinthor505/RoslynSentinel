@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.AnalyzerRules;
 
 namespace RoslynSentinel.Tests.Basic;
 

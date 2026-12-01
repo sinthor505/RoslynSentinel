@@ -4,9 +4,6 @@
 RoslynSentinel.Common/ActiveToolSurface.cs
 RoslynSentinel.Common/AgentOperatingModeOptions.cs
 RoslynSentinel.Common/AmbiguousCandidate.cs
-RoslynSentinel.Common/AnalyzerRuleCatalog.cs
-RoslynSentinel.Common/AnalyzerRuleStatus.cs
-RoslynSentinel.Common/AnalyzerRuleStore.cs
 RoslynSentinel.Common/AntiPatternFinding.cs
 RoslynSentinel.Common/AppliedChangeSummary.cs
 RoslynSentinel.Common/AppliedEditSpan.cs
