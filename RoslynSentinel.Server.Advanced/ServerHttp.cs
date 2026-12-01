@@ -24,27 +24,26 @@ public class ServerHttp
     {
         // ── Arg parsing ──────────────────────────────────────────────────────
         ServerStartupHelpers.ParseArgs(args, AllModes, out var modeArg, out var activeModes, out var solutionPath, out var baseRepoDirectory, out var includeTools, out var excludeTools, out var operatingMode);
-        var hideTools = ServerStartupHelpers.ParseHideTools(args);
         var port = ServerStartupHelpers.ParsePort(args, defaultPort: 5100);
         var bind = ServerStartupHelpers.ParseBind(args);
         var respawn = ServerStartupHelpers.ParseRespawn(args, "http");
         // TODO symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses
         StartupSettings.ConfigureAll(args, typeof(ServerHttp).Assembly, SettingScope.Server);
 
+        // A surface that failed to resolve (reported by ConfigureAll) serves McpServerStatus only.
+        var surface = ToolSurfaceSettings.Resolved ?? ServerStartupHelpers.HaltedSurface();
+
         if (ServerStartupHelpers.HandleListTools(
                 args,
-                activeModes,
-                (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, activeModes, includeTools, excludeTools, hideTools),
-                includeTools,
-                excludeTools))
+                surface,
+                (mcpBuilder, services, resolved) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, resolved)))
         {
             return;
         }
 
         // Before binding a port: a server with no tools can't serve anything, and saying so here
         // names the missing flag instead of accepting connections that expose nothing.
-        if (ServerStartupHelpers.HandleNoActiveTools(
-                modeArg, ToolClassRegistry.ModeToToolClasses, activeModes, includeTools, excludeTools))
+        if (ServerStartupHelpers.HandleNoActiveTools(args, surface))
         {
             return;
         }
@@ -82,7 +81,7 @@ public class ServerHttp
         mcpBuilder.WithTasks(
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(builder.Services, activeModes, includeTools, excludeTools, hideTools);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(builder.Services, surface);
 
         var app = builder.Build();
         app.MapMcp("/mcp");

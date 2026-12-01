@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common.ToolSurface;
+
 using Serilog;
 using Serilog.Extensions.Logging;
 
@@ -28,6 +30,15 @@ public static class ServerStartupHelpers
             //   Excludes: Modernize (language-upgrade tools), Generation (scaffolding tools).
             ["Toolset1"] = "Workspace,Quality,Intelligence,Refactor",
         };
+
+    /// <summary>The toolset name of the surface used when resolution failed: only McpServerStatus, nothing locked.</summary>
+    public const string HaltedSurfaceName = "halted";
+
+    /// <summary>The surface served when the tool surface failed to resolve: only McpServerStatus.</summary>
+    public static ToolsetResolveResult HaltedSurface() => new(
+        HaltedSurfaceName, ToolSurfaceSource.ModeAlias,
+        new HashSet<string>(["McpServerStatus"], StringComparer.Ordinal),
+        new HashSet<string>(StringComparer.Ordinal));
 
     // ── Argument parsing ─────────────────────────────────────────────────────
 
@@ -442,25 +453,17 @@ public static class ServerStartupHelpers
     /// The caller should return immediately when this returns true.
     /// </summary>
     /// <param name="args">Raw command-line args.</param>
-    /// <param name="activeModes">Resolved active modes (unused directly here now, kept for callers
-    /// that still want it available; the manifest itself comes entirely from
-    /// <paramref name="registerTools"/>, which already closes over modes/include/exclude).</param>
+    /// <param name="surface">The resolved tool surface, passed to <paramref name="registerTools"/>.</param>
     /// <param name="registerTools">The exact tool registration this entry point would perform
-    /// against a real host -> e.g. <c>(b, s) => b.AddRoslynSentinelToolsBasic(s, activeModes,
-    /// includeTools, excludeTools)</c>. Invoked against a throwaway <see cref="IServiceCollection"/>
+    /// against a real host -> e.g. <c>(b, s, surface) => b.AddRoslynSentinelToolsAdvanced(s, surface)</c>. Invoked against a
+    /// throwaway <see cref="IServiceCollection"/>
     /// so the printed manifest is built the same way a live server's actually is, instead of a
     /// separate reflection pass that can drift from it (see
     /// docs/current/blockers/blocking_error_list_tools_misreports_tool_surface.md).</param>
-    /// <param name="includeTools">Parsed --include-tools, echoed through for symmetry with the
-    /// other Handle* helpers; not consulted directly since <paramref name="registerTools"/> already
-    /// captures it.</param>
-    /// <param name="excludeTools">Parsed --exclude-tools, same note as <paramref name="includeTools"/>.</param>
     public static bool HandleListTools(
         string[] args,
-        HashSet<string> activeModes,
-        Func<IMcpServerBuilder, IServiceCollection, IMcpServerBuilder> registerTools,
-        HashSet<string>? includeTools = null,
-        HashSet<string>? excludeTools = null)
+        ToolsetResolveResult surface,
+        Func<IMcpServerBuilder, IServiceCollection, ToolsetResolveResult, IMcpServerBuilder> registerTools)
     {
         if (!ReadHostSetting(ServerHostSettings.ListToolsSetting, args))
         {
@@ -469,7 +472,7 @@ public static class ServerStartupHelpers
 
         var outputPath = ReadHostSetting(ServerHostSettings.OutputSetting, args);
         var full = ReadHostSetting(ServerHostSettings.FullSetting, args);
-        ConsoleMode.ListTools(registerTools, outputPath, full);
+        ConsoleMode.ListTools((mcpBuilder, services) => registerTools(mcpBuilder, services, surface), outputPath, full);
         return true;
     }
 
@@ -593,13 +596,19 @@ public static class ServerStartupHelpers
     /// transports, and this runs before Serilog is configured on some paths, so Console is used
     /// rather than a logger.
     /// </remarks>
-    public static bool HandleNoActiveTools(
-        string modeArg,
-        IReadOnlyDictionary<string, string[]> modeToToolClasses,
-        HashSet<string> activeModes,
-        HashSet<string> includeTools,
-        HashSet<string> excludeTools)
+    public static bool HandleNoActiveTools(string[] args, ToolsetResolveResult surface)
     {
+        // A surface that failed to resolve is already halted to McpServerStatus only; its configuration problem is reported elsewhere.
+        // A surface from --tools/--toolset/--toolset-file names its tools itself; the legacy mode checks apply to mode launches only.
+        if (surface.ToolsetName == HaltedSurfaceName || surface.Source != ToolSurfaceSource.ModeAlias)
+        {
+            return false;
+        }
+
+        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
+        ParseArgs(args, allModes, out var modeArg, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
+        var modeToToolClasses = ToolClassRegistry.ModeToToolClasses;
+
         // Unknown modes are warned about on stderr (never stdout, see above) whether or not the launch still has tools.
         var unknownModes = DescribeUnknownModes(modeToToolClasses, activeModes);
         if (unknownModes is not null)

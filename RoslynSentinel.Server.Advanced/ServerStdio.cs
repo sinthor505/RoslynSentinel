@@ -39,24 +39,23 @@ namespace RoslynSentinel.Server.Advanced
         {
             // ── Arg parsing ──────────────────────────────────────────────────────
             ServerStartupHelpers.ParseArgs(args, AllModes, out var modeArg, out var activeModes, out var solutionPath, out var baseRepoDirectory, out var includeTools, out var excludeTools, out var operatingMode);
-            var hideTools = ServerStartupHelpers.ParseHideTools(args);
             // TODO symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses
             StartupSettings.ConfigureAll(args, typeof(ServerStdio).Assembly, SettingScope.Server | SettingScope.ServerStdio);
 
+            // A surface that failed to resolve (reported by ConfigureAll) serves McpServerStatus only.
+            var surface = ToolSurfaceSettings.Resolved ?? ServerStartupHelpers.HaltedSurface();
+
             if (ServerStartupHelpers.HandleListTools(
                     args,
-                    activeModes,
-                    (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, activeModes, includeTools, excludeTools, hideTools),
-                    includeTools,
-                    excludeTools))
+                    surface,
+                    (mcpBuilder, services, resolved) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, resolved)))
             {
                 return;
             }
 
             // Before any host is built: a server with no tools can't serve anything, and saying so
             // here names the missing flag instead of failing later inside DI.
-            if (ServerStartupHelpers.HandleNoActiveTools(
-                    modeArg, ToolClassRegistry.ModeToToolClasses, activeModes, includeTools, excludeTools))
+            if (ServerStartupHelpers.HandleNoActiveTools(args, surface))
             {
                 return;
             }
@@ -121,7 +120,7 @@ namespace RoslynSentinel.Server.Advanced
                     new InMemoryMcpTaskStore(),
                     o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
 
-                mcpBuilder.AddRoslynSentinelToolsAdvanced(builder.Services, activeModes, includeTools, excludeTools, hideTools);
+                mcpBuilder.AddRoslynSentinelToolsAdvanced(builder.Services, surface);
 
                 using var host = builder.Build();
                 var logger = host.Services.GetRequiredService<ILogger<ServerStdio>>();
