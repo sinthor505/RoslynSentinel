@@ -103,11 +103,11 @@ public class ToolSurfaceControllerWiringTests
     }
 
     [Test]
-    public void OtherMode_ControllerResolvesWithoutToolsetService()
+    public void OtherMode_ControllerResolvesWithToolsetServiceRegistered()
     {
         using var host = BuildHost(ClaudeMode);
 
         Assert.That(host.Services.GetRequiredService<ToolSurfaceController>(), Is.Not.Null);
-        Assert.That(host.Services.GetService<ToolsetService>(), Is.Null);
+        Assert.That(host.Services.GetService<ToolsetService>(), Is.Not.Null);
     }
 }

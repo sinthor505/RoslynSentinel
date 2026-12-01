@@ -109,14 +109,13 @@ public class ToolSurfaceParityTests
         ToolSurfaceGolden.AssertMatchesGolden("mode-all-advanced", tools);
     }
 
-    // Pins today's behaviour of the registration: --mode=WholeFileWrite alone fails host validation (ValidateOnBuild) because
-    // WholeFileWriteTools needs WorkspaceTools, which that mode does not register: every selected class is a singleton.
-    // TODO --mode=WholeFileWrite alone cannot start with ValidateOnBuild: WholeFileWriteTools needs WorkspaceTools, which that mode does not register (found while pinning stage F parity goldens)
+    // --mode=WholeFileWrite alone starts: ValidateOnBuild constructs every selected class, and the registration serves its tools.
     [Test]
-    public async Task Mode_WholeFileWrite_Alone_FailsHostValidation_Today()
+    public async Task Mode_WholeFileWrite_Alone_Starts()
     {
-        await Assert.ThatAsync(() => ListToolsForArgvAsync("--mode=WholeFileWrite"),
-            Throws.Exception.With.Message.Contains("WholeFileWriteTools").And.Message.Contains("WorkspaceTools"));
+        var tools = await ListToolsForArgvAsync("--mode=WholeFileWrite");
+
+        Assert.That(tools, Is.Not.Empty);
     }
 
     /// <summary>
@@ -128,12 +127,6 @@ public class ToolSurfaceParityTests
     {
         foreach (var mode in ToolClassRegistry.ModeToToolClasses.Keys.OrderBy(k => k, StringComparer.Ordinal))
         {
-            // That mode alone fails ValidateOnBuild (see Mode_WholeFileWrite_Alone_FailsHostValidation_Today), so it has no surface golden.
-            if (string.Equals(mode, "WholeFileWrite", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             yield return Case("mode-" + mode, "--mode=" + mode);
         }
 

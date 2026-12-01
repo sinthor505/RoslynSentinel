@@ -101,13 +101,14 @@ public class ToolClassSelectionTests
     }
 
     [Test]
-    public void SelectStartupToolTypes_KeepsTableOrderAndNeverReordersByActiveSet()
+    public void SelectStartupToolTypes_SelectsTheSameClasses_WhateverTheActiveSetOrder()
     {
         var active = new HashSet<string>(ToolClassRegistry.BasicToolClassTypes.Reverse().Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
 
         var selected = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, active, claudeLean: true);
 
-        Assert.That(selected, Is.EqualTo(ToolClassRegistry.BasicToolClassTypes));
+        // Selection only: the order of the returned types is not pinned here (tools/list order belongs to ToolRegistry).
+        Assert.That(selected, Is.EquivalentTo(ToolClassRegistry.BasicToolClassTypes));
     }
 
     private static string[] ProbedNames(IReadOnlyList<Type> selected) =>

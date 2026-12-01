@@ -789,11 +789,11 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public void OtherModes_DoNotRegisterAToolsetService()
+    public void OtherModes_RegisterAToolsetService()
     {
         using var host = BuildHost(advanced: true, "Claude", includeTools: null);
 
-        Assert.That(host.Services.GetService<ToolsetService>(), Is.Null);
+        Assert.That(host.Services.GetService<ToolsetService>(), Is.Not.Null);
     }
 
     [Test]

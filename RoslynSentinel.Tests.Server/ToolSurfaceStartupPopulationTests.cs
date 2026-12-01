@@ -11,7 +11,7 @@ namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Pins the startup tool population that the options system applies to every McpServerOptions
-/// (stateless HTTP builds one per request): request and method order, allow-list filtering,
+/// (stateless HTTP builds one per request): registry order (class, then tool name), filter-driven enablement,
 /// schema parity with CreateSentinelTool, shared tool instances across options, an existing
 /// collection kept with its entries first, an empty collection created when there are no tools,
 /// and building without a ToolSurfaceController registered.
@@ -27,16 +27,15 @@ public class ToolSurfaceStartupPopulationTests
         new(new[] { typeof(WorkspaceTools) }),
     ];
 
-    // TODO test-writer: semantic rewrite for Step 5 (registry order, filter-driven Tools); this helper only keeps the file compiling.
     private static ToolSurfaceStartupPopulation NewPopulation(IServiceProvider services, IEnumerable<ToolSurfaceStartupRequest> requests)
     {
         var registry = new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, requests);
-        var names = McpToolSchemaPatcher.DiscoverToolMethods(requests.SelectMany(r => r.ToolTypes).Select(t => t.Assembly).Distinct()).Select(t => t.ToolName);
+        var names = registry.Tools.Select(t => t.ProtocolTool.Name);
         return new ToolSurfaceStartupPopulation(registry, new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter(names, Array.Empty<string>()));
     }
 
-    // Reflection mirror of the expected order: request by request, type by type, each type's
-    // [McpServerTool] methods in GetMethods order, named by the attribute Name or the method name.
+    // Reflection mirror of the registry order: every [McpServerTool] method of every request type, named by the
+    // attribute Name or the method name, ordered ordinal by declaring type name, then tool name.
     private static List<(MethodInfo Method, Type ToolType, string Name)> ExpectedMethods(IEnumerable<ToolSurfaceStartupRequest> requests)
     {
         var expected = new List<(MethodInfo Method, Type ToolType, string Name)>();
@@ -57,17 +56,18 @@ public class ToolSurfaceStartupPopulationTests
             }
         }
 
-        return expected;
+        return expected.OrderBy(e => e.ToolType.Name, StringComparer.Ordinal).ThenBy(e => e.Name, StringComparer.Ordinal).ToList();
     }
 
     [Test]
-    public void BuildStartupTools_FollowsRequestTypeMethodOrder_AndTheAllowList()
+    public void Tools_OrderedByClassThenToolNameOrdinal()
     {
         var requests = StartupRequests();
         var expected = ExpectedMethods(requests);
         var services = new ServiceCollection().BuildServiceProvider();
 
-        var tools = ToolSurfaceController.BuildStartupTools(requests, null, services);
+        var population = NewPopulation(services, requests);
+        var tools = population.Tools;
 
         Assert.That(tools.Select(t => t.ProtocolTool.Name).ToList(), Is.EqualTo(expected.Select(e => e.Name).ToList()));
         for (var i = 0; i < expected.Count; i++)
@@ -79,14 +79,16 @@ public class ToolSurfaceStartupPopulationTests
                 $"canonical JSON of tool {expected[i].Name} differs from CreateSentinelTool");
         }
 
-        // Keep every other name so the filter is non-trivial and the relative order is checked.
+        // Keep every other name: the filter decides what is enabled, and the surviving tools keep the registry order.
         var allowed = expected.Select(e => e.Name).Where((_, k) => k % 2 == 0).ToHashSet(StringComparer.Ordinal);
         var expectedFiltered = expected.Select(e => e.Name).Where(allowed.Contains).ToList();
         Assert.That(expectedFiltered.Count, Is.LessThan(expected.Count));
 
-        var filtered = ToolSurfaceController.BuildStartupTools(requests, new ToolAllowList(allowed), services);
+        var filtered = new ToolSurfaceStartupPopulation(
+            new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, requests),
+            new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter(allowed, Array.Empty<string>()));
 
-        Assert.That(filtered.Select(t => t.ProtocolTool.Name).ToList(), Is.EqualTo(expectedFiltered));
+        Assert.That(filtered.Tools.Select(t => t.ProtocolTool.Name).ToList(), Is.EqualTo(expectedFiltered));
     }
 
     [Test]
@@ -110,7 +112,10 @@ public class ToolSurfaceStartupPopulationTests
             Assert.That(ReferenceEquals(secondTools[k], built[k]), Is.True, $"second options entry {k} is not the population tool");
         }
 
-        Assert.That(ReferenceEquals(population.Tools, population.Tools), Is.True, "Tools must return the cached list instance");
+        Assert.That(
+            population.Tools.Select(t => t.ProtocolTool.Name).ToList(),
+            Is.EqualTo(built.Select(t => t.ProtocolTool.Name).ToList()),
+            "Tools is recomputed on every read, so two reads hold equal contents");
     }
 
     [Test]
