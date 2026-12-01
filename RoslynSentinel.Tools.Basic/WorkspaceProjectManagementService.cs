@@ -32,6 +32,8 @@ public class WorkspaceProjectManagementService
     private readonly SolutionStructureEngine _solutionStructureEngine;
     private readonly ILogger _logger;
     private readonly Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? _restoreSolution;
+    private readonly IBackgroundReloadSource? _backgroundReloadSource;
+    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     private const int ListWorkspaceSolutionsMaxFilesWalked = 5000;
 
@@ -40,13 +42,16 @@ public class WorkspaceProjectManagementService
 
     /// <param name="restoreSolution">Seam for the restore that LoadSolution (forceReload, or unrestored projects) and CreateProject run; null = resolved at call time to <see cref="SolutionRestore.AmbientRestore"/> when a test assembly set one, else the real <see cref="SolutionRestore.RestoreAsync"/>. A test that needs the real restore passes <see cref="SolutionRestore.RestoreAsync"/> here.</param>
     public WorkspaceProjectManagementService(IWorkspaceManager workspaceManager, StructuralRefinementEngine structuralRefinementEngine, ILogger logger, SolutionStructureEngine solutionStructureEngine,
-        Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null)
+        Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null,
+        IBackgroundReloadSource? backgroundReloadSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _workspaceManager = workspaceManager;
         _structuralRefinementEngine = structuralRefinementEngine;
         _solutionStructureEngine = solutionStructureEngine;
         _logger = logger;
         _restoreSolution = restoreSolution;
+        _backgroundReloadSource = backgroundReloadSource;
+        _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
     public async Task<SentinelCallToolResult<object>> ListSolutionItems(ToolCallReason reason, SolutionItemsKind kind,
@@ -815,7 +820,7 @@ public class WorkspaceProjectManagementService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.SolutionLoadTimeout, "LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_workspaceManager, timeout))
+                    ErrorData = new ResultError(ToolErrorCode.SolutionLoadTimeout, "LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_backgroundReloadSource, timeout))
                 };
             }
             var wasAlreadyLoaded = IsAlreadyLoadedPath(solutionPath, out var currentPath);
@@ -1011,7 +1016,7 @@ public class WorkspaceProjectManagementService
             var apply = await _workspaceManager.ApplyProposedChangesAsync(changes, retryCount: 3, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             if (apply.IsError)
             {
-                if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_workspaceManager)))
+                if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                     return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                 var reason = apply.ValidationResult is not null ? $"introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult.Diagnostics.ToJson()}" : $"failed to write to disk: {apply.Summary}";
                 return new SentinelCallToolResult<object>()

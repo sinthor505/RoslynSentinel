@@ -126,6 +126,6 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
         return new WorkspaceProjectManagementService(
             workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
-            SolutionRestore.RestoreAsync); // opts in to the real restore: the test-host ambient default is a no-op
+            SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager); // opts in to the real restore: the test-host ambient default is a no-op
     }
 }

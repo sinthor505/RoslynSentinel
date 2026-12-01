@@ -84,6 +84,6 @@ public class LoadSolutionWaitTests
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
         return new WorkspaceProjectManagementService(
-            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config));
+            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
     }
 }

@@ -43,7 +43,7 @@ public class WorkspaceTools
 
     private readonly WorkspaceReadNavigationTools _readNavTools;
 
-    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null)
     {
         _activeToolSurface = activeToolSurface;
         _workspaceManager = workspaceManager;
@@ -62,7 +62,8 @@ public class WorkspaceTools
         // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
         _projectManagement = new WorkspaceProjectManagementService(workspaceManager, structuralRefinementEngine, logger,
             // Built internally (not a WorkspaceTools ctor param) so the many `new WorkspaceTools(...)` test call sites need no update.
-            new SolutionStructureEngine(workspaceManager, config));
+            new SolutionStructureEngine(workspaceManager, config),
+            backgroundReloadSource: backgroundReloadSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
         _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, activeToolSurface);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface,
             editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);

@@ -394,7 +394,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, externalWithUnused);
             var config = TestEngines.SentinelConfiguration();
             var impl = new WorkspaceProjectManagementService(
-                manager, TestEngines.StructuralRefinementEngine(manager, config), NullLogger<WorkspaceProjectManagementService>.Instance, TestEngines.SolutionStructureEngine(manager, config));
+                manager, TestEngines.StructuralRefinementEngine(manager, config), NullLogger<WorkspaceProjectManagementService>.Instance, TestEngines.SolutionStructureEngine(manager, config), backgroundReloadSource: manager, editAttributionLedgerProvider: manager);
 
             var result = await impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused");
 
