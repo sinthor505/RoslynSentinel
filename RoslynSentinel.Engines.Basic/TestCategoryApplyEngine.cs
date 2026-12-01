@@ -76,11 +76,13 @@ public sealed class TestCategoryApplyEngine
 
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
+    private readonly ValidateAndApplyService _validateAndApply;
 
-    public TestCategoryApplyEngine(IWorkspaceManager workspaceManager, ValidationEngine validationEngine)
+    public TestCategoryApplyEngine(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply)
     {
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
+        _validateAndApply = validateAndApply;
     }
 
     public async Task<TestCategoryApplyResult> ApplyAsync(TestCategoryPlan plan, ILogger logger, CancellationToken cancellationToken = default)
@@ -144,7 +146,7 @@ public sealed class TestCategoryApplyEngine
             return new TestCategoryProjectApplyResult(project.ProjectName, 0, 0, 0, project.SkippedExisting, skipped.Count, [], null, null, skipped);
         }
 
-        var outcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var outcome = await _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, logger, changes, OperationName,
             dryRun: false, cancellationToken: cancellationToken);
 
