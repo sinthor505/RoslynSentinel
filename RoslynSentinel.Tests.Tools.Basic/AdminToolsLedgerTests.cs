@@ -70,7 +70,7 @@ public class AdminToolsLedgerTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(text, Does.Contain("Ledger open for 'MoveMember'"));
             Assert.That(text, Does.Contain("opened by change move-change-id"));
@@ -81,7 +81,7 @@ public class AdminToolsLedgerTests
             Assert.That(text, Does.Contain($"{FileB}:5"));
             Assert.That(text, Does.Contain(LedgerMessages.FixCall("entry-2")));
             Assert.That(text, Does.Contain(LedgerMessages.ReleaseCall()));
-        });
+        }
         // Unresolved entries come first so a cap never hides the ones still blocking writes.
         Assert.That(text.IndexOf("entry-2", StringComparison.Ordinal), Is.LessThan(text.IndexOf("entry-1", StringComparison.Ordinal)));
     }
@@ -110,11 +110,11 @@ public class AdminToolsLedgerTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("no-such-entry"));
         Assert.That(result.ErrorData!.Message, Does.Contain("Nothing changed"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-2").IsFixed, Is.False);
             Assert.That(engine.OpenOperationName, Is.EqualTo("MoveMember"));
-        });
+        }
     }
 
     [TestCase(null)]
@@ -149,12 +149,12 @@ public class AdminToolsLedgerTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData, Does.Contain("1 unresolved remain; ledger still open"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(engine.OpenOperationName, Is.EqualTo("MoveMember"));
             Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-2").IsFixed, Is.True);
             Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-1").IsFixed, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -167,11 +167,11 @@ public class AdminToolsLedgerTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData, Does.Contain("ledger released"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(engine.GetOpenEntries(), Is.Empty);
             Assert.That(engine.OpenOperationName, Is.Null);
-        });
+        }
 
         var reopened = engine.TryOpen("MoveMember", [Entry("entry-3", FileA, 9)], out var rejectionReason);
         Assert.That(reopened, Is.True, rejectionReason);
@@ -189,11 +189,11 @@ public class AdminToolsLedgerTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData, Does.Contain("1 unresolved entry(ies) were abandoned"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(engine.GetOpenEntries(), Is.Empty);
             Assert.That(engine.OpenOperationName, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -236,13 +236,13 @@ public class AdminToolsLedgerTests
 
         var abandoned = engine.ForceRelease();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(abandoned, Is.EqualTo(1), "only entry-2 was unresolved");
             Assert.That(engine.OpenOperationName, Is.Null);
             Assert.That(engine.OpeningChangeId, Is.Null);
             Assert.That(engine.GetOpenEntries(), Is.Empty);
-        });
+        }
     }
 
     [Test]

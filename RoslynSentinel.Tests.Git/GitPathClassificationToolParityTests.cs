@@ -108,11 +108,11 @@ public class GitPathClassificationToolParityTests
     {
         var lib = read(new Libgit2GitReader());
         var cli = read(new CliGitReader());
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(lib is null, Is.EqualTo(cli is null), $"{what}: null-ness differs (libgit2 {lib?.Count.ToString() ?? "null"}, cli {cli?.Count.ToString() ?? "null"})");
             Assert.That(Sorted(lib), Is.EqualTo(Sorted(cli)), what);
-        });
+        }
     }
 
     private void AssertIndexAndHeadAgree(params string[] paths)
@@ -257,14 +257,14 @@ public class GitPathClassificationToolParityTests
         var ignoredChild = await StageBothAsync("ignored_dir/other.txt");
         var negated = await StageBothAsync("keep.log");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(missing, Does.Contain("not tracked and do not exist on disk"));
             Assert.That(ignoredFile, Does.Contain("ignored by .gitignore"));
             Assert.That(ignoredDirectory, Does.Contain("ignored by .gitignore"));
             Assert.That(ignoredChild, Does.Contain("ignored by .gitignore"));
             Assert.That(negated, Does.Contain("\"Error\":null"));
-        });
+        }
     }
 
     [Test]
@@ -404,18 +404,18 @@ public class GitPathClassificationToolParityTests
     {
         CommitBaseline();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().ListIndexPathsMatching(_repo, [path], Timeout));
             Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().ListHeadPathsMatching(_repo, [path], Timeout));
             Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().FindIgnoredPaths(_repo, [path], Timeout));
-        });
+        }
 
         // The composite answers from the CLI and records exactly why libgit2 stepped aside.
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var viaComposite = composite.ListIndexPathsMatching(_repo, [path], Timeout);
         var viaCli = new CliGitReader().ListIndexPathsMatching(_repo, [path], Timeout);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
             Assert.That(composite.DeclineCount, Is.GreaterThanOrEqualTo(1));
@@ -423,7 +423,7 @@ public class GitPathClassificationToolParityTests
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(Sorted(viaComposite), Is.EqualTo(Sorted(viaCli)));
-        });
+        }
     }
 
     // ---- reader level: check-ignore ----
@@ -464,7 +464,7 @@ public class GitPathClassificationToolParityTests
         var lib = new Libgit2GitReader().FindIgnoredPaths(_repo, paths, Timeout);
         var cli = new CliGitReader().FindIgnoredPaths(_repo, paths, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(lib, Is.EqualTo(cli), "libgit2 and git check-ignore disagree on which paths are ignored");
             Assert.That(cli, Does.Contain("a.log"));
@@ -472,7 +472,7 @@ public class GitPathClassificationToolParityTests
             Assert.That(cli, Does.Contain("globalonly.tmp"), "core.excludesFile applies");
             Assert.That(cli, Does.Not.Contain("keep.log"), "negated");
             Assert.That(cli, Does.Not.Contain("tracked.log"), "a tracked file is never ignored");
-        });
+        }
     }
 
     [Test]
@@ -480,13 +480,13 @@ public class GitPathClassificationToolParityTests
     {
         WriteIgnoreFixture();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new Libgit2GitReader().FindIgnoredPaths(_repo, ["plain.txt"], Timeout), Is.Empty);
             Assert.That(new CliGitReader().FindIgnoredPaths(_repo, ["plain.txt"], Timeout), Is.Empty);
             Assert.That(new Libgit2GitReader().FindIgnoredPaths(_repo, ["a.log", "plain.txt", "a.log"], Timeout),
                 Is.EqualTo(new CliGitReader().FindIgnoredPaths(_repo, ["a.log", "plain.txt", "a.log"], Timeout)));
-        });
+        }
     }
 
     [Test]
@@ -509,11 +509,11 @@ public class GitPathClassificationToolParityTests
         Directory.CreateDirectory(empty);
 
         // The CLI reader answers an empty list when git fails (its per-path exit code is simply not 0), libgit2 has no repository to ask: both mean "nothing ignored" to the tool.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new Libgit2GitReader().FindIgnoredPaths(empty, ["a.log"], Timeout), Is.Null);
             Assert.That(new CliGitReader().FindIgnoredPaths(empty, ["a.log"], Timeout), Is.Empty);
-        });
+        }
     }
 
     // ---- which backend serves ----
@@ -533,7 +533,7 @@ public class GitPathClassificationToolParityTests
         RunGitRaw(_repo, "reset", "--quiet");
         var refused = await impl.StageAsync(_repo, GitStageScope.listed, Json(["debug.log"]), CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(hunks.IsError, Is.False);
             Assert.That(staged.IsError, Is.False);
@@ -544,7 +544,7 @@ public class GitPathClassificationToolParityTests
             // Hunks and each Stage classify once (index + HEAD); the ignored-path refusal adds a check-ignore call.
             Assert.That(composite.Libgit2Count, Is.GreaterThanOrEqualTo(7));
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     [Test]
@@ -556,10 +556,10 @@ public class GitPathClassificationToolParityTests
         var before = GitReaders.Default.Libgit2Count;
         var hunks = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).HunksAsync(_repo, Json(["a.txt"]), 20, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(hunks.IsError, Is.False);
             Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route the path-classification reads through GitReaders.Default");
-        });
+        }
     }
 }

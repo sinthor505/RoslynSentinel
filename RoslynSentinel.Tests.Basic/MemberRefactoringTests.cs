@@ -3188,7 +3188,7 @@ public class C
                 "public int Added { get; set; }");
         });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.Message, Does.Contain("No type named 'NoSuchType'"), "must name what was asked for");
             Assert.That(ex.Message, Does.Contain("EngineResultWrapper"));
@@ -3196,7 +3196,7 @@ public class C
             Assert.That(ex.Message, Does.Contain("PlainType"));
             Assert.That(ex.Message, Does.Not.StartWith("//"),
                 "this is an error message, not a line of code");
-        });
+        }
     }
 
     // ── Bug 60: RemoveMember -> Doesn't Check for Usages ───────────────────────

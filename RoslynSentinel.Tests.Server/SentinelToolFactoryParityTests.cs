@@ -153,11 +153,11 @@ public class SentinelToolFactoryParityTests
     [Test]
     public void WireSerializerOptions_WritesAnApostropheLiterally_WhereTheSdkDefaultEscapesIt()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(JsonSerializer.Serialize("it's", SentinelToolFactory.WireSerializerOptions), Is.EqualTo("\"it's\""));
             Assert.That(JsonSerializer.Serialize("it's", McpJsonUtilities.DefaultOptions), Is.EqualTo("\"it\\u0027s\""));
-        });
+        }
     }
 
     // ---- parity over every declared tool ----

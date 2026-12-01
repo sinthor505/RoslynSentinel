@@ -48,12 +48,12 @@ public class ChainEvalToolSurfaceLeanTests
         {
             var hidden = ChainEvalToolSurface.NewHiddenTools(value, null);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(hidden, Is.EquivalentTo(lean), $"value '{value}'");
                 Assert.That(ChainEvalToolSurface.LeanAllowList.Where(n => hidden.Contains(n)), Is.Empty, $"value '{value}' hides allow-listed tools");
                 Assert.That(hidden, Does.Contain("WriteFile"), $"value '{value}'");
-            });
+            }
         }
     }
 
@@ -64,11 +64,11 @@ public class ChainEvalToolSurfaceLeanTests
         {
             var hidden = ChainEvalToolSurface.NewHiddenTools(value, null);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(hidden, Is.EquivalentTo(ChainEvalToolSurface.NewFullSurfaceHiddenTools()), $"value '{value}'");
                 Assert.That(hidden, Is.EquivalentTo(LegacyHiddenNames), $"value '{value}'");
-            });
+            }
         }
     }
 
@@ -102,13 +102,13 @@ public class ChainEvalToolSurfaceLeanTests
         var withExtra = ChainEvalToolSurface.NewHiddenTools("lean", new[] { "EditSnippets" });
         var withoutExtra = ChainEvalToolSurface.NewHiddenTools("lean", null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(withExtra, Does.Not.Contain("EditSnippets"));
             Assert.That(withExtra, Does.Contain("WriteFile"));
             Assert.That(withExtra, Does.Contain("Git"));
             Assert.That(withoutExtra, Does.Contain("EditSnippets"));
-        });
+        }
     }
 
     [Test]
@@ -155,11 +155,11 @@ public class ChainEvalToolSurfaceLeanTests
         var tools = await ListOfferedToolsAsync(hidden, "EditSnippetsExperiment");
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(names, Does.Contain("EditSnippets"));
             Assert.That(names, Does.Not.Contain("ReplaceSnippet"));
-        });
+        }
     }
 
     [Test]
@@ -176,7 +176,7 @@ public class ChainEvalToolSurfaceLeanTests
             var fullSurface = ChainEvalToolSurface.NewFullSurfaceHiddenTools();
             var envHidden = ChainEvalToolSurface.NewHiddenTools();
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(fullSurface, Is.EquivalentTo(LegacyHiddenNames));
                 Assert.That(fullSurface, Has.Count.EqualTo(11));
@@ -184,7 +184,7 @@ public class ChainEvalToolSurfaceLeanTests
                 Assert.That(envHidden, Does.Contain("WriteFile"));
                 Assert.That(envHidden, Does.Not.Contain("Search"));
                 Assert.That(envHidden, Has.Count.GreaterThan(11));
-            });
+            }
         }
         finally
         {

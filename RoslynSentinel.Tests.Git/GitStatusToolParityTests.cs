@@ -111,13 +111,13 @@ public class GitStatusToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(result.IsClean, Is.True);
             Assert.That(result.InProgress, Is.Null);
             Assert.That(result.Branch, Is.Not.Empty.And.Not.EqualTo("unknown"));
-        });
+        }
     }
 
     [Test]
@@ -141,13 +141,13 @@ public class GitStatusToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Rows(result.Staged), Is.EqualTo(new[] { "modified:b.txt", "deleted:d.txt", "added:e.txt" }));
             Assert.That(Rows(result.Unstaged), Is.EqualTo(new[] { "modified:a.txt", "modified:b.txt", "deleted:c.txt" }));
             Assert.That(result.Untracked, Is.EqualTo(new[] { "f.txt" }));
             Assert.That(result.IsClean, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -160,11 +160,11 @@ public class GitStatusToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Rows(result.Staged), Is.EqualTo(new[] { "renamed:old name.txt->new name.txt" }));
             Assert.That(Rows(result.Unstaged), Is.EqualTo(new[] { "modified:new name.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -238,13 +238,13 @@ public class GitStatusToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Unstaged, Has.Count.EqualTo(names.Length));
             AssertByteOrdered(Paths(result.Unstaged));
             Assert.That(result.Untracked, Has.Count.EqualTo(names.Length));
             AssertByteOrdered(result.Untracked);
-        });
+        }
     }
 
     [Test]
@@ -302,13 +302,13 @@ public class GitStatusToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(result.Branch, Is.EqualTo("unknown"));
             Assert.That(Rows(result.Staged), Is.EqualTo(new[] { "added:staged.txt" }));
             Assert.That(result.Untracked, Is.EqualTo(new[] { "loose.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -316,11 +316,11 @@ public class GitStatusToolParityTests
     {
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsClean, Is.True);
             Assert.That(result.Branch, Is.EqualTo("unknown"));
-        });
+        }
     }
 
     [Test]
@@ -336,11 +336,11 @@ public class GitStatusToolParityTests
         RunGit(_repo, "tag", "feature/x");
         var ambiguous = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(slash.Branch, Is.EqualTo("feature/x"));
             Assert.That(ambiguous.Branch, Is.EqualTo("heads/feature/x"));
-        });
+        }
     }
 
     [Test]
@@ -350,12 +350,12 @@ public class GitStatusToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InProgress, Is.EqualTo("merge"));
             Assert.That(result.Staged.Where(e => e.Status == "conflict").Select(e => e.Path), Is.EquivalentTo(new[] { "a.txt", "d.txt", "x.txt" }));
             Assert.That(result.Unstaged.Where(e => e.Status == "conflict").Select(e => e.Path), Is.EquivalentTo(new[] { "a.txt", "d.txt", "x.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -414,13 +414,13 @@ public class GitStatusToolParityTests
         var inWorktree = await BothBackendsAsync(worktreeRoot!);
         var inPrimary = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(inWorktree.Branch, Is.EqualTo("wt-branch"));
             Assert.That(Rows(inWorktree.Unstaged), Is.EqualTo(new[] { "modified:a.txt" }));
             Assert.That(inWorktree.Untracked, Is.EqualTo(new[] { "only-in-worktree.txt" }));
             Assert.That(inPrimary.IsClean, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -441,11 +441,11 @@ public class GitStatusToolParityTests
         var inWorktree = await BothBackendsAsync(worktree);
         var inPrimary = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(inWorktree.InProgress, Is.EqualTo("merge"));
             Assert.That(inPrimary.InProgress, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -468,7 +468,7 @@ public class GitStatusToolParityTests
         var exact = await BothBackendsAsync(_repo, maxEntries: total);
         var tiny = await BothBackendsAsync(_repo, maxEntries: 3);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(truncated.TotalUnstagedCount, Is.GreaterThan(truncated.Unstaged.Count));
             Assert.That(truncated.TotalUnstagedCount, Is.EqualTo(12));
@@ -478,7 +478,7 @@ public class GitStatusToolParityTests
             Assert.That(exact.TotalUnstagedCount, Is.Null, "the Total*Count fields are set only when the lists were capped");
             Assert.That(exact.Unstaged, Has.Count.EqualTo(12));
             Assert.That(tiny.Unstaged, Has.Count.EqualTo(3), "the sample is capped by maxEntries when that is below 10");
-        });
+        }
     }
 
     [Test]
@@ -506,13 +506,13 @@ public class GitStatusToolParityTests
         var viaComposite = await Impl(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
         var viaCli = await Impl(new CliGitReader()).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
             Assert.That(JsonSerializer.Serialize(viaComposite), Is.EqualTo(JsonSerializer.Serialize(viaCli)));
             Assert.That(Rows(viaCli.Staged), Is.Empty);
             Assert.That(Rows(viaCli.Unstaged), Is.EqualTo(new[] { "added:planned.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -541,11 +541,11 @@ public class GitStatusToolParityTests
 
         var result = await BothBackendsAsync(empty);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.Error, Is.Not.Empty);
-        });
+        }
     }
 
     [Test]
@@ -565,7 +565,7 @@ public class GitStatusToolParityTests
         var viaComposite = await Impl(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
         var viaCli = await Impl(new CliGitReader()).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli), "a repository with a submodule is declined by libgit2 and answered by the CLI");
             Assert.That(composite.DeclineCount, Is.GreaterThanOrEqualTo(1));
@@ -573,7 +573,7 @@ public class GitStatusToolParityTests
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(JsonSerializer.Serialize(viaComposite), Is.EqualTo(JsonSerializer.Serialize(viaCli)));
-        });
+        }
     }
 
     [Test]
@@ -588,7 +588,7 @@ public class GitStatusToolParityTests
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var result = await Impl(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2), "libgit2 must serve status; a CLI answer means a silent fallback (reason: " + composite.FirstFallbackReason + ")");
@@ -596,7 +596,7 @@ public class GitStatusToolParityTests
             Assert.That(composite.CliFallbackCount, Is.EqualTo(0));
             Assert.That(composite.DeclineCount, Is.Zero, "libgit2 must serve status; a decline would hand it to the CLI");
             Assert.That(composite.FirstFallbackReason, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -608,12 +608,12 @@ public class GitStatusToolParityTests
         var before = GitReaders.Default.Libgit2Count;
         var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             // At least one: other fixtures share the process-wide default and may add calls of their own.
             Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route status through GitReaders.Default");
-        });
+        }
     }
 
     // ---- scenario builders ----

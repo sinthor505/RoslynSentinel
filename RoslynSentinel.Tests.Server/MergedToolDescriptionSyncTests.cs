@@ -51,7 +51,7 @@ public class MergedToolDescriptionSyncTests
 
     // ---- 1. whole description shared: the two emitted strings must be equal ----
 
-    public static IEnumerable<TestCaseData> IdenticalDescriptionCases()
+    private static IEnumerable<TestCaseData> IdenticalDescriptionCases()
     {
         // Params every merged tool shares with each of its source tools by name.
         foreach (var name in new[] { "reason", "contextSnippet", "lineBefore", "lineAfter", "dryRun", "returnDiff" })
@@ -96,7 +96,7 @@ public class MergedToolDescriptionSyncTests
 
     // ---- 2. intentionally different wrapper text: both must still carry the shared clause ----
 
-    public static IEnumerable<TestCaseData> SharedClauseCases()
+    private static IEnumerable<TestCaseData> SharedClauseCases()
     {
         var clauses = new (Slot Merged, Slot Source, string Name, string Value)[]
         {

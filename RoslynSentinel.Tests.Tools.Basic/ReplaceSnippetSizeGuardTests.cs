@@ -110,11 +110,11 @@ public class ReplaceSnippetSizeGuardTests
             oldContent: tooManyLines, newContent: new string('y', 2500));
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("oldContent is 120 lines"));
             Assert.That(result.ErrorData!.Message, Does.Contain("newContent is 2500 chars"));
-        });
+        }
     }
 
     [Test]
@@ -134,12 +134,12 @@ public class ReplaceSnippetSizeGuardTests
             oldContent: anchor, newContent: new string('z', 2500));
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("WriteFile"));
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("ApplyUnifiedDiff"));
             Assert.That(result.ErrorData!.Message, Does.Contain("ReplaceSnippet"), "must still state a way forward");
-        });
+        }
     }
 
     [Test]
@@ -162,11 +162,11 @@ public class ReplaceSnippetSizeGuardTests
             oldContent: anchor, newContent: severalMethods);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("several members"));
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("whole method/property/constructor"));
-        });
+        }
     }
 
     [Test]
@@ -188,10 +188,10 @@ public class ReplaceSnippetSizeGuardTests
             oldContent: anchor, newContent: oneMethod);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("whole method/property/constructor"));
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("several members"));
-        });
+        }
     }
 }

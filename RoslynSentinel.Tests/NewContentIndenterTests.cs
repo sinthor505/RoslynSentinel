@@ -76,11 +76,11 @@ public class NewContentIndenterTests
         var skipped = Eligible(source, WholeText(source), skipBlockCommentLines: true);
         var kept = Eligible(source, WholeText(source), skipBlockCommentLines: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(skipped, Is.EqualTo(new[] { 0, 1, 2, 5, 6 }));
             Assert.That(kept, Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5, 6 }));
-        });
+        }
     }
 
     [Test]
@@ -112,7 +112,7 @@ public class NewContentIndenterTests
         var left = NewContentIndenter.ApplyIndents(
             SourceText.From(source), [insertion], new Dictionary<int, string> { [0] = "\t\t" }, usedFallback: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Text, Is.EqualTo("        x;\n        y;"));
             Assert.That(result.InsertedTexts, Is.EqualTo(new[] { "    x;\n        y;" }));
@@ -124,7 +124,7 @@ public class NewContentIndenterTests
             Assert.That(left.InsertedTexts, Is.EqualTo(new[] { "x;\n    y;" }));
             Assert.That(left.LinesAdjusted, Is.EqualTo(0));
             Assert.That(left.UsedFallback, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -138,12 +138,12 @@ public class NewContentIndenterTests
         // Spans are passed out of position order on purpose.
         var result = NewContentIndenter.ApplyIndents(SourceText.From(source), [second, first], indents, usedFallback: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Text, Is.EqualTo("x;\ny;\n        z;\n        w;\n"));
             Assert.That(result.InsertedTexts, Is.EqualTo(new[] { "        z;\n        w;\n", "x;\ny;\n" }));
             Assert.That(result.LinesAdjusted, Is.EqualTo(4));
-        });
+        }
     }
 
     // ---- Step 5: IndentsFromFormatterChanges ----
@@ -224,11 +224,11 @@ public class NewContentIndenterTests
         // Space file with a two-space unit: each leading tab of newContent counts as one unit (two columns).
         var inSpaces = Shift(spaceFile, "    old();\n", "\ta();\n\t\tb();\n", (false, 2));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(inTabs, Is.EqualTo(new Dictionary<int, string> { [4] = "\t\t", [5] = "\t\t\t" }));
             Assert.That(inSpaces, Is.EqualTo(new Dictionary<int, string> { [4] = Spaces(4), [5] = Spaces(6) }));
-        });
+        }
     }
 
     [Test]

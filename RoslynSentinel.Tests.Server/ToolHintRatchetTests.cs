@@ -136,7 +136,7 @@ public class ToolHintRatchetTests
             }
             """, tools);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CountFor(callPhrase, "LoadSolution"), Is.EqualTo(1), "Call + name is a hit");
             Assert.That(callPhrase.ContainsKey(SamplePath + " | M | LoadSolution"), Is.True, "key shape is path | member | tool");
@@ -148,10 +148,10 @@ public class ToolHintRatchetTests
             Assert.That(CountFor(namesOnly, "Build"), Is.EqualTo(0), "Build.cs is not a call");
             Assert.That(CountFor(andFileName, "Build"), Is.EqualTo(0), "and + Build.cs (dotted file name) is not a call");
             Assert.That(CountFor(sentenceEnd, "Search"), Is.EqualTo(1), "Call + name at sentence end is a hit");
-        });
+        }
     }
 
-    internal static Dictionary<string, int> ScanText(string relativePath, string sourceText, IEnumerable<string> toolNames)
+    private static Dictionary<string, int> ScanText(string relativePath, string sourceText, IEnumerable<string> toolNames)
     {
         var names = toolNames.Distinct(StringComparer.Ordinal).ToList();
         var hits = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -196,7 +196,7 @@ public class ToolHintRatchetTests
         return hits;
     }
 
-    internal static IReadOnlyList<string> ValidateHintCalls(string relativePath, string sourceText, ToolSignatureCatalog catalog)
+    private static IReadOnlyList<string> ValidateHintCalls(string relativePath, string sourceText, ToolSignatureCatalog catalog)
     {
         var problems = new List<string>();
         var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
@@ -454,13 +454,13 @@ public class ToolHintRatchetTests
 
         var problems = ValidateHintCalls(SamplePath, source, catalog);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(problems, Has.Count.EqualTo(3), string.Join(Environment.NewLine, problems));
             Assert.That(problems[0], Does.StartWith($"{SamplePath}:4: ").And.Contain("modee"));
             Assert.That(problems[1], Does.StartWith($"{SamplePath}:5: ").And.Contain("Nope"));
             Assert.That(problems[2], Does.StartWith($"{SamplePath}:7: ").And.Contain("nope"));
-        });
+        }
     }
 
     [Test]

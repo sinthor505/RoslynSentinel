@@ -29,7 +29,7 @@ public class PlanStepRunnerSurfaceTests
         var options = RunnerOptions.Parse(["--plan-dir", "p", "--repo", "r"]);
         var classes = options.IncludeTools.Split(',');
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(options.IncludeTools, Is.EqualTo(RunnerOptions.DefaultIncludeTools));
             Assert.That(classes, Is.SupersetOf(new[]
@@ -40,7 +40,7 @@ public class PlanStepRunnerSurfaceTests
             Assert.That(classes, Does.Not.Contain("RefactoringTools"), "RefactoringTools is not a server tool class.");
             Assert.That(classes, Does.Not.Contain("SymbolNavigationTools"));
             Assert.That(classes, Does.Not.Contain("CommentingTools"));
-        });
+        }
     }
 
     // Mutates the process environment variable ROSLYNSENTINEL_SCRATCH_ROOT, so it must not run in parallel with other tests.
@@ -148,11 +148,11 @@ public class PlanStepRunnerSurfaceTests
 
         Assert.That(problems, Has.Count.EqualTo(1));
         var problem = problems[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(problem.Kind, Is.EqualTo(ConfigurationProblemKind.InvalidValue));
             Assert.That(problem.SettingName, Is.EqualTo("RunnerOptions.TurnCap"));
-        });
+        }
     }
 
     // ConfigureGroup writes LlmOptions' static state; LlmOptions.Configure in finally restores the defaults for other tests.
@@ -166,11 +166,11 @@ public class PlanStepRunnerSurfaceTests
 
             Assert.That(problems, Has.Count.EqualTo(1));
             var problem = problems[0];
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(problem.Kind, Is.EqualTo(ConfigurationProblemKind.InvalidValue));
                 Assert.That(problem.SettingName, Is.EqualTo("LlmOptions.Parallelism"));
-            });
+            }
         }
         finally
         {

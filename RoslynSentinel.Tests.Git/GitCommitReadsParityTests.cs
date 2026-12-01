@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
+
 using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -136,27 +138,27 @@ public class GitCommitReadsParityTests
     /// <summary>The composite served exactly <paramref name="calls"/> reads from libgit2: no decline, no recorded failure.</summary>
     private static void AssertServedByLibgit2(FallbackGitReader composite, long calls = 1)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.Libgit2Count, Is.EqualTo(calls), "libgit2 should have answered (last decline: " + composite.LastDeclineReason + ", first failure: " + composite.FirstFallbackReason + ")");
             Assert.That(composite.DeclineCount, Is.Zero, "last decline: " + composite.LastDeclineReason);
             Assert.That(composite.CliFallbackCount, Is.Zero, "first failure: " + composite.FirstFallbackReason);
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     /// <summary>The composite declined the read (a planned decline, not a failure) and the CLI answered.</summary>
     private static void AssertDeclinedToTheCli(FallbackGitReader composite)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.DeclineCount, Is.EqualTo(1));
             Assert.That(composite.Libgit2Count, Is.Zero);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
-        });
+        }
     }
 
     // ---- GetHeadWithParents ----
@@ -167,12 +169,12 @@ public class GitCommitReadsParityTests
         var repo = NewRepo("unborn", initialCommit: false);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetHeadWithParents(repo, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().GetHeadWithParents(repo, Timeout), Is.Null);
             Assert.That(composite.GetHeadWithParents(repo, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -201,7 +203,7 @@ public class GitCommitReadsParityTests
         RunGit(repo, "merge", "--quiet", "--no-ff", "--no-edit", "side");
         var mergeCase = (cli.GetHeadWithParents(repo, Timeout), lib.GetHeadWithParents(repo, Timeout), composite.GetHeadWithParents(repo, Timeout));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Json(rootCase.Item1), Is.EqualTo(Json(new HeadWithParents(root, []))), "git: a root commit has no parents");
             Assert.That(Json(rootCase.Item2), Is.EqualTo(Json(rootCase.Item1)));
@@ -212,7 +214,7 @@ public class GitCommitReadsParityTests
             Assert.That(mergeCase.Item1!.ParentShas, Is.EqualTo(new[] { second, side }), "git: a merge commit lists the branch merged into first");
             Assert.That(Json(mergeCase.Item2), Is.EqualTo(Json(mergeCase.Item1)));
             Assert.That(Json(mergeCase.Item3), Is.EqualTo(Json(mergeCase.Item1)));
-        });
+        }
         AssertServedByLibgit2(composite, calls: 3);
     }
 
@@ -229,12 +231,12 @@ public class GitCommitReadsParityTests
         var viaLib = new Libgit2GitReader().GetHeadWithParents(repo, Timeout);
         var viaComposite = composite.GetHeadWithParents(repo, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaCli!.Sha, Is.EqualTo(second));
             Assert.That(Json(viaLib), Is.EqualTo(Json(viaCli)));
             Assert.That(Json(viaComposite), Is.EqualTo(Json(viaCli)));
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -252,7 +254,7 @@ public class GitCommitReadsParityTests
             Lib: new Libgit2GitReader().GetHeadWithParents(directory, Timeout),
             Composite: composite.GetHeadWithParents(directory, Timeout))).ToArray();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(results[0].Cli!.Sha, Is.EqualTo(Head(main)));
             Assert.That(results[1].Cli!.Sha, Is.EqualTo(Head(worktree)).And.Not.EqualTo(results[0].Cli!.Sha), "the worktree has its own HEAD");
@@ -261,7 +263,7 @@ public class GitCommitReadsParityTests
                 Assert.That(Json(lib), Is.EqualTo(Json(cli)));
                 Assert.That(Json(viaComposite), Is.EqualTo(Json(cli)));
             }
-        });
+        }
         AssertServedByLibgit2(composite, calls: 2);
     }
 
@@ -272,11 +274,11 @@ public class GitCommitReadsParityTests
         Directory.CreateDirectory(directory);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetHeadWithParents(directory, Timeout), Is.Null);
             Assert.That(composite.GetHeadWithParents(directory, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -294,12 +296,12 @@ public class GitCommitReadsParityTests
         var thrown = Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().GetHeadWithParents(clone, Timeout));
         var viaComposite = composite.GetHeadWithParents(clone, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaCli!.ParentShas, Is.Empty, "premise: git hides the parent of a shallow boundary commit, libgit2's Commit.Parents does not");
             Assert.That(thrown!.Message, Does.Contain("shallow"));
             Assert.That(Json(viaComposite), Is.EqualTo(Json(viaCli)));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -333,12 +335,12 @@ public class GitCommitReadsParityTests
         var repo = NewRepo("nomerge");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetMergeHead(repo, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().GetMergeHead(repo, Timeout), Is.Null);
             Assert.That(composite.GetMergeHead(repo, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -349,12 +351,12 @@ public class GitCommitReadsParityTests
         var other = StartConflictedMerge(repo);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetMergeHead(repo, Timeout), Is.EqualTo(other));
             Assert.That(new Libgit2GitReader().GetMergeHead(repo, Timeout), Is.EqualTo(other));
             Assert.That(composite.GetMergeHead(repo, Timeout), Is.EqualTo(other));
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -371,11 +373,11 @@ public class GitCommitReadsParityTests
             Lib: new Libgit2GitReader().GetMergeHead(directory, Timeout),
             Composite: composite.GetMergeHead(directory, Timeout))).ToArray();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(results[0], Is.EqualTo((Cli: (string?)null, Lib: (string?)null, Composite: (string?)null)), "the main working tree has no merge in progress");
             Assert.That(results[1], Is.EqualTo((Cli: (string?)other, Lib: (string?)other, Composite: (string?)other)), "the linked worktree's own MERGE_HEAD");
-        });
+        }
         AssertServedByLibgit2(composite, calls: 2);
     }
 
@@ -388,12 +390,12 @@ public class GitCommitReadsParityTests
         File.WriteAllText(Path.Combine(repo, ".git", "MERGE_HEAD"), other + "\n" + head + "\n");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetMergeHead(repo, Timeout), Is.EqualTo(other), "git reads the first object name of the file");
             Assert.That(new Libgit2GitReader().GetMergeHead(repo, Timeout), Is.EqualTo(other));
             Assert.That(composite.GetMergeHead(repo, Timeout), Is.EqualTo(other));
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -404,12 +406,12 @@ public class GitCommitReadsParityTests
         File.WriteAllText(Path.Combine(repo, ".git", "MERGE_HEAD"), new string('1', 40) + "\n");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetMergeHead(repo, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().GetMergeHead(repo, Timeout), Is.Null);
             Assert.That(composite.GetMergeHead(repo, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -427,13 +429,13 @@ public class GitCommitReadsParityTests
         var thrown = Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().GetMergeHead(repo, Timeout));
         var viaComposite = composite.GetMergeHead(repo, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tagObject, Is.Not.EqualTo(commit), "premise: the tag is an object of its own");
             Assert.That(viaCli, Is.EqualTo(commit), "git peels the tag to its commit");
             Assert.That(thrown!.Message, Does.Contain("not a commit"));
             Assert.That(viaComposite, Is.EqualTo(viaCli));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -466,12 +468,12 @@ public class GitCommitReadsParityTests
         var thrown = Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().GetMergeHead(repo, Timeout));
         var viaComposite = composite.GetMergeHead(repo, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaCli, Is.EqualTo(commit), "premise: git's ref-name rules turn the tag into a 'MERGE_HEAD'; declining is what keeps that identical");
             Assert.That(thrown!.Message, Does.Contain("named MERGE_HEAD"));
             Assert.That(viaComposite, Is.EqualTo(viaCli));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -483,12 +485,12 @@ public class GitCommitReadsParityTests
         RunGit(repo, "tag", "MERGE_HEAD", Head(repo));
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetMergeHead(repo, Timeout), Is.EqualTo(other), "git tries $GIT_DIR/MERGE_HEAD before refs/tags/MERGE_HEAD");
             Assert.That(new Libgit2GitReader().GetMergeHead(repo, Timeout), Is.EqualTo(other));
             Assert.That(composite.GetMergeHead(repo, Timeout), Is.EqualTo(other));
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -520,7 +522,10 @@ public class GitCommitReadsParityTests
     }
 
     internal static string CommitJson(GitCommitResult result) =>
-        Json(result with { CommitHash = result.CommitHash.Length == 40 ? "<hash>" : result.CommitHash });
+        Json(result with
+        {
+            CommitHash = result.CommitHash.Length == 40 ? "<hash>" : result.CommitHash
+        });
 
     /// <summary>
     /// Plays one scenario against a fresh repository with <paramref name="reader"/> behind a <see cref="GitEngine"/> and returns the normalized DTO and the facts about the new commit.
@@ -634,7 +639,7 @@ public class GitCommitReadsParityTests
         var composite = Composite();
         var viaComposite = await RunScenarioAsync(scenario, composite);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaComposite.Json, Is.EqualTo(viaCli.Json), "tool DTO differs between the composite and the CLI-only reader");
             Assert.That(viaComposite.Facts, Is.EqualTo(viaCli.Facts), "the repository state the commit left differs");
@@ -642,7 +647,7 @@ public class GitCommitReadsParityTests
             Assert.That(composite.CliFallbackCount, Is.Zero, "no real libgit2 failure: " + composite.FirstFallbackReason);
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.DeclineCount, Is.Zero, "nothing in these ordinary repositories is declined: " + composite.LastDeclineReason);
-        });
+        }
     }
 
     // Representative subset of ToolScenarios: every scenario kind once without trailers, plus the "-trailers" variant (which differs only by one config key and an AsCall context) for only the four kinds
@@ -669,11 +674,11 @@ public class GitCommitReadsParityTests
         var merge = await RunScenarioAsync("merge", Composite());
         var hook = await RunScenarioAsync("foreign-hook", Composite());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(merge.Facts, Does.Contain("parents=before,merge-head"), "the commit concludes the merge: old HEAD first, MERGE_HEAD second");
             Assert.That(hook.Facts, Does.Contain("head=moved"), "premise: the hook moved HEAD onto a foreign commit, so a HEAD readback would be wrong");
             Assert.That(hook.Facts, Does.Contain("parents=before").And.Contain("message=own commit"));
-        });
+        }
     }
 }

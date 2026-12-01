@@ -29,12 +29,12 @@ public class ContextHelperIndentationDiagnosisTests
             text, snippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, snippet, "oldContent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(ex.Message, Does.Contain(
                 "line 2: file has 8 leading spaces, snippet has 2 leading tabs (file line 4)"));
-        });
+        }
     }
 
     [Test]
@@ -48,11 +48,11 @@ public class ContextHelperIndentationDiagnosisTests
             text, snippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, snippet, "oldContent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(ex.Message, Does.Contain(
                 "line 1: file has none, snippet has 3 trailing spaces (file line 3)"));
-        });
+        }
     }
 }

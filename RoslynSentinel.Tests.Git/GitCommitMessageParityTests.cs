@@ -47,7 +47,7 @@ public class GitCommitMessageParityTests
 
     private static string Repeat(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
 
-    public static IEnumerable<TestCaseData> Cases()
+    private static IEnumerable<TestCaseData> Cases()
     {
         TestCaseData Case(string name, string message) => new TestCaseData(message).SetName("Parity_" + name);
 

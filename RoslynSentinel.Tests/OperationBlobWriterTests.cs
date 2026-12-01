@@ -125,13 +125,13 @@ public class OperationBlobWriterTests
         // then refused all subsequent ones, so this distinction is load-bearing.
         var result = await OperationBlobWriter.WriteAsync("Member", "aaa11111", OneItem(), solutionRoot: null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Written, Is.False);
             Assert.That(result.Required, Is.False);
             Assert.That(result.IsIntegrityFailure, Is.False);
             Assert.That(result.Diagnostic, Is.EqualTo("no solution root - blob not applicable"));
-        });
+        }
     }
 
     [Test]
@@ -146,13 +146,13 @@ public class OperationBlobWriterTests
 
         var result = await OperationBlobWriter.WriteAsync("Member", "eee55555", OneItem(), _solutionRoot);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Written, Is.False);
             Assert.That(result.Required, Is.True);
             Assert.That(result.IsIntegrityFailure, Is.True);
             Assert.That(result.Diagnostic, Does.StartWith("blob write failed: "));
-        });
+        }
     }
 
     [Test]
@@ -163,12 +163,12 @@ public class OperationBlobWriterTests
             new ApplyChangesResult(IsError: false, SucceededFiles: [], FailedFiles: new(), Summary: "no-op"),
             _solutionRoot);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Written, Is.False);
             Assert.That(result.Required, Is.False, "no files were written, so no blob is owed");
             Assert.That(result.IsIntegrityFailure, Is.False, "a no-op must not read as a fault");
-        });
+        }
     }
 
     // Items read back the way UndoChange / GetOperationDetail do: each element deserialised to OperationItemRecord.
@@ -198,14 +198,14 @@ public class OperationBlobWriterTests
 
         Assert.That(blob.Written, Is.True, blob.Diagnostic);
         var items = ReadBlobItems("fff66666");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(items.Select(i => (i.FilePath, i.BeforeSource, i.AfterSource)), Is.EqualTo(new[]
             {
             ("C:/fake/A.cs", (string?)"// A before", (string?)"// A after\r\n"),
             ("C:/fake/B.cs", (string?)"// B before", (string?)"// B after"),
             }));
-        });
+        }
     }
 
     [Test]
@@ -219,12 +219,12 @@ public class OperationBlobWriterTests
         await OperationBlobWriter.WriteApplyBlobAsync("Member", "ggg77777", result, _solutionRoot);
 
         var items = ReadBlobItems("ggg77777");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(items.Single(i => i.FilePath == "C:/fake/A.cs").AfterSource, Is.EqualTo("// A after"));
             Assert.That(items.Single(i => i.FilePath == "C:/fake/B.cs").AfterSource, Is.Null);
             Assert.That(items.Single(i => i.FilePath == "C:/fake/B.cs").BeforeSource, Is.EqualTo("// B before"));
-        });
+        }
     }
 
     [Test]
@@ -253,13 +253,13 @@ public class OperationBlobWriterTests
 
         Assert.That(blob.Written, Is.True, blob.Diagnostic);
         var items = ReadBlobItems("iii99999");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(items.Single(i => i.FilePath == "C:/fake/A.cs").BeforeSource, Is.EqualTo("// A before"));
             Assert.That(items.Single(i => i.FilePath == "C:/fake/A.cs").AfterSource, Is.EqualTo("// A after"));
             Assert.That(items.Single(i => i.FilePath == "C:/fake/B.cs").BeforeSource, Is.EqualTo("// B before"));
             Assert.That(items.Single(i => i.FilePath == "C:/fake/B.cs").AfterSource, Is.Null, "no PostImages entry");
-        });
+        }
     }
 
     [Test]
@@ -279,7 +279,7 @@ public class OperationBlobWriterTests
 
         var items = OperationBlobWriter.BuildApplyItems(result);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             var src = items.Single(i => i.FilePath == "C:/fake/src.cs");
             var dst = items.Single(i => i.FilePath == "C:/fake/dst.cs");
@@ -288,7 +288,7 @@ public class OperationBlobWriterTests
             Assert.That(dst.Created, Is.True);
             Assert.That(dst.AfterSource, Is.Null);
             Assert.That(dst.AfterSourceFromFilePath, Is.EqualTo("C:/fake/src.cs"));
-        });
+        }
 
         var blob = await OperationBlobWriter.WriteApplyBlobAsync("Member", "hhh88888", result, _solutionRoot);
 
@@ -312,12 +312,12 @@ public class OperationBlobWriterTests
         var items = OperationBlobWriter.BuildApplyItems(result);
 
         var dst = items.Single(i => i.FilePath == "C:/fake/dst.cs");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(dst.Created, Is.True);
             Assert.That(dst.AfterSource, Is.EqualTo("// DIFFERENT_TEXT"));
             Assert.That(dst.AfterSourceFromFilePath, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -337,12 +337,12 @@ public class OperationBlobWriterTests
         var items = OperationBlobWriter.BuildApplyItems(result);
 
         var b = items.Single(i => i.FilePath == "C:/fake/b.cs");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(b.Created, Is.False);
             Assert.That(b.AfterSource, Is.EqualTo(shared));
             Assert.That(b.AfterSourceFromFilePath, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -359,7 +359,7 @@ public class OperationBlobWriterTests
 
         OperationItemRecord.ResolveAfterSources([src, dst, orphan, noBefore, nullRef, legacy]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(dst.AfterSource, Is.EqualTo("// RESOLVED_TEXT"), "FilePath matches OrdinalIgnoreCase");
             Assert.That(orphan.AfterSource, Is.Null, "an unmatched reference leaves AfterSource null");
@@ -367,7 +367,7 @@ public class OperationBlobWriterTests
             Assert.That(legacy.AfterSource, Is.EqualTo("// LEGACY_AFTER"));
             Assert.That(legacy.AfterSourceFromFilePath, Is.Null);
             Assert.That(src.AfterSource, Is.Null);
-        });
+        }
     }
 
     [Test]

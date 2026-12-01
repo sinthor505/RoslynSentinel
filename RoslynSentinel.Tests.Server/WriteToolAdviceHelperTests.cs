@@ -35,14 +35,14 @@ public class WriteToolAdviceHelperTests
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(advice.Route, Is.EqualTo(WriteEscapeRoute.StructuredEdit));
             Assert.That(advice.ToolNames[0], Is.EqualTo("Member"));
             Assert.That(advice.Sentence, Does.StartWith("If you are replacing a whole method/property/constructor, use ").And.Contain("Member(reason:").And.Contain("operation: replace"));
             Assert.That(advice.Sentence, Does.Contain("ApplyDiff"));
             Assert.That(advice.Sentence, Does.Contain("smaller ReplaceSnippet calls"));
-        });
+        }
     }
 
     [Test]
@@ -54,7 +54,7 @@ public class WriteToolAdviceHelperTests
         var sentence = advice.Sentence;
         var writeFileIndex = sentence.IndexOf("WriteFile", StringComparison.Ordinal);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(advice.Route, Is.Not.EqualTo(WriteEscapeRoute.WholeFileRewrite));
             Assert.That(advice.ToolNames[^1], Is.EqualTo("WriteFile"));
@@ -62,7 +62,7 @@ public class WriteToolAdviceHelperTests
             Assert.That(writeFileIndex, Is.GreaterThan(sentence.IndexOf("ApplyDiff", StringComparison.Ordinal)));
             Assert.That(writeFileIndex, Is.GreaterThan(sentence.IndexOf("smaller ReplaceSnippet calls", StringComparison.Ordinal)));
             Assert.That(sentence, Does.Contain("Only if you are genuinely rewriting most of the file, use ").And.Contain("WriteFile(reason:").And.Contain("ReplaceFile"));
-        });
+        }
     }
 
     [Test]
@@ -72,14 +72,14 @@ public class WriteToolAdviceHelperTests
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(advice.Route, Is.EqualTo(WriteEscapeRoute.UnifiedDiff));
             Assert.That(advice.Sentence, Does.Not.Contain("Member"));
             Assert.That(advice.ToolNames[^1], Is.EqualTo("WriteFile"));
             Assert.That(advice.Sentence.IndexOf("WriteFile", StringComparison.Ordinal),
                 Is.GreaterThan(advice.Sentence.IndexOf("ApplyDiff", StringComparison.Ordinal)));
-        });
+        }
     }
 
     [Test]
@@ -148,12 +148,12 @@ public class WriteToolAdviceHelperTests
     {
         var helper = WriteToolAdviceHelper.WithAllToolsExposed();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(helper.IsExposed("WriteFile"), Is.True);
             Assert.That(helper.IsExposed("ApplyUnifiedDiff"), Is.True);
             Assert.That(helper.IsExposed("Member"), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -164,12 +164,12 @@ public class WriteToolAdviceHelperTests
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.SingleMember);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(advice.Sentence, Does.Contain("whole method/property/constructor"));
             Assert.That(advice.Sentence, Does.Contain("Member(reason:"));
             Assert.That(advice.ToolNames[0], Is.EqualTo("Member"));
-        });
+        }
     }
 
     [Test]
@@ -180,7 +180,7 @@ public class WriteToolAdviceHelperTests
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.MultipleMembers);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(advice.Sentence, Does.Contain("several members"));
             Assert.That(advice.Sentence, Does.Contain("Member call"));
@@ -189,7 +189,7 @@ public class WriteToolAdviceHelperTests
             Assert.That(advice.Sentence, Does.Contain("adds any further declarations after it"));
             Assert.That(advice.Sentence, Does.Not.Contain("one call per member"));
             Assert.That(advice.Sentence, Does.Not.Contain("whole method/property/constructor"));
-        });
+        }
     }
 
     [Test]
@@ -200,12 +200,12 @@ public class WriteToolAdviceHelperTests
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.FileLevel);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(advice.Sentence, Does.Contain("usings"));
             Assert.That(advice.Sentence, Does.Contain("after it"));
             Assert.That(advice.Sentence, Does.Not.Contain("whole method/property/constructor"));
-        });
+        }
     }
 
     [Test]
@@ -217,13 +217,13 @@ public class WriteToolAdviceHelperTests
         var multiple = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.MultipleMembers);
         var fileLevel = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.FileLevel);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(multiple.Sentence, Does.Not.Contain("Member"));
             Assert.That(multiple.Sentence, Does.Not.Contain("addMember"));
             Assert.That(fileLevel.Sentence, Does.Not.Contain("Member"));
             Assert.That(fileLevel.Sentence, Does.Not.Contain("addMember"));
-        });
+        }
     }
 
     [Test]

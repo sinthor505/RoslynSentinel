@@ -62,7 +62,7 @@ public class ChangeSignatureLayoutTests
 
     // Every line break in the rewritten text must be CRLF: no LF that is not preceded by CR.
     private static void AssertNoBareLineFeed(string text) =>
-        Assert.That(text.Replace("\r\n", string.Empty).Contains('\n'), Is.False, "Every line break must stay CRLF; a bare LF was introduced");
+        Assert.That(text.Replace("\r\n", string.Empty), Does.Not.Contain('\n'), "Every line break must stay CRLF; a bare LF was introduced");
 
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
@@ -558,7 +558,7 @@ public class ChangeSignatureLayoutTests
             .Single(m => m.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => attribute.Name.ToString().Contains("Obsolete")));
         // The attribute list sits on its own line, as the engine always emits it; the declaration (return type through body) must be single-line.
         var wrapperText = tree.GetText().ToString(Microsoft.CodeAnalysis.Text.TextSpan.FromBounds(wrapper.ReturnType.SpanStart, wrapper.Span.End));
-        Assert.That(wrapperText.Contains('\n'), Is.False, "The generated wrapper declaration is single-line: " + wrapperText);
+        Assert.That(wrapperText, Does.Not.Contain('\n'), "The generated wrapper declaration is single-line: " + wrapperText);
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
     }

@@ -176,7 +176,7 @@ public class MoveTypeToOuterScopeFormatCharacterizationTests
         yield return (FileScopedInput(), FileScopedExpected());
     }
 
-    public static IEnumerable<TestCaseData> ShapeCases(bool includeCrlf)
+    private static IEnumerable<TestCaseData> ShapeCases(bool includeCrlf)
     {
         var names = new[] { "NoNamespace", "BlockNamespace", "FileScopedNamespace" };
         var i = 0;
@@ -189,8 +189,8 @@ public class MoveTypeToOuterScopeFormatCharacterizationTests
         }
     }
 
-    public static IEnumerable<TestCaseData> AllCases() => ShapeCases(true);
-    public static IEnumerable<TestCaseData> LfCases() => ShapeCases(false);
+    private static IEnumerable<TestCaseData> AllCases() => ShapeCases(true);
+    private static IEnumerable<TestCaseData> LfCases() => ShapeCases(false);
 
     [TestCaseSource(nameof(AllCases))]
     public async Task MoveTypeToOuterScope_TypeSurvivesAtOuterScope(string[] input, string[] expected, bool crlf)

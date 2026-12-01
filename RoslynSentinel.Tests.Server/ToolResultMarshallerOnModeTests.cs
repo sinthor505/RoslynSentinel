@@ -812,11 +812,11 @@ public class ToolResultMarshallerOnModeTests
             errorSet = signal.ThresholdChars;
         }
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(defaultSet, Is.EqualTo(defaultThreshold), "a Default result");
             Assert.That(wholeSet, Is.EqualTo(wholeThreshold), "an attributed Whole method");
             Assert.That(errorSet, Is.EqualTo(wholeThreshold), "an error-only result takes the Whole class");
-        });
+        }
     }
 }

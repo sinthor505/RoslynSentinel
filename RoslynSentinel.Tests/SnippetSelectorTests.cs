@@ -79,14 +79,14 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(MatchLine: 12));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(12)));
             Assert.That(result.Single().Line, Is.EqualTo(12));
             Assert.That(result.FilterTrail, Is.EqualTo(new[] { new SnippetFilterStep("matchLine", 2) }));
             Assert.That((result.CandidatesBeforeSelectors, result.CandidatesAfterSelectors, result.CandidatesAfterAdjacentLines), Is.EqualTo((3, 1, 1)));
-        });
+        }
     }
 
     [Test]
@@ -94,12 +94,12 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(WithinMember: "A"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(5)));
             Assert.That(result.FilterTrail, Is.EqualTo(new[] { new SnippetFilterStep("withinMember", 2) }));
-        });
+        }
     }
 
     [Test]
@@ -109,12 +109,12 @@ public class SnippetSelectorTests
 
         var result = ResolveIn(source, "x();", new SnippetSelectors(LineBefore: "c();"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.Single().Line, Is.EqualTo(5));
             Assert.That(result.FilterTrail, Is.EqualTo(new[] { new SnippetFilterStep("lineBefore", 1) }));
-        });
+        }
     }
 
     [Test]
@@ -124,12 +124,12 @@ public class SnippetSelectorTests
 
         var result = ResolveIn(source, "x();", new SnippetSelectors(LineAfter: "b();"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.Single().Line, Is.EqualTo(2));
             Assert.That(result.FilterTrail, Is.EqualTo(new[] { new SnippetFilterStep("lineAfter", 1) }));
-        });
+        }
     }
 
     [Test]
@@ -138,11 +138,11 @@ public class SnippetSelectorTests
         var hit = Resolve(new SnippetSelectors(WithinMember: "B", MatchLine: 19));
         var miss = Resolve(new SnippetSelectors(WithinMember: "A", MatchLine: 12));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(hit.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(19)));
             Assert.That(miss.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-        });
+        }
     }
 
     [Test]
@@ -151,14 +151,14 @@ public class SnippetSelectorTests
         // withinMember "B" narrows 3 matches to 2 (lines 12 and 19); lineAfter "throw;" then picks line 19.
         var result = Resolve(new SnippetSelectors(WithinMember: "B", LineAfter: "throw;"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(19)));
             Assert.That(result.FilterTrail, Is.EqualTo(new[] { new SnippetFilterStep("withinMember", 1), new SnippetFilterStep("lineAfter", 1) }));
             Assert.That((result.CandidatesBeforeSelectors, result.CandidatesAfterSelectors, result.CandidatesAfterAdjacentLines), Is.EqualTo((3, 2, 1)));
             Assert.That(result.SelectorSurvivors.Select(m => m.Line), Is.EqualTo(new[] { 12, 19 }));
-        });
+        }
     }
 
     [Test]
@@ -170,11 +170,11 @@ public class SnippetSelectorTests
         var onTextLine = Resolve(new SnippetSelectors(MatchLine: 12), snippet: newlineSnippet);
         var onNewlineLine = Resolve(new SnippetSelectors(MatchLine: 11), snippet: newlineSnippet);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(onTextLine.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(11, newlineSnippet)));
             Assert.That(onNewlineLine.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-        });
+        }
     }
 
     [Test]
@@ -202,12 +202,12 @@ public class SnippetSelectorTests
         var result = Resolve(
             new SnippetSelectors(MatchLine: 12), snippet: "x = 1;\ny = 2;", tolerance: WhitespaceTolerance.IgnoreIndentation);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.Single().Tier, Is.EqualTo(WhitespaceTolerance.IgnoreIndentation));
             Assert.That(result.Single().Line, Is.EqualTo(12));
-        });
+        }
     }
 
     // ---- failure outcomes ----
@@ -217,7 +217,7 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(MatchLine: 99));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
             Assert.That(result.Matches, Is.Empty);
@@ -226,7 +226,7 @@ public class SnippetSelectorTests
             Assert.That(result.SelectorSurvivors, Is.Empty);
             Assert.That(result.FilterTrail, Is.EqualTo(new[] { new SnippetFilterStep("matchLine", 3) }));
             Assert.That((result.CandidatesBeforeSelectors, result.CandidatesAfterSelectors, result.CandidatesAfterAdjacentLines), Is.EqualTo((3, 0, 0)));
-        });
+        }
     }
 
     [Test]
@@ -234,11 +234,11 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(WithinMember: "Missing"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
             Assert.That(result.PreFilterMatches, Has.Count.EqualTo(3));
-        });
+        }
     }
 
     [Test]
@@ -247,12 +247,12 @@ public class SnippetSelectorTests
         var miss = Resolve(new SnippetSelectors(MatchLine: 99), snippet: "throw;");
         var hit = Resolve(new SnippetSelectors(MatchLine: 21), snippet: "throw;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(miss.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
             Assert.That(miss.PreFilterMatches, Has.Count.EqualTo(1));
             Assert.That(hit.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
-        });
+        }
     }
 
     [Test]
@@ -260,7 +260,7 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(WithinMember: "B", LineAfter: "nonexistent;"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.AdjacentLineMismatch));
             Assert.That(result.Matches, Is.Empty);
@@ -268,7 +268,7 @@ public class SnippetSelectorTests
             Assert.That(result.SelectorSurvivors.Select(m => m.Line), Is.EqualTo(new[] { 12, 19 }));
             Assert.That(result.FilterTrail, Is.EqualTo(new[] { new SnippetFilterStep("withinMember", 1), new SnippetFilterStep("lineAfter", 2) }));
             Assert.That((result.CandidatesBeforeSelectors, result.CandidatesAfterSelectors, result.CandidatesAfterAdjacentLines), Is.EqualTo((3, 2, 0)));
-        });
+        }
     }
 
     [Test]
@@ -276,12 +276,12 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(LineBefore: "nonexistent;"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.AdjacentLineMismatch));
             Assert.That(result.PreFilterMatches, Has.Count.EqualTo(3));
             Assert.That(result.SelectorSurvivors, Has.Count.EqualTo(3));
-        });
+        }
     }
 
     [Test]
@@ -293,11 +293,11 @@ public class SnippetSelectorTests
         var beforeFirst = ResolveIn(source, "x();", new SnippetSelectors(LineBefore: "b();", MatchLine: 1));
         var afterLast = ResolveIn(source, "x();", new SnippetSelectors(LineAfter: "b();", MatchLine: 3));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(beforeFirst.Outcome, Is.EqualTo(SnippetMatchOutcome.AdjacentLineMismatch));
             Assert.That(afterLast.Outcome, Is.EqualTo(SnippetMatchOutcome.AdjacentLineMismatch));
-        });
+        }
     }
 
     [Test]
@@ -308,11 +308,11 @@ public class SnippetSelectorTests
         var beforeFirst = ResolveIn(source, "x();", new SnippetSelectors(LineBefore: "", MatchLine: 1));
         var afterLast = ResolveIn(source, "x();", new SnippetSelectors(LineAfter: "  ", MatchLine: 3));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(beforeFirst.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(afterLast.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
-        });
+        }
     }
 
     [Test]
@@ -320,13 +320,13 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(WithinMember: "B"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.StillAmbiguous));
             Assert.That(result.Matches.Select(m => m.Line), Is.EqualTo(new[] { 12, 19 }));
             Assert.That(result.PreFilterMatches, Has.Count.EqualTo(3));
             Assert.That(result.IsSingleMatch, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -335,11 +335,11 @@ public class SnippetSelectorTests
         // Every match is preceded by "{".
         var result = Resolve(new SnippetSelectors(LineBefore: "{"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.StillAmbiguous));
             Assert.That(result.Matches, Has.Count.EqualTo(3));
-        });
+        }
     }
 
     [TestCase("lineBefore", "a\nb")]
@@ -352,13 +352,13 @@ public class SnippetSelectorTests
 
         var result = Resolve(selectors);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.InvalidDisambiguator));
             Assert.That(result.InvalidParameterName, Is.EqualTo(parameter));
             Assert.That(result.InvalidParameterValue, Is.EqualTo(value));
             Assert.That(result.Matches, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -366,12 +366,12 @@ public class SnippetSelectorTests
     {
         var result = Resolve(new SnippetSelectors(WithinMember: "A"), withMembers: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.InvalidDisambiguator));
             Assert.That(result.InvalidParameterName, Is.EqualTo("withinMember"));
             Assert.That(result.InvalidParameterValue, Is.EqualTo("A"));
-        });
+        }
     }
 
     [Test]
@@ -397,12 +397,12 @@ public class SnippetSelectorTests
         {
             var result = Resolve(blank, withMembers: false);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous), blank.ToString());
                 Assert.That(result.Matches, Has.Count.EqualTo(3));
                 Assert.That(result.FilterTrail, Is.Empty);
-            });
+            }
         }
     }
 
@@ -412,13 +412,13 @@ public class SnippetSelectorTests
         var noMatch = Resolve(new SnippetSelectors(MatchLine: 12), snippet: "does not occur");
         var looser = Resolve(new SnippetSelectors(MatchLine: 12), snippet: "x = 1;\ny = 2;", tolerance: WhitespaceTolerance.Exact);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(noMatch.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.That(looser.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(looser.NearMatches, Is.Not.Empty);
             Assert.That(looser.FilterTrail, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -429,12 +429,12 @@ public class SnippetSelectorTests
         var plain = SnippetResolver.Resolve(text, Snippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var withNull = Resolve(null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(withNull.Outcome, Is.EqualTo(plain.Outcome));
             Assert.That(withNull.Matches, Is.EqualTo(plain.Matches));
             Assert.That(withNull.PreFilterMatches, Is.EqualTo(plain.Matches), "PreFilterMatches falls back to Matches when no selector ran");
-        });
+        }
     }
 
     [Test]
@@ -472,13 +472,13 @@ public class SnippetSelectorTests
             WhitespaceTolerance.Exact, SnippetCaseMode.CaseSensitive, SnippetMatchOutcome.Matched,
             new[] { match }, Array.Empty<SnippetNearMatch>(), 0, Array.Empty<SnippetClosestWindow>(), 1, 1, 1);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.FilterTrail, Is.Empty);
             Assert.That(result.PreFilterMatches, Is.EqualTo(new[] { match }));
             Assert.That(result.SelectorSurvivors, Is.EqualTo(new[] { match }));
             Assert.That(result.InvalidParameterName, Is.Null);
-        });
+        }
     }
 
     // ---- fixed expectations (formerly parity with the removed legacy ReplaceSnippet matcher) over the selector corpus ----
@@ -522,29 +522,29 @@ public class SnippetSelectorTests
 
         if (legacyError == null)
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
                 Assert.That((result.Single().Start, result.Single().Length), Is.EqualTo((legacyStart, legacyLength)));
-            });
+            }
         }
         else if (legacyError == "Ambiguous")
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.IsSingleMatch, Is.False);
                 Assert.That(result.Outcome, Is.AnyOf(SnippetMatchOutcome.Ambiguous, SnippetMatchOutcome.StillAmbiguous));
-            });
+            }
         }
         else
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.IsSingleMatch, Is.False);
                 Assert.That(result.Outcome, Is.AnyOf(
                     SnippetMatchOutcome.SelectorMismatch, SnippetMatchOutcome.AdjacentLineMismatch,
                     SnippetMatchOutcome.InvalidDisambiguator, SnippetMatchOutcome.NoMatch));
-            });
+            }
         }
     }
 }

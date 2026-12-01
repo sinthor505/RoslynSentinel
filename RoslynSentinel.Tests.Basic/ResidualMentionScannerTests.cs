@@ -82,7 +82,7 @@ public class ResidualMentionScannerTests
     {
         var pattern = ResidualMentionScanner.BuildPattern("RoslynSentinel.Engines.Basic", isNamespace: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Basic"), Is.True);
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Basic.Sub"), Is.True);
@@ -90,7 +90,7 @@ public class ResidualMentionScannerTests
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.BasicX"), Is.False);
             Assert.That(pattern.IsMatch("Other.RoslynSentinel.Engines.Basic"), Is.False);
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Advanced"), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -98,12 +98,12 @@ public class ResidualMentionScannerTests
     {
         var pattern = ResidualMentionScanner.BuildPattern("Foo", isNamespace: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(pattern.IsMatch("Foo"), Is.True);
             Assert.That(pattern.IsMatch("FooBar"), Is.False);
             Assert.That(pattern.IsMatch("xFoo"), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -131,7 +131,7 @@ public class ResidualMentionScannerTests
 
         var mentions = await ResidualMentionScanner.ScanAsync(solution, _root, "OldName", isNamespace: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mentions, Has.Count.EqualTo(6));
             Assert.That(BucketFor(mentions, "using OldName"), Is.EqualTo(ResidualBucket.Code));
@@ -140,7 +140,7 @@ public class ResidualMentionScannerTests
             Assert.That(BucketFor(mentions, "in a literal"), Is.EqualTo(ResidualBucket.String));
             Assert.That(BucketFor(mentions, "File.cs::M"), Is.EqualTo(ResidualBucket.PathLike));
             Assert.That(BucketFor(mentions, "var OldName"), Is.EqualTo(ResidualBucket.Code));
-        });
+        }
     }
 
     [Test]
@@ -157,7 +157,7 @@ public class ResidualMentionScannerTests
         var mentions = await ResidualMentionScanner.ScanAsync(new AdhocWorkspace().CurrentSolution, _root, "OldName", isNamespace: false);
 
         var byFile = mentions.ToDictionary(m => m.FilePath.Relative, m => m, StringComparer.OrdinalIgnoreCase);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mentions, Has.Count.EqualTo(7));
             foreach (var file in new[] { "notes.md", "a.csproj", "b.json", "c.ps1", "d.props", "e.targets" })
@@ -169,7 +169,7 @@ public class ResidualMentionScannerTests
 
             Assert.That(byFile.ContainsKey("paths.md"), Is.True, "Expected a mention in paths.md.");
             Assert.That(byFile["paths.md"].Bucket, Is.EqualTo(ResidualBucket.PathLike));
-        });
+        }
     }
 
     [Test]
@@ -190,11 +190,11 @@ public class ResidualMentionScannerTests
 
         var mentions = await ResidualMentionScanner.ScanAsync(solution, _root, "OldName", isNamespace: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mentions.Select(m => m.FilePath.Relative), Is.EquivalentTo(new[] { "Keep.md", "Real.cs" }));
             Assert.That(mentions.Single(m => m.FilePath.Relative == "Real.cs").Bucket, Is.EqualTo(ResidualBucket.Comment));
-        });
+        }
     }
 
     [Test]
@@ -261,11 +261,11 @@ public class ResidualMentionScannerTests
 
         var mentions = await ResidualMentionScanner.ScanAsync(solution, _root, "OldName", isNamespace: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mentions, Has.Count.EqualTo(2));
             Assert.That(mentions.Select(m => m.LineNumber).OrderBy(n => n), Is.EqualTo(new[] { 1, 2 }));
             Assert.That(mentions.All(m => m.FilePath.Relative == "Shared.cs"), Is.True);
-        });
+        }
     }
 }

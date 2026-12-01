@@ -182,13 +182,13 @@ namespace MyApp.Services
         var callSites = result.SuccessData?.GetType().GetProperty("callSites")?.GetValue(result.SuccessData) as IReadOnlyList<RewrittenFileSites>;
         Assert.That(callSites, Is.Not.Null, "RenameSymbol's success data must carry callSites");
         var file = callSites!.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(file.File, Does.EndWith("Cq.cs"));
             Assert.That(file.Lines.Any(l => l.Line == 4 && l.Text.Contains("public void U() { NewQ(); }")), Is.True, "line 4 carries its new text");
             Assert.That(file.Lines.Any(l => l.Line == 5 && l.Text.Contains("public void V() { NewQ(); }")), Is.True, "line 5 carries its new text");
             Assert.That(file.MoreCount, Is.EqualTo(0));
-        });
+        }
         Assert.That(result.Hints, Is.Not.Null, "a real rename that rewrote call sites carries the DoNotRepeat hint");
         Assert.That(result.Hints!, Has.Count.EqualTo(1));
         Assert.That(result.Hints![0], Is.EqualTo(new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)));

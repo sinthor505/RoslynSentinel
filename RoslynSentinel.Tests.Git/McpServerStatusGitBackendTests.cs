@@ -124,7 +124,7 @@ public class McpServerStatusGitBackendTests
         reader.GetHeadSha("C:\\anywhere", false, TimeSpan.FromSeconds(5));
         var block = StatusBlock(warmup);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(block.DeclineCount, Is.EqualTo(1));
             Assert.That(block.LastDeclineReason, Is.EqualTo("pathspec magic"));
@@ -133,7 +133,7 @@ public class McpServerStatusGitBackendTests
             Assert.That(block.Libgit2Count, Is.EqualTo(1));
             Assert.That(logged, Has.Count.EqualTo(1), "only the failure is logged: " + string.Join(" | ", logged));
             Assert.That(logged.Single(), Does.Contain("DllNotFoundException"));
-        });
+        }
     }
 
     [Test]
@@ -150,14 +150,14 @@ public class McpServerStatusGitBackendTests
         reader.GetHeadSha("C:\\anywhere", false, TimeSpan.FromSeconds(5));
         var block = StatusBlock(warmup);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(block.Libgit2Count, Is.EqualTo(1));
             Assert.That(block.CliFallbackCount, Is.Zero);
             Assert.That(block.FirstFallbackReason, Is.Null);
             Assert.That(block.DeclineCount, Is.Zero);
             Assert.That(block.LastDeclineReason, Is.Null);
-        });
+        }
     }
 
     [Test]

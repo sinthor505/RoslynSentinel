@@ -75,13 +75,13 @@ public class MemberAddResultSizeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.False);
             Assert.That(summary.ChangedContent, Is.Null, "an applied add must not echo the whole file");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
             Assert.That(summary.Note, Does.Contain("ReadFile"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("public int Added() => 42;"), "the add must have landed");
     }
 
@@ -96,12 +96,12 @@ public class MemberAddResultSizeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.True);
             Assert.That(summary.ChangedContent, Is.Null, "a dry run must not echo the whole file");
             Assert.That(summary.Diff, Is.Not.Null.And.Not.Empty);
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a dry run must not write");
     }
 
@@ -115,13 +115,13 @@ public class MemberAddResultSizeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = (AppliedChangeSummary)result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.False);
             Assert.That(summary.ChangedContent, Is.Null, "an applied addTopLevelType must not echo the whole file");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
             Assert.That(summary.Note, Does.Contain("ReadFile"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("class AddedTopLevelType"), "the type must have landed");
     }
 }

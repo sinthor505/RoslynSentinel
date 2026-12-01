@@ -78,7 +78,7 @@ public class EvalToolSurfaceParityTests
     /// <summary>
     /// Every eval surface: the EvalSurfaceCallabilityTests cases under an "eval-" golden name, then the EditSnippets arm.
     /// </summary>
-    public static IEnumerable<TestCaseData> SurfaceCases()
+    private static IEnumerable<TestCaseData> SurfaceCases()
     {
         foreach (var source in EvalSurfaceCallabilityTests.SurfaceCases())
         {
@@ -104,12 +104,12 @@ public class EvalToolSurfaceParityTests
             register(mcpBuilder, services);
         });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tools, Is.Not.Empty);
             Assert.That(tools.Select(t => t.Name).GroupBy(n => n, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key),
                 Is.Empty, "tool names must be unique");
-        });
+        }
 
         ToolSurfaceGolden.AssertMatchesGolden(caseName, tools);
     }

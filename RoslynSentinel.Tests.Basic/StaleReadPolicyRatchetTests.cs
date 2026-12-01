@@ -117,7 +117,7 @@ public class StaleReadPolicyRatchetTests
     // Returns (enclosing member, 1-based line) for each ApplyProposedChangesAsync invocation in the source text that lacks a
     // named staleReadPolicy: argument. Covers member access, conditional access and bare identifier calls. Invocation nodes only,
     // so comments and string literals never match.
-    internal static List<(string Member, int Line)> FindUnguardedApplyCalls(string sourceText)
+    private static List<(string Member, int Line)> FindUnguardedApplyCalls(string sourceText)
     {
         var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
         var result = new List<(string Member, int Line)>();

@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Server;
@@ -73,7 +72,7 @@ public class EditEffectNoteWiringTests
         Assert.That(context.SolutionRoot, Is.EqualTo("C:\\root"));
         Assert.That(context.EditEffects, Is.SameAs(index));
         // Compared as a bool: Assert.That(Func<...>, constraint) would call the accessor and test its result (null here).
-        Assert.That(context.CurrentSolution is not null, Is.True);
+        Assert.That(context.CurrentSolution, Is.Not.EqualTo(null));
     }
 
     [Test]

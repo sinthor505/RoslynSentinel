@@ -66,7 +66,7 @@ public class ToolResultTrailingBlockRunnerTests
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
         var json = await File.ReadAllTextAsync(result.TranscriptPath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(model.Requests, Has.Count.EqualTo(2));
@@ -75,7 +75,7 @@ public class ToolResultTrailingBlockRunnerTests
             Assert.That(record.TrailingText, Is.EqualTo("TRAILING NOTE"));
             Assert.That(record.IsError, Is.False);
             Assert.That(json, Does.Contain("TrailingText"));
-        });
+        }
     }
 
     [Test]
@@ -90,14 +90,14 @@ public class ToolResultTrailingBlockRunnerTests
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
         var json = await File.ReadAllTextAsync(result.TranscriptPath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(model.Requests, Has.Count.EqualTo(2));
             Assert.That(ToolOutput(model.Requests[1]), Is.EqualTo("{\"ok\":true}"), "the tool output is ResultJson exactly");
             Assert.That(record.ResultJson, Is.EqualTo("{\"ok\":true}"));
             Assert.That(record.TrailingText, Is.Null);
             Assert.That(json, Does.Not.Contain("TrailingText"));
-        });
+        }
     }
 
     [Test]
@@ -113,12 +113,12 @@ public class ToolResultTrailingBlockRunnerTests
         var result = await runner.RunAsync(
             "system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken, seedTurns: seed);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(model.Requests, Has.Count.GreaterThanOrEqualTo(1));
             Assert.That(ToolOutput(model.Requests[0]), Is.EqualTo("{\"ok\":true}\n\nseed-trailing-NOTE"));
-        });
+        }
     }
 
     private ModelAgentRunner NewRunner(ScriptedHandler model)

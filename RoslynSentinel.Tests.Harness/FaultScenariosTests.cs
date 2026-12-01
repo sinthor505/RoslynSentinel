@@ -167,7 +167,7 @@ public class FaultScenariosTests
 
     // ---- RenameSymbolNoSuchMethod ----
 
-    public void RenameSymbolNoSuchMethod_Definition()
+    private void RenameSymbolNoSuchMethod_Definition()
     {
         var scenario = FaultScenarios.RenameSymbolNoSuchMethod;
 

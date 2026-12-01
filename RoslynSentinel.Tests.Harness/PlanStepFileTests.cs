@@ -21,13 +21,13 @@ public class PlanStepFileTests
     {
         var step = Parse("---\nreadOnly: true\n---\n# Step 0 - Baseline\n\nRun the tests.\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(step.ReadOnly, Is.True);
             Assert.That(step.BuildOptional, Is.False, "buildOptional was not specified, so it should stay false.");
             Assert.That(step.Body, Does.StartWith("# Step 0"), "The frontmatter block must not reach the model.");
             Assert.That(step.Body, Does.Not.Contain("readOnly"));
-        });
+        }
     }
 
     [Test]
@@ -38,12 +38,12 @@ public class PlanStepFileTests
 
         var step = Parse(text);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(step.ReadOnly, Is.False);
             Assert.That(step.BuildOptional, Is.False);
             Assert.That(step.Body, Is.EqualTo(text), "An unmarked step's text must pass through untouched.");
-        });
+        }
     }
 
     [Test]
@@ -51,11 +51,11 @@ public class PlanStepFileTests
     {
         var step = Parse("---\nbuildOptional: true\n---\n# Step\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(step.BuildOptional, Is.True);
             Assert.That(step.ReadOnly, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -63,11 +63,11 @@ public class PlanStepFileTests
     {
         var step = Parse("---\nreadOnly: true\nbuildOptional: true\n---\n# Step\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(step.ReadOnly, Is.True);
             Assert.That(step.BuildOptional, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -103,10 +103,10 @@ public class PlanStepFileTests
         // The step files are CRLF on disk in this repo, so this is the shape that actually ships.
         var step = Parse("---\r\nreadOnly: true\r\n---\r\n# Step 0\r\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(step.ReadOnly, Is.True);
             Assert.That(step.Body, Does.StartWith("# Step 0"));
-        });
+        }
     }
 }

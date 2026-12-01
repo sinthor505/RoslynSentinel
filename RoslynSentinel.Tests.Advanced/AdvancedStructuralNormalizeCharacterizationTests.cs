@@ -308,7 +308,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         var result = await _engine.InlineClassAsync("Source.cs", "Target.cs", "Helper");
 
         Assert.That(result.Keys.Select(k => k.ToString()), Is.EquivalentTo(new[] { "Source.cs", "Target.cs", "Consumer.cs" }));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             AssertPinned(result["Target.cs"], Build(eol,
                 "namespace App;",
@@ -334,7 +334,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
                 "    public Owner  Instance;",
                 UntouchedLine,
                 "}"));
-        });
+        }
     }
 
     // Lines: 5 = typed local with a string literal, 6 = unused local, 7 = braceless if, 8 = if with a one-statement
@@ -518,7 +518,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         var result = await _engine.InlineMethodAsync("Calc.cs", "Answer");
 
         Assert.That(result.Keys.Select(k => k.ToString()), Is.EquivalentTo(new[] { "Calc.cs", "Other.cs" }));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // Only the inlined expression is formatted (including the space in front of it); the removed method takes
             // its comment along and leaves no blank line after the opening brace; everything else is byte-exact.
@@ -546,7 +546,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
                 "    " + UntouchedLine,
                 "    }",
                 "}"));
-        });
+        }
     }
 
     [TestCase("LF")]
@@ -612,7 +612,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         var result = await _engine.ConvertTupleToClassAsync("Repo.cs", "GetPair", "Pair");
 
         Assert.That(result.Keys.Select(k => k.ToString()), Is.EquivalentTo(new[] { "Repo.cs", "Pair.cs" }));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // Only the replaced return type is formatted; the rest of the method and file is byte-exact.
             AssertPinned(result["Repo.cs"], Build(eol, InNamespace(fileScoped, header, "public class Repo",
@@ -629,7 +629,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
                 "    public int /* id */ Id { get; set; }",
                 "    public string Name { get; set; }",
             ]), ""]));
-        });
+        }
     }
 
     [TestCase("LF")]
@@ -655,7 +655,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         var result = await _engine.ConvertAnonymousToNamedAsync("Maker.cs", "Item");
 
         Assert.That(result.Keys.Select(k => k.ToString()), Is.EquivalentTo(new[] { "Maker.cs", "Item.cs" }));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // Only the replaced expression is changed; the rest of the file keeps its text and line endings. The changed
             // line takes the document's dominant ending (no "~" here, so it is LF in the Mixed variant), like every other
@@ -679,7 +679,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
                 "    public string Name { get; set; }",
                 "}",
                 ""));
-        });
+        }
     }
 
     [Test]

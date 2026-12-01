@@ -152,7 +152,7 @@ public class MessageTextRatchetTests
         Assert.That(count, Is.EqualTo(1));
     }
 
-    internal static int CountLongMessagePins(string sourceText)
+    private static int CountLongMessagePins(string sourceText)
     {
         var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
         var count = 0;

@@ -1,5 +1,5 @@
 using System.Text;
-using NUnit.Framework;
+
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Basic;
@@ -38,14 +38,14 @@ public sealed class CsprojEdgeWriterTests
 
         var spliced = CsprojEdgeWriter.Splice(bytes, Edges);
 
-        Assert.That(spliced.StartsWith('﻿'), Is.True);
+        Assert.That(spliced, Does.StartWith(""));
         Assert.That(spliced, Does.StartWith(prefix));
         Assert.That(spliced, Does.EndWith(tail));
         var added = spliced.Substring(prefix.Length, spliced.Length - prefix.Length - tail.Length);
         Assert.That(added, Does.Contain("<ItemGroup>"));
         Assert.That(added, Does.Contain(ProjectReferenceItem));
         Assert.That(added, Does.Contain(InternalsVisibleToItem));
-        Assert.That(spliced.Replace("\r\n", string.Empty).Contains('\n'), Is.False);
+        Assert.That(spliced.Replace("\r\n", string.Empty), Does.Not.Contain('\n'));
 
         var again = CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(spliced), Edges);
         Assert.That(again, Is.EqualTo(spliced));
@@ -60,7 +60,7 @@ public sealed class CsprojEdgeWriterTests
         var spliced = CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(lf), Edges);
 
         Assert.That(spliced.StartsWith('﻿'), Is.False);
-        Assert.That(spliced.Contains('\r'), Is.False);
+        Assert.That(spliced, Does.Not.Contain('\r'));
         Assert.That(spliced, Does.Contain(ProjectReferenceItem));
         Assert.That(CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(spliced), Edges), Is.EqualTo(spliced));
     }

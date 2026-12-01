@@ -105,7 +105,7 @@ public class ToolManifestListToolsTests
         var served = await ToolSurfaceGolden.ListToolsAsync((b, s) => registerTools(b, s));
         var servedNames = served.Select(t => t.Name).ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(writtenNames, Is.Not.Empty);
             Assert.That(writtenNames.GroupBy(n => n, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key),
@@ -114,6 +114,6 @@ public class ToolManifestListToolsTests
                 writtenNames.Order(StringComparer.Ordinal).ToList(),
                 Is.EqualTo(servedNames.Order(StringComparer.Ordinal).ToList()),
                 "the manifest must name exactly the tools the server serves (ordinal set comparison)");
-        });
+        }
     }
 }

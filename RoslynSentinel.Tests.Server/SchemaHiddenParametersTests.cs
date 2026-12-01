@@ -216,7 +216,7 @@ public class SchemaHiddenParametersTests
 
         var hidden = snapshot.Find("ReplaceSnippet")!.HiddenParameters;
         Assert.That(hidden.Contains("validateOnApply"), Is.True);
-        Assert.That(hidden.Contains("returnDiff"), Is.False, "returnDiff was not named, so it is not hidden.");
+        Assert.That(hidden, Does.Not.Contain("returnDiff"), "returnDiff was not named, so it is not hidden.");
     }
 
     // ---- call-time refusal and acceptance ----

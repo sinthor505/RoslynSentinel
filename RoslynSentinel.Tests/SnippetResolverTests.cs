@@ -91,13 +91,13 @@ public class SnippetResolverTests
 
         if (ParityDivergences.TryGetValue((text, snippet), out var expected))
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.Matches.Select(m => (m.Start, text.Substring(m.Start, m.Length))), Is.EqualTo(expected));
                 Assert.That(result.Matches.Select(m => m.Tier).Distinct(), Is.EqualTo(new[] { WhitespaceTolerance.IgnoreIndentation }));
                 Assert.That(result.Matches.Select(m => (m.Start, m.Length)), Is.Not.EqualTo(legacy),
                     "a listed divergence must really differ from the legacy result, otherwise remove it from the list");
-            });
+            }
         }
         else
         {
@@ -147,7 +147,7 @@ public class SnippetResolverTests
     {
         var result = Resolve("int x = 1;\nint y = 2;\n", "int y = 2;", WhitespaceTolerance.Exact);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.IsSingleMatch, Is.True);
@@ -159,7 +159,7 @@ public class SnippetResolverTests
             Assert.That(result.RequestedTolerance, Is.EqualTo(WhitespaceTolerance.Exact));
             Assert.That(result.RequestedCaseMode, Is.EqualTo(SnippetCaseMode.CaseSensitive));
             Assert.That(result.CandidatesBeforeSelectors, Is.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -177,13 +177,13 @@ public class SnippetResolverTests
     {
         var result = Resolve("int x = 1;\n", "nothing like this", WhitespaceTolerance.Exact);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.That(result.Matches, Is.Empty);
             Assert.That(result.NearMatches, Is.Empty);
             Assert.That(result.ClosestWindows, Is.Empty);
-        });
+        }
     }
 
     [TestCase(0)]
@@ -250,13 +250,13 @@ public class SnippetResolverTests
     {
         var result = Resolve("a\r\nb\r\nc\r\n", "a\nb", WhitespaceTolerance.Exact);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(result.Matches, Is.Empty);
             Assert.That(result.IsSingleMatch, Is.False);
             Assert.That(result.NearMatches.Single().LowestTier, Is.EqualTo(WhitespaceTolerance.IgnoreLineEndings));
-        });
+        }
     }
 
     [Test]
@@ -290,13 +290,13 @@ public class SnippetResolverTests
     {
         var result = Resolve("foo();   \nbar();  \n", "foo();\nbar();", WhitespaceTolerance.Exact);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(result.Matches, Is.Empty);
             Assert.That(result.NearMatches.Single().LowestTier, Is.EqualTo(WhitespaceTolerance.IgnoreIndentation));
             Assert.That(result.NearMatches.Single().ActualLines, Is.EqualTo(new[] { "foo();   ", "bar();  " }));
-        });
+        }
     }
 
     [Test]
@@ -304,13 +304,13 @@ public class SnippetResolverTests
     {
         var result = Resolve("var r = a  +  b;\n", "a + b;", WhitespaceTolerance.IgnoreIndentation);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(result.Matches, Is.Empty);
             Assert.That(result.NearMatches.Single().LowestTier, Is.EqualTo(WhitespaceTolerance.IgnoreAllWhitespace));
             Assert.That(result.NearMatches.Single().ActualLines, Is.EqualTo(new[] { "var r = a  +  b;" }));
-        });
+        }
     }
 
     [Test]
@@ -338,11 +338,11 @@ public class SnippetResolverTests
         var interior = Resolve("var r = a  +  b;\n", "a + b;", WhitespaceTolerance.IgnoreAllWhitespace);
         var windowInterior = Resolve("x\n  a  +  b\ny\n", "x\na + b\ny", WhitespaceTolerance.IgnoreAllWhitespace);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(interior.Single().Tier, Is.EqualTo(WhitespaceTolerance.IgnoreAllWhitespace));
             Assert.That(windowInterior.Single().Tier, Is.EqualTo(WhitespaceTolerance.IgnoreAllWhitespace));
-        });
+        }
     }
 
     // ---- (4) the Qwen regression ----
@@ -355,7 +355,7 @@ public class SnippetResolverTests
 
         var result = Resolve(text, snippet, WhitespaceTolerance.Exact);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(result.Matches, Is.Empty);
@@ -370,7 +370,7 @@ public class SnippetResolverTests
             Assert.That(difference.FileLine, Is.EqualTo(9));
             Assert.That(difference.ActualLineText, Is.EqualTo("        var trailingIssue = x;"));
             Assert.That(result.NearMatches[0].LowestTier, Is.EqualTo(WhitespaceTolerance.IgnoreIndentation));
-        });
+        }
     }
 
     [Test]
@@ -383,7 +383,7 @@ public class SnippetResolverTests
 
         var match = result.Single();
         var matched = text.Substring(match.Start, match.Length);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.NearMatches, Is.Empty);
@@ -395,7 +395,7 @@ public class SnippetResolverTests
             // Replacing the span keeps the file's indentation on the first line.
             Assert.That(text.Remove(match.Start, match.Length).Insert(match.Start, "}\n        var y = 1;"),
                 Does.Contain("        }\n        var y = 1;\n    }"));
-        });
+        }
     }
 
     [Test]
@@ -418,13 +418,13 @@ public class SnippetResolverTests
 
         var result = Resolve(text, "x\ny", WhitespaceTolerance.Exact);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(result.NearMatches, Has.Count.EqualTo(5));
             Assert.That(result.NearMatchTotalCount, Is.EqualTo(7));
             Assert.That(result.NearMatches.Select(n => n.StartLine), Is.EqualTo(new[] { 1, 4, 7, 10, 13 }), "file order, first five");
-        });
+        }
     }
 
     [Test]
@@ -480,7 +480,7 @@ public class SnippetResolverTests
     // ---- (7) matrix: every fixture against every tier request ----
 
     // Fixture text, snippet, and the lowest tier (as its int value) at which it matches.
-    public static IEnumerable<TestCaseData> TierFixtures()
+    private static IEnumerable<TestCaseData> TierFixtures()
     {
         yield return new TestCaseData("int x = 1;\nint y = 2;\n", "int y = 2;", (int)WhitespaceTolerance.Exact).SetName("Fixture_SingleLineVerbatim");
         yield return new TestCaseData("a\nb\nc\n", "a\nb", (int)WhitespaceTolerance.Exact).SetName("Fixture_MultiLineVerbatim");

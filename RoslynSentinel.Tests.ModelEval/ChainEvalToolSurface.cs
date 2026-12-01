@@ -183,7 +183,7 @@ public class ChainEvalToolSurfaceTests
         var tools = await _mcpClient.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(names, Does.Contain("DeleteFile"), "DeleteFile must be offered (self-made duplicate files)");
             Assert.That(names, Does.Contain("ReplaceSnippet"), "ReplaceSnippet must be offered");
@@ -202,6 +202,6 @@ public class ChainEvalToolSurfaceTests
             Assert.That(names, Does.Not.Contain("SplitProjectByFolder"), "SplitProjectByFolder must be hidden");
             Assert.That(names, Does.Not.Contain("AnalyzerRules"), "AnalyzerRules must be hidden");
             Assert.That(names, Does.Not.Contain("McpServerStatus"), "McpServerStatus must be hidden");
-        });
+        }
     }
 }

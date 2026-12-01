@@ -58,7 +58,7 @@ public class MemberSingleDeclarationTests
         var gamma = text.IndexOf("public int Gamma() => 3;", StringComparison.Ordinal);
         var delta = text.IndexOf("private string _delta = \"d\";", StringComparison.Ordinal);
         var beta = text.IndexOf("public int Beta() => 2;", StringComparison.Ordinal);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(alpha, Is.GreaterThanOrEqualTo(0), "The replacement is in the file.");
             Assert.That(text, Does.Not.Contain("public int Alpha() => 1;"), "The original Alpha is gone.");
@@ -66,7 +66,7 @@ public class MemberSingleDeclarationTests
             Assert.That(delta, Is.GreaterThan(gamma), "The added _delta follows Gamma in source order.");
             Assert.That(beta, Is.GreaterThan(delta), "The untouched Beta keeps its place after the additions.");
             Assert.That(result.StatusMessage, Does.Contain("Gamma").And.Contain("_delta"), "The success text names the added members.");
-        });
+        }
     }
 
     [Test]
@@ -85,14 +85,14 @@ public class MemberSingleDeclarationTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(message, Does.Contain("2 member declarations"));
             Assert.That(message, Does.Contain("Method 'Alpha'"));
             Assert.That(message, Does.Not.Contain("not a valid member declaration"),
                 "Two same-name members must not be misreported as a malformed declaration.");
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected replace must not write anything.");
     }
 
@@ -110,12 +110,12 @@ public class MemberSingleDeclarationTests
             newMemberSource: "public int Alpha() { return ; + }");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("not a valid member declaration"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("member declarations ("));
-        });
+        }
     }
 
     /// <summary>
@@ -137,13 +137,13 @@ public class MemberSingleDeclarationTests
             newMemberSource: "public string Alpha() { return \"}\"; }\n}");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
             Assert.That(result.ErrorData.Message, Does.Contain("closing brace of the enclosing type"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("not a valid member declaration"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected replace must not write anything.");
     }
 
@@ -162,11 +162,11 @@ public class MemberSingleDeclarationTests
             newMemberSource: "public int Gamma() { return 3; }\n}");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected addMember must not write anything.");
     }
 
@@ -193,7 +193,7 @@ public class MemberSingleDeclarationTests
         var beta = text.IndexOf("public int Beta()", StringComparison.Ordinal);
         var gamma = text.IndexOf("public int Gamma()", StringComparison.Ordinal);
         var name = text.IndexOf("public string Name", StringComparison.Ordinal);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(gamma, Is.GreaterThan(-1), "Gamma was not added.");
             Assert.That(name, Is.GreaterThan(gamma), "Name must follow Gamma.");
@@ -201,7 +201,7 @@ public class MemberSingleDeclarationTests
             var description = (result.SuccessData as RoslynSentinel.Common.AppliedChangeSummary)?.Description ?? string.Empty;
             Assert.That(description, Does.Not.Contain("addMember takes exactly one member per call"));
             Assert.That(description, Does.Contain("Added 2 members"));
-        });
+        }
         if (insertAfterMemberName is null && insertBeforeMemberName is null)
         {
             // No anchor: the declarations are appended after the last member, Beta.
@@ -210,11 +210,11 @@ public class MemberSingleDeclarationTests
         else
         {
             // Anchor "Alpha" (insertAfter) and anchor "Beta" (insertBefore) both land between Alpha and Beta.
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(gamma, Is.GreaterThan(alpha));
                 Assert.That(name, Is.LessThan(beta));
-            });
+            }
         }
     }
 }

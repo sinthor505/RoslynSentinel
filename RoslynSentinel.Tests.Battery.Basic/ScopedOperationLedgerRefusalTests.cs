@@ -81,7 +81,7 @@ public class ScopedOperationLedgerRefusalTests
 
         var result = await ProposeAppendAsync(unrelated, unrelatedOriginal);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.ScopedLedgerBlocked));
@@ -89,7 +89,7 @@ public class ScopedOperationLedgerRefusalTests
             Assert.That(result.Summary, Does.Contain("ExternalFileDrift"));
             Assert.That(result.Summary, Does.Contain("LedgerList"));
             Assert.That(result.Summary, Does.Contain("LedgerRelease"));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),
             "the refused write must not have reached disk");
     }
@@ -133,11 +133,11 @@ public class ScopedOperationLedgerRefusalTests
     {
         var result = await ProposeAppendAsync(unrelated, unrelatedOriginal);
         var absolute = _workspaceManager.ResolveFromWire(unrelated).Absolute;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(absolute));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(unrelated), Does.Contain("// appended by test"),
             "the write must reach disk once the ledger is released");
     }

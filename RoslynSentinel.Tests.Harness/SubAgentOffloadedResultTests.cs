@@ -37,11 +37,11 @@ public class SubAgentOffloadedResultTests
         var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer(file), _worktree);
         var result = SubAgentEvalResult.Build(AgentRun(), resolved, null, []);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.BuildSucceeded, Is.True);
             Assert.That(result.BuildErrorCount, Is.EqualTo(0));
-        });
+        }
     }
 
     [Test]
@@ -55,11 +55,11 @@ public class SubAgentOffloadedResultTests
         var resolved = SubAgentEvalResult.ResolveOffloadedResult(pointer, _worktree);
         var result = SubAgentEvalResult.Build(AgentRun(), """{"successData":{"outcome":"Succeeded","errorCount":0}}""", resolved, []);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.TestPassedCount, Is.EqualTo(9));
             Assert.That(result.TestFailedCount, Is.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -78,13 +78,13 @@ public class SubAgentOffloadedResultTests
         var missing = LargeResultPointer(Path.Combine(_largeResults, "nope.json"));
         const string inline = """{"successData":{"outcome":"Failed","errorCount":2}}""";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(SubAgentEvalResult.ResolveOffloadedResult(missing, _worktree), Is.EqualTo(missing));
             Assert.That(SubAgentEvalResult.ResolveOffloadedResult(inline, _worktree), Is.EqualTo(inline));
             Assert.That(SubAgentEvalResult.ResolveOffloadedResult("not json", _worktree), Is.EqualTo("not json"));
             Assert.That(SubAgentEvalResult.ResolveOffloadedResult(null, _worktree), Is.Null);
-        });
+        }
     }
 
     [Test]

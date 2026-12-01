@@ -61,7 +61,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             oldContent: InterfaceSource,
             newContent: "");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
             Assert.That(result.ErrorData?.Message, Does.Contain("no type declaration"));
@@ -71,7 +71,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             Assert.That(result.ErrorData?.Message, Does.Contain("declares IOrderPricingCalculator"), "the refusal lists the declared type even when there is one");
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("<TypeName>"));
             Assert.That(result.ErrorData?.Message, Does.Not.Contain(workspace.PathOf(InterfaceRelativePath)), "the refusal names the workspace-relative path, not an absolute one");
-        });
+        }
         Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(originalInterface), "a refused edit must not write the file");
     }
 
@@ -89,7 +89,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             oldContent: TwoTypesSource,
             newContent: "");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
@@ -97,7 +97,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             Assert.That(result.ErrorData?.Message, Does.Contain("memberName: \"First\""), "each declared type gets its own Member remove hint");
             Assert.That(result.ErrorData?.Message, Does.Contain("memberName: \"Second\""), "each declared type gets its own Member remove hint");
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("<TypeName>"));
-        });
+        }
         Assert.That(workspace.ReadText(TwoTypesRelativePath), Is.EqualTo(originalTwoTypes), "a refused edit must not write the file");
     }
 
@@ -115,11 +115,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             newContent: "");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(TwoTypesRelativePath), Does.Contain("public class First"));
             Assert.That(workspace.ReadText(TwoTypesRelativePath), Does.Not.Contain("class Second"));
-        });
+        }
     }
 
     [Test]
@@ -139,17 +139,17 @@ public class ReplaceSnippetNoTypeLeftGuardTests
                 new SnippetEdit { FilePath = workspace.PathOf(InterfaceRelativePath), OldContent = InterfaceSource, NewContent = "" },
             ]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a batch that empties a file must be refused as a whole");
             Assert.That(result.ErrorData?.Message, Does.Contain("ReplaceSnippet batch: "));
             Assert.That(result.ErrorData?.Message, Does.Contain("no type declaration"));
-        });
-        Assert.Multiple(() =>
+        }
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "nothing in a refused batch may be written");
             Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(originalInterface), "nothing in a refused batch may be written");
-        });
+        }
     }
 
     [Test]
@@ -165,14 +165,14 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             oldContent: "",
             newContent: "public class Restored { }");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an empty file has no text for oldContent to match");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("is empty"));
             Assert.That(result.ErrorData?.Message, Does.Contain("CreateFile"));
             Assert.That(result.ErrorData?.Message, Does.Contain("Empty.cs"));
-        });
+        }
         Assert.That(workspace.ReadText(EmptyRelativePath), Is.EqualTo(""));
     }
 
@@ -189,11 +189,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         var result = await tools.CreateFileTool(reason: "restore the emptied file with new content", filePath: emptyPath, content: content);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(result.StatusMessage, Does.Contain("already existed but was empty"));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(emptyPath), Is.EqualTo(content));
     }
 
@@ -209,11 +209,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         var result = await tools.CreateFileTool(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "replacement content");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData?.Message, Does.Contain("already exists"));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(existingPath), Is.EqualTo(originalContent));
     }
 }

@@ -91,12 +91,12 @@ public class ScopedLedgerOperatingModeTests
 
         var opened = OpenTrackedLedger(tracked, out var rejectionReason);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(opened, Is.False);
             Assert.That(rejectionReason, Does.Contain("MultiAgent"));
             Assert.That(Ledger.OpenOperationName, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -115,7 +115,7 @@ public class ScopedLedgerOperatingModeTests
         var unrelatedResult = await ProposeAppendAsync(unrelated, unrelatedOriginal);
         var trackedResult = await ProposeAppendAsync(tracked, trackedOriginal);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(unrelatedResult.IsError, Is.True);
             Assert.That(unrelatedResult.RefusalCode, Is.EqualTo(ToolErrorCode.ScopedLedgerBlocked));
@@ -125,7 +125,7 @@ public class ScopedLedgerOperatingModeTests
             Assert.That(trackedResult.IsError, Is.True);
             Assert.That(trackedResult.RefusalCode, Is.EqualTo(ToolErrorCode.ScopedLedgerBlocked));
             Assert.That(trackedResult.Summary, Does.Contain("MULTI-AGENT:"));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),
             "the refused write to the unrelated file must not have reached disk");
         Assert.That(await File.ReadAllTextAsync(tracked), Is.EqualTo(trackedOriginal),
@@ -145,11 +145,11 @@ public class ScopedLedgerOperatingModeTests
 
         var result = await ProposeAppendAsync(tracked, trackedOriginal);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(tracked), Does.Contain("// appended by test"),
             "the opener's write to its own tracked file must reach disk");
     }
@@ -204,10 +204,10 @@ public class ScopedLedgerOperatingModeTests
         CallAs("B");
         var result = await ProposeAppendAsync(tracked, trackedOriginal);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"));
-        });
+        }
     }
 }

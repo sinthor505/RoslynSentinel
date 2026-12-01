@@ -53,11 +53,11 @@ public class ModifyModifierBatchTests
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
         var newContent = workspace.ReadText(FixtureRelativePath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newContent, Does.Contain("static void MethodOne"));
             Assert.That(newContent, Does.Contain("static void MethodTwo"));
-        });
+        }
     }
 
     [Test]
@@ -86,11 +86,11 @@ public class ModifyModifierBatchTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("static void MethodOne"));
             Assert.That(workspace.ReadText(secondRelativePath), Does.Contain("static void MethodThree"));
-        });
+        }
     }
 
     [Test]

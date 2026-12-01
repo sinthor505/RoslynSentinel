@@ -78,7 +78,7 @@ public class GitPathOrderParityTests
         var cli = new CliGitReader();
         var scrambled = Entries.Reverse().ToList(); // the head listing must not follow the order the paths are asked for in
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(cli.ListTrackedPaths(_root, Timeout), Is.EqualTo(Expected), "git ls-files");
             Assert.That(lib.ListTrackedPaths(_root, Timeout), Is.EqualTo(Expected), "libgit2 ListTrackedPaths");
@@ -86,6 +86,6 @@ public class GitPathOrderParityTests
             Assert.That(lib.ListIndexPathsMatching(_root, scrambled, Timeout), Is.EqualTo(Expected), "libgit2 ListIndexPathsMatching");
             Assert.That(cli.ListHeadPathsMatching(_root, scrambled, Timeout), Is.EqualTo(Expected), "git ls-tree HEAD <paths>");
             Assert.That(lib.ListHeadPathsMatching(_root, scrambled, Timeout), Is.EqualTo(Expected), "libgit2 ListHeadPathsMatching");
-        });
+        }
     }
 }

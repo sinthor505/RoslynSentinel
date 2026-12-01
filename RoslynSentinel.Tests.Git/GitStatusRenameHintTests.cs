@@ -133,11 +133,11 @@ public class GitStatusRenameHintTests
         var findings = GitStatusRenameHints.Findings(_repoDir, status, movePairs: null, EngineFor(reader));
 
         Assert.That(findings, Has.Count.EqualTo(1));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(findings[0].Message, Is.EqualTo($"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename"));
             Assert.That(findings[0].Severity, Is.EqualTo(FindingSeverity.Info));
-        });
+        }
         // The hint is findings only: the status payload still lists D plus untracked.
         Assert.That(status.Unstaged.Select(e => $"{e.Status}:{e.Path}"), Is.EqualTo(new[] { $"deleted:{OldPath}" }));
         Assert.That(status.Untracked, Is.EqualTo(new[] { NewPath }));

@@ -83,7 +83,7 @@ public class GitLogToolParityTests
         var viaComposite = await LogWith(composite, gitRoot, count, refName, paths, pickaxe, pickaxeRegex, follow);
         var viaCli = await LogWith(new CliGitReader(), gitRoot, count, refName, paths, pickaxe, pickaxeRegex, follow);
         var bypassesReader = !string.IsNullOrWhiteSpace(pickaxe) || follow;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             if (bypassesReader)
             {
@@ -102,7 +102,7 @@ public class GitLogToolParityTests
             }
 
             Assert.That(JsonSerializer.Serialize(viaComposite), Is.EqualTo(JsonSerializer.Serialize(viaCli)));
-        });
+        }
         return viaCli;
     }
 
@@ -233,14 +233,14 @@ public class GitLogToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(Subjects(result), Is.EqualTo(new[] { "commit 5", "commit 4", "commit 3", "commit 2", "commit 1" }));
             Assert.That(result.Commits[0].Hash, Has.Length.EqualTo(40));
             Assert.That(result.Commits[0].ShortHash, Has.Length.EqualTo(7));
             Assert.That(result.Commits[0].Message, Does.Contain("body of 5"));
-        });
+        }
     }
 
     [Test]
@@ -257,7 +257,7 @@ public class GitLogToolParityTests
         var libNameOnly = await LogWith(new Libgit2GitReader(), _repo, 20, null, null, nameOnly: true);
 
         var expected = full.Commits.Select(c => $"{c.ShortHash} {c.Message.Split('\n')[0].TrimEnd('\r')}").ToArray();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(cliNameOnly.IsError, Is.False);
             Assert.That(cliNameOnly.Commits, Is.Empty);
@@ -267,7 +267,7 @@ public class GitLogToolParityTests
             Assert.That(cliNameOnly.NameOnlyLines!.Split('\n')[0], Does.Match("^[0-9a-f]{7,} commit 3$"));
             Assert.That(libNameOnly.Commits, Is.Empty);
             Assert.That(libNameOnly.NameOnlyLines, Is.EqualTo(cliNameOnly.NameOnlyLines));
-        });
+        }
     }
 
     [Test]
@@ -278,11 +278,11 @@ public class GitLogToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.NameOnlyLines, Is.Null);
             Assert.That(Subjects(result), Is.EqualTo(new[] { "commit 1" }));
-        });
+        }
     }
 
     [Test]
@@ -297,12 +297,12 @@ public class GitLogToolParityTests
         var zeroClampsToOne = await BothBackendsAsync(_repo, count: 0);
         var moreThanExist = await BothBackendsAsync(_repo, count: 50);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(two.Commits, Has.Count.EqualTo(2));
             Assert.That(zeroClampsToOne.Commits, Has.Count.EqualTo(1));
             Assert.That(moreThanExist.Commits, Has.Count.EqualTo(4));
-        });
+        }
     }
 
     [Test]
@@ -338,11 +338,11 @@ public class GitLogToolParityTests
 
         var result = await BothBackendsAsync(_repo, refName: "no-such-branch");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.Error, Is.Not.Empty);
-        });
+        }
     }
 
     [Test]
@@ -375,11 +375,11 @@ public class GitLogToolParityTests
         var range = await CliRoutedAsync(_repo, refName: "HEAD~2..HEAD");
         var searched = await CliRoutedAsync(_repo, refName: ":/two");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(range), Is.EqualTo(new[] { "three", "two" }));
             Assert.That(searched.IsError, Is.False);
-        });
+        }
     }
 
     // ---- paths, rename, follow, pickaxe ----
@@ -405,7 +405,7 @@ public class GitLogToolParityTests
         var missing = await BothBackendsAsync(_repo, paths: "nope.txt");
         var limited = await BothBackendsAsync(_repo, count: 1, paths: "a.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(single), Is.EqualTo(new[] { "change a, add dir/sub/c", "add a" }));
             Assert.That(Subjects(multiple), Is.EqualTo(new[] { "unrelated", "change a, add dir/sub/c", "add a" }));
@@ -414,7 +414,7 @@ public class GitLogToolParityTests
             Assert.That(Subjects(nested), Is.EqualTo(new[] { "change a, add dir/sub/c" }));
             Assert.That(missing.Commits, Is.Empty);
             Assert.That(Subjects(limited), Is.EqualTo(new[] { "change a, add dir/sub/c" }));
-        });
+        }
     }
 
     [Test]
@@ -431,12 +431,12 @@ public class GitLogToolParityTests
         var folder = await BothBackendsAsync(_repo, paths: JsonSerializer.Serialize(new[] { "dir with space" }));
         var japanese = await BothBackendsAsync(_repo, paths: JsonSerializer.Serialize(new[] { "日本語/\U0001F600.txt" }));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(spaced), Is.EqualTo(new[] { "change spaced", "add spaced" }));
             Assert.That(Subjects(folder), Is.EqualTo(new[] { "change spaced", "add spaced" }));
             Assert.That(Subjects(japanese), Is.EqualTo(new[] { "add japanese" }));
-        });
+        }
     }
 
     [Test]
@@ -462,13 +462,13 @@ public class GitLogToolParityTests
         var dotSlash = await CliRoutedAsync(_repo, paths: "./a.txt");
         var dot = await CliRoutedAsync(_repo, paths: ".");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(glob.Commits, Has.Count.EqualTo(1));
             Assert.That(magic.Commits, Has.Count.EqualTo(1));
             Assert.That(dotSlash.Commits, Has.Count.EqualTo(1));
             Assert.That(dot.Commits, Has.Count.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -488,12 +488,12 @@ public class GitLogToolParityTests
         var oldName = await BothBackendsAsync(_repo, paths: "old.txt");
         var withFollow = await CliRoutedAsync(_repo, paths: "new.txt", follow: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(withoutFollow), Is.EqualTo(new[] { "edit new", "rename to new" }));
             Assert.That(Subjects(oldName), Is.EqualTo(new[] { "rename to new", "edit old", "add old" }));
             Assert.That(Subjects(withFollow), Is.EqualTo(new[] { "edit new", "rename to new", "edit old", "add old" }));
-        });
+        }
     }
 
     [Test]
@@ -504,11 +504,11 @@ public class GitLogToolParityTests
         var noPath = await LogWith(new Libgit2GitReader(), _repo, 20, null, null, follow: true);
         var twoPaths = await LogWith(new Libgit2GitReader(), _repo, 20, null, JsonSerializer.Serialize(new[] { "a", "b" }), follow: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(noPath.Error, Does.StartWith("follow needs exactly one path in paths, but none was supplied."));
             Assert.That(twoPaths.Error, Does.StartWith("follow needs exactly one path in paths, but 2 were supplied."));
-        });
+        }
     }
 
     [Test]
@@ -527,12 +527,12 @@ public class GitLogToolParityTests
 
         var blankPickaxe = await LogWith(new Libgit2GitReader(), _repo, 20, null, null, pickaxe: "  ");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(s), Is.EqualTo(new[] { "add second needle", "add needle" }));
             Assert.That(Subjects(g), Is.EqualTo(new[] { "add second needle", "add needle" }));
             Assert.That(JsonSerializer.Serialize(blankPickaxe), Is.EqualTo(JsonSerializer.Serialize(blank)));
-        });
+        }
     }
 
     // ---- merges and order ----
@@ -632,11 +632,11 @@ public class GitLogToolParityTests
         // More commits need the walk through the merge, where git simplifies the history: the CLI answers.
         var deeper = await CliRoutedAsync(_repo, count: 100, paths: "a.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(first), Is.EqualTo(new[] { "tip change" }));
             Assert.That(Subjects(deeper), Is.EqualTo(new[] { "tip change", "main change", "base" }));
-        });
+        }
     }
 
     [Test]
@@ -664,11 +664,11 @@ public class GitLogToolParityTests
         var deep = await CliRoutedAsync(_repo, paths: "hot.txt");
         var shallow = await BothBackendsAsync(_repo, count: 5, paths: "other.txt"); // five matches turn up within the first five commits
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(deep), Is.EqualTo(new[] { "commit 1" }));
             Assert.That(shallow.Commits, Has.Count.EqualTo(5));
-        });
+        }
     }
 
     // ---- text: identity, dates, encodings, line endings ----
@@ -685,14 +685,14 @@ public class GitLogToolParityTests
         var result = await BothBackendsAsync(_repo);
 
         var dates = result.Commits.Select(c => c.Date).ToArray();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(dates[0], Is.EqualTo("2021-03-04T05:06:07+14:00"));
             // Newer git spells a zero offset "Z", older git "+00:00"; the libgit2 reader asks the installed git, so both backends agree either way.
             Assert.That(dates[1], Is.AnyOf("2020-12-31T00:00:00Z", "2020-12-31T00:00:00+00:00"));
             Assert.That(dates[2], Is.EqualTo("2020-06-07T23:59:59-08:00"));
             Assert.That(dates[3], Is.EqualTo("2020-01-02T03:04:05+05:30"));
-        });
+        }
     }
 
     [Test]
@@ -705,12 +705,12 @@ public class GitLogToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Commits[0].Author, Is.EqualTo("Zoë Ünïcode 日本"));
             Assert.That(result.Commits[0].Message, Does.StartWith("Fix café ☕ \U0001F600"));
             Assert.That(result.Commits[0].Message, Does.Contain("body ñ 日本語"));
-        });
+        }
     }
 
     [Test]
@@ -737,14 +737,14 @@ public class GitLogToolParityTests
 
         var result = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Commits, Has.Count.EqualTo(6));
             // Every line break is the platform newline, and the message is trimmed of leading and trailing breaks.
             Assert.That(result.Commits[5].Message, Is.EqualTo($"crlf subject{Environment.NewLine}{Environment.NewLine}body one{Environment.NewLine}body two{Environment.NewLine}{Environment.NewLine}{Environment.NewLine}last"));
             Assert.That(result.Commits[4].Message, Is.EqualTo($"lone cr{Environment.NewLine}second line{Environment.NewLine}{Environment.NewLine}third"));
             Assert.That(result.Commits[0].Message, Is.EqualTo(string.Empty));
-        });
+        }
     }
 
     [Test]
@@ -816,12 +816,12 @@ public class GitLogToolParityTests
         var inWorktreePath = await BothBackendsAsync(worktreeRoot!, paths: "w.txt");
         var inPrimary = await BothBackendsAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(inWorktree), Is.EqualTo(new[] { "only in worktree", "on main" }));
             Assert.That(Subjects(inWorktreePath), Is.EqualTo(new[] { "only in worktree" }));
             Assert.That(Subjects(inPrimary), Is.EqualTo(new[] { "on main" }));
-        });
+        }
     }
 
     [Test]
@@ -862,7 +862,7 @@ public class GitLogToolParityTests
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var result = await LogWith(composite, _repo, 20, null, null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(result.Commits, Has.Count.EqualTo(2));
@@ -871,7 +871,7 @@ public class GitLogToolParityTests
             Assert.That(composite.CliFallbackCount, Is.EqualTo(0));
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.DeclineCount, Is.Zero, "libgit2 must serve log; a decline would hand it to the CLI");
-        });
+        }
     }
 
     [Test]
@@ -885,12 +885,12 @@ public class GitLogToolParityTests
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var result = await LogWith(composite, _repo, 20, "HEAD~1", "a.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Subjects(result), Is.EqualTo(new[] { "first" }));
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2), composite.FirstFallbackReason);
             Assert.That(composite.CliFallbackCount, Is.EqualTo(0));
-        });
+        }
     }
 
     [Test]
@@ -901,11 +901,11 @@ public class GitLogToolParityTests
         var before = GitReaders.Default.Libgit2Count;
         var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).LogAsync(_repo, 20, null, null, null, false, false, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             // At least one: other fixtures share the process-wide default and may add calls of their own.
             Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route log through GitReaders.Default");
-        });
+        }
     }
 }

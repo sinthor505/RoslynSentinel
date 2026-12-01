@@ -193,11 +193,11 @@ public class ApplyPostImagesTests
 
             var createdItem = items.Single(i => i.GetProperty("FilePath").GetString() == created);
             var existingItem = items.Single(i => i.GetProperty("FilePath").GetString() == existing);
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(createdItem.GetProperty("Created").GetBoolean(), Is.True);
                 Assert.That(existingItem.GetProperty("Created").GetBoolean(), Is.False);
-            });
+            }
         }
         finally
         {

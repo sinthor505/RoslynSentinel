@@ -140,7 +140,7 @@ public class XmlToolResultRendererTests
     [Test]
     public void Render_ArrayItems_HaveIndexAttribute()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(
                 Renderer.Render("{\"a\":[\"x\",{\"k\":1}]}"),
@@ -148,18 +148,18 @@ public class XmlToolResultRendererTests
             Assert.That(
                 Renderer.Render("[\"x\",null]"),
                 Is.EqualTo("<item i=\"0\">x</item>\n<item i=\"1\"/>"));
-        });
+        }
     }
 
     [Test]
     public void Render_MultiLineValue_TagsOnOwnLines()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Renderer.Render("{\"s\":\"l1\\nl2\"}"), Is.EqualTo("<s>\nl1\nl2\n</s>"));
             Assert.That(Renderer.Render("{\"o\":{\"s\":\"l1\\nl2\"}}"), Is.EqualTo("<o>\n  <s>\nl1\nl2\n  </s>\n</o>"));
             Assert.That(Renderer.Render("{\"s\":\"one line\"}"), Is.EqualTo("<s>one line</s>"));
-        });
+        }
     }
 
     [TestCase("")]

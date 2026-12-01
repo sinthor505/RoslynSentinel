@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using NUnit.Framework;
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+
 using static RoslynSentinel.Tests.Basic.PlacementGraphTests;
 
 namespace RoslynSentinel.Tests.Basic;
@@ -33,10 +29,10 @@ public sealed class TypePlacementPlannerTests
             unattributed,
             pins);
 
-    private static IReadOnlyList<TypePlacement> PlanFor(bool includeTests, params DeclaredTypeUsage[] types) =>
+    internal static IReadOnlyList<TypePlacement> PlanFor(bool includeTests, params DeclaredTypeUsage[] types) =>
         TypePlacementPlanner.Plan(ArchitectureGraph(), ProjCommon, types, includeTests);
 
-    private static TypePlacement Find(IReadOnlyList<TypePlacement> rows, string typeName) =>
+    internal static TypePlacement Find(IReadOnlyList<TypePlacement> rows, string typeName) =>
         rows.Single(r => r.TypeName == typeName);
 
     [Test]
@@ -50,7 +46,7 @@ public sealed class TypePlacementPlannerTests
         var used = Find(rows, "Ns.Used");
         var staying = Find(rows, "Ns.Staying");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(used.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(used.PlacementCandidates, Is.EqualTo(new[] { ProjCommon }));
@@ -59,7 +55,7 @@ public sealed class TypePlacementPlannerTests
             Assert.That(used.EffectiveConsumers, Is.EqualTo(new[] { ProjCommon, ProjEngineBasic }));
             Assert.That(staying.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(staying.PinnedBy, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -72,14 +68,14 @@ public sealed class TypePlacementPlannerTests
 
         var used = Find(rows, "Ns.Used");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Find(rows, "Ns.Mover").Placement, Is.EqualTo(Placement.Moves));
             Assert.That(used.Placement, Is.EqualTo(Placement.Moves));
             Assert.That(used.PlacementCandidates, Is.EqualTo(new[] { ProjEngineBasic }));
             Assert.That(used.EffectiveConsumers, Is.EqualTo(new[] { ProjEngineBasic }));
             Assert.That(used.PinnedBy, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -93,7 +89,7 @@ public sealed class TypePlacementPlannerTests
         var a = Find(rows, "Ns.A");
         var b = Find(rows, "Ns.B");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(a.Placement, Is.EqualTo(Placement.Moves));
             Assert.That(b.Placement, Is.EqualTo(Placement.Moves));
@@ -105,7 +101,7 @@ public sealed class TypePlacementPlannerTests
             Assert.That(b.PinnedBy, Is.Empty);
             Assert.That(a.ExternalConsumers, Is.EqualTo(new[] { ProjEngineBasic }));
             Assert.That(b.ExternalConsumers, Is.EqualTo(new[] { ProjToolsBasic }));
-        });
+        }
     }
 
     [Test]
@@ -121,12 +117,12 @@ public sealed class TypePlacementPlannerTests
 
         var hub = Find(rows, "Ns.Hub");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(hub.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(hub.PlacementCandidates, Is.EqualTo(new[] { ProjCommon }));
             Assert.That(hub.PinnedBy, Is.EqualTo(new[] { "Ns.CommonUser" }));
-        });
+        }
     }
 
     [Test]
@@ -136,13 +132,13 @@ public sealed class TypePlacementPlannerTests
 
         var orphan = Find(rows, "Ns.Orphan");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(orphan.Placement, Is.EqualTo(Placement.Unused));
             Assert.That(orphan.PlacementCandidates, Is.Empty);
             Assert.That(orphan.EffectiveConsumers, Is.Empty);
             Assert.That(orphan.PinnedBy, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -152,13 +148,13 @@ public sealed class TypePlacementPlannerTests
 
         var testOnly = Find(rows, "Ns.TestOnly");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(testOnly.Placement, Is.EqualTo(Placement.TestOnly));
             Assert.That(testOnly.PlacementCandidates, Is.Empty);
             Assert.That(testOnly.EffectiveConsumers, Is.Empty);
             Assert.That(testOnly.TestConsumers, Is.EqualTo(new[] { ProjToolsBasic }));
-        });
+        }
     }
 
     [Test]
@@ -168,14 +164,14 @@ public sealed class TypePlacementPlannerTests
 
         var row = Find(rows, "Ns.TestOnly");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.Placement, Is.EqualTo(Placement.Moves));
             Assert.That(row.PlacementCandidates, Is.EqualTo(new[] { ProjToolsBasic }));
             Assert.That(row.EffectiveConsumers, Is.EqualTo(new[] { ProjToolsBasic }));
             Assert.That(row.TestConsumers, Is.EqualTo(new[] { ProjToolsBasic }));
             Assert.That(row.ExternalConsumers, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -188,13 +184,13 @@ public sealed class TypePlacementPlannerTests
 
         var split = Find(rows, "Ns.Split");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(split.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(split.PlacementCandidates, Is.EqualTo(new[] { ProjCommon }));
             Assert.That(split.EffectiveConsumers, Is.EqualTo(new[] { ProjAgentLoop, ProjGit }));
             Assert.That(split.PinnedBy, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -208,14 +204,14 @@ public sealed class TypePlacementPlannerTests
         var used = Find(rows, "Ns.Used");
         var idle = Find(rows, "Ns.Idle");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(idle.Placement, Is.EqualTo(Placement.Unused));
             Assert.That(idle.PinnedBy, Is.Empty);
             Assert.That(used.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(used.PinnedBy, Is.EqualTo(new[] { "Ns.Idle" }));
             Assert.That(used.EffectiveConsumers, Is.EqualTo(new[] { ProjCommon, ProjEngineBasic }));
-        });
+        }
     }
 
     [Test]
@@ -228,13 +224,13 @@ public sealed class TypePlacementPlannerTests
 
         var used = Find(rows, "Ns.Used");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Find(rows, "Ns.TestUser").Placement, Is.EqualTo(Placement.TestOnly));
             Assert.That(used.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(used.PinnedBy, Is.EqualTo(new[] { "Ns.TestUser" }));
             Assert.That(used.EffectiveConsumers, Is.EqualTo(new[] { ProjCommon, ProjEngineBasic }));
-        });
+        }
     }
 
     [Test]
@@ -245,13 +241,13 @@ public sealed class TypePlacementPlannerTests
 
         var ambient = Find(rows, "Ns.Ambient");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ambient.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(ambient.PlacementCandidates, Is.EqualTo(new[] { ProjCommon }));
             Assert.That(ambient.EffectiveConsumers, Is.EqualTo(new[] { ProjCommon }));
             Assert.That(ambient.PinnedBy, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -265,14 +261,14 @@ public sealed class TypePlacementPlannerTests
         var pinner = Find(rows, "Ns.Pinner");
         var used = Find(rows, "Ns.Used");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(pinner.Placement, Is.EqualTo(Placement.Moves));
             Assert.That(pinner.PlacementCandidates, Is.EqualTo(new[] { ProjEngineBasic }));
             Assert.That(used.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(used.PinnedBy, Is.EqualTo(new[] { "Ns.Pinner" }));
             Assert.That(used.EffectiveConsumers, Is.EqualTo(new[] { ProjCommon, ProjToolsBasic }));
-        });
+        }
     }
 
     [Test]
@@ -289,7 +285,7 @@ public sealed class TypePlacementPlannerTests
         var cycleA = Find(rows, "Ns.CycleA");
         var cycleB = Find(rows, "Ns.CycleB");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(cycleA.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(cycleB.Placement, Is.EqualTo(Placement.Stays));
@@ -301,7 +297,7 @@ public sealed class TypePlacementPlannerTests
             Assert.That(cycleB.PinnedBy, Is.EqualTo(cycleA.PinnedBy));
             Assert.That(cycleA.ExternalConsumers, Is.EqualTo(new[] { ProjEngineBasic }));
             Assert.That(cycleB.ExternalConsumers, Is.EqualTo(new[] { ProjToolsBasic }));
-        });
+        }
     }
 
     [Test]
@@ -318,14 +314,14 @@ public sealed class TypePlacementPlannerTests
 
         var used = Find(rows, "Ns.Used");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(used.Placement, Is.EqualTo(Placement.Stays));
             Assert.That(used.ExternalConsumers, Is.EqualTo(new[] { ProjEngineBasic }));
             Assert.That(used.TestConsumers, Is.EqualTo(new[] { ProjToolsBasic }));
             Assert.That(used.EffectiveConsumers, Is.EqualTo(new[] { ProjCommon, ProjEngineBasic }));
             Assert.That(used.PinnedBy, Is.EqualTo(new[] { "Ns.Staying" }));
-        });
+        }
     }
 
     [Test]
@@ -343,7 +339,7 @@ public sealed class TypePlacementPlannerTests
         var groups = TypePlacementPlanner.Summarize(rows);
 
         Assert.That(groups.Count, Is.EqualTo(5));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(groups[0].Placement, Is.EqualTo(Placement.Moves));
             Assert.That(groups[0].PlacementCandidates, Is.EqualTo(new[] { ProjEngineBasic }));
@@ -360,6 +356,6 @@ public sealed class TypePlacementPlannerTests
             Assert.That(groups[4].Placement, Is.EqualTo(Placement.TestOnly));
             Assert.That(groups[4].PlacementCandidates, Is.Empty);
             Assert.That(groups[4].TypeCount, Is.EqualTo(1));
-        });
+        }
     }
 }

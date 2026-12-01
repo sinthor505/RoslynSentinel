@@ -40,7 +40,7 @@ public class ArchitectureDocFreshnessTests
     /// plus a count of the rest. Positional, so an inserted or removed row shifts every later line; the
     /// first differing line is still the place to look.
     /// </summary>
-    internal static string DescribeDifferences(string expected, string actual, int maxLines = 20, int maxLineLength = 200)
+    private static string DescribeDifferences(string expected, string actual, int maxLines = 20, int maxLineLength = 200)
     {
         var expectedLines = NormalizeLineEndings(expected).Split('\n');
         var actualLines = NormalizeLineEndings(actual).Split('\n');

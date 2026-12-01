@@ -98,13 +98,13 @@ public class MakeStaticRewritesCallersTests
         var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Helper.cs", "Normalize")], CancellationToken.None);
 
         var consumerText = result.Changes.Single(kv => kv.Key.ToString().Contains("Consumer.cs")).Value;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.HandledIndexes, Is.EquivalentTo(new[] { 0 }));
             Assert.That(consumerText, Does.Contain("Helper.Normalize(x)"), "the Normalize call must be rewritten to the static form");
             Assert.That(consumerText, Does.Contain("_helper.Length(x)"), "the receiver field is still read by Size and must stay");
             Assert.That(result.Notes, Has.None.Contain("no longer read"));
-        });
+        }
     }
 
     [Test]

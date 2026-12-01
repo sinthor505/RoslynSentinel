@@ -423,14 +423,14 @@ public class CompilerErrorLookupHelperTests
         var callable = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine, isToolActive: _ => true);
         var noPredicate = await CompilerErrorLookupHelper.DescribeAsync(withLine, _symbolNavigationEngine);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(hidden, Does.Not.Contain("ReplaceSnippet"));
             Assert.That(hidden, Does.Contain("(the same newMemberSource for Member)"));
             Assert.That(hidden, Does.Contain("addMember"));
             Assert.That(callable, Does.Contain("(the same newContent for ReplaceSnippet, the same newMemberSource for Member)"));
             Assert.That(noPredicate, Is.EqualTo(callable));
-        });
+        }
     }
 
     [Test]

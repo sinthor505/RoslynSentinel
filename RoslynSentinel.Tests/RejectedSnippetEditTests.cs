@@ -75,14 +75,14 @@ public class RejectedSnippetEditTests
 
         Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
             Assert.That(message, Does.Contain("RenameSymbol"));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
             Assert.That(message, Does.Not.Contain(UntouchedSentence), "the analyzer text already names the untouched caller");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write the file");
-        });
+        }
     }
 
     [Test]
@@ -100,12 +100,12 @@ public class RejectedSnippetEditTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
             Assert.That(message, Does.Contain("RenameSymbol"));
             Assert.That(message, Does.Not.Contain(UntouchedSentence));
-        });
+        }
     }
 
     [Test]
@@ -128,12 +128,12 @@ public class RejectedSnippetEditTests
 
             Assert.That(result.IsError, Is.True);
             var message = result.ErrorData?.Message ?? string.Empty;
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(message, Does.Contain("already exists"), message);
                 Assert.That(message, Does.Contain("EditSnippets"));
                 Assert.That(message, Does.Not.Contain("ReplaceSnippet"));
-            });
+            }
         }
         finally
         {
@@ -173,12 +173,12 @@ public class RejectedSnippetEditTests
         var second = await ReplaceAsync(impl, workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
 
         Assert.That(second.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(second.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), second.ErrorData.Message);
             Assert.That(second.ErrorData.Message, Does.Contain(RejectedOriginNote));
             Assert.That(second.ErrorData.Message, Does.Contain("read it again before editing"));
-        });
+        }
     }
 
     [Test]
@@ -238,11 +238,11 @@ public class RejectedSnippetEditTests
             ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = RenamedDeclaration, NewContent = "public decimal CalculateDiscountedTotal(decimal a) => a + 1;" }]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(single.ErrorData!.Message, Does.Contain(RejectedOriginNote), single.ErrorData.Message);
             Assert.That(batch.ErrorData!.Message, Does.Contain(RejectedOriginNote), batch.ErrorData.Message);
-        });
+        }
     }
 
     [Test]

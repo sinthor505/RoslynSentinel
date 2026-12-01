@@ -82,12 +82,12 @@ public class GitHintRenderLiteralTests
 
         var applied = GitHintText.Apply(result);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(applied.Error, Is.EqualTo(originalError));
             Assert.That(applied.ErrorDetail, Is.EqualTo(originalDetail));
             Assert.That(GitHintText.Render(GitHintKey.StashRollbackUnverified, null), Is.EqualTo(originalDetail));
-        });
+        }
     }
 
     [Test]
@@ -127,11 +127,11 @@ public class GitHintRenderLiteralTests
 
         var applied = GitHintText.Apply(result);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(applied.ErrorDetail, Is.EqualTo(original));
             Assert.That(GitHintText.Render(GitHintKey.GitDiffFailedRetry, null), Is.EqualTo(original));
-        });
+        }
     }
 
     [Test]
@@ -150,11 +150,11 @@ public class GitHintRenderLiteralTests
 
         var applied = GitHintText.Apply(result);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(applied.ErrorDetail, Is.EqualTo(original));
             Assert.That(GitHintText.Render(GitHintKey.HunkApplyRejectedNextStep, null), Is.EqualTo(original));
-        });
+        }
     }
 
     [Test]
@@ -166,11 +166,11 @@ public class GitHintRenderLiteralTests
 
         var advice = GitHintText.RenderRootFailure(GitRootFailure.NoRepositoryFound);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(engineFacts + " " + advice, Is.EqualTo(original));
             Assert.That(GitHintText.JoinRootFailure(engineFacts, GitRootFailure.NoRepositoryFound), Is.EqualTo(original));
-        });
+        }
     }
 
     [Test]
@@ -178,11 +178,11 @@ public class GitHintRenderLiteralTests
     {
         // Originals carried no tool-call text: the whole message is the engine's fact text (the "Pass repoPath" sentence
         // names the Git tool's own parameter), so the renderer must add nothing for these causes.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(GitHintText.RenderRootFailure(GitRootFailure.RepoPathNotARepository), Is.Empty);
             Assert.That(GitHintText.RenderRootFailure(GitRootFailure.SolutionDirectoryNotInRepository), Is.Empty);
-        });
+        }
     }
 
     [Test]

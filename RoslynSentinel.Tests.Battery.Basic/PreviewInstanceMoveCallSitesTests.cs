@@ -99,7 +99,7 @@ public class PreviewInstanceMoveCallSitesTests
             "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB");
 
         var fooSite = results.Single(r => r.CallExpression.Contains("Foo"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.Valid));
             // SuggestedFix is receiver-only: MoveInstanceMembersAsync's rewrite calls
@@ -108,7 +108,7 @@ public class PreviewInstanceMoveCallSitesTests
             // method name on apply (e.g. "_classB.Foo.Foo").
             Assert.That(fooSite.SuggestedFix, Is.EqualTo("_classB"));
             Assert.That(fooSite.Candidates, Does.Contain("_classB"));
-        });
+        }
     }
 
     [Test]
@@ -157,12 +157,12 @@ public class PreviewInstanceMoveCallSitesTests
             "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB");
 
         var fooSite = results.Single(r => r.CallExpression.Contains("Foo"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.Ambiguous));
             Assert.That(fooSite.Candidates, Is.EquivalentTo(new[] { "_classB1", "_classB2" }));
             Assert.That(fooSite.BlockReason, Does.Contain("callSiteFixups"));
-        });
+        }
     }
 
 
@@ -226,7 +226,7 @@ public class PreviewInstanceMoveCallSitesTests
             "PreviewMoveClassExistingA", ["Foo"], "PreviewMoveClassExistingB");
 
         var fooSite = results.Single(r => r.CallExpression.Contains("Foo"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.Valid));
             // SuggestedFix is receiver-only: MoveInstanceMembersAsync's rewrite calls
@@ -235,7 +235,7 @@ public class PreviewInstanceMoveCallSitesTests
             // method name on apply (e.g. "_classB.Foo.Foo").
             Assert.That(fooSite.SuggestedFix, Is.EqualTo("_classB"));
             Assert.That(fooSite.Candidates, Does.Contain("_classB"));
-        });
+        }
     }
 
 
@@ -282,7 +282,7 @@ public class PreviewInstanceMoveCallSitesTests
             "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB");
 
         var fooSite = results.Single(r => r.CallExpression.Contains("Foo"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible));
             Assert.That(fooSite.Candidates, Is.Empty);
@@ -291,7 +291,7 @@ public class PreviewInstanceMoveCallSitesTests
             // existing receiver's construction to mirror (so configuration isn't silently dropped).
             Assert.That(fooSite.SuggestedFix, Does.Contain("Add a field of type PreviewMoveClassB to PreviewMoveCallerNoCandidate"));
             Assert.That(fooSite.SuggestedFix, Does.Contain("'a'"));
-        });
+        }
     }
 
     [Test]
@@ -351,14 +351,14 @@ public class PreviewInstanceMoveCallSitesTests
             "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB");
 
         var fooSite = results.Single(r => r.CallExpression.Contains("Foo"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // Must NOT be Valid with the outer field as SuggestedFix - that would be the defect
             // (a receiver unreachable from the nested call site, producing CS0120 on apply).
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible));
             Assert.That(fooSite.Candidates, Is.Empty);
             Assert.That(fooSite.SuggestedFix, Does.Not.Contain("_outerFieldOfDestinationType"));
-        });
+        }
     }
 
     [Test]
@@ -401,14 +401,14 @@ public class PreviewInstanceMoveCallSitesTests
             workspace.PathOf("ContosoOrders.Core/MoveInstanceClassA.cs"),
             "MoveInstanceClassA", ["Foo"], "MoveInstanceClassB");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.SkippedCallSites, Is.Empty);
             var callerChange = result.Changes.Single(kv => kv.Key.ToString().Contains("MoveInstanceCallerUnambiguous"));
             Assert.That(callerChange.Value, Does.Contain("_classB.Foo"));
             var targetChange = result.Changes.Single(kv => kv.Key.ToString().Contains("MoveInstanceClassB"));
             Assert.That(targetChange.Value, Does.Contain("public void Foo()"));
-        });
+        }
     }
 
     [Test]
@@ -441,7 +441,7 @@ public class PreviewInstanceMoveCallSitesTests
             workspace.PathOf("ContosoOrders.Core/SatisfiedFieldSourceClass.cs"),
             "SatisfiedFieldSourceClass", ["ReadShared"], "SatisfiedFieldTargetClass");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             var targetChange = result.Changes.Single(kv => kv.Key.ToString().Contains("SatisfiedFieldTargetClass"));
             Assert.That(targetChange.Value, Does.Contain("public string ReadShared()"));
@@ -449,7 +449,7 @@ public class PreviewInstanceMoveCallSitesTests
             // The field must NOT be duplicated onto the target - exactly one declaration of "_shared" should remain.
             var declarationCount = System.Text.RegularExpressions.Regex.Matches(targetChange.Value, @"_shared\s*=").Count;
             Assert.That(declarationCount, Is.EqualTo(1), "the target's pre-existing '_shared' field must not be duplicated by the move");
-        });
+        }
     }
 
     [Test]
@@ -484,14 +484,14 @@ public class PreviewInstanceMoveCallSitesTests
             "FieldMapSourceClass", ["ReadA"], "FieldMapTargetClass",
             null, CancellationToken.None, true, null, fieldMap);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Changes.Keys.Any(k => k.ToString().Contains("FieldMapSourceClass")), Is.True, "the source file must be in Changes");
             Assert.That(result.Changes.Keys.Any(k => k.ToString().Contains("FieldMapTargetClass")), Is.True, "the target file must be in Changes");
             var targetText = result.Changes.Single(kv => kv.Key.ToString().Contains("FieldMapTargetClass")).Value;
             Assert.That(targetText, Does.Contain("_b"), "the moved body must reference the mapped target field");
             Assert.That(targetText, Does.Not.Contain("_a"), "no reference to the source field may remain in the target");
-        });
+        }
     }
 
     [Test]
@@ -539,7 +539,7 @@ public class PreviewInstanceMoveCallSitesTests
             new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
         var errors = compilation.GetDiagnostics().Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).Select(d => d.ToString()).ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(targetText, Does.Contain("var first = _b;"), "the bare reference in the moved body must bind to the target field");
             Assert.That(targetText, Does.Contain("this._b"), "the this-qualified reference in the moved body must bind to the target field");
@@ -547,7 +547,7 @@ public class PreviewInstanceMoveCallSitesTests
             Assert.That(sourceText, Does.Contain("private readonly string _a"), "the source class keeps its field");
             Assert.That(sourceText, Does.Not.Contain("string M()"), "the method left the source class");
             Assert.That(errors, Is.Empty, "source and target must compile together after the move");
-        });
+        }
     }
 
     [Test]
@@ -617,11 +617,11 @@ public class PreviewInstanceMoveCallSitesTests
                 workspace.PathOf("ContosoOrders.Core/IncompatibleFieldSourceClass.cs"),
                 "IncompatibleFieldSourceClass", ["ReadShared"], "IncompatibleFieldTargetClass"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.Message, Does.Contain("incompatible type"));
             Assert.That(ex.Message, Does.Contain("_shared"));
-        });
+        }
     }
 
     [Test]
@@ -659,11 +659,11 @@ public class PreviewInstanceMoveCallSitesTests
                 workspace.PathOf("ContosoOrders.Core/CtorAssignedSourceClass.cs"),
                 "CtorAssignedSourceClass", ["ReadName", "_name"], "CtorAssignedTargetClass"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.Message, Does.Contain("_name"));
             Assert.That(ex.Message, Does.Contain("constructor"));
-        });
+        }
     }
 
     [Test]
@@ -712,14 +712,14 @@ public class PreviewInstanceMoveCallSitesTests
             workspace.PathOf("ContosoOrders.Core/MoveInstanceClassC.cs"),
             "MoveInstanceClassC", ["Foo"], "MoveInstanceClassD");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.PendingLedgerEntries, Is.Not.Null.And.Count.EqualTo(1));
             var entry = result.PendingLedgerEntries!.Single();
             Assert.That(entry.Status, Is.EqualTo(CallSiteStatus.Ambiguous));
             Assert.That(entry.FilePath, Does.Contain("MoveInstanceCallerAmbiguous2"));
             Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -783,11 +783,11 @@ public class PreviewInstanceMoveCallSitesTests
         };
         var blockedResult = await workspace.Manager.ApplyProposedChangesAsync(unrelatedChange, validateChanges: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(!blockedResult.IsError, Is.False);
             Assert.That(blockedResult.Summary, Does.Contain("scoped operation ledger"));
-        });
+        }
 
         // The ledger's own tracked file (the unresolved call site) must still be writable -> that's
         // where RecordFix's resolving edit needs to land.
@@ -857,14 +857,14 @@ public class PreviewInstanceMoveCallSitesTests
                 "MoveNewSourceA", ["Foo"], "MoveNewTargetB", null, default, true,
                 new Dictionary<string, string> { [key] = "new" }));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(ex.Message, Does.Contain(key));
             Assert.That(ex.Message, Does.Contain("MoveNewTargetB(string name)"));
             Assert.That(ex.Message, Does.Contain("zero-argument"));
             Assert.That(ex.Message, Does.Contain("No changes were made"));
-        });
+        }
     }
 
     [Test]
@@ -913,7 +913,7 @@ public class PreviewInstanceMoveCallSitesTests
             "MoveNewSourceC", ["Foo"], "MoveNewTargetD", null, default, true,
             new Dictionary<string, string> { [key] = "new" });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.PendingLedgerEntries, Is.Null.Or.Empty);
             var callerChange = result.Changes.Single(kv => kv.Key.ToString().Contains("MoveNewCallerD"));
@@ -921,7 +921,7 @@ public class PreviewInstanceMoveCallSitesTests
             Assert.That(result.AppliedFixups, Has.Count.EqualTo(1));
             Assert.That(result.AppliedFixups![0].FixupKey, Is.EqualTo(key));
             Assert.That(result.AppliedFixups[0].FixupValue, Is.EqualTo("new"));
-        });
+        }
     }
 
     // Bulk keys: one "*" entry stands in for every unresolved "FilePath:Line" key (86 identical
@@ -978,7 +978,7 @@ public class PreviewInstanceMoveCallSitesTests
             "MoveWildSourceA", ["Foo"], "MoveWildTargetB", null, default, true,
             new Dictionary<string, string> { ["*"] = "new" });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.PendingLedgerEntries, Is.Null.Or.Empty);
             Assert.That(result.SkippedCallSites, Is.Empty);
@@ -986,7 +986,7 @@ public class PreviewInstanceMoveCallSitesTests
             Assert.That(result.Changes.Single(kv => kv.Key.ToString().Contains("MoveWildCaller2")).Value, Does.Contain("new MoveWildTargetB().Foo"));
             Assert.That(result.AppliedFixups, Has.Count.EqualTo(2));
             Assert.That(result.AppliedFixups!.Select(f => f.FixupKey), Is.All.EqualTo("*"));
-        });
+        }
     }
 
     // Precedence: exact "FilePath:Line" > "FilePath:*" > "*". The file wildcard is given as a
@@ -1064,7 +1064,7 @@ public class PreviewInstanceMoveCallSitesTests
                 ["*"] = "_globalValue",
             });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.PendingLedgerEntries, Is.Null.Or.Empty);
             var caller1 = result.Changes.Single(kv => kv.Key.ToString().Contains("MovePrecCaller1")).Value;
@@ -1075,7 +1075,7 @@ public class PreviewInstanceMoveCallSitesTests
             var caller2 = result.Changes.Single(kv => kv.Key.ToString().Contains("MovePrecCaller2")).Value;
             Assert.That(caller2, Does.Contain("_globalValue.Foo"));
             Assert.That(result.AppliedFixups!.Select(f => f.FixupKey), Is.EquivalentTo(new[] { exactKey, fileKey, "*" }));
-        });
+        }
     }
 
     // Regression test for docs/current/blockers/closed/blocking_error_movemember_candidate_lookup_misses_sibling_field.md.
@@ -1145,12 +1145,12 @@ public class PreviewInstanceMoveCallSitesTests
         var results = await engine.PreviewInstanceMoveCallSitesAsync("UpstreamServiceA.cs", "UpstreamServiceA", ["Foo"], "UpstreamServiceB");
 
         var fooSite = results.Single(r => r.CallExpression.Contains("Foo"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fooSite.Status, Is.EqualTo(CallSiteStatus.Valid),
                 $"status={fooSite.Status} candidates=[{string.Join(",", fooSite.Candidates)}] reason={fooSite.BlockReason}");
             Assert.That(fooSite.Candidates, Does.Contain("_serviceB"));
-        });
+        }
     }
 
     // Regression test for the wildcard callSiteFixup guard: line 3906 in MemberRefactoringEngine.cs.
@@ -1214,7 +1214,7 @@ public class PreviewInstanceMoveCallSitesTests
             "MixedLineSource", ["Foo", "Bar"], "MixedLineTarget", null, default, true,
             new Dictionary<string, string> { ["*"] = "new" });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.SkippedCallSites, Is.Empty);
             Assert.That(result.PendingLedgerEntries, Is.Null.Or.Empty);
@@ -1222,7 +1222,7 @@ public class PreviewInstanceMoveCallSitesTests
             var callerContent = result.Changes.Single(kv => kv.Key.ToString().Contains("MixedLineCaller")).Value;
             var expected = callerSource.Replace("source.Foo()", "_target.Foo()").Replace("source.Bar()", "_target.Bar()");
             Assert.That(callerContent, Is.EqualTo(expected));
-        });
+        }
     }
 
     [Test]
@@ -1277,13 +1277,13 @@ public class PreviewInstanceMoveCallSitesTests
             workspace.PathOf("ContosoOrders.Core/WrapSource.cs"),
             "WrapSource", ["Foo"], "WrapTarget");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.SkippedCallSites, Is.Empty);
             var callerContent = result.Changes.Single(kv => kv.Key.ToString().Contains("WrapCaller")).Value;
             Assert.That(callerContent, Does.Match(@"_target\s*\.Foo\(\);"), "The receiver on the previous line must be rewritten, keeping the wrapped layout.");
             Assert.That(callerContent, Does.Not.Match(@"\ba\s*\.Foo"), "The old receiver 'a' must be replaced.");
-        });
+        }
     }
 
     [Test]
@@ -1461,12 +1461,12 @@ public class PreviewInstanceMoveCallSitesTests
             "ShiftSource", ["Foo"], "ShiftTarget");
 
         var row = rows.Single(r => r.CallExpression == "a.Foo");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.Status, Is.EqualTo(CallSiteStatus.Valid));
             Assert.That(row.SuggestedFix, Is.EqualTo("_target"));
             Assert.That(row.Line, Is.EqualTo(17));
-        });
+        }
     }
 
     [Test]
@@ -1545,7 +1545,7 @@ public class PreviewInstanceMoveCallSitesTests
             "KnownLimitSrcA", ["Foo"], "KnownLimitTgtB");
 
         var sourceChange = result.Changes.Single(kv => kv.Key.ToString().Contains("KnownLimitSrcA")).Value;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sourceChange, Does.Contain("return Foo(2);"));
             Assert.That(sourceChange, Does.Not.Contain("this."));
@@ -1553,7 +1553,7 @@ public class PreviewInstanceMoveCallSitesTests
             var entry = result.PendingLedgerEntries!.Single();
             Assert.That(entry.FilePath, Does.Contain("KnownLimitSrcA"));
             Assert.That(entry.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible));
-        });
+        }
     }
 
     // Characterisation (slice 3 (b)). Hypothesis: a STATIC move into an existing class inserts the destination type as
@@ -1632,7 +1632,7 @@ public class PreviewInstanceMoveCallSitesTests
             "KnownLimitSrcC", ["Foo"], "KnownLimitTgtC");
 
         var sourceChange = result.Changes.Single(kv => kv.Key.ToString().Contains("KnownLimitSrcC")).Value;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sourceChange, Does.Contain("return this._tgt.Foo(2);"));
             Assert.That(sourceChange, Does.Not.Contain("return Foo(2);"));
@@ -1642,7 +1642,7 @@ public class PreviewInstanceMoveCallSitesTests
             Assert.That(row.OldText, Is.EqualTo("Foo(2)"));
             Assert.That(row.NewText, Is.EqualTo("this._tgt.Foo(2)"));
             Assert.That(result.PendingLedgerEntries?.Any(e => e.Status == CallSiteStatus.NoCandidateIntroducible) ?? false, Is.False);
-        });
+        }
     }
 
     // Two target-typed fields: the receiver is ambiguous, so the bare call is not rewritten. It stays an unresolved row
@@ -1684,7 +1684,7 @@ public class PreviewInstanceMoveCallSitesTests
 
         var sourceChange = result.Changes.Single(kv => kv.Key.ToString().Contains("MultiFieldSrc")).Value;
         var entry = result.PendingLedgerEntries!.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.RewrittenCallSites, Is.Empty);
             Assert.That(sourceChange, Does.Contain("return Foo(2);"));
@@ -1693,6 +1693,6 @@ public class PreviewInstanceMoveCallSitesTests
             Assert.That(entry.FilePath, Does.Contain("MultiFieldSrc"));
             Assert.That(entry.BlockReason, Does.Contain("_first"));
             Assert.That(entry.BlockReason, Does.Contain("_second"));
-        });
+        }
     }
 }

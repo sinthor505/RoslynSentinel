@@ -127,7 +127,7 @@ public class GitInProcessCommitRouteTests
     private static void AssertDeclined(InProcessCommitRoute route, string fragment, string directory, string? expectedKind = null)
     {
         using var logged = JsonDocument.Parse(ReadCommitRouteLog(directory)[^1]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(route.TakenCount, Is.Zero, "nothing was committed in process");
             Assert.That(route.DeclineCount, Is.EqualTo(1), "last decline: " + route.LastDeclineReason);
@@ -140,14 +140,14 @@ public class GitInProcessCommitRouteTests
             {
                 Assert.That(kind.GetString(), Is.EqualTo(expectedKind), "the logged kind");
             }
-        });
+        }
     }
 
     /// <summary>The route committed in process and declined nothing. The last commit-route log line is a taken line with a kind (equal to <paramref name="expectedKind"/> when given).</summary>
     private static void AssertTaken(InProcessCommitRoute route, string directory, string? expectedKind = null)
     {
         using var logged = JsonDocument.Parse(ReadCommitRouteLog(directory)[^1]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(route.TakenCount, Is.EqualTo(1), "the route should have committed (last decline: " + route.LastDeclineReason + ")");
             Assert.That(route.DeclineCount, Is.Zero, "last decline: " + route.LastDeclineReason);
@@ -158,7 +158,7 @@ public class GitInProcessCommitRouteTests
             {
                 Assert.That(kind.GetString(), Is.EqualTo(expectedKind), "the logged kind");
             }
-        });
+        }
     }
 
     private static string[] ReadCommitRouteLog(string directory) =>
@@ -277,7 +277,7 @@ public class GitInProcessCommitRouteTests
         var viaCli = await RunScenarioAsync(scenario, inProcess: false);
         var viaRoute = await RunScenarioAsync(scenario, inProcess: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaRoute.Facts, Is.EqualTo(viaCli.Facts), "the repository and DTO differ between the in-process route and the CLI route");
             Assert.That(viaCli.Route.TakenCount, Is.Zero, "route off: nothing in process");
@@ -287,7 +287,7 @@ public class GitInProcessCommitRouteTests
             {
                 AssertTaken(viaRoute.Route, viaRoute.Directory);
             }
-        });
+        }
         AssertFsckClean(viaRoute.Directory);
     }
 
@@ -305,11 +305,11 @@ public class GitInProcessCommitRouteTests
 
         AssertCommitted(directory, result);
         AssertTaken(route, directory);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CasCommitTestSupport.Reflog(directory, "HEAD")[0], Is.EqualTo("Test|test@example.com|commit: reflog subject"));
             Assert.That(CasCommitTestSupport.Reflog(directory, "refs/heads/" + BranchName(directory))[0], Is.EqualTo("Test|test@example.com|commit: reflog subject"));
-        });
+        }
     }
 
     // ---- no git process, post-commit hook ----
@@ -458,11 +458,11 @@ public class GitInProcessCommitRouteTests
 
         AssertCommitted(directory, result);
         AssertDeclined(route, "amend", directory, "amend");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(RunGit(directory, "rev-list", "--count", "HEAD"), Is.EqualTo("1"), "the amend replaced the initial commit");
             Assert.That(RunGit(directory, "log", "-1", "--format=%s"), Is.EqualTo("amended subject"));
-        });
+        }
     }
 
     [Test]
@@ -506,14 +506,14 @@ public class GitInProcessCommitRouteTests
             result = await impl.CommitAsync(directory, "signed?", GitStageScope.all, null, amend: false, CancellationToken.None));
 
         AssertDeclined(route, "gpgsign", directory, "plain");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(spawned, Does.Contain("commit"), "the commit was left to the git CLI");
             if (result!.IsError)
             {
                 Assert.That(Head(directory), Is.EqualTo(before), "the failed signing left HEAD alone");
             }
-        });
+        }
     }
 
     [Test]
@@ -543,11 +543,11 @@ public class GitInProcessCommitRouteTests
 
         AssertCommitted(directory, result);
         AssertTaken(route, directory);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(RunGitRaw(directory, "cat-file", "-p", "HEAD:a.txt").StdOut.ReplaceLineEndings("\n"), Is.EqualTo("one\ntwo\n"), "git stores the LF blob");
             Assert.That(RunGit(directory, "status", "--porcelain"), Is.Empty, "the working tree matches the index");
-        });
+        }
     }
 
     [Test]
@@ -565,11 +565,11 @@ public class GitInProcessCommitRouteTests
 
         AssertCommitted(directory, result);
         AssertDeclined(route, "branch moved", directory, "plain");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(RunGit(directory, "log", "--format=%s", "-3")), Is.EqualTo("after the race,racer,initial commit"), "the CLI commit sits on top of the racing commit");
             Assert.That(RunGit(directory, "show", "--name-only", "--format=", "HEAD"), Is.EqualTo("a.txt"));
-        });
+        }
         AssertFsckClean(directory);
     }
 
@@ -649,13 +649,13 @@ public class GitInProcessCommitRouteTests
             result = await impl.CommitAsync(directory, "plain cli commit", GitStageScope.listed, "a.txt", amend: false, CancellationToken.None));
 
         AssertCommitted(directory, result!);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(route.TakenCount, Is.Zero);
             Assert.That(route.DeclineCount, Is.Zero);
             Assert.That(route.LastDeclineReason, Is.Null);
             Assert.That(spawned, Is.EqualTo(new[] { "commit" }), "exactly the CLI commit, as before the route existed");
-        });
+        }
     }
 
     [Test]
@@ -672,13 +672,13 @@ public class GitInProcessCommitRouteTests
             result = await impl.CommitAsync(directory, "plain cli commit", GitStageScope.listed, "a.txt", amend: false, CancellationToken.None));
 
         AssertCommitted(directory, result!);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(route.TakenCount, Is.Zero);
             Assert.That(route.DeclineCount, Is.Zero);
             Assert.That(route.LastDeclineReason, Is.Null);
             Assert.That(spawned, Is.EqualTo(new[] { "commit" }), "exactly the CLI commit, as before the route existed");
-        });
+        }
     }
 
     // ---- status block ----
@@ -693,12 +693,12 @@ public class GitInProcessCommitRouteTests
 
         var block = warmup.Report(TimeSpan.FromSeconds(5));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(block.InProcessCommitCount, Is.Zero);
             Assert.That(block.InProcessCommitDeclineCount, Is.EqualTo(1));
             Assert.That(block.LastInProcessCommitDeclineReason, Is.EqualTo("a hook exists"));
-        });
+        }
     }
 
     [Test]
@@ -712,11 +712,11 @@ public class GitInProcessCommitRouteTests
         var lines = ReadCommitRouteLog(directory);
         Assert.That(lines, Has.Length.EqualTo(1));
         using var json = System.Text.Json.JsonDocument.Parse(lines[0]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json.RootElement.GetProperty("outcome").GetString(), Is.EqualTo("declined"));
             Assert.That(json.RootElement.GetProperty("reason").GetString(), Is.EqualTo("a hook exists"));
-        });
+        }
     }
 
     [Test]
@@ -733,11 +733,11 @@ public class GitInProcessCommitRouteTests
         var lines = ReadCommitRouteLog(directory);
         Assert.That(lines, Has.Length.EqualTo(1));
         using var json = System.Text.Json.JsonDocument.Parse(lines[0]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json.RootElement.GetProperty("outcome").GetString(), Is.EqualTo("taken"));
             Assert.That(json.RootElement.GetProperty("commit").GetString(), Is.EqualTo(Head(directory)));
-        });
+        }
     }
 
     [Test]
@@ -756,7 +756,7 @@ public class GitInProcessCommitRouteTests
         Assert.That(lines, Has.Length.EqualTo(1));
         using var json = System.Text.Json.JsonDocument.Parse(lines[0]);
         var root = json.RootElement;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(root.GetProperty("outcome").GetString(), Is.EqualTo("taken"));
             Assert.That(root.GetProperty("kind").GetString(), Is.EqualTo("only-paths"));
@@ -765,7 +765,7 @@ public class GitInProcessCommitRouteTests
             Assert.That(root.GetProperty("ref").GetString(), Is.EqualTo("refs/heads/" + BranchName(directory)));
             Assert.That(root.GetProperty("parent").GetString(), Is.EqualTo(previousHead));
             Assert.That(root.GetProperty("commit").GetString(), Is.EqualTo(Head(directory)));
-        });
+        }
     }
 
     [Test]
@@ -783,11 +783,11 @@ public class GitInProcessCommitRouteTests
         var lines = ReadCommitRouteLog(directory);
         Assert.That(lines, Has.Length.EqualTo(1));
         using var json = System.Text.Json.JsonDocument.Parse(lines[0]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json.RootElement.GetProperty("kind").GetString(), Is.EqualTo("plain"));
             Assert.That(json.RootElement.TryGetProperty("paths", out _), Is.False, "a plain commit lists no paths");
-        });
+        }
     }
 
     [Test]
@@ -814,12 +814,12 @@ public class GitInProcessCommitRouteTests
         var lines = ReadCommitRouteLog(directory);
         Assert.That(lines, Has.Length.EqualTo(1));
         using var json = System.Text.Json.JsonDocument.Parse(lines[0]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json.RootElement.GetProperty("pathCount").GetInt32(), Is.EqualTo(25));
             Assert.That(json.RootElement.GetProperty("paths").GetArrayLength(), Is.EqualTo(20));
             Assert.That(json.RootElement.GetProperty("pathsTruncated").GetBoolean(), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -836,11 +836,11 @@ public class GitInProcessCommitRouteTests
         var lines = ReadCommitRouteLog(directory);
         Assert.That(lines, Has.Length.EqualTo(1));
         using var json = System.Text.Json.JsonDocument.Parse(lines[0]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json.RootElement.GetProperty("outcome").GetString(), Is.EqualTo("declined"));
             Assert.That(json.RootElement.GetProperty("kind").GetString(), Is.EqualTo("amend"));
-        });
+        }
     }
 
     /// <summary>Forwards every IGitReader call to <see cref="Target"/> except GetNameStatus, which throws: the post-commit remaining-staged read.</summary>
@@ -892,12 +892,12 @@ public class GitInProcessCommitRouteTests
 
         var result = await impl.CommitAsync(directory, "guarded subject", null, null, amend: false, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.CommitHash, Is.EqualTo(Head(directory)), "the reported hash is `git rev-parse HEAD`");
             Assert.That(int.Parse(RunGit(directory, "rev-list", "--count", "HEAD")), Is.EqualTo(commitsBefore + 1), "exactly one new commit");
-        });
+        }
         var lines = ReadCommitRouteLog(directory);
         Assert.That(lines, Has.Length.EqualTo(1));
         using var json = System.Text.Json.JsonDocument.Parse(lines[0]);

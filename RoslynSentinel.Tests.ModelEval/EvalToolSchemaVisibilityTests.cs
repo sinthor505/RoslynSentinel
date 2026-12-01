@@ -42,13 +42,13 @@ public class EvalToolSchemaVisibilityTests
         Assert.That(parameters.ContainsKey(ReplaceSnippetName), Is.True, "the default surface must list ReplaceSnippet");
         Assert.That(parameters[ReplaceSnippetName], Does.Contain("filePath"), "ReplaceSnippet schema has no properties, so the check below would be vacuous");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var tool in checkedTools)
             {
-                Assert.That(parameters[tool].Contains(ValidateOnApply), Is.False, $"{tool} still lists validateOnApply in the default world");
+                Assert.That(parameters[tool], Does.Not.Contain(ValidateOnApply), $"{tool} still lists validateOnApply in the default world");
             }
-        });
+        }
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class EvalToolSchemaVisibilityTests
 
         await using var defaults = await CreateWorldAsync(fullToolSchema: false);
         var parameters = ParameterNamesByTool(await ListToolsAsync(defaults));
-        Assert.That(parameters[ReplaceSnippetName].Contains(ValidateOnApply), Is.False, "a default world built after a full world must hide validateOnApply again");
+        Assert.That(parameters[ReplaceSnippetName], Does.Not.Contain(ValidateOnApply), "a default world built after a full world must hide validateOnApply again");
 
         var text = await CallValidateOnApplyFalseAsync(defaults);
         Assert.That(text, Does.Contain(RefusalMarker), "a default world built after a full world must refuse validateOnApply:false again");
@@ -148,7 +148,7 @@ public class EvalToolSchemaVisibilityTests
         var implementationScenarios = ImplementationScenarioRegistry.All;
         var definitions = ScenarioRegistry.All;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(implementationScenarios, Is.Not.Empty, "no implementation scenarios found, so the check would be vacuous");
             Assert.That(definitions, Is.Not.Empty, "no scenario definitions found, so the check would be vacuous");
@@ -161,7 +161,7 @@ public class EvalToolSchemaVisibilityTests
             {
                 Assert.That(definition.OfferFullToolSchema, Is.False, $"scenario {definition.Id} opts into the full schema");
             }
-        });
+        }
     }
 
     private static string NewSampleDirectory() =>

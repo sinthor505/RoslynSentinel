@@ -51,7 +51,7 @@ public class NearMissRecordTests
         Assert.That(records, Is.Not.Null, "the record must be in _meta.nearMissSubstitutions");
         Assert.That(records!, Has.Count.EqualTo(1));
         var record = records![0]!.AsObject();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That((string?)record["tool"], Is.EqualTo("ReplaceSnippet"));
             Assert.That((string?)record["filePath"], Is.EqualTo("ContosoOrders.Core/OrderCheckout.cs"));
@@ -63,7 +63,7 @@ public class NearMissRecordTests
             Assert.That((string?)record["displayMode"], Is.EqualTo("hide"));
             Assert.That((bool?)record["applied"], Is.True);
             Assert.That(((TextContentBlock)returned.Content.Single()).Text, Does.Not.Contain("Oovernight"), "the wrong name must never be in the model-facing content");
-        });
+        }
     }
 
     [Test]
@@ -75,12 +75,12 @@ public class NearMissRecordTests
 
         var returned = await NearMissRecordFilter.InvokeAsync(null, () => RecordingCall(result));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(returned.IsError, Is.True);
             Assert.That((returned.Meta?[NearMissRecorder.MetaKey] as JsonArray)?.Count, Is.EqualTo(1), "an error result carries the record too");
             Assert.That((string?)returned.Meta?["other"], Is.EqualTo("kept"), "other _meta entries must survive");
-        });
+        }
     }
 
     [Test]

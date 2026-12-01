@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using NUnit.Framework;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Basic;
@@ -96,7 +93,7 @@ public sealed class PlacementGraphTests
         });
         var graph = ArchitectureGraph();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(graph.Sees(ProjCommon, ProjCommon), Is.True, "reflexive");
             Assert.That(chain.Sees("Chain.Top", "Chain.Top"), Is.True, "reflexive on a chain member");
@@ -104,6 +101,6 @@ public sealed class PlacementGraphTests
             Assert.That(chain.Sees("Chain.Base", "Chain.Top"), Is.False, "edges are directed");
             Assert.That(graph.Sees(ProjEngineAdvanced, ProjGit), Is.True, "Engines.Advanced reaches Git through Engines.Basic");
             Assert.That(graph.Sees(ProjGit, ProjEngineBasic), Is.False, "Git does not reach Engines.Basic");
-        });
+        }
     }
 }

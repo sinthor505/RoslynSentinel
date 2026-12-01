@@ -99,11 +99,11 @@ public class ReplaceSnippetBatchTests
 
         var newContentA = workspace.ReadText(LineRelativePath);
         var newContentB = workspace.ReadText(StatusRelativePath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newContentA, Does.Contain("// touched-a"));
             Assert.That(newContentB, Does.Contain("// touched-b"));
-        });
+        }
     }
 
     [Test]
@@ -182,11 +182,11 @@ public class ReplaceSnippetBatchTests
             batchEdits: [new SnippetEdit { FilePath = fileB, OldContent = anchorB, NewContent = anchorB + " // batch-item" }]);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(LineRelativePath), Does.Contain("// top-level-item"));
             Assert.That(workspace.ReadText(StatusRelativePath), Does.Contain("// batch-item"));
-        });
+        }
     }
 
     [Test]
@@ -224,13 +224,13 @@ public class ReplaceSnippetBatchTests
             batchEdits: [new SnippetEdit { OldContent = anchor, NewContent = anchor + " // x" }]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[0] has no filePath"));
             Assert.That(result.ErrorData.Message, Does.Contain("set filePath on batchEdits[0]"));
             Assert.That(result.ErrorData.Message, Does.Contain("top-level filePath"));
-        });
+        }
     }
 
     [Test]
@@ -251,14 +251,14 @@ public class ReplaceSnippetBatchTests
             batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = anchor + " // y" }]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("top-level oldContent"));
             Assert.That(result.ErrorData.Message, Does.Contain("newContent is not set"));
             Assert.That(result.ErrorData.Message, Does.Contain("move the edit into batchEdits"));
             Assert.That(workspace.ReadText(StatusRelativePath), Is.EqualTo(original), "a rejected call must not write anything");
-        });
+        }
     }
 
     [Test]
@@ -277,14 +277,14 @@ public class ReplaceSnippetBatchTests
             batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor }]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[0] has no newContent"));
             Assert.That(result.ErrorData.Message, Does.Contain("valid pure deletion"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("appears to contain the start of the next key"));
             Assert.That(workspace.ReadText(StatusRelativePath), Is.EqualTo(original), "a refused item must not write anything");
-        });
+        }
     }
 
     [Test]
@@ -319,14 +319,14 @@ public class ReplaceSnippetBatchTests
             batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = "Pending, \"newContent\": \"Shipped," }]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[0] has no newContent"));
             Assert.That(result.ErrorData.Message, Does.Contain("start of the next key"));
             Assert.That(result.ErrorData.Message, Does.Contain("escape every quote"));
             Assert.That(workspace.ReadText(StatusRelativePath), Is.EqualTo(original), "a refused item must not write anything");
-        });
+        }
     }
 
     [Test]
@@ -409,14 +409,14 @@ public class ReplaceSnippetBatchTests
 
         Assert.That(!result.IsError, Is.False);
         var message = result.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("newContent is 2500 chars"));
             Assert.That(message, Does.Contain("Member(reason:"));
             Assert.That(message, Does.Contain("operation: replace"));
             Assert.That(message.Split("Member(reason:").Length - 1, Is.EqualTo(1),
                 "the advice must be appended once per batch, not once per edit");
-        });
+        }
     }
 
     [Test]
@@ -434,12 +434,12 @@ public class ReplaceSnippetBatchTests
             batchEdits: [new SnippetEdit { FilePath = targetFile, OldContent = anchor, NewContent = null! }]);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("newContent is required"));
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("Member(reason:"),
                 "size advice is noise for a non-size rejection");
-        });
+        }
     }
 
     [Test]
@@ -526,14 +526,14 @@ public class ReplaceSnippetBatchTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("New errors by batch item: batchEdits[1]: CS0103"));
             Assert.That(message, Does.Not.Contain("batchEdits[0]"));
             Assert.That(message, Does.Not.Contain("outside every edited span"));
             Assert.That(message, Does.Contain("a batch without them is an option"));
             Assert.That(workspace.ReadText(CalcRelativePath), Is.EqualTo(before), "a rejected batch must not write");
-        });
+        }
     }
 
     // The diagnostics are reported against the NEW text, so an earlier item that lengthens the file must shift the later item's span.
@@ -560,12 +560,12 @@ public class ReplaceSnippetBatchTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("batchEdits[1]: CS0103"));
             Assert.That(message, Does.Not.Contain("batchEdits[0]"));
             Assert.That(message, Does.Not.Contain("outside every edited span"));
-        });
+        }
     }
 
     [Test]
@@ -587,13 +587,13 @@ public class ReplaceSnippetBatchTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("outside every edited span: CS7036").Or.Contain("outside every edited span: CS1501"));
             Assert.That(message, Does.Contain("in Caller.cs"));
             Assert.That(message, Does.Not.Contain("batchEdits[0]:"));
             Assert.That(message, Does.Not.Contain("batchEdits[1]:"));
-        });
+        }
     }
 
     [Test]
@@ -616,12 +616,12 @@ public class ReplaceSnippetBatchTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("batchEdits[0] (Calculator.cs): CS0103"));
             Assert.That(message, Does.Contain("batchEdits[2] (Caller.cs): CS1503"));
             Assert.That(message, Does.Not.Contain("batchEdits[1]"));
-        });
+        }
     }
 
     [Test]
@@ -639,11 +639,11 @@ public class ReplaceSnippetBatchTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("CS0103"));
             Assert.That(message, Does.Not.Contain("New errors by batch item"));
             Assert.That(message, Does.Not.Contain("outside every edited span"));
-        });
+        }
     }
 }

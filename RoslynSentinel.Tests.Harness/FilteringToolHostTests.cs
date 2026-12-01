@@ -35,13 +35,13 @@ public class FilteringToolHostTests
 
         var result = await filtered.CallToolAsync("ReadFile", SampleArguments, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.SameAs(inner.Result), "An allowed call must return the inner host's result unchanged.");
             Assert.That(inner.Calls, Has.Count.EqualTo(1));
             Assert.That(inner.Calls[0].Name, Is.EqualTo("ReadFile"));
             Assert.That(inner.Calls[0].Arguments, Is.SameAs(SampleArguments));
-        });
+        }
     }
 
     [Test]
@@ -54,7 +54,7 @@ public class FilteringToolHostTests
         var body = ParseErrorBody(result);
         var message = body.GetProperty("message").GetString() ?? string.Empty;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(body.GetProperty("error").GetString(), Is.EqualTo("ToolNotAvailable"));
@@ -62,7 +62,7 @@ public class FilteringToolHostTests
             Assert.That(message, Does.Contain("ReadFile"));
             Assert.That(message, Does.Contain("Build"));
             Assert.That(inner.Calls, Is.Empty, "A disallowed call must never reach the inner host.");
-        });
+        }
     }
 
     [Test]
@@ -73,13 +73,13 @@ public class FilteringToolHostTests
         var result = await filtered.CallToolAsync("LoadSolution", SampleArguments, TestContext.CurrentContext.CancellationToken);
         var text = ((TextContentBlock)result.Content[0]).Text.ToLowerInvariant();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(text, Does.Not.Contain("must"));
             Assert.That(text, Does.Not.Contain("do not"));
             Assert.That(text, Does.Not.Contain("never"));
             Assert.That(text, Does.Not.Contain("stop"));
-        });
+        }
     }
 
     [Test]
@@ -87,13 +87,13 @@ public class FilteringToolHostTests
     {
         var surface = AgentToolAllowLists.PlanStepRunnerSurface;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(surface, Is.SupersetOf(AgentToolAllowLists.Lean));
             Assert.That(surface, Does.Contain("GetDiagnostics"));
             Assert.That(surface, Has.Count.EqualTo(AgentToolAllowLists.Lean.Count + 1));
             Assert.That(AgentToolAllowLists.Lean, Has.Count.EqualTo(19)); // pins the current Lean list size; update when AgentToolAllowLists.Lean changes
-        });
+        }
     }
 
     /// <summary>Parses the JSON body of a ToolNotAvailable result. The message is decoded, so its quotes are plain.</summary>

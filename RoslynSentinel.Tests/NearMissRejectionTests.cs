@@ -64,7 +64,7 @@ public class NearMissRejectionTests
         var nearMisses = detail.NearMisses!;
         Assert.That(nearMisses, Has.Count.EqualTo(1), "exactly one unresolved member in the proposed edit");
         var nearMiss = nearMisses[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(nearMiss.DiagnosticId, Is.EqualTo("CS0117"));
             Assert.That(nearMiss.FilePath, Does.EndWith("OrderCheckout.cs"));
@@ -72,7 +72,7 @@ public class NearMissRejectionTests
             Assert.That(nearMiss.Replacement, Is.EqualTo("ShippingKinds.Overnight"));
             Assert.That(nearMiss.Candidates, Is.Not.Empty, "the real candidate list must travel with the near miss");
             Assert.That(nearMiss.Candidates.Any(c => c.Name == "Overnight"), Is.True, "the candidate list must contain Overnight");
-        });
+        }
     }
 
     [Test]

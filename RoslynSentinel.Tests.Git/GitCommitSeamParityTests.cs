@@ -163,27 +163,27 @@ public class GitCommitSeamParityTests
     /// <summary>The composite served exactly <paramref name="calls"/> reads from libgit2: no decline, no recorded failure.</summary>
     private static void AssertServedByLibgit2(FallbackGitReader composite, long calls = 1)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.Libgit2Count, Is.EqualTo(calls), "libgit2 should have answered (last decline: " + composite.LastDeclineReason + ", first failure: " + composite.FirstFallbackReason + ")");
             Assert.That(composite.DeclineCount, Is.Zero, "last decline: " + composite.LastDeclineReason);
             Assert.That(composite.CliFallbackCount, Is.Zero, "first failure: " + composite.FirstFallbackReason);
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     /// <summary>The composite declined <paramref name="calls"/> reads (planned declines, not failures) and the CLI answered them.</summary>
     private static void AssertDeclinedToTheCli(FallbackGitReader composite, long calls = 1)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.DeclineCount, Is.EqualTo(calls), "last decline: " + composite.LastDeclineReason);
             Assert.That(composite.Libgit2Count, Is.Zero);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
-        });
+        }
     }
 
     // ---- ResolveCommitAbbreviation ----
@@ -199,7 +199,7 @@ public class GitCommitSeamParityTests
         // Lengths of 7 and more: a 4-digit prefix could by chance match another object of the repository.
         var lengths = new[] { 7, 12, 40 };
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var length in lengths)
             {
@@ -208,7 +208,7 @@ public class GitCommitSeamParityTests
                 Assert.That(lib.ResolveCommitAbbreviation(repo, abbreviation, Timeout), Is.EqualTo(head), "libgit2 " + length);
                 Assert.That(composite.ResolveCommitAbbreviation(repo, abbreviation, Timeout), Is.EqualTo(head), "composite " + length);
             }
-        });
+        }
         AssertServedByLibgit2(composite, lengths.Length);
     }
 
@@ -219,12 +219,12 @@ public class GitCommitSeamParityTests
         const string unknown = "0123456789abcdef";
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().ResolveCommitAbbreviation(repo, unknown, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().ResolveCommitAbbreviation(repo, unknown, Timeout), Is.Null);
             Assert.That(composite.ResolveCommitAbbreviation(repo, unknown, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -242,12 +242,12 @@ public class GitCommitSeamParityTests
         var abbrev = head[..abbrevLength].ToUpperInvariant();
 
         // "HEAD^{commit}" is a legal rev-parse expression: git answers it, so the decline must hand it over rather than report "no such commit".
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => new Libgit2GitReader().ResolveCommitAbbreviation(repo, "HEAD", Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(() => new Libgit2GitReader().ResolveCommitAbbreviation(repo, abbrev, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.ResolveCommitAbbreviation(repo, "HEAD", Timeout), Is.EqualTo(head));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -280,24 +280,24 @@ public class GitCommitSeamParityTests
         var ambiguous = first[..4];
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().ResolveCommitAbbreviation(repo, ambiguous, Timeout), Is.Null, "git refuses an ambiguous abbreviation");
             Assert.That(() => new Libgit2GitReader().ResolveCommitAbbreviation(repo, ambiguous, Timeout), Throws.TypeOf<NotSupportedException>().With.Message.Contains("more than one"));
             Assert.That(composite.ResolveCommitAbbreviation(repo, ambiguous, Timeout), Is.Null, "the composite never picks one of the two commits");
-        });
+        }
         AssertDeclinedToTheCli(composite);
 
         // The same two commits are told apart as soon as the abbreviation is long enough, by both readers.
         var lib = new Libgit2GitReader();
         var cli = new CliGitReader();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(lib.ResolveCommitAbbreviation(repo, first[..12], Timeout), Is.EqualTo(first));
             Assert.That(lib.ResolveCommitAbbreviation(repo, second[..12], Timeout), Is.EqualTo(second));
             Assert.That(cli.ResolveCommitAbbreviation(repo, first[..12], Timeout), Is.EqualTo(first));
             Assert.That(cli.ResolveCommitAbbreviation(repo, second[..12], Timeout), Is.EqualTo(second));
-        });
+        }
     }
 
     [Test]
@@ -313,12 +313,12 @@ public class GitCommitSeamParityTests
         var cli = new CliGitReader().ResolveCommitAbbreviation(repo, abbreviation, Timeout);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(cli, Is.EqualTo(initial), "premise: git resolves the name to the branch, not to the object");
             Assert.That(() => new Libgit2GitReader().ResolveCommitAbbreviation(repo, abbreviation, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.ResolveCommitAbbreviation(repo, abbreviation, Timeout), Is.EqualTo(cli));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -332,13 +332,13 @@ public class GitCommitSeamParityTests
         var abbreviation = tagObject[..12];
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tagObject, Is.Not.EqualTo(head), "premise: the tag is its own object");
             Assert.That(new CliGitReader().ResolveCommitAbbreviation(repo, abbreviation, Timeout), Is.EqualTo(head), "git peels the tag to its commit");
             Assert.That(() => new Libgit2GitReader().ResolveCommitAbbreviation(repo, abbreviation, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.ResolveCommitAbbreviation(repo, abbreviation, Timeout), Is.EqualTo(head));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -350,12 +350,12 @@ public class GitCommitSeamParityTests
         var abbreviation = tree[..12];
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().ResolveCommitAbbreviation(repo, abbreviation, Timeout), Is.Null);
             Assert.That(() => new Libgit2GitReader().ResolveCommitAbbreviation(repo, abbreviation, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.ResolveCommitAbbreviation(repo, abbreviation, Timeout), Is.Null);
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -368,12 +368,12 @@ public class GitCommitSeamParityTests
         var commit = CommitAll(worktree, "worktree commit");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().ResolveCommitAbbreviation(worktree, commit[..9], Timeout), Is.EqualTo(commit));
             Assert.That(new Libgit2GitReader().ResolveCommitAbbreviation(worktree, commit[..9], Timeout), Is.EqualTo(commit));
             Assert.That(composite.ResolveCommitAbbreviation(worktree, commit[..9], Timeout), Is.EqualTo(commit));
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -411,12 +411,12 @@ public class GitCommitSeamParityTests
         var head = CommitWithMessage(repo, text);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetCommitMessage(repo, head, Timeout), Is.EqualTo(text), "cli");
             Assert.That(new Libgit2GitReader().GetCommitMessage(repo, head, Timeout), Is.EqualTo(text), "libgit2");
             Assert.That(composite.GetCommitMessage(repo, head, Timeout), Is.EqualTo(text), "composite");
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -427,12 +427,12 @@ public class GitCommitSeamParityTests
         var unknown = new string('1', 40);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetCommitMessage(repo, unknown, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().GetCommitMessage(repo, unknown, Timeout), Is.Null);
             Assert.That(composite.GetCommitMessage(repo, unknown, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -448,12 +448,12 @@ public class GitCommitSeamParityTests
         var head = Head(repo);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetCommitMessage(repo, head, Timeout), Is.EqualTo("café latin1\n"), "git re-encodes to UTF-8");
             Assert.That(() => new Libgit2GitReader().GetCommitMessage(repo, head, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetCommitMessage(repo, head, Timeout), Is.EqualTo("café latin1\n"));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -465,11 +465,11 @@ public class GitCommitSeamParityTests
         var head = Head(repo);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => new Libgit2GitReader().GetCommitMessage(repo, head, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetCommitMessage(repo, head, Timeout), Is.EqualTo(new CliGitReader().GetCommitMessage(repo, head, Timeout)));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -483,12 +483,12 @@ public class GitCommitSeamParityTests
         Write(repo, "a.txt", "unstaged edit\n");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().HasStagedChanges(repo, null, Timeout), Is.False);
             Assert.That(new Libgit2GitReader().HasStagedChanges(repo, null, Timeout), Is.False);
             Assert.That(composite.HasStagedChanges(repo, null, Timeout), Is.False);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -506,7 +506,7 @@ public class GitCommitSeamParityTests
             (null, true), (["a.txt"], true), (["README.md"], false), (["README.md", "a.txt"], true), ([], true),
         ];
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var (paths, expected) in cases)
             {
@@ -515,7 +515,7 @@ public class GitCommitSeamParityTests
                 Assert.That(lib.HasStagedChanges(repo, paths, Timeout), Is.EqualTo(expected), "libgit2 " + label);
                 Assert.That(composite.HasStagedChanges(repo, paths, Timeout), Is.EqualTo(expected), "composite " + label);
             }
-        });
+        }
         AssertServedByLibgit2(composite, cases.Length);
     }
 
@@ -529,14 +529,14 @@ public class GitCommitSeamParityTests
         var cli = new CliGitReader();
 
         // --literal-pathspecs: "*.txt" is a file name, not a glob, so nothing is staged under it; ":(top)a.txt" is not magic either.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var path in new[] { "*.txt", ":(top)a.txt", "a.t?t" })
             {
                 Assert.That(cli.HasStagedChanges(repo, [path], Timeout), Is.False, "cli " + path);
                 Assert.That(composite.HasStagedChanges(repo, [path], Timeout), Is.False, "composite " + path);
             }
-        });
+        }
     }
 
     [Test]
@@ -547,12 +547,12 @@ public class GitCommitSeamParityTests
         RunGit(repo, "add", "a.txt");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().HasStagedChanges(repo, null, Timeout), Is.True);
             Assert.That(() => new Libgit2GitReader().HasStagedChanges(repo, null, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.HasStagedChanges(repo, null, Timeout), Is.True);
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -575,11 +575,11 @@ public class GitCommitSeamParityTests
         var directory = Path.Combine(_root, "not-a-repo");
         Directory.CreateDirectory(directory);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().HasStagedChanges(directory, null, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().HasStagedChanges(directory, null, Timeout), Is.Null);
-        });
+        }
     }
 
     // ---- GetInProgressOperation ----
@@ -590,12 +590,12 @@ public class GitCommitSeamParityTests
         var repo = NewRepo("progress-none");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetInProgressOperation(repo, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().GetInProgressOperation(repo, Timeout), Is.Null);
             Assert.That(composite.GetInProgressOperation(repo, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -606,12 +606,12 @@ public class GitCommitSeamParityTests
         StartConflictedMerge(repo);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetInProgressOperation(repo, Timeout), Is.EqualTo("merge"));
             Assert.That(new Libgit2GitReader().GetInProgressOperation(repo, Timeout), Is.EqualTo("merge"));
             Assert.That(composite.GetInProgressOperation(repo, Timeout), Is.EqualTo("merge"));
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -628,7 +628,7 @@ public class GitCommitSeamParityTests
             ("rebase", gitDir => Directory.CreateDirectory(Path.Combine(gitDir, "rebase-merge"))),
         ];
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var (name, arrange) in cases)
             {
@@ -638,7 +638,7 @@ public class GitCommitSeamParityTests
                 Assert.That(lib.GetInProgressOperation(repo, Timeout), Is.EqualTo(name), "libgit2 " + name);
                 Assert.That(composite.GetInProgressOperation(repo, Timeout), Is.EqualTo(name), "composite " + name);
             }
-        });
+        }
         AssertServedByLibgit2(composite, 3);
     }
 
@@ -650,13 +650,13 @@ public class GitCommitSeamParityTests
         StartConflictedMerge(worktree);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetInProgressOperation(worktree, Timeout), Is.EqualTo("merge"));
             Assert.That(composite.GetInProgressOperation(worktree, Timeout), Is.EqualTo("merge"));
             Assert.That(new CliGitReader().GetInProgressOperation(main, Timeout), Is.Null, "the main working tree is not mid-merge");
             Assert.That(composite.GetInProgressOperation(main, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite, 2);
     }
 
@@ -667,11 +667,11 @@ public class GitCommitSeamParityTests
         Directory.CreateDirectory(directory);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetInProgressOperation(directory, Timeout), Is.Null);
             Assert.That(composite.GetInProgressOperation(directory, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -683,12 +683,12 @@ public class GitCommitSeamParityTests
         var repo = NewRepo("upstream-none");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetUpstreamContainingHead(repo, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Is.Null);
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.Null);
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -698,11 +698,11 @@ public class GitCommitSeamParityTests
         var repo = NewRepo("upstream-unborn", initialCommit: false);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.EqualTo(new CliGitReader().GetUpstreamContainingHead(repo, Timeout)));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -734,12 +734,12 @@ public class GitCommitSeamParityTests
         var expected = contained ? expectedName : null;
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetUpstreamContainingHead(repo, Timeout), Is.EqualTo(expected), "cli");
             Assert.That(new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Is.EqualTo(expected), "libgit2");
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.EqualTo(expected), "composite");
-        });
+        }
         AssertServedByLibgit2(composite);
     }
 
@@ -750,12 +750,12 @@ public class GitCommitSeamParityTests
         RunGit(repo, "checkout", "--quiet", "--detach");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetUpstreamContainingHead(repo, Timeout), Is.Null, "git has no branch to read an upstream from");
             Assert.That(() => new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.Null);
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -767,12 +767,12 @@ public class GitCommitSeamParityTests
         RunGit(repo, "update-ref", "-d", "refs/remotes/origin/" + branch);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetUpstreamContainingHead(repo, Timeout), Is.Null);
             Assert.That(() => new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.Null);
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -785,12 +785,12 @@ public class GitCommitSeamParityTests
         RunGit(repo, "branch", "--quiet", "--set-upstream-to=base", branch);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetUpstreamContainingHead(repo, Timeout), Is.EqualTo("base"));
             Assert.That(() => new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.EqualTo("base"));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -801,11 +801,11 @@ public class GitCommitSeamParityTests
         RunGit(repo, "config", "--add", "remote.origin.fetch", "+refs/tags/*:refs/tags/*");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.EqualTo(new CliGitReader().GetUpstreamContainingHead(repo, Timeout)));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -817,11 +817,11 @@ public class GitCommitSeamParityTests
         RunGit(repo, "config", "--unset", $"branch.{branch}.remote");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.EqualTo(new CliGitReader().GetUpstreamContainingHead(repo, Timeout)));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -834,11 +834,11 @@ public class GitCommitSeamParityTests
         RunGit(repo, "branch", "--quiet", "origin/" + branch);
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(() => new Libgit2GitReader().GetUpstreamContainingHead(repo, Timeout), Throws.TypeOf<NotSupportedException>());
             Assert.That(composite.GetUpstreamContainingHead(repo, Timeout), Is.EqualTo(new CliGitReader().GetUpstreamContainingHead(repo, Timeout)));
-        });
+        }
         AssertDeclinedToTheCli(composite);
     }
 
@@ -852,13 +852,13 @@ public class GitCommitSeamParityTests
         var plain = AddLinkedWorktree(main, "upstream-wt-plain");
         var composite = Composite();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new CliGitReader().GetUpstreamContainingHead(tracking, Timeout), Is.EqualTo("origin/" + branch), "cli, tracking worktree");
             Assert.That(composite.GetUpstreamContainingHead(tracking, Timeout), Is.EqualTo("origin/" + branch), "composite, tracking worktree");
             Assert.That(new CliGitReader().GetUpstreamContainingHead(plain, Timeout), Is.Null, "cli, worktree without upstream");
             Assert.That(composite.GetUpstreamContainingHead(plain, Timeout), Is.Null, "composite, worktree without upstream");
-        });
+        }
         AssertServedByLibgit2(composite, 2);
     }
 
@@ -972,7 +972,7 @@ public class GitCommitSeamParityTests
         var composite = Composite();
         var viaComposite = await RunToolScenarioAsync(scenario, composite);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaComposite.Json, Is.EqualTo(viaCli.Json), "tool DTO differs between the composite and the CLI-only reader");
             Assert.That(viaComposite.Facts, Is.EqualTo(viaCli.Facts), "the repository state differs");
@@ -987,7 +987,7 @@ public class GitCommitSeamParityTests
             {
                 Assert.That(composite.DeclineCount, Is.Zero, "nothing in this ordinary repository is declined: " + composite.LastDeclineReason);
             }
-        });
+        }
     }
 
     [Test]
@@ -995,12 +995,12 @@ public class GitCommitSeamParityTests
     {
         var result = await RunToolScenarioAsync("amend-published", Composite());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // System.Text.Json escapes the apostrophe as \u0027.
             Assert.That(result.Json, Does.Contain("HEAD is already contained in its upstream \\u0027origin/").And.Contain("Nothing was amended."));
             Assert.That(result.Facts, Does.Contain("log=second commit,initial commit"), "HEAD was not rewritten");
-        });
+        }
     }
 
     [Test]
@@ -1010,13 +1010,13 @@ public class GitCommitSeamParityTests
         var nothing = await RunToolScenarioAsync("nothing-staged", Composite());
         var merge = await RunToolScenarioAsync("unresolved-merge", Composite());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(failed.Json, Does.Contain("the index now holds 1 staged paths"));
             Assert.That(nothing.Facts, Does.Contain("kind=" + GitErrorCodes.NothingToCommit));
             Assert.That(merge.Json, Does.Contain("mid-merge"));
             Assert.That(merge.Facts, Does.Contain("kind=" + GitErrorCodes.OperationInProgress));
-        });
+        }
     }
 
     [Test]

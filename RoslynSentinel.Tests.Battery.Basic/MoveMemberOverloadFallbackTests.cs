@@ -164,14 +164,14 @@ public class MoveMemberOverloadFallbackTests
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var caller = newTexts[2];
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.SkippedCallSites, Is.Empty, "The call must be rewritten, not skipped.");
             Assert.That(caller, Does.Contain($"return _target.Save({callArgument});"));
             Assert.That(newTexts[1], Does.Contain($"public int Save({movedParameters})"), "The moved overload sits on Target.");
             Assert.That(errors, Is.Empty, "The moved code must compile.");
             Assert.That(BoundContainers(compilation, "Save", "_target"), Is.EqualTo(new[] { "Target" }), "The call binds to Target's member.");
-        });
+        }
     }
 
     private static (InMemoryWorkspace workspace, MemberMoveEngine engine, string callerText) WideningFixture(string receiverFields, params string[] callerBody)
@@ -187,12 +187,12 @@ public class MoveMemberOverloadFallbackTests
 
     private static void AssertNothingWritten(InMemoryWorkspace workspace, string callerText)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(SourceText("public class Source", "int a", "    public int Save(long a) => 2;")), "A refused move must not write.");
             Assert.That(workspace.ReadText("Target.cs"), Is.EqualTo(TargetText()), "A refused move must not write.");
             Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerText), "A refused move must not write.");
-        });
+        }
     }
 
     private static int LineOf(string text, string fragment) => text.Split('\n').ToList().FindIndex(l => l.Contains(fragment)) + 1;
@@ -206,7 +206,7 @@ public class MoveMemberOverloadFallbackTests
 
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(refusal!.Message, Does.Contain($"Caller.cs:{LineOf(callerText, "return a.Save(1);")}"), "Names the file and line.");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(long)"), "Names the method the call would silently bind to.");
@@ -216,7 +216,7 @@ public class MoveMemberOverloadFallbackTests
             Assert.That(refusal.Message, Does.Contain("Alternative that leaves every caller untouched"), "Names the keep-mode alternative.");
             Assert.That(refusal.Message, Does.Contain("[Obsolete] forwarder"), "Says what the keep-mode alternative leaves behind.");
             Assert.That(refusal.Message, Does.Contain("forwarderReceiver"), "Names the receiver parameter the keep mode may need.");
-        });
+        }
         AssertNothingWritten(workspace, callerText);
     }
 
@@ -231,7 +231,7 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.SkippedCallSites, Is.Empty, "A keep mode skips no caller.");
             Assert.That(newTexts[2], Is.EqualTo(callerText), "The caller is left untouched.");
@@ -240,7 +240,7 @@ public class MoveMemberOverloadFallbackTests
             Assert.That(newTexts[1], Does.Contain("public int Save(int a)"), "The moved overload sits on Target.");
             Assert.That(errors, Is.Empty, "The kept forwarder code must compile.");
             Assert.That(BoundContainers(compilation, "Save", "a"), Is.EqualTo(new[] { "Source" }), "The untouched caller still binds to Source.Save(int), now the forwarder.");
-        });
+        }
     }
 
     [Test]
@@ -274,12 +274,12 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Does.Contain("return new Target().Save(1);"));
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "new Target()"), Is.EqualTo(new[] { "Target" }));
-        });
+        }
     }
 
     [Test]
@@ -292,12 +292,12 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Does.Contain("return _other.Save(1);"));
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "_other"), Is.EqualTo(new[] { "Target" }));
-        });
+        }
     }
 
     [Test]
@@ -309,13 +309,13 @@ public class MoveMemberOverloadFallbackTests
         var result = await MoveAsync(workspace, engine, ["Save(int)"]);
 
         var row = rows.Single(r => r.CallExpression.Contains("Save"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.Status, Is.EqualTo(CallSiteStatus.Valid), "The dry-run row is resolvable, as the move treats it.");
             Assert.That(row.SuggestedFix, Is.EqualTo("_target"));
             Assert.That(row.Line, Is.EqualTo(LineOf(callerText, "return a.Save(1);")));
             Assert.That(TextOf(result, "Caller.cs", callerText), Does.Contain("return _target.Save(1);"));
-        });
+        }
     }
 
     [Test]
@@ -328,13 +328,13 @@ public class MoveMemberOverloadFallbackTests
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
         var row = rows.Single(r => r.CallExpression.Contains("Save"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible), "The dry-run row is unresolved, as the move treats it.");
             Assert.That(row.BlockReason, Does.Contain("'Example.Source.Save(long)'"), "The dry run says why.");
             Assert.That(silentFallbacks.Values, Is.EqualTo(new[] { "Example.Source.Save(long)" }));
             Assert.That(refusal!.Message, Does.Contain("Example.Source.Save(long)"));
-        });
+        }
         AssertNothingWritten(workspace, callerText);
     }
 
@@ -347,14 +347,14 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Does.Contain("var x = a.Save(2L);"), "A call that binds to the staying overload is not touched.");
             Assert.That(newTexts[2], Does.Contain("return x + _target.Save(1);"));
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "a"), Is.EqualTo(new[] { "Source" }));
             Assert.That(BoundContainers(compilation, "Save", "_target"), Is.EqualTo(new[] { "Target" }));
-        });
+        }
     }
 
     [Test]
@@ -364,12 +364,12 @@ public class MoveMemberOverloadFallbackTests
 
         var result = await MoveAsync(workspace, engine, ["Save(int)"]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.SkippedCallSites, Is.Empty);
             Assert.That(TextOf(result, "Caller.cs", callerText), Is.EqualTo(callerText));
             Assert.That(TextOf(result, "Target.cs", TargetText()), Does.Contain("public int Save(int a)"));
-        });
+        }
     }
 
     [Test]
@@ -414,12 +414,12 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[0], Does.Contain("public int Run() => this._impl.Save(1) + Save(2L);"), "Only the call that bound to the moved overload is rewritten.");
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "this._impl"), Is.EqualTo(new[] { "Target" }));
-        });
+        }
     }
 
     [Test]
@@ -442,13 +442,13 @@ public class MoveMemberOverloadFallbackTests
 
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Source.cs:{LineOf(sourceText, "Save(1)")}");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(long)"));
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Target.cs"), Is.EqualTo(TargetText()), "A refused move must not write.");
-        });
+        }
     }
 
     [TestCase(MoveMemberOldMember.keepDelegator, TestName = "KeepDelegator_CallersAreLeftAlone")]
@@ -466,14 +466,14 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.SkippedCallSites, Is.Empty);
             Assert.That(newTexts[2], Is.EqualTo(callerText), "Keep modes do not rewrite callers.");
             Assert.That(newTexts[0], Does.Contain("this._impl.Save(a)"), "The forwarder keeps the old overload.");
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "a"), Is.EqualTo(new[] { "Source" }), "The caller still binds to the kept overload.");
-        });
+        }
     }
 
     private static string DerivedSourceText(string stayingMembers, string runBody = "0") => Lines(
@@ -505,7 +505,7 @@ public class MoveMemberOverloadFallbackTests
 
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Caller.cs:{LineOf(callerText, "a.Save(1)")}");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(object)"), "Names the method the call would silently bind to.");
@@ -513,7 +513,7 @@ public class MoveMemberOverloadFallbackTests
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Types.cs"), Is.EqualTo(TypesText("public class Base { }")), "A refused move must not write.");
-        });
+        }
     }
 
     [Test]
@@ -523,11 +523,11 @@ public class MoveMemberOverloadFallbackTests
 
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Source.cs:{LineOf(sourceText, "Save(1)")}");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
-        });
+        }
     }
 
     [Test]
@@ -539,12 +539,12 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Is.EqualTo(callerText), "A pull-up leaves callers alone.");
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "a"), Is.EqualTo(new[] { "Base" }));
-        });
+        }
     }
 
     [Test]
@@ -556,12 +556,12 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Is.EqualTo(callerText), "A pull-up leaves callers alone.");
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "a"), Is.EqualTo(new[] { "Base" }));
-        });
+        }
     }
 
     [Test]
@@ -573,12 +573,12 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Is.EqualTo(callerText));
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "a"), Is.EqualTo(new[] { "Source" }));
-        });
+        }
     }
 
     private static string StaticSourceText() => Lines(
@@ -622,14 +622,14 @@ public class MoveMemberOverloadFallbackTests
 
         var newTexts = AllFiles.Select(f => TextOf(result, f, workspace.ReadText(f))).ToList();
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Does.Contain("var x = Source.Save(2L);"));
             Assert.That(newTexts[2], Does.Contain("return x + Target.Save(1);"));
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "Source"), Is.EqualTo(new[] { "Source" }));
             Assert.That(BoundContainers(compilation, "Save", "Target"), Is.EqualTo(new[] { "Target" }));
-        });
+        }
     }
 
     [Test]
@@ -645,7 +645,7 @@ public class MoveMemberOverloadFallbackTests
         var targetKey = result.Changes.Keys.Single(k => Path.GetFileName(k.ToString()) == "Target.cs");
         var newTexts = new List<string> { TextOf(result, "Source.cs", workspace.ReadText("Source.cs")), result.Changes[targetKey], TextOf(result, "Caller.cs", workspace.ReadText("Caller.cs")), workspace.ReadText("Types.cs") };
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Does.Contain("var x = Source.Save(2L);"));
             Assert.That(newTexts[2], Does.Contain("Target.Save(1)"));
@@ -653,7 +653,7 @@ public class MoveMemberOverloadFallbackTests
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "Source"), Is.EqualTo(new[] { "Source" }));
             Assert.That(BoundContainers(compilation, "Save", "Target"), Is.EqualTo(new[] { "Target" }));
-        });
+        }
     }
 
     [Test]
@@ -668,13 +668,13 @@ public class MoveMemberOverloadFallbackTests
 
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Caller.cs:{LineOf(callerText, "a.Save(1)")}");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(long)"));
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerText), "A refused move must not write.");
-        });
+        }
     }
 
     [Test]
@@ -692,12 +692,12 @@ public class MoveMemberOverloadFallbackTests
         var targetKey = result.Changes.Keys.Single(k => Path.GetFileName(k.ToString()) == "Target.cs");
         var newTexts = new List<string> { TextOf(result, "Source.cs", workspace.ReadText("Source.cs")), result.Changes[targetKey], TextOf(result, "Caller.cs", workspace.ReadText("Caller.cs")), workspace.ReadText("Types.cs") };
         var (errors, compilation) = Compile(newTexts);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newTexts[2], Does.Contain("return new Target().Save(1);"));
             Assert.That(errors, Is.Empty);
             Assert.That(BoundContainers(compilation, "Save", "new Target()"), Is.EqualTo(new[] { "Target" }));
-        });
+        }
     }
 
     [Test]
@@ -717,7 +717,7 @@ public class MoveMemberOverloadFallbackTests
 
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(refusal!.Message, Does.Contain("could not be checked"));
             Assert.That(refusal.Message, Does.Contain("'Source'").And.Contain("'Base'"), "Names the class and the base type.");
@@ -727,6 +727,6 @@ public class MoveMemberOverloadFallbackTests
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Types.cs"), Is.EqualTo(TypesText("public class Base { }")), "A refused move must not write.");
             Assert.That(workspace.ReadText("Other.cs"), Is.EqualTo(otherBaseText), "A refused move must not write.");
-        });
+        }
     }
 }

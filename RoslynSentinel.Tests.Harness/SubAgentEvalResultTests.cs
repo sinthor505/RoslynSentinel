@@ -57,7 +57,7 @@ public class SubAgentEvalResultTests
     {
         var result = SubAgentEvalResult.Build(Run(), BuildSucceededJson, TestsJson, ["a/b.cs"]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Converged, Is.True);
             Assert.That(result.StopReason, Is.EqualTo("ModelFinished"));
@@ -71,7 +71,7 @@ public class SubAgentEvalResultTests
             Assert.That(result.TranscriptPath, Is.EqualTo(@"C:\runs\abc\transcript.json"));
             Assert.That(result.RepeatedFailureSignature, Is.Null);
             Assert.That(result.Notes, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -79,12 +79,12 @@ public class SubAgentEvalResultTests
     {
         var result = SubAgentEvalResult.Build(Run(), BuildFailedJson, testResultJson: null, []);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.BuildSucceeded, Is.False);
             Assert.That(result.BuildErrorCount, Is.EqualTo(4));
             Assert.That(result.Notes, Has.Some.Contains("build did not succeed"));
-        });
+        }
     }
 
     [Test]
@@ -94,14 +94,14 @@ public class SubAgentEvalResultTests
         var result = SubAgentEvalResult.Build(
             Run(AgentStopReason.TurnCapExceeded, longMessage), BuildSucceededJson, TestsJson, []);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Converged, Is.False);
             Assert.That(result.StopReason, Is.EqualTo("TurnCapExceeded"));
             Assert.That(result.FailureExcerpt, Is.Not.Null);
             Assert.That(result.FailureExcerpt!.Length, Is.EqualTo(SubAgentEvalResult.MaxFailureExcerptChars + 3));
             Assert.That(result.FailureExcerpt, Does.EndWith("..."));
-        });
+        }
     }
 
     [Test]
@@ -129,11 +129,11 @@ public class SubAgentEvalResultTests
         const string offloaded = """{"isError":false,"largeResult":{"resultId":"abc","writtenToFile":true}}""";
         var result = SubAgentEvalResult.Build(Run(), offloaded, testResultJson: null, []);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.BuildSucceeded, Is.False);
             Assert.That(result.Notes, Has.Some.Contains("could not be read"));
-        });
+        }
     }
 
     [Test]
@@ -141,11 +141,11 @@ public class SubAgentEvalResultTests
     {
         var result = SubAgentEvalResult.Build(Run(), buildResultJson: null, testResultJson: null, []);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.BuildSucceeded, Is.False);
             Assert.That(result.Notes, Has.Some.Contains("not obtained"));
-        });
+        }
     }
 
     [Test]
@@ -154,12 +154,12 @@ public class SubAgentEvalResultTests
         const string errorEnvelope = """{"isError":true,"errorData":{"errorCode":"TestRunFailed","message":"x"}}""";
         var result = SubAgentEvalResult.Build(Run(), BuildSucceededJson, errorEnvelope, []);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.TestPassedCount, Is.EqualTo(0));
             Assert.That(result.TestFailedCount, Is.EqualTo(0));
             Assert.That(result.Notes, Has.Some.Contains("test result could not be read"));
-        });
+        }
     }
 
     [Test]

@@ -46,11 +46,11 @@ public class MemberOutcomeFollowsCauseTests
             newMemberSource: "public int Value => 7;",
             autoStage: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a SourceInvalid engine outcome must be an error even with autoStage false");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed add must not write");
     }
 
@@ -86,11 +86,11 @@ public class MemberOutcomeFollowsCauseTests
             memberName: "Pending",
             newMemberSource: "Pending = notanint");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a CannotEdit engine outcome must be an error, not a success");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed replace must not write");
     }
 
@@ -108,11 +108,11 @@ public class MemberOutcomeFollowsCauseTests
             namespaceName: "System.Text",
             autoStage: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a DocumentNotFound engine outcome must be an error even with autoStage false");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "the existing fixture must be untouched");
     }
 
@@ -129,13 +129,13 @@ public class MemberOutcomeFollowsCauseTests
             memberName: "Pending",
             newMemberSource: "Pending = notanint");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an invalid enum value must be an error");
             Assert.That(result.ErrorData?.Message, Does.Contain("ModifyEnum(reason:"), "the recovery hint must name ModifyEnum");
             Assert.That(result.ErrorData?.Message, Does.Contain("enumName: "), "the recovery hint must name the enumName argument");
             Assert.That(result.ErrorData?.Message, Does.Contain("OrderState"), "the recovery hint must name the enum");
-        });
+        }
     }
 
     [Test]
@@ -172,11 +172,11 @@ public class MemberOutcomeFollowsCauseTests
             newMemberSource: "public int Broken( =>",
             insertAfterMemberName: "Existing");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an unparsable member source must be an error");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed add must not write");
     }
 }

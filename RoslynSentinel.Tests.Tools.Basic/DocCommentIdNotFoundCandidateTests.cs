@@ -73,7 +73,7 @@ public class DocCommentIdNotFoundCandidateTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         var message = result.ErrorData?.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("CalcDisc"), "the similar declared method is named");
             Assert.That(message, Does.Contain(OrderPricingFixture.FileName), "the candidate's declaring file is named");
@@ -85,7 +85,7 @@ public class DocCommentIdNotFoundCandidateTests
             Assert.That(message, Does.Not.Contain("CalcDsc(System.Decimal"), "the corrected call does not repeat the misspelt id");
             Assert.That(message, Does.Contain($"project '{ProjectName}'"), "the scope names the project searched");
             Assert.That(message, Does.Not.Contain("no longer resolves"));
-        });
+        }
     }
 
     [Test]
@@ -96,7 +96,7 @@ public class DocCommentIdNotFoundCandidateTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         var message = result.ErrorData?.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("ApplyLoyaltyBonus"));
             Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
@@ -105,7 +105,7 @@ public class DocCommentIdNotFoundCandidateTests
             Assert.That(message, Does.Contain("the symbol does not exist in this solution."));
             Assert.That(message, Does.Not.Contain("tell the user"));
             Assert.That(message, Does.Not.Contain("no longer resolves"));
-        });
+        }
     }
 
     [Test]
@@ -116,7 +116,7 @@ public class DocCommentIdNotFoundCandidateTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
         var message = result.ErrorData?.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("CalcDisc"));
             Assert.That(message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
@@ -124,7 +124,7 @@ public class DocCommentIdNotFoundCandidateTests
                 "the option is the request's own PreviewRenameImpact call (its projectName) with only the id corrected");
             Assert.That(message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
             Assert.That(message, Does.Not.Contain("no longer resolves"));
-        });
+        }
     }
 
     [Test]
@@ -154,14 +154,14 @@ public class DocCommentIdNotFoundCandidateTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), result.ErrorData.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("missing its parameter list"));
             Assert.That(result.ErrorData.Message, Does.Contain("M:Fixture.Overloaded.Get(System.Int32)"));
             Assert.That(result.ErrorData.Message, Does.Contain("M:Fixture.Overloaded.Get(System.String)"));
             Assert.That(result.ErrorData.Message, Does.Contain("the one you mean"));
             Assert.That(workspace.ReadText("Overloaded.cs"), Does.Contain("public int Get(string s)"), "nothing was deleted");
-        });
+        }
     }
 
     [Test]
@@ -178,13 +178,13 @@ public class DocCommentIdNotFoundCandidateTests
         Assert.That(result.ErrorData.Message, Does.Contain("CalcDisc"));
         Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
         var filePath = workspace.PathOf(OrderPricingFixture.FileName);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
             Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath), ("projectName", "InMemoryProject"), ("docCommentId", CorrectedCalcDiscId))),
                 "the option is the request's own DeleteUnusedSymbol call (its filePath and projectName) with only the id corrected");
             Assert.That(result.ErrorData.Message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
-        });
+        }
     }
 
     [Test]
@@ -198,14 +198,14 @@ public class DocCommentIdNotFoundCandidateTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("No symbol in the solution has a similar name"));
             Assert.That(result.ErrorData.Message, Does.Contain("the symbol does not exist in this solution."));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
             Assert.That(result.ErrorData.Message, Does.Not.Contain("DeleteUnusedSymbol("), "no candidate, so no retry call");
             Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
-        });
+        }
     }
 
     [Test]
@@ -216,12 +216,12 @@ public class DocCommentIdNotFoundCandidateTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
         var message = result.ErrorData?.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
             Assert.That(message, Does.Contain("the symbol does not exist in this solution."));
             Assert.That(message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
             Assert.That(message, Does.Not.Contain("PreviewRenameImpact("), "no candidate, so no retry call");
-        });
+        }
     }
 }

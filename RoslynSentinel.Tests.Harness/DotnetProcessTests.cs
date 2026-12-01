@@ -30,13 +30,13 @@ public class DotnetProcessTests
                 DotnetProcess.BuildAsync(projectPath, Path.Combine(directory, "out"), TimeSpan.FromMilliseconds(750)));
 
             stopwatch.Stop();
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(ex.Message, Does.Contain("after 0.75 seconds"));
                 Assert.That(ex.Message, Does.Not.Contain("10 minutes"));
                 Assert.That(ex.Message, Does.Contain(projectPath));
                 Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(30)), "the build must be stopped at the timeout");
-            });
+            }
         }
         finally
         {

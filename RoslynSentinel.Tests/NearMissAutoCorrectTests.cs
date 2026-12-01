@@ -90,7 +90,7 @@ public class NearMissAutoCorrectTests
             oldContent: OriginalLine,
             newContent: SlippedLine);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, "a unique near miss is corrected and written instead of rejected");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("ShippingKinds.Overnight").And.Not.Contain("Oovernight"));
@@ -101,7 +101,7 @@ public class NearMissAutoCorrectTests
             Assert.That(scope.Records[0].Applied, Is.True, "the substitution was written");
             Assert.That(scope.Records[0].From, Is.EqualTo("Oovernight"));
             Assert.That(scope.Records[0].To, Is.EqualTo("Overnight"));
-        });
+        }
     }
 
     [Test]
@@ -122,12 +122,12 @@ public class NearMissAutoCorrectTests
         Assert.That(detail.NearMisses, Is.Not.Null, "the near miss hint still rides along with the rejection");
         Assert.That(detail.NearMisses!, Has.Count.EqualTo(1));
         var candidateNames = detail.NearMisses![0].Candidates.Select(c => c.Name).ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(candidateNames, Does.Contain("Overnight"));
             Assert.That(candidateNames, Does.Contain("Overnights"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "the rejected edit wrote nothing");
-        });
+        }
     }
 
     [Test]
@@ -145,12 +145,12 @@ public class NearMissAutoCorrectTests
 
         Assert.That(result.IsError, Is.True, "an error that is not a near miss means no partial fix");
         var detail = DetailOf(result.ErrorData);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(detail.Diagnostics, Has.Some.Matches<DiagnosticInfo>(d => d!.Id == "CS0117"), "the slip is among the diagnostics");
             Assert.That(detail.Diagnostics, Has.Some.Matches<DiagnosticInfo>(d => d!.Id == "CS0029"), "the unrelated error is among the diagnostics");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "the slip is not fixed and nothing is written");
-        });
+        }
     }
 
     [Test]
@@ -189,14 +189,14 @@ public class NearMissAutoCorrectTests
             oldContent: OriginalLine,
             newContent: SlippedLine);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "with the option off the slip is rejected as before");
             Assert.That(DetailOf(result.ErrorData).NearMisses![0].Replacement, Is.EqualTo("ShippingKinds.Overnight"));
             Assert.That(result.Findings?.Any(f => f.Message.Contains("Corrected a misspelled name")) ?? false, Is.False,
                 "no substitution finding when the option is off");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "the rejected edit wrote nothing");
-        });
+        }
     }
 
     [Test]
@@ -214,10 +214,10 @@ public class NearMissAutoCorrectTests
 
         Assert.That(result.IsError, Is.False, "a unique near miss is corrected and written");
         var messages = result.Findings?.Select(f => f.Message).ToList() ?? [];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(messages, Has.Some.Contains("ShippingKinds.Overnight"), "Hide mode states the corrected line");
             Assert.That(messages.Any(m => m.Contains("Oovernight")), Is.False, "Hide mode never names the wrong spelling");
-        });
+        }
     }
 }

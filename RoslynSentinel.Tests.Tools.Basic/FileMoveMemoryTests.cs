@@ -45,12 +45,12 @@ public class FileMoveMemoryTests
         var memory = new FileMoveMemory();
         memory.Record(P("Calc.cs"), P("StandardCalc.cs"), "RenameSymbol");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(memory.TryGetCurrentPath(P("Other.cs"), out _, out _), Is.False);
             Assert.That(memory.TryGetCurrentPath(P("StandardCalc.cs"), out _, out _), Is.False, "the new path was not moved");
             Assert.That(memory.TryGetCurrentPath("", out _, out _), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class FileMoveMemoryTests
         var fromA = memory.TryGetCurrentPath(P("A.cs"), out var currentFromA, out var toolFromA);
         var fromB = memory.TryGetCurrentPath(P("B.cs"), out var currentFromB, out var toolFromB);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fromA, Is.True);
             Assert.That(currentFromA, Is.EqualTo(P("C.cs")));
@@ -71,7 +71,7 @@ public class FileMoveMemoryTests
             Assert.That(fromB, Is.True);
             Assert.That(currentFromB, Is.EqualTo(P("C.cs")));
             Assert.That(toolFromB, Is.EqualTo("SyncTypeAndFilename"));
-        });
+        }
     }
 
     [Test]
@@ -81,12 +81,12 @@ public class FileMoveMemoryTests
         memory.Record(P("A.cs"), P("B.cs"), "RenameSymbol");
         memory.Record(P("B.cs"), P("A.cs"), "RenameSymbol");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(memory.TryGetCurrentPath(P("A.cs"), out _, out _), Is.False, "the file is at A again");
             Assert.That(memory.TryGetCurrentPath(P("B.cs"), out var current, out _), Is.True);
             Assert.That(current, Is.EqualTo(P("A.cs")));
-        });
+        }
     }
 
     [Test]
@@ -119,11 +119,11 @@ public class FileMoveMemoryTests
         memory.Record(P("Calc.cs"), P("CALC.cs"), "RenameSymbol");
         memory.Record("", P("X.cs"), "RenameSymbol");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(memory.TryGetCurrentPath(P("Calc.cs"), out _, out _), Is.False);
             Assert.That(memory.TryGetCurrentPath(P("X.cs"), out _, out _), Is.False);
-        });
+        }
     }
 
     // Cleared on a (re)load: LoadSolutionAsync calls FileMoveMemory.Shared.Clear(); the contract it relies on is Clear on the shared instance.
@@ -261,10 +261,10 @@ public class FileMoveMemoryTests
     {
         var plain = FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3, movedToPath: P("StandardCalc.cs")), Is.EqualTo(plain));
             Assert.That(FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3, movedByTool: "RenameSymbol"), Is.EqualTo(plain));
-        });
+        }
     }
 }

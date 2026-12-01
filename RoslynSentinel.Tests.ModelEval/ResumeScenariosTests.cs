@@ -23,7 +23,7 @@ public class ResumeScenariosTests
     {
         var scenario = ResumeScenarios.StaleCallerEditAfterRename;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(scenario.Id, Is.EqualTo(ResumeScenarios.StaleCallerEditAfterRenameId));
             Assert.That(scenario.ScenarioType, Is.EqualTo(2));
@@ -33,7 +33,7 @@ public class ResumeScenariosTests
             Assert.That(scenario.ResumeTranscript, Is.EqualTo(CaptureFileName));
             Assert.That(scenario.TurnCap, Is.EqualTo(8));
             Assert.That(scenario.SourceRun, Is.Not.Empty);
-        });
+        }
     }
 
     [Test]
@@ -50,7 +50,7 @@ public class ResumeScenariosTests
     {
         var scenario = ResumeScenarios.StaleWorkspaceAfterRename;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(scenario.Id, Is.EqualTo(ResumeScenarios.StaleWorkspaceAfterRenameId));
             Assert.That(scenario.ScenarioType, Is.EqualTo(4));
@@ -60,15 +60,15 @@ public class ResumeScenariosTests
             Assert.That(scenario.ResumeFaultTool, Is.EqualTo("ReplaceSnippet"));
             Assert.That(scenario.ResumeFaultSeeded, Is.False);
             Assert.That(scenario.ResumeFaultArguments, Does.Contain("{SOLUTION}"));
-        });
+        }
 
         using var arguments = System.Text.Json.JsonDocument.Parse(scenario.ResumeFaultArguments!);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(arguments.RootElement.GetProperty("filePath").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.String));
             Assert.That(arguments.RootElement.GetProperty("oldContent").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.String));
             Assert.That(arguments.RootElement.GetProperty("newContent").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.String));
-        });
+        }
     }
 
     [Test]
@@ -85,7 +85,7 @@ public class ResumeScenariosTests
     {
         var scenario = ResumeScenarios.FailedLastCallStaleOldContent;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(scenario.Id, Is.EqualTo(ResumeScenarios.FailedLastCallStaleOldContentId));
             Assert.That(scenario.ScenarioType, Is.EqualTo(4));
@@ -95,16 +95,16 @@ public class ResumeScenariosTests
             Assert.That(scenario.ResumeFaultTool, Is.EqualTo("ReplaceSnippet"));
             Assert.That(scenario.ResumeFaultSeeded, Is.True);
             Assert.That(scenario.ResumeFaultArguments, Does.Contain("{SOLUTION}"));
-        });
+        }
 
         using var arguments = System.Text.Json.JsonDocument.Parse(scenario.ResumeFaultArguments!);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(arguments.RootElement.GetProperty("filePath").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.String));
             Assert.That(arguments.RootElement.GetProperty("oldContent").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.String));
             Assert.That(arguments.RootElement.GetProperty("newContent").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.String));
             Assert.That(arguments.RootElement.GetProperty("oldContent").GetString(), Does.Contain("CalcDisc"));
-        });
+        }
     }
 
     [Test]
@@ -121,12 +121,12 @@ public class ResumeScenariosTests
     [Test]
     public void ResumeRecoverScenarios_EndOnCorrectFinalState()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ResumeScenarios.StaleCallerEditAfterRename.EndOnCorrectFinalState, Is.True);
             Assert.That(ResumeScenarios.StaleWorkspaceAfterRename.EndOnCorrectFinalState, Is.True);
             Assert.That(ResumeScenarios.FailedLastCallStaleOldContent.EndOnCorrectFinalState, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -134,11 +134,11 @@ public class ResumeScenariosTests
     {
         var scenario = FaultScenarios.RenameSymbolNoSuchMethod;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(scenario.ResumeTranscript, Is.Null);
             Assert.That(scenario.EndOnCorrectFinalState, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -192,7 +192,7 @@ public class ResumeScenariosTests
     {
         var source = TranscriptResume.Load(ResumeScenarios.CapturePath(CaptureFileName));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(source.Turns, Has.Count.EqualTo(12));
             Assert.That(source.Turns[3].ToolCalls[0].ToolName, Is.EqualTo("RenameSymbol"));
@@ -201,7 +201,7 @@ public class ResumeScenariosTests
             Assert.That(source.ToolSchemas!.Keys, Does.Contain("ReplaceSnippet"));
             Assert.That(string.IsNullOrEmpty(source.CommitHash), Is.False);
             Assert.That(source.SystemPrompt, Does.Contain("BLOCKED:"));
-        });
+        }
     }
 
     // ---- ClassifyCheckout ----
@@ -253,14 +253,14 @@ public class ResumeScenariosTests
     {
         var authoredOnly = FaultScenarios.RenameSymbolTypo;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ResumeScenarios.StaleCallerEditAfterRename.IsResumeSample, Is.True);
             Assert.That(ResumeScenarios.StaleWorkspaceAfterRename.IsResumeSample, Is.True);
             Assert.That(ResumeScenarios.FailedLastCallStaleOldContent.IsResumeSample, Is.True);
             Assert.That(FaultScenarios.RenameSymbolNoSuchMethod.IsResumeSample, Is.False);
             Assert.That(authoredOnly.IsResumeSample, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -270,12 +270,12 @@ public class ResumeScenariosTests
         var seededTranscript = ResumeScenarios.FailedLastCallStaleOldContent;
         var authoredOnly = FaultScenarios.RenameSymbolTypo;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(staleCaller.ResumeTurnCap, Is.EqualTo(staleCaller.ResumeKeepTurns + staleCaller.TurnCap));
             Assert.That(seededTranscript.ResumeTurnCap, Is.EqualTo(seededTranscript.ResumeKeepTurns + 1 + seededTranscript.TurnCap));
             Assert.That(authoredOnly.ResumeTurnCap, Is.EqualTo(1 + authoredOnly.TurnCap));
-        });
+        }
     }
 
     [Test]
@@ -291,10 +291,10 @@ public class ResumeScenariosTests
         var authored = TranscriptResume.BuildAuthoredFaultTurn(
             RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests.NextSeedTurnNumber([]), "RenameSymbol", "{}", "x", true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests.NextSeedTurnNumber([seeded]), Is.EqualTo(2));
             Assert.That(authored.TurnNumber, Is.EqualTo(1));
-        });
+        }
     }
 }

@@ -599,14 +599,14 @@ public class GitCasCommitTests
     public void HeadPlusPaths_Declines_ForBadPaths()
     {
         var dir = NewRepo(_root, "bad-paths");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             AssertDeclined(Libgit2GitReader.CommitWithCompareAndSwap(dir, "x\n", CasCommitTreeSource.HeadPlusPaths, null), "at least one path");
             AssertDeclined(CommitPaths(dir, "x\n"), "at least one path");
             AssertDeclined(CommitPaths(dir, "x\n", "./a.txt"), "clean repo-relative");
             AssertDeclined(CommitPaths(dir, "x\n", "a//b"), "clean repo-relative");
             AssertDeclined(CommitPaths(dir, "x\n", "nothing-here.txt"), "matches nothing");
-        });
+        }
         AssertNoLockLeft(dir);
     }
 

@@ -169,7 +169,7 @@ public class DiskWriteRoundTripTests
             var writtenText = Encoding.UTF8.GetString(writtenBytes);
             var finalEol = EolUtilities.DetectDominantEol(writtenText);
             Assert.That(finalEol, Is.EqualTo("\n"), "Written content should be LF");
-            Assert.That(writtenText.Contains("\r\n"), Is.False, "Should not have CRLF");
+            Assert.That(writtenText, Does.Not.Contain("\r\n"), "Should not have CRLF");
         }
         finally
         {

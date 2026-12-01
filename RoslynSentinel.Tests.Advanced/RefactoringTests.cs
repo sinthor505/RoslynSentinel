@@ -87,7 +87,7 @@ public class RefactoringTests
         var docText = result.PendingChanges.FirstOrDefault().Value;
 
         Assert.That(docText, Contains.Substring("OrderId2"));
-        Assert.That(result.ResidualMentions?.Count == 0);
+        Assert.That(result.ResidualMentions?.Count, Is.EqualTo(0));
     }
 
     [Test]

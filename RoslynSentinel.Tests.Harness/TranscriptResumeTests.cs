@@ -90,14 +90,14 @@ public class TranscriptResumeTests
             var viaFolder = TranscriptResume.Load(TranscriptResume.ResolveTranscriptPath(folder));
             var viaFile = TranscriptResume.Load(TranscriptResume.ResolveTranscriptPath(Path.Combine(folder, "transcript.json")));
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(viaFolder.SystemPrompt, Is.EqualTo("sys"));
                 Assert.That(viaFolder.UserPrompt, Is.EqualTo("usr"));
                 Assert.That(viaFolder.Turns.Select(t => t.ToolCalls.Single().ToolName), Is.EqualTo(new[] { "ReadFile", "ReplaceSnippet" }));
                 Assert.That(viaFolder.Turns[1].ModelMessage.ToolCalls.Single().Id, Is.EqualTo("call_2"));
                 Assert.That(viaFile.Turns, Has.Count.EqualTo(2));
-            });
+            }
         }
         finally
         {
@@ -125,23 +125,23 @@ public class TranscriptResumeTests
 
         var rewritten = TranscriptResume.RewriteFixtureDirectory(text, NewDirectory);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rewritten, Does.Not.Contain(OldGuidFolder));
             Assert.That(rewritten, Does.Contain(@"`C:\work\tmp\RoslynSentinelTests_11111111-2222-3333-4444-555555555555\ContosoOrders.Core/a.cs`"));
             Assert.That(rewritten, Does.Contain("\"C:/work/tmp/RoslynSentinelTests_11111111-2222-3333-4444-555555555555/ContosoOrders.Core/b.cs\""));
             Assert.That(rewritten, Does.Contain("\"C:\\\\work\\\\tmp\\\\RoslynSentinelTests_11111111-2222-3333-4444-555555555555\\\\x\""));
-        });
+        }
     }
 
     [Test]
     public void RewriteFixtureDirectory_TextWithoutAFixturePath_IsUnchanged()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(TranscriptResume.RewriteFixtureDirectory("no path here: C:\\other\\dir", NewDirectory), Is.EqualTo("no path here: C:\\other\\dir"));
             Assert.That(TranscriptResume.RewriteFixtureDirectory(null, NewDirectory), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -158,11 +158,11 @@ public class TranscriptResumeTests
             Is.EqualTo(
                 "case \"Overnight\": return 1; Kind == \"Standard\" || x == \\\"Express\\\" || y == \\\"Pickup\\\"; " +
                 "ShippingKinds.Overnight = \"nextday\"; the overnight literal; \"overnights\"; \"mode\":\"symbol\""));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(TranscriptResume.CapitalizeShippingKindLiterals(null), Is.Null);
             Assert.That(TranscriptResume.CapitalizeShippingKindLiterals(""), Is.EqualTo(""));
-        });
+        }
     }
 
     [Test]
@@ -172,7 +172,7 @@ public class TranscriptResumeTests
 
         var rewritten = TranscriptResume.RewriteTurnsText([original], text => text?.Replace("a", "b")).Single();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rewritten.ModelMessage.Content, Is.EqualTo(original.ModelMessage.Content), "no 'a' in the content, so unchanged");
             Assert.That(rewritten.ModelMessage.ToolCalls[0].ArgumentsJson, Is.EqualTo("{\"q\":\"b\"}"));
@@ -182,7 +182,7 @@ public class TranscriptResumeTests
             Assert.That(rewritten.ToolCalls[0].ToolCallId, Is.EqualTo("call_2"));
             Assert.That(rewritten.TurnNumber, Is.EqualTo(2));
             Assert.That(original.ToolCalls[0].ResultJson, Is.EqualTo("{\"r\":\"a\"}"), "the source turn is not modified");
-        });
+        }
     }
 
     [Test]
@@ -193,7 +193,7 @@ public class TranscriptResumeTests
 
         var rewritten = TranscriptResume.RewriteTurns([original], NewDirectory).Single();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rewritten.ToolCalls[0].ArgumentsJson, Does.Contain("C:/work/tmp/RoslynSentinelTests_11111111"));
             Assert.That(rewritten.ToolCalls[0].ResultJson, Does.Contain("C:/work/tmp/RoslynSentinelTests_11111111"));
@@ -201,7 +201,7 @@ public class TranscriptResumeTests
             Assert.That(rewritten.ModelMessage.ToolCalls[0].Id, Is.EqualTo(original.ModelMessage.ToolCalls[0].Id));
             Assert.That(rewritten.ToolCalls[0].ToolCallId, Is.EqualTo(original.ToolCalls[0].ToolCallId));
             Assert.That(original.ToolCalls[0].ArgumentsJson, Does.Contain(OldGuidFolder), "the source turn is not modified");
-        });
+        }
     }
 
     [Test]
@@ -255,13 +255,13 @@ public class TranscriptResumeTests
 
         var rewritten = TranscriptResume.RewriteTurns([original], NewDirectory).Single();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rewritten.ToolCalls[0].TrailingText, Does.Contain(NewDirectory.Replace('\\', '/')), "the forward-slash input keeps its slash style");
             Assert.That(rewritten.ToolCalls[0].TrailingText, Does.Not.Contain(OldGuidFolder));
             Assert.That(rewritten.ToolCalls[1].TrailingText, Is.Null);
             Assert.That(original.ToolCalls[0].TrailingText, Does.Contain(OldGuidFolder), "the source turn is not modified");
-        });
+        }
     }
 
     [Test]
@@ -269,7 +269,7 @@ public class TranscriptResumeTests
     {
         var turn = TranscriptResume.BuildAuthoredFaultTurn(12, "ReplaceSnippet", "{\"filePath\":\"a.cs\"}", Rejection, isError: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(turn.TurnNumber, Is.EqualTo(12));
             Assert.That(turn.ModelMessage.Role, Is.EqualTo("assistant"));
@@ -281,7 +281,7 @@ public class TranscriptResumeTests
             Assert.That(turn.ToolCalls[0].ToolCallId, Is.EqualTo("authored-fault-12"));
             Assert.That(turn.ToolCalls[0].ResultJson, Is.EqualTo(Rejection));
             Assert.That(turn.ToolCalls[0].IsError, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -294,7 +294,7 @@ public class TranscriptResumeTests
             ("ReplaceSnippet", args, "dup", false),
         ]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(turn.TurnNumber, Is.EqualTo(1));
             Assert.That(turn.ModelMessage.Role, Is.EqualTo("assistant"));
@@ -312,7 +312,7 @@ public class TranscriptResumeTests
             Assert.That(turn.ToolCalls[1].ResultJson, Is.EqualTo("dup"));
             Assert.That(turn.ToolCalls[0].IsError, Is.False);
             Assert.That(turn.ToolCalls[1].IsError, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -320,13 +320,13 @@ public class TranscriptResumeTests
     {
         var turn = TranscriptResume.BuildAuthoredFaultTurn(5, [("ReplaceSnippet", "{}", Rejection, true)]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(turn.ModelMessage.ToolCalls, Has.Count.EqualTo(1));
             Assert.That(turn.ModelMessage.ToolCalls[0].Id, Is.EqualTo("authored-fault-5"));
             Assert.That(turn.ToolCalls, Has.Count.EqualTo(1));
             Assert.That(turn.ToolCalls[0].ToolCallId, Is.EqualTo("authored-fault-5"));
-        });
+        }
     }
 
     [Test]
@@ -351,12 +351,12 @@ public class TranscriptResumeTests
 
         var mismatches = await TranscriptReplayCountingAsync(turns, calls, log, replayedIsError: _ => false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(calls, Is.EqualTo(new[] { "ReadFile:args_1", "ReplaceSnippet:args_2", "ReplaceSnippet:args_3" }));
             Assert.That(mismatches, Is.EqualTo(2), "both recorded rejections replayed as successes");
             Assert.That(log.Count(l => l.StartsWith("*** MISMATCH")), Is.EqualTo(2));
-        });
+        }
     }
 
     [Test]
@@ -383,7 +383,7 @@ public class TranscriptResumeTests
             (tool, _, _) => Task.FromResult(($"r:{tool}", tool == "ReplaceSnippet")),
             CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(replayed, Has.Count.EqualTo(2));
             Assert.That(replayed[0].RecordedResultText, Is.EqualTo("{\"ok\":1}"));
@@ -391,7 +391,7 @@ public class TranscriptResumeTests
             Assert.That(replayed[1].RecordedResultText, Is.EqualTo("{\"rejected\":2}"));
             Assert.That(replayed[1].ReplayedResultText, Is.EqualTo("r:ReplaceSnippet"));
             Assert.That(replayed.Any(call => call.Mismatch), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -407,12 +407,12 @@ public class TranscriptResumeTests
             CancellationToken.None,
             log.Add);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(replayed, Has.Count.EqualTo(1));
             Assert.That(replayed[0].Mismatch, Is.True);
             Assert.That(log.Any(line => line.Contains("MISMATCH")), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -596,11 +596,11 @@ public class TranscriptResumeTests
             (_, _, _) => Task.FromResult(("r", false)),
             CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(detailed.Count(call => call.Mismatch), Is.EqualTo(1));
             Assert.That(counted, Is.EqualTo(detailed.Count(call => call.Mismatch)));
-        });
+        }
     }
 
     // ---- results.csv row ----
@@ -624,7 +624,7 @@ public class TranscriptResumeTests
         var row = TranscriptResume.BuildRow(
             1, new LoopAssistOptions(true, "assistant"), keepTurns: 3, continueTurns: 3, turns, assistCount: 2, "TurnCapExceeded");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.FirstNewToolName, Is.EqualTo("ReplaceSnippet"));
             Assert.That(row.FirstCallIdenticalToRejected, Is.True);
@@ -632,7 +632,7 @@ public class TranscriptResumeTests
             Assert.That(row.NewCalls, Is.EqualTo("ReplaceSnippet(rejected);ReadFile(ok);ReplaceSnippet(ok)"));
             Assert.That(row.ToCsvLine(), Is.EqualTo(
                 "1,on,assistant,ReplaceSnippet,true,false,2,TurnCapExceeded,ReplaceSnippet(rejected);ReadFile(ok);ReplaceSnippet(ok),"));
-        });
+        }
     }
 
     [Test]
@@ -648,14 +648,14 @@ public class TranscriptResumeTests
         var row = TranscriptResume.BuildRow(
             4, LoopAssistOptions.Off, keepTurns: 2, continueTurns: 3, turns, assistCount: 0, "ModelFinished");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.FirstNewToolName, Is.EqualTo("RenameSymbol"));
             Assert.That(row.FirstCallIdenticalToRejected, Is.False);
             Assert.That(row.ReachedRenameSymbolWithinTurns, Is.True);
             Assert.That(row.Role, Is.EqualTo("n/a"));
             Assert.That(row.ToCsvLine(), Is.EqualTo("4,off,n/a,RenameSymbol,false,true,0,ModelFinished,RenameSymbol(ok),"));
-        });
+        }
     }
 
     [Test]
@@ -665,12 +665,12 @@ public class TranscriptResumeTests
 
         var row = TranscriptResume.BuildRow(2, LoopAssistOptions.Off, 1, 3, turns, 0, "ModelFinished");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.FirstNewToolName, Is.Empty);
             Assert.That(row.FirstCallIdenticalToRejected, Is.False);
             Assert.That(row.NewCalls, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -678,12 +678,12 @@ public class TranscriptResumeTests
     {
         var row = TranscriptResume.BuildHarnessErrorRow(3, new LoopAssistOptions(true, "user"), "boom, \"quoted\"\r\nsecond line");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.IsHarnessError, Is.True);
             Assert.That(row.StopReason, Is.EqualTo("HarnessError"));
             Assert.That(row.ToCsvLine(), Is.EqualTo("3,on,user,,false,false,0,HarnessError,,\"boom, \"\"quoted\"\" second line\""));
-        });
+        }
     }
 
     [Test]
@@ -697,14 +697,14 @@ public class TranscriptResumeTests
             TranscriptResume.AppendRow(csv, TranscriptResume.BuildHarnessErrorRow(2, LoopAssistOptions.Off, "e2"));
 
             var lines = File.ReadAllLines(csv);
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(lines, Has.Length.EqualTo(3));
                 Assert.That(lines[0], Is.EqualTo(ResumeSampleRow.CsvHeader));
                 Assert.That(lines[0], Does.StartWith("sampleIndex,loopAssist,role,firstNewToolName,firstCallIdenticalToRejected,reachedRenameSymbolWithinTurns,assistCount"));
                 Assert.That(lines[1], Does.StartWith("1,off,n/a,"));
                 Assert.That(lines[2], Does.StartWith("2,off,n/a,"));
-            });
+            }
         }
         finally
         {

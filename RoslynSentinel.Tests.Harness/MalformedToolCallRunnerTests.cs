@@ -72,7 +72,7 @@ public class MalformedToolCallRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var turn1Assists = result.Transcript.Turns[0].Assists;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(2));
@@ -82,7 +82,7 @@ public class MalformedToolCallRunnerTests
             Assert.That(result.Transcript.AssistCount, Is.EqualTo(1));
             Assert.That(_handler.RequestBodies, Has.Count.EqualTo(2));
             Assert.That(_handler.RequestBodies[1], Does.Contain(NudgePrefix));
-        });
+        }
     }
 
     [Test]
@@ -95,12 +95,12 @@ public class MalformedToolCallRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.MalformedToolCall));
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(2));
             Assert.That(result.TurnCount, Is.EqualTo(2));
-        });
+        }
     }
 
     [Test]
@@ -123,12 +123,12 @@ public class MalformedToolCallRunnerTests
             .SelectMany(t => t.Assists ?? Enumerable.Empty<AgentAssist>())
             .Where(a => a.Kind == AgentAssist.MalformedToolCallKind)
             .ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(4));
             Assert.That(malformedAssists, Has.Count.EqualTo(2));
-        });
+        }
     }
 
     [Test]
@@ -138,11 +138,11 @@ public class MalformedToolCallRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Transcript.Turns[0].Assists, Is.Null);
-        });
+        }
     }
 
     private ModelAgentRunner NewRunner(params ScriptedTurn[] script)

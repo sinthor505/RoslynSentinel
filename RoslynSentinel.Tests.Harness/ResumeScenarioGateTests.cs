@@ -29,11 +29,11 @@ public class ResumeScenarioGateTests
             new Dictionary<string, JsonElement> { ["ReadFile"] = Schema("string") },
             new Dictionary<string, string> { ["ReadFile"] = ReadFileDescription });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InconclusiveReason, Is.Empty);
             Assert.That(result.SchemaDrift, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -49,11 +49,11 @@ public class ResumeScenarioGateTests
             new Dictionary<string, JsonElement> { ["ReadFile"] = Schema("string") },
             new Dictionary<string, string> { ["ReadFile"] = "Reads a file from disk, with line numbers." });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InconclusiveReason, Is.Empty);
             Assert.That(result.SchemaDrift, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -69,13 +69,13 @@ public class ResumeScenarioGateTests
             new Dictionary<string, JsonElement> { ["ReadFile"] = Schema("integer") },
             new Dictionary<string, string> { ["ReadFile"] = ReadFileDescription });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InconclusiveReason, Does.StartWith("SchemaChanged: "));
             Assert.That(result.InconclusiveReason, Does.Contain("ReadFile"));
             Assert.That(result.InconclusiveReason, Does.Contain(CaptureCommit));
             Assert.That(result.SchemaDrift, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -89,11 +89,11 @@ public class ResumeScenarioGateTests
             new Dictionary<string, JsonElement> { ["ReadFile"] = Schema("string") },
             new Dictionary<string, string> { ["ReadFile"] = ReadFileDescription });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InconclusiveReason, Does.StartWith("SchemaNotRecorded: "));
             Assert.That(result.SchemaDrift, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -125,11 +125,11 @@ public class ResumeScenarioGateTests
                 ["Build"] = "Builds the solution.",
             });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InconclusiveReason, Is.Empty);
             Assert.That(result.SchemaDrift, Is.False);
-        });
+        }
     }
 
     // ---- CheckReplay ----
@@ -144,11 +144,11 @@ public class ResumeScenarioGateTests
 
         var result = ResumeScenarioGate.CheckReplay(replayed);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InconclusiveReason, Is.Empty);
             Assert.That(result.ResultDrift, Is.Zero);
-        });
+        }
     }
 
     [Test]
@@ -176,11 +176,11 @@ public class ResumeScenarioGateTests
 
         var result = ResumeScenarioGate.CheckReplay(replayed);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.InconclusiveReason, Is.Empty);
             Assert.That(result.ResultDrift, Is.EqualTo(1));
-        });
+        }
     }
 
     // ---- helpers ----

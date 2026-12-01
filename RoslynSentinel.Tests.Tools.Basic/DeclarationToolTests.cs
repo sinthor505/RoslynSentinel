@@ -420,13 +420,13 @@ public class DeclarationToolTests
     {
         Assert.That(!expected.IsError, Is.True, expected.ErrorData?.Message);
         Assert.That(!actual.IsError, Is.True, actual.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(actual.SuccessData!.Description, Is.EqualTo(expected.SuccessData!.Description));
             Assert.That(actual.SuccessData.DryRun, Is.EqualTo(expected.SuccessData.DryRun));
             Assert.That(actual.SuccessData.Validated, Is.EqualTo(expected.SuccessData.Validated));
             Assert.That(actual.SuccessData.AffectedFiles.Select(FileNameOf), Is.EqualTo(expected.SuccessData.AffectedFiles.Select(FileNameOf)));
             Assert.That(actualText, Is.EqualTo(expectedText));
-        });
+        }
     }
 }

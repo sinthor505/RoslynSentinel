@@ -35,11 +35,11 @@ public class ResponseHintsWireShapeTests
         var json = Wire(result);
 
         var hint = json.GetProperty("hints")[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(hint.GetProperty("kind").GetString(), Is.EqualTo("DoNotRepeat"));
             Assert.That(hint.GetProperty("text").GetString(), Is.EqualTo(RenameLifter.AlreadyUpdatedSentence));
-        });
+        }
     }
 
     [Test]
@@ -65,11 +65,11 @@ public class ResponseHintsWireShapeTests
         var result = await impl.RenameSymbol("dry run rename", "InMemoryProject", TargetDocCommentId, "Renamed", dryRun: true);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CallSites(result), Is.Null, "a dry run writes nothing, so it has no rewritten call sites");
             Assert.That(result.Hints, Is.Null, "a dry run carries no DoNotRepeat hint");
-        });
+        }
     }
 
     [Test]
@@ -82,11 +82,11 @@ public class ResponseHintsWireShapeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var group = CallSites(result)!.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(group.Lines, Has.Count.EqualTo(5), "at most five lines are shown per file");
             Assert.That(group.MoreCount, Is.EqualTo(3), "the declaration plus seven uses is eight rewritten lines; three are not shown");
-        });
+        }
     }
 
     [Test]
@@ -98,12 +98,12 @@ public class ResponseHintsWireShapeTests
         var result = await impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CallSites(result), Is.Not.Null, "a real rename that rewrote lines carries callSites");
             Assert.That(result.Hints?.Count, Is.EqualTo(1));
             Assert.That(result.Hints?[0], Is.EqualTo(new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)));
-        });
+        }
     }
 
     [Test]
@@ -117,12 +117,12 @@ public class ResponseHintsWireShapeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var file = CallSites(result)!.Single().File;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Path.IsPathRooted(file), Is.False, "under the solution root the display path is relative");
             Assert.That(file, Does.Not.Contain("\\"), "display paths use forward slashes");
             Assert.That(file, Does.EndWith("ResponseHints/Holder.cs"));
-        });
+        }
     }
 
     private static IReadOnlyList<RewrittenFileSites>? CallSites(SentinelCallToolResult<object> result) =>

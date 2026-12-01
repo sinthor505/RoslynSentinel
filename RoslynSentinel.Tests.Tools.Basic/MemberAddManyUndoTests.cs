@@ -127,7 +127,7 @@ public class MemberAddManyUndoTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(2), "one Added effect per declaration in the block");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
             Assert.That(effects[0].SimpleName, Is.EqualTo("A"));
@@ -135,7 +135,7 @@ public class MemberAddManyUndoTests
             Assert.That(effects[1].Kind, Is.EqualTo(EditEffectKind.Added));
             Assert.That(effects[1].SimpleName, Is.EqualTo("B"));
             Assert.That(effects[1].SymbolDisplay, Is.EqualTo("Holder.B"));
-        });
+        }
     }
 
     [Test]
@@ -196,22 +196,22 @@ public class MemberAddManyUndoTests
         Assert.That(summary?.ChangeId, Is.Not.Null.And.Not.Empty, "no changeId in the add result; serialized: " + JsonSerializer.Serialize(add.SuccessData));
         var changeId = summary!.ChangeId!;
         var index = ((IEditEffectIndexProvider)_workspaceManager).EditEffects;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(index.Find("A"), Has.Count.EqualTo(1), "the chokepoint committed the A effect with the write");
             Assert.That(index.Find("B"), Has.Count.EqualTo(1), "the chokepoint committed the B effect with the write");
             Assert.That(index.Find("A")[0].ChangeId, Is.EqualTo(changeId), "the blob write stamped A with the change id");
             Assert.That(index.Find("B")[0].ChangeId, Is.EqualTo(changeId), "the blob write stamped B with the change id");
-        });
+        }
 
         var undo = await NewEditService().UndoChange(new ToolCallReason("undo the two-member add"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(index.Find("A"), Is.Empty, "a reverted effect is excluded from lookups");
             Assert.That(index.Find("B"), Is.Empty, "a reverted effect is excluded from lookups");
             Assert.That(index.Count, Is.EqualTo(2), "both entries are kept, marked reverted");
-        });
+        }
     }
 }

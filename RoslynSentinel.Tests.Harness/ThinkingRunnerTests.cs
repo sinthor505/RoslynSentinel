@@ -60,13 +60,13 @@ public class ThinkingRunnerTests
 
         var result = await RunAsync(harness);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(ReasoningFlags(harness.Model), Is.EqualTo(new[] { false, true, false }));
             Assert.That(result.Transcript.Turns[1].Thinking?.Requested, Is.True);
             Assert.That(result.Transcript.Turns[1].Thinking?.FiredTriggers, Is.EqualTo(ThinkingTriggers.Error));
-        });
+        }
     }
 
     [Test]
@@ -88,13 +88,13 @@ public class ThinkingRunnerTests
 
         await RunAsync(errorRun);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ReasoningFlags(refusalRun.Model), Is.EqualTo(new[] { false, true }));
             Assert.That(refusalResult.Transcript.Turns[1].Thinking?.Requested, Is.True);
             Assert.That(refusalResult.Transcript.Turns[1].Thinking?.FiredTriggers, Is.EqualTo(ThinkingTriggers.LatchRefusal));
             Assert.That(ReasoningFlags(errorRun.Model), Is.EqualTo(new[] { false, false }));
-        });
+        }
     }
 
     [Test]
@@ -106,11 +106,11 @@ public class ThinkingRunnerTests
 
         var result = await RunAsync(harness);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ReasoningFlags(harness.Model), Is.EqualTo(new[] { true, false, false }));
             Assert.That(result.Transcript.Turns[0].Thinking?.FiredTriggers, Is.EqualTo(ThinkingTriggers.FirstTurn));
-        });
+        }
     }
 
     [Test]
@@ -122,11 +122,11 @@ public class ThinkingRunnerTests
 
         var result = await RunAsync(harness);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ReasoningFlags(harness.Model), Is.EqualTo(new[] { true, true, true }));
             Assert.That(result.Transcript.Turns.All(turn => turn.Thinking?.Requested == true), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -138,12 +138,12 @@ public class ThinkingRunnerTests
 
         var result = await RunAsync(harness);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ReasoningFlags(harness.Model), Is.EqualTo(new[] { false, false }));
             Assert.That(result.Transcript.Thinking?.Mode, Is.EqualTo(ThinkingMode.Off));
             Assert.That(result.Transcript.Turns.All(turn => turn.Thinking is null), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -158,12 +158,12 @@ public class ThinkingRunnerTests
 
         var result = await RunAsync(harness);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(ReasoningFlags(harness.Model), Is.EqualTo(new[] { false, true, false }));
             Assert.That(result.Transcript.Turns[1].Thinking?.FiredTriggers, Is.EqualTo(ThinkingTriggers.Error));
-        });
+        }
     }
 
     /// <summary>Thinking settings for the Triggered mode with the given triggers and the default effort.</summary>
@@ -349,11 +349,11 @@ public class ThinkingRunnerTests
 
         using var document = JsonDocument.Parse(json);
         var thinking = document.RootElement.GetProperty("Thinking");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(thinking.GetProperty("Mode").GetString(), Is.EqualTo("Triggered"));
             Assert.That(thinking.GetProperty("Triggers").GetString(), Does.Contain("Error").And.Contain("FirstTurn"));
-        });
+        }
 
         var parsed = JsonSerializer.Deserialize<AgentTranscript>(json, ModelAgentRunner.TranscriptFileOptions);
         Assert.That(parsed?.Thinking, Is.EqualTo(transcript.Thinking));
@@ -380,7 +380,7 @@ public class ThinkingRunnerTests
 
         var result = await RunAsync(harness);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Transcript.Turns[0].Thinking?.OverBudget, Is.True);
             Assert.That(result.Transcript.Turns[0].Thinking?.ReasoningDeltas, Is.EqualTo(3));
@@ -389,7 +389,7 @@ public class ThinkingRunnerTests
             Assert.That(harness.Model.RequestBodies, Has.Count.EqualTo(2));
             Assert.That(result.Transcript.Summary?.OverBudgetTurnCount, Is.EqualTo(1));
             Assert.That(result.Transcript.Summary?.ThinkingTurnCount, Is.EqualTo(2));
-        });
+        }
     }
 
     [Test]
@@ -442,11 +442,11 @@ public class ThinkingRunnerTests
         var json = JsonSerializer.Serialize(transcript, ModelAgentRunner.TranscriptFileOptions);
 
         using var document = JsonDocument.Parse(json);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(document.RootElement.TryGetProperty("Thinking", out _), Is.False);
             Assert.That(document.RootElement.GetProperty("Turns")[0].TryGetProperty("Thinking", out _), Is.False);
-        });
+        }
 
         var parsed = JsonSerializer.Deserialize<AgentTranscript>(json, ModelAgentRunner.TranscriptFileOptions);
 
@@ -454,11 +454,11 @@ public class ThinkingRunnerTests
         var turn = JsonSerializer.Deserialize<AgentTranscriptTurn>(
             document.RootElement.GetProperty("Turns")[0].GetRawText(),
             ModelAgentRunner.TranscriptFileOptions);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(parsed!.Thinking, Is.Null);
             Assert.That(turn!.Thinking, Is.Null);
-        });
+        }
     }
 
     /// <summary>Captures the level and rendered message of every log call, so a test can count warnings.</summary>

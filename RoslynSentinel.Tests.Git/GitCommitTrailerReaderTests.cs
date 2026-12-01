@@ -94,7 +94,7 @@ public class GitCommitTrailerReaderTests
             ("NOPE", null),
         };
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var (value, sha) in expectations)
             {
@@ -102,7 +102,7 @@ public class GitCommitTrailerReaderTests
                 Assert.That(cli, Is.EqualTo(sha), $"git CLI for {value}");
                 Assert.That(lib, Is.EqualTo(sha), $"libgit2 for {value}");
             }
-        });
+        }
     }
 
     [Test]
@@ -113,12 +113,12 @@ public class GitCommitTrailerReaderTests
         CommitWithMessage("filler 2\n");
         var newest = CommitWithMessage("new\n\nTool-Call-Id: NEW001\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Find("OLD001", max: 4), Is.EqualTo((old, old)), "inside the window.");
             Assert.That(Find("OLD001", max: 3), Is.EqualTo(NotFound), "four commits back is outside a window of three.");
             Assert.That(Find("NEW001", max: 1), Is.EqualTo((newest, newest)));
-        });
+        }
     }
 
     [Test]
@@ -136,12 +136,12 @@ public class GitCommitTrailerReaderTests
         var plain = Path.Combine(_root, "plain");
         Directory.CreateDirectory(plain);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Find("X"), Is.EqualTo(NotFound), "unborn HEAD");
             Assert.That(_cli.FindCommitByTrailer(plain, "Tool-Call-Id", "X", 50, Timeout), Is.Null);
             Assert.That(_lib.FindCommitByTrailer(plain, "Tool-Call-Id", "X", 50, Timeout), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -191,7 +191,7 @@ public class GitCommitTrailersTests
     [Test]
     public void GetValues_OnlyTheLastParagraphAfterAnotherParagraphCounts()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(GitCommitTrailers.GetValues("s\n\nb\n\nTool-Call-Id: a1\nTool-Agent: g\n", "Tool-Call-Id"), Is.EqualTo(new[] { "a1" }));
             Assert.That(GitCommitTrailers.GetValues("s\n\nb\n\nTool-Call-Id: a1\nTool-Agent: g\n", "tool-agent"), Is.EqualTo(new[] { "g" }), "keys are case-insensitive.");
@@ -199,13 +199,13 @@ public class GitCommitTrailersTests
             Assert.That(GitCommitTrailers.GetValues("s\n\nTool-Call-Id: a1\n\nmore text\n", "Tool-Call-Id"), Is.Empty, "not the last paragraph.");
             Assert.That(GitCommitTrailers.GetValues("s\r\n\r\nTool-Call-Id: a1\r\n", "Tool-Call-Id"), Is.EqualTo(new[] { "a1" }), "CRLF.");
             Assert.That(GitCommitTrailers.GetValues("", "Tool-Call-Id"), Is.Empty);
-        });
+        }
     }
 
     [Test]
     public void StripOwnTrailers_RemovesOnlyTheTwoKeys_AndLeavesEverythingElseUntouched()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(GitCommitTrailers.StripOwnTrailers("s\n\nb\n\nCo-Authored-By: P <p@e.c>\nTool-Call-Id: a1\nTool-Agent: g\n"),
                 Is.EqualTo("s\n\nb\n\nCo-Authored-By: P <p@e.c>\n"));
@@ -213,30 +213,30 @@ public class GitCommitTrailersTests
             Assert.That(GitCommitTrailers.StripOwnTrailers("s\r\n\r\nb\r\n\r\nTool-Call-Id: a1\r\n"), Is.EqualTo("s\r\n\r\nb\r\n"), "CRLF survives.");
             Assert.That(GitCommitTrailers.StripOwnTrailers("s\n\nb\n\nCo-Authored-By: P <p@e.c>\n"), Is.EqualTo("s\n\nb\n\nCo-Authored-By: P <p@e.c>\n"), "nothing to strip.");
             Assert.That(GitCommitTrailers.StripOwnTrailers("Tool-Call-Id: subject only\n"), Is.EqualTo("Tool-Call-Id: subject only\n"), "a subject is never stripped.");
-        });
+        }
     }
 
     [Test]
     public void TrailerArgs_AgentOnlyWhenPresent()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(GitCommitTrailers.TrailerArgs("id1", null), Is.EqualTo(new[] { "--trailer", "Tool-Call-Id: id1" }));
             Assert.That(GitCommitTrailers.TrailerArgs("id1", "  "), Is.EqualTo(new[] { "--trailer", "Tool-Call-Id: id1" }));
             Assert.That(GitCommitTrailers.TrailerArgs("id1", "agent-9"), Is.EqualTo(new[] { "--trailer", "Tool-Call-Id: id1", "--trailer", "Tool-Agent: agent-9" }));
-        });
+        }
     }
 
     [Test]
     public void IsTrailerOptionUnsupported_IsAUsageErrorNamingTheOption()
     {
         const string oldGit = "error: unknown option `trailer'\nusage: git commit [-a | --interactive | --patch] [-s] [-v] [-u[<mode>]] [--amend]\n";
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(GitCommitTrailers.IsTrailerOptionUnsupported(129, oldGit), Is.True, "git older than 2.32.");
             Assert.That(GitCommitTrailers.IsTrailerOptionUnsupported(129, "error: unknown option `bogus'\n"), Is.False, "another unknown option.");
             Assert.That(GitCommitTrailers.IsTrailerOptionUnsupported(1, "trailer"), Is.False, "an ordinary commit failure is not a usage error.");
             Assert.That(GitCommitTrailers.IsTrailerOptionUnsupported(0, ""), Is.False);
-        });
+        }
     }
 }

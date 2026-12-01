@@ -120,14 +120,14 @@ public class PlainToolResultRendererTests
     [Test]
     public void Render_ArrayItems_ShowIndex()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Renderer.Render("{\"a\":[\"x\",\"y\"]}"), Is.EqualTo("a:\n  - [0] x\n  - [1] y"));
             Assert.That(
                 Renderer.Render("{\"a\":[{\"k\":1},[true,null]]}"),
                 Is.EqualTo("a:\n  - [0]\n    k: 1\n  - [1]\n    - [0] true\n    - [1] null"));
             Assert.That(Renderer.Render("[\"x\",{\"k\":2}]"), Is.EqualTo("- [0] x\n- [1]\n  k: 2"));
-        });
+        }
     }
 
     [Test]

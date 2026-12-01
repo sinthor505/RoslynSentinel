@@ -172,14 +172,14 @@ public static class Calculator
     {
         var result = await RunOneAsync("add-subtracts", BreakingMutantSource);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Name, Is.EqualTo("add-subtracts"));
             Assert.That(result.Killed, Is.True);
             Assert.That(result.Failed, Is.EqualTo(1));
             Assert.That(result.Passed, Is.EqualTo(1));
             Assert.That(result.Note, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -187,13 +187,13 @@ public static class Calculator
     {
         var result = await RunOneAsync("equivalent", EquivalentMutantSource);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Killed, Is.False);
             Assert.That(result.Failed, Is.Zero);
             Assert.That(result.Passed, Is.EqualTo(2));
             Assert.That(result.Note, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -201,13 +201,13 @@ public static class Calculator
     {
         var result = await RunOneAsync("double-removed", NonCompilingMutantSource);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Killed, Is.True);
             Assert.That(result.Passed, Is.Zero);
             Assert.That(result.Failed, Is.Zero);
             Assert.That(result.Note, Does.Contain("did not compile"));
-        });
+        }
     }
 
     [Test]

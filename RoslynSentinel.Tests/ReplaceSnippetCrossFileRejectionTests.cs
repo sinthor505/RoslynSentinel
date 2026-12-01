@@ -54,7 +54,7 @@ public class ReplaceSnippetCrossFileRejectionTests
 
         Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // The edit-impact analyzer recognises the rename and replaces the generic
             // untouched-file sentence with a RenameSymbol next step.
@@ -63,7 +63,7 @@ public class ReplaceSnippetCrossFileRejectionTests
             Assert.That(message, Does.Contain("RenameSymbol("));
             Assert.That(message, Does.Contain("is declared in"));
             Assert.That(message, Does.Not.Contain("isn't accessible the way it was called"));
-        });
+        }
         Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write file A");
     }
 
@@ -84,7 +84,7 @@ public class ReplaceSnippetCrossFileRejectionTests
         var first = await Send();
         var second = await Send();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(first.IsError && second.IsError, Is.True);
             Assert.That(first.ErrorData?.Message, Does.Not.Contain("You already sent this exact edit"));
@@ -92,7 +92,7 @@ public class ReplaceSnippetCrossFileRejectionTests
             Assert.That(second.ErrorData?.Message, Does.Contain("RenameSymbol("));
             Assert.That(second.ErrorData?.Message, Does.Contain("next step below lists the"));
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("Do what the next step below says"), "the note states facts and options, not an instruction");
-        });
+        }
     }
 
     // Repeat means the same oldContent AND newContent. The same newContent under a different oldContent is a new edit.
@@ -115,11 +115,11 @@ public class ReplaceSnippetCrossFileRejectionTests
             oldContent: "decimal CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(first.IsError && second.IsError, Is.True);
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("You already sent this exact edit"));
-        });
+        }
     }
 
     // A rejection whose errors all sit inside the edited file gets no edit-impact Next step, so the repeat note must not point at one.
@@ -139,7 +139,7 @@ public class ReplaceSnippetCrossFileRejectionTests
         var first = await Send();
         var second = await Send();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(first.IsError && second.IsError, Is.True);
             Assert.That(second.ErrorData?.Message, Does.Contain("You already sent this exact edit"));
@@ -147,7 +147,7 @@ public class ReplaceSnippetCrossFileRejectionTests
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("Change the edit"), "facts and options, not an instruction");
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("The next step below lists the options"), "there is no next step to point at");
             Assert.That(second.ErrorData?.Message, Does.Not.Contain("cannot succeed"));
-        });
+        }
     }
 
     [Test]
@@ -166,12 +166,12 @@ public class ReplaceSnippetCrossFileRejectionTests
 
         Assert.That(result.IsError, Is.True, "a caller-only rename must be rejected by the compile gate");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("introduces new compiler errors"));
             Assert.That(message, Does.Not.Contain("this edit did not change"));
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
-        });
+        }
         Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(originalCheckout), "a rejected edit must not write file B");
     }
 
@@ -191,11 +191,11 @@ public class ReplaceSnippetCrossFileRejectionTests
             ]);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("CalculateDiscountedTotal(decimal a)"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalculateDiscountedTotal(1m)"));
-        });
+        }
     }
 
     // A successful apply must hand back the change id that UndoChange(changeId: ...) accepts.

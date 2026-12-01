@@ -24,12 +24,12 @@ public class ContextHelperTests
         var result = SnippetLookup.Resolve(text, "NotPresent");
         var ex = SnippetErrorFormatter.Build(result, text, "NotPresent", SnippetLookup.DefaultSnippetLabel);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
             Assert.That(ex.Message, Does.Contain("contextSnippet was not found: it matches nothing at any whitespace tolerance probed"));
-        });
+        }
     }
 
     [Test]
@@ -40,13 +40,13 @@ public class ContextHelperTests
         var result = SnippetLookup.Resolve(text, "int");
         var ex = SnippetErrorFormatter.Build(result, text, "int", SnippetLookup.DefaultSnippetLabel);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
             Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
             Assert.That(ex.Message, Does.Contain("ambiguous").IgnoreCase);
             Assert.That(ex.Message, Does.Contain("2"));
-        });
+        }
     }
 
     [Test]
@@ -55,11 +55,11 @@ public class ContextHelperTests
         var source = "namespace Foo;";
         var text = SourceText.From(source);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(SnippetLookup.Resolve(text, "   ").Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.Throws<ToolNotFoundException>(() => SnippetLookup.ResolveOrThrow(text, "   "));
-        });
+        }
     }
 
     // ── Bug 7 regression: AdvanceToLastIdentifier ─────────────────────────────
@@ -169,11 +169,11 @@ public class ContextHelperTests
         var result = SnippetLookup.Resolve(text, snippet);
         var ex = SnippetErrorFormatter.Build(result, text, snippet, SnippetLookup.DefaultSnippetLabel);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
-        });
+        }
     }
 
     [Test]
@@ -319,7 +319,7 @@ public class ContextHelperTests
             text, snippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, snippet, "oldContent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.MatchedLooserThanRequested));
             Assert.That(ex, Is.InstanceOf<ToolMatchedLooserTierException>());
@@ -327,7 +327,7 @@ public class ContextHelperTests
             Assert.That(ex.Message, Does.Not.Contain("not in the arrangement you supplied"));
             Assert.That(ex.Message, Does.Contain("var x = 1;"));
             Assert.That(ex.Message, Does.Contain("var y = 2;"));
-        });
+        }
     }
 
     [Test]
@@ -344,14 +344,14 @@ public class ContextHelperTests
             text, snippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, snippet, "oldContent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
             Assert.That(ex.Message, Does.Not.Contain("whitespace differs only"));
             Assert.That(ex.Message, Does.Not.Contain("except for \r\nwhitespace"));
             Assert.That(ex.Message, Does.Not.Contain("matched only at a looser whitespace tolerance"));
-        });
+        }
     }
 
     [Test]
@@ -375,13 +375,13 @@ public class ContextHelperTests
             text, "int", WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, "int", "oldContent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
             Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
             Assert.That(ex.Message, Does.Contain("ambiguous").IgnoreCase);
             Assert.That(ex.Message, Does.Contain("2"));
-        });
+        }
     }
 
     [Test]
@@ -607,11 +607,11 @@ public class ContextHelperTests
         var result = SnippetLookup.Resolve(text, fabricatedSnippet);
         var ex = SnippetErrorFormatter.Build(result, text, fabricatedSnippet, SnippetLookup.DefaultSnippetLabel);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
-        });
+        }
     }
 
     [Test]
@@ -634,12 +634,12 @@ public class ContextHelperTests
         var result = SnippetLookup.Resolve(text, "var entries = Deserialize(x);", lineBefore: multilineLineBefore);
         var ex = SnippetErrorFormatter.Build(result, text, "var entries = Deserialize(x);", SnippetLookup.DefaultSnippetLabel);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.InvalidDisambiguator));
             Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
             Assert.That(ex.Message, Does.Contain("single line"));
             Assert.That(ex.Message, Does.Contain("lineBefore"));
-        });
+        }
     }
 }

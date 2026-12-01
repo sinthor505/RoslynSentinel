@@ -12,13 +12,13 @@ public class ToolsetFileLoaderTests
     {
         var definition = ToolsetFileLoader.Parse("{ \"name\": \"minimal\" }", "minimal.json");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(definition.Name, Is.EqualTo("minimal"));
             Assert.That(definition.Extends, Is.Empty);
             Assert.That(definition.Tools, Is.Empty);
             Assert.That(definition.Exclude, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -48,11 +48,11 @@ public class ToolsetFileLoaderTests
     {
         var definition = ToolsetFileLoader.FromInlineList(" A, ,B ");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(definition.Name, Is.EqualTo(ToolSurfaceNames.Inline));
             Assert.That(definition.Tools, Is.EqualTo(new[] { "A", "B" }));
-        });
+        }
     }
 
     [Test]

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using ModelContextProtocol.Extensions.Tasks;
+
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
@@ -21,7 +22,8 @@ namespace RoslynSentinel.Tests.ModelEval;
 [NonParallelizable]
 public class EvalSurfaceCallabilityTests
 {
-    public static IEnumerable<TestCaseData> SurfaceCases()
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Structure", "NUnit1028:The non-test method is public", Justification = "Has external caller")]
+    internal static IEnumerable<TestCaseData> SurfaceCases()
     {
         // The ModelEvalMcpEnvironment default registration, for both toolset values.
         foreach (var toolset in new[] { "lean", "full" })

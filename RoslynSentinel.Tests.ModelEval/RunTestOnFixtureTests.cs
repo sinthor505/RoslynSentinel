@@ -76,13 +76,13 @@ public class RunTestOnFixtureTests
         TestContext.Out.WriteLine(TextOf(result));
 
         var (total, passed, failed) = ReadCounts(result);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.Not.True, "RunTest returned a tool error: " + TextOf(result));
             Assert.That(total, Is.GreaterThan(0), "no test ran in " + TestProject);
             Assert.That(passed, Is.GreaterThan(0));
             Assert.That(failed, Is.Zero, "the golden state of " + ScenarioId + " must pass its seed tests");
-        });
+        }
     }
 
     [Test]
@@ -97,14 +97,14 @@ public class RunTestOnFixtureTests
 
         var fastCounts = ReadCounts(fast);
         var fullCounts = ReadCounts(full);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fast.IsError, Is.Not.True, "RunTest (suite fast) returned a tool error: " + TextOf(fast));
             Assert.That(full.IsError, Is.Not.True, "RunTest (suite full) returned a tool error: " + TextOf(full));
             Assert.That(fullCounts.Total, Is.GreaterThan(0), "no test ran with suite full, so the comparison below would be vacuous");
             Assert.That(fastCounts.Total, Is.GreaterThan(0), "suite fast ran no fixture test");
             Assert.That(fastCounts.Total, Is.EqualTo(fullCounts.Total), "suite fast filtered out fixture tests that suite full runs");
-        });
+        }
     }
 
     private static void WriteFiles(string solutionDirectory, IReadOnlyDictionary<string, string> files)

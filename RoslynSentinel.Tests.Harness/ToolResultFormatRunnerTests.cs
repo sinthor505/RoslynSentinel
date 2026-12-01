@@ -62,12 +62,12 @@ public class ToolResultFormatRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(model.Requests, Has.Count.EqualTo(2));
             Assert.That(ToolOutput(model.Requests[1]), Is.EqualTo(ToolResultRenderers.For(ToolResultFormat.Plain).Render(RawJson)), "the tool output is the plain rendering of the first block");
             Assert.That(record.ResultJson, Is.EqualTo(RawJson), "the transcript keeps the raw JSON");
-        });
+        }
     }
 
     [Test]
@@ -81,13 +81,13 @@ public class ToolResultFormatRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var expected = ToolResultRenderers.For(ToolResultFormat.Xml).Render(RawJson);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(model.Requests, Has.Count.EqualTo(2));
             Assert.That(expected, Is.Not.EqualTo(RawJson), "the xml renderer changes the text, so the test would notice a pass-through");
             Assert.That(ToolOutput(model.Requests[1]), Is.EqualTo(expected), "the tool output is the xml rendering of the first block");
             Assert.That(result.Transcript.Turns[0].ToolCalls.Single().ResultJson, Is.EqualTo(RawJson));
-        });
+        }
     }
 
     [Test]
@@ -113,13 +113,13 @@ public class ToolResultFormatRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(model.Requests, Has.Count.EqualTo(2));
             Assert.That(ToolResultRenderers.For(ToolResultFormat.Plain).Render(RawJson), Is.Not.EqualTo(RawJson), "the plain renderer changes the text, so the test would notice a pass-through");
             Assert.That(ToolOutput(model.Requests[1]), Is.EqualTo(ToolResultRenderers.For(ToolResultFormat.Plain).Render(RawJson)), "with no format set the tool output is the plain rendering");
             Assert.That(result.Transcript.ToolResultFormat, Is.EqualTo("plain"));
-        });
+        }
     }
 
     [Test]
@@ -134,13 +134,13 @@ public class ToolResultFormatRunnerTests
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
         var json = await File.ReadAllTextAsync(result.TranscriptPath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(model.Requests, Has.Count.EqualTo(2));
             Assert.That(result.Transcript.ToolResultFormat, Is.EqualTo("plain"));
             Assert.That(record.ModelFacingChars, Is.EqualTo(ToolOutput(model.Requests[1]).Length), "ModelFacingChars is the length of the text the model was sent");
             Assert.That(json, Does.Contain("ToolResultFormat"));
-        });
+        }
     }
 
     [Test]
@@ -157,12 +157,12 @@ public class ToolResultFormatRunnerTests
             "system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken, seedTurns: seed);
 
         var expected = ToolResultRenderers.For(ToolResultFormat.Plain).Render(RawJson) + "\n\nseed-trailing-NOTE";
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(model.Requests, Has.Count.GreaterThanOrEqualTo(1));
             Assert.That(ToolOutput(model.Requests[0]), Is.EqualTo(expected), "the seeded record is rendered with the run's format on the first live request");
-        });
+        }
     }
 
     private ModelAgentRunner NewRunner(ScriptedHandler model, ToolResultFormat? format)

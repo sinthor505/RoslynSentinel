@@ -64,11 +64,11 @@ public class ModifyAttributeBatchTests
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
         var newContent = workspace.ReadText(FixtureRelativePath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newContent, Does.Not.Match(@"\[Obsolete\]\s*public class AttributeBatchTargetA"));
             Assert.That(newContent, Does.Contain("Obsolete(\"v2\")"));
-        });
+        }
     }
 
     [Test]
@@ -88,11 +88,11 @@ public class ModifyAttributeBatchTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("[Serializable]"));
             Assert.That(workspace.ReadText(SecondFixtureRelativePath), Does.Contain("[Serializable]"));
-        });
+        }
     }
 
     [Test]
@@ -158,14 +158,14 @@ public class ModifyAttributeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("attribute text must not contain comments; remove the comment and retry"));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[1]"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("NormalizeWhitespace"));
             Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(beforeContent));
-        });
+        }
     }
 
     [Test]
@@ -186,12 +186,12 @@ public class ModifyAttributeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("attribute text must not contain comments; remove the comment and retry"));
             Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(beforeContent));
-        });
+        }
     }
 
     [Test]
@@ -343,12 +343,12 @@ public class ModifyAttributeBatchTests
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
         var newContent = workspace.ReadText(NestedFixtureRelativePath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newContent, Does.Match(@"\[Serializable\]\s*public class AttributeNestedTarget"), "type-level attribute missing");
             Assert.That(newContent, Does.Match(@"\[Obsolete\(""first""\)\]\s*public void First"), "method-level attribute dropped");
             Assert.That(newContent, Does.Match(@"\[Obsolete\]\s*public void Second"), "pre-existing attribute on an untargeted method must survive");
-        });
+        }
     }
 
     [Test]
@@ -498,12 +498,12 @@ public class ModifyAttributeBatchTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var description = result.SuccessData!.Description;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(description, Does.Contain("Applied 1 of 2 attribute edit(s)"));
             Assert.That(description, Does.Contain("batchEdits[1]"));
             Assert.That(description, Does.Not.Contain("Applied 2"));
-        });
+        }
     }
 
     [Test]
@@ -621,12 +621,12 @@ public class ModifyAttributeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("'attribute'"));
             Assert.That(result.ErrorData!.Message, Does.Contain("'existingAttribute'"));
             Assert.That(workspace.ReadText(NestedFixtureRelativePath), Is.EqualTo(before));
-        });
+        }
     }
 
     [Test]
@@ -664,12 +664,12 @@ public class ModifyAttributeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("'attribute'"));
             Assert.That(result.ErrorData!.Message, Does.Contain("'existingAttribute'"));
             Assert.That(workspace.ReadText(SecondFixtureRelativePath), Is.EqualTo(before));
-        });
+        }
     }
 
     [Test]
@@ -708,13 +708,13 @@ public class ModifyAttributeBatchTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var newContent = workspace.ReadText(NestedFixtureRelativePath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newContent, Does.Match(@"\[Serializable\]\s*public class AttributeNestedTarget"));
             Assert.That(newContent, Does.Not.Match(@"\[Obsolete\]\s*public void Second"));
             Assert.That(newContent, Does.Match(@"\[Obsolete\(""first""\)\]\s*public void First"));
             Assert.That(result.SuccessData!.Description, Is.EqualTo("Applied 3 attribute edit(s) across 1 file(s)."));
-        });
+        }
     }
 
     [Test]
@@ -735,13 +735,13 @@ public class ModifyAttributeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("batchEdits[1]"));
             Assert.That(result.ErrorData!.Message, Does.Contain("'attribute'"));
             Assert.That(result.ErrorData!.Message, Does.Contain("'existingAttribute'"));
             Assert.That(workspace.ReadText(NestedFixtureRelativePath), Is.EqualTo(before));
-        });
+        }
     }
 
     [Test]

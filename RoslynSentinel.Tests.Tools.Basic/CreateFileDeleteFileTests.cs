@@ -612,7 +612,7 @@ public class CreateFileDeleteFileTests
             await Task.Delay(25);
         }
 
-        Assert.That((hashes[key] as string) == HashOf(editedContent), Is.True,
+        Assert.That((hashes[key] as string), Is.EqualTo(HashOf(editedContent)),
             "the debounce reload did not re-baseline the project file");
 
         // Drop the content-change flag, then touch the file without changing its content.
@@ -693,7 +693,7 @@ public class CreateFileDeleteFileTests
                 await Task.Delay(25);
             }
 
-            Assert.That((hashes[key] as string) == HashOf(editedContent), Is.True,
+            Assert.That((hashes[key] as string), Is.EqualTo(HashOf(editedContent)),
                 "the debounce reload did not re-baseline the .slnx file");
 
             // Drop the content-change flag, then touch the file without changing its content.

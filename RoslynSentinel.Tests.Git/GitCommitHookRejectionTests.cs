@@ -94,12 +94,12 @@ public class GitCommitHookRejectionTests
 
         var result = await CommitAsync();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
             Assert.That(result.ErrorData.Message, Does.Contain("the hook says no"), "the hook's own output is carried in the error text");
-        });
+        }
     }
 
     [Test]
@@ -111,12 +111,12 @@ public class GitCommitHookRejectionTests
 
         var result = await CommitAsync();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
             Assert.That(result.ErrorData.Message, Does.Contain("the hook says no"));
-        });
+        }
     }
 
     // git runs pre-commit before its emptiness check, so on the installed git a rejecting pre-commit hook declines even an empty index.
@@ -128,12 +128,12 @@ public class GitCommitHookRejectionTests
 
         var result = await CommitAsync();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
             Assert.That(result.ErrorData.Message, Does.Contain("the hook says no"));
-        });
+        }
     }
 
     // A passing pre-commit hook on an empty index: git itself finds nothing to commit (its status text is the tie-break), so the old answer stays.

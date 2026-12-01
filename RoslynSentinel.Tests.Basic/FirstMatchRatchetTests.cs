@@ -121,7 +121,7 @@ public class FirstMatchRatchetTests
 
     // Name-keyed picks: First, FirstOrDefault, Single or SingleOrDefault with a lambda argument whose body compares a
     // name-like member with a non-literal value via == or Equals/StartsWith/EndsWith.
-    internal static IEnumerable<InvocationExpressionSyntax> FindNameKeyedPicks(SyntaxNode root)
+    private static IEnumerable<InvocationExpressionSyntax> FindNameKeyedPicks(SyntaxNode root)
     {
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {

@@ -100,12 +100,12 @@ public class ExperimentalModeTests
     [Test]
     public void CodeTransformCatalogues_ListTheDispatchedTransformCounts()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(TransformNames(CodeTransformCatalogues.ApplyFileCodeTransformOptions()), Has.Length.EqualTo(25));
             Assert.That(TransformNames(CodeTransformCatalogues.ApplyMethodCodeTransformOptions()), Has.Length.EqualTo(17));
             Assert.That(TransformNames(CodeTransformCatalogues.ApplyClassCodeTransformOptions()), Has.Length.EqualTo(13));
-        });
+        }
     }
 
     private static string[] TransformNames(ToolOptionsResult options) =>

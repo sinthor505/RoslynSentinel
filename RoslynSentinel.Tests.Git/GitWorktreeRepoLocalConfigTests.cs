@@ -397,13 +397,13 @@ public class GitWorktreeRepoLocalConfigTests
         using var main = new LibGit2Sharp.Repository(_repo);
         var mainManagedValue = main.Config.Get<string>("core.abbrev")?.Value;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mainManagedValue, Is.EqualTo("4"), "the main repository's managed config sees its own local config");
             Assert.That(shortWhenConfigUntouched, Has.Length.EqualTo(4), "native lookups in the worktree see the main repository's core.abbrev while the managed config is untouched");
             Assert.That(managedValue, Is.Null, "the managed config of a linked worktree misses the main repository's config");
             Assert.That(shortAfterConfigTouched, Has.Length.EqualTo(7), "and once touched it makes the native lookup miss it too (libgit2's default of 7)");
-        });
+        }
     }
 
     [Test]
@@ -419,14 +419,14 @@ public class GitWorktreeRepoLocalConfigTests
             Autocrlf: composite.GetBoolConfig(directory, "core.autocrlf", Timeout),
             Unset: composite.GetBoolConfig(directory, "custom.unset", Timeout))).ToArray();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(results[0], Is.EqualTo((Flag: (bool?)true, Autocrlf: (bool?)false, Unset: (bool?)null)), "main");
             Assert.That(results[1], Is.EqualTo(results[0]), "linked worktree");
             Assert.That(cli.GetBoolConfig(_wt, "custom.flag", Timeout), Is.True);
             Assert.That(composite.CliFallbackCount, Is.Zero, "libgit2 answers in a linked worktree: " + composite.FirstFallbackReason);
             Assert.That(composite.Libgit2Count, Is.EqualTo(6));
-        });
+        }
     }
 
     // Config the libgit2 reader reads itself to decide whether it can answer: it must see the main repository's config from a linked worktree, so it declines there exactly as
@@ -453,7 +453,7 @@ public class GitWorktreeRepoLocalConfigTests
 
         SetLocal(_repo, key, value.Replace("<orderFile>", _orderFile, StringComparison.Ordinal));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(before, Has.None.EqualTo("null"), "libgit2 serves the probe before the setting is configured");
             foreach (var (place, directory) in new[] { ("main", _repo), ("worktree", _wt) })
@@ -468,6 +468,6 @@ public class GitWorktreeRepoLocalConfigTests
                 var json = Json(probe.Call(cli, _wt));
                 Assert.That(json.IndexOf("sub/b.txt", StringComparison.Ordinal), Is.LessThan(json.IndexOf("a.txt", StringComparison.Ordinal)).And.GreaterThanOrEqualTo(0));
             }
-        });
+        }
     }
 }

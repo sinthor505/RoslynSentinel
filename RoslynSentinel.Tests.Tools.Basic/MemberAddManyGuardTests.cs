@@ -59,12 +59,12 @@ public class MemberAddManyGuardTests
 
         var result = await AddAsync(tools, workspace, "public int Gamma() => 3;\n\npublic int Delta( => 4;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a malformed second declaration must be refused");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("declaration 2"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a refused add must not write, including the valid first declaration");
     }
 
@@ -77,18 +77,18 @@ public class MemberAddManyGuardTests
 
         var result = await AddAsync(tools, workspace, "public int Gamma() => 3;\n\npublic Missing M2() => null;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a second declaration with an undefined type must fail the compile gate");
             Assert.That(result.ErrorData?.Message, Does.Contain("introduces new compiler errors"));
             Assert.That((result.ErrorData?.Detail ?? string.Empty) + string.Concat(result.ErrorData?.StructuredDetail?.Select(d => d.ToString() ?? string.Empty) ?? []), Does.Contain("CS0246"),
                 "the compile gate must carry CS0246 in the refusal's diagnostics (Detail or StructuredDetail)");
-        });
-        Assert.Multiple(() =>
+        }
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a refused add must not write");
             Assert.That(workspace.ReadText(FixtureRelativePath), Does.Not.Contain("Gamma()"), "the valid first declaration must not be written on its own");
-        });
+        }
     }
 
     [Test]
@@ -100,12 +100,12 @@ public class MemberAddManyGuardTests
 
         var result = await AddAsync(tools, workspace, "public int Gamma() => 3;\n\npublic int Delta( => 4;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("declaration 2"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "the valid first declaration must not be silently applied");
     }
 
@@ -118,13 +118,13 @@ public class MemberAddManyGuardTests
 
         var result = await AddAsync(tools, workspace, "public int Gamma() => 3;\n\nreturn 1;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a body fragment after a valid declaration must not be silently dropped");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("newMemberSource is invalid:"));
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("declaration 2"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected add must not write");
     }
 
@@ -137,12 +137,12 @@ public class MemberAddManyGuardTests
 
         var result = await AddAsync(tools, workspace, "public int Gamma() => 3;\n\npublic int Delta() => 4;\n}");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("extra or unbalanced '}'"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected addMember must not write anything.");
     }
 
@@ -155,13 +155,13 @@ public class MemberAddManyGuardTests
 
         var result = await AddAsync(tools, workspace, "public int Gamma( => 3;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("newMemberSource is invalid:"));
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("member declarations"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected add must not write");
     }
 
@@ -177,7 +177,7 @@ public class MemberAddManyGuardTests
         var result = await AddAsync(tools, workspace, "public int Gamma() => 3;\n\npublic int Delta() => 4;",
             insertAfterMemberName: insertAfterMemberName, insertBeforeMemberName: insertBeforeMemberName);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an anchor naming a member being added must be refused");
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -185,7 +185,7 @@ public class MemberAddManyGuardTests
             Assert.That(result.ErrorData?.Message, Does.Contain("Anchors available:"));
             Assert.That(result.ErrorData?.Message, Does.Contain("Alpha").And.Contains("Beta"));
             Assert.That(result.ErrorData?.Message, Does.Contain($"'{anchorName}' is declared in newMemberSource"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a refused add must not write");
     }
 }

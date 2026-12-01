@@ -62,7 +62,7 @@ public class EditEffectChokepointTests
             File.WriteAllBytes(file, Encoding.UTF8.GetBytes(CrlfSource));
             var context = StartCall();
             using var manager = NewManager();
-            Assert.That(manager is IEditEffectIndexProvider, Is.True);
+            Assert.That(manager, Is.InstanceOf<IEditEffectIndexProvider>());
             RecordRename(context);
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -113,12 +113,12 @@ public class EditEffectChokepointTests
             Assert.That(blob.Written, Is.True, blob.Diagnostic);
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, ".roslynsentinel", "operations", blob.FileName!)));
             var item = JsonSerializer.Deserialize<OperationItemRecord>(doc.RootElement.GetProperty("items")[0].GetRawText())!;
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(item.AfterSource, Is.EqualTo(File.ReadAllText(file)), "AfterSource is the exact text now on disk");
                 Assert.That(item.AfterSource, Does.Contain("Z()"));
                 Assert.That(item.BeforeSource, Is.EqualTo(CrlfSource));
-            });
+            }
         }
         finally
         {

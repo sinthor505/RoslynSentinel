@@ -63,7 +63,7 @@ public class RepeatedToolFailureBreakerTests
         var result = await runner.RunAsync(
             "system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.RepeatedToolFailure));
             Assert.That(result.Converged, Is.False, "A tripped breaker must not read as a converged run.");
@@ -74,7 +74,7 @@ public class RepeatedToolFailureBreakerTests
             Assert.That(result.RepeatedFailure.FailureCount, Is.EqualTo(3));
             Assert.That(result.RepeatedFailure.FirstTurn, Is.EqualTo(1));
             Assert.That(result.RepeatedFailure.LastTurn, Is.EqualTo(3));
-        });
+        }
     }
 
     [Test]
@@ -90,12 +90,12 @@ public class RepeatedToolFailureBreakerTests
         var result = await runner.RunAsync(
             "system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TurnCapExceeded));
             Assert.That(result.RepeatedFailure, Is.Null);
             Assert.That(result.TurnCount, Is.EqualTo(4));
-        });
+        }
     }
 
     [Test]

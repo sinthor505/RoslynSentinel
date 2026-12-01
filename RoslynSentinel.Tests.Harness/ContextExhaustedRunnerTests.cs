@@ -60,12 +60,12 @@ public class ContextExhaustedRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ContextExhausted));
             Assert.That(result.Converged, Is.False);
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -75,12 +75,12 @@ public class ContextExhaustedRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Converged, Is.True);
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -91,11 +91,11 @@ public class ContextExhaustedRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Converged, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -108,7 +108,7 @@ public class ContextExhaustedRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ContextExhausted));
             Assert.That(result.Converged, Is.False);
@@ -116,7 +116,7 @@ public class ContextExhaustedRunnerTests
             Assert.That(result.Transcript.Turns, Is.Empty);
             Assert.That(handler.ResponsesRequests, Is.EqualTo(1));
             Assert.That(File.Exists(result.TranscriptPath), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -130,7 +130,7 @@ public class ContextExhaustedRunnerTests
             var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
             using var json = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.Transcript.CommitHash, Is.EqualTo("abc123"));
                 Assert.That(result.Transcript.WorkingTreeDirty, Is.EqualTo(true));
@@ -140,7 +140,7 @@ public class ContextExhaustedRunnerTests
                 Assert.That(json.RootElement.TryGetProperty("WorkingTreeDirty", out _), Is.True);
                 Assert.That(json.RootElement.GetProperty("ErrorPolicyMode").GetString(), Is.EqualTo("inline"));
                 Assert.That(json.RootElement.GetProperty("ErrorPolicyHash").GetString(), Is.EqualTo("0123456789ab"));
-            });
+            }
         }
         finally
         {
@@ -157,13 +157,13 @@ public class ContextExhaustedRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         using var json = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json.RootElement.TryGetProperty("CommitHash", out _), Is.False);
             Assert.That(json.RootElement.TryGetProperty("WorkingTreeDirty", out _), Is.False);
             Assert.That(json.RootElement.TryGetProperty("ErrorPolicyMode", out _), Is.False);
             Assert.That(json.RootElement.TryGetProperty("ErrorPolicyHash", out _), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -177,13 +177,13 @@ public class ContextExhaustedRunnerTests
             var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
             using var json = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.Transcript.ContractHash, Is.EqualTo("9f2c1ab4e077"));
                 Assert.That(result.Transcript.ContractPlacement, Is.EqualTo("system"));
                 Assert.That(json.RootElement.GetProperty("ContractHash").GetString(), Is.EqualTo("9f2c1ab4e077"));
                 Assert.That(json.RootElement.GetProperty("ContractPlacement").GetString(), Is.EqualTo("system"));
-            });
+            }
         }
         finally
         {
@@ -202,11 +202,11 @@ public class ContextExhaustedRunnerTests
             var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
             using var json = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(json.RootElement.TryGetProperty("ContractHash", out _), Is.False);
                 Assert.That(json.RootElement.TryGetProperty("ContractPlacement", out _), Is.False);
-            });
+            }
         }
         finally
         {
@@ -220,7 +220,7 @@ public class ContextExhaustedRunnerTests
         var transcript = JsonSerializer.Deserialize<AgentTranscript>("{\"RunId\":\"r1\"}");
 
         Assert.That(transcript, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(transcript!.RunId, Is.EqualTo("r1"));
             Assert.That(transcript.CommitHash, Is.Null);
@@ -229,7 +229,7 @@ public class ContextExhaustedRunnerTests
             Assert.That(transcript.ErrorPolicyHash, Is.Null);
             Assert.That(transcript.ContractHash, Is.Null);
             Assert.That(transcript.ContractPlacement, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -241,7 +241,7 @@ public class ContextExhaustedRunnerTests
 
         using var json = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
         var transcript = result.Transcript;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(transcript.ToolDescriptions, Is.Not.Null);
             Assert.That(transcript.ToolSchemas, Is.Not.Null);
@@ -252,7 +252,7 @@ public class ContextExhaustedRunnerTests
             Assert.That(json.RootElement.TryGetProperty("ToolDescriptions", out _), Is.True);
             Assert.That(json.RootElement.TryGetProperty("ToolSchemas", out _), Is.True);
             Assert.That(json.RootElement.TryGetProperty("StopReason", out _), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -267,14 +267,14 @@ public class ContextExhaustedRunnerTests
         var transcript = JsonSerializer.Deserialize<AgentTranscript>(text, options);
 
         Assert.That(transcript, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(transcript!.RunId, Is.EqualTo("r1"));
             Assert.That(transcript.Tools, Is.EqualTo(new[] { "t1" }));
             Assert.That(transcript.ToolDescriptions, Is.Null);
             Assert.That(transcript.ToolSchemas, Is.Null);
             Assert.That(transcript.StopReason, Is.Null);
-        });
+        }
     }
 
     private ModelAgentRunner NewRunner(int? contextLength, int totalTokens, HttpMessageHandler? handler = null)

@@ -21,11 +21,11 @@ public class ContextHelperLineAfterTests
             SourceText.From(TwoBlocksDifferentTails), MultiLineSnippet, WhitespaceTolerance.IgnoreLineEndings,
             SnippetCaseMode.CaseSensitive, new SnippetSelectors(LineAfter: "throw;"), memberNameAt: null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(result.Single().Start, Is.EqualTo(TwoBlocksDifferentTails.LastIndexOf(MultiLineSnippet, StringComparison.Ordinal)));
-        });
+        }
     }
 
     [Test]
@@ -37,7 +37,7 @@ public class ContextHelperLineAfterTests
             new SnippetSelectors(LineAfter: "nonexistent;"), memberNameAt: null);
         var ex = SnippetErrorFormatter.Build(result, text, MultiLineSnippet, "oldContent", selectorsSupported: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.AdjacentLineMismatch));
             Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
@@ -49,7 +49,7 @@ public class ContextHelperLineAfterTests
             Assert.That(ex.Message, Does.Not.Contain("verbatim"));
             Assert.That(ex.Message, Does.Not.Contain("Re-read the file"));
             Assert.That(ex.Message, Does.Not.Contain("not in the arrangement you supplied"));
-        });
+        }
     }
 
     [Test]
@@ -60,14 +60,14 @@ public class ContextHelperLineAfterTests
             text, MultiLineSnippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, MultiLineSnippet, "oldContent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
             Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
             Assert.That(ex.Message, Does.Contain("lines 5-6"));
             Assert.That(ex.Message, Does.Contain("lines 12-13"));
             Assert.That(ex.Message, Does.Contain("return;"));
-        });
+        }
     }
 
     [Test]
@@ -81,11 +81,11 @@ public class ContextHelperLineAfterTests
             new SnippetSelectors(LineBefore: "b();"), memberNameAt: null).Single();
         var loose = SnippetLookup.ResolveOrThrow(SourceText.From(source), "foo();", lineBefore: "b();");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(exact.Start, Is.EqualTo(expected));
             Assert.That(loose.Start, Is.EqualTo(expected));
-        });
+        }
     }
 
     [Test]
@@ -99,14 +99,14 @@ public class ContextHelperLineAfterTests
             text, staleSnippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, staleSnippet, "oldContent");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
             Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
             Assert.That(ex.Message, Does.Contain("Closest window"));
             Assert.That(ex.Message, Does.Contain("starts at line 5"));
             Assert.That(ex.Message, Does.Contain("c = 3;"));
-        });
+        }
     }
 
     [Test]
@@ -119,12 +119,12 @@ public class ContextHelperLineAfterTests
         var ex = SnippetErrorFormatter.Build(
             result, text, MultiLineSnippet, "oldContent", memberNameAt: offset => offset < bStart ? "A" : "B");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 2 (lines 5-6, in A):"));
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 2 (lines 12-13, in B):"));
-        });
+        }
     }
 
     [Test]
@@ -135,13 +135,13 @@ public class ContextHelperLineAfterTests
             text, MultiLineSnippet, WhitespaceTolerance.IgnoreLineEndings, SnippetCaseMode.CaseSensitive);
         var ex = SnippetErrorFormatter.Build(result, text, MultiLineSnippet, "oldContent", selectorsSupported: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 2 (lines 5-6):"));
             Assert.That(ex.Message, Does.Contain("matchLine=5 lineBefore="));
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 2 (lines 12-13):"));
             Assert.That(ex.Message, Does.Contain("matchLine=12 lineBefore="));
             Assert.That(ex.Message, Does.Not.Contain(", in "));
-        });
+        }
     }
 }

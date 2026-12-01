@@ -77,12 +77,12 @@ public class ToolSurfaceGoldenUpdateModeTests
         var newAlpha = HashOf("case-a", "alpha2");
 
         var catalog = ReadCatalog();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(catalog.Keys, Does.Not.Contain(oldAlpha), "no case file references the replaced hash any more");
             Assert.That(catalog.Keys, Does.Contain(newAlpha));
             Assert.That(catalog.Keys, Does.Contain(beta), "a run of one case must keep the entries other case files reference");
-        });
+        }
     }
 
     [Test]

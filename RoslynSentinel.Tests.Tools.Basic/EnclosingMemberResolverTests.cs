@@ -101,11 +101,11 @@ public class EnclosingMemberResolverTests
     [Test]
     public void LocalFunctionAndLambda_ResolveToOuterMember()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Resolve("return 2;"), Is.EqualTo("Run"));
             Assert.That(Resolve("=> 3"), Is.EqualTo("Run"));
-        });
+        }
     }
 
     [Test]
@@ -124,10 +124,10 @@ public class EnclosingMemberResolverTests
     public void PositionOutsideRoot_ReturnsNull()
     {
         var root = CSharpSyntaxTree.ParseText(Source).GetRoot();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(EnclosingMemberResolver.GetEnclosingMemberName(root, -1), Is.Null);
             Assert.That(EnclosingMemberResolver.GetEnclosingMemberName(root, root.FullSpan.End + 1), Is.Null);
-        });
+        }
     }
 }

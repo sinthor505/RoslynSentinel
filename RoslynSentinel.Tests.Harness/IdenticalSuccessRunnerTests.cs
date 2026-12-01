@@ -79,7 +79,7 @@ public class IdenticalSuccessRunnerTests
             .SelectMany(t => t.Assists ?? Enumerable.Empty<AgentAssist>())
             .ToList();
         var turn3Assists = result.Transcript.Turns[2].Assists;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(4));
@@ -89,7 +89,7 @@ public class IdenticalSuccessRunnerTests
             Assert.That(turn3Assists![0].Kind, Is.EqualTo(AgentAssist.IdenticalCallKind));
             Assert.That(turn3Assists[0].ToolName, Is.EqualTo(ToolName));
             Assert.That(turn3Assists[0].RepeatCount, Is.EqualTo(3));
-        });
+        }
     }
 
     [Test]
@@ -105,13 +105,13 @@ public class IdenticalSuccessRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.RepeatedIdenticalCall));
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(4));
             Assert.That(result.TurnCount, Is.EqualTo(4));
             Assert.That(_handler.ChatRequestCount, Is.EqualTo(4));
-        });
+        }
     }
 
     [Test]
@@ -132,11 +132,11 @@ public class IdenticalSuccessRunnerTests
             .SelectMany(t => t.Assists ?? Enumerable.Empty<AgentAssist>())
             .Where(a => a.Kind == AgentAssist.IdenticalCallKind)
             .ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(identicalAssists, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -165,13 +165,13 @@ public class IdenticalSuccessRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var json = await File.ReadAllTextAsync(result.TranscriptPath!, TestContext.CurrentContext.CancellationToken);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json, Does.Contain("→ `ShippingKinds.Standard`."));
             Assert.That(json, Does.Not.Contain("\\u0060"));
             Assert.That(json, Does.Not.Contain("\\u2192"));
             Assert.That(JsonDocument.Parse(json).RootElement.GetProperty("Turns").GetArrayLength(), Is.EqualTo(1));
-        });
+        }
     }
 
     private static string ArgsWithReason(string reason) => "{\"reason\":\"" + reason + "\"}";

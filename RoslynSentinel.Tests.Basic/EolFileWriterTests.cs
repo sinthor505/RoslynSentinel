@@ -115,6 +115,6 @@ public class EolFileWriterTests
         var lfCount = text.Count(c => c == '\n');
         Assert.That(crlfCount, Is.GreaterThan(0));
         Assert.That(lfCount, Is.EqualTo(crlfCount), "every LF must be part of a CRLF");
-        Assert.That(text.Replace("\r\n", string.Empty).Contains('\r'), Is.False, "no bare CR");
+        Assert.That(text.Replace("\r\n", string.Empty), Does.Not.Contain('\r'), "no bare CR");
     }
 }

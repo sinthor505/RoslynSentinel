@@ -100,7 +100,7 @@ public class ToolClassTableTests
             ToolClassRegistry.BasicToolClassTypes,
             advancedWithDuplicate);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ghostProblems.Any(line => line.Contains("GhostTools", StringComparison.Ordinal)), Is.True,
                 "A mode naming a class with no table row must be reported by that class name. Problems:" + Environment.NewLine
@@ -111,7 +111,7 @@ public class ToolClassTableTests
             Assert.That(duplicateProblems.Any(line => line.Contains("WorkspaceTools", StringComparison.Ordinal)), Is.True,
                 "A type in both tables must be reported by name. Problems:" + Environment.NewLine
                 + string.Join(Environment.NewLine, duplicateProblems));
-        });
+        }
     }
 
     private static bool IsToolType(Type type)

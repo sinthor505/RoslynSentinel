@@ -72,14 +72,14 @@ public class ToolCallContextTests
     {
         var context = new ToolCallContext(null, "explore", "ReplaceSnippet", "fix the thing", 42L);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(context.AgentId, Is.Null);
             Assert.That(context.AgentType, Is.EqualTo("explore"));
             Assert.That(context.ToolName, Is.EqualTo("ReplaceSnippet"));
             Assert.That(context.Reason, Is.EqualTo("fix the thing"));
             Assert.That(context.StartSeq, Is.EqualTo(42L));
-        });
+        }
     }
 
     private static async Task MarkInsideAwaitedHelperAsync()

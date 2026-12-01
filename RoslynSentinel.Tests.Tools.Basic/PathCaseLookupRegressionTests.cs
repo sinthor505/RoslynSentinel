@@ -136,11 +136,11 @@ public class PathCaseLookupRegressionTests
             ]);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
-        Assert.Multiple(async () =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(await File.ReadAllTextAsync(realA), Does.Contain("// batch-a"));
             Assert.That(await File.ReadAllTextAsync(realB), Does.Contain("// batch-b"));
-        });
+        }
     }
 
     [Test]

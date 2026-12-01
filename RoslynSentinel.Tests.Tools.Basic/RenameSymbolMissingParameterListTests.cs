@@ -74,12 +74,12 @@ public class RenameSymbolMissingParameterListTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var json = JsonSerializer.Serialize(result.SuccessData);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json, Does.Contain("CalculateDiscountedTotal"));
             Assert.That(json, Does.Contain("docCommentIdNote"));
             Assert.That(json, Does.Contain("M:T.Calc.CalcDisc(System.Decimal,System.Decimal)"), "the note names the full id");
-        });
+        }
     }
 
     [Test]
@@ -89,12 +89,12 @@ public class RenameSymbolMissingParameterListTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), result.ErrorData.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("missing its parameter list"));
             Assert.That(result.ErrorData.Message, Does.Contain("M:T.Overloaded.Get(System.Int32)"));
             Assert.That(result.ErrorData.Message, Does.Contain("M:T.Overloaded.Get(System.String)"));
-        });
+        }
     }
 
     [Test]
@@ -104,14 +104,14 @@ public class RenameSymbolMissingParameterListTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("Nope"), "the wanted name is echoed");
             Assert.That(result.ErrorData.Message, Does.Contain("No symbol in the solution has a similar name"));
             Assert.That(result.ErrorData.Message, Does.Contain("the symbol does not exist in this solution."), "the fact that a symbol missing from the orientation result does not exist is stated");
             Assert.That(result.ErrorData.Message, Does.Not.Contain("tell the user"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("no longer resolves"));
-        });
+        }
     }
 
     [Test]

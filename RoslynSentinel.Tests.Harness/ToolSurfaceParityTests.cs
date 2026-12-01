@@ -1,8 +1,6 @@
 // Parity oracle: the tool surface a registration serves, pinned in golden files (ToolSurfaceGolden/ beside this file) so a
 // change to tool registration cannot silently change what a client sees.
 // Update the goldens with ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1 (see ToolSurfaceGolden); that run writes them and fails.
-using Microsoft.Extensions.DependencyInjection;
-
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Server.Advanced;
@@ -99,12 +97,12 @@ public class ToolSurfaceParityTests
     {
         var tools = await ListToolsForArgvAsync("--mode=all");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tools, Is.Not.Empty);
             Assert.That(tools.Select(t => t.Name).GroupBy(n => n, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key),
                 Is.Empty, "tool names must be unique");
-        });
+        }
 
         ToolSurfaceGolden.AssertMatchesGolden("mode-all-advanced", tools);
     }
@@ -123,7 +121,7 @@ public class ToolSurfaceParityTests
     /// One case per <see cref="ToolClassRegistry.ModeToToolClasses"/> key (ordinal order), then the Basic, child,
     /// PlanStepRunner, edge and transcript-replay surfaces. <c>--include-tools=RefactoringTools</c> is deliberately absent.
     /// </summary>
-    public static IEnumerable<TestCaseData> Cases()
+    private static IEnumerable<TestCaseData> Cases()
     {
         foreach (var mode in ToolClassRegistry.ModeToToolClasses.Keys.OrderBy(k => k, StringComparer.Ordinal))
         {
@@ -164,12 +162,12 @@ public class ToolSurfaceParityTests
     {
         var tools = await ListToolsForArgvAsync(argv, basic);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tools, Is.Not.Empty);
             Assert.That(tools.Select(t => t.Name).GroupBy(n => n, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key),
                 Is.Empty, "tool names must be unique");
-        });
+        }
 
         ToolSurfaceGolden.AssertMatchesGolden(caseName, tools);
     }

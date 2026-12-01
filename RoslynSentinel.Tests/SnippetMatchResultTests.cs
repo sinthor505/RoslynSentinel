@@ -133,7 +133,7 @@ public class SnippetMatchResultTests
             Array.Empty<SnippetMatch>(), Array.Empty<SnippetNearMatch>(), 0, Array.Empty<SnippetClosestWindow>(),
             candidatesBeforeSelectors: 5, candidatesAfterSelectors: 3, candidatesAfterAdjacentLines: 0);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.RequestedTolerance, Is.EqualTo(WhitespaceTolerance.IgnoreIndentation));
             Assert.That(result.RequestedCaseMode, Is.EqualTo(SnippetCaseMode.CaseInsensitive));
@@ -141,7 +141,7 @@ public class SnippetMatchResultTests
             Assert.That(result.CandidatesBeforeSelectors, Is.EqualTo(5));
             Assert.That(result.CandidatesAfterSelectors, Is.EqualTo(3));
             Assert.That(result.CandidatesAfterAdjacentLines, Is.EqualTo(0));
-        });
+        }
     }
 
     // ---- IsSingleMatch / Single / TryGetSingle ----

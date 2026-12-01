@@ -27,12 +27,12 @@ public class LoopAssistTrackerTests
 
         Assert.That(first, Is.Null);
         Assert.That(second, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(second!.Kind, Is.EqualTo(AgentAssist.InjectionKind));
             Assert.That(second.ToolName, Is.EqualTo("ReplaceSnippet"));
             Assert.That(second.RepeatCount, Is.EqualTo(2));
-        });
+        }
     }
 
     [Test]
@@ -196,13 +196,13 @@ public class LoopAssistTrackerTests
         var t3 = tracker.Observe(Call("t3"), Rejection("t3", RenameRejection), isError: true);
         var t4 = tracker.Observe(Call("t4"), Rejection("t4", RenameRejection), isError: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(t2, Is.Null);
             Assert.That(t3, Is.Null);
             Assert.That(t4, Is.Not.Null);
             Assert.That(t4!.RepeatCount, Is.EqualTo(2));
-        });
+        }
     }
 
     [Test]
@@ -259,13 +259,13 @@ public class LoopAssistTrackerTests
     [Test]
     public void ExtractNextStep_StopsAtTheEndOfTheLine()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(LoopAssistTracker.ExtractNextStep("a. Next step: do X. Then Y.\r\nEdit impact: z"), Is.EqualTo("do X. Then Y."));
             Assert.That(LoopAssistTracker.ExtractNextStep("Next step: last line only"), Is.EqualTo("last line only"));
             Assert.That(LoopAssistTracker.ExtractNextStep("no marker here"), Is.Null);
             Assert.That(LoopAssistTracker.ExtractNextStep("Next step: \nempty"), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -316,7 +316,7 @@ public class LoopAssistTrackerTests
         var replay = tracker.CollapseForReplay(messages, []);
         var items = Items(replay);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(items.Count(i => Type(i) == "function_call"), Is.EqualTo(1));
             Assert.That(items.Count(i => Type(i) == "function_call_output"), Is.EqualTo(1));
@@ -327,7 +327,7 @@ public class LoopAssistTrackerTests
             // Each turn's reasoning is still replayed, and no empty assistant message is left behind.
             Assert.That(items.Count(i => Type(i) == "reasoning"), Is.EqualTo(3));
             Assert.That(items.Any(i => Type(i) == "message" && Role(i) == "assistant"), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -381,11 +381,11 @@ public class LoopAssistTrackerTests
         var replay = tracker.CollapseForReplay(messages, []);
         var rebuilt = replay.Single(m => m.Role == "assistant" && m.CollapsedToolCalls);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rebuilt.CachedInputTokens, Is.EqualTo(60));
             Assert.That(rebuilt.ReasoningTokens, Is.EqualTo(15));
-        });
+        }
     }
 
     [Test]
@@ -404,14 +404,14 @@ public class LoopAssistTrackerTests
         var grownAssists = new List<AgentAssist>();
         tracker.CollapseForReplay(messages, grownAssists);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(firstAssists.Select(a => (a.Kind, a.RepeatCount)), Is.EqualTo(new[] { (AgentAssist.CollapseKind, 1) }));
             Assert.That(unchangedAssists, Is.Empty);
             Assert.That(grownAssists.Select(a => (a.Kind, a.RepeatCount)), Is.EqualTo(new[] { (AgentAssist.CollapseKind, 2) }));
             Assert.That(grownAssists[0].ToolName, Is.EqualTo("ReplaceSnippet"));
             Assert.That(grownAssists[0].Text, Is.EqualTo("(sent 2 more times, rejected identically)"));
-        });
+        }
     }
 
     [Test]
@@ -534,14 +534,14 @@ public class LoopAssistTrackerTests
         using var doc = JsonDocument.Parse(Serialize(transcript));
 
         var assist = doc.RootElement.GetProperty("Turns")[0].GetProperty("Assists")[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(doc.RootElement.GetProperty("AssistCount").GetInt32(), Is.EqualTo(1));
             Assert.That(assist.GetProperty("Kind").GetString(), Is.EqualTo("injection"));
             Assert.That(assist.GetProperty("ToolName").GetString(), Is.EqualTo("ReplaceSnippet"));
             Assert.That(assist.GetProperty("RepeatCount").GetInt32(), Is.EqualTo(2));
             Assert.That(assist.GetProperty("Text").GetString(), Does.StartWith("I have sent the same"));
-        });
+        }
     }
 
     [Test]

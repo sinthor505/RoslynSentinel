@@ -228,7 +228,7 @@ public class GitCommitUntrackedParityTests
         var viaComposite = await RunAsync(scenario, composite, "-composite");
         var mustDecline = scenario == "carriage-return-file";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaComposite.Json, Is.EqualTo(viaCli.Json), "tool DTO differs between the composite and the CLI-only reader");
             Assert.That(viaComposite.Facts, Is.EqualTo(viaCli.Facts), "the commit that was made differs");
@@ -245,7 +245,7 @@ public class GitCommitUntrackedParityTests
             {
                 Assert.That(composite.DeclineCount, Is.Zero, "nothing here may be declined: " + composite.LastDeclineReason);
             }
-        });
+        }
 
         return viaComposite;
     }
@@ -304,14 +304,14 @@ public class GitCommitUntrackedParityTests
         var all = await RunAsync("scope-all", Composite(), "-outcome4");
         var nonAscii = await RunAsync("listed-non-ascii-and-spaces", Composite(), "-outcome5");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             AssertOutcomeOf("ignored-file-listed", ignored);
             AssertOutcomeOf("ignored-file-among-new-files", mixed);
             AssertOutcomeOf("pre-commit-hook-fails", hook);
             AssertOutcomeOf("scope-all", all);
             AssertOutcomeOf("listed-non-ascii-and-spaces", nonAscii);
-        });
+        }
     }
 
     [Test]
@@ -328,7 +328,7 @@ public class GitCommitUntrackedParityTests
         var composite = Composite();
         var viaComposite = await Impl(composite).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaCli.IsError, Is.True);
             Assert.That(viaCli.ErrorKind, Is.EqualTo(GitErrorCodes.IndexLocked));
@@ -339,18 +339,18 @@ public class GitCommitUntrackedParityTests
             Assert.That(composite.CliFallbackCount, Is.Zero, "a held lock is a planned decline, not a failure");
             Assert.That(File.ReadAllText(lockFile), Is.EqualTo("held by someone else"), "the other process's lock must survive");
             Assert.That(File.ReadAllBytes(indexFile), Is.EqualTo(indexBefore), "the index must not be touched while the lock is held");
-        });
+        }
 
         // Once the lock is gone libgit2 serves the whole call.
         File.Delete(lockFile);
         var served = Composite();
         var result = await Impl(served).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(served.CliFallbackCount, Is.Zero, served.FirstFallbackReason);
             Assert.That(served.DeclineCount, Is.Zero, served.LastDeclineReason);
             Assert.That(File.Exists(lockFile), Is.False, "libgit2 must release the lock it took");
-        });
+        }
     }
 }

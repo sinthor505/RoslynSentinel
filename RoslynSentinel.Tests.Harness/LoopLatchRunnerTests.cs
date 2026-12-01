@@ -64,7 +64,7 @@ public class LoopLatchRunnerTests
 
         var turns = result.Transcript.Turns;
         using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.LoopLatchIgnored));
 
@@ -82,7 +82,7 @@ public class LoopLatchRunnerTests
 
             Assert.That(doc.RootElement.GetProperty("AssistCount").GetInt32(), Is.EqualTo(3));
             Assert.That(doc.RootElement.GetProperty("Turns")[2].GetProperty("Assists")[0].GetProperty("Kind").GetString(), Is.EqualTo("latch"));
-        });
+        }
     }
 
     [Test]
@@ -95,14 +95,14 @@ public class LoopLatchRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var json = await File.ReadAllTextAsync(result.TranscriptPath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TurnCapExceeded));
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(5));
             Assert.That(json, Does.Not.Contain("DISABLED"));
             Assert.That(json, Does.Not.Contain("Assists"));
             Assert.That(result.Transcript.AssistCount, Is.Null);
-        });
+        }
     }
 
     private ModelAgentRunner NewRunner(int turnCap)

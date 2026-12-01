@@ -144,14 +144,14 @@ public class GitDiffShowToolParityTests
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var viaComposite = await Diff(composite, root, target, paths);
         var viaCli = await Diff(new CliGitReader(), root, target, paths);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.DeclineCount, Is.EqualTo(1), "libgit2 should have declined this case (failure reason: " + composite.FirstFallbackReason + ")");
             Assert.That(composite.LastDeclineReason, Is.Not.Null.And.Not.Empty);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(viaCli)));
-        });
+        }
         return viaCli;
     }
 
@@ -160,14 +160,14 @@ public class GitDiffShowToolParityTests
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var viaComposite = await Show(composite, root, target, paths);
         var viaCli = await Show(new CliGitReader(), root, target, paths);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.DeclineCount, Is.GreaterThanOrEqualTo(1), "libgit2 should have declined part of this case (failure reason: " + composite.FirstFallbackReason + ")");
             Assert.That(composite.LastDeclineReason, Is.Not.Null.And.Not.Empty);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(viaCli)));
-        });
+        }
         return viaCli;
     }
 
@@ -191,12 +191,12 @@ public class GitDiffShowToolParityTests
 
         var result = await DiffBothAsync(_repo, "working");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(Lines(result), Is.EqualTo(new[] { "M\ta.txt", "D\tb.txt", "M\tdir/c.txt" }));
             Assert.That(result.FilesChanged, Is.EqualTo(3));
-        });
+        }
     }
 
     [Test]
@@ -208,12 +208,12 @@ public class GitDiffShowToolParityTests
         Write(_repo, "a.txt", "changed\n");
         var alias = await DiffBothAsync(_repo, "unstaged");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(none.Diff, Is.Empty);
             Assert.That(none.FilesChanged, Is.Zero);
             Assert.That(Lines(alias), Is.EqualTo(new[] { "M\ta.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -232,12 +232,12 @@ public class GitDiffShowToolParityTests
 
         var result = await DiffBothAsync(_repo, "working");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(result), Has.Length.EqualTo(10));
             Assert.That(Lines(result)[0], Is.EqualTo("M\tB.txt"), "byte order: uppercase before lowercase");
             Assert.That(result.Diff, Does.Contain("été.txt").And.Contain("日本/語.txt").And.Contain("dir with space/file name.txt"));
-        });
+        }
     }
 
     [Test]
@@ -257,7 +257,7 @@ public class GitDiffShowToolParityTests
         var none = await DiffBothAsync(_repo, "working", "nothing/here.txt");
         var csv = await DiffBothAsync(_repo, "working", "a.txt,dir/c.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(file), Is.EqualTo(new[] { "M\ta.txt" }));
             Assert.That(Lines(directory), Is.EqualTo(new[] { "M\tdir/c.txt", "M\tdir/sub/d.txt" }), "unstaged changes: d.txt was staged new, then changed again");
@@ -265,7 +265,7 @@ public class GitDiffShowToolParityTests
             Assert.That(Lines(several), Is.EqualTo(new[] { "M\ta.txt", "M\tdir/sub/d.txt" }));
             Assert.That(none.Diff, Is.Empty);
             Assert.That(Lines(csv), Is.EqualTo(new[] { "M\ta.txt", "M\tdir/c.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -308,7 +308,7 @@ public class GitDiffShowToolParityTests
         var unstaged = await Diff(composite, _repo, "unstaged", null);
         var reference = await Diff(composite, _repo, "HEAD", null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(working), Is.EqualTo(new[] { "M\tb.txt" }));
             Assert.That(unstaged.Diff, Is.EqualTo(working.Diff));
@@ -316,7 +316,7 @@ public class GitDiffShowToolParityTests
             Assert.That(composite.Libgit2Count, Is.Zero);
             Assert.That(composite.CliFallbackCount, Is.Zero, "the tool does not even ask the reader");
             Assert.That(composite.DeclineCount, Is.Zero, "the tool does not even ask the reader");
-        });
+        }
     }
 
     [Test]
@@ -324,12 +324,12 @@ public class GitDiffShowToolParityTests
     {
         CommitBaseline();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().GetNameStatus(_repo, "working", null, Timeout));
             Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().GetNameStatus(_repo, "HEAD", null, Timeout));
             Assert.That(new CliGitReader().GetNameStatus(_repo, "working", null, Timeout), Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -429,11 +429,11 @@ public class GitDiffShowToolParityTests
         RunGit(_repo, "rm", "--quiet", "dir/c.txt");
         var deleted = await DiffBothAsync(_repo, "staged");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(addedAndModified), Is.EqualTo(new[] { "M\ta.txt", "A\tnew.txt" }));
             Assert.That(Lines(deleted), Is.EqualTo(new[] { "D\tdir/c.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -466,14 +466,14 @@ public class GitDiffShowToolParityTests
         var several = await DiffBothAsync(_repo, "staged", "[\"a.txt\",\"dir/new file.txt\"]");
         var none = await DiffBothAsync(_repo, "staged", "b.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(file), Is.EqualTo(new[] { "M\ta.txt" }));
             Assert.That(Lines(directory), Is.EqualTo(new[] { "M\tdir/c.txt", "A\tdir/new file.txt" }));
             Assert.That(Lines(slash), Is.EqualTo(Lines(directory)));
             Assert.That(Lines(several), Is.EqualTo(new[] { "M\ta.txt", "A\tdir/new file.txt" }));
             Assert.That(none.Diff, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -554,12 +554,12 @@ public class GitDiffShowToolParityTests
         var viaComposite = await Diff(composite, _repo, "staged", null);
         var viaCli = await Diff(new CliGitReader(), _repo, "staged", null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(viaCli)));
             Assert.That(composite.DeclineCount, Is.EqualTo(1), "a name git prints quoted is left to git");
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
-        });
+        }
     }
 
     // ---- diff nameOnly: ref and range ----
@@ -584,14 +584,14 @@ public class GitDiffShowToolParityTests
         var branch = await DiffBothAsync(_repo, "feature/x");
         var hash = await DiffBothAsync(_repo, second[..10]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(head), Is.EqualTo(new[] { "M\tb.txt", "A\tstaged-new.txt" }), "staged-new counts, untracked does not");
             Assert.That(Lines(parent), Is.EqualTo(new[] { "M\ta.txt", "M\tb.txt", "A\textra.txt", "A\tstaged-new.txt" }));
             Assert.That(tag.Diff, Is.EqualTo(parent.Diff));
             Assert.That(branch.Diff, Is.EqualTo(parent.Diff));
             Assert.That(hash.Diff, Is.EqualTo(head.Diff));
-        });
+        }
     }
 
     [Test]
@@ -604,11 +604,11 @@ public class GitDiffShowToolParityTests
         var all = await DiffBothAsync(_repo, "HEAD");
         var limited = await DiffBothAsync(_repo, "HEAD", "b.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(all), Is.EqualTo(new[] { "M\ta.txt", "D\tb.txt" }));
             Assert.That(Lines(limited), Is.EqualTo(new[] { "D\tb.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -628,13 +628,13 @@ public class GitDiffShowToolParityTests
         var reversed = await DiffBothAsync(_repo, "HEAD~1..HEAD~2");
         var limited = await DiffBothAsync(_repo, "HEAD~2..HEAD~1", "a.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(range), Is.EqualTo(new[] { "A\tadded.txt", "M\ta.txt" }.OrderBy(l => l[2..], StringComparer.Ordinal).ToArray()));
             Assert.That(rangeTag.Diff, Is.EqualTo(range.Diff));
             Assert.That(Lines(reversed), Has.Length.EqualTo(2));
             Assert.That(Lines(limited), Is.EqualTo(new[] { "M\ta.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -664,12 +664,12 @@ public class GitDiffShowToolParityTests
         // Sent to the reader, which declines an empty side (git reads it as HEAD).
         var emptySide = await DiffCliRoutedAsync(_repo, "side..");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(threeDots), Is.EqualTo(new[] { "M\ta.txt" }));
             Assert.That(emptySide.IsError, Is.False);
             Assert.That(caret.IsError, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -680,12 +680,12 @@ public class GitDiffShowToolParityTests
         var lib = await Diff(new Libgit2GitReader(), _repo, "no-such-ref", null);
         var cli = await Diff(new CliGitReader(), _repo, "no-such-ref", null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(cli.IsError, Is.True);
             Assert.That(cli.Error, Does.Contain("Valid diff targets"));
             Assert.That(Serialize(lib), Is.EqualTo(Serialize(cli)));
-        });
+        }
     }
 
     [Test]
@@ -700,11 +700,11 @@ public class GitDiffShowToolParityTests
         var ambiguous = await DiffCliRoutedAsync(_repo, "feature..HEAD");
         var unambiguous = await DiffBothAsync(_repo, "feature..HEAD", "a.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ambiguous.IsError, Is.True, "git refuses an argument that is both a revision range and a path");
             Assert.That(Lines(unambiguous), Is.EqualTo(new[] { "M\ta.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -723,11 +723,11 @@ public class GitDiffShowToolParityTests
         RunGit(_repo, "add", "b.txt");
         var order = await DiffCliRoutedAsync(_repo, "staged");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(renames), Is.EqualTo(new[] { "M\ta.txt" }));
             Assert.That(Lines(order), Is.EqualTo(new[] { "M\tb.txt", "M\ta.txt" }), "git sorts by the order file, which the libgit2 reader does not");
-        });
+        }
     }
 
     [Test]
@@ -752,11 +752,11 @@ public class GitDiffShowToolParityTests
         var working = await DiffBothAsync(_repo, "working");
         var staged = await DiffCliRoutedAsync(_repo, "staged");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(working).Any(line => line.StartsWith("U\ta.txt", StringComparison.Ordinal)), Is.True, working.Diff);
             Assert.That(Lines(staged).Any(line => line.StartsWith("U\ta.txt", StringComparison.Ordinal)), Is.True, staged.Diff);
-        });
+        }
     }
 
     [Test]
@@ -782,12 +782,12 @@ public class GitDiffShowToolParityTests
         var range = await DiffCliRoutedAsync(_repo, "HEAD~1..HEAD");
         var show = await ShowCliRoutedAsync(_repo, "HEAD");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(staged), Is.EqualTo(new[] { "A\t.gitmodules", "A\tsub" }));
             Assert.That(Lines(range), Is.EqualTo(Lines(staged)));
             Assert.That(Lines(show), Is.EqualTo(Lines(staged)));
-        });
+        }
     }
 
     [Test]
@@ -805,12 +805,12 @@ public class GitDiffShowToolParityTests
         var stagedInWorktree = await DiffBothAsync(worktree, "staged");
         var inPrimary = await DiffBothAsync(_repo, "working");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(inWorktree), Is.EqualTo(new[] { "M\ta.txt" }));
             Assert.That(Lines(stagedInWorktree), Is.EqualTo(new[] { "A\twt-only.txt" }));
             Assert.That(Lines(inPrimary), Is.EqualTo(new[] { "M\tb.txt" }));
-        });
+        }
     }
 
     // ---- show: header and nameOnly ----
@@ -828,7 +828,7 @@ public class GitDiffShowToolParityTests
         var head = await ShowBothAsync(_repo, "HEAD");
         var byBranch = await ShowBothAsync(_repo, RunGit(_repo, "rev-parse", "--abbrev-ref", "HEAD"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(rootShow), Is.EqualTo(new[] { "A\ta.txt", "A\tb.txt", "A\tdir/c.txt" }));
             Assert.That(rootShow.Message, Is.EqualTo("baseline"));
@@ -836,7 +836,7 @@ public class GitDiffShowToolParityTests
             // Git(show) messages carry the platform newline, as Git(commit) and Git(log) do (RejoinLines, owner choice 2026-11-14), so this is not a bare "\n" on Windows.
             Assert.That(head.Message, Is.EqualTo(string.Join(Environment.NewLine, "second commit", "", "with a body", "and more lines")));
             Assert.That(byBranch.Hash, Is.EqualTo(head.Hash));
-        });
+        }
     }
 
     [Test]
@@ -865,7 +865,7 @@ public class GitDiffShowToolParityTests
         var empty = await ShowBothAsync(_repo, "HEAD~1");
         var author = await ShowBothAsync(_repo, "HEAD");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(utc.Date, Is.AnyOf("2020-12-31T00:00:00Z", "2020-12-31T00:00:00+00:00"));
             Assert.That(plus.Date, Is.EqualTo("2021-03-04T05:06:07+05:30"));
@@ -873,7 +873,7 @@ public class GitDiffShowToolParityTests
             Assert.That(minus.Message, Does.Contain("日本語"));
             Assert.That(empty.Message, Is.Empty);
             Assert.That(author.Author, Is.EqualTo("Émile Zürich"));
-        });
+        }
     }
 
     [Test]
@@ -888,12 +888,12 @@ public class GitDiffShowToolParityTests
         var viaCli = await Show(new CliGitReader(), _repo, "HEAD");
         var newLine = Environment.NewLine;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaSeam.Message, Is.EqualTo(string.Join(newLine, "subject line", "", "body line", "Signed-off-by: Test <test@example.com>")));
             Assert.That(viaSeam.Message.Replace(newLine, string.Empty), Does.Not.Contain("\n").And.Not.Contain("\r"), "no bare LF or CR once the platform newline is removed");
             Assert.That(viaCli.Message, Is.EqualTo(viaSeam.Message), "the seam-served and CLI-served headers must give the same message text");
-        });
+        }
     }
 
     [Test]
@@ -911,12 +911,12 @@ public class GitDiffShowToolParityTests
         var merge = await ShowBothAsync(_repo, "HEAD");
         var limited = await ShowBothAsync(_repo, "HEAD", "side.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(merge), Is.EqualTo(new[] { "A\tside.txt" }), "diff against the first parent: what the merge brought in");
             Assert.That(merge.Message, Is.EqualTo("merge side"));
             Assert.That(Lines(limited), Is.EqualTo(new[] { "A\tside.txt" }));
-        });
+        }
     }
 
     [Test]
@@ -932,12 +932,12 @@ public class GitDiffShowToolParityTests
         var several = await ShowBothAsync(_repo, "HEAD", "[\"a.txt\",\"dir/c.txt\"]");
         var none = await ShowBothAsync(_repo, "HEAD", "b.txt");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(space), Is.EqualTo(new[] { "A\tdir with space/ü.txt" }));
             Assert.That(Lines(several), Is.EqualTo(new[] { "M\ta.txt", "M\tdir/c.txt" }));
             Assert.That(none.Diff, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -962,12 +962,12 @@ public class GitDiffShowToolParityTests
         var viaComposite = await Show(composite, _repo, "v1");
         var viaCli = await Show(new CliGitReader(), _repo, "v1");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(viaCli)));
             Assert.That(composite.DeclineCount, Is.GreaterThanOrEqualTo(1), "git prints the tag's own header for an annotated tag");
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
-        });
+        }
     }
 
     [Test]
@@ -980,12 +980,12 @@ public class GitDiffShowToolParityTests
         var lib = await Show(new Libgit2GitReader(), _repo, "no-such-rev");
         var cli = await Show(new CliGitReader(), _repo, "no-such-rev");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tag.IsError, Is.False);
             Assert.That(cli.IsError, Is.True);
             Assert.That(Serialize(lib), Is.EqualTo(Serialize(cli)));
-        });
+        }
     }
 
     [Test]
@@ -999,14 +999,14 @@ public class GitDiffShowToolParityTests
         var stat = await Show(composite, _repo, "HEAD", null, nameOnly: false, stat: true);
         var viaCliStat = await Show(new CliGitReader(), _repo, "HEAD", null, nameOnly: false, stat: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(stat.Diff, Does.Contain("a.txt").And.Contain("1 file changed"));
             Assert.That(Serialize(stat), Is.EqualTo(Serialize(viaCliStat)));
             Assert.That(composite.Libgit2Count, Is.EqualTo(1), "only the header was read through libgit2");
             Assert.That(composite.CliFallbackCount, Is.Zero);
             Assert.That(composite.DeclineCount, Is.Zero, "stat is never asked of the reader, so nothing was declined");
-        });
+        }
     }
 
     [Test]
@@ -1020,7 +1020,7 @@ public class GitDiffShowToolParityTests
         var patch = await Show(composite, _repo, "HEAD", null, nameOnly: false, stat: false);
         var viaCliPatch = await Show(new CliGitReader(), _repo, "HEAD", null, nameOnly: false, stat: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(patch.Diff, Does.StartWith("diff --git a/a.txt b/a.txt"));
             Assert.That(Serialize(patch), Is.EqualTo(Serialize(viaCliPatch)));
@@ -1029,7 +1029,7 @@ public class GitDiffShowToolParityTests
             Assert.That(composite.DeclineCount, Is.Zero, "libgit2 must serve this read; a decline would hand it to the CLI");
             Assert.That(composite.Libgit2Count, Is.EqualTo(2), "the show header and the patch text");
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     [Test]
@@ -1043,7 +1043,7 @@ public class GitDiffShowToolParityTests
         var patch = await Show(composite, _repo, "HEAD", null, nameOnly: false, stat: false);
         var viaCliPatch = await Show(new CliGitReader(), _repo, "HEAD", null, nameOnly: false, stat: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(patch.IsError, Is.False);
             Assert.That(patch.Diff, Does.StartWith("diff --git a/empty.txt b/empty.txt"));
@@ -1052,7 +1052,7 @@ public class GitDiffShowToolParityTests
             Assert.That(composite.LastDeclineReason, Is.Not.Null.And.Not.Empty);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -1067,7 +1067,7 @@ public class GitDiffShowToolParityTests
         RunGit(_repo, "add", "a.txt");
         var stagedStat = await Diff(composite, _repo, "staged", null, nameOnly: false, stat: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(stat.Diff, Does.Contain("1 file changed"));
             Assert.That(patch.Diff, Does.Contain("+changed"));
@@ -1075,7 +1075,7 @@ public class GitDiffShowToolParityTests
             Assert.That(composite.Libgit2Count, Is.Zero);
             Assert.That(composite.CliFallbackCount, Is.Zero);
             Assert.That(composite.DeclineCount, Is.Zero);
-        });
+        }
     }
 
     [Test]
@@ -1096,7 +1096,7 @@ public class GitDiffShowToolParityTests
         var viaCliRange = await Diff(new CliGitReader(), _repo, "side..HEAD", null, nameOnly: false, stat: false);
         var viaCliStagedWithPaths = await Diff(new CliGitReader(), _repo, "staged", "[\"b.txt\"]", nameOnly: false, stat: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(staged.Diff, Does.StartWith("diff --git a/b.txt b/b.txt"));
             Assert.That(range.Diff, Does.StartWith("diff --git a/a.txt b/a.txt"));
@@ -1108,7 +1108,7 @@ public class GitDiffShowToolParityTests
             Assert.That(composite.DeclineCount, Is.Zero, "libgit2 must serve these reads; a decline would hand them to the CLI");
             Assert.That(composite.Libgit2Count, Is.EqualTo(3), "one patch read per call");
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     [Test]
@@ -1121,7 +1121,7 @@ public class GitDiffShowToolParityTests
         var patch = await Diff(composite, _repo, "staged", null, nameOnly: false, stat: false);
         var viaCliPatch = await Diff(new CliGitReader(), _repo, "staged", null, nameOnly: false, stat: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(patch.IsError, Is.False);
             Assert.That(patch.Diff, Does.Contain("rename from a.txt").And.Contain("rename to renamed.txt"));
@@ -1130,7 +1130,7 @@ public class GitDiffShowToolParityTests
             Assert.That(composite.LastDeclineReason, Is.Not.Null.And.Not.Empty);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
-        });
+        }
     }
 
     // ---- which backend serves ----
@@ -1151,7 +1151,7 @@ public class GitDiffShowToolParityTests
         var range = await Diff(composite, _repo, "side..HEAD", null);
         var show = await Show(composite, _repo, "HEAD");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Lines(staged), Is.EqualTo(new[] { "A\tstaged.txt" }));
             Assert.That(Lines(range), Is.EqualTo(new[] { "M\ta.txt" }));
@@ -1161,7 +1161,7 @@ public class GitDiffShowToolParityTests
             Assert.That(composite.DeclineCount, Is.Zero, "libgit2 must serve these reads; a decline would hand them to the CLI");
             Assert.That(composite.Libgit2Count, Is.EqualTo(4), "the staged and range file lists plus the show header and the show file list");
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     [Test]
@@ -1174,10 +1174,10 @@ public class GitDiffShowToolParityTests
         var before = GitReaders.Default.Libgit2Count;
         var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).DiffAsync(_repo, "staged", null, 65536, true, false, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route the file list through GitReaders.Default");
-        });
+        }
     }
 }

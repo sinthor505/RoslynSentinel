@@ -102,12 +102,12 @@ public class WideningGateMessageTests
 
         var found = DiagnosticsIn(text);
         TestContext.Out.WriteLine("(code, file) pairs: " + string.Join(", ", found.Select(pair => $"{pair.Code} {pair.File}")));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(found.Contains(("CS1503", "ChangeWriter.cs")), Is.True, "the gate reply does not show ChangeWriter.cs CS1503: " + text);
             Assert.That(found.Contains(("CS9174", "ChangePublisher.cs")), Is.True, "the gate reply does not show ChangePublisher.cs CS9174: " + text);
             Assert.That(found.Contains(("CS0144", "ChangeWriterTests.cs")), Is.True, "the gate reply does not show ChangeWriterTests.cs CS0144: " + text);
-        });
+        }
 
         // Rejected means nothing was written.
         foreach (var relativePath in overlay.Keys)

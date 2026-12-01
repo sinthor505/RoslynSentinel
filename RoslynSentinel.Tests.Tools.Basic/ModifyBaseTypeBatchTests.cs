@@ -68,11 +68,11 @@ public class ModifyBaseTypeBatchTests
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
         var newContent = workspace.ReadText(FixtureRelativePath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(newContent, Does.Match(@"BaseTypeBatchTargetA\s*:\s*IBaseTypeBatchMarker"));
             Assert.That(newContent, Does.Not.Match(@"BaseTypeBatchTargetB\s*:\s*IBaseTypeBatchMarker"));
-        });
+        }
     }
 
     [Test]
@@ -92,11 +92,11 @@ public class ModifyBaseTypeBatchTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(FixtureRelativePath), Does.Match(@"BaseTypeBatchTargetA\s*:\s*IBaseTypeBatchMarker"));
             Assert.That(workspace.ReadText(SecondFixtureRelativePath), Does.Match(@"BaseTypeBatchTargetC\s*:\s*IBaseTypeBatchMarker"));
-        });
+        }
     }
 
     [Test]
@@ -351,12 +351,12 @@ public class ModifyBaseTypeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("batchEdits[1]"));
             Assert.That(result.ErrorData!.Message, Does.Contain("INotThere"));
             Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before));
-        });
+        }
     }
 
     [Test]
@@ -377,11 +377,11 @@ public class ModifyBaseTypeBatchTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.Message, Does.Contain("batchEdits[0]").And.Contain("batchEdits[1]"));
             Assert.That(workspace.ReadText(OverlapFixtureRelativePath), Is.EqualTo(before));
-        });
+        }
     }
 
     [Test]
@@ -432,12 +432,12 @@ public class ModifyBaseTypeBatchTests
                 [inner] = inner.WithIdentifier(SyntaxFactory.Identifier("InnerRenamed")),
             }, EolUtilities.DetectDominantEol(await document.GetTextAsync()));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.AllReplacementsApplied, Is.False, "the lost descendant replacement must be reported, not skipped silently");
             Assert.That(result.UnlocatedNodes, Has.Count.EqualTo(1));
             Assert.That(result.UnlocatedNodes[0], Is.SameAs(inner));
-        });
+        }
     }
 
     [Test]
@@ -457,11 +457,11 @@ public class ModifyBaseTypeBatchTests
                 [second] = second.WithIdentifier(SyntaxFactory.Identifier("SecondRenamed")),
             }, EolUtilities.DetectDominantEol(await document.GetTextAsync()));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.AllReplacementsApplied, Is.True);
             Assert.That(result.UnlocatedNodes, Is.Empty);
             Assert.That(result.Text, Does.Contain("FirstRenamed").And.Contain("SecondRenamed"));
-        });
+        }
     }
 }

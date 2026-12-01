@@ -164,11 +164,11 @@ public class GitHintInlineGoldenGapTests
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
-        });
+        }
     }
 }

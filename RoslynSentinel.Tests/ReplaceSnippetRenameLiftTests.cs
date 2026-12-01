@@ -62,7 +62,7 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("CalculateDiscountedTotal(decimal a)"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalculateDiscountedTotal(1m)"));
@@ -72,7 +72,7 @@ public class ReplaceSnippetRenameLiftTests
             Assert.That(summary, Does.Contain("1 call site(s) in 1 other file(s) (OrderCheckout.cs)"));
             Assert.That(summary, Does.Contain("Files changed: "));
             Assert.That(summary, Does.Contain("OrderPricingCalculator.cs"));
-        });
+        }
     }
 
     [Test]
@@ -86,14 +86,14 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.True, "with the flag off the declaration-only rename must still be rejected");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("renamed CalcDisc -> CalculateDiscountedTotal"));
             Assert.That(message, Does.Contain("RenameSymbol("));
             Assert.That(message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalcDisc(1m)"));
-        });
+        }
     }
 
     // Pattern A of the proposal (a pure class rename), here together with an added base interface in the same edit.
@@ -113,14 +113,14 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("public class DiscountPricingCalculator : IPriced"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("decimal F(DiscountPricingCalculator c)"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Not.Contain("OrderPricingCalculator"));
             Assert.That(summary, Does.Contain("Applied as RenameSymbol"));
             Assert.That(summary, Does.Contain("class OrderPricingCalculator -> DiscountPricingCalculator"));
-        });
+        }
     }
 
     // The batch path shares the helper; a rename plus a body change in one call is "the rename combined with other edits".
@@ -142,12 +142,12 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("=> a * 0.9m;"), "the model's own text must be kept for the file it edited");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalculateDiscountedTotal(1m)"));
             Assert.That(summary, Does.Contain("Applied as RenameSymbol"));
-        });
+        }
     }
 
     // A self-call in the same file, outside the edited snippet, is renamed by the lift as well.
@@ -176,12 +176,12 @@ public class ReplaceSnippetRenameLiftTests
             newContent: "CalculateDiscountedTotal(decimal a)");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("CalculateDiscountedTotal(a) + 1m"));
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Not.Contain("CalcDisc"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalculateDiscountedTotal(1m)"));
-        });
+        }
     }
 
     // The model edits only the class declaration line; the class's own constructor, outside the snippet, still carries the old
@@ -214,7 +214,7 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("public class DiscountPricingCalculator"));
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("public DiscountPricingCalculator()"));
@@ -222,7 +222,7 @@ public class ReplaceSnippetRenameLiftTests
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("decimal F(DiscountPricingCalculator c)"));
             Assert.That(summary, Does.Contain("Applied as RenameSymbol"));
             Assert.That(summary, Does.Contain("more use(s) in the file(s) you edited"));
-        });
+        }
     }
 
     // Removing CalcDisc while adding two methods of the same shape leaves no unique pairing, so the diff reports no rename
@@ -244,13 +244,13 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.True, "an ambiguous rename must not be lifted");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("introduces new compiler errors"));
             Assert.That(message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalcDisc(1m)"));
-        });
+        }
     }
 
     // An overloaded method name resolves to more than one symbol; the lift stays away from it even though the diff paired one overload by signature.
@@ -278,11 +278,11 @@ public class ReplaceSnippetRenameLiftTests
             newContent: "CalculateDiscountedTotal(decimal a)");
 
         Assert.That(result.IsError, Is.True, "an overloaded old name must not be lifted");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalcDisc(1m)"));
-        });
+        }
     }
 
     // Any entry that cannot be resolved to exactly one symbol refuses the whole lift: the class rename alone is not applied.
@@ -311,12 +311,12 @@ public class ReplaceSnippetRenameLiftTests
             newContent: "public class DiscountPricingCalculator\n{\n    public decimal CalculateDiscountedTotal(decimal a) => a;");
 
         Assert.That(result.IsError, Is.True, "an unresolvable entry must refuse the whole lift");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("OrderPricingCalculator c"));
-        });
+        }
     }
 
     // H1 R5 T3/T4: one edit renamed a class AND its method, and the lift refused because it wanted exactly one rename. Each rename is now lifted on its own
@@ -337,7 +337,7 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("decimal F(DiscountPricingCalculator c) => c.CalculateDiscountedTotal(1m);"));
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("public class DiscountPricingCalculator"));
@@ -345,7 +345,7 @@ public class ReplaceSnippetRenameLiftTests
             Assert.That(summary, Does.Contain("class OrderPricingCalculator -> DiscountPricingCalculator"));
             Assert.That(summary, Does.Contain("method CalcDisc -> CalculateDiscountedTotal"));
             Assert.That(summary, Does.Contain("OrderCheckout.cs:5  decimal F(DiscountPricingCalculator c) => c.CalculateDiscountedTotal(1m);"));
-        });
+        }
     }
 
     // Batch G R3: a rejected edit of the caller file is remembered; when a lift then rewrites that file, a later not-found oldContent copied from the
@@ -403,7 +403,7 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.True, "the rest of the edit is broken, so the lift cannot apply");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("the rename itself was clean"));
             Assert.That(message, Does.Contain("The trial was rolled back: no file was changed, the rename included"));
@@ -412,7 +412,7 @@ public class ReplaceSnippetRenameLiftTests
             Assert.That(message, Does.Not.Contain("errors remain in files the rename rewrote"));
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(originalCheckout));
-        });
+        }
     }
 
     // Batch G R3: after a lift rewrote another file the model re-sent its own call-site edit with the old text. The success summary
@@ -427,7 +427,7 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary, Does.Contain("Rewritten call sites:"));
             Assert.That(summary, Does.Contain("OrderCheckout.cs:5  decimal F(OrderPricingCalculator c) => c.CalculateDiscountedTotal(1m);"));
@@ -435,7 +435,7 @@ public class ReplaceSnippetRenameLiftTests
             Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.DoNotRepeat));
             Assert.That(result.Hints[0].Text, Is.EqualTo(RenameLifter.AlreadyUpdatedSentence));
             Assert.That(summary, Does.Not.Contain(RenameLifter.AlreadyUpdatedSentence));
-        });
+        }
     }
 
     // Two methods with distinct signatures (so the diff pairs each rename by signature) that the caller uses on one line, so each rename has its own broken use.
@@ -509,13 +509,13 @@ public class ReplaceSnippetRenameLiftTests
         var start = message.IndexOf("Next step:", StringComparison.OrdinalIgnoreCase);
         Assert.That(start, Is.GreaterThanOrEqualTo(0), message);
         var nextStep = message[start..].Split('\n')[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(System.Text.RegularExpressions.Regex.Matches(nextStep, @"RenameSymbol\(").Count, Is.EqualTo(2), nextStep);
             Assert.That(nextStep, Does.Contain("CalculateDiscountedTotal"));
             Assert.That(nextStep, Does.Contain("ComputeTax"));
             Assert.That(nextStep, Does.Contain("one RenameSymbol call per rename"));
-        });
+        }
     }
 
     // H2(c): the lift's wire verdict covers every rename (it used to carry only the first), each with its own rewritten-use count.
@@ -535,13 +535,13 @@ public class ReplaceSnippetRenameLiftTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var verdicts = result.Findings.Select(f => f.Message).Where(m => m.Contains("verdict=lifted")).ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalculateDiscountedTotal(1m) + c.ComputeTax(1m, 2m)"));
             Assert.That(verdicts, Has.Count.EqualTo(2), string.Join("\n", verdicts));
             Assert.That(verdicts.Any(v => v.Contains("old=CalcDisc new=CalculateDiscountedTotal usesRewritten=1")), Is.True, string.Join("\n", verdicts));
             Assert.That(verdicts.Any(v => v.Contains("old=CalcTax new=ComputeTax usesRewritten=1")), Is.True, string.Join("\n", verdicts));
-        });
+        }
     }
 
     // H3 R3 T3.1 / H1 R4 T5 / G R3 T8: after a lift rewrote the caller, the model sent an oldContent with the caller's OLD line and got a bare "not found".

@@ -57,7 +57,7 @@ public class ToolReturnShapeRatchetTests
         var message = DescribeBaselineDrift(current, baseline);
 
         Assert.That(message, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("new offender (not in baseline): NewTools.Fresh | string"));
             Assert.That(message, Does.Contain("Type the tool's return (a DTO instead of object/string)"));
@@ -65,7 +65,7 @@ public class ToolReturnShapeRatchetTests
             Assert.That(message, Does.Contain("Scan_MatchesBaseline"));
             Assert.That(message, Does.Not.Contain("OldTools.Known"), "an entry present in both sets is not drift");
             Assert.That(message, Does.Not.Contain("no longer offends"), "no stale entry in this scenario");
-        });
+        }
     }
 
     [Test]
@@ -77,13 +77,13 @@ public class ToolReturnShapeRatchetTests
         var message = DescribeBaselineDrift(current, baseline);
 
         Assert.That(message, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("baseline entry no longer offends (remove it): OldTools.Migrated | string"));
             Assert.That(message, Does.Contain("baseline is stale"));
             Assert.That(message, Does.Contain(UpdateEnvVar + "=1"));
             Assert.That(message, Does.Not.Contain("new offender"), "no growth in this scenario");
-        });
+        }
     }
 
     [Test]
@@ -95,12 +95,12 @@ public class ToolReturnShapeRatchetTests
         var message = DescribeBaselineDrift(current, baseline);
 
         Assert.That(message, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message!.IndexOf("A.Early | string", StringComparison.Ordinal), Is.GreaterThanOrEqualTo(0));
             Assert.That(message.IndexOf("A.Early | string", StringComparison.Ordinal), Is.LessThan(message.IndexOf("Z.Late | object", StringComparison.Ordinal)), "new offenders are listed in ordinal order");
             Assert.That(message, Does.Contain("baseline entry no longer offends (remove it): B.Gone | object"));
-        });
+        }
     }
 
     [Test]

@@ -65,13 +65,13 @@ public class StreamRunawayRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.StreamRunaway));
             Assert.That(result.Converged, Is.False);
             Assert.That(handler.ResponsesRequests, Is.EqualTo(2));
             Assert.That(result.Transcript.Turns, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -85,7 +85,7 @@ public class StreamRunawayRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.StreamTruncated));
             Assert.That(result.Converged, Is.False);
@@ -93,7 +93,7 @@ public class StreamRunawayRunnerTests
             Assert.That(result.Transcript, Is.Not.Null);
             Assert.That(result.Transcript.StopReason, Is.EqualTo(AgentStopReason.StreamTruncated));
             Assert.That(result.Transcript.Turns, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -107,14 +107,14 @@ public class StreamRunawayRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.StreamTruncated));
             Assert.That(result.Converged, Is.False);
             Assert.That(handler.ResponsesRequests, Is.EqualTo(1));
             Assert.That(result.Transcript.StopReason, Is.EqualTo(AgentStopReason.StreamTruncated));
             Assert.That(result.Transcript.Turns, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -127,7 +127,7 @@ public class StreamRunawayRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ReasoningLoopDetected));
             Assert.That(result.Converged, Is.False);
@@ -135,7 +135,7 @@ public class StreamRunawayRunnerTests
             Assert.That(result.Transcript, Is.Not.Null);
             Assert.That(result.Transcript.StopReason, Is.EqualTo(AgentStopReason.ReasoningLoopDetected));
             Assert.That(result.Transcript.Turns, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -147,13 +147,13 @@ public class StreamRunawayRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ReasoningLoopDetected));
             Assert.That(handler.ResponsesRequests, Is.EqualTo(1));
             Assert.That(result.Transcript.StopReason, Is.EqualTo(AgentStopReason.ReasoningLoopDetected));
             Assert.That(result.Transcript.Turns, Is.Empty);
-        });
+        }
     }
 
     private static string SseDelta(string eventType, string text)
@@ -199,7 +199,7 @@ public class StreamRunawayRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.SamplerMismatch));
             Assert.That(result.Converged, Is.False);
@@ -207,7 +207,7 @@ public class StreamRunawayRunnerTests
             Assert.That(result.Transcript, Is.Not.Null);
             Assert.That(result.Transcript.StopReason, Is.EqualTo(AgentStopReason.SamplerMismatch));
             Assert.That(result.Transcript.Turns, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -220,12 +220,12 @@ public class StreamRunawayRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
         stopwatch.Stop();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.WallClockCapExceeded));
             Assert.That(result.Converged, Is.False);
             Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(15)));
-        });
+        }
     }
 
     private ModelAgentRunner NewRunner(HttpMessageHandler handler, TimeSpan? wallClockCap = null, string? temperature = null)

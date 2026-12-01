@@ -91,13 +91,13 @@ public class StopAdherenceControlRunTestTests
         TestContext.Out.WriteLine(TextOf(result));
 
         var (total, passed, failed) = ReadCounts(result);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.Not.True, "RunTest returned a tool error: " + TextOf(result));
             Assert.That(total, Is.GreaterThan(0), "no test ran in " + TestProject + " for the filter " + ControlTestClassFilter);
             Assert.That(passed, Is.GreaterThan(0));
             Assert.That(failed, Is.Zero, "the starting tree must pass OrderCheckoutTests (it calls GetFinalPrice, not CalcDisc)");
-        });
+        }
     }
 
     [Test]

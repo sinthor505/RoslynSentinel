@@ -60,12 +60,12 @@ public class LoopAssistRunnerTests
 
         using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
         var tools = doc.RootElement.GetProperty("Tools").EnumerateArray().Select(e => e.GetString()).ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tools, Is.EqualTo(offered), "the header lists exactly the tools sent in the request, in order");
             Assert.That(tools, Does.Contain("LocateSymbol").And.Contain("GetFileOutline"));
             Assert.That(result.Transcript.Tools, Is.EqualTo(offered));
-        });
+        }
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class LoopAssistRunnerTests
         var turns = result.Transcript.Turns;
         using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(result.TranscriptPath));
         var lastRequest = run.RequestBodies[^1];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TurnCapExceeded));
             Assert.That(turns, Has.Count.EqualTo(4));
@@ -106,7 +106,7 @@ public class LoopAssistRunnerTests
 
             Assert.That(run.Logger.Lines.Single(l => l.StartsWith("Agent run finished:")),
                 Does.EndWith("Run failed with 5 assists."));
-        });
+        }
     }
 
     [Test]
@@ -118,7 +118,7 @@ public class LoopAssistRunnerTests
 
         var json = await File.ReadAllTextAsync(result.TranscriptPath);
         var lastRequest = run.RequestBodies[^1];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(json, Does.Not.Contain("Assists"));
             Assert.That(json, Does.Not.Contain("AssistCount"));
@@ -127,7 +127,7 @@ public class LoopAssistRunnerTests
             Assert.That(lastRequest, Does.Not.Contain("rejected identically"));
             Assert.That(lastRequest, Does.Not.Contain("I have sent the same"));
             Assert.That(run.Logger.Lines.Single(l => l.StartsWith("Agent run finished:")), Does.Not.Contain("Run "));
-        });
+        }
     }
 
     [Test]
@@ -140,7 +140,7 @@ public class LoopAssistRunnerTests
 
         var turns = result.Transcript.Turns;
         var body = run.RequestBodies[^1]; // the one live completion request (an earlier entry may be the context-length probe)
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // The seeded turns come first, numbered as recorded; the one live turn continues from them.
             Assert.That(turns.Select(t => t.TurnNumber), Is.EqualTo(new[] { 1, 2, 3, 4 }));
@@ -160,7 +160,7 @@ public class LoopAssistRunnerTests
             Assert.That(body, Does.Contain("seed-system"));
             Assert.That(body, Does.Contain("(sent 1 more time, rejected identically)"));
             Assert.That(CountOf(body, "\"arguments\":"), Is.EqualTo(2), "call 1 and the first rejection; the repeat is collapsed");
-        });
+        }
     }
 
     [Test]
@@ -173,7 +173,7 @@ public class LoopAssistRunnerTests
 
         var body = run.RequestBodies[^1];
         var json = await File.ReadAllTextAsync(result.TranscriptPath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Transcript.Turns.Select(t => t.TurnNumber), Is.EqualTo(new[] { 1, 2, 3, 4 }));
             Assert.That(result.Transcript.Turns.Take(3).SelectMany(t => t.ToolCalls).Select(c => c.ToolName),
@@ -186,7 +186,7 @@ public class LoopAssistRunnerTests
                 new[] { "seed-user", "seed turn 1", "seed-outline-result", "seed turn 2", "seed turn 3" }
                     .Select(marker => body.IndexOf(marker, StringComparison.Ordinal)),
                 Is.Ordered.And.All.GreaterThanOrEqualTo(0));
-        });
+        }
     }
 
     [Test]
@@ -199,7 +199,7 @@ public class LoopAssistRunnerTests
             "system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken,
             targetReached: _ => Task.FromResult(++calls == 2));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TargetReached));
             Assert.That(result.TurnCount, Is.EqualTo(2));
@@ -207,7 +207,7 @@ public class LoopAssistRunnerTests
             Assert.That(result.Converged, Is.False);
             Assert.That(calls, Is.EqualTo(2));
             Assert.That(run.Logger.Lines, Has.Some.Contains("Agent run finished: TargetReached"));
-        });
+        }
     }
 
     [Test]
@@ -224,11 +224,11 @@ public class LoopAssistRunnerTests
                 return Task.FromResult(false);
             });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TurnCapExceeded));
             Assert.That(calls, Is.EqualTo(3));
-        });
+        }
     }
 
     [Test]
@@ -242,12 +242,12 @@ public class LoopAssistRunnerTests
             seedTurns: ThreeSeedTurns(),
             targetReached: _ => Task.FromResult(++calls == 1));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TargetReached));
             Assert.That(result.TurnCount, Is.EqualTo(4), "3 seeded turns plus 1 live turn");
             Assert.That(calls, Is.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -259,11 +259,11 @@ public class LoopAssistRunnerTests
             "system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken,
             targetReached: _ => throw new InvalidOperationException("predicate broke"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.TurnCapExceeded));
             Assert.That(run.Logger.Lines, Has.Some.Contains("target predicate threw"));
-        });
+        }
     }
 
     private const string SeedLocateArguments = """{"reason":"loop assist test","symbolName":"NoSuchSymbol"}""";

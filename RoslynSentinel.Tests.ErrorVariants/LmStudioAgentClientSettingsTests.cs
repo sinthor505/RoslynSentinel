@@ -46,7 +46,7 @@ public class LmStudioAgentClientSettingsTests
 
         var sampler = client.ReportedSampler;
         Assert.That(sampler, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sampler!.Temperature!.Value, Is.EqualTo(0.7));
             Assert.That(sampler.Temperature!.Verified, Is.True);
@@ -63,7 +63,7 @@ public class LmStudioAgentClientSettingsTests
             Assert.That(sampler.TopK, Is.Null);
             Assert.That(sampler.MinP, Is.Null);
             Assert.That(sampler.RepeatPenalty, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -78,11 +78,11 @@ public class LmStudioAgentClientSettingsTests
         await CompleteOnceAsync(client);
 
         Assert.That(model.Requests, Has.Count.EqualTo(2));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(client.ReportedSampler!.Temperature!.Value, Is.EqualTo(0.7));
             Assert.That(client.ReportedSampler!.FrequencyPenalty!.Value, Is.EqualTo(0.2));
-        });
+        }
     }
 
     [Test]
@@ -96,11 +96,11 @@ public class LmStudioAgentClientSettingsTests
         Assert.That(client.ReportedSampler, Is.Null);
 
         await CompleteOnceAsync(client);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(client.ReportedSampler!.Temperature!.Value, Is.EqualTo(0.5));
             Assert.That(client.ReportedSampler!.TopP, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -113,14 +113,14 @@ public class LmStudioAgentClientSettingsTests
 
         var settings = await client.GetLoadSettingsAsync(TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(settings.ContextLength, Is.EqualTo(70144));
             Assert.That(settings.FlashAttention, Is.True);
             Assert.That(settings.SpeculativeDraftMtp, Is.True);
             Assert.That(settings.Parallel, Is.EqualTo(1));
             Assert.That(settings.BaseUrl, Is.EqualTo("http://localhost/v1"));
-        });
+        }
     }
 
     [Test]
@@ -133,14 +133,14 @@ public class LmStudioAgentClientSettingsTests
 
         var settings = await client.GetLoadSettingsAsync(TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(settings.BaseUrl, Is.EqualTo("http://localhost/v1"));
             Assert.That(settings.ContextLength, Is.Null);
             Assert.That(settings.FlashAttention, Is.Null);
             Assert.That(settings.SpeculativeDraftMtp, Is.Null);
             Assert.That(settings.Parallel, Is.Null);
-        });
+        }
     }
 
     [Test]

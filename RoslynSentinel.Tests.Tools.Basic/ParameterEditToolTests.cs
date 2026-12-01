@@ -302,11 +302,11 @@ public class ParameterEditToolTests
     {
         Assert.That(!expected.IsError, Is.True, expected.ErrorData?.Message);
         Assert.That(!actual.IsError, Is.True, actual.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Normalize(actual.SuccessData, merged), Is.EqualTo(Normalize(expected.SuccessData, original)));
             Assert.That(merged.ReadText(FixtureRelativePath), Is.EqualTo(original.ReadText(FixtureRelativePath)));
-        });
+        }
     }
 
     private static string Normalize(object? data, InMemoryWorkspace workspace)

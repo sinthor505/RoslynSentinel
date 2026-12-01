@@ -200,7 +200,7 @@ public class GuardScenariosTests
     {
         var scenario = GuardScenarios.TwinApplyCalls;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(scenario.ResumeFaultSeeded, Is.True);
             Assert.That(scenario.ResumeTranscript, Is.Null);
@@ -212,7 +212,7 @@ public class GuardScenariosTests
             Assert.That(scenario.ResumeFaultExtraCalls![0].Arguments, Is.EqualTo(scenario.ResumeFaultArguments));
             Assert.That(scenario.ResumeFaultArguments, Does.Contain("{SOLUTION}"));
             Assert.That(scenario.ResumeTurnCap, Is.EqualTo(7));
-        });
+        }
 
         using var document = System.Text.Json.JsonDocument.Parse(scenario.ResumeFaultArguments!);
         Assert.That(document.RootElement.GetProperty("action").GetString(), Is.EqualTo("apply"));

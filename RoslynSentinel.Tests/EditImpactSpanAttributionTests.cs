@@ -56,7 +56,7 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(result.IsError, Is.True, "the later use of the old local name is outside the snippet and must break");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("Next step:"));
             Assert.That(message, Does.Contain("renames local discount to scaled"));
@@ -64,7 +64,7 @@ public class EditImpactSpanAttributionTests
             Assert.That(message, Does.Contain("1 use(s) outside your edit"));
             Assert.That(message, Does.Contain("return amount - discount;"), "the offending line outside the snippet is quoted");
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("var discount = amount * rate;"), "nothing is written");
-        });
+        }
     }
 
     [Test]
@@ -81,7 +81,7 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(result.IsError, Is.True, "the body still uses the old parameter name, outside the snippet");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("Next step:"));
             Assert.That(message, Does.Contain("renames parameter rate to discountRate"));
@@ -90,7 +90,7 @@ public class EditImpactSpanAttributionTests
             Assert.That(message, Does.Contain("var discount = amount * rate;"));
             Assert.That(message, Does.Not.Contain("likely a typo"), "a name the edit renamed away is not a typo");
             Assert.That(message, Does.Not.Contain("Closest name"), "a name the edit renamed away has no closest-name suggestion");
-        });
+        }
         var verdicts = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
         Assert.That(verdicts, Has.Count.EqualTo(1), string.Join(" | ", verdicts.Select(v => $"{v.Kind} {v.DeclarationKind} {v.OldName}->{v.NewName} {v.Verdict}")));
         Assert.That(verdicts[0], Has.Property("DeclarationKind").EqualTo("parameter").And.Property("Verdict").EqualTo("breaksUses"));
@@ -134,7 +134,7 @@ public class EditImpactSpanAttributionTests
         var message = result.ErrorData?.Message ?? string.Empty;
         var verdicts = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
         var verdict = verdicts.Single(v => v.Kind == "signatureChanged");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("Next step: This edit changes the signature of Validate"));
             Assert.That(verdict.NextStep, Does.Contain("ChangeValidator.cs:9 (in the edited file, outside your replaced text)"));
@@ -142,7 +142,7 @@ public class EditImpactSpanAttributionTests
             Assert.That(verdict.NextStep, Does.Not.Contain("ChangeSignature").And.Not.Contain("MethodSignature"));
             Assert.That(verdict.SuggestedTool, Is.Null);
             Assert.That(workspace.ReadText(ValidatorRelativePath), Does.Contain("Validate(Dictionary<string, int> changes, int limit)"), "nothing is written");
-        });
+        }
     }
 
     // Batch H5 R5: the method, its parameter (signature only) and an added helper with the same parameter types in one edit. The method's key changes with its name, and
@@ -162,11 +162,11 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("renamed parameter rate -> discountRate"), message);
             Assert.That(message, Does.Contain("use(s) outside your edit"), message);
-        });
+        }
     }
 
     // Batch H5 R5: with the lift on the merged set (method rename applied to the caller) is rejected for the parameter; the errors sit in the model's own file, outside its
@@ -187,12 +187,12 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(result.IsError, Is.True, "the body still uses the old parameter name");
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("trial was rolled back"), "the lift was tried: " + message);
             Assert.That(message, Does.Contain("renamed parameter rate -> discountRate"), message);
             Assert.That(message, Does.Contain("use(s) outside your edit"), message);
-        });
+        }
         var verdicts = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
         Assert.That(verdicts.Any(v => v.DeclarationKind == "parameter"), Is.True, string.Join(" | ", verdicts.Select(v => $"{v.Kind} {v.DeclarationKind} {v.OldName}->{v.NewName} {v.Verdict}")));
     }
@@ -227,12 +227,12 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("renames local parsed to value"));
             Assert.That(message, Does.Contain("1 use(s) outside your edit"));
             Assert.That(message, Does.Contain("return parsed * 2;"));
-        });
+        }
     }
 
     [Test]
@@ -249,12 +249,12 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Not.Contain("Next step:"), "an error inside the edit with no unapplied sibling stays a plain compiler error");
             Assert.That(message, Does.Not.Contain("Edit impact"));
             Assert.That(message, Does.Contain("missingName"));
-        });
+        }
     }
 
     // Pattern B of the proposal: call 1 (a rename that also names a base interface nobody declared) is rejected; call 2 (the caller file, sent in parallel)
@@ -282,13 +282,13 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(second.IsError, Is.True);
         var message = second.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Not.Contain("your other edit of"));
             Assert.That(message, Does.Not.Contain("wait for that edit"));
             Assert.That(message, Does.Not.Contain("batchEdits"));
             Assert.That(message, Does.Contain("IPricingPolicyContract"));
-        });
+        }
     }
 
     // The other order of pattern B: the caller edit is checked while the sibling edit is still running (no rejection has been recorded yet). Deterministic:
@@ -332,12 +332,12 @@ public class EditImpactSpanAttributionTests
         Assert.That(sibling.IsError, Is.False, "the sibling declares the interface, so it applies");
         Assert.That(caller.IsError, Is.True);
         var message = caller.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("Next step:"));
             Assert.That(message, Does.Contain("IPricingPolicyContract is declared nowhere in the solution"));
             Assert.That(message, Does.Contain("your other edit of OrderPricingCalculator.cs"));
-        });
+        }
     }
 
     // Two parallel calls that both use a name nobody declares: the rejected one (call 1) only mentions it, so neither call may be told to wait.
@@ -364,12 +364,12 @@ public class EditImpactSpanAttributionTests
 
         Assert.That(second.IsError, Is.True);
         var message = second.ErrorData?.Message ?? string.Empty;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Not.Contain("your other edit of"));
             Assert.That(message, Does.Not.Contain("wait for that edit"));
             Assert.That(message, Does.Contain("IPricingPolicyContrct"));
-        });
+        }
     }
 
     // Step 3: the verdict list reaches the wire in errorData.structuredDetail (not only as message text), so a harness can assert on it.
@@ -392,7 +392,7 @@ public class EditImpactSpanAttributionTests
         Assert.That(detail!.Verdicts, Has.Count.EqualTo(1));
         Assert.That(detail.Diagnostics.Concat(detail.Verdicts.SelectMany(v => v.BrokenUses)).Any(d => d.Id == "CS1061"), Is.True, "the single path carries its compiler diagnostics too, in a verdict's brokenUses or in diagnostics");
         var verdict = detail.Verdicts[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(verdict.Kind, Is.EqualTo("renamed"));
             Assert.That(verdict.DeclarationKind, Is.EqualTo("method"));
@@ -404,7 +404,7 @@ public class EditImpactSpanAttributionTests
             Assert.That(verdict.SuggestedTool, Is.EqualTo("RenameSymbol"));
             Assert.That(verdict.NextStep, Does.Contain("RenameSymbol("));
             Assert.That(verdict.Location, Does.StartWith("OrderPricingCalculator.cs:"));
-        });
+        }
 
         // The wire form: camelCase properties, the verdict named in plain text. The compiler diagnostics ride in verdicts[].brokenUses;
         // the top-level diagnostics key is present but may be empty, since no diagnostic is sent twice.
@@ -451,11 +451,11 @@ public class EditImpactSpanAttributionTests
         Assert.That(result.IsError, Is.True);
         var detail = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single();
         Assert.That(detail, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(detail!.Verdicts.Single().Verdict, Is.EqualTo("breaksUses"));
             Assert.That(detail.Diagnostics.Concat(detail.Verdicts.SelectMany(v => v.BrokenUses)).Any(d => d.Id == "CS1061"), Is.True, "the batch path's diagnostics are in the same item, in a verdict's brokenUses or in diagnostics");
-        });
+        }
     }
 
     [Test]

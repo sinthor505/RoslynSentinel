@@ -63,7 +63,7 @@ public class GenericContainerNameTests
         // Guard on the deliberate narrowness of the normalizer: only a *trailing* argument list is
         // arity. Truncating at any '<' would make a caller who pasted a whole declaration line
         // silently resolve to a type they didn't name, which is worse than reporting the miss.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(SyntaxTargetResolver.NormalizeTypeName("Foo<T>"), Is.EqualTo("Foo"));
             Assert.That(SyntaxTargetResolver.NormalizeTypeName("Foo<TKey, TValue>"), Is.EqualTo("Foo"));
@@ -73,7 +73,7 @@ public class GenericContainerNameTests
             Assert.That(SyntaxTargetResolver.NormalizeTypeName("public class Foo<T> : IBar"),
                 Is.EqualTo("public class Foo<T> : IBar"),
                 "no trailing '>', so nothing is stripped");
-        });
+        }
     }
 
     [Test]
@@ -96,13 +96,13 @@ public class GenericContainerNameTests
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
         var message = await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root!, "OrderPricingCalculater", CancellationToken.None);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("Types declared here: OrderPricingCalculator, PlainType"));
             Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with containerName: 'OrderPricingCalculator'."));
             Assert.That(message, Does.Not.Contain("No type declared in this file has a similar name"));
             Assert.That(message, Does.Not.Contain("You MUST"));
-        });
+        }
     }
 
     [Test]
@@ -114,7 +114,7 @@ public class GenericContainerNameTests
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
         var message = await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root!, "ShippingLabelPrinter", CancellationToken.None);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("No type declared in this file has a similar name."));
             Assert.That(message, Does.Contain("GetFileOutline"));
@@ -122,7 +122,7 @@ public class GenericContainerNameTests
             Assert.That(message, Does.Not.Contain("tell the user"));
             Assert.That(message, Does.Not.Contain("Did you mean"));
             Assert.That(message, Does.Not.Contain("You MUST"));
-        });
+        }
     }
 
     [Test]

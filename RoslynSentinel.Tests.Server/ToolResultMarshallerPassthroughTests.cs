@@ -34,7 +34,7 @@ public class ToolResultMarshallerPassthroughTests
 
     // ---- unit: shapes returned unchanged ----
 
-    public static IEnumerable<TestCaseData> UnchangedShapes()
+    private static IEnumerable<TestCaseData> UnchangedShapes()
     {
         yield return new TestCaseData(null).SetName("null");
         yield return new TestCaseData("already text").SetName("string");

@@ -41,13 +41,13 @@ public class UnrecoverableBreakerTests
     private async Task AssertAppendLandedAsync(ApplyChangesResult result, string targetFile)
     {
         var absolute = _workspaceManager.ResolveFromWire(targetFile).Absolute;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(absolute));
             Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.NoOpFiles ?? new List<string>(), Does.Not.Contain(absolute));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(targetFile), Does.Contain("// appended by test"),
             "the proposed append must have reached disk");
     }
@@ -55,11 +55,11 @@ public class UnrecoverableBreakerTests
     [Test]
     public void NotTrippedByDefault()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Breaker.IsTripped(), Is.False);
             Assert.That(Breaker.StateMessage(), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -69,14 +69,14 @@ public class UnrecoverableBreakerTests
 
         var message = Breaker.StateMessage();
         Assert.That(Breaker.IsTripped(), Is.True);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("WrapRange_region"));
             Assert.That(message, Does.Contain("abc12345"));
             Assert.That(message, Does.Contain("DirectoryNotFoundException"));
             Assert.That(message, Does.Contain("restart"),
                 "the message must state the only available remedy, since the agent has none");
-        });
+        }
     }
 
     [Test]

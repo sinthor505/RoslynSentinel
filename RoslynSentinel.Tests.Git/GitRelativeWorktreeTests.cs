@@ -196,14 +196,14 @@ public class GitRelativeWorktreeTests
     {
         var cli = new CliGitReader();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(RunGit(_repo, "config", "--get", "extensions.relativeWorktrees"), Is.EqualTo("true"));
             Assert.That(RunGit(_repo, "config", "--get", "core.repositoryformatversion"), Is.EqualTo("1"));
             Assert.That(File.ReadAllText(Path.Combine(_wt, ".git")), Does.StartWith("gitdir: ").And.Not.Contain(_root), "the gitdir file is relative");
             Assert.That(cli.GetHeadSha(_repo, shortForm: false, Timeout), Is.Not.Null.And.Not.Empty);
             Assert.That(cli.GetHeadSha(_wt, shortForm: false, Timeout), Is.Not.Null.And.Not.EqualTo(cli.GetHeadSha(_repo, shortForm: false, Timeout)), "the worktree has its own HEAD");
-        });
+        }
     }
 
     [TestCase(false)]
@@ -221,11 +221,11 @@ public class GitRelativeWorktreeTests
         });
         var viaReader = Assert.Throws<LibGit2Sharp.LibGit2SharpException>(() => new Libgit2GitReader().GetHeadSha(dir, shortForm: false, Timeout));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(direct!.Message, Does.Contain("unsupported extension name").IgnoreCase.And.Contain("relativeworktrees").IgnoreCase);
             Assert.That(viaReader!.Message, Is.EqualTo(direct.Message));
-        });
+        }
     }
 
     [Explicit("thorough variant; EveryReaderMethod_FallsBack_RepresentativeProbes covers the default run")]
@@ -269,7 +269,7 @@ public class GitRelativeWorktreeTests
         var viaComposite = Json(probe.Call(composite, dir));
         var viaCli = Json(probe.Call(cli, dir));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             if (!probe.MayBeNull)
             {
@@ -283,7 +283,7 @@ public class GitRelativeWorktreeTests
             Assert.That(composite.Libgit2Count, Is.Zero, probe.Label + ": libgit2 must not have answered");
             Assert.That(composite.FirstFallbackReason, Does.StartWith("LibGit2SharpException").And.Contain("relativeworktrees").IgnoreCase, probe.Label);
             Assert.That(logged, Has.Count.EqualTo(1), probe.Label + ": the fallback is logged once, to the log sink");
-        });
+        }
     }
 
     [TestCase(false)]
@@ -298,7 +298,7 @@ public class GitRelativeWorktreeTests
         var logViaComposite = await Impl(composite).LogAsync(dir, 20, null, null, null, false, false, CancellationToken.None);
         var logViaCli = await Impl(new CliGitReader()).LogAsync(dir, 20, null, null, null, false, false, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(statusViaCli.IsError, Is.False);
             Assert.That(statusViaCli.IsClean, Is.False, "the fixture left changed and untracked files");
@@ -310,7 +310,7 @@ public class GitRelativeWorktreeTests
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
             Assert.That(composite.Libgit2Count, Is.Zero, "libgit2 must not have answered any of it");
             Assert.That(composite.CliFallbackCount, Is.GreaterThan(0));
-        });
+        }
     }
 
     [TestCase(false)]
@@ -331,7 +331,7 @@ public class GitRelativeWorktreeTests
         _ = composite.GetHeadSha(dir, shortForm: false, Timeout); // a real read, so the snapshot's fallback counters and reason are populated
         var block = warmup.Report(TimeSpan.FromSeconds(30));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(warmup.RepoStatus!.IsFaulted, Is.False, "the repo probe task must never fault");
             Assert.That(block.NativeLoad, Is.EqualTo("ok"), "the native library itself loads fine");
@@ -342,7 +342,7 @@ public class GitRelativeWorktreeTests
             Assert.That(block.Libgit2Count, Is.Zero);
             Assert.That(block.ShortHashLength, Is.Null, "the probe never reached the short-hash refresh");
             Assert.That(logged, Is.Not.Empty.And.All.Contain("relativeworktrees").IgnoreCase, "every diagnostic names the extension: " + string.Join(" | ", logged));
-        });
+        }
     }
 
     // ---- relative gitdir paths that libgit2 does open (extension flag removed) ----
@@ -363,7 +363,7 @@ public class GitRelativeWorktreeTests
             var viaComposite = Json(probe.Call(composite, dir));
             var viaCli = Json(probe.Call(cli, dir));
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(viaComposite, Is.EqualTo(viaCli), probe.Label + ": composite differs from the CLI-only reader");
                 // libgit2 may still decline a request it cannot reproduce (NotSupportedException); it must never fail to open the repository.
@@ -372,7 +372,7 @@ public class GitRelativeWorktreeTests
                 {
                     Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2), probe.Label + ": libgit2 should answer this (reason: " + composite.FirstFallbackReason + ")");
                 }
-            });
+            }
         }
     }
 
@@ -390,14 +390,14 @@ public class GitRelativeWorktreeTests
         var main = inMain.GetBoolConfig(_repo, "worktree.useRelativePaths", Timeout);
         var linked = inLinked.GetBoolConfig(_wt, "worktree.useRelativePaths", Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(main, Is.True);
             Assert.That(inMain.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
             Assert.That(linked, Is.True, "the key is set in the main repository's config, which a linked worktree shares");
             Assert.That(inLinked.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2), inLinked.FirstFallbackReason);
             Assert.That(inLinked.CliFallbackCount, Is.Zero);
-        });
+        }
     }
 
     [Test]
@@ -418,12 +418,12 @@ public class GitRelativeWorktreeTests
         var shortMain = lib.GetHeadSha(_repo, shortForm: true, Timeout);
         var shortLinked = lib.GetHeadSha(_wt, shortForm: true, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(probes, Has.Count.EqualTo(1), "one cache entry (one probe) for the repository and its worktree: " + string.Join(" | ", probes));
             Assert.That(shortMain, Is.EqualTo(cli.GetHeadSha(_repo, shortForm: true, Timeout)));
             Assert.That(shortLinked, Is.EqualTo(cli.GetHeadSha(_wt, shortForm: true, Timeout)));
-        });
+        }
     }
 
     [TestCase(false)]
@@ -438,10 +438,10 @@ public class GitRelativeWorktreeTests
         warmup.StartRepoProbe(Dir(linkedWorktree));
         var block = warmup.Report(TimeSpan.FromSeconds(30));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(block.RepoProbe, Is.EqualTo(GitBackendWarmup.RepoOk));
             Assert.That(block.ShortHashLength, Is.EqualTo(7));
-        });
+        }
     }
 }

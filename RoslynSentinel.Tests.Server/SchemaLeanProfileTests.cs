@@ -247,11 +247,11 @@ public class SchemaLeanProfileTests
         Assert.That(replaceSnippetHidden.Contains("returnDiff"), Is.True);
         Assert.That(replaceSnippetHidden.Contains("validateOnApply"), Is.True);
         // ReplaceSnippetTool has no autoStage parameter, so it must not be hidden for it.
-        Assert.That(replaceSnippetHidden.Contains("autoStage"), Is.False);
+        Assert.That(replaceSnippetHidden, Does.Not.Contain("autoStage"));
         Assert.That(snapshot.Find("Member")!.HiddenParameters.Contains("returnDiff"), Is.True);
         // Never hides names that stay in the schema.
-        Assert.That(replaceSnippetHidden.Contains("dryRun"), Is.False);
-        Assert.That(replaceSnippetHidden.Contains("reason"), Is.False);
+        Assert.That(replaceSnippetHidden, Does.Not.Contain("dryRun"));
+        Assert.That(replaceSnippetHidden, Does.Not.Contain("reason"));
     }
 
     [Test]

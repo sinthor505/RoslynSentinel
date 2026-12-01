@@ -27,14 +27,14 @@ public class ShortHashLengthsTests
         var again = lengths.Get(commonA, "another working directory", Timeout);
         var other = lengths.Get(commonB, "irrelevant", Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(first, Is.EqualTo(7));
             Assert.That(again, Is.EqualTo(7), "the cached entry is returned without probing");
             Assert.That(other, Is.EqualTo(8), "a different repository is probed on its own");
             Assert.That(probes, Is.EqualTo(2));
             Assert.That(lengths.Peek(commonA), Is.EqualTo(7));
-        });
+        }
     }
 
     [Test]
@@ -84,7 +84,7 @@ public class ShortHashLengthsTests
         var droppedSolution = lengths.SolutionRepositoryLength;
         var third = lengths.Refresh(common, "wd", Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(first, Is.EqualTo(8));
             Assert.That(failed, Is.Null);
@@ -93,7 +93,7 @@ public class ShortHashLengthsTests
             Assert.That(third, Is.EqualTo(9));
             Assert.That(lengths.Peek(common), Is.EqualTo(9));
             Assert.That(lengths.SolutionRepositoryLength, Is.EqualTo(9));
-        });
+        }
     }
 
     // ---- with real repositories ----
@@ -164,7 +164,7 @@ public class ShortHashLengthsTests
             var probesForOneRepository = probes;
             var inOther = reader.GetHeadSha(other, shortForm: true, Timeout);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(inPrimary, Has.Length.EqualTo(9));
                 Assert.That(inWorktree, Has.Length.EqualTo(9));
@@ -172,7 +172,7 @@ public class ShortHashLengthsTests
                 Assert.That(probesForOneRepository, Is.EqualTo(1), "the worktree and the primary checkout share one probe (same git common directory)");
                 Assert.That(inOther, Has.Length.EqualTo(9));
                 Assert.That(probes, Is.EqualTo(2), "a repository reached by another path is probed lazily on first use, once");
-            });
+            }
         }
 
         [Test]
@@ -195,7 +195,7 @@ public class ShortHashLengthsTests
             var second = warmup.Report(TimeSpan.FromSeconds(30));
             var secondHead = new Libgit2GitReader(lengths).GetHeadSha(_repo, true, Timeout);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(first.RepoProbe, Is.EqualTo("ok"));
                 Assert.That(first.ShortHashLength, Is.EqualTo(8));
@@ -204,7 +204,7 @@ public class ShortHashLengthsTests
                 Assert.That(second.ShortHashLength, Is.EqualTo(10));
                 Assert.That(secondHead, Has.Length.EqualTo(10));
                 Assert.That(probes, Is.EqualTo(2), "one probe per StartRepoProbe, none on the read path (the entry was cached)");
-            });
+            }
         }
 
         [Test]
@@ -219,7 +219,7 @@ public class ShortHashLengthsTests
             var viaComposite = reader.GetHeadSha(_repo, shortForm: true, Timeout);
             var viaCli = new CliGitReader().GetHeadSha(_repo, shortForm: true, Timeout);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(block.RepoProbe, Does.StartWith("ok (short-hash length not probed"));
                 Assert.That(block.ShortHashLength, Is.Null);
@@ -229,7 +229,7 @@ public class ShortHashLengthsTests
                 Assert.That(reader.LastDeclineReason, Is.Not.Null.And.Not.Empty);
                 Assert.That(reader.CliFallbackCount, Is.Zero, "a failed length probe is a planned decline, not a failure");
                 Assert.That(reader.FirstFallbackReason, Is.Null);
-            });
+            }
         }
 
         [Test]
@@ -249,14 +249,14 @@ public class ShortHashLengthsTests
             var afterRecovery = reader.GetHeadSha(_repo, shortForm: true, Timeout);
             var libgit2Calls = reader.Libgit2Count;
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(whileFailing, Is.EqualTo(afterRecovery));
                 Assert.That(reader.DeclineCount, Is.EqualTo(1), "only the call made while the probe failed went to the CLI");
                 Assert.That(reader.CliFallbackCount, Is.Zero, "a failed length probe is a planned decline, not a failure");
                 Assert.That(libgit2Calls, Is.EqualTo(1));
                 Assert.That(probes, Is.EqualTo(2));
-            });
+            }
         }
     }
 }

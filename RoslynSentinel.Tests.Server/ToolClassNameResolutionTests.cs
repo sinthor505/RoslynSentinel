@@ -32,11 +32,11 @@ public class ToolClassNameResolutionTests
     {
         var active = ResolveFor("--mode=Workspace", "--exclude-tools=GitTools");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(active, Does.Not.Contain("GitTools"), "the excluded class must actually be removed");
             Assert.That(active, Does.Contain("WorkspaceTools"), "exclusion must not touch other classes");
-        });
+        }
     }
 
     [Test]

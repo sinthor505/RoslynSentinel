@@ -49,24 +49,24 @@ public class EditArmToolSurfaceTests
     {
         var ex = Assert.Throws<ArgumentException>(() => EditArmToolSurface.Parse(value));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.Message, Does.Contain("ReplaceSnippet"));
             Assert.That(ex.Message, Does.Contain("ReplaceRange"));
             Assert.That(ex.Message, Does.Contain("EditSnippets"));
-        });
+        }
     }
 
     [Test]
     public void ArmHiddenTools_AreTheOtherEditTools()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(EditArmToolSurface.ArmHiddenTools(EditArm.Default), Is.Empty);
             Assert.That(EditArmToolSurface.ArmHiddenTools(EditArm.ReplaceSnippet), Is.EquivalentTo(new[] { "ReplaceRange" }));
             Assert.That(EditArmToolSurface.ArmHiddenTools(EditArm.ReplaceRange), Is.EquivalentTo(new[] { "ReplaceSnippet" }));
             Assert.That(EditArmToolSurface.ArmHiddenTools(EditArm.EditSnippets), Is.EquivalentTo(new[] { "ReplaceSnippet", "ReplaceRange" }));
-        });
+        }
     }
 
     [Test]
@@ -76,12 +76,12 @@ public class EditArmToolSurfaceTests
         first.Add("Other");
         var second = EditArmToolSurface.ArmHiddenTools(EditArm.ReplaceSnippet);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(second, Does.Not.Contain("Other"));
             // NUnit's Does.Contain compares with its own ordinal equality, not the set's comparer.
             Assert.That(second.Contains("replacerange"), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -91,11 +91,11 @@ public class EditArmToolSurfaceTests
         {
             var modes = EditArmToolSurface.NewAdvancedModes(arm);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(modes, Is.SupersetOf(ChainEvalToolSurface.NewModes()), $"arm {arm}");
                 Assert.That(modes.Contains("EditSnippetsExperiment"), Is.EqualTo(arm == EditArm.EditSnippets), $"arm {arm}");
-            });
+            }
         }
     }
 
@@ -157,13 +157,13 @@ public class EditArmToolSurfaceTests
     [Test]
     public void ArmTextRewrites_OnlyTheReplaceRangeArmHasAny()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.Default), Is.Empty);
             Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.ReplaceSnippet), Is.Empty);
             Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.EditSnippets), Is.Empty);
             Assert.That(EditArmToolSurface.ArmTextRewrites(EditArm.ReplaceRange), Is.Not.Empty);
-        });
+        }
     }
 
     /// <summary>
@@ -183,7 +183,7 @@ public class EditArmToolSurfaceTests
 
         var tools = await WithEnvironmentAsync("ReplaceRange", toolsetValue, () => ListOfferedToolsAsync(register));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(tools.Select(t => t.Name), Does.Contain("ReplaceRange").And.Contain("ReadFile"));
             Assert.That(tools.Select(t => t.Name), Does.Not.Contain("ReplaceSnippet"));
@@ -196,7 +196,7 @@ public class EditArmToolSurfaceTests
             Assert.That(replaceRange, Does.Contain("not the whole block. Compile-checked before writing."));
             var readFileText = ModelVisibleText([tools.Single(t => t.Name == "ReadFile")]);
             Assert.That(readFileText, Does.Contain("never paste it into ReplaceRange"));
-        });
+        }
     }
 
     /// <summary>The default surface (variable unset) keeps its text: the same two tool texts still name ReplaceSnippet.</summary>
@@ -211,13 +211,13 @@ public class EditArmToolSurfaceTests
 
         var tools = await WithEnvironmentAsync("", toolsetValue, () => ListOfferedToolsAsync(register));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(
                 tools.Single(t => t.Name == "ReplaceRange").ProtocolTool.Description,
                 Does.Contain("You send only the first and last line(s), not the whole block; use ReplaceSnippet for small exact text. Compile-checked before writing."));
             Assert.That(ModelVisibleText([tools.Single(t => t.Name == "ReadFile")]), Does.Contain("never paste it into ReplaceSnippet."));
-        });
+        }
     }
 
     [Test]
@@ -240,7 +240,7 @@ public class EditArmToolSurfaceTests
 
     private static void AssertEditTools(HashSet<string> names, string[] offeredEdit, string[] absentEdit)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var name in offeredEdit)
             {
@@ -251,7 +251,7 @@ public class EditArmToolSurfaceTests
             {
                 Assert.That(names, Does.Not.Contain(name), $"{name} must not be offered");
             }
-        });
+        }
     }
 
     private static async Task<T> WithEnvironmentAsync<T>(string armValue, string? toolsetValue, Func<Task<T>> action)

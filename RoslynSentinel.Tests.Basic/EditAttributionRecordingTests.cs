@@ -53,7 +53,7 @@ public class EditAttributionRecordingTests
                 new() { [file] = CrlfSource.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(manager is IEditAttributionLedgerProvider, Is.True);
+            Assert.That(manager, Is.InstanceOf<IEditAttributionLedgerProvider>());
             var history = manager.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             var entry = history[0];

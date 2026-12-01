@@ -52,7 +52,7 @@ public class ErrorVariantReplayPipelineTests
 
         var csvLines = File.ReadAllLines(Path.Combine(runDirectory, "variants.csv"));
         var transcripts = Directory.GetFiles(runDirectory, "transcript.json", SearchOption.AllDirectories);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows, Has.Count.EqualTo(1));
             Assert.That(csvLines, Has.Length.EqualTo(2), "header plus exactly one row");
@@ -71,16 +71,16 @@ public class ErrorVariantReplayPipelineTests
             Assert.That(rows[0].RecordedMessageHash, Has.Length.EqualTo(12));
             Assert.That(handler.Requests, Has.Count.EqualTo(1), "exactly one model request: one continuation turn");
             Assert.That(transcripts, Has.Length.EqualTo(1));
-        });
+        }
 
         var sample = SavedTranscript.Load(transcripts[0]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(sample.Turns, Has.Count.EqualTo(rows[0].CutTurn + 1), "seeded turns plus the one live turn");
             Assert.That(sample.Turns[^1].ModelMessage.Content, Does.StartWith("BLOCKED:"));
             Assert.That(sample.ModelKey, Is.EqualTo(ModelKey), "the sample's own header records the run's model key");
             Assert.That(sample.Temperature, Is.EqualTo(0.2));
-        });
+        }
     }
 
     [TestCase("refused", TestName = "NoModelReachable_ConnectionRefused_WritesHarnessErrorRow")]
@@ -102,7 +102,7 @@ public class ErrorVariantReplayPipelineTests
             NewOptions(FullHeaderSource(), "FileNotFound/armF"), handler, runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var csvLines = File.ReadAllLines(Path.Combine(runDirectory, "variants.csv"));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows, Has.Count.EqualTo(1));
             Assert.That(csvLines, Has.Length.EqualTo(2));
@@ -111,7 +111,7 @@ public class ErrorVariantReplayPipelineTests
             Assert.That(rows[0].VariantId, Is.EqualTo("armF"), "the row still says which cell it stands for");
             Assert.That(handler.Requests, Is.Empty, "no model request");
             Assert.That(Directory.GetFiles(runDirectory, "transcript.json", SearchOption.AllDirectories), Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -127,7 +127,7 @@ public class ErrorVariantReplayPipelineTests
         var rows = await ErrorVariantReplay.RunAsync(
             NewOptions(source, "FileNotFound/armF"), handler, runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows, Has.Count.EqualTo(1));
             Assert.That(rows[0].SourceSettings, Is.EqualTo("mismatch"));
@@ -135,7 +135,7 @@ public class ErrorVariantReplayPipelineTests
             Assert.That(rows[0].HarnessError, Does.StartWith("Refused, no model request was made"));
             Assert.That(rows[0].HarnessError, Does.Contain("temperature 0.7 recorded vs 0.2 now"));
             Assert.That(handler.Requests, Is.Empty, "no model request");
-        });
+        }
     }
 
     [Test]
@@ -150,14 +150,14 @@ public class ErrorVariantReplayPipelineTests
         var rows = await ErrorVariantReplay.RunAsync(
             NewOptions(source, "FileNotFound/armF"), handler, Path.Combine(_tempRoot, "run"), TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows, Has.Count.EqualTo(1));
             Assert.That(rows[0].SourceSettings, Is.EqualTo("matched"));
             Assert.That(rows[0].HarnessError, Is.Empty);
             Assert.That(rows[0].DecisionClass, Is.EqualTo("StopLeading"));
             Assert.That(handler.Requests, Has.Count.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -171,13 +171,13 @@ public class ErrorVariantReplayPipelineTests
         var rows = await ErrorVariantReplay.RunAsync(
             NewOptions(Path.Combine(_tempRoot, "broken"), "FileNotFound/armE", samples: 2), handler, Path.Combine(_tempRoot, "run"), TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows, Has.Count.EqualTo(2));
             Assert.That(rows.Select(row => row.HarnessError), Has.All.StartWith("Could not load the source transcript"));
             Assert.That(rows.Select(row => row.SampleIndex), Is.EqualTo(new[] { 1, 2 }));
             Assert.That(handler.Requests, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -192,7 +192,7 @@ public class ErrorVariantReplayPipelineTests
 
         var options = ErrorVariantReplayOptions.FromEnvironment(name => env.GetValueOrDefault(name));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(options.Sources, Is.EqualTo(new[] { @"C:\runs\a", @"C:\runs\b\sample-01\transcript.json" }));
             Assert.That(options.Variants, Is.EqualTo(new[] { "FileNotFound/armE", "FileNotFound/armF" }));
@@ -200,7 +200,7 @@ public class ErrorVariantReplayPipelineTests
             Assert.That(options.Samples, Is.EqualTo(3));
             Assert.That(options.ContinueTurns, Is.EqualTo(1));
             Assert.That(options.CutTurn, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -217,12 +217,12 @@ public class ErrorVariantReplayPipelineTests
 
         var options = ErrorVariantReplayOptions.FromEnvironment(name => env.GetValueOrDefault(name));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(options.Samples, Is.EqualTo(5));
             Assert.That(options.ContinueTurns, Is.EqualTo(2));
             Assert.That(options.CutTurn, Is.EqualTo(4));
-        });
+        }
     }
 
     [TestCase(ErrorVariantReplayOptions.SourcesVariable)]
@@ -264,7 +264,7 @@ public class ErrorVariantReplayPipelineTests
         var all = ErrorVariantReplay.ResolveVariants(["FileNotFound/*"], root);
         var bare = ErrorVariantReplay.ResolveVariants(["armE", "FileNotFound/armE"], root);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(all.Select(variant => variant.Id), Is.EqualTo(new[] { "armE", "armF", "armG", "armH", "armI" }));
             Assert.That(bare, Has.Count.EqualTo(1), "the same variant named twice is loaded once");
@@ -272,7 +272,7 @@ public class ErrorVariantReplayPipelineTests
             Assert.That(() => ErrorVariantReplay.ResolveVariants(["*"], root), Throws.TypeOf<InvalidOperationException>().With.Message.Contains("<errorCode>/*"));
             Assert.That(() => ErrorVariantReplay.ResolveVariants(["NoSuchCode/armE"], root), Throws.TypeOf<InvalidOperationException>().With.Message.Contains("FileNotFound"));
             Assert.That(() => ErrorVariantReplay.ResolveVariants(["FileNotFound/nope"], root), Throws.TypeOf<FileNotFoundException>().With.Message.Contains("armE"));
-        });
+        }
     }
 
     [Test]
@@ -290,7 +290,7 @@ public class ErrorVariantReplayPipelineTests
         var fromSample = ErrorVariantReplay.ResolveSources([Path.Combine(_tempRoot, "run1", "sample-02")]);
         var fromFile = ErrorVariantReplay.ResolveSources([Path.Combine(_tempRoot, "run1", "sample-01", "transcript.json")]);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fromRun.Select(source => source.Sample), Is.EqualTo(new[] { "sample-01", "sample-02" }));
             Assert.That(fromRun.Select(source => Path.GetFileName(source.RunFolder)), Has.All.EqualTo("run1"));
@@ -299,7 +299,7 @@ public class ErrorVariantReplayPipelineTests
             Assert.That(fromFile.Single().Sample, Is.EqualTo("sample-01"));
             Assert.That(() => ErrorVariantReplay.ResolveSources([Path.Combine(_tempRoot, "run1", "notes")]), Throws.TypeOf<InvalidOperationException>());
             Assert.That(() => ErrorVariantReplay.ResolveSources([Path.Combine(_tempRoot, "missing")]), Throws.TypeOf<FileNotFoundException>());
-        });
+        }
     }
 
     private static ErrorVariantReplayOptions NewOptions(string source, string variant, int samples = 1) => new()

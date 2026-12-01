@@ -91,14 +91,14 @@ public class RenameSymbolRenamesFileTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var json = Json(result);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True);
             Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
             Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Does.Contain("public class StandardCalc"));
             Assert.That(json.GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(json.GetProperty("fileRenameNote").GetString(), Does.Contain("not renamed").And.Contain("project"));
-        });
+        }
     }
 
     // The old file is removed through deletePaths, so the stale-read guard must cover it: a file this agent read and that then changed
@@ -116,12 +116,12 @@ public class RenameSymbolRenamesFileTests
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
         Assert.That(result.IsError, Is.True, "a stale file must not be deleted by the rename");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead), result.ErrorData.Message);
             Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Is.EqualTo(external), "the externally written text survives");
             Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
-        });
+        }
     }
 
     private static JsonElement Json(SentinelCallToolResult<object> result) =>
@@ -137,7 +137,7 @@ public class RenameSymbolRenamesFileTests
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message + "\n" + result.ErrorData?.Detail + string.Join("\n", result.Findings?.Select(f => f.Message) ?? []));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.False, "the old file must be gone on disk");
             Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.True, "the new file must exist on disk");
@@ -148,7 +148,7 @@ public class RenameSymbolRenamesFileTests
             var fileRenamed = Json(result).GetProperty("fileRenamed");
             Assert.That(fileRenamed.GetProperty("from").GetString(), Does.EndWith("Calc.cs"));
             Assert.That(fileRenamed.GetProperty("to").GetString(), Does.EndWith("StandardCalc.cs"));
-        });
+        }
     }
 
     [Test]
@@ -159,13 +159,13 @@ public class RenameSymbolRenamesFileTests
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Misc.cs")), Is.True);
             Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
             Assert.That(File.ReadAllText(h.PathOf("Misc.cs")), Does.Contain("public class StandardCalc"));
             Assert.That(Json(result).GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
-        });
+        }
     }
 
     [Test]
@@ -176,13 +176,13 @@ public class RenameSymbolRenamesFileTests
         var result = await h.RenameAsync("M:T.Calc.X", "Calc2");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True);
             Assert.That(File.Exists(h.PathOf("Calc2.cs")), Is.False);
             Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Does.Contain("public int Calc2()"));
             Assert.That(Json(result).GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
-        });
+        }
     }
 
     [Test]
@@ -193,12 +193,12 @@ public class RenameSymbolRenamesFileTests
         var result = await h.RenameAsync("T:T.Outer.Inner", "Core");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Inner.cs")), Is.True);
             Assert.That(File.Exists(h.PathOf("Core.cs")), Is.False);
             Assert.That(File.ReadAllText(h.PathOf("Inner.cs")), Does.Contain("public class Core"));
-        });
+        }
     }
 
     [Test]
@@ -212,14 +212,14 @@ public class RenameSymbolRenamesFileTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var json = Json(result);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True, "the file stays");
             Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Does.Contain("public class StandardCalc"), "the symbol rename still applies");
             Assert.That(File.ReadAllText(h.PathOf("StandardCalc.cs")), Does.Contain("public class Other"), "the existing file is not overwritten");
             Assert.That(json.GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(json.GetProperty("fileRenameNote").GetString(), Does.Contain("already exists").And.Contain("Calc.cs"));
-        });
+        }
     }
 
     [Test]
@@ -230,12 +230,12 @@ public class RenameSymbolRenamesFileTests
         var result = await h.RenameAsync("T:T.Box`1", "Crate");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Box.cs")), Is.False);
             Assert.That(File.Exists(h.PathOf("Crate.cs")), Is.True, "the new file name carries no arity suffix");
             Assert.That(File.ReadAllText(h.PathOf("Crate.cs")), Does.Contain("public class Crate<TItem>"));
-        });
+        }
     }
 
     [Test]
@@ -248,13 +248,13 @@ public class RenameSymbolRenamesFileTests
         var result = await h.RenameAsync("T:T.Foo", "Bar");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Foo.cs")), Is.False);
             Assert.That(File.Exists(h.PathOf("Bar.cs")), Is.True);
             Assert.That(File.Exists(h.PathOf("Foo.Extra.cs")), Is.True, "a file whose stem differs stays");
             Assert.That(File.ReadAllText(h.PathOf("Foo.Extra.cs")), Does.Contain("partial class Bar"));
-        });
+        }
     }
 
     [Test]
@@ -265,12 +265,12 @@ public class RenameSymbolRenamesFileTests
         var result = await h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True);
             Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
             Assert.That(Json(result).GetProperty("fileRenamed").GetProperty("to").GetString(), Does.EndWith("StandardCalc.cs"));
-        });
+        }
     }
 
     // Eval run 20261112-151531-550 T8-T12: after RenameSymbol moved the file the model read the OLD path and got the hedged text ("an earlier rename
@@ -288,7 +288,7 @@ public class RenameSymbolRenamesFileTests
 
         Assert.That(read.IsError, Is.True);
         var message = read.ErrorData!.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("was moved to '").And.Contain("StandardCalc.cs' by an earlier RenameSymbol call in this session"));
             Assert.That(message, Does.Contain("(a rename of the type it declares). The file is now at '"));
@@ -296,7 +296,7 @@ public class RenameSymbolRenamesFileTests
             Assert.That(message, Does.Contain("ReadFile"));
             Assert.That(message, Does.Not.Contain("find its current path"), "the hedged wording must not appear when the new path is known");
             Assert.That(message, Does.Not.Contain("Did you mean"));
-        });
+        }
     }
 
     [Test]
@@ -312,13 +312,13 @@ public class RenameSymbolRenamesFileTests
         var files = Json(rename).GetProperty("callSites").EnumerateArray()
             .Select(group => Path.GetFileName(group.GetProperty("file").GetString()!))
             .ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(files, Does.Contain("StandardCalc.cs"), "the moved file is named by its new name");
             Assert.That(files, Does.Not.Contain("Calc.cs"), "the pre-move file name must not appear");
             Assert.That(files, Does.Contain("User.cs"), "an unmoved file keeps its name");
             Assert.That(rename.Hints?.Select(hint => hint.Kind), Does.Contain(ResponseHintKind.DoNotRepeat));
-        });
+        }
     }
 
     [Test]
@@ -334,11 +334,11 @@ public class RenameSymbolRenamesFileTests
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
         var moved = h.Manager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved).ToList();
         Assert.That(moved, Has.Count.EqualTo(1), "one FileMoved effect for the one moved file");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(moved[0].SymbolDisplay, Does.EndWith("Calc.cs"), "the old file path");
             Assert.That(moved[0].NewFilePath, Does.EndWith("StandardCalc.cs"), "the new file path");
-        });
+        }
     }
 
     [Test]

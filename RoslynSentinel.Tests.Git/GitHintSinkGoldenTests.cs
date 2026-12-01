@@ -294,14 +294,14 @@ public class GitHintSinkGoldenTests
         var nowShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", ":a.txt");
 
         Assert.That(result.IsError, Is.True, "setup: the stage must be refused");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.HunkStale));
             Assert.That(result.Error, Is.EqualTo(
                 "The index entry for 'a.txt' changed between reading the diff and applying it (was " + wasShort + ", now " + nowShort + "): another session changed what is staged for this file. Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"a.txt\") for the current hunks and select again, or stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"a.txt\"). Nothing was staged."));
             Assert.That(result.ErrorDetail, Is.EqualTo(
                 "Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pick again with the new hunkFingerprint. Nothing was staged."));
-        });
+        }
     }
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
@@ -309,12 +309,12 @@ public class GitHintSinkGoldenTests
     private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail)
     {
         Assert.That(result.IsError, Is.True, "setup: the call must be refused");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
-        });
+        }
     }
 
     // Windows can leave .git object files read-only; clear that before the recursive delete.

@@ -141,13 +141,13 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(_repo, GitAction.get, Probe, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Value, Is.EqualTo("two words"));
             Assert.That(result.Note, Is.Null);
             Assert.That(result.Changed, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -155,12 +155,12 @@ public class GitConfigOperationTests
     {
         var result = await NewImpl().ConfigAsync(_repo, GitAction.get, "roslynsentinel.absent", null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Value, Is.Null);
             Assert.That(result.Note, Does.Contain("is not set"));
-        });
+        }
     }
 
     [Test]
@@ -170,11 +170,11 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(_repo, GitAction.get, Probe, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Value, Is.EqualTo("global-value"));
-        });
+        }
     }
 
     [Test]
@@ -185,11 +185,11 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(worktree, GitAction.get, Probe, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Value, Is.EqualTo("main-value"));
-        });
+        }
     }
 
     [TestCase("credential.helper")]
@@ -203,13 +203,13 @@ public class GitConfigOperationTests
 
         var result = await NewImpl(proxy).ConfigAsync(_repo, GitAction.get, key, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.Refused));
             Assert.That(result.Value, Is.Null);
             Assert.That(((ThrowingConfigReaderProxy)proxy).Calls, Is.Zero, "a refused key must not reach the config read");
-        });
+        }
     }
 
     [TestCase("credential.helper")]
@@ -224,14 +224,14 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(_repo, GitAction.get, key, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.Refused));
             Assert.That(result.Error, Does.Not.Contain(secret));
             Assert.That(result.ErrorDetail, Does.Not.Contain(secret));
             Assert.That(result.Value, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -241,14 +241,14 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(_repo, GitAction.get, "url.https://example.com/.insteadOf", null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.Refused));
             Assert.That(result.Value, Is.Null);
             Assert.That(result.Error, Does.Not.Contain("token"));
             Assert.That(result.ErrorDetail, Does.Not.Contain("token"));
-        });
+        }
     }
 
     [TestCase("nodot")]
@@ -259,11 +259,11 @@ public class GitConfigOperationTests
     {
         var result = await NewImpl().ConfigAsync(_repo, GitAction.get, key, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.InvalidName));
-        });
+        }
     }
 
     // ---- set ----
@@ -276,13 +276,13 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(worktree, GitAction.set, "user.email", email, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Value, Is.EqualTo(email));
             Assert.That(result.Changed, Is.True);
             Assert.That(File.ReadAllText(LocalConfig(_repo)), Does.Contain(email), "the main repository's .git/config holds the value");
-        });
+        }
         foreach (var file in WorktreeConfigFiles(_repo))
         {
             Assert.That(File.ReadAllText(file), Does.Not.Contain(email), "the worktree's own git dir holds no entry: " + file);
@@ -300,13 +300,13 @@ public class GitConfigOperationTests
 
         var second = await impl.ConfigAsync(_repo, GitAction.set, Probe, "second-value", CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(second.IsError, Is.False, second.Error);
             Assert.That(second.PreviousValue, Is.EqualTo("first-value"));
             Assert.That(second.Changed, Is.True);
             Assert.That(second.Value, Is.EqualTo("second-value"));
-        });
+        }
         var text = File.ReadAllText(LocalConfig(_repo));
         Assert.That(text, Does.Contain("probe = second-value"));
         Assert.That(text, Does.Not.Contain("first-value"));
@@ -331,13 +331,13 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(_repo, GitAction.set, key, value, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Value, Is.EqualTo(value));
             Assert.That(result.Changed, Is.True);
             Assert.That(File.ReadAllText(LocalConfig(_repo)), Does.Contain(value), "the value is in .git/config");
-        });
+        }
     }
 
     [TestCase("core.hooksPath")]
@@ -354,13 +354,13 @@ public class GitConfigOperationTests
         var result = await NewImpl().ConfigAsync(_repo, GitAction.set, key, "sentinel-value", CancellationToken.None);
 
         var after = File.ReadAllBytes(LocalConfig(_repo));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.Refused));
             Assert.That(result.Value, Is.Null);
             Assert.That(after, Is.EqualTo(before), ".git/config bytes are unchanged");
-        });
+        }
     }
 
     [Test]
@@ -371,12 +371,12 @@ public class GitConfigOperationTests
         var result = await NewImpl().ConfigAsync(_repo, GitAction.set, "user.email", null, CancellationToken.None);
 
         var after = File.ReadAllBytes(LocalConfig(_repo));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.ActionRequired));
             Assert.That(after, Is.EqualTo(before), ".git/config bytes are unchanged");
-        });
+        }
     }
 
     [Test]
@@ -384,12 +384,12 @@ public class GitConfigOperationTests
     {
         var result = await NewImpl().ConfigAsync(_repo, GitAction.set, "roslynsentinel.testkey", "-x", CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Value, Is.EqualTo("-x"));
             Assert.That(File.ReadAllText(LocalConfig(_repo)), Does.Contain("testkey = -x"));
-        });
+        }
     }
 
     // ---- unset ----
@@ -402,14 +402,14 @@ public class GitConfigOperationTests
         var result = await NewImpl().ConfigAsync(_repo, GitAction.unset, "roslynsentinel.absent", null, CancellationToken.None);
 
         var after = File.ReadAllBytes(LocalConfig(_repo));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Changed, Is.False);
             Assert.That(result.Value, Is.Null);
             Assert.That(result.Note, Does.Contain("Nothing was changed"));
             Assert.That(after, Is.EqualTo(before), ".git/config bytes are unchanged");
-        });
+        }
     }
 
     [Test]
@@ -419,14 +419,14 @@ public class GitConfigOperationTests
 
         var result = await NewImpl().ConfigAsync(_repo, GitAction.unset, Probe, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Changed, Is.True);
             Assert.That(result.PreviousValue, Is.EqualTo("old-value"));
             Assert.That(result.Value, Is.Null);
             Assert.That(File.ReadAllText(LocalConfig(_repo)), Does.Not.Contain("old-value"), "the entry is gone from .git/config");
-        });
+        }
     }
 
     [Test]
@@ -440,7 +440,7 @@ public class GitConfigOperationTests
 
         var localAfter = File.ReadAllBytes(LocalConfig(_repo));
         var globalAfter = File.ReadAllBytes(_globalConfig);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.Changed, Is.False);
@@ -449,7 +449,7 @@ public class GitConfigOperationTests
             Assert.That(result.Note, Does.Contain("another scope"));
             Assert.That(localAfter, Is.EqualTo(localBefore), ".git/config bytes are unchanged");
             Assert.That(globalAfter, Is.EqualTo(globalBefore), "the global file is untouched");
-        });
+        }
     }
 
     // ---- action ----
@@ -461,10 +461,10 @@ public class GitConfigOperationTests
     {
         var result = await NewImpl().ConfigAsync(_repo, action, Probe, null, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.ActionRequired));
-        });
+        }
     }
 }

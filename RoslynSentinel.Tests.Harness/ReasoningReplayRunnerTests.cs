@@ -86,7 +86,7 @@ public class ReasoningReplayRunnerTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var bodies = _handler.RequestBodies;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Transcript.ContextLength, Is.EqualTo(10000));
@@ -135,7 +135,7 @@ public class ReasoningReplayRunnerTests
             {
                 Assert.That(bodies[^1], Does.Contain(Marker(k)), $"turn {k} reasoning should not be dropped again");
             }
-        });
+        }
     }
 
     [Test]
@@ -146,7 +146,7 @@ public class ReasoningReplayRunnerTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Transcript.ContextLength, Is.Null);
@@ -154,7 +154,7 @@ public class ReasoningReplayRunnerTests
             Assert.That(result.Transcript.ReasoningReplayMode, Does.EndWith("(context length unknown)"));
             Assert.That(result.Transcript.ReasoningReplayMode, Is.EqualTo("window:10 (context length unknown)"));
             Assert.That(result.Transcript.ReasoningDropTurns, Is.Null);
-        });
+        }
     }
 
     [TestCase(null, ReasoningReplayForm.Items)]
@@ -215,7 +215,7 @@ public class ReasoningReplayRunnerTests
             .Select(item => item.GetProperty("content").GetRawText())
             .ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(
                 input.Where(item => item.TryGetProperty("type", out var type) && type.GetString() == "reasoning").ToList(),
@@ -228,7 +228,7 @@ public class ReasoningReplayRunnerTests
                     Is.True,
                     $"turn {k} reasoning should appear in an assistant message item's content");
             }
-        });
+        }
     }
 
     [Test]
@@ -237,7 +237,7 @@ public class ReasoningReplayRunnerTests
         var transcript = JsonSerializer.Deserialize<AgentTranscript>("{\"RunId\":\"r1\",\"Summary\":{}}");
 
         Assert.That(transcript, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(transcript!.RunId, Is.EqualTo("r1"));
             Assert.That(transcript.ContextLength, Is.Null);
@@ -246,7 +246,7 @@ public class ReasoningReplayRunnerTests
             Assert.That(transcript.ReasoningReplayForm, Is.Null);
             Assert.That(transcript.Summary, Is.Not.Null);
             Assert.That(transcript.Summary!.LeakedThinkTagTurnCount, Is.EqualTo(0));
-        });
+        }
     }
 
     [Test]

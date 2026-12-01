@@ -107,12 +107,12 @@ public class GitInProcessCommitRouteSetupTests
     private static void AssertTaken(InProcessCommitRoute route, string directory)
     {
         using var logged = JsonDocument.Parse(ReadCommitRouteLog(directory)[^1]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(route.TakenCount, Is.EqualTo(1), "the route should have committed (last decline: " + route.LastDeclineReason + ")");
             Assert.That(route.DeclineCount, Is.Zero, "last decline: " + route.LastDeclineReason);
             Assert.That(logged.RootElement.GetProperty("outcome").GetString(), Is.EqualTo("taken"), "the log line is a taken commit");
-        });
+        }
     }
 
     private static string[] ReadCommitRouteLog(string directory) =>
@@ -151,7 +151,7 @@ public class GitInProcessCommitRouteSetupTests
         AssertCommitted(wt, result);
         AssertTaken(route, main);
         using var logged = JsonDocument.Parse(ReadCommitRouteLog(main)[^1]);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Head(main), Is.EqualTo(mainTipBefore), "the main working tree's branch must not move");
             Assert.That(logged.RootElement.GetProperty("ref").GetString(), Is.EqualTo("refs/heads/wt-feature"), "the log line names the worktree's branch");
@@ -162,7 +162,7 @@ public class GitInProcessCommitRouteSetupTests
             // Old and new ids: the newest branch entry is the new commit, the one before it is the tip the worktree had.
             var branchIds = RunGit(main, "log", "-g", "--format=%H", "-2", "refs/heads/wt-feature").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             Assert.That(branchIds, Is.EqualTo(new[] { result.CommitHash, wtTipBefore }), "branch reflog: new commit, then the previous tip");
-        });
+        }
         AssertFsckClean(main);
     }
 
@@ -188,7 +188,7 @@ public class GitInProcessCommitRouteSetupTests
         };
         var results = await Task.WhenAll(tasks);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(results[0].IsError, Is.False, results[0].Error);
             Assert.That(results[1].IsError, Is.False, results[1].Error);
@@ -199,7 +199,7 @@ public class GitInProcessCommitRouteSetupTests
             Assert.That(route.TakenCount, Is.EqualTo(2), "both commits were taken in process");
             Assert.That(route.DeclineCount, Is.Zero, "last decline: " + route.LastDeclineReason);
             Assert.That(CountTakenLines(main), Is.EqualTo(2), "both taken commits are logged in the common directory");
-        });
+        }
         AssertFsckClean(main);
     }
 
@@ -220,10 +220,10 @@ public class GitInProcessCommitRouteSetupTests
 
         AssertCommitted(directory, result);
         AssertTaken(route, directory);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(RunGitRaw(directory, "cat-file", "-p", "HEAD:a.txt").StdOut, Is.EqualTo("one\ntwo\n"), "the stored blob is LF-only");
             Assert.That(File.ReadAllBytes(Path.Combine(directory, "a.txt")), Is.EqualTo(crlf), "the working file keeps its CRLF bytes");
-        });
+        }
     }
 }

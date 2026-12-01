@@ -75,14 +75,14 @@ public class CompactResultDefaultTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.False);
             Assert.That(summary.Status, Is.EqualTo("applied"));
             Assert.That(summary.ChangedContent, Is.Null, "a real apply must not echo the file");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
             Assert.That(summary.Note, Does.Contain("ReadFile"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("public virtual int Target()"), "the edit must have landed");
     }
 
@@ -99,11 +99,11 @@ public class CompactResultDefaultTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.Note, Does.Contain("ReadFile"));
             Assert.That(summary.Note, Does.Not.Contain("GetLargeResult"));
-        });
+        }
     }
 
     [Test]
@@ -117,7 +117,7 @@ public class CompactResultDefaultTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.True);
             Assert.That(summary.Status, Is.EqualTo("dry_run_ok"));
@@ -126,7 +126,7 @@ public class CompactResultDefaultTests
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
             Assert.That(summary.Note, Does.Contain("returnDiff: true"));
             Assert.That(summary.Note, Does.Contain("Re-call with dryRun=false to apply."));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a dry run must not write");
     }
 
@@ -141,13 +141,13 @@ public class CompactResultDefaultTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var summary = result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.True);
             Assert.That(summary.Diff, Does.Contain("public virtual int Target()"));
             Assert.That(summary.ChangedContent, Is.Null, "the diff is the preview, never the diff and the whole file");
             Assert.That(summary.Note, Does.Contain("The diff is the preview."));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a dry run must not write");
     }
 
@@ -165,13 +165,13 @@ public class CompactResultDefaultTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             var summary = result.SuccessData!;
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(summary.DryRun, Is.False);
                 Assert.That(summary.Status, Is.EqualTo("applied"));
                 Assert.That(summary.ChangedContent, Is.Not.Null.And.Not.Empty);
                 Assert.That(summary.ChangedContent!.Values.Single(), Does.Contain("public virtual int Target()"));
-            });
+            }
         }
         finally
         {

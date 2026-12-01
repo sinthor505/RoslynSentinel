@@ -53,7 +53,7 @@ public class SubAgentLaunchTests
             var repo = Path.Combine(Path.GetTempPath(), "somewhere", "RoslynSentinel");
             var runDirectory = SubAgentRunNaming.RunDirectory(repo, "run-1");
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(runDirectory, Does.Not.StartWith(repo + Path.DirectorySeparatorChar),
                     "a run folder inside the repo would appear as untracked content in the live session's own git status");
@@ -62,7 +62,7 @@ public class SubAgentLaunchTests
                 Assert.That(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(runDirectory)))),
                     Is.EqualTo("RoslynSentinel-ScratchDir"));
                 Assert.That(Path.GetFileName(runDirectory), Is.EqualTo("run-1"));
-            });
+            }
         }
         finally
         {
@@ -164,35 +164,35 @@ public class SubAgentLaunchTests
     {
         var error = SubAgentModelRun.Validate(prompt, model, maxTokens, null, null);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(error, Is.Not.Null);
             Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(error.Message, Does.Contain(expectedParameter));
-        });
+        }
     }
 
     [Test]
     [Category("SubAgentModelRun")] // sentinel:auto-category
     public void Validate_RejectsNonPositiveCaps()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(SubAgentModelRun.Validate("p", "m", 1, 0, null)?.Message, Does.Contain("turnCap"));
             Assert.That(SubAgentModelRun.Validate("p", "m", 1, null, 0)?.Message, Does.Contain("wallClockCapMinutes"));
-        });
+        }
     }
 
     [Test]
     [Category("SubAgentImpl")] // sentinel:auto-category
     public void ApplyResponseFormat_JsonAddsTheInstruction_TextLeavesThePromptAlone()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(SubAgentService.ApplyResponseFormat("task", SubAgentResponseFormat.Text), Is.EqualTo("task"));
             Assert.That(SubAgentService.ApplyResponseFormat("task", SubAgentResponseFormat.Json),
                 Is.EqualTo("task" + SubAgentService.JsonInstruction));
-        });
+        }
     }
 
     // ── Recursion guard ─────────────────────────────────────────────────────────
@@ -221,13 +221,13 @@ public class SubAgentLaunchTests
     {
         var active = ChildToolClasses();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(active, Does.Contain("WorkspaceTools"), "the dispatched model needs Build/RunTest/LoadSolution");
             Assert.That(active, Does.Contain("WholeFileWriteTools"));
             Assert.That(active, Does.Not.Contain("SubAgentTools"));
             Assert.That(active, Does.Not.Contain("SubAgentEvalTools"));
-        });
+        }
     }
 
     [TestCase("SubAgentTools")]
@@ -238,11 +238,11 @@ public class SubAgentLaunchTests
     {
         var active = ChildToolClasses("--include-tools=" + includeValue, "--mode=Claude,SubAgent,SubAgentEval");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(active, Does.Not.Contain("SubAgentTools"));
             Assert.That(active, Does.Not.Contain("SubAgentEvalTools"));
-        });
+        }
     }
 
     [Test]
@@ -251,7 +251,7 @@ public class SubAgentLaunchTests
     {
         var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(args, Does.Contain("--llm-model=some-model"));
             Assert.That(args, Does.Contain("--run-id=run-1"));
@@ -259,7 +259,7 @@ public class SubAgentLaunchTests
             Assert.That(args, Does.Contain("--log-dir=" + @"C:\logs"));
             Assert.That(args, Does.Contain("--testing"));
             Assert.That(args, Has.None.StartsWith("--solution"), "auto-load is fire-and-forget; LoadSolution is called explicitly");
-        });
+        }
     }
 
     [Test]
@@ -268,12 +268,12 @@ public class SubAgentLaunchTests
     {
         var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(args, Does.Contain("--hide-tools=WriteFile"), "WriteFile shares a class with DeleteFile, so only a per-tool hide removes it");
             Assert.That(args, Does.Contain("--mode=Claude-Lean"));
             Assert.That(args, Does.Contain("--exclude-tools=SubAgentTools,SubAgentEvalTools"));
-        });
+        }
     }
 
     // ── Reading a child tool result ─────────────────────────────────────────────
@@ -300,11 +300,11 @@ public class SubAgentLaunchTests
         // RoslynSentinel reports failure inside the JSON envelope; MCP-level IsError is not set.
         var ok = ChildToolResult.IsSuccess(Result("""{"isError":true,"errorData":{"errorCode":"NotFound","message":"nope"}}"""), out var failure);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ok, Is.False);
             Assert.That(failure, Does.Contain("NotFound"));
-        });
+        }
     }
 
     [Test]
@@ -349,11 +349,11 @@ public class SubAgentLaunchTests
                 @"C:\wt\RoslynSentinel.Server.Advanced\x.csproj", @"C:\out", CancellationToken.None,
                 (_, _, _, _) => Task.FromResult((1, "stdout text", "stderr text"))));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.BuildFailed));
             Assert.That(ex.Detail, Does.Contain("stderr text"));
-        });
+        }
     }
 
     [Test]
@@ -382,12 +382,12 @@ public class SubAgentLaunchTests
             CancellationToken.None);
 
         stopwatch.Stop();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ExitCode, Is.EqualTo(-1));
             Assert.That(result.StdErr, Does.Contain("'powershell' timed out after").And.Contain("and was stopped."));
             Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(30)), "the hanging child must be killed at the timeout, not run its 60 s sleep");
-        });
+        }
     }
 
     // Restore step
@@ -410,12 +410,12 @@ public class SubAgentLaunchTests
                 return Task.FromResult(new SolutionRestoreResult(true, true, false, 0, "", TimeSpan.FromSeconds(1)));
             });
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(receivedPath, Is.EqualTo(solutionPath));
             Assert.That(receivedTimeout, Is.GreaterThan(TimeSpan.Zero));
             Assert.That(logger.Entries, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -429,12 +429,12 @@ public class SubAgentLaunchTests
                 @"C:\wt\RoslynSentinel.sln", @"C:\wt", "run-1", logger, CancellationToken.None,
                 (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "error NU1301 detail", TimeSpan.FromSeconds(1)))));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(logger.Entries, Has.Count.EqualTo(1));
             Assert.That(logger.Entries[0].Level, Is.EqualTo(LogLevel.Warning));
             Assert.That(logger.Entries[0].Message, Does.Contain("exit code 1").And.Contain("error NU1301 detail"));
-        });
+        }
     }
 
     [Test]
@@ -448,12 +448,12 @@ public class SubAgentLaunchTests
                 @"C:\wt\RoslynSentinel.sln", @"C:\wt", "run-1", logger, CancellationToken.None,
                 (_, _, _) => throw new InvalidOperationException("no dotnet")));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(logger.Entries, Has.Count.EqualTo(1));
             Assert.That(logger.Entries[0].Level, Is.EqualTo(LogLevel.Warning));
             Assert.That(logger.Entries[0].Exception, Is.TypeOf<InvalidOperationException>());
-        });
+        }
     }
 
     /// <summary>Records every log entry so a test can assert on level, text and exception.</summary>

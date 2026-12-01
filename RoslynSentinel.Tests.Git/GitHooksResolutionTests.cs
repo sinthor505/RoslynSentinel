@@ -331,7 +331,7 @@ public class GitHooksResolutionTests
         string Resolve(string? configured, string? homeDirectory = home) =>
             GitHooks.ResolveHooksDirectory(new HookRepositoryLayout(workTree, common, configured, false), homeDirectory);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Resolve(null), Is.EqualTo(@"C:\work\tree\.git\hooks"));
             Assert.That(Resolve("~"), Is.EqualTo(home));
@@ -343,7 +343,7 @@ public class GitHooksResolutionTests
             Assert.That(Resolve("../up"), Is.EqualTo(@"C:\work\up"));
             Assert.That(Resolve("D:/abs/hooks"), Is.EqualTo(@"D:\abs\hooks"));
             Assert.That(Resolve(@"\\server\share\hooks"), Is.EqualTo(@"\\server\share\hooks"));
-        });
+        }
 
         foreach (var (configured, homeDirectory) in new (string?, string?)[]
         {

@@ -78,14 +78,14 @@ public class EditEffectSeederTests
 
         Assert.That(offered, Is.EqualTo(1));
         var effect = index.Find("Bar").Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(effect.ChangeId, Is.EqualTo("abc12345"));
             Assert.That(effect.ToolCallId, Is.EqualTo("a76e9f1c"));
             Assert.That(effect.Kind, Is.EqualTo(EditEffectKind.Renamed));
             Assert.That(effect.NewName, Is.EqualTo("NewBar"));
             Assert.That(effect.Reverted, Is.False);
-        });
+        }
     }
 
     [Test]

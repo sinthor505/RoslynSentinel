@@ -142,13 +142,13 @@ public class NearMissDetectorTests
 
         Assert.That(result, Has.Count.EqualTo(1));
         var item = result[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(item.Replacement, Is.EqualTo("ShippingKinds.Overnight"));
             Assert.That(item.CorrectedLine, Does.Contain("ShippingKinds.Overnight"));
             Assert.That(item.CorrectedLine, Does.Not.Contain("Oovernight"));
             Assert.That(item.WrongNameDeclaredElsewhere, Is.False);
-        });
+        }
     }
 
     [Test]
@@ -196,11 +196,11 @@ public class NearMissDetectorTests
         var result = await RunDetectorAsync(workspace, CheckoutFile, InstanceCheckoutProposed, [diagnostic]);
 
         Assert.That(result, Has.Count.EqualTo(1));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result[0].Replacement, Is.EqualTo("order.Total"));
             Assert.That(result[0].WrongNameDeclaredElsewhere, Is.True);
-        });
+        }
     }
 
     [Test]
@@ -230,14 +230,14 @@ public class NearMissDetectorTests
 
         Assert.That(result, Has.Count.EqualTo(1));
         var item = result[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(item.ReceiverType, Is.Null);
             Assert.That(item.Replacement, Is.EqualTo("Overnight"));
             Assert.That(item.CorrectedLine, Does.Contain("Overnight"));
             Assert.That(item.CorrectedLine, Does.Not.Contain("Oovernight"));
             Assert.That(item.Candidates, Is.Not.Empty);
-        });
+        }
     }
 
     // BuildCorrection is pure, so these tests hand it items and diagnostics built from the proposed text; no workspace is involved.
@@ -255,7 +255,7 @@ public class NearMissDetectorTests
 
         Assert.That(correction, Is.Not.Null);
         var offset = EnumCheckoutProposed.IndexOf("Oovernight", StringComparison.Ordinal);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(correction!.CorrectedChanges[CorrectionFile], Is.EqualTo(EnumCheckoutProposed.Replace("Oovernight", "Overnight", StringComparison.Ordinal)));
             Assert.That(proposed[CorrectionFile], Is.EqualTo(EnumCheckoutProposed), "the caller's changes are not mutated");
@@ -266,7 +266,7 @@ public class NearMissDetectorTests
             var substitution = correction.Substitutions.Single();
             Assert.That(substitution, Is.EqualTo(new NearMissSubstitution("ReplaceSnippet", CorrectionFile.ToString(), SlipLine, "Oovernight", "Overnight", "CS0117", 1, "show", true)));
             Assert.That(correction.Findings.Single().Message, Does.Contain("'Oovernight' -> 'Overnight'").And.Contain("ShippingKinds.Overnight"));
-        });
+        }
     }
 
     [Test]
@@ -280,12 +280,12 @@ public class NearMissDetectorTests
 
         Assert.That(correction, Is.Not.Null);
         var finding = correction!.Findings.Single().Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(finding, Does.Not.Contain("Oovernight"));
             Assert.That(finding, Does.Contain("ShippingKinds.Overnight"));
             Assert.That(correction.Substitutions.Single().DisplayMode, Is.EqualTo("hide"));
-        });
+        }
     }
 
     [Test]

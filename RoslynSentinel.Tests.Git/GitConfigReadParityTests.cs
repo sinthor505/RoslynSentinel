@@ -117,7 +117,7 @@ public class GitConfigReadParityTests
         var composite = Composite();
         var served = composite.GetConfigValue(directory, Key, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(cli, Is.EqualTo(expected), "the CLI is the oracle");
             Assert.That(libgit2, Is.EqualTo(expected));
@@ -126,7 +126,7 @@ public class GitConfigReadParityTests
             Assert.That(composite.DeclineCount, Is.Zero);
             Assert.That(composite.CliFallbackCount, Is.Zero);
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     /// <summary>libgit2 declines with NotSupportedException; the composite hands the call to the CLI and returns the CLI answer, which is returned here.</summary>
@@ -137,14 +137,14 @@ public class GitConfigReadParityTests
         var composite = Composite();
         var served = composite.GetConfigValue(directory, Key, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(served, Is.EqualTo(cli));
             Assert.That(composite.DeclineCount, Is.EqualTo(1), "a planned decline is counted as a decline");
             Assert.That(composite.Libgit2Count, Is.Zero);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
-        });
+        }
         return cli;
     }
 

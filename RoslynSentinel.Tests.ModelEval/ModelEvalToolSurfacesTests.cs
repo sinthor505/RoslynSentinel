@@ -41,7 +41,7 @@ public class ModelEvalToolSurfacesTests
 
         TestContext.Out.WriteLine($"Basic surface offers {names.Count} tools: {string.Join(", ", names.Order(StringComparer.OrdinalIgnoreCase))}");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             // "Workspace" mode (read/search/build/edit) and "Refactor" mode (member and modifier edits).
             Assert.That(names, Does.Contain("ReadFile"));
@@ -55,7 +55,7 @@ public class ModelEvalToolSurfacesTests
             Assert.That(names, Does.Not.Contain("WriteFile"));
             Assert.That(names, Does.Not.Contain("ApplyDiff"));
             Assert.That(advancedOnly, Is.Empty, "Tools.Advanced tools offered by the Basic surface");
-        });
+        }
     }
 
     [Test]
@@ -82,11 +82,11 @@ public class ModelEvalToolSurfacesTests
             try
             {
                 var tools = await environment.Client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
-                Assert.Multiple(() =>
+                using (Assert.EnterMultipleScope())
                 {
                     Assert.That(environment.Fixture, Is.SameAs(fixture));
                     Assert.That(tools.Select(t => t.Name), Does.Contain("ReadFile"));
-                });
+                }
             }
             finally
             {

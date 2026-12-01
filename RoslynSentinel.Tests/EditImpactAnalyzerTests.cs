@@ -378,14 +378,14 @@ public class EditImpactAnalyzerTests
             "the fixture only proves the case when the method rename is not reported by the compiler");
         Assert.That(result, Is.Not.Null);
         var nextStep = result!.NextStepLine;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(nextStep, Does.Contain("renames OrderPricingCalculator to StandardOrderPricingCalculator"));
             Assert.That(nextStep, Does.Contain("also renames CalcDisc to CalculateDiscountedTotal"));
             Assert.That(Regex.Matches(nextStep, @"RenameSymbol\(").Count, Is.EqualTo(2), nextStep);
             Assert.That(nextStep, Does.Contain("one RenameSymbol call per rename"));
             Assert.That(nextStep, Does.Contain("Rename the members before the type OrderPricingCalculator"));
-        });
+        }
     }
 
     [Test]
@@ -397,13 +397,13 @@ public class EditImpactAnalyzerTests
         var verdicts = result!.Verdicts!;
         var type = verdicts.Single(v => v.DeclarationKind == "class");
         var method = verdicts.Single(v => v.OldName == "CalcDisc");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(type.Verdict, Is.EqualTo("breaksUses"));
             Assert.That(method.Verdict, Is.EqualTo("unverified"));
             Assert.That(method.NextStep, Does.Contain("Uses of CalcDisc could not be checked").And.Contain("receiver type no longer binds"));
             Assert.That(method.BrokenUseCount, Is.EqualTo(0));
-        });
+        }
     }
 
     [Test]
@@ -414,13 +414,13 @@ public class EditImpactAnalyzerTests
         var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, renamed)), Active("RenameSymbol", "ReplaceSnippet"));
 
         Assert.That(result, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result!.NextStepLine, Does.Contain("use RenameSymbol(").And.EndWith("instead."));
             Assert.That(result.NextStepLine, Does.Not.Contain("also renames"));
             Assert.That(result.Verdicts!.Single(v => v.OldName == "CalcDisc").Verdict, Is.EqualTo("breaksUses"));
             Assert.That(result.Verdicts!.Any(v => v.Verdict == "unverified"), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -449,7 +449,7 @@ public class EditImpactAnalyzerTests
 
         Assert.That(result, Is.Not.Null);
         var verdict = result!.Verdicts!.Single(v => v.Kind == "signatureChanged");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.NextStepLine, Does.StartWith("This edit changes the signature of CalcDisc and 1 file(s) still use the old one: "));
             Assert.That(result.NextStepLine, Does.Contain("CalcDisc(decimal,decimal,bool"), "the old signature is stated");
@@ -460,7 +460,7 @@ public class EditImpactAnalyzerTests
             Assert.That(result.NextStepLine, Does.Not.Contain("ChangeSignature").And.Not.Contain("MethodSignature"));
             Assert.That(verdict.SuggestedTool, Is.Null);
             Assert.That(verdict.NextStep, Is.EqualTo(result.NextStepLine));
-        });
+        }
 
         var (withoutBatch, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)), Active());
         Assert.That(withoutBatch!.NextStepLine, Does.Contain("Options: edit the declaration that contains each use first, or make one call that edits"));

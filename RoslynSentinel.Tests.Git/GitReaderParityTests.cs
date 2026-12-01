@@ -285,14 +285,14 @@ public class GitReaderParityTests
         Write(_repo, "Proj.Engines.B/newdir/new.cs", "n\n");
         Write(_repo, "Proj.Engines.C/new.cs", "n\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(StatusRows(_repo, "Proj.Common"), Is.EqualTo(new[] { " M Proj.Common/file.cs" }));
             Assert.That(
                 StatusRows(_repo, "Proj.Common", "Proj.Engines.*"),
                 Is.EqualTo(new[] { " M Proj.Common/file.cs", " M Proj.Engines.A/file.cs", " M Proj.Engines.B/file.cs", "?? Proj.Engines.B/newdir/", "?? Proj.Engines.C/" }));
             Assert.That(StatusRows(_repo, "NoSuchProject.*"), Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -318,7 +318,7 @@ public class GitReaderParityTests
         Write(worktree, "sub/b.txt", "changed in worktree\n");
         Write(worktree, "fresh.txt", "f\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(StatusRows(worktree), Is.EqualTo(new[] { " M sub/b.txt", "?? fresh.txt" }));
             Assert.That(StatusRows(Path.Combine(worktree, "sub")), Is.EqualTo(new[] { " M sub/b.txt", "?? fresh.txt" }));
@@ -326,7 +326,7 @@ public class GitReaderParityTests
             Assert.That(
                 Rows(_lib.GetCommitsSince(worktree, RunGit(_repo, "rev-parse", "HEAD"), Timeout)),
                 Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -346,7 +346,7 @@ public class GitReaderParityTests
         Write(_repo, "a.txt", "a\n");
         var sha = CommitAll(_repo, "first");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(_lib.GetHeadSha(_repo, false, Timeout), Is.EqualTo(sha));
             Assert.That(_cli.GetHeadSha(_repo, false, Timeout), Is.EqualTo(sha));
@@ -354,7 +354,7 @@ public class GitReaderParityTests
             Assert.That(cliShort, Has.Length.GreaterThanOrEqualTo(7));
             // Accepted difference (see Libgit2GitReader): equal on a small repository, both at least 7 and a prefix of the sha on a large one.
             Assert.That(_lib.GetHeadSha(_repo, true, Timeout), Is.EqualTo(cliShort));
-        });
+        }
     }
 
     // The abbreviation length is probed from git (ShortHashLengths), so every core.abbrev setting, "auto" included, must give the CLI's answer.
@@ -379,13 +379,13 @@ public class GitReaderParityTests
         var libRows = Rows(_lib.GetCommitsSince(_repo, since, Timeout));
         var cliRows = Rows(_cli.GetCommitsSince(_repo, since, Timeout));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(libHead, Is.EqualTo(cliHead));
             Assert.That(libHead, Has.Length.EqualTo(expectedLength));
             Assert.That(libRows, Is.EqualTo(cliRows));
             Assert.That(libRows, Has.Length.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -394,7 +394,7 @@ public class GitReaderParityTests
         var plain = Path.Combine(_root, "plain");
         Directory.CreateDirectory(plain);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(_cli.GetHeadSha(_repo, false, Timeout), Is.Null);
             Assert.That(_lib.GetHeadSha(_repo, false, Timeout), Is.Null);
@@ -402,7 +402,7 @@ public class GitReaderParityTests
             Assert.That(_lib.GetHeadSha(_repo, true, Timeout), Is.Null);
             Assert.That(_cli.GetHeadSha(plain, false, Timeout), Is.Null);
             Assert.That(_lib.GetHeadSha(plain, false, Timeout), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -415,12 +415,12 @@ public class GitReaderParityTests
         Write(worktree, "sub/b.txt", "b\n");
         var worktreeSha = CommitAll(worktree, "in worktree");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(_lib.GetHeadSha(worktree, false, Timeout), Is.EqualTo(worktreeSha));
             Assert.That(_lib.GetHeadSha(Path.Combine(worktree, "sub"), false, Timeout), Is.EqualTo(worktreeSha));
             Assert.That(_lib.GetHeadSha(Path.Combine(worktree, "sub"), true, Timeout), Is.EqualTo(_cli.GetHeadSha(worktree, true, Timeout)));
-        });
+        }
     }
 
     // ---- commits since ----
@@ -441,13 +441,13 @@ public class GitReaderParityTests
         var rows = CommitsSinceRows(_repo, since);
 
         Assert.That(rows, Has.Length.EqualTo(3));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows[0], Does.EndWith("|delete one\ttabbed subject|sub dir/new file.txt"));
             // No rename detection: the old and the new path are both listed.
             Assert.That(rows[1], Does.EndWith("|rename base|base.txt,renamed.txt"));
             Assert.That(rows[2], Does.EndWith("|add files|naive ü.txt,sub dir/new file.txt"));
-        });
+        }
     }
 
     [Test]
@@ -502,12 +502,12 @@ public class GitReaderParityTests
         var rows = CommitsSinceRows(_repo, since);
 
         Assert.That(rows, Has.Length.EqualTo(3));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows[0], Does.EndWith("|merge feature|"), "a merge reports no paths");
             Assert.That(rows[1], Does.EndWith("|on main|main.txt"));
             Assert.That(rows[2], Does.EndWith("|on feature|feature.txt"));
-        });
+        }
     }
 
     [Test]
@@ -528,11 +528,11 @@ public class GitReaderParityTests
         var rows = CommitsSinceRows(_repo, unrelated);
 
         Assert.That(rows, Has.Length.EqualTo(2));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows[0], Does.EndWith("|second|second.txt"));
             Assert.That(rows[1], Does.EndWith("|root commit|dir/root2.txt,root.txt"));
-        });
+        }
     }
 
     // ---- blob at HEAD ----
@@ -563,11 +563,11 @@ public class GitReaderParityTests
         CommitAll(_repo, "first");
         Write(_repo, "untracked.txt", "u\n");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(BlobParity(_repo, "nope.txt"), Is.Null);
             Assert.That(BlobParity(_repo, "untracked.txt"), Is.Null, "present on disk but not in HEAD");
-        });
+        }
     }
 
     [Test]
@@ -587,12 +587,12 @@ public class GitReaderParityTests
         CommitAll(_repo, "first");
         var sub = Path.Combine(_repo, "sub dir");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(BlobParity(sub, "file with space.txt"), Is.EqualTo("in sub\n"));
             Assert.That(BlobParity(sub, "../file with space.txt"), Is.EqualTo("at top\n"));
             Assert.That(BlobParity(_repo, "sub dir/file with space.txt"), Is.EqualTo("in sub\n"));
-        });
+        }
     }
 
     [Test]
@@ -651,13 +651,13 @@ public class GitReaderParityTests
         var plain = Path.Combine(_root, "plain");
         Directory.CreateDirectory(plain);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(_lib.ListTrackedPaths(_repo, Timeout), Is.EqualTo(_cli.ListTrackedPaths(_repo, Timeout)));
             Assert.That(_lib.ListTrackedPaths(_repo, Timeout), Is.Empty);
             Assert.That(_lib.ListTrackedPaths(plain, Timeout), Is.Null);
             Assert.That(_cli.ListTrackedPaths(plain, Timeout), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -714,13 +714,13 @@ public class GitReaderParityTests
         var plain = Path.Combine(_root, "plain");
         Directory.CreateDirectory(plain);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(_cli.GetCommitMessages(_repo, Timeout), Is.Null);
             Assert.That(_lib.GetCommitMessages(_repo, Timeout), Is.Null);
             Assert.That(_cli.GetCommitMessages(plain, Timeout), Is.Null);
             Assert.That(_lib.GetCommitMessages(plain, Timeout), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -770,7 +770,7 @@ public class GitReaderParityTests
 
         // If native libgit2 is missing or broken the composite would still answer (from the CLI), so these three
         // assertions are what make this test fail on a silent fallback.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(reader.FirstFallbackReason, Is.Null, "libgit2 fell back to the CLI: native library missing or broken?");
             Assert.That(reader.CliFallbackCount, Is.EqualTo(0));
@@ -780,7 +780,7 @@ public class GitReaderParityTests
             Assert.That(reader.Libgit2Count, Is.EqualTo(results.Length));
             Assert.That(log, Is.Empty);
             Assert.That(results, Has.All.Not.Null);
-        });
+        }
     }
 
     [Test]
@@ -796,7 +796,7 @@ public class GitReaderParityTests
 
         var head = GitReaders.Default.GetHeadSha(_repo, shortForm: false, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(head, Is.EqualTo(sha));
             Assert.That(GitReaders.Default.FirstFallbackReason, Is.Null, "libgit2 fell back to the CLI: native library missing or broken?");
@@ -804,7 +804,7 @@ public class GitReaderParityTests
             Assert.That(GitReaders.Default.DeclineCount, Is.EqualTo(declinesBefore), "this call must not be declined");
             Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(libgit2Before));
             Assert.That(GitReaders.Default.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     [Test]
@@ -818,7 +818,7 @@ public class GitReaderParityTests
 
         var rows = Rows(reader.GetStatus(_repo, [":(top)a.txt"], Timeout));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows, Is.EqualTo(new[] { " M a.txt" }));
             Assert.That(reader.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
@@ -827,10 +827,10 @@ public class GitReaderParityTests
             Assert.That(reader.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(reader.FirstFallbackReason, Is.Null);
             Assert.That(log, Is.Empty, "a planned decline writes nothing to stderr");
-        });
+        }
     }
 
-    public static IEnumerable<TestCaseData> NativeFailures()
+    private static IEnumerable<TestCaseData> NativeFailures()
     {
         yield return new TestCaseData(new DllNotFoundException("Unable to load shared library 'git2-test'")).SetName("DllNotFoundException");
         yield return new TestCaseData(new TypeInitializationException("LibGit2Sharp.Core.NativeMethods", new DllNotFoundException("inner"))).SetName("TypeInitializationException");
@@ -848,7 +848,7 @@ public class GitReaderParityTests
         var second = reader.GetHeadSha(_repo, false, Timeout);
         var third = reader.GetStatus(_repo, null, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(first, Is.EqualTo("fallback"));
             Assert.That(second, Is.EqualTo("fallback"));
@@ -861,7 +861,7 @@ public class GitReaderParityTests
             Assert.That(reader.FirstFallbackReason, Does.StartWith(failure.GetType().Name).And.Contain(failure.Message));
             Assert.That(log, Has.Count.EqualTo(1), "the fallback is logged once, not per call");
             Assert.That(log[0], Does.Contain(failure.GetType().Name).And.Contain(failure.Message));
-        });
+        }
     }
 
     [Test]
@@ -876,7 +876,7 @@ public class GitReaderParityTests
         var firstBackend = reader.LastBackend;
         var second = reader.GetHeadSha(_repo, false, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(first, Is.EqualTo("primary"));
             Assert.That(firstBackend, Is.EqualTo(GitReaderBackend.Libgit2));
@@ -886,7 +886,7 @@ public class GitReaderParityTests
             Assert.That(reader.CliFallbackCount, Is.EqualTo(1));
             Assert.That(reader.DeclineCount, Is.Zero);
             Assert.That(log, Has.Count.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -909,7 +909,7 @@ public class GitReaderParityTests
             reader.GetHeadSha(_repo, false, Timeout);
         }
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(log, Has.Count.EqualTo(2), "one line per distinct FAILURE type; the two declines wrote nothing");
             Assert.That(log[0], Does.Contain("DllNotFoundException"));
@@ -920,7 +920,7 @@ public class GitReaderParityTests
             Assert.That(reader.LastDeclineReason, Is.EqualTo("pathspec magic again"));
             Assert.That(reader.Libgit2Count, Is.Zero);
             Assert.That(reader.LastBackend, Is.EqualTo(GitReaderBackend.Cli));
-        });
+        }
     }
 
     [Test]
@@ -932,7 +932,7 @@ public class GitReaderParityTests
 
         var answers = new[] { reader.GetHeadSha(_repo, false, Timeout), reader.GetHeadSha(_repo, false, Timeout), reader.GetHeadSha(_repo, false, Timeout) };
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(answers, Is.All.EqualTo("fallback"), "the CLI answers a declined call");
             Assert.That(reader.LastBackend, Is.EqualTo(GitReaderBackend.Cli), "a declined call served by the CLI still reports the CLI");
@@ -942,7 +942,7 @@ public class GitReaderParityTests
             Assert.That(reader.FirstFallbackReason, Is.Null);
             Assert.That(reader.Libgit2Count, Is.Zero);
             Assert.That(log, Is.Empty, "a planned decline is not written to stderr");
-        });
+        }
     }
 
     [Test]
@@ -955,7 +955,7 @@ public class GitReaderParityTests
 
         var answer = reader.GetHeadSha(_repo, false, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(answer, Is.EqualTo("fallback"));
             Assert.That(reader.CliFallbackCount, Is.EqualTo(1));
@@ -963,7 +963,7 @@ public class GitReaderParityTests
             Assert.That(reader.DeclineCount, Is.Zero);
             Assert.That(reader.LastDeclineReason, Is.Null);
             Assert.That(log, Has.Count.EqualTo(1));
-        });
+        }
     }
 
     [Test]

@@ -64,7 +64,7 @@ public class ReplaceSnippetValidateRejectionTests
 
     private static void AssertValidateRejectionBody(string message)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("validate"), message);
             Assert.That(message, Does.Contain("nothing was written"), message);
@@ -74,7 +74,7 @@ public class ReplaceSnippetValidateRejectionTests
             // The broken use sits on line 5 of OrderCheckout.cs.
             Assert.That(message, Does.Match(@"OrderCheckout\.cs\W{1,3}5\b"), message);
             Assert.That(message, Does.Not.Contain(RepeatSentence), message);
-        });
+        }
     }
 
     [Test]
@@ -89,12 +89,12 @@ public class ReplaceSnippetValidateRejectionTests
 
         Assert.That(result.IsError, Is.True, "the rename leaves a broken call site, so validate must reject it");
         AssertValidateRejectionBody(result.ErrorData?.Message ?? string.Empty);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(originalCheckout));
-        });
+        }
     }
 
     [Test]
@@ -109,12 +109,12 @@ public class ReplaceSnippetValidateRejectionTests
 
         Assert.That(result.IsError, Is.True, "the rename leaves a broken call site, so validate must reject it");
         AssertValidateRejectionBody(result.ErrorData?.Message ?? string.Empty);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(originalCheckout));
-        });
+        }
     }
 
     // A validate must not record into the rejected-edit memory: the apply that follows it is the first time the model sends the edit for real, so it must
@@ -129,7 +129,7 @@ public class ReplaceSnippetValidateRejectionTests
         var applied = await RenameDeclarationOnly(workspace, ProposedChangeAction.apply);
         var appliedAgain = await RenameDeclarationOnly(workspace, ProposedChangeAction.apply);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(validated.IsError, Is.True);
             Assert.That(validated.ErrorData?.Message, Does.Not.Contain(RepeatSentence));
@@ -137,7 +137,7 @@ public class ReplaceSnippetValidateRejectionTests
             Assert.That(applied.ErrorData?.Message, Does.Not.Contain(RepeatSentence), "validate is a dry run and must not make the first apply a repeat");
             Assert.That(applied.ErrorData?.Message, Does.Contain("The file is unchanged"));
             Assert.That(appliedAgain.ErrorData?.Message, Does.Contain(RepeatSentence), "control: a second real apply of the same rejected edit is a repeat");
-        });
+        }
     }
 
     [Test]
@@ -150,13 +150,13 @@ public class ReplaceSnippetValidateRejectionTests
         var applied = await RenameDeclarationOnlyAsBatch(workspace, ProposedChangeAction.apply);
         var appliedAgain = await RenameDeclarationOnlyAsBatch(workspace, ProposedChangeAction.apply);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(validated.IsError, Is.True);
             Assert.That(validated.ErrorData?.Message, Does.Not.Contain(RepeatSentence));
             Assert.That(applied.IsError, Is.True);
             Assert.That(applied.ErrorData?.Message, Does.Not.Contain(RepeatSentence), "validate is a dry run and must not make the first apply a repeat");
             Assert.That(appliedAgain.ErrorData?.Message, Does.Contain(RepeatSentence), "control: a second real apply of the same rejected edit is a repeat");
-        });
+        }
     }
 }

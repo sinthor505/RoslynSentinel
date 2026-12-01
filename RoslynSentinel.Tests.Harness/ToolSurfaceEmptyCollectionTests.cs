@@ -178,18 +178,18 @@ public class ToolSurfaceEmptyCollectionTests
 
         var controller = services.GetRequiredService<ToolSurfaceController>();
         var snapshot = controller.Current;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(snapshot.Version, Is.EqualTo(1));
             Assert.That(snapshot.Tools, Is.Empty);
-        });
+        }
 
         var change = controller.ApplyToolset(ToolSetName.git, true, ["GitRemote"], name => CreateGitRemoteTool(name, services));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(change.AddedTools, Is.EqualTo(new[] { "GitRemote" }));
             Assert.That(collection!.TryGetPrimitive("GitRemote", out _), Is.True);
-        });
+        }
     }
 
     [Test]

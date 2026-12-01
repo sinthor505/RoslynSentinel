@@ -61,7 +61,7 @@ public class NearMissAutoCorrectEngineTests
         var outcome = await NearMissAutoCorrector.TryAutoCorrectAsync(workspace.Manager, proposed, report, "ReplaceSnippet", StaleReadPolicy.None, CancellationToken.None);
 
         Assert.That(outcome, Is.Not.Null, "a unique near miss must be corrected");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(outcome!.ApplyResult.IsError, Is.False);
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("ShippingKinds.Overnight").And.Not.Contain("Oovernight"));
@@ -70,7 +70,7 @@ public class NearMissAutoCorrectEngineTests
             Assert.That(scope.Records, Has.Count.EqualTo(1));
             Assert.That(scope.Records[0].Applied, Is.True, "the substitution is recorded as applied");
             Assert.That(scope.Records[0].Tool, Is.EqualTo("ReplaceSnippet"));
-        });
+        }
     }
 
     [Test]
@@ -83,12 +83,12 @@ public class NearMissAutoCorrectEngineTests
 
         var outcome = await NearMissAutoCorrector.TryAutoCorrectAsync(workspace.Manager, proposed, report, "ReplaceSnippet", StaleReadPolicy.None, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(outcome, Is.Null);
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource));
             Assert.That(scope.Records, Is.Empty, "with the option off the helper does no detection and records nothing");
-        });
+        }
     }
 
     [Test]
@@ -102,13 +102,13 @@ public class NearMissAutoCorrectEngineTests
 
         var outcome = await NearMissAutoCorrector.TryAutoCorrectAsync(workspace.Manager, proposed, report, "WriteFile", StaleReadPolicy.None, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(outcome, Is.Null, "an error that is not a near miss means no partial fix");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "the original file is unchanged");
             Assert.That(scope.Records, Has.Count.EqualTo(1), "the slip is recorded once, as a hint");
             Assert.That(scope.Records[0].Applied, Is.False);
             Assert.That(scope.Records[0].Tool, Is.EqualTo("WriteFile"));
-        });
+        }
     }
 }

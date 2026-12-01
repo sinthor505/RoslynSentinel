@@ -66,7 +66,7 @@ public class MemberExtractionRenameTests
             var name = ExtractionSolutionOps.NewSentinelName("Source", taken);
 
             Assert.That(SyntaxFacts.IsValidIdentifier(name), Is.True, $"'{name}' is not a valid identifier");
-            Assert.That(taken.Contains(name), Is.False, $"'{name}' is a taken name");
+            Assert.That(taken, Does.Not.Contain(name), $"'{name}' is a taken name");
             Assert.That(seen.Add(name), Is.True, $"'{name}' repeated an earlier sentinel");
             taken.Add(name);
         }

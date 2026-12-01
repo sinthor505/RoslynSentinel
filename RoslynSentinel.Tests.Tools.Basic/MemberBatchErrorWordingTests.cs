@@ -40,7 +40,7 @@ public class MemberBatchErrorWordingTests
     private static void AssertBatchWording(string? message, params string[] expectedIndexNames)
     {
         Assert.That(message, Is.Not.Null.And.Not.Empty);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var indexName in expectedIndexNames)
             {
@@ -49,7 +49,7 @@ public class MemberBatchErrorWordingTests
 
             Assert.That(message, Does.Not.Contain("_symbolNavigationEngine"), "an internal identifier leaked into the message: " + message);
             Assert.That(Regex.IsMatch(message!, @"(?<!batch)edits\["), Is.False, "message still uses the stale 'edits[' name: " + message);
-        });
+        }
     }
 
     [Test]

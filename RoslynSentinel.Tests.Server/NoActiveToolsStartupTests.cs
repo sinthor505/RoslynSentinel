@@ -42,7 +42,7 @@ public class NoActiveToolsStartupTests
         var failure = Describe();
 
         Assert.That(failure, Is.Not.Null, "a launch that would expose zero tools must be reported");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(failure, Does.Contain("--mode"));
             Assert.That(failure, Does.Contain("--include-tools"));
@@ -50,7 +50,7 @@ public class NoActiveToolsStartupTests
             Assert.That(failure, Does.Contain("--list-tools"), "must state how to check a combination");
             Assert.That(failure, Does.Not.Contain("WorkspaceTools"),
                 "must not name an internal type the operator never asked for - that was the old message");
-        });
+        }
     }
 
     [Test]
@@ -91,14 +91,14 @@ public class NoActiveToolsStartupTests
         var failure = Describe(modeArg: "Wokspace", activeModes: ["Wokspace"]);
 
         Assert.That(failure, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(failure, Does.Contain("Wokspace"), "must echo what was actually passed");
             Assert.That(failure, Does.Contain("Workspace"), "must list the known modes");
             Assert.That(failure, Does.Contain("Sentinel"), "must explain the implied prefix");
             Assert.That(failure, Does.Not.Contain("neither --mode nor"),
                 "a supplied-but-wrong mode is a different diagnosis from an omitted one");
-        });
+        }
     }
 
     [Test]
@@ -111,13 +111,13 @@ public class NoActiveToolsStartupTests
             ToolClassRegistry.ModeToToolClasses, Names("Workspace", "WorkspaceFileContent"));
 
         Assert.That(warning, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(warning, Does.StartWith("WARNING: unknown --mode name(s) ignored: WorkspaceFileContent."));
             Assert.That(warning, Does.Contain("Valid modes: "));
             Assert.That(warning, Does.Contain("Workspace"), "must list the valid modes");
             Assert.That(warning, Does.Contain("claude-lean"), "must list the valid modes");
-        });
+        }
         Assert.That(
             ServerStartupHelpers.DescribeUnknownModes(ToolClassRegistry.ModeToToolClasses, Names("Workspace", "Admin")),
             Is.Null,
@@ -134,11 +134,11 @@ public class NoActiveToolsStartupTests
             ToolClassRegistry.ModeToToolClasses, Names("ReadFile"));
 
         Assert.That(warning, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(warning, Does.StartWith("WARNING: --include-tools name(s) not recognised and ignored: ReadFile."));
             Assert.That(warning, Does.Contain("GitTools"), "must list a valid class name");
-        });
+        }
     }
 
     [Test]
@@ -173,12 +173,12 @@ public class NoActiveToolsStartupTests
             excludeTools: ["AdminTools"]);
 
         Assert.That(failure, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(failure, Does.Contain("--exclude-tools"));
             Assert.That(failure, Does.Contain("AdminTools"), "must name what was excluded");
             Assert.That(failure, Does.Contain("Exclude always wins"));
-        });
+        }
     }
 
     [Test]
@@ -207,11 +207,11 @@ public class NoActiveToolsStartupTests
         var resolved = ServerStartupHelpers.ResolveActiveToolClasses(
             allModes, ToolClassRegistry.ModeToToolClasses, Names(), Names());
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(resolved, Does.Contain("AdminTools"));
             Assert.That(resolved, Does.Contain("WholeFileWriteTools"));
-        });
+        }
     }
 
     [Test]
@@ -255,11 +255,11 @@ public class NoActiveToolsStartupTests
                 [typeof(WorkspaceTools)],
                 Names("WorkspaceTools")));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.Message, Does.Contain("WorkspaceTools"));
             Assert.That(ex.Message, Does.Contain("dependencies"), "must point at the real cause");
             Assert.That(ex.InnerException, Is.Not.Null, "the underlying resolution failure must be preserved");
-        });
+        }
     }
 }

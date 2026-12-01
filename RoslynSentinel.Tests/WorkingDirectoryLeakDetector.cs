@@ -46,7 +46,7 @@ public abstract class WorkingDirectoryLeakDetector
     /// <summary>
     /// Returns the top-level .cs and .csproj file names in <paramref name="directory"/> that are not in <paramref name="before"/>.
     /// </summary>
-    public static List<string> FindNewSourceFiles(IReadOnlySet<string> before, string directory)
+    private static List<string> FindNewSourceFiles(IReadOnlySet<string> before, string directory)
     {
         var result = new List<string>();
         foreach (var name in ListSourceFileNames(directory))

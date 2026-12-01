@@ -1,6 +1,9 @@
 using System.Text.RegularExpressions;
+
 using Microsoft.CodeAnalysis.Text;
+
 using RoslynSentinel.Engines.Core.SnippetMatching;
+
 using static RoslynSentinel.Tests.Support.Sources;
 
 namespace RoslynSentinel.Tests;
@@ -21,7 +24,7 @@ public class SnippetMatcherTests
     };
 
     /// <summary>The shared corpus of (text, snippet) cases; also used by the dispatcher parity tests.</summary>
-    public static IEnumerable<TestCaseData> Corpus()
+    internal static IEnumerable<TestCaseData> Corpus()
     {
         yield return new TestCaseData("int x = 1;\nint y = 2;\n", "int y = 2;").SetName("SingleLine_Verbatim");
         yield return new TestCaseData("a\nb\nc\n", "a\nb").SetName("MultiLine_LfFileLfSnippet");
@@ -67,7 +70,7 @@ public class SnippetMatcherTests
         => AssertSpliceInvariant(text, snippet);
 
     /// <summary>Tab, BOM and non-ASCII cases. Not in Corpus because SnippetResolverTests hand-captures legacy spans for every Corpus entry.</summary>
-    public static IEnumerable<TestCaseData> ExtendedCorpus()
+    private static IEnumerable<TestCaseData> ExtendedCorpus()
     {
         yield return new TestCaseData("\tint x = 1;\n", "int x = 1;").SetName("SingleLine_TabIndentation");
         yield return new TestCaseData("\ta\n\tb\n", "    a\n    b").SetName("MultiLine_TabVsSpaceIndentation");
@@ -96,7 +99,7 @@ public class SnippetMatcherTests
                 var comparison = caseMode == SnippetCaseMode.CaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
                 foreach (var match in matcher.FindAll(sourceText, snippet, caseMode))
                 {
-                    Assert.Multiple(() =>
+                    using (Assert.EnterMultipleScope())
                     {
                         Assert.That(match.Start, Is.GreaterThanOrEqualTo(0), label);
                         Assert.That(match.Length, Is.GreaterThan(0), label);
@@ -126,7 +129,7 @@ public class SnippetMatcherTests
                                     $"{label} collapsed text: matched '{matched}' vs snippet '{snippet}'");
                                 break;
                         }
-                    });
+                    }
                 }
             }
         }
@@ -237,14 +240,14 @@ public class SnippetMatcherTests
 
         var match = new IndentationMatcher().FindAll(SourceText.From(text), "}\nvar trailingIssue = x;", SnippetCaseMode.CaseSensitive).Single();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(text.Substring(match.Start, match.Length), Is.EqualTo("}\r\n        var trailingIssue = x;"));
             Assert.That(match.Start, Is.EqualTo(text.IndexOf('}')), "starts after the first line's indentation");
             Assert.That(match.Line, Is.EqualTo(2));
             Assert.That(match.Tier, Is.EqualTo(WhitespaceTolerance.IgnoreIndentation));
             Assert.That(match.MatcherName, Is.EqualTo(nameof(IndentationMatcher)));
-        });
+        }
     }
 
     [TestCase("foo();   \nbar();  \n", "foo();\nbar();", "foo();   \nbar();", TestName = "Trailing_FileHasItSnippetLacks")]
@@ -257,13 +260,13 @@ public class SnippetMatcherTests
 
         var matches = new IndentationMatcher().FindAll(sourceText, snippet, SnippetCaseMode.CaseSensitive);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new ExactMatcher().FindAll(sourceText, snippet, SnippetCaseMode.CaseSensitive), Is.Empty, "Exact");
             Assert.That(new LineEndingMatcher().FindAll(sourceText, snippet, SnippetCaseMode.CaseSensitive), Is.Empty, "LineEnding");
             Assert.That(matches, Has.Count.EqualTo(1), "Indentation");
             Assert.That(text.Substring(matches[0].Start, matches[0].Length), Is.EqualTo(expectedMatchedText));
-        });
+        }
     }
 
     [TestCase("var r = a  +  b;\n", "a + b;", TestName = "Interior_SingleLine")]
@@ -274,11 +277,11 @@ public class SnippetMatcherTests
     {
         var sourceText = SourceText.From(text);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new IndentationMatcher().FindAll(sourceText, snippet, SnippetCaseMode.CaseSensitive), Is.Empty, "Indentation");
             Assert.That(new CollapsedWhitespaceMatcher().FindAll(sourceText, snippet, SnippetCaseMode.CaseSensitive), Has.Count.EqualTo(1), "Collapsed");
-        });
+        }
     }
 
     [TestCase("if (a) return x;\n", "return x;", TestName = "MidLine_SingleLine")]
@@ -340,12 +343,12 @@ public class SnippetMatcherTests
 
         var match = new IndentationMatcher().FindAll(SourceText.From(text), "a\nb", SnippetCaseMode.CaseSensitive).Single();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(match.Start, Is.EqualTo(4));
             Assert.That(text.Substring(match.Start, match.Length), Is.EqualTo("a\r\n    b"));
             Assert.That(match.Length, Is.Not.EqualTo("a\nb".Length));
-        });
+        }
     }
 
     [Test]
@@ -374,7 +377,7 @@ public class SnippetMatcherTests
     // ---- (7) matrix: every matcher against every fixture ----
 
     // Fixture, then whether (Exact, LineEnding, Indentation, Collapsed) matchers find it.
-    public static IEnumerable<TestCaseData> MatcherMatrix()
+    private static IEnumerable<TestCaseData> MatcherMatrix()
     {
         yield return new TestCaseData("int x = 1;\nint y = 2;\n", "int y = 2;", true, false, true, true).SetName("Matrix_SingleLineVerbatim");
         yield return new TestCaseData("a\nb\nc\n", "a\nb", true, true, true, true).SetName("Matrix_MultiLineVerbatim");

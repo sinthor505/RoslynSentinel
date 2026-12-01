@@ -75,7 +75,7 @@ public class KnownArgSetsTests
             haltOnErrors: false);
     }
 
-    public static IEnumerable<TestCaseData> ShippedArgSets()
+    private static IEnumerable<TestCaseData> ShippedArgSets()
     {
         yield return new TestCaseData("launcher script", LauncherScriptArgs().ToArray()).SetName("ShippedArgSet_LauncherScript_HasNoProblems");
 

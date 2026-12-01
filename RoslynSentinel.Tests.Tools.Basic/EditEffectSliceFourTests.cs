@@ -60,7 +60,7 @@ public class EditEffectMoveSignatureEmitterTests
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(2));
         Assert.That(effects.Select(e => e.SimpleName), Is.EqualTo(new[] { "Get", "Other" }));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(effects.Select(e => e.Kind), Is.All.EqualTo(EditEffectKind.Moved));
             Assert.That(effects[0].SymbolDisplay, Is.EqualTo("Source.Get"), "display names the old container, with no parameter list");
@@ -71,7 +71,7 @@ public class EditEffectMoveSignatureEmitterTests
             Assert.That(effects.Select(e => e.ToolName), Is.All.EqualTo("MoveMember"));
             Assert.That(effects.Select(e => e.ToolCallId), Is.All.EqualTo("a76e9f1c"));
             Assert.That(effects.Select(e => e.ChangeId), Is.All.Null, "the change id is stamped later, at blob write");
-        });
+        }
     }
 
     [Test]
@@ -168,7 +168,7 @@ public class EditEffectMoveSignatureEmitterTests
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(effect.Kind, Is.EqualTo(EditEffectKind.SignatureChanged));
             Assert.That(effect.SimpleName, Is.EqualTo("Size"));
@@ -178,7 +178,7 @@ public class EditEffectMoveSignatureEmitterTests
             Assert.That(effect.NewContainer, Is.Null);
             Assert.That(effect.NewFilePath, Does.EndWith("SignatureFixture.cs"));
             Assert.That(effect.ToolName, Is.EqualTo("ChangeSignature"));
-        });
+        }
     }
 
     [Test]
@@ -278,7 +278,7 @@ public class EditEffectDeleteFileEmitterTests
         var removed = byName.Single(e => e.Kind == EditEffectKind.Removed);
         var deleted = byName.Single(e => e.Kind == EditEffectKind.FileDeleted);
         var enumRemoved = index.Find("GoneKind").Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(removed.SymbolDisplay, Is.EqualTo("Del.Gone"));
             Assert.That(removed.SymbolDocId, Is.EqualTo("T:Del.Gone"));
@@ -291,7 +291,7 @@ public class EditEffectDeleteFileEmitterTests
             Assert.That(deleted.ToolName, Is.EqualTo("DeleteFile"));
             Assert.That(deleted.ToolCallId, Is.EqualTo("a76e9f1c"));
             Assert.That(new[] { removed, enumRemoved, deleted }.Select(e => e.ChangeId), Is.All.Not.Null, "the blob write stamped the change id");
-        });
+        }
     }
 
     [Test]
@@ -442,13 +442,13 @@ public class EditEffectSeedAtLoadTests
         await WaitUntilAsync(() => _workspaceManager.EditEffects.Count > 0);
 
         var seeded = _workspaceManager.EditEffects.Find("Size").Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(seeded.ChangeId, Is.EqualTo("abc12345"), "the blob's change id");
             Assert.That(seeded.ToolCallId, Is.EqualTo("a76e9f1c"), "the blob's call id");
             Assert.That(seeded.SessionId, Is.EqualTo("session-1"), "identity is filtered at lookup, not at seeding");
             Assert.That(seeded.Reverted, Is.False);
-        });
+        }
 
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
         await Task.Delay(500);

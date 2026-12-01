@@ -77,12 +77,12 @@ public class WorktreeTeardownTests
         var withoutForce = git.TryRemoveWorktree(worktree);
         var withForce = git.TryRemoveWorktree(worktree, force: true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(withoutForce, Is.Not.Null, "a dirty worktree must be refused unless forced");
             Assert.That(withForce, Is.Null, withForce);
             Assert.That(Directory.Exists(worktree), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -105,11 +105,11 @@ public class WorktreeTeardownTests
         Assert.That(git.TryRemoveWorktree(worktree, force: true), Is.Null);
         var deleteError = git.TryDeleteBranch(SubAgentWorktreeStep.Instance);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(deleteError, Is.Null, deleteError);
             Assert.That(BranchExists(branch), Is.False);
-        });
+        }
     }
 
     [Test]
@@ -120,11 +120,11 @@ public class WorktreeTeardownTests
 
         var deleteError = git.TryDeleteBranch(SubAgentWorktreeStep.Instance);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(deleteError, Is.Not.Null);
             Assert.That(BranchExists(branch), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -133,12 +133,12 @@ public class WorktreeTeardownTests
         var first = CreateRun();
         var second = CreateRun();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(second.Worktree, Is.Not.EqualTo(first.Worktree));
             Assert.That(second.Branch, Is.Not.EqualTo(first.Branch));
             Assert.That(Directory.Exists(first.Worktree), Is.True);
             Assert.That(Directory.Exists(second.Worktree), Is.True);
-        });
+        }
     }
 }

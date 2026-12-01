@@ -95,12 +95,12 @@ public class MemberReplaceMultiDeclarationTests
                 public int Beta() => 2;
             }
             """;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Normalize(result.UpdatedText), Is.EqualTo(Normalize(expected)));
             Assert.That(result.Message, Does.Contain("Replaced with Method 'Alpha'"));
             Assert.That(result.Message, Does.Contain("Method 'Gamma'").And.Contain("Field '_delta'"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(FixtureSource), "The engine proposes text; it must not write it.");
     }
 
@@ -114,13 +114,13 @@ public class MemberReplaceMultiDeclarationTests
             "public int Gamma() => 3;\n\npublic int Alpha() => 10;");
 
         var text = Normalize(result.UpdatedText);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
             Assert.That(IndexOfOrFail(text, "public int Alpha() => 10;"), Is.LessThan(IndexOfOrFail(text, "public int Gamma() => 3;")));
             Assert.That(IndexOfOrFail(text, "public int Gamma() => 3;"), Is.LessThan(IndexOfOrFail(text, "public int Beta() => 2;")));
             Assert.That(text, Does.Not.Contain("public int Alpha() => 1;"));
-        });
+        }
     }
 
     [Test]
@@ -133,13 +133,13 @@ public class MemberReplaceMultiDeclarationTests
         var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Gamma() => 3;\n\npublic int Delta() => 4;"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(error!.Message, Does.Contain("2 member declarations"));
             Assert.That(error.Message, Does.Contain("Method 'Gamma'").And.Contain("Method 'Delta'"));
             Assert.That(error.Message, Does.Contain("replace takes exactly one member"));
             Assert.That(error.Message, Does.Contain("named 'Alpha'").And.Contain("has 0"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected replace must not write anything.");
     }
 
@@ -165,12 +165,12 @@ public class MemberReplaceMultiDeclarationTests
         var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha() => 10;\n\npublic int Alpha(int x) => x;"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(error!.Message, Does.Contain("2 member declarations"));
             Assert.That(error.Message, Does.Contain("replace takes exactly one member"));
             Assert.That(error.Message, Does.Contain("named 'Alpha'").And.Contain("has 2"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected replace must not write anything.");
     }
 
@@ -185,7 +185,7 @@ public class MemberReplaceMultiDeclarationTests
             contextSnippet: "public int Compute(string s) => s.Length;");
 
         var text = Normalize(result.UpdatedText);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
             Assert.That(text, Does.Contain("public int Compute(int x) => x;"), "The other overload must be untouched.");
@@ -193,7 +193,7 @@ public class MemberReplaceMultiDeclarationTests
             Assert.That(IndexOfOrFail(text, "public int Compute(int x) => x;"), Is.LessThan(IndexOfOrFail(text, "public int Compute(string s) => 42;")));
             Assert.That(IndexOfOrFail(text, "public int Compute(string s) => 42;"), Is.LessThan(IndexOfOrFail(text, "public int Helper() => 7;")));
             Assert.That(IndexOfOrFail(text, "public int Helper() => 7;"), Is.LessThan(IndexOfOrFail(text, "public int Beta() => 2;")));
-        });
+        }
     }
 
     [Test]
@@ -211,11 +211,11 @@ public class MemberReplaceMultiDeclarationTests
         var together = await engine.ReplaceMemberWithAdditionsAsync(path, "Alpha", "public int Alpha() => Helper() + 1;\n\nprivate int Helper() => 5;");
         var togetherErrors = await CompileErrorsAsync(workspace, FixtureRelativePath, together.UpdatedText);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(together.Outcome, Is.EqualTo(EditOutcome.Modified), together.Message);
             Assert.That(togetherErrors.Select(d => $"{d.Id}: {d.GetMessage()}"), Is.Empty);
-        });
+        }
     }
 
     [TestCase("public int Alpha() => 10;\n\npublic int Gamma( => 3;", TestName = "Replace_ParseErrorInSecondDeclaration_WritesNothing_UnclosedParameterList")]
@@ -246,11 +246,11 @@ public class MemberReplaceMultiDeclarationTests
         var several = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n}"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(single!.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
             Assert.That(several!.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected replace must not write anything.");
     }
 
@@ -266,11 +266,11 @@ public class MemberReplaceMultiDeclarationTests
         var malformed = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha() { return ; + }"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(fragment!.Message, Does.Contain("not a valid member declaration"));
             Assert.That(malformed!.Message, Does.Contain("not a valid member declaration"));
-        });
+        }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected replace must not write anything.");
     }
 
@@ -284,12 +284,12 @@ public class MemberReplaceMultiDeclarationTests
         var viaAdditions = await engine.ReplaceMemberWithAdditionsAsync(path, "Alpha", "public int Alpha() => 10;");
         var viaReplace = await engine.ReplaceMemberAsync(path, "Alpha", "public int Alpha() => 10;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(viaAdditions.Outcome, Is.EqualTo(EditOutcome.Modified), viaAdditions.Message);
             Assert.That(viaAdditions.UpdatedText, Is.EqualTo(viaReplace.UpdatedText));
             Assert.That(viaAdditions.Message, Is.EqualTo(viaReplace.Message));
-        });
+        }
     }
 
     [Test]

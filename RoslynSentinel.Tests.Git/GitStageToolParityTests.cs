@@ -110,7 +110,7 @@ public class GitStageToolParityTests
     /// <summary>The index and working-tree state of <paramref name="actual"/> equals the CLI-staged <paramref name="expected"/>, and git accepts the repository.</summary>
     private static void AssertSameIndex(string actual, string expected, string what)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(IndexListing(actual), Is.EqualTo(IndexListing(expected)), $"{what}: git ls-files -s differs");
             Assert.That(Porcelain(actual), Is.EqualTo(Porcelain(expected)), $"{what}: git status --porcelain differs");
@@ -118,7 +118,7 @@ public class GitStageToolParityTests
             Assert.That(fsck.ExitCode, Is.Zero, $"{what}: git fsck failed: {fsck.StdErr}");
             var index = File.ReadAllBytes(Path.Combine(GitDirectory(actual), "index"));
             Assert.That(Encoding.ASCII.GetString(index, 0, 4), Is.EqualTo("DIRC"), $"{what}: the index file lost its signature");
-        });
+        }
     }
 
     private static string GitDirectory(string workDirectory) => RunGit(workDirectory, "rev-parse", "--absolute-git-dir");
@@ -143,7 +143,7 @@ public class GitStageToolParityTests
         var composite = Composite();
         var viaComposite = await run(Impl(composite), compositeDir);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Serialize(lib), Is.EqualTo(Serialize(cli)), $"libgit2-backed DTO differs from the CLI-backed one\nlibgit2: {Serialize(lib)}\ncli:     {Serialize(cli)}");
             Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(cli)), $"composite DTO differs from the CLI-backed one\ncomposite: {Serialize(viaComposite)}\ncli:       {Serialize(cli)}");
@@ -151,7 +151,7 @@ public class GitStageToolParityTests
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.DeclineCount, Is.Zero, "libgit2 should serve every call here; last decline: " + composite.LastDeclineReason);
             Assert.That(composite.Libgit2Count, Is.GreaterThan(0));
-        });
+        }
         AssertSameIndex(libDir, cliDir, "libgit2-only");
         AssertSameIndex(compositeDir, cliDir, "composite");
         return (cli, cliDir);
@@ -180,7 +180,7 @@ public class GitStageToolParityTests
         var composite = Composite();
         var viaComposite = await run(Impl(composite), compositeDir);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(cli)), "composite DTO differs from the CLI-backed one");
             Assert.That(composite.DeclineCount, Is.GreaterThan(0), "the composite should have fallen back to the CLI (failure reason: " + composite.FirstFallbackReason + ")");
@@ -189,7 +189,7 @@ public class GitStageToolParityTests
             Assert.That(composite.LastDeclineReason, Is.Not.Null.And.Not.Empty);
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
-        });
+        }
         AssertSameIndex(compositeDir, cliDir, "composite after a decline");
         return cli;
     }
@@ -1013,7 +1013,7 @@ public class GitStageToolParityTests
         var listed = composite.StageWholeFiles(repo, IndexStageMode.AddListed, ["a.txt", "dir"], Timeout, CancellationToken.None);
         var unstaged = composite.UnstagePaths(repo, ["a.txt", "dir"], Timeout, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new[] { all.ExitCode, tracked.ExitCode, listed.ExitCode, unstaged.ExitCode }, Is.All.Zero);
             Assert.That(composite.CliFallbackCount, Is.Zero, composite.FirstFallbackReason);
@@ -1021,7 +1021,7 @@ public class GitStageToolParityTests
             Assert.That(composite.Libgit2Count, Is.EqualTo(4));
             Assert.That(File.ReadAllBytes(indexFile), Is.EqualTo(before), "nothing changed, so the index file must not be rewritten");
             Assert.That(File.Exists(indexFile + ".lock"), Is.False, "the lock this call took must be gone");
-        });
+        }
     }
 
     [TestCase("./a.txt")]
@@ -1138,7 +1138,7 @@ public class GitStageToolParityTests
         var unstageCli = await Impl(new CliGitReader()).UnstageAsync(repo, Json("a.txt"), CancellationToken.None);
         var unstageComposite = await Impl(Composite()).UnstageAsync(repo, Json("a.txt"), CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(cli.IsError, Is.True);
             Assert.That(cli.Error, Does.Contain("index.lock"));
@@ -1149,7 +1149,7 @@ public class GitStageToolParityTests
             Assert.That(Serialize(unstageComposite), Is.EqualTo(Serialize(unstageCli)));
             Assert.That(File.ReadAllText(lockFile), Is.EqualTo("held by someone else"), "the other process's lock must survive");
             Assert.That(File.ReadAllBytes(indexFile), Is.EqualTo(indexBefore), "the index must not be overwritten while the lock is held");
-        });
+        }
 
         // Once the lock is gone libgit2 serves the same call.
         File.Delete(lockFile);

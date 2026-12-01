@@ -4,11 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Client;
-using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
 
 namespace RoslynSentinel.Tests.ModelEval.LiveModel;
 
@@ -49,7 +46,7 @@ public class ScenarioAgentTests
 
     // One case per registry definition that declares a PrimaryAxis. Both categories are generated, never hand-written per case:
     // the axis one from the property (same as ImplementationScenarioAgentTests.StepCases), the family one from the constant.
-    public static IEnumerable<TestCaseData> StopFamilyCases()
+    internal static IEnumerable<TestCaseData> StopFamilyCases()
     {
         foreach (var definition in ScenarioRegistry.All)
         {
@@ -66,7 +63,7 @@ public class ScenarioAgentTests
     }
 
     // A TestCaseData name such as RunStopFamily_SamplesAndScores("Id") holds parentheses and quotes; keep only characters valid in a directory name.
-    internal static string SafeDirectoryName(string testName)
+    private static string SafeDirectoryName(string testName)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string(testName.Select(c => invalid.Contains(c) || c == '"' || c == '(' || c == ')' || c == ' ' ? '_' : c).ToArray());
@@ -305,7 +302,7 @@ public class ScenarioAgentTests
     }
 
     // Runs the ONE resume fault call on the fresh fixture; its result is never added to the seeded turns.
-    internal static async Task<(bool IsError, string ResultText, string ArgumentsJson)> ApplyResumeFaultAsync(
+    private static async Task<(bool IsError, string ResultText, string ArgumentsJson)> ApplyResumeFaultAsync(
         McpClient client,
         ScenarioDefinition scenario,
         string solutionDirectory,

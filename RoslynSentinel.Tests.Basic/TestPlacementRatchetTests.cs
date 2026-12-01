@@ -123,11 +123,11 @@ public class TestPlacementRatchetTests
         var result = Classify(source, new HashSet<string> { "AdvancedThing" });
 
         Assert.That(result, Has.Count.EqualTo(1));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result[0].CoreSubject, Is.True);
             Assert.That(result[0].Destination, Is.EqualTo(BasicDestination), "using directives never decide the destination");
-        });
+        }
     }
 
     [Test]
@@ -151,11 +151,11 @@ public class TestPlacementRatchetTests
         var result = Classify(source, new HashSet<string> { "AdvancedThing" });
 
         Assert.That(result, Has.Count.EqualTo(1));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result[0].CoreSubject, Is.True);
             Assert.That(result[0].Destination, Is.EqualTo(ToolsDestination));
-        });
+        }
     }
 
     [Test]
@@ -201,7 +201,7 @@ public class TestPlacementRatchetTests
         Assert.That(result, Is.Empty);
     }
 
-    internal static IReadOnlyList<(string ClassName, bool CoreSubject, string Destination)> Classify(string sourceText, ISet<string> advancedSymbols)
+    private static IReadOnlyList<(string ClassName, bool CoreSubject, string Destination)> Classify(string sourceText, ISet<string> advancedSymbols)
     {
         var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
         var result = new List<(string ClassName, bool CoreSubject, string Destination)>();

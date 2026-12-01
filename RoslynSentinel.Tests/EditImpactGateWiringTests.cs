@@ -65,12 +65,12 @@ public class EditImpactGateWiringTests
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), result.ErrorData.Message);
         var message = result.ErrorData.Message;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
             Assert.That(message, Does.Contain("RenameSymbol"));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
-        });
+        }
         Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write file A");
     }
 
@@ -151,12 +151,12 @@ public class EditImpactGateWiringTests
     private static void AssertBreaksUsesOfCalcDisc(ResultError? error)
     {
         var detail = DetailOf(error);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(detail.Verdicts, Has.Some.Matches<ImpactVerdict>(v => v!.Verdict == "breaksUses" && v.OldName == "CalcDisc" && v.BrokenUseCount > 0),
                 string.Join(" | ", detail.Verdicts.Select(v => $"{v.Kind} {v.OldName}->{v.NewName} {v.Verdict}")));
             Assert.That(detail.Diagnostics.Concat(detail.Verdicts.SelectMany(v => v.BrokenUses)), Is.Not.Empty, "the compiler diagnostics that rejected the edit ride along, in a verdict's brokenUses or in diagnostics");
-        });
+        }
     }
 
     private const string RenamedPricingSource = """

@@ -309,7 +309,7 @@ internal static class GitPatchParityHarness
         Assert.That(raw, Is.Not.Null, label + ": the composite returned no text (a revision or path did not resolve).");
         if (routed)
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(composite.Libgit2Count, Is.EqualTo(1), label + ": libgit2 should answer (last decline: " + composite.LastDeclineReason + ", first failure: " + composite.FirstFallbackReason + ").");
                 Assert.That(composite.DeclineCount, Is.Zero, label + ": declined: " + composite.LastDeclineReason);
@@ -317,11 +317,11 @@ internal static class GitPatchParityHarness
                 Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2), label + ": the last answer was not libgit2.");
                 Assert.That(toolText, Is.EqualTo(cliText), label + ": tool text differs from the CLI; first difference at line " + FirstDifference(cliText, toolText));
                 Assert.That(toolWarning, Is.EqualTo(cliWarning), label + ": Warning differs from the CLI.");
-            });
+            }
         }
         else
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(composite.DeclineCount, Is.EqualTo(1), label + ": expected a planned decline (counted, not silent).");
                 Assert.That(composite.LastDeclineReason, Is.Not.Null.And.Not.Empty, label + ": a decline must carry a reason.");
@@ -330,7 +330,7 @@ internal static class GitPatchParityHarness
                 Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli), label + ": the last answer was not the CLI.");
                 Assert.That(toolText, Is.EqualTo(cliText), label + ": the CLI-answered text differs from the tool's CLI text.");
                 Assert.That(toolWarning, Is.EqualTo(cliWarning), label + ": Warning differs from the CLI.");
-            });
+            }
         }
     }
 

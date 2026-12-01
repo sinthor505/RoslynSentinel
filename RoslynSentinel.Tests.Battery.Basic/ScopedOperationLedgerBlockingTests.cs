@@ -34,13 +34,13 @@ public class ScopedOperationLedgerBlockingTests
     private async Task AssertAppendLandedAsync(ApplyChangesResult result, string targetFile)
     {
         var absolute = _workspaceManager.ResolveFromWire(targetFile).Absolute;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(absolute));
             Assert.That(result.FailedFiles, Is.Empty);
             Assert.That(result.NoOpFiles ?? new List<string>(), Does.Not.Contain(absolute));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(targetFile), Does.Contain("// appended by test"),
             "the proposed append must have reached disk");
     }
@@ -152,11 +152,11 @@ public class ScopedOperationLedgerBlockingTests
 
         var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(!result.IsError, Is.False);
             Assert.That(result.Summary, Does.Contain("scoped operation ledger"));
-        });
+        }
         Assert.That(await File.ReadAllTextAsync(unrelatedFile), Is.EqualTo(unrelatedOriginal),
             "the refused write must not have reached disk");
     }
@@ -253,12 +253,12 @@ public class ScopedOperationLedgerBlockingTests
         Ledger.RecordUndo("move-change-id");
 
         var afterUndo = Ledger.GetOpenEntries();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(afterUndo.Single(e => e.EntryId == "entry-1").IsFixed, Is.False,
                 "even the already-fixed entry must be invalidated when the opening move is undone");
             Assert.That(afterUndo.Single(e => e.EntryId == "entry-2").IsFixed, Is.False);
-        });
+        }
         Assert.That(Ledger.TryRelease(), Is.False, "invalidated entries must keep the breaker tripped");
     }
 }

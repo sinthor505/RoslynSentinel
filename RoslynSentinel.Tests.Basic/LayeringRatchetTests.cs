@@ -139,7 +139,7 @@ public class LayeringRatchetTests
             }
             """;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(CountServicesUses(plainUsing), Is.EqualTo(1), "flagged: plain using");
             Assert.That(CountServicesUses(staticUsing), Is.EqualTo(1), "flagged: static using");
@@ -150,7 +150,7 @@ public class LayeringRatchetTests
             Assert.That(CountServicesUses(commonUsing), Is.EqualTo(0), "ignored: RoslynSentinel.Common using");
             Assert.That(CountServicesUses(ownNamespaceUsing), Is.EqualTo(0), "ignored: using equal to the file's own declared namespace");
             Assert.That(CountServicesUses(namespaceDeclarationOnly), Is.EqualTo(0), "ignored: namespace declaration name");
-        });
+        }
     }
 
     [Test]
@@ -196,7 +196,7 @@ public class LayeringRatchetTests
     [Test]
     public void PilotTypes_LiveInServicesCoreNamespaces()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(typeof(ToolCallHint).Namespace, Is.EqualTo(HintsNamespace), "ToolCallHint");
             Assert.That(typeof(ToolSignatureCatalog).Namespace, Is.EqualTo(HintsNamespace), "ToolSignatureCatalog");
@@ -208,12 +208,12 @@ public class LayeringRatchetTests
             Assert.That(typeof(ToolParameterSpec).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolParameterSpec prefix");
             Assert.That(typeof(ToolSignatureCatalogReflection).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolSignatureCatalogReflection prefix");
             Assert.That(typeof(ToolErrorMapper).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolErrorMapper prefix");
-        });
+        }
     }
 
     // Counts the places in one file's source that use a Services namespace: usings (plain, static, alias target) whose name starts
     // with the prefix and is not the file's own declared namespace, plus outermost qualified names outside a namespace declaration's name.
-    internal static int CountServicesUses(string sourceText)
+    private static int CountServicesUses(string sourceText)
     {
         var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
         var declared = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>()

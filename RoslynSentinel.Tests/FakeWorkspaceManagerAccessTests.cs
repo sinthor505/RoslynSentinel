@@ -41,12 +41,12 @@ public class FakeWorkspaceManagerAccessTests
             await fake.ApplyProposedChangesAsync(ChangeTarget()));
         var text = await ReadTargetTextAsync(fake);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.Message, Does.Contain("ReadOnly").And.Contain("ReadWrite"));
             Assert.That(fake.RejectedWriteAttempts, Is.EqualTo(1));
             Assert.That(text, Is.EqualTo(OriginalText));
-        });
+        }
     }
 
     [Test]
@@ -70,12 +70,12 @@ public class FakeWorkspaceManagerAccessTests
         var result = await fake.ApplyProposedChangesAsync(ChangeTarget());
         var text = await ReadTargetTextAsync(fake);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(text, Is.EqualTo(NewText));
             Assert.That(fake.RejectedWriteAttempts, Is.Zero);
-        });
+        }
     }
 
     [Test]

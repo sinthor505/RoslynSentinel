@@ -46,13 +46,13 @@ public class ReplaceSnippetDuplicateApplyTests
             oldContent: "public int Total() => 1;",
             newContent: "public int Total() => 2;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("already applied"));
             Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("changeId " + first.SuccessData?.ChangeId));
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
-        });
+        }
     }
 
     [Test]
@@ -96,11 +96,11 @@ public class ReplaceSnippetDuplicateApplyTests
             newContent: "\t\t\tpublic int Total() => 2;");
         Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
         var afterFirst = workspace.ReadText(relativePath);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(afterFirst, Does.Not.Contain("\t"));
             Assert.That(afterFirst, Does.Contain("    public int Total() => 2;"));
-        });
+        }
 
         var second = await tools.ReplaceSnippetTool(
             reason: "send the same tab-indented edit again in the same turn",
@@ -109,12 +109,12 @@ public class ReplaceSnippetDuplicateApplyTests
             oldContent: "public int Total() => 1;",
             newContent: "\t\t\tpublic int Total() => 2;");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
             Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("already applied"));
             Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("changeId " + first.SuccessData?.ChangeId));
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
-        });
+        }
     }
 }

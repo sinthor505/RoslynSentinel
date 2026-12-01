@@ -61,12 +61,12 @@ public class LlamaServerBackendTests
 
         var client = NewClient(handler);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(client.Backend, Is.EqualTo(EvalHostTable.BackendLlamaServer));
             Assert.That(handler.Paths, Is.Not.Empty);
             Assert.That(handler.Paths[0], Does.EndWith("/v1/models"));
-        });
+        }
     }
 
     [Test]
@@ -77,11 +77,11 @@ public class LlamaServerBackendTests
 
         var contextLength = await client.GetContextLengthAsync(TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(contextLength, Is.EqualTo(70000));
             Assert.That(handler.Paths.Where(p => p.Contains("/api/", StringComparison.Ordinal)), Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -92,14 +92,14 @@ public class LlamaServerBackendTests
 
         var settings = await client.GetLoadSettingsAsync(TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(settings.BaseUrl, Is.EqualTo(LlamaServerBaseUrl));
             Assert.That(settings.ContextLength, Is.EqualTo(70000));
             Assert.That(settings.FlashAttention, Is.Null);
             Assert.That(settings.SpeculativeDraftMtp, Is.Null);
             Assert.That(settings.Parallel, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -114,12 +114,12 @@ public class LlamaServerBackendTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ContextExhausted));
             Assert.That(result.Converged, Is.False);
             Assert.That(result.Transcript.Turns, Has.Count.EqualTo(2));
-        });
+        }
     }
 
     private static LmStudioAgentClient NewClient(HttpMessageHandler handler)

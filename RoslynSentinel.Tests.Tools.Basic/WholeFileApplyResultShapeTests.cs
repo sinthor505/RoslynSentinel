@@ -53,11 +53,11 @@ public class WholeFileApplyResultShapeTests
     // and the caller already holds the content, so no changedFiles payload is declared on the context or the result.
     private static void AssertNoChangedFilesDetached(ToolCallContext context, IReadOnlyList<(string Name, object Payload)> resultDetached)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(context.Detached.Any(d => d.Name == ChangedFilesPayloadName), Is.False, "no changedFiles on the call context (intentional)");
             Assert.That(resultDetached.Any(d => d.Name == ChangedFilesPayloadName), Is.False, "no changedFiles on the result (intentional)");
-        });
+        }
     }
 
     private static bool SamePath(string left, string right) =>
@@ -65,7 +65,7 @@ public class WholeFileApplyResultShapeTests
 
     private static void AssertSucceededFilesAre(ApplyChangesResult applied, params string[] expectedPaths)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(applied.IsError, Is.False, applied.Summary);
             Assert.That(applied.SucceededFiles, Has.Count.EqualTo(expectedPaths.Length), string.Join(", ", applied.SucceededFiles));
@@ -76,7 +76,7 @@ public class WholeFileApplyResultShapeTests
 
             Assert.That(applied.FailedFiles, Is.Empty);
             Assert.That(applied.PreImages, Is.Null, "PreImages are stripped from the response; they live in the undo blob");
-        });
+        }
     }
 
     private static string ProjectDirectoryOf(TestSolutionFixture fixture) =>
@@ -99,13 +99,13 @@ public class WholeFileApplyResultShapeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = result.SuccessData!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(payload, Is.TypeOf<ReplaceSnippetResult>());
             Assert.That(payload.ValidationReport, Is.Null, "apply sets ReplacementResult, not ValidationReport");
             Assert.That(payload.DiffContent, Is.Null, "no diff unless returnDiff is asked for");
             Assert.That(workspace.ReadText(LineRelativePath), Does.Contain("// shape"), "the edit must have landed");
-        });
+        }
         AssertSucceededFilesAre(payload.ReplacementResult!, target);
         AssertNoChangedFilesDetached(context, result.Detached);
     }

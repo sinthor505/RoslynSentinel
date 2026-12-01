@@ -52,7 +52,7 @@ public class EditEffectEmitterTests
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(effect.Kind, Is.EqualTo(EditEffectKind.Renamed));
             Assert.That(effect.SimpleName, Is.EqualTo("Size"));
@@ -64,7 +64,7 @@ public class EditEffectEmitterTests
             Assert.That(effect.ToolName, Is.EqualTo("RenameSymbol"));
             Assert.That(effect.ToolCallId, Is.EqualTo("a76e9f1c"));
             Assert.That(effect.ChangeId, Is.Null, "the change id is stamped later, at blob write");
-        });
+        }
     }
 
     [Test]
@@ -128,7 +128,7 @@ public class EditEffectEmitterTests
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(effect.Kind, Is.EqualTo(EditEffectKind.Removed));
             Assert.That(effect.SimpleName, Is.EqualTo("Unused"));
@@ -137,7 +137,7 @@ public class EditEffectEmitterTests
             Assert.That(effect.NewName, Is.Null);
             Assert.That(effect.NewFilePath, Does.EndWith("EditEffectEmitterFixture.cs"), "the file the symbol was removed from");
             Assert.That(effect.ToolName, Is.EqualTo("Member"));
-        });
+        }
         Assert.That(workspace.ReadText(FixturePath), Does.Not.Contain("Unused"));
     }
 
@@ -199,7 +199,7 @@ public class EditEffectEmitterTests
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(effect.Kind, Is.EqualTo(EditEffectKind.Added));
             Assert.That(effect.SimpleName, Is.EqualTo("Extra"));
@@ -207,7 +207,7 @@ public class EditEffectEmitterTests
             Assert.That(effect.NewContainer, Is.EqualTo("Widget"));
             Assert.That(effect.SymbolDocId, Is.Null, "the doc id is not known before the write");
             Assert.That(effect.NewFilePath, Does.EndWith("EditEffectEmitterFixture.cs"));
-        });
+        }
     }
 
     [Test]

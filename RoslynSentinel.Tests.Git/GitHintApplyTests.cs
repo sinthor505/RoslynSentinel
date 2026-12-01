@@ -26,26 +26,26 @@ public class GitHintApplyTests
     [Test]
     public void SlotOf_EveryDefinedKeyHasASlot_AndNoneHasNoSlot()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(GitHintText.SlotOf(GitHintKey.None), Is.EqualTo(GitHintSlot.None));
             foreach (var key in DefinedKeys())
             {
                 Assert.That(GitHintText.SlotOf(key), Is.Not.EqualTo(GitHintSlot.None), $"{key} must map to a slot");
             }
-        });
+        }
     }
 
     [Test]
     public void SlotOf_TableKeys_AreErrorDetail()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var key in TableKeys())
             {
                 Assert.That(GitHintText.SlotOf(key), Is.EqualTo(GitHintSlot.ErrorDetail), $"{key} is a table key");
             }
-        });
+        }
     }
 
     [Test]
@@ -57,23 +57,23 @@ public class GitHintApplyTests
     [Test]
     public void Render_NoneAndUndefinedKey_Throw()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.Render(GitHintKey.None, null));
             Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.Render((GitHintKey)9999, null));
-        });
+        }
     }
 
     [Test]
     public void Render_EveryDefinedKey_ReturnsNonEmptyText()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var key in DefinedKeys())
             {
                 Assert.That(GitHintText.Render(key, SomeFacts()), Is.Not.Empty, $"{key} must render text");
             }
-        });
+        }
     }
 
     [Test]
@@ -105,14 +105,14 @@ public class GitHintApplyTests
             [GitHintKey.HunkStale] = GitErrorDetails.HunkStale
         };
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(expected.Keys, Is.EquivalentTo(TableKeys()), "every table key is compared");
             foreach (var (key, text) in expected)
             {
                 Assert.That(GitHintText.Render(key, SomeFacts()), Is.EqualTo(text), $"{key}");
             }
-        });
+        }
     }
 
     [Test]
@@ -128,13 +128,13 @@ public class GitHintApplyTests
 
         var applied = GitHintText.Apply(result);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(applied, Is.SameAs(result));
             Assert.That(applied.Error, Is.EqualTo("engine error"));
             Assert.That(applied.ErrorDetail, Is.Null);
             Assert.That(applied.Note, Is.EqualTo("engine note"));
-        });
+        }
     }
 
     [Test]
@@ -144,12 +144,12 @@ public class GitHintApplyTests
 
         var applied = GitHintText.Apply(result);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(applied, Is.SameAs(result));
             Assert.That(applied.Error, Is.EqualTo("engine error"));
             Assert.That(applied.ErrorDetail, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -160,13 +160,13 @@ public class GitHintApplyTests
 
         var applied = GitHintText.Apply(result);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(applied, Is.SameAs(result));
             Assert.That(applied.ErrorDetail, Is.EqualTo(GitErrorDetails.NothingToCommit));
             Assert.That(applied.Error, Is.EqualTo("engine error"));
             Assert.That(applied.Note, Is.EqualTo("engine note"));
-        });
+        }
     }
 
     [Test]
@@ -194,7 +194,7 @@ public class GitHintApplyTests
     [Test]
     public void Apply_InlineSlotKeys_LeaveNoTokenBehind_AndOtherSlotsLeaveTokensAlone()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var key in DefinedKeys())
             {
@@ -214,13 +214,13 @@ public class GitHintApplyTests
                     Assert.That(applied.Error, Is.EqualTo("before " + token + " after"), $"{key} is not an Inline key, so its token is untouched");
                 }
             }
-        });
+        }
     }
 
     [Test]
     public void Apply_InlineSlotKeys_AreReplacedInStageHunksWarning_AndLeaveNoTokenBehind()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var key in DefinedKeys().Where(k => GitHintText.SlotOf(k) == GitHintSlot.Inline))
             {
@@ -233,7 +233,7 @@ public class GitHintApplyTests
                 Assert.That(applied.Warning, Is.EqualTo("before " + GitHintText.Render(key, SomeFacts()) + " after"), $"{key} token is replaced in Warning");
                 Assert.That(applied.Warning, Does.Not.Contain(token), $"{key} leaves no token in Warning");
             }
-        });
+        }
     }
 
     [Test]
@@ -241,23 +241,23 @@ public class GitHintApplyTests
     {
         var text = GitHintText.RenderRootFailure(GitRootFailure.NoRepositoryFound);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(text, Does.StartWith("If the repository is elsewhere, call "));
             Assert.That(text, Does.Contain("LoadSolution"));
             Assert.That(text, Does.EndWith(" with a solution inside it first."));
-        });
+        }
     }
 
     [Test]
     public void RenderRootFailure_EveryOtherFailure_IsEmpty()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             foreach (var failure in Enum.GetValues<GitRootFailure>().Where(f => f != GitRootFailure.NoRepositoryFound))
             {
                 Assert.That(GitHintText.RenderRootFailure(failure), Is.Empty, $"{failure}");
             }
-        });
+        }
     }
 }

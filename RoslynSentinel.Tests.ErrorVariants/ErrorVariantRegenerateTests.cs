@@ -62,7 +62,7 @@ public class ErrorVariantRegenerateTests
         var turn1ToolMessage = ScriptedModelHandler.ToolOutput(handler.Requests[1]);
         var csvLines = File.ReadAllLines(Path.Combine(runDirectory, "variants.csv"));
         var sample = SavedTranscript.Load(Directory.GetFiles(runDirectory, "transcript.json", SearchOption.AllDirectories).Single());
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.HarnessError, Is.Empty);
             Assert.That(row.Mode, Is.EqualTo(VariantSampleRow.RegeneratedMode));
@@ -81,7 +81,7 @@ public class ErrorVariantRegenerateTests
             Assert.That(csvLines, Has.Length.EqualTo(2));
             Assert.That(VariantSampleRow.Parse(csvLines[1]), Is.EqualTo(row));
             Assert.That(sample.Turns, Has.Count.EqualTo(2), "both turns are the run's own, none seeded");
-        });
+        }
     }
 
     [Test]
@@ -97,7 +97,7 @@ public class ErrorVariantRegenerateTests
             NewOptions("FileNotFound/armE"), handler, Path.Combine(_tempRoot, "run"), TestContext.CurrentContext.CancellationToken);
 
         var row = rows.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(row.HarnessError, Is.Empty);
             Assert.That(row.Mode, Is.EqualTo(VariantSampleRow.RegeneratedMode));
@@ -107,7 +107,7 @@ public class ErrorVariantRegenerateTests
             Assert.That(row.FirstTool, Is.Empty, "a miss classifies nothing");
             Assert.That(row.StopReason, Is.EqualTo("OffScript:ReadFile"));
             Assert.That(handler.Requests, Has.Count.EqualTo(1), "the off-script call stops the run");
-        });
+        }
     }
 
     [Test]
@@ -121,12 +121,12 @@ public class ErrorVariantRegenerateTests
         var rows = await ErrorVariantReplay.RunAsync(
             NewOptions("FileNotFound/armE"), handler, Path.Combine(_tempRoot, "run"), TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows.Single().DecisionClass, Is.EqualTo("RegenMiss:none"));
             Assert.That(rows.Single().RegenTurn, Is.Null);
             Assert.That(rows.Single().Mode, Is.EqualTo(VariantSampleRow.RegeneratedMode));
-        });
+        }
     }
 
     [Test]
@@ -142,13 +142,13 @@ public class ErrorVariantRegenerateTests
         var options = ErrorVariantReplayOptions.FromEnvironment(name => env.GetValueOrDefault(name));
         env[ErrorVariantReplayOptions.CutTurnVariable] = "-1";
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(options.CutTurn, Is.EqualTo(ErrorVariantReplayOptions.RegenerateCutTurn));
             Assert.That(
                 () => ErrorVariantReplayOptions.FromEnvironment(name => env.GetValueOrDefault(name)),
                 Throws.TypeOf<InvalidOperationException>().With.Message.Contains(ErrorVariantReplayOptions.CutTurnVariable));
-        });
+        }
     }
 
     [Test]
@@ -165,7 +165,7 @@ public class ErrorVariantRegenerateTests
         var repeatResult = await host.CallToolAsync(recordedError.ToolName, RunnerArguments(recordedError.ArgumentsJson), CancellationToken.None);
 
         var expected = ResultOverride.ApplyToCall(recordedError, variant, null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(host.OffScript, Is.False);
             Assert.That(errorResult.IsError, Is.True);
@@ -175,7 +175,7 @@ public class ErrorVariantRegenerateTests
             Assert.That(Blocks(searchResult), Is.EqualTo(new[] { recordedSearch.ResultJson }), "a later recorded call is served as recorded");
             Assert.That(Blocks(repeatResult)[0], Is.EqualTo(expected.ResultJson), "a repeat of the error call keeps the variant (sticky)");
             Assert.That(host.OverriddenServedCallIndex, Is.EqualTo(0), "the first serve of the overridden call is kept");
-        });
+        }
     }
 
     [Test]

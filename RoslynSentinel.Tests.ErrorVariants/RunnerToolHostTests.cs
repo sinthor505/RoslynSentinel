@@ -58,7 +58,7 @@ public class RunnerToolHostTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(model.Requests, Has.Count.EqualTo(2));
@@ -66,7 +66,7 @@ public class RunnerToolHostTests
             Assert.That(record.ResultJson, Is.EqualTo("{\"ok\":true}"));
             Assert.That(record.TrailingText, Is.EqualTo("TRAILING NOTE"));
             Assert.That(host.LastToolName, Is.EqualTo("TwoBlocks"));
-        });
+        }
     }
 
     [Test]
@@ -86,13 +86,13 @@ public class RunnerToolHostTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(model.Requests, Has.Count.EqualTo(2));
             Assert.That(ScriptedModelHandler.ToolOutput(model.Requests[1]), Is.EqualTo("{\"ok\":true}"), "the tool output is ResultJson exactly");
             Assert.That(record.ResultJson, Is.EqualTo("{\"ok\":true}"));
             Assert.That(record.TrailingText, Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -116,12 +116,12 @@ public class RunnerToolHostTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(record.Meta?["nearMissSubstitutions"]?[0]?["from"]?.GetValue<string>(), Is.EqualTo("Oovernight"), "the call record keeps the server's _meta");
             Assert.That(ScriptedModelHandler.ToolOutput(model.Requests[1]), Is.EqualTo("{\"ok\":true}"), "the model-facing tool message is the content only");
             Assert.That(JsonSerializer.Serialize(model.Requests[1]), Does.Not.Contain("Oovernight"), "the wrong name never reaches the model request");
-        });
+        }
     }
 
     [Test]
@@ -142,11 +142,11 @@ public class RunnerToolHostTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var record = result.Transcript.Turns[0].ToolCalls.Single();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(record.IsError, Is.True);
             Assert.That(record.ResultJson, Is.EqualTo("{\"error\":\"not found\"}"));
-        });
+        }
     }
 
     [Test]
@@ -162,14 +162,14 @@ public class RunnerToolHostTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(result.Transcript.Turns[0].ToolCalls.Single().IsError, Is.True);
             Assert.That(model.Requests, Has.Count.EqualTo(3));
             Assert.That(ScriptedModelHandler.ToolOutput(model.Requests[1]), Does.Contain("ToolNotAvailable").And.Contain("Listed"), "the unlisted call's result names the callable tools");
             Assert.That(inner.LastToolName, Is.EqualTo("Listed"), "the unlisted call never reaches the inner host");
-        });
+        }
     }
 
     [Test]
@@ -184,13 +184,13 @@ public class RunnerToolHostTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
             Assert.That(ScriptedModelHandler.ToolOutput(model.Requests[1]), Is.EqualTo("{\"ok\":true}"));
             Assert.That(result.Transcript.Turns[0].ToolCalls.Single().IsError, Is.False);
             Assert.That(inner.LastToolName, Is.EqualTo("Listed"));
-        });
+        }
     }
 
     [Test]
@@ -208,13 +208,13 @@ public class RunnerToolHostTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         var calls = result.Transcript.Turns.SelectMany(turn => turn.ToolCalls).ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.UnknownToolRequested));
             Assert.That(model.Requests, Has.Count.EqualTo(ModelAgentRunner.ConsecutiveUnavailableToolLimit), "the final message is never requested");
             Assert.That(calls, Has.Count.EqualTo(ModelAgentRunner.ConsecutiveUnavailableToolLimit));
             Assert.That(calls.All(call => call.IsError), Is.True, "every unlisted call got the host's error result");
-        });
+        }
     }
 
     [Test]
@@ -253,13 +253,13 @@ public class RunnerToolHostTests
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
         using var document = JsonDocument.Parse(File.ReadAllText(result.TranscriptPath));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Transcript.Summary, Is.Not.Null);
             Assert.That(result.Transcript.Summary!.TurnCount, Is.EqualTo(2));
             Assert.That(result.Transcript.Summary.ToolCallCount, Is.EqualTo(1));
             Assert.That(document.RootElement.EnumerateObject().Last().Name, Is.EqualTo("Summary"), "Summary is the last top-level block of transcript.json");
-        });
+        }
     }
 
     [Test]
@@ -277,13 +277,13 @@ public class RunnerToolHostTests
 
         var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.WallClockCapExceeded));
             Assert.That(result.TurnCount, Is.EqualTo(result.Transcript.Summary!.TurnCount));
             Assert.That(result.TurnCount, Is.EqualTo(1), "only the completed first turn is recorded");
             Assert.That(result.StartedTurnCount, Is.EqualTo(result.TurnCount + 1), "the cancelled second turn was started but not recorded");
-        });
+        }
     }
 
     [Test]
@@ -301,11 +301,11 @@ public class RunnerToolHostTests
         var transcriptPath = Path.Combine(_runDirectory, "transcript.json");
         Assert.That(File.Exists(transcriptPath), Is.True, "the cancelled run still leaves transcript.json behind");
         using var document = JsonDocument.Parse(File.ReadAllText(transcriptPath));
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(document.RootElement.GetProperty("StopReason").GetInt32(), Is.EqualTo((int)AgentStopReason.Cancelled));
             Assert.That(document.RootElement.TryGetProperty("Summary", out _), Is.True, "the abnormal end still carries the Summary block");
-        });
+        }
     }
 
     [Test]
@@ -328,7 +328,7 @@ public class RunnerToolHostTests
         var settings = result.Transcript.Settings ?? throw new InvalidOperationException("Transcript.Settings was not written");
         using var document = JsonDocument.Parse(File.ReadAllText(result.TranscriptPath));
         var topLevelNames = document.RootElement.EnumerateObject().Select(property => property.Name).ToList();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(settings!.Sampler.Temperature!.Value, Is.EqualTo(0.7));
             Assert.That(settings.Sampler.Temperature.Verified, Is.True);
@@ -347,7 +347,7 @@ public class RunnerToolHostTests
             Assert.That(settings.Load.BaseUrl, Is.EqualTo("http://localhost/v1"));
             Assert.That(topLevelNames.IndexOf("Settings"), Is.EqualTo(topLevelNames.IndexOf("ContextLength") + 1), "Settings follows ContextLength in transcript.json");
             Assert.That(topLevelNames.IndexOf("Turns"), Is.GreaterThan(topLevelNames.IndexOf("Settings")), "Settings precedes Turns in transcript.json");
-        });
+        }
     }
 
     [Test]
@@ -366,7 +366,7 @@ public class RunnerToolHostTests
 
         var settings = result.Transcript.Settings;
         Assert.That(settings, Is.Not.Null);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(settings!.Sampler.TopK!.Value, Is.EqualTo(20));
             Assert.That(settings.Sampler.TopK.Verified, Is.False);
@@ -375,7 +375,7 @@ public class RunnerToolHostTests
             Assert.That(settings.Sampler.MinP.Verified, Is.False);
             Assert.That(settings.Sampler.MinP.Source, Is.EqualTo(SamplerValue.SourceDeclared));
             Assert.That(settings.Sampler.RepeatPenalty, Is.Null);
-        });
+        }
     }
 
     private static ModelAgentRunner NewRunner(HttpMessageHandler model, IAgentToolHost host, int turnCap = 5, string? hostSampler = null, TimeSpan? wallClockCap = null)

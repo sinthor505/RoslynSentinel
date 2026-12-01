@@ -132,7 +132,7 @@ public class GitRefListToolParityTests
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var viaComposite = await Impl(composite).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
         var viaCli = await Impl(new CliGitReader()).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli), "libgit2 should have declined this case (reason: " + composite.FirstFallbackReason + ")");
             Assert.That(composite.DeclineCount, Is.GreaterThanOrEqualTo(1));
@@ -140,7 +140,7 @@ public class GitRefListToolParityTests
             Assert.That(composite.CliFallbackCount, Is.Zero, "a planned decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(viaCli)));
-        });
+        }
         return viaCli;
     }
 
@@ -176,13 +176,13 @@ public class GitRefListToolParityTests
 
         var result = await BranchesBothAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(result.Branches, Has.Count.EqualTo(13), "twelve created plus the current branch");
             Assert.That(Names(result), Does.Contain("topic/\U0001F600"));
             Assert.That(result.Branches.Count(b => b.IsCurrent), Is.EqualTo(1));
-        });
+        }
     }
 
     [Test]
@@ -213,12 +213,12 @@ public class GitRefListToolParityTests
 
         var result = await BranchesBothAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(Names(result), Does.Contain("remote:origin/feature/x"));
             Assert.That(Names(result), Has.None.Contains("HEAD"), "the symbolic origin/HEAD row is skipped");
             Assert.That(result.Branches.Count(b => b.IsRemote), Is.EqualTo(5));
-        });
+        }
     }
 
     [Test]
@@ -231,12 +231,12 @@ public class GitRefListToolParityTests
         var primary = await BranchesBothAsync(_repo);
         var inWorktree = await BranchesBothAsync(worktree);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(primary.Branches.Single(b => b.IsCurrent).Name, Is.Not.EqualTo("wt-branch"));
             Assert.That(inWorktree.Branches.Single(b => b.IsCurrent).Name, Is.EqualTo("wt-branch"));
             Assert.That(primary.Branches.Single(b => b.Name == "wt-branch").IsCurrent, Is.False, "git marks it with '+', which the tool does not report as current");
-        });
+        }
     }
 
     [Test]
@@ -281,11 +281,11 @@ public class GitRefListToolParityTests
 
         var result = await StashesBothAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(result.Entries, Is.Empty);
-        });
+        }
     }
 
     [Test]
@@ -301,7 +301,7 @@ public class GitRefListToolParityTests
         var result = await StashesBothAsync(_repo);
         var truncated = await StashesBothAsync(_repo, count: 2);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Entries, Has.Count.EqualTo(4));
             Assert.That(result.Entries.Select(e => e.Index), Is.EqualTo(new[] { 0, 1, 2, 3 }));
@@ -311,7 +311,7 @@ public class GitRefListToolParityTests
             Assert.That(result.Entries[3].Message, Does.Contain("baseline"), "the WIP subject carries the commit subject");
             Assert.That(truncated.Entries, Has.Count.EqualTo(2));
             Assert.That(truncated.TotalCount, Is.EqualTo(4));
-        });
+        }
     }
 
     [Test]
@@ -345,11 +345,11 @@ public class GitRefListToolParityTests
         var inWorktree = await StashesBothAsync(worktree);
         var inPrimary = await StashesBothAsync(_repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(inWorktree.Entries, Has.Count.EqualTo(2));
             Assert.That(Serialize(inPrimary), Is.EqualTo(Serialize(inWorktree)));
-        });
+        }
     }
 
     [Test]
@@ -377,7 +377,7 @@ public class GitRefListToolParityTests
         var stashViaCli = await StashList(new CliGitReader(), _repo);
         var logViaCli = await Impl(new CliGitReader()).LogAsync(_repo, 20, null, null, null, false, false, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.FirstFallbackReason, Is.Null, "libgit2 must serve a multi-pack-index repository now; a CLI answer means a decline");
             Assert.That(composite.CliFallbackCount, Is.Zero);
@@ -388,7 +388,7 @@ public class GitRefListToolParityTests
             Assert.That(Serialize(logViaComposite), Is.EqualTo(Serialize(logViaCli)));
             Assert.That(stashViaCli.Entries, Has.Count.EqualTo(2));
             Assert.That(logViaCli.Commits, Has.Count.GreaterThanOrEqualTo(3));
-        });
+        }
     }
 
     // One setting per test case (a fresh repository each): the probed abbreviation length is cached per repository, so editing core.abbrev mid-test would be
@@ -436,7 +436,7 @@ public class GitRefListToolParityTests
         var empty = Path.Combine(_root, "not-a-repo");
         Directory.CreateDirectory(empty);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new Libgit2GitReader().CountStashes(empty, Timeout), Is.Null);
             Assert.That(new CliGitReader().CountStashes(empty, Timeout), Is.Null);
@@ -444,7 +444,7 @@ public class GitRefListToolParityTests
             Assert.That(new CliGitReader().ListStashes(empty, Timeout), Is.Null);
             Assert.That(new Libgit2GitReader().ListBranches(empty, Timeout), Is.Null);
             Assert.That(new CliGitReader().ListBranches(empty, Timeout), Is.Null);
-        });
+        }
     }
 
     [Test]
@@ -477,7 +477,7 @@ public class GitRefListToolParityTests
         PushStash("one");
         var count = composite.CountStashes(_repo, Timeout);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(branches.Branches, Has.Count.EqualTo(2));
             Assert.That(emptyStashes.Entries, Is.Empty);
@@ -487,7 +487,7 @@ public class GitRefListToolParityTests
             Assert.That(composite.DeclineCount, Is.Zero, "libgit2 must serve these reads; a decline would hand them to the CLI");
             Assert.That(composite.Libgit2Count, Is.EqualTo(3));
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2));
-        });
+        }
     }
 
     [Test]
@@ -500,12 +500,12 @@ public class GitRefListToolParityTests
 
         var result = await StashList(composite, _repo);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Entries, Has.Count.EqualTo(2));
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2), composite.FirstFallbackReason);
             Assert.That(composite.CliFallbackCount, Is.Zero);
-        });
+        }
     }
 
     [Test]
@@ -516,10 +516,10 @@ public class GitRefListToolParityTests
         var before = GitReaders.Default.Libgit2Count;
         var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).BranchAsync(_repo, null, null, false, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);
             Assert.That(GitReaders.Default.Libgit2Count, Is.GreaterThan(before), "the public GitService constructor must route the branch list through GitReaders.Default");
-        });
+        }
     }
 }

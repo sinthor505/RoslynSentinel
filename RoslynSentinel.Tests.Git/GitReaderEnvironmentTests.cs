@@ -294,14 +294,14 @@ public class GitReaderEnvironmentTests
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli), probe.Label);
         }
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.DeclineCount, Is.EqualTo(probes.Length), "every call is a planned decline");
             Assert.That(composite.LastDeclineReason, Does.Contain(fragment));
             Assert.That(composite.CliFallbackCount, Is.Zero, "a decline is not a failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
             Assert.That(composite.Libgit2Count, Is.Zero, "libgit2 must not have answered anything");
-        });
+        }
         return composite;
     }
 
@@ -319,13 +319,13 @@ public class GitReaderEnvironmentTests
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Libgit2), probe.Label + ": libgit2 should answer this (last decline: " + composite.LastDeclineReason + ")");
         }
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.Libgit2Count, Is.EqualTo(probes.Length));
             Assert.That(composite.DeclineCount, Is.Zero, "last decline: " + composite.LastDeclineReason);
             Assert.That(composite.CliFallbackCount, Is.Zero);
             Assert.That(composite.FirstFallbackReason, Is.Null);
-        });
+        }
     }
 
     // ---- process environment ----
@@ -514,13 +514,13 @@ public class GitReaderEnvironmentTests
             Assert.That(Json(probe.Call(composite, directory)), Is.EqualTo(Json(probe.Call(cli, directory))), probe.Label + ": composite differs from the CLI-only reader");
         }
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.DeclineCount, Is.EqualTo(IndexReaders.Length));
             Assert.That(composite.Libgit2Count, Is.EqualTo(probes.Length - IndexReaders.Length));
             Assert.That(composite.CliFallbackCount, Is.Zero, "a split index must be a planned decline, not a LibGit2SharpException failure");
             Assert.That(composite.FirstFallbackReason, Is.Null);
-        });
+        }
     }
 
     // ---- extensions.worktreeConfig ----

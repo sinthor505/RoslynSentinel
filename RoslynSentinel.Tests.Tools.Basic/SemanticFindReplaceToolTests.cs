@@ -71,13 +71,13 @@ public class Usage
             After: site["After"]!.GetValue<string>(),
             Unsupported: site["UnsupportedReason"])).ToList();
         Assert.That(rows, Has.Count.EqualTo(4), "declaration + 3 usages");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(rows[0], Is.EqualTo((3, (int)SemanticReplaceRole.DeclarationInitializer, "IsSuccess", "HasError", (System.Text.Json.Nodes.JsonNode?)null)));
             Assert.That(rows[1], Is.EqualTo((11, (int)SemanticReplaceRole.Read, "_c.IsSuccess", "!_c.HasError", (System.Text.Json.Nodes.JsonNode?)null)));
             Assert.That(rows[2], Is.EqualTo((13, (int)SemanticReplaceRole.NegatedRead, "!_c.IsSuccess", "_c.HasError", (System.Text.Json.Nodes.JsonNode?)null)));
             Assert.That(rows[3], Is.EqualTo((14, (int)SemanticReplaceRole.WriteLiteral, "_c.IsSuccess = false", "_c.HasError = true", (System.Text.Json.Nodes.JsonNode?)null)));
-        });
+        }
         Assert.That(sites.Select(site => site!["FilePath"]!.GetValue<string>()).Distinct().Single(), Does.EndWith("SemanticFindReplaceFixture.cs"), "every site is in the one fixture file");
 
         // Verify file is unchanged
