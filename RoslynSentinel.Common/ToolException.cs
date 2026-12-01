@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Common;

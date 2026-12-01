@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ErrorPolicy;
 
 /// <summary>
 /// Startup switch for the error-policy mode: <c>--error-policy-mode=off|pointer|inline</c> first, then the

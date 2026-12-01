@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Tests.Basic;
 

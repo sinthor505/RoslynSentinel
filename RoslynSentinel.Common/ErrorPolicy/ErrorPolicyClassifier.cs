@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ErrorPolicy;
 
 /// <summary>The kind of target a missing-target error refers to, used to pick an error-policy key.</summary>
 public enum ErrorPolicyTargetKind

@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Git;

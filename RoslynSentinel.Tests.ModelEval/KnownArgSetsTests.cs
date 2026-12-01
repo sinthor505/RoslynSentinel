@@ -2,9 +2,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;

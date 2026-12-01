@@ -1,5 +1,5 @@
 using System.IO;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

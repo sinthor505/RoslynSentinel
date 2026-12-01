@@ -2,6 +2,7 @@ using System.IO;
 using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;

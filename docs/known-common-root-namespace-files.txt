@@ -43,9 +43,6 @@ RoslynSentinel.Common/EolPolicyOptions.cs
 RoslynSentinel.Common/EolResolver.cs
 RoslynSentinel.Common/EolUtilities.cs
 RoslynSentinel.Common/EolWritePolicy.cs
-RoslynSentinel.Common/ErrorPolicyClassifier.cs
-RoslynSentinel.Common/ErrorPolicyIntentTable.cs
-RoslynSentinel.Common/ErrorPolicyOptions.cs
 RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
 RoslynSentinel.Common/FailureRouter.cs
 RoslynSentinel.Common/FileLineChange.cs

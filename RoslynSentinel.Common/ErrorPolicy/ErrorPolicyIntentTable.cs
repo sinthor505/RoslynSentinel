@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ErrorPolicy;
 
 /// <summary>Whether a tool call (or one operation of a dispatch tool) can change state or only reads it.</summary>
 public enum ErrorPolicyIntent
