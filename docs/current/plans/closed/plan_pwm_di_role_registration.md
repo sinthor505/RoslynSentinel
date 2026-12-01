@@ -1,6 +1,6 @@
 # Plan: Register every PersistentWorkspaceManager role interface in DI and replace cross-interface casts with injection
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-7h done (7b sweep fix c697da1e); 8, 8b, 9, 10 left.
+**Status:** IMPLEMENTED 2026-11-30. All 21 steps (03a7f24f..0065715d; Step 7b sweep fix c697da1e); full suite green at 0065715d (13092 tests, 0 failed).
 
 ## Problem
 

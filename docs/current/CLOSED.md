@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM DI role registration (proposal P1) - resolved (2026-11-30)
+
+PWM DI role registration (2026-11-30) - proposal phase P1: one `AddPersistentWorkspace()` role list, test containers on the same list, silent `as`/`is` role casts replaced by optional ctor injection and typed helper overloads; 21 steps, Batched; effort L - [plan](plans/closed/plan_pwm_di_role_registration.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+
+Evidence: 03a7f24f..0065715d (21 steps, Plan: plan_pwm_di_role_registration); full suite green at 0065715d (13092 tests, 0 failed); follow-ups F-P1a and the async CurrentSolution evidence chain are open in TODO.md
+
 ## ChangeSignature optional add rewrote every call site - resolved (2026-11-30)
 
 INBOX 2026-11-30 17:28: adding an optional trailing parameter rewrote every call site; omitted optional arguments became positional defaults (nulls) and named arguments became positional (ServerStatusTools ctor probe touched 11 test files).
