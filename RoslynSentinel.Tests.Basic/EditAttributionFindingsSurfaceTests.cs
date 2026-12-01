@@ -47,7 +47,7 @@ public class EditAttributionFindingsSurfaceTests
             ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
             var validation = Battery.Basic.TestEngines.ValidationEngine(manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
             var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
-            return await ValidateAndApplyHelper.ValidateAndApplyAsync(
+            return await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
                 validation, manager, NullLogger.Instance, changes, "EditAttributionFindingsSurfaceTest");
         }
         finally

@@ -163,7 +163,7 @@ public class EditAttributionRevalidationTests
     public async Task GatePassed_IsMarkedByHelper()
     {
         ToolCallContext.Set(Context("agent-b", false));
-        var outcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             Validation(), _manager, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }, "RevalidationTest");
 
@@ -175,7 +175,7 @@ public class EditAttributionRevalidationTests
     public async Task GateFailure_DoesNotMark()
     {
         ToolCallContext.Set(Context("agent-b", false));
-        var outcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             Validation(), _manager, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest");
 

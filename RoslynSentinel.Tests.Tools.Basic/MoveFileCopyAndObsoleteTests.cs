@@ -373,19 +373,19 @@ public sealed class MoveFileCopyAndObsoleteTests
         var committed = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var broken = new DocumentChangeSet { [PathIn(fixture, CoreFolder, "Modern", "Broken.cs")] = Join("\r\n", $"namespace {NewNamespace};", "", "public class Broken", "{", "    public int Value = ;", "}") };
 
-        var skipped = await ValidateAndApplyHelper.ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: committed);
+        var skipped = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: committed);
 
         Assert.That(skipped.Error, Is.Null, "The caller vouched for the text, so the wrapper trusts it while the committed solution is unchanged.");
         Assert.That(spy.Compiles, Is.EqualTo(0));
 
         // The workspace moved on (a different Solution instance): the vouching is void and the wrapper compiles and refuses as before.
         var moved = committed.Projects.First().AddDocument("Spacer.cs", "class Spacer { }").Project.Solution;
-        var refused = await ValidateAndApplyHelper.ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: moved);
+        var refused = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: moved);
 
         Assert.That(refused.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
         Assert.That(spy.Compiles, Is.EqualTo(1));
 
-        var unvouched = await ValidateAndApplyHelper.ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true);
+        var unvouched = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true);
 
         Assert.That(unvouched.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "Without the parameter every caller compiles as before.");
         Assert.That(spy.Compiles, Is.EqualTo(2));
