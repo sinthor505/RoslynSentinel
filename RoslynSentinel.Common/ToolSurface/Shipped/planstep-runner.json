@@ -1,0 +1,1 @@
+{"name": "planstep-runner", "extends": ["eval-lean"], "tools": ["GetDiagnostics"]}

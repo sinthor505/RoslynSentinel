@@ -1,0 +1,1 @@
+{"name": "eval-lean", "tools": ["ReadFile", "GetFileOutline", "Search", "ListSolutionItems", "GetLargeResult", "ReplaceSnippet", "ReplaceRange", "Member", "RenameSymbol", "CreateFile", "DeleteFile", "Build", "RunTest", "GetMethodSource", "UndoChange", "ChangeSignature", "ChangeAccessibility", "ModifyModifier", "UsingDirective"], "exclude": ["McpServerStatus"]}
