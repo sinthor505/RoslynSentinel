@@ -17,10 +17,14 @@ public class WholeFileWriteService
     private readonly ILogger<WholeFileWriteTools> _logger;
     // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
     private readonly ActiveToolSurface? _activeToolSurface;
+    private readonly IEdgeGateLeaseSource? _edgeGateLeaseSource;
+    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
-    public WholeFileWriteService(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ActiveToolSurface? activeToolSurface = null)
+    public WholeFileWriteService(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ActiveToolSurface? activeToolSurface = null, IEdgeGateLeaseSource? edgeGateLeaseSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _activeToolSurface = activeToolSurface;
+        _edgeGateLeaseSource = edgeGateLeaseSource;
+        _editAttributionLedgerProvider = editAttributionLedgerProvider;
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
         _diffEngine = diffEngine;
@@ -70,7 +74,7 @@ public class WholeFileWriteService
 
             var changes = new DocumentChangeSet { [filePathResolved] = normalizedContent };
             var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            if (WriteRefusal.TryMap("WriteFile", result, out var refusal, WriteRefusal.LedgerOf(_workspaceManager)))
+            if (WriteRefusal.TryMap("WriteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                 return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
 
             IReadOnlyList<Finding>? nearMissFindings = null;
@@ -167,7 +171,7 @@ public class WholeFileWriteService
                 cancellationToken: cancellationToken,
                 deletePaths: [filePathResolved],
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            if (WriteRefusal.TryMap("DeleteFile", result, out var refusal, WriteRefusal.LedgerOf(_workspaceManager)))
+            if (WriteRefusal.TryMap("DeleteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                 return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
 
             if (result.IsError)
@@ -921,7 +925,7 @@ public class WholeFileWriteService
         EdgeGateLease.Holder? holder = null;
         try
         {
-            if (!dryRun && (_workspaceManager as IEdgeGateLeaseSource)?.Lease is { } lease)
+            if (!dryRun && _edgeGateLeaseSource?.Lease is { } lease)
             {
                 try
                 {
@@ -1224,7 +1228,7 @@ public class WholeFileWriteService
                     }
 
                     var result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-                    if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_workspaceManager)))
+                    if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                     IReadOnlyList<Finding>? nearMissFindings = null;
                     if (result.IsError && result.ValidationResult != null
@@ -1373,7 +1377,7 @@ public class WholeFileWriteService
                         // TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
                         var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                         // TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)
-                        if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_workspaceManager)))
+                        if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                         IReadOnlyList<Finding>? nearMissFindings = null;
                         if (result.IsError && result.ValidationResult != null
@@ -1516,7 +1520,7 @@ public class WholeFileWriteService
                     // TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     // TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)
-                    if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_workspaceManager)))
+                    if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                     IReadOnlyList<Finding>? nearMissFindings = null;
                     if (result.IsError && result.ValidationResult != null
