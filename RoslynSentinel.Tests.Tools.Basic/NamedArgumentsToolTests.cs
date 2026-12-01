@@ -37,7 +37,8 @@ public class NamedArgumentsToolTests
     new(new NamedArgumentsEngine(workspaceManager),
         Battery.Basic.TestEngines.ValidationEngine(workspaceManager),
         workspaceManager,
-        NullLogger<NamedArgumentsTools>.Instance);
+        NullLogger<NamedArgumentsTools>.Instance,
+        new ValidateAndApplyService(null));
 
     [Test]
     [Description("Preview reports per-file counts and leaves the file untouched")]

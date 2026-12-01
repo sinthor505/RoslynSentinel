@@ -46,7 +46,8 @@ public class NamedArgumentsMissTests
             new NamedArgumentsEngine(workspace.Manager),
             Battery.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
-            NullLogger<NamedArgumentsTools>.Instance);
+            NullLogger<NamedArgumentsTools>.Instance,
+            new ValidateAndApplyService(null));
         var before = workspace.ReadText(FixtureRelativePath);
 
         var result = await tools.NamedArgumentsTool(

@@ -16,14 +16,17 @@ namespace RoslynSentinel.Tools.Basic;
 public class NamedArgumentsTools
 {
     private readonly NamedArgumentsService _namedArgumentsService;
+    private readonly ValidateAndApplyService _validateAndApply;
 
     public NamedArgumentsTools(
         NamedArgumentsEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<NamedArgumentsTools> logger)
+        ILogger<NamedArgumentsTools> logger,
+        ValidateAndApplyService validateAndApply)
     {
-        _namedArgumentsService = new NamedArgumentsService(engine, validationEngine, workspaceManager, logger);
+        _validateAndApply = validateAndApply;
+        _namedArgumentsService = new NamedArgumentsService(engine, validationEngine, workspaceManager, logger, validateAndApply);
     }
 
     [McpServerTool(Name = "NamedArguments")]

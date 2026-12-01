@@ -17,17 +17,20 @@ public class NamedArgumentsService
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
+    private readonly ValidateAndApplyService _validateAndApply;
 
     public NamedArgumentsService(
         NamedArgumentsEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<NamedArgumentsTools> logger)
+        ILogger<NamedArgumentsTools> logger,
+        ValidateAndApplyService validateAndApply)
     {
         _engine = engine;
         _validationEngine = validationEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
+        _validateAndApply = validateAndApply;
     }
 
     public async Task<SentinelCallToolResult<object>> NamedArgumentsTool(
@@ -118,7 +121,7 @@ public class NamedArgumentsService
             };
         }
 
-        var applyOutcome = await ValidateAndApplyHelper.ValidateAndApplyAsync(
+        var applyOutcome = await _validateAndApply.ValidateAndApplyAsync(
             _validationEngine,
             _workspaceManager,
             _logger,
