@@ -98,10 +98,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // a no-op, regardless of path-key formatting or timing -> see the hard-blocker doc for why this
     // closes a whole class of false positive, not just today's two known bugs.
     private readonly ConcurrentDictionary<FilePathWrapper, string> _knownFileHashes = new();
-    // Observed-content ledger: what each agent was last shown per file (SHA-256). NOT the scoped
-    // operation ledger and NOT the edit attribution ledger. Not cleared on reload, because the
-    // comparison is by content.
-    private readonly ConcurrentDictionary<(string AgentKey, FilePathWrapper Path), string> _observedHashes = new();
+    private readonly ObservedHashLedger _observedLedger = new();
     // BOM tracking: path (normalized via FilePathWrapper) -> whether the original file on disk
     // has a UTF-8 BOM. Populated wholesale on LoadSolutionAsync, updated per-file on a successful
     // ApplyProposedChangesAsync write (checked by reading the file's first bytes after initial load).
@@ -487,46 +484,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _sessionHalted = false;
     }
 
-    private static string ObservedAgentKey() => ToolCallContext.Current?.AgentId ?? "";
+    public void RecordObserved(FilePathWrapper path, string text) => _observedLedger.RecordObserved(path, text);
 
-    public void RecordObserved(FilePathWrapper path, string text) => _observedHashes[(ObservedAgentKey(), path)] = ContentFingerprint.Compute(text);
+    internal bool TryGetObservedHash(FilePathWrapper path, out string hash) => _observedLedger.TryGetObservedHash(path, out hash);
 
-    internal bool TryGetObservedHash(FilePathWrapper path, out string hash)
-    {
-        if (_observedHashes.TryGetValue((ObservedAgentKey(), path), out var found))
-        {
-            hash = found;
-            return true;
-        }
+    private void RefreshObservedForWriter(FilePathWrapper path, string hash, bool createIfMissing = false) => _observedLedger.RefreshObservedForWriter(path, hash, createIfMissing);
 
-        hash = "";
-        return false;
-    }
-
-    // Refreshes the writer's own ledger entry. Update-only by default. Creates the entry only when
-    // createIfMissing is true, which the success path passes after the rollback decision (a
-    // rolled-back batch creates nothing). The in-loop and rollback refreshes stay update-only.
-    private void RefreshObservedForWriter(FilePathWrapper path, string hash, bool createIfMissing = false)
-    {
-        var key = (ObservedAgentKey(), path);
-        if (_observedHashes.TryGetValue(key, out var existing))
-        {
-            _observedHashes.TryUpdate(key, hash, existing);
-        }
-        else if (createIfMissing)
-        {
-            _observedHashes[key] = hash;
-        }
-    }
-
-    // A removed path has no content any agent can still be measured against: drop it under every agent key.
-    private void RemoveObservedForAllAgents(FilePathWrapper path)
-    {
-        foreach (var key in _observedHashes.Keys.Where(k => k.Path.Equals(path)).ToList())
-        {
-            _observedHashes.TryRemove(key, out _);
-        }
-    }
+    private void RemoveObservedForAllAgents(FilePathWrapper path) => _observedLedger.RemoveObservedForAllAgents(path);
 
     // Watcher-side check for a Changed event on a path with NO recorded baseline hash: true only when
     // the path is a CurrentSolution document whose ALREADY-MATERIALIZED text equals the file on disk,
