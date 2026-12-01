@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.ToolSurface;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>
@@ -27,7 +29,7 @@ public enum ToolSetName
 public static class ToolsetCatalog
 {
     /// <summary>Name of the dynamic toolset tool; it is a member of the claude-lean Core set, never of a toolset.</summary>
-    public const string ControlToolName = "McpToolsetControl";
+    public const string ControlToolName = ToolSurfaceNames.ControlTool;
 
     // Those five tools are on the claude-lean startup surface (ToolClassRegistry.ClaudeLeanToolNames), so they are in no set; a name must not be in both.
     private static readonly IReadOnlyDictionary<ToolSetName, string[]> ToolsBySet =

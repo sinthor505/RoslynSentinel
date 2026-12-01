@@ -1,5 +1,6 @@
 using System.Reflection;
 using ModelContextProtocol.Server;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Experimental;
@@ -22,7 +23,7 @@ public static class ToolClassRegistry
     /// <see cref="ExclusiveModes"/>), and combining it with another mode narrows that mode's
     /// classes to the same allow-list.
     /// </summary>
-    public const string ClaudeLeanMode = "claude-lean";
+    public const string ClaudeLeanMode = ToolSurfaceNames.ClaudeLean;
 
     /// <summary>
     /// Name of the opt-in mode that hosts <c>CodeTransformTools</c>: heuristic, single-file code transforms

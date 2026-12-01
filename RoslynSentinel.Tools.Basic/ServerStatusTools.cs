@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -11,7 +12,7 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class ServerStatusTools
 {
-    public const string ToolName = "McpServerStatus";
+    public const string ToolName = ToolSurfaceNames.StatusTool;
 
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ActiveToolSurface _activeToolSurface;
