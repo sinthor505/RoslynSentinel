@@ -20,7 +20,7 @@ public class PersistentWorkspaceManagerWatcherPathTests
     [TestCase(@"C:/repo/Node_Modules/x.js")]
     public void IsIgnoredWatcherPath_DirectorySegmentIsIgnoredName_ReturnsTrue(string fullPath)
     {
-        Assert.That(RoslynSentinel.Common.PersistentWorkspaceManager.IsIgnoredWatcherPath(fullPath), Is.True);
+        Assert.That(WatcherPathFilters.IsIgnoredWatcherPath(fullPath), Is.True);
     }
 
     [TestCase(@"C:\repo\Proj\Foo.cs")]
@@ -31,6 +31,6 @@ public class PersistentWorkspaceManagerWatcherPathTests
     [TestCase(@"C:\repo\MyWorktree\x.cs")]
     public void IsIgnoredWatcherPath_NotIgnoredPath_ReturnsFalse(string fullPath)
     {
-        Assert.That(RoslynSentinel.Common.PersistentWorkspaceManager.IsIgnoredWatcherPath(fullPath), Is.False);
+        Assert.That(WatcherPathFilters.IsIgnoredWatcherPath(fullPath), Is.False);
     }
 }

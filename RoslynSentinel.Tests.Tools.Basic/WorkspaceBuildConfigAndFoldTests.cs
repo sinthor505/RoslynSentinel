@@ -14,8 +14,8 @@ public class WorkspaceBuildConfigAndFoldTests
     [Test]
     public void WatchedFilePatterns_IncludeBuildConfigFiles()
     {
-        Assert.That(PersistentWorkspaceManager.WatchedFilePatterns, Does.Contain("*.props").And.Contain("*.targets"));
-        Assert.That(PersistentWorkspaceManager.WatchedFilePatterns, Does.Contain("*.csproj"), "existing patterns stay watched");
+        Assert.That(WatcherPathFilters.WatchedFilePatterns, Does.Contain("*.props").And.Contain("*.targets"));
+        Assert.That(WatcherPathFilters.WatchedFilePatterns, Does.Contain("*.csproj"), "existing patterns stay watched");
     }
 
     [TestCase(".props", true)]
@@ -26,7 +26,7 @@ public class WorkspaceBuildConfigAndFoldTests
     [TestCase(".txt", false)]
     [TestCase("", false)]
     public void IsWatchedExtension_ClassifiesByExtension(string extension, bool expected) =>
-        Assert.That(PersistentWorkspaceManager.IsWatchedExtension(extension), Is.EqualTo(expected));
+        Assert.That(WatcherPathFilters.IsWatchedExtension(extension), Is.EqualTo(expected));
 
     [TestCase("Directory.Build.props")]
     [TestCase("Directory.Build.targets")]

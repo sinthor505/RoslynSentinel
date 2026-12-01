@@ -1244,37 +1244,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         });
     }
 
-    // Filename patterns the solution and out-of-tree watchers subscribe to (FileSystemWatcher.Filters).
-    // .props/.targets cover Directory.Build.props, Directory.Build.targets and Directory.Packages.props; a change to one takes the full reload like a .csproj.
-    internal static readonly string[] WatchedFilePatterns = { "*.cs", "*.csproj", "*.sln", "*.slnx", "*.props", "*.targets" };
-
-    // True when the file extension (with the dot) is one OnFileSystemChanged acts on; must stay in step with WatchedFilePatterns.
-    // TODO derive IsWatchedExtension from WatchedFilePatterns (single definition)
-    internal static bool IsWatchedExtension(string extension)
-        => extension.ToLowerInvariant() is ".cs" or ".csproj" or ".sln" or ".slnx" or ".props" or ".targets";
-
-    // Directory-segment names whose contents are never watched (build output, VCS, IDE, packages, harness clones).
-    private static readonly string[] IgnoredWatcherDirectoryNames = { "bin", "obj", ".git", ".vs", "node_modules", "Worktree" };
-
-    // True when any DIRECTORY segment of the path equals an ignored name. The final file-name segment is
-    // excluded, so a file called "obj.cs" is not ignored.
-    internal static bool IsIgnoredWatcherPath(string fullPath)
-    {
-        var segments = fullPath.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
-        for (int i = 0; i < segments.Length - 1; i++)
-        {
-            foreach (var ignored in IgnoredWatcherDirectoryNames)
-            {
-                if (string.Equals(segments[i], ignored, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     private void SetupWatcher(string directory)
     {
         _watcher?.Dispose();
@@ -1285,7 +1254,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             InternalBufferSize = 64 * 1024
         };
         _watcher.Filters.Clear();
-        foreach (var pattern in WatchedFilePatterns)
+        foreach (var pattern in WatcherPathFilters.WatchedFilePatterns)
         {
             _watcher.Filters.Add(pattern);
         }
@@ -1328,7 +1297,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             .Select(p => Path.GetDirectoryName(p!))
             .Where(d => !string.IsNullOrEmpty(d))
             .Select(d => Path.GetFullPath(d!).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
-            .Where(d => !IsUnderDirectory(d, solutionDirFull))
+            .Where(d => !WatcherPathFilters.IsUnderDirectory(d, solutionDirFull))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -1336,7 +1305,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         // recursive watcher already covers it.
         var roots = outOfTreeDirs
             .Where(d => !outOfTreeDirs.Any(other =>
-                !string.Equals(other, d, StringComparison.OrdinalIgnoreCase) && IsUnderDirectory(d, other)))
+                !string.Equals(other, d, StringComparison.OrdinalIgnoreCase) && WatcherPathFilters.IsUnderDirectory(d, other)))
             .ToList();
 
         foreach (var dir in roots)
@@ -1355,7 +1324,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     InternalBufferSize = 64 * 1024
                 };
                 watcher.Filters.Clear();
-                foreach (var pattern in WatchedFilePatterns)
+                foreach (var pattern in WatcherPathFilters.WatchedFilePatterns)
                 {
                     watcher.Filters.Add(pattern);
                 }
@@ -1384,12 +1353,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    internal static bool IsUnderDirectory(string candidate, string root)
-    {
-        var rootWithSep = root + Path.DirectorySeparatorChar;
-        return candidate.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase);
-    }
-
     // FileSystemWatcher has a fixed-size internal buffer; a burst of changes arriving faster
     // than we can drain them (bulk git checkout, a codetransform touching hundreds of files, etc.)
     // overflows it and the OS silently drops the events -> Changed/Created/Deleted/Renamed
@@ -1411,14 +1374,14 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
     {
-        if (!IsWatchedExtension(Path.GetExtension(e.FullPath)))
+        if (!WatcherPathFilters.IsWatchedExtension(Path.GetExtension(e.FullPath)))
         {
             return;
         }
 
         // Path check comes first, before any file I/O: bin/obj/Worktree output floods the watcher, and
         // skipping it here keeps the watcher buffer draining instead of touching disk for every event.
-        if (IsIgnoredWatcherPath(e.FullPath))
+        if (WatcherPathFilters.IsIgnoredWatcherPath(e.FullPath))
         {
             return;
         }
