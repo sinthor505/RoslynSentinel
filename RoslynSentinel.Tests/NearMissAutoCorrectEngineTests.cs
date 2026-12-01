@@ -2,6 +2,7 @@
 // ApplyProposedChangesAsync directly (ReplaceSnippet, WriteFile, ApplyDiff, ApplyUnifiedDiff). These tests drive the real compile gate on an
 // InMemoryWorkspace: a rejected apply yields the report, then the helper is asked to correct and write the same change set.
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;

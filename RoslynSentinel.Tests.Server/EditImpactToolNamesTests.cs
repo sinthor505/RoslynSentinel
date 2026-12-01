@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;

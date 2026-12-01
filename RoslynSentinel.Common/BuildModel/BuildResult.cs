@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.BuildModel;
 
 public enum BuildOutcome { Succeeded, Failed }
 

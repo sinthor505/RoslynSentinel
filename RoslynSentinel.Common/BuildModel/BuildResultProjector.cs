@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.BuildModel;
 
 /// <summary>How much of a full <see cref="BuildResult"/> the wire response should carry.</summary>
 /// <param name="MaxDetails">Maximum number of warning rows returned (when requested). Errors are never capped here: the result marshaller pages them.</param>

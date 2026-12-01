@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.BuildModel;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Per-item forensic record written to the operation blob on disk.</summary>

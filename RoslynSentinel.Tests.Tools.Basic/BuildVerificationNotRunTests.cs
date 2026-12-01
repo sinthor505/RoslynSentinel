@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Basic;

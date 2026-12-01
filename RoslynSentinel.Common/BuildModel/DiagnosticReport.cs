@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.BuildModel;
 
 public record DiagnosticReport(
     bool IsError,

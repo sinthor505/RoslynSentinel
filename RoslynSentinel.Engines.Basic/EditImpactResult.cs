@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 
 namespace RoslynSentinel.Engines.Basic;
 

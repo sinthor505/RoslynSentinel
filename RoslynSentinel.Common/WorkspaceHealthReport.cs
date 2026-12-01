@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.BuildModel;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>

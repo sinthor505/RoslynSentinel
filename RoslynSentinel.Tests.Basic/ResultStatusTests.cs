@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Llm;

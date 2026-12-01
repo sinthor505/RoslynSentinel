@@ -10,8 +10,6 @@ RoslynSentinel.Common/ApplyChangesResult.cs
 RoslynSentinel.Common/ApplyOutcome.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
 RoslynSentinel.Common/BatchTypes.cs
-RoslynSentinel.Common/BuildResult.cs
-RoslynSentinel.Common/BuildResultProjector.cs
 RoslynSentinel.Common/CodeTransformCatalogues.cs
 RoslynSentinel.Common/CollateralChangeGuard.cs
 RoslynSentinel.Common/CompilationWarmupModels.cs
@@ -20,7 +18,6 @@ RoslynSentinel.Common/ConsumesAttribute.cs
 RoslynSentinel.Common/ContextHelper.cs
 RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/DetachedPayloads.cs
-RoslynSentinel.Common/DiagnosticReport.cs
 RoslynSentinel.Common/DocumentChangeSet.cs
 RoslynSentinel.Common/DocumentEditResult.cs
 RoslynSentinel.Common/DocumentLookup.cs

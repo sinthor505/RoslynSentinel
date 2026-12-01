@@ -1,7 +1,7 @@
 // Step 3 of plan_server_slip_recovery: NearMissDetector.DetectAsync against in-memory fixtures. The committed solution is an
 // InMemoryWorkspace (real metadata references, so CS1061 binds to real members). Each proposed file goes in `changes`, and the
 // diagnostics are derived from the proposed text instead of a compile of it.
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;

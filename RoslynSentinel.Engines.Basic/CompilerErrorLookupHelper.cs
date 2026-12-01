@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;

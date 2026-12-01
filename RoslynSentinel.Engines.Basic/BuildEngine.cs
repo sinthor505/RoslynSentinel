@@ -5,6 +5,7 @@ using RoslynSentinel.Common;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
