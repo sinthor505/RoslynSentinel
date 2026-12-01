@@ -508,6 +508,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
         logger?.LogInformation("Pre-warming MSBuildLocator and workspace manager...");
         var warmupStart = System.Diagnostics.Stopwatch.StartNew();
+        // Concrete type: the 5-argument LoadSolutionAsync overload is on no interface.
         var workspaceManager = services.GetRequiredService<PersistentWorkspaceManager>();
         warmupStart.Stop();
         logger?.LogInformation("MSBuildLocator pre-warm complete in {Ms}ms", warmupStart.ElapsedMilliseconds);
@@ -614,7 +615,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                 try
                 {
-                    var workspaceManager = context.Server.Services?.GetService<PersistentWorkspaceManager>();
+                    var workspaceManager = context.Server.Services?.GetService<IWorkspaceHealthReporter>();
                     if (workspaceManager is not null)
                     {
                         var drift = await workspaceManager.GetContentExternalFileChangesAsync(cancellationToken);
@@ -656,7 +657,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                         return result;
                     }
 
-                    var root = context.Server.Services?.GetService<PersistentWorkspaceManager>()?.GetSolutionRoot();
+                    var root = context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot();
                     if (string.IsNullOrEmpty(root))
                     {
                         return result;
@@ -740,7 +741,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                 try
                 {
-                    automaticBreaker = context.Server.Services?.GetService<PersistentWorkspaceManager>();
+                    automaticBreaker = context.Server.Services?.GetService<IAutomaticCircuitBreaker>();
 
                     if (automaticBreaker is not null && automaticBreaker.IsTripped() &&
                         toolName is not ("ListAll" or "ListSolutionItems" or "GetFileOutline" or "ReadFile"))
@@ -838,8 +839,11 @@ public static class RoslynSentinelServiceExtensionsBasic
                 try
                 {
                     var services = context.Server.Services;
-                    var manager = services?.GetService<PersistentWorkspaceManager>();
-                    if (manager is null)
+                    var healthReporter = services?.GetService<IWorkspaceHealthReporter>();
+                    var unrecoverable = services?.GetService<IUnrecoverableBreaker>();
+                    var orientation = services?.GetService<IAutomaticCircuitBreaker>();
+                    var mutation = services?.GetService<IManualCircuitBreaker>();
+                    if (healthReporter is null || unrecoverable is null || orientation is null || mutation is null)
                     {
                         return result;
                     }
@@ -860,12 +864,11 @@ public static class RoslynSentinelServiceExtensionsBasic
                         Debug.WriteLine($"Halt stamp ResetMutationBreaker lookup failed: {ex}");
                     }
 
-                    // Explicit casts: the manager implements the breaker members explicitly.
                     var info = HaltInfo.From(
-                        (IWorkspaceHealthReporter)manager,
-                        (IUnrecoverableBreaker)manager,
-                        (IAutomaticCircuitBreaker)manager,
-                        (IManualCircuitBreaker)manager,
+                        healthReporter,
+                        unrecoverable,
+                        orientation,
+                        mutation,
                         resetActive);
 
                     if (info is null)
@@ -906,8 +909,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                 try
                 {
-                    var manager = context.Server.Services?.GetService<PersistentWorkspaceManager>();
-                    var failure = (manager as IWorkspaceReloadFailureProvider)?.ReloadFailure;
+                    var failure = context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>()?.ReloadFailure;
                     if (failure is not null)
                     {
                         WorkspaceStaleStamp.Stamp(result, WorkspaceStaleText.Reason(failure), WorkspaceStaleText.Recovery);
@@ -944,13 +946,17 @@ public static class RoslynSentinelServiceExtensionsBasic
                 AgentIdentityCapture.Enter(
                     context.Params?.Name,
                     context.Params?.Arguments,
-                    () => (context.Server.Services?.GetService<PersistentWorkspaceManager>() as IEditAttributionLedgerProvider)?.EditAttributions.CurrentSeq ?? 0,
-                    () => context.Server.Services?.GetService<PersistentWorkspaceManager>()?.GetSolutionRoot(),
+                    () => context.Server.Services?.GetService<IEditAttributionLedgerProvider>()?.EditAttributions.CurrentSeq ?? 0,
+                    () => context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot(),
                     // The edit effect note (EditEffectEvidence) needs the index and the in-memory solution; both are read lazily or only for mapped-term calls.
-                    () => (context.Server.Services?.GetService<PersistentWorkspaceManager>() as IEditEffectIndexProvider)?.EditEffects,
-                    () => context.Server.Services?.GetService<PersistentWorkspaceManager>()?.CurrentSolution,
+                    () => context.Server.Services?.GetService<IEditEffectIndexProvider>()?.EditEffects,
+                    // Sync read of the obsolete ISolutionProvider.CurrentSolution on purpose: the capture takes a synchronous Func and an async GetSolutionAsync read would change behaviour.
+                    // TODO migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) when AgentIdentityCapture.Enter takes an async source (plan_pwm_di_role_registration, Step 5a)
+#pragma warning disable CS0618
+                    () => context.Server.Services?.GetService<ISolutionProvider>()?.CurrentSolution,
+#pragma warning restore CS0618
                     // True when the manager reports no recorded reload failure, false when one is recorded, null (unknown) with no manager.
-                    () => context.Server.Services?.GetService<PersistentWorkspaceManager>() is { } manager ? manager.ReloadFailure is null : null);
+                    () => context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>() is { } provider ? provider.ReloadFailure is null : null);
                 return await next(context, cancellationToken);
             }));
     }
@@ -1200,7 +1206,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                     // Value-translating rewrites (grep/Read-shaped arguments) run after the renaming passes above
                     // and before the wrap/coerce passes. The solution root lets a text-mode Search path become a fileGlob.
-                    var solutionRoot = context.Server.Services?.GetService<PersistentWorkspaceManager>()?.GetSolutionRoot();
+                    var solutionRoot = context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot();
                     var rewriteNotes = ToolArgumentValidator.ApplyArgumentRewrites(
                         context.Server, context.Params?.Name, context.Params?.Arguments, solutionRoot, surface: surface);
                     if (rewriteNotes is not null)
