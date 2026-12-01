@@ -34,6 +34,8 @@ public class WorkspaceFileEditService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
     private readonly WorkspaceReadNavigationService _readNav;
+    private readonly IEditEffectIndexProvider? _editEffectIndexProvider;
+    private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
     private readonly ActiveToolSurface? _activeToolSurface;
@@ -87,7 +89,7 @@ public class WorkspaceFileEditService
         return hints;
     }
 
-    public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null)
+    public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _activeToolSurface = activeToolSurface;
         _workspaceManager = workspaceManager;
@@ -96,6 +98,8 @@ public class WorkspaceFileEditService
         _validationEngine = validationEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _writeAdvice = writeAdvice;
+        _editEffectIndexProvider = editEffectIndexProvider;
+        _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
     // Per-file memory of the newContent of recent ReplaceSnippet edits the compile gate REJECTED. After a rejection a model
@@ -535,7 +539,7 @@ public class WorkspaceFileEditService
             // already matched), and only effects stamped with this changeId at blob write; an apply that wrote no blob has none.
             if (reverted.Count + noOpFiles.Count + deleted.Count + alreadyAbsent.Count > 0)
             {
-                (_workspaceManager as IEditEffectIndexProvider)?.EditEffects.MarkReverted(changeId);
+                _editEffectIndexProvider?.EditEffects.MarkReverted(changeId);
                 // On disk too: the next solution load seeds the index from blobs, and a blob does not otherwise say it was undone.
                 OperationBlobWriter.MarkUndone(blobPath, _logger);
             }
@@ -606,7 +610,7 @@ public class WorkspaceFileEditService
                 return null;
             }
 
-            var ledger = (_workspaceManager as IEditAttributionLedgerProvider)?.EditAttributions;
+            var ledger = _editAttributionLedgerProvider?.EditAttributions;
             if (ledger is null)
             {
                 return null;
@@ -702,7 +706,7 @@ public class WorkspaceFileEditService
             }
 
             var driftedPaths = drifted.Select(d => d.Path).ToList();
-            var ledger = (_workspaceManager as IEditAttributionLedgerProvider)?.EditAttributions;
+            var ledger = _editAttributionLedgerProvider?.EditAttributions;
             var writers = EditAttributionWording.LastWriters(ledger, solutionRoot, driftedPaths, DateTime.UtcNow);
             var writerPart = writers.Count == 0
                 ? string.Empty
@@ -1610,7 +1614,7 @@ public class WorkspaceFileEditService
         var liftSpans = editedSpans;
         var result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         // TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)
-        if (WriteRefusal.TryMap(toolName, result, out var refusal, WriteRefusal.LedgerOf(_workspaceManager)))
+        if (WriteRefusal.TryMap(toolName, result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
             return new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = true, ErrorData = refusal };
         // Experimental rename lifting (--lift-renames, off by default): a rejected edit that is one unambiguous rename is
         // re-validated as RenameSymbol output merged with this edit's own text; see TryLiftRenameAsync.
@@ -1637,7 +1641,7 @@ public class WorkspaceFileEditService
             }
             else
             {
-                if (WriteRefusal.TryMap(toolName, lift.Result, out var liftRefusal, WriteRefusal.LedgerOf(_workspaceManager)))
+                if (WriteRefusal.TryMap(toolName, lift.Result, out var liftRefusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                     return new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = true, ErrorData = liftRefusal };
                 result = lift.Result;
                 snippetChanges = lift.Changes!;

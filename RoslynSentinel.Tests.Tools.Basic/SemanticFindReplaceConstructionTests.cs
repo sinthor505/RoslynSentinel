@@ -400,7 +400,9 @@ public class SemanticFindReplaceConstructionTests
             NullLogger.Instance,
             _validationEngine,
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-            WriteToolAdviceHelper.WithAllToolsExposed());
+            WriteToolAdviceHelper.WithAllToolsExposed(),
+            editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
+            editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
         var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replaceConstruction"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);

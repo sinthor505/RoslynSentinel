@@ -434,7 +434,9 @@ public class ReplaceRangeTests
             NullLogger.Instance,
             validationEngine,
             TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance),
-            WriteToolAdviceHelper.WithAllToolsExposed());
+            WriteToolAdviceHelper.WithAllToolsExposed(),
+            editEffectIndexProvider: manager,
+            editAttributionLedgerProvider: manager);
         string ReadDisk() => File.ReadAllText(Path.Combine(fixture.SolutionDirectory, relativePath));
 
         var apply = await editImpl.ReplaceRange(

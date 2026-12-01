@@ -480,7 +480,9 @@ public class EditEffectSeedAtLoadTests
             NullLogger.Instance,
             Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
             Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-            WriteToolAdviceHelper.WithAllToolsExposed());
+            WriteToolAdviceHelper.WithAllToolsExposed(),
+            editEffectIndexProvider: _workspaceManager,
+            editAttributionLedgerProvider: _workspaceManager);
         var undo = await edit.UndoChange(new ToolCallReason("undo the rename"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
