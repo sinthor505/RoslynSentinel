@@ -9,7 +9,7 @@ public static class TestServiceProviderBuilder
 {
     /// <summary>
     /// Builds a service provider using the real production registration
-    /// (<see cref="ServiceRegistrationExtensionsBasic.AddRoslynSentinelEnginesBasic"/>) with
+    /// (<see cref="EngineServiceCollectionExtensionsBasic.AddRoslynSentinelEnginesBasic"/>) with
     /// <see cref="FakeWorkspaceManager"/> substituted for <see cref="PersistentWorkspaceManager"/>
     /// on every interface it implements. Use this instead of hand-constructing individual engines
     /// so tests exercise the same DI graph production does -- a missing forward (e.g. the
@@ -30,17 +30,8 @@ public static class TestServiceProviderBuilder
 
         var fake = FakeWorkspaceManager.ReadOnly();
         services.AddSingleton(fake);
-        services.AddSingleton<IWorkspaceManager>(fake);
-        services.AddSingleton<ISolutionProvider>(fake);
-        services.AddSingleton<IManualCircuitBreaker>(fake);
-        services.AddSingleton<IAutomaticCircuitBreaker>(fake);
-        services.AddSingleton<IUnrecoverableBreaker>(fake);
-        services.AddSingleton<IWorkspaceHealthReporter>(fake);
-        services.AddSingleton<IWorkspaceMutator>(fake);
-        services.AddSingleton<IRateLimiter>(fake);
-        services.AddSingleton<ISymbolResolver>(fake);
+        services.AddWorkspaceRoles(fake);
         services.AddSingleton<IScopedOperationLedger>(fake);
-        services.AddSingleton<IWorkspaceReader>(fake);
 
         configure?.Invoke(services);
 

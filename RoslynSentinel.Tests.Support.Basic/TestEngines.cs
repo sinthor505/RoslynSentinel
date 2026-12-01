@@ -26,7 +26,7 @@ public static class TestEngines
 
     /// <summary>
     /// Fresh container for one factory call. When a workspace manager is passed it replaces the registered one for
-    /// IWorkspaceManager / ISolutionProvider / IWorkspaceReader, so every engine the container resolves for the
+    /// every workspace role interface the instance implements, so every engine the container resolves for the
     /// parameters the call site did NOT pass shares the caller's manager rather than a second PersistentWorkspaceManager.
     /// </summary>
     internal static ServiceProvider CreateProvider(IWorkspaceManager? workspaceManager = null)
@@ -37,13 +37,8 @@ public static class TestEngines
         services.AddRoslynSentinelToolServicesBasic();
         if (workspaceManager != null)
         {
-            // Plain AddSingleton after the flat registration: the last registration wins.
-            services.AddSingleton(workspaceManager);
-            services.AddSingleton<ISolutionProvider>(workspaceManager);
-            if (workspaceManager is IWorkspaceReader reader)
-            {
-                services.AddSingleton(reader);
-            }
+            // AddWorkspaceRoles (instance mode) registers every role the instance implements; the last registration wins.
+            services.AddWorkspaceRoles(workspaceManager);
         }
 
         return services.BuildServiceProvider();

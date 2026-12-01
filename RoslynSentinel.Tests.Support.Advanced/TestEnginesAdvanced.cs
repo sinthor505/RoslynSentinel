@@ -24,7 +24,7 @@ public static class TestEnginesAdvanced
     /// <summary>
     /// Fresh container for one factory call: logging, the Advanced engine graph (includes the Basic engines), the Basic and
     /// Advanced tool-layer registrations (ToolGraph, FailureRouter). When a workspace manager is passed it replaces the
-    /// registered one for IWorkspaceManager / ISolutionProvider / IWorkspaceReader, so every engine the container resolves
+    /// registered one for every workspace role interface the instance implements, so every engine the container resolves
     /// for the parameters the call site did NOT pass shares the caller's manager rather than a second PersistentWorkspaceManager.
     /// Shared with TestToolsAdvanced (same assembly).
     /// </summary>
@@ -37,13 +37,8 @@ public static class TestEnginesAdvanced
         services.AddRoslynSentinelToolServicesAdvanced();
         if (workspaceManager != null)
         {
-            // Plain AddSingleton after the flat registration: the last registration wins.
-            services.AddSingleton(workspaceManager);
-            services.AddSingleton<ISolutionProvider>(workspaceManager);
-            if (workspaceManager is IWorkspaceReader reader)
-            {
-                services.AddSingleton(reader);
-            }
+            // AddWorkspaceRoles (instance mode) registers every role the instance implements; the last registration wins.
+            services.AddWorkspaceRoles(workspaceManager);
         }
 
         return services.BuildServiceProvider();
