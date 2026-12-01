@@ -1,3 +1,6 @@
+using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Server.Advanced;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
@@ -88,8 +91,9 @@ public class ArchitectureDocFreshnessTests
         }
 
         var docsGenDir = Path.Combine(GetRepoRoot(), "docs", "generated");
-        Directory.CreateDirectory(docsGenDir);
-        File.WriteAllText(Path.Combine(docsGenDir, fileName), generatedContent, System.Text.Encoding.UTF8);
+        var target = Path.Combine(docsGenDir, fileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllText(target, generatedContent, System.Text.Encoding.UTF8);
     }
 
     private static void AssertCommittedFileIsFresh(string fileName, string generatedContent)
@@ -160,6 +164,29 @@ public class ArchitectureDocFreshnessTests
     public void ProjectsArchitectureDocFreshness_WhenCommittedFileExists_MatchesRegeneratedContent()
     {
         AssertCommittedFileIsFresh("architecture_projects.md", ArchitectureDocGenerator.GenerateProjectsMarkdown());
+    }
+
+    private static IEnumerable<string> ShippedToolsetNames() => ToolsetFileLoader.ShippedNames;
+
+    /// <summary>The names one shipped toolset resolves to, sorted ordinal, one per line, LF line ends.</summary>
+    private static string ResolvedToolsetNames(string toolsetName)
+    {
+        var resolved = ToolsetResolver.Resolve(ToolsetFileLoader.LoadShipped(toolsetName), ToolSurfaceSource.Shipped,
+            ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance);
+        return string.Concat(resolved.EnabledToolNames.OrderBy(n => n, StringComparer.Ordinal).Select(n => n + "\n"));
+    }
+
+    [TestCaseSource(nameof(ShippedToolsetNames))]
+    public void ToolsetsArchitectureDocFreshness_WhenUpdateEnvVarSet_RegeneratesFile(string toolsetName)
+    {
+        RegenerateWhenRequested("toolsets/" + toolsetName + ".txt", ResolvedToolsetNames(toolsetName));
+    }
+
+    [TestCaseSource(nameof(ShippedToolsetNames))]
+    [Category("Ratchet")]
+    public void ToolsetsArchitectureDocFreshness_WhenCommittedFileExists_MatchesRegeneratedContent(string toolsetName)
+    {
+        AssertCommittedFileIsFresh("toolsets/" + toolsetName + ".txt", ResolvedToolsetNames(toolsetName));
     }
 
     [Test]

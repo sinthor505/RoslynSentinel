@@ -1,0 +1,6 @@
+﻿AnalyzeForeachForLinqConversion
+AnalyzeSwitchForPatternConversion
+DescribeAdvancedToolOptions
+GetMethodComplexity
+GetTestCoverageMap
+McpServerStatus

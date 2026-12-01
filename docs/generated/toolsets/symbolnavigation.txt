@@ -1,0 +1,4 @@
+﻿GetTypeInfo
+InspectSymbol
+LocateSymbol
+McpServerStatus

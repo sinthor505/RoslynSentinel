@@ -232,6 +232,25 @@ public static class ToolSurfaceGolden
         Assert.Fail(message.ToString());
     }
 
+    /// <summary>
+    /// The tool names of one committed case file, in the order they were served: the first tab-separated column of each line
+    /// that <see cref="AssertMatchesGolden"/> writes. Reads only; a golden is never written here.
+    /// </summary>
+    /// <param name="goldenFolder">The golden folder, e.g. <c>ToolSurfaceGolden</c> beside a test file.</param>
+    /// <param name="caseName">The case name passed to <see cref="AssertMatchesGolden"/>; sanitized the same way.</param>
+    public static IReadOnlyList<string> ReadCaseNames(string goldenFolder, string caseName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(goldenFolder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(caseName);
+        var caseFile = Path.Combine(goldenFolder, SanitizeFileName(caseName) + ".txt");
+        if (!File.Exists(caseFile))
+        {
+            throw new FileNotFoundException($"No golden for case '{caseName}' at {caseFile}.", caseFile);
+        }
+
+        return SplitLines(File.ReadAllText(caseFile).Replace("\r\n", "\n")).Select(NameOf).ToList();
+    }
+
     private static string NameOf(string line)
     {
         var tab = line.IndexOf('\t');

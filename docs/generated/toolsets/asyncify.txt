@@ -1,0 +1,16 @@
+﻿AddCancellationToken
+Asyncify
+AsyncifyLoop
+BridgeAsyncMethods
+ClearAsyncMigrationCandidateFlags
+EventHandlersToAsync
+ExtractEventHandlers
+GetAsyncMigrationProgress
+GetAsyncMigrationState
+GetMutationBreakerStatus
+McpServerStatus
+PropagateCancellationToken
+ResetAsyncMigrationState
+ResetMutationBreaker
+ScanAsyncMigrationCandidates
+UpliftCallers

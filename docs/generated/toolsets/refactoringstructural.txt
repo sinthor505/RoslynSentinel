@@ -1,0 +1,8 @@
+﻿McpServerStatus
+Member
+ModifyAttribute
+ModifyBaseType
+ModifyEnum
+ModifyModifier
+SyncTypeAndFilename
+TypedMember

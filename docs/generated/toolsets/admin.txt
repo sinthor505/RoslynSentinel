@@ -1,0 +1,3 @@
+﻿ExternalFileDrift
+McpServerControl
+McpServerStatus

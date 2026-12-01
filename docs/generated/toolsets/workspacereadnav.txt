@@ -1,0 +1,7 @@
+﻿GetFileOutline
+GetLargeResult
+GetMethodSource
+GetOperationDetail
+ListAll
+McpServerStatus
+Search

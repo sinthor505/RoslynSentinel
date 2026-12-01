@@ -1,0 +1,6 @@
+﻿ApplyDiff
+ApplyUnifiedDiff
+DeleteFile
+McpServerStatus
+MoveFile
+WriteFile

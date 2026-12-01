@@ -1,0 +1,14 @@
+﻿AnalyzeMethod
+DescribeScanDetectors
+GetCallGraph
+GetCodeInventory
+GetComprehensiveHealthReport
+GetDiRegistrations
+GetPublicApiSurface
+GetSolutionMetrics
+McpServerStatus
+PreviewMoveFileToNamespaceFolder
+RunScanDetector
+ScanBreakingChanges
+ScanDuplicateBlocksInClass
+TraceVariableLifetime

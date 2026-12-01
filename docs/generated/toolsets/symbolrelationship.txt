@@ -1,0 +1,5 @@
+﻿FindReferences
+GetBestInsertionPoint
+McpServerStatus
+PreviewRenameImpact
+QuerySymbolRelationships
