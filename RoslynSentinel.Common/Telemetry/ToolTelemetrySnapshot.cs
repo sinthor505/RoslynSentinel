@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Telemetry;
 
 /// <summary>
 /// Immutable point-in-time view of <see cref="ToolTelemetry"/>, reported as <c>toolTelemetry</c> on McpServerStatus.

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Telemetry;
 
 /// <summary>
 /// Process-wide, thread-safe per-tool call counters: calls, successes, errors (plus a count per error code), total and

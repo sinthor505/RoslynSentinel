@@ -209,9 +209,6 @@ RoslynSentinel.Common/ToolSurface/ToolSurfaceController.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceSnapshot.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupPopulation.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupRequest.cs
-RoslynSentinel.Common/ToolTelemetry.cs
-RoslynSentinel.Common/ToolTelemetryFlusher.cs
-RoslynSentinel.Common/ToolTelemetrySnapshot.cs
 RoslynSentinel.Common/ToolsetCatalog.cs
 RoslynSentinel.Common/ToolsetService.cs
 RoslynSentinel.Common/UndoLastOnlyGuard.cs

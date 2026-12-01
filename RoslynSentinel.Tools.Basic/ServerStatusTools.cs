@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;

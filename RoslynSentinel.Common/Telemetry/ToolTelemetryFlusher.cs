@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Telemetry;
 
 /// <summary>
 /// Persists <see cref="ToolTelemetry.Snapshot"/> to <c>server-telemetry_&lt;instanceId&gt;.json</c> in the instance working

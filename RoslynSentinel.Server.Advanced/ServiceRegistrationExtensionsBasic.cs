@@ -12,6 +12,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Engines.Basic;

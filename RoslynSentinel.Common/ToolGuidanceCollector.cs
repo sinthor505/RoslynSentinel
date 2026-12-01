@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;

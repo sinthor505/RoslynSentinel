@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Management;
 using System.Runtime.Versioning;
+using RoslynSentinel.Common.Telemetry;
 
 namespace RoslynSentinel.Engines.Basic;
 
