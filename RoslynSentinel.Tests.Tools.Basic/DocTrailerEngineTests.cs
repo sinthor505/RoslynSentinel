@@ -100,6 +100,7 @@ public class DocTrailerEngineTests
         Assert.That(b.PlanCommits, Has.Count.EqualTo(1));
         Assert.That(b.Status, Is.EqualTo("shipped in slices"));
         Assert.That(scan.ClosureCandidateCount, Is.EqualTo(1));
+        Assert.That(scan.Outcome, Is.EqualTo(DocumentationOutcome.Scanned));
         Assert.That(a.PlanCommits.Concat(b.ClosesCommits), Has.All.Length.EqualTo(8));
     }
 
@@ -187,6 +188,7 @@ public class DocTrailerEngineTests
 
             Assert.That(scan.Error, Does.Contain("not a git repository"));
             Assert.That(scan.Error, Does.Contain("at least one commit"));
+            Assert.That(scan.Outcome, Is.EqualTo(DocumentationOutcome.GitHistoryUnreadable));
         }
         finally
         {
@@ -258,6 +260,7 @@ public class DocTrailerEngineTests
 
             Assert.That(scan.Error, Does.Contain("git"));
             Assert.That(scan.Docs, Is.Empty);
+            Assert.That(scan.Outcome, Is.EqualTo(DocumentationOutcome.GitHistoryUnreadable));
         }
         finally
         {
@@ -268,8 +271,12 @@ public class DocTrailerEngineTests
     [Test]
     public void Scan_NoDocsDirectoryOrMissingRoot_ReturnsError()
     {
-        Assert.That(DocTrailerEngine.ScanTrailers(_repo, GitTimeout).Error, Does.Contain("docs/"));
-        Assert.That(DocTrailerEngine.ScanTrailers(Path.Combine(_repo, "nope"), GitTimeout).Error, Is.Not.Null);
+        var noDocs = DocTrailerEngine.ScanTrailers(_repo, GitTimeout);
+        Assert.That(noDocs.Error, Does.Contain("docs/"));
+        Assert.That(noDocs.Outcome, Is.EqualTo(DocumentationOutcome.DocsTreeUnreadable));
+        var missingRoot = DocTrailerEngine.ScanTrailers(Path.Combine(_repo, "nope"), GitTimeout);
+        Assert.That(missingRoot.Error, Is.Not.Null);
+        Assert.That(missingRoot.Outcome, Is.EqualTo(DocumentationOutcome.DocsTreeUnreadable));
     }
 
     [Test]
@@ -286,6 +293,7 @@ public class DocTrailerEngineTests
         Assert.That(match.Path, Is.EqualTo("docs/current/plans/plan_a.md"));
         Assert.That(match.PlanCommits, Has.Count.EqualTo(2));
         Assert.That(match.ClosureCandidate, Is.False);
+        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdFound));
     }
 
     [Test]
@@ -298,6 +306,7 @@ public class DocTrailerEngineTests
         Assert.That(result.Error, Is.Null);
         Assert.That(result.Exists, Is.False);
         Assert.That(result.Matches, Is.Empty);
+        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdNotFound));
         Assert.That(result.Message, Does.Contain("docs/").And.Contain("without its extension").And.Contain("case-sensitive").And.Contain("ProjectDoc"));
     }
 
@@ -333,6 +342,7 @@ public class DocTrailerEngineTests
         var result = DocTrailerEngine.ValidateId(_repo, id, GitTimeout);
 
         Assert.That(result.Error, Does.Contain("file name without extension"));
+        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.InvalidDocId));
         Assert.That(result.Exists, Is.False);
     }
 
@@ -348,6 +358,40 @@ public class DocTrailerEngineTests
         Assert.That(result.Exists, Is.True);
         Assert.That(result.Matches.Select(m => m.Path), Is.EqualTo(new[] { "docs/current/issues/shared.md", "docs/current/plans/shared.md" }));
         Assert.That(result.Message, Does.StartWith("Ambiguous: 2 docs"));
+        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdAmbiguous));
+    }
+
+    [Test]
+    public void ValidateId_DocsTreeMissing_ReportsDocsTreeUnreadable()
+    {
+        BuildFixture();
+
+        var result = DocTrailerEngine.ValidateId(Path.Combine(_repo, "nope"), "plan_a", GitTimeout);
+
+        Assert.That(result.Error, Is.Not.Null);
+        Assert.That(result.Exists, Is.False);
+        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.DocsTreeUnreadable));
+    }
+
+    [Test]
+    public void ValidateId_NotAGitRepository_ReportsGitHistoryUnreadable()
+    {
+        // The doc is found, so the scan proceeds to the trailer read, which fails outside a git work tree.
+        var plain = Path.Combine(Path.GetTempPath(), "rs-doctrailer-plain-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(plain, "docs", "current", "plans"));
+        File.WriteAllText(Path.Combine(plain, "docs", "current", "plans", "plan_a.md"), "# Plan A\n");
+        try
+        {
+            var result = DocTrailerEngine.ValidateId(plain, "plan_a", GitTimeout);
+
+            Assert.That(result.Error, Is.Not.Null);
+            Assert.That(result.Exists, Is.False);
+            Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.GitHistoryUnreadable));
+        }
+        finally
+        {
+            Directory.Delete(plain, recursive: true);
+        }
     }
 
     [Test]
