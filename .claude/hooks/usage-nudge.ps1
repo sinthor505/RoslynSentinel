@@ -3,9 +3,9 @@
 # wrote to .claude/usage/usage.json. PostToolUse is what makes this work in long autonomous
 # runs where no user prompt ever arrives.
 #
-# Tiers (percent used, per window): 85 = "wrap up", 95 = "last chance". Each (session, window
+# Tiers (percent used, per window): 90 = "wrap up", 95 = "last chance". Each (session, window
 # reset time, tier) fires once, tracked in .claude/usage/<sid8>.nudged. Tune with
-# ROSLYNSENTINEL_USAGE_NUDGE_PCT (default 85) and ROSLYNSENTINEL_USAGE_URGENT_PCT (default 95).
+# ROSLYNSENTINEL_USAGE_NUDGE_PCT (default 90) and ROSLYNSENTINEL_USAGE_URGENT_PCT (default 95).
 #
 # Context size: a third check warns before auto-compaction (see context-size.ps1; tiers are token counts,
 # ROSLYNSENTINEL_CONTEXT_NUDGE_TOKENS / _URGENT_TOKENS override, default compaction point minus 32k / 12k).
@@ -44,7 +44,7 @@ try {
     [void](Update-UsageSnapshot $dir)
     $snap = if (Test-Path -LiteralPath $snapFile) { Get-Content -LiteralPath $snapFile -Raw | ConvertFrom-Json } else { $null }
 
-    $nudgePct = 85; $urgentPct = 95
+    $nudgePct = 90; $urgentPct = 95
     if ($env:ROSLYNSENTINEL_USAGE_NUDGE_PCT  -match '^\d+$') { $nudgePct  = [int]$env:ROSLYNSENTINEL_USAGE_NUDGE_PCT }
     if ($env:ROSLYNSENTINEL_USAGE_URGENT_PCT -match '^\d+$') { $urgentPct = [int]$env:ROSLYNSENTINEL_USAGE_URGENT_PCT }
 
@@ -73,7 +73,7 @@ try {
         if ($done -notcontains $staleKey) {
             $done += $staleKey
             $age = if ($updated -gt 0) { 'last refreshed {0:0.#} h ago' -f (($now - $updated) / 3600.0) } else { 'never refreshed' }
-            $messages += "Usage-limit warnings are INACTIVE in this session: the usage snapshot is stale ($age). Neither the CLI status line nor the live fetch from the OAuth usage endpoint (usage-refresh.ps1) has updated it, so 85%/95% notices cannot fire. Do not treat silence as headroom: commit small steps often, keep the progress log current, and ask the user for the current 5-hour percentage if a long autonomous run is planned."
+            $messages += "Usage-limit warnings are INACTIVE in this session: the usage snapshot is stale ($age). Neither the CLI status line nor the live fetch from the OAuth usage endpoint (usage-refresh.ps1) has updated it, so 90%/95% notices cannot fire. Do not treat silence as headroom: commit small steps often, keep the progress log current, and ask the user for the current 5-hour percentage if a long autonomous run is planned."
         }
     }
 
