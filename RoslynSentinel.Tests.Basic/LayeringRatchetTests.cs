@@ -9,9 +9,10 @@ using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Basic;
 
-// Layering ratchet for the Services layer (plan_namespace_first_pilot_hint_machinery.md, Step 9). Until Phase 4.1 the Services layer is
-// namespace-only: RoslynSentinel.Services.* types live in Common. Production code below the Services layer (Common, Git and Engines.*)
-// must not use a Services namespace unless its path is listed in docs/known-services-namespace-users.txt.
+// Layering ratchet for the Services layer (plan_namespace_first_pilot_hint_machinery.md, Step 9). The Services layer has its own projects
+// (RoslynSentinel.Services.Core and Services.Basic, since Phase 4.1), but most RoslynSentinel.Services.* types still live in Common until
+// Phases 5 and 6. Production code below the Services layer (Common, Git and Engines.*) must not use a Services namespace unless its path
+// is listed in docs/known-services-namespace-users.txt.
 // The scan is syntactic and per file: a file is a user when one of its usings or qualified names starts with the prefix.
 // Known limit: a name qualified from a parent namespace (Services.Core.X inside namespace RoslynSentinel.*) is invisible, and so is an
 // expression-level member access chain (RoslynSentinel.Services.X.Member()), because that is not a qualified name node.

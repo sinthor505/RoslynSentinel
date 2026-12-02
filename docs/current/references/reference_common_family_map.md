@@ -54,6 +54,8 @@ Family names added beyond the preferred list (all valid identifiers, no System.*
 | WorkspaceManagement / NotFound | MULTI | 1 | 170 |
 | **Total** | | **324** | **37726** |
 
+Added after the 2026-12-01 snapshot (Phase 4.1, owner exception D16): family `EngineHints`, tier EASY (new kind: engine-to-service contract; moves with the result envelope in Phase 6), 3 files, 52 lines: `RoslynSentinel.Common/EngineHints/IEngineHint.cs`, `IHasEngineHints.cs`, `HintRenderingGuard.cs`, namespace `RoslynSentinel.Common.EngineHints`. The totals above are the snapshot and exclude it.
+
 By tier: 
 - EASY: 143 files, 8894 lines
 - HUB-deferred: 80 files, 13908 lines

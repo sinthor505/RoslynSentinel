@@ -167,7 +167,7 @@ pipeline, write chokepoint, tool registration, workspace manager) read
 `docs/current/references/reference_architecture_map.md`; if it and the source disagree, trust the source
 and fix the map.
 
-- **Layering is one-way:** `Common` <- `Git` <- `Engines.*` <- `Tools.*` <- `Server.*` (`RoslynSentinel.<Layer>.<Flavor>`).
+- **Layering is one-way:** `Common` <- `Git` <- `Engines.*` <- `Services.*` <- `Tools.*` <- `Server.*` (`RoslynSentinel.<Layer>.<Flavor>`).
   `Git`: git readers, Git engine, worktree harness. `Engines.Core`: engine logic shared by both engine flavors, one folder per area; references only `Common`. Engines hold Roslyn logic with no MCP types; Tools
   hold `[McpServerToolType]` classes; Server is hosting/DI only. `AgentLoop` (agent harness) references only `Common`;
   `Utilities.PlanStepRunner` references only `Common`, `Git` and `AgentLoop`.

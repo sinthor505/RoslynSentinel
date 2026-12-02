@@ -11,13 +11,12 @@ pointers: open the cited file for detail, and trust the source over this doc if 
 
 ## How it works
 
-### Layers and projects (one-way: Common <- Git <- Engines <- Tools <- Server)
+### Layers and projects (one-way: Common <- Git <- Engines <- Services <- Tools <- Server)
 
-Planned layer: `Service` (layering proposal, D-Q49) sits between Engines and Tools. It is a namespace-only layer until Phase 4.1 creates
-`RoslynSentinel.Services.Core`: the `RoslynSentinel.Services.*` namespaces (`Services.Core`, `Services.Core.Hints`) already exist, but their types still live in
-`Common`. A `using` of an `Service` namespace in `Common`, `Git` or `Engines.*` is a violation that `LayeringRatchetTests` counts;
-`docs/known-services-namespace-users.txt` lists those below-layer users and only shrinks (Phases 5 and 6 drive it to zero). CLAUDE.md gains the
-layer in the plan that creates the project.
+The `Services` layer (layering proposal, D-Q49) sits between Engines and Tools: `RoslynSentinel.Services.Core` and `RoslynSentinel.Services.Basic` exist since Phase 4.1.
+The `RoslynSentinel.Services.*` namespaces (`Services.Core`, `Services.Core.Hints`) still hold most of their types in `Common`; Phases 5 and 6 move them. A `using` of a
+`Services` namespace in `Common`, `Git` or `Engines.*` is a violation that `LayeringRatchetTests` counts; `docs/known-services-namespace-users.txt` lists those
+below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 
 | Layer | Projects | Owns |
 | --- | --- | --- |
@@ -25,6 +24,7 @@ layer in the plan that creates the project.
 | Git | `RoslynSentinel.Git` | Git plumbing (`IGitReader` and its CLI/libgit2/fallback readers, `GitProcess`, hooks, commit routes, warmup), the Git engine `GitEngine` behind `IGitOperations` with its result DTOs and hint keys (no tool names; `Tools.Basic/GitHintText` renders hints), and the `Worktrees/` harness. Namespaces are `RoslynSentinel.Git` and, for the harness, `RoslynSentinel.Git.Worktrees`. The only `LibGit2Sharp` reference |
 | Engines.Core | `Engines.Core` | Engine logic shared by both engine flavors, one folder and one namespace per area (today `SnippetMatching/`, namespace `RoslynSentinel.Engines.Core.SnippetMatching`). References only `Common`. Admission rule (Q46): engine logic that both engine flavors use, or that an engine and a tool project use, with no MCP type, no tool name and no tool-surface check; a class with one flavor as its only user stays in that flavor; data types with users below the engines stay in `Common`. Snippet matching is a recorded exception to "no tool name" until roadmap Phase 5 removes its tool-surface text |
 | Engines | `Engines.Basic`, `Engines.Advanced` | Roslyn analysis/refactoring logic. Target: no MCP types. Today `Engines.Basic` still returns `SentinelCallToolResult<object>` (`RefactoringToolHelpers.cs`) and builds about 140 `ToolCallHint` values; the layering roadmap moves that text to the tool layer ([proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)) |
+| Services | `Services.Core`, `Services.Basic` | The tool-layer text and result building that engines must not own. `Services.Core -> Common`: `ToolResultBuilder`, `HintDiscovery`, `HintRenderContext`, the role table (`HintRoles`) and the applier/renderer interfaces. `Services.Basic -> Services.Core, Engines.Basic`: renderers and appliers per area (today `DocTrailerHintRendering`). The `DocumentationService` still lives in `Tools.Basic` until Phase 5.2. Engines report typed facts (`IEngineHint`, `IHasEngineHints` in `Common/EngineHints`); this layer renders the sentences and names the tools |
 | Tools | `Tools.Basic`, `Tools.Advanced`, `Tools.Experimental` | `[McpServerToolType]` classes plus the `*Service` classes behind the Basic tools |
 | Server | `Server.Advanced` (the only server project; the former `Server.Basic` was folded in) | Entry points, arg parsing, mode resolution, DI + request filters. No tool/engine logic |
 | Harness | `AgentLoop` (`RoslynSentinel.AgentLoop`, namespace `RoslynSentinel.Common.AgentLoop` kept), `Utilities.PlanStepRunner` | `AgentLoop`: the agent-loop harness (runner, transcript, `LmStudioAgentClient`, tool hosts, run archive); references only `Common`. `Utilities.PlanStepRunner`: plan-step runner exe; references only `Common`, `Git` (worktree harness) and `AgentLoop`. Consumers of `AgentLoop`: `Tools.Advanced` (SubAgent), `PlanStepRunner` and test projects; `ToolLoopLatch`, `LoopLatchOptions` and `ErrorPolicyDocument` stay in `Common` (server-side) |
