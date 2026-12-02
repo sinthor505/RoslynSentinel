@@ -46,7 +46,6 @@ RoslynSentinel.Engines.Basic/ChangeSignatureWrapper.cs
 RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs
 RoslynSentinel.Engines.Basic/ConstructionReplacer.cs
 RoslynSentinel.Engines.Basic/DeclarationNotFoundDetail.cs
-RoslynSentinel.Engines.Basic/DocTrailerEngine.cs
 RoslynSentinel.Engines.Basic/EditImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs

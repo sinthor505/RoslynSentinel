@@ -5,7 +5,6 @@ using System.Text.RegularExpressions;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Git;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -306,7 +305,7 @@ public static class DocTrailerEngine
     {
         if (string.IsNullOrWhiteSpace(id) || !IsValidId(id.Trim()))
         {
-            return new DocTrailerIdResult { Id = id ?? "", Error = InvalidIdMessage(), Outcome = DocumentationOutcome.InvalidDocId };
+            return new DocTrailerIdResult { Id = id ?? "", Error = InvalidIdMessage(), Outcome = DocumentationOutcome.InvalidDocId, EngineHints = [new DocHint(DocHintKey.InvalidDocId)] };
         }
 
         id = id.Trim();
@@ -328,8 +327,8 @@ public static class DocTrailerEngine
                 Outcome = DocumentationOutcome.IdNotFound,
                 Message = $"No doc with ID '{id}' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; {docs.Count} docs scanned), "
                     + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match)."
-                    + extensionHint
-                    + " " + ToolCallHint.Next("ProjectDoc", "to list the docs and trailer IDs in use, then correct the ID.", ("action", "trailers")),
+                    + extensionHint,
+                EngineHints = [new DocHint(DocHintKey.IdNotFound)],
             };
         }
 
@@ -419,12 +418,19 @@ public static class DocTrailerEngine
 
         if (!TryFindDocPaths(repoRoot, id, out var matches, out var findError))
         {
-            return CloseFail(id, findError!, warnings, !IsValidId(id.Trim()) ? DocumentationOutcome.InvalidDocId : DocumentationOutcome.DocsTreeUnreadable);
+            // The invalid-ID fact attaches here (TryFindDocPaths reports only the factual text); an unreadable docs tree carries no hint.
+            var idInvalid = !IsValidId(id.Trim());
+            return CloseFail(
+                id,
+                findError!,
+                warnings,
+                idInvalid ? DocumentationOutcome.InvalidDocId : DocumentationOutcome.DocsTreeUnreadable,
+                hints: idInvalid ? [new DocHint(DocHintKey.InvalidDocId)] : null);
         }
 
         if (matches.Count == 0)
         {
-            return CloseFail(id, $"No doc with ID '{id}' exists under docs/ (file name without extension, case-sensitive). Nothing was changed. " + ToolCallHint.Next("ProjectDoc", "to list the docs, then retry with the exact ID.", ("action", "trailers")), warnings, DocumentationOutcome.IdNotFound);
+            return CloseFail(id, $"No doc with ID '{id}' exists under docs/ (file name without extension, case-sensitive). Nothing was changed.", warnings, DocumentationOutcome.IdNotFound, hints: [new DocHint(DocHintKey.CloseIdNotFound)]);
         }
 
         if (matches.Count > 1)
@@ -820,8 +826,9 @@ public static class DocTrailerEngine
         }
     }
 
-    private static DocCloseResult CloseFail(string id, string error, List<string> warnings, DocumentationOutcome outcome, string? from = null, string? to = null) => new()
+    private static DocCloseResult CloseFail(string id, string error, List<string> warnings, DocumentationOutcome outcome, string? from = null, string? to = null, IReadOnlyList<IEngineHint>? hints = null) => new()
     {
+        EngineHints = hints ?? [],
         Error = error,
         Outcome = outcome,
         Id = id,
@@ -831,8 +838,7 @@ public static class DocTrailerEngine
     };
 
     private static string InvalidIdMessage() =>
-        "A doc ID is a file name without extension: letters, digits, '_', '.' and '-' only, no path separators or spaces (for example 'plan_foo'). "
-        + ToolCallHint.Next("ProjectDoc", "to list the docs and trailer IDs in use.", ("action", "trailers"));
+        "A doc ID is a file name without extension: letters, digits, '_', '.' and '-' only, no path separators or spaces (for example 'plan_foo').";
 
     private static void AddCommit(Dictionary<string, List<string>> map, string id, string hash)
     {

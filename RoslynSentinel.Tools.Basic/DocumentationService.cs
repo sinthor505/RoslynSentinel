@@ -5,6 +5,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Basic;
@@ -524,60 +525,29 @@ public class DocumentationService
     CancellationToken cancellationToken = default)
     {
         var core = ProjectDocCore(reason, action, docType, name, content, cancellationToken);
-        return ToToolResult(core, name, docType);
+        return ToolResultBuilder.Build(core, Fold);
     }
 
     /// <summary>
-    /// Folds the legacy bare-object result of <see cref="ProjectDocCore"/> into the envelope: the DTO becomes
-    /// SuccessData, and any failure uses ErrorData (code and message come from the DTO's own Code/Message).
+    /// The error rule for <see cref="ToolResultBuilder.Build{T}"/>: returns the <see cref="ResultError"/> for a failed
+    /// <see cref="ProjectDocCore"/> result, or null when the DTO is the success data. The read, write and list results carry
+    /// their own Code/Message; the trailer scan, ID and close results fail exactly when Error is set (never from message
+    /// text or Outcome).
     /// </summary>
-    private static SentinelCallToolResult<object> ToToolResult(object core, string? name, DocType docType)
+    internal static ResultError? Fold(object core)
     {
-        switch (core)
+        return core switch
         {
-            case DocReadResult r when r.IsError:
-                var readMessage = r.Error is null && !r.Found
-                    ? $"'{name ?? r.Filename}' (docType {docType}) matched no document. {ToolCallHint.Call("ProjectDoc", ("action", "list"))} lists the available files."
-                    : r.Message;
-                return ToError(r.Code, readMessage);
-            case DocReadResult r:
-                return ToSuccess(r);
-            case DocWriteResult w when w.IsError:
-                return ToError(w.Code, w.Message);
-            case DocWriteResult w:
-                return ToSuccess(w);
-            case DocListResult l when l.IsError:
-                return ToError(l.Code, l.Message);
-            case DocListResult l:
-                return ToSuccess(l);
-            case DocTrailerScanResult t when t.Error is not null:
-                return ToError(ToolErrorCode.InvalidArgument, t.Error);
-            case DocTrailerScanResult t:
-                return ToSuccess(t);
-            case DocTrailerIdResult t when t.Error is not null:
-                return ToError(ToolErrorCode.InvalidArgument, t.Error);
-            case DocTrailerIdResult t:
-                return ToSuccess(t);
-            case DocCloseResult c when c.Error is not null:
-                return ToError(ToolErrorCode.InvalidArgument, c.Error);
-            case DocCloseResult c:
-                return ToSuccess(c);
-            default:
-                return ToError(ToolErrorCode.Exception, "ProjectDoc returned an unrecognized result.");
-        }
+            DocReadResult r => r.IsError ? ToError(r.Code, r.Message) : null,
+            DocWriteResult w => w.IsError ? ToError(w.Code, w.Message) : null,
+            DocListResult l => l.IsError ? ToError(l.Code, l.Message) : null,
+            DocTrailerScanResult t => t.Error is not null ? ToError(ToolErrorCode.InvalidArgument, t.Error) : null,
+            DocTrailerIdResult t => t.Error is not null ? ToError(ToolErrorCode.InvalidArgument, t.Error) : null,
+            DocCloseResult c => c.Error is not null ? ToError(ToolErrorCode.InvalidArgument, c.Error) : null,
+            _ => ToError(ToolErrorCode.Exception, "ProjectDoc returned an unrecognized result."),
+        };
 
-        static SentinelCallToolResult<object> ToSuccess(object data)
-            => new()
-            {
-                IsError = false,
-                SuccessData = data
-            };
-
-        static SentinelCallToolResult<object> ToError(string? code, string? message)
-            => new()
-            {
-                IsError = true,
-                ErrorData = new ResultError(code ?? ToolErrorCode.Exception, message ?? "ProjectDoc failed.")
-            };
+        static ResultError ToError(string? code, string? message)
+            => new(code ?? ToolErrorCode.Exception, message ?? "ProjectDoc failed.");
     }
 }

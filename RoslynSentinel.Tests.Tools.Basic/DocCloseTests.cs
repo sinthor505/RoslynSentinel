@@ -388,7 +388,14 @@ public class DocCloseTests
         BuildHappyFixture();
         Commit("docs");
 
-        AssertRefusedWithoutWriting("no_such_doc", "IMPLEMENTED (x)", "ProjectDoc", DocumentationOutcome.IdNotFound);
+        var before = Snapshot();
+
+        var result = DocTrailerEngine.CloseDoc(_repo, "no_such_doc", "IMPLEMENTED (x)", GitTimeout, Today);
+
+        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdNotFound));
+        Assert.That(result.EngineHints, Does.Contain(new DocHint(DocHintKey.CloseIdNotFound)));
+        Assert.That(result.HintsRendered, Is.False, "the engine reports the fact; the Services layer renders it");
+        Assert.That(Snapshot(), Is.EqualTo(before), "a refusal must write nothing");
     }
 
     [TestCase("../plan_b")]
