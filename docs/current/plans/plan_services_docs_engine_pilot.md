@@ -1,6 +1,6 @@
 # Plan: Phase 4.1 pilot - the docs engine reports facts, the Services layer writes the text
 
-**Status:** IN PROGRESS 2026-12-01. Steps 1-4 done (65b5250a, 23190878, 5916cd5e, 8e82a8ef). Independent readiness review clean at dd501012 (round 4).
+**Status:** IN PROGRESS 2026-12-01. Steps 1-4, 5a, 5at, 5b, 5bt, 6, 9 done (65b5250a, 23190878, 5916cd5e, 8e82a8ef, c63d7e38, 11f2d54d, 96131ea5, e3f7ee5f, 6d8e5e46, 571aa184). Independent readiness review clean at dd501012 (round 4).
 
 ## Problem
 
@@ -230,6 +230,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: M
 
 ### Step 5a - Engine `Outcome`: `ScanTrailers` and `ValidateId` (text-neutral)
+- Done: c63d7e38
 - Files: `RoslynSentinel.Engines.Basic/DocTrailerEngine.cs`
 - Depends on: Step 4
 - Effect: text-neutral (`Outcome` is `[JsonIgnore]`; `Error`/`Exists`/`Message` unchanged).
@@ -239,6 +240,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 5at - `Outcome` asserts for Step 5a (test-writer, text-neutral)
+- Done: 11f2d54d
 - Files: `RoslynSentinel.Tests.Tools.Basic/DocTrailerEngineTests.cs`
 - Depends on: Step 5a (pairs with Step 5b: disjoint files)
 - Effect: text-neutral (tests).
@@ -248,6 +250,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 5b - Engine `Outcome`: `CloseDoc` / `CloseDocCore` (text-neutral)
+- Done: 96131ea5
 - Files: `RoslynSentinel.Engines.Basic/DocTrailerEngine.cs`
 - Depends on: Step 5a (same engine file; pairs with Step 5at: disjoint files)
 - Effect: text-neutral.
@@ -257,6 +260,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 5bt - `Outcome` asserts for Step 5b (test-writer, text-neutral)
+- Done: e3f7ee5f
 - Files: `RoslynSentinel.Tests.Tools.Basic/DocCloseTests.cs`
 - Depends on: Step 5b (pairs with Step 6: disjoint files)
 - Effect: text-neutral (tests).
@@ -266,6 +270,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 6 - Builder, discovery and the forgotten-render check (text-neutral, no callers)
+- Done: 6d8e5e46
 - Files: `RoslynSentinel.Services.Core/ToolResultBuilder.cs`, `RoslynSentinel.Services.Core/HintDiscovery.cs`, `RoslynSentinel.Common/SentinelCallToolResult.cs`
 - Depends on: Step 4 (pairs with Step 5bt: disjoint files)
 - Effect: text-neutral (no builder callers; `Strict` is off and `Warn` unset outside tests).
@@ -327,6 +332,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 9 - Guidance and doc edits (docs)
+- Done: 571aa184
 - Files: `CLAUDE.md` (layering line `:170`), `docs/current/references/reference_architecture_map.md` (`:14`, "Planned layer" note `:16-20`, layer table `:22`), `docs/current/references/reference_common_family_map.md` (new family row `EngineHints`), `RoslynSentinel.Tests.Basic/LayeringRatchetTests.cs` (header comment `:12-14`)
 - Depends on: Steps 3 and 4 (Step 4 creates `Common/EngineHints`, the family-map row; pairs with Step 8: disjoint files)
 - Effect: documentation only.
