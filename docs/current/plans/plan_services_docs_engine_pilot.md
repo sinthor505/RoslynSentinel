@@ -1,6 +1,6 @@
 # Plan: Phase 4.1 pilot - the docs engine reports facts, the Services layer writes the text
 
-**Status:** IN PROGRESS 2026-12-01. Steps 1-4, 5a, 5at, 5b, 5bt, 6, 9 done (65b5250a, 23190878, 5916cd5e, 8e82a8ef, c63d7e38, 11f2d54d, 96131ea5, e3f7ee5f, 6d8e5e46, 571aa184). Independent readiness review clean at dd501012 (round 4).
+**Status:** IN PROGRESS 2026-12-01. Steps 1-4, 5a, 5at, 5b, 5bt, 6, 6t, 7, 7t, 9 done (65b5250a, 23190878, 5916cd5e, 8e82a8ef, c63d7e38, 11f2d54d, 96131ea5, e3f7ee5f, 6d8e5e46, 054ec91b, 6832e09a, 1018e881, 571aa184). Independent readiness review clean at dd501012 (round 4).
 
 ## Problem
 
@@ -281,6 +281,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 6t - Tests for the builder, discovery and check (test-writer)
+- Done: 054ec91b
 - Files: `RoslynSentinel.Tests.Basic/SuccessDataRenderCheckTests.cs` (new), `RoslynSentinel.Tests.Tools.Basic/HintContextAndDiscoveryTests.cs` (new; it uses `Services.Core` types, which only `Tests.Tools.Basic` references), `RoslynSentinel.Tests.Basic/LeakDetectorSetUp.cs`, `RoslynSentinel.Tests.Tools.Basic/LeakDetectorSetUp.cs`
 - Depends on: Step 6
 - Effect: text-neutral (tests; the flag is turned on in these two projects only).
@@ -290,6 +291,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 7 - Renderer, role entry and server wiring (text-neutral, no readers yet)
+- Done: 6832e09a
 - Files: `RoslynSentinel.Services.Basic/DocTrailerHintRendering.cs`, `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`
 - Depends on: Steps 4 and 6
 - Effect: text-neutral (the server sets the context and wires `Warn`; nothing reads either yet).
@@ -302,6 +304,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 7t - Restricted-surface and infrastructure tests (test-writer)
+- Done: 1018e881
 - Files: `RoslynSentinel.Tests.Tools.Basic/RestrictedSurfaceHintTests.cs` (new), `RoslynSentinel.Tests.Tools.Basic/ServicesHintInfrastructureTests.cs` (new)
 - Depends on: Steps 6t and 7 (`Strict` is turned on in `Tests.Tools.Basic` by 6t)
 - Effect: text-neutral (tests).
