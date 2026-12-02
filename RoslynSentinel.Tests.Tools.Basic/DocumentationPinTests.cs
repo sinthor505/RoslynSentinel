@@ -62,7 +62,7 @@ public sealed class DocumentationPinTests
         Assert.That(message, Is.EqualTo(
             "No doc with ID 'no-such-doc' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; 1 docs scanned), "
             + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match). "
-            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs and trailer IDs in use, then correct the ID."));
+            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs and trailer IDs in use."));
     }
 
     [Test]
@@ -73,7 +73,7 @@ public sealed class DocumentationPinTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Is.EqualTo(
             "No doc with ID 'no-such-doc' exists under docs/ (file name without extension, case-sensitive). Nothing was changed. "
-            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs, then retry with the exact ID."));
+            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs."));
     }
 
     [Test]

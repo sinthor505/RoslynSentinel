@@ -57,8 +57,8 @@ public sealed class DocTrailerHintRendering :
         var fixedArguments = role.FixedArguments.Select(pair => (pair.Key, pair.Value)).ToArray();
         return fact.Key switch
         {
-            DocHintKey.IdNotFound => ToolCallHint.Next(role.ToolName, "to list the docs and trailer IDs in use, then correct the ID.", fixedArguments),
-            DocHintKey.CloseIdNotFound => ToolCallHint.Next(role.ToolName, "to list the docs, then retry with the exact ID.", fixedArguments),
+            DocHintKey.IdNotFound => ToolCallHint.Next(role.ToolName, "to list the docs and trailer IDs in use.", fixedArguments),
+            DocHintKey.CloseIdNotFound => ToolCallHint.Next(role.ToolName, "to list the docs.", fixedArguments),
             DocHintKey.InvalidDocId => ToolCallHint.Next(role.ToolName, "to list the docs and trailer IDs in use.", fixedArguments),
             _ => null,
         };
