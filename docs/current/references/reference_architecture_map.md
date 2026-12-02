@@ -34,7 +34,8 @@ cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced bui
 not a fork. Tests: `Tests`, `Tests.Basic/Advanced`, `Tests.Tools.Basic/Advanced`, `Tests.Server`,
 `Tests.Battery.Basic/Advanced`, `Tests.ModelEval`, `Tests.Harness` (model-free harness tests: SubAgent tool,
 PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,
-namespace `RoslynSentinel.Tests.Tools.Basic` kept).
+namespace `RoslynSentinel.Tests.Tools.Basic` kept), `Tests.Git.ProcessState` (the Git fixtures that mutate
+process-wide state: env vars, libgit2 global config; own test process; four helper files linked from `Tests.Git`).
 
 Tool-class shapes vary: some Basic tools are a thin class over an `*Service` (e.g. `WorkspaceTools` ->
 `WorkspaceReadNavigationService`; `RefactoringStructuralTools` -> `RefactoringStructuralService`), others
