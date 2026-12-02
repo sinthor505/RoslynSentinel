@@ -28,6 +28,10 @@ public sealed class LmStudioAgentClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<LmStudioAgentClient> _logger;
+    private readonly ILogger _streamLogger;
+
+    /// <summary>Logger category of the per-delta lines (reasoning and content), so a host can filter them from its console alone while agent.log keeps them.</summary>
+    public const string StreamLogCategory = "RoslynSentinel.AgentLoop.Stream";
 
     /// <summary>The LM Studio model key this client targets (the per-instance value passed to the constructor).</summary>
     public string Model
@@ -80,10 +84,12 @@ public sealed class LmStudioAgentClient
     /// call from inside one long-lived server process, nor survive two such calls running concurrently.
     /// </param>
     /// <param name="logger">Logger for the client's own diagnostics.</param>
-    public LmStudioAgentClient(HttpClient httpClient, string model, ILogger<LmStudioAgentClient> logger)
+    /// <param name="streamLogger">Logger (category <see cref="StreamLogCategory"/>) for the per-delta lines; null uses <paramref name="logger"/>.</param>
+    public LmStudioAgentClient(HttpClient httpClient, string model, ILogger<LmStudioAgentClient> logger, ILogger? streamLogger = null)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _streamLogger = streamLogger ?? logger;
         Model = string.IsNullOrWhiteSpace(model)
             ? throw new ArgumentException(
                 "model must be a non-empty LM Studio model name (the name of the loaded model, as shown by LM Studio).",
@@ -323,7 +329,7 @@ public sealed class LmStudioAgentClient
                         // cut". Moving the continuation to the runner (a typed exception) is the route to finer stream control.
                         reasoningDeltaCount++;
                         // One line per delta (normally one token), as for the content channel: scripts/Find-TypoTokenStream.ps1 reads both.
-                        _logger.LogInformation("LM Studio reasoning: {Delta}", evt.Delta);
+                        _streamLogger.LogInformation("LM Studio reasoning: {Delta}", evt.Delta);
                         if (reasoningLoopDetector.Append(evt.Delta) is { } reasoningLoop)
                         {
                             throw NewPhraseLoopException("reasoning", reasoningLoop);
@@ -337,7 +343,7 @@ public sealed class LmStudioAgentClient
                             ? existing
                             : messageBuilders[evt.ItemId] = new StringBuilder();
                         sb.Append(evt.Delta);
-                        _logger.LogInformation("{Backend} streaming: {Delta}", Backend, evt.Delta);
+                        _streamLogger.LogInformation("{Backend} streaming: {Delta}", Backend, evt.Delta);
                         if (contentLoopDetector.Append(evt.Delta) is { } contentLoop)
                         {
                             throw NewPhraseLoopException("content", contentLoop);

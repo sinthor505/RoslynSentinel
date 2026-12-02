@@ -50,6 +50,10 @@ public static class LlmOptions
 
     public static readonly StartupSetting<bool> AcceptUnverifiedSamplerSetting = StartupSetting.Bool("--llm-accept-unverified-sampler", "ROSLYNSENTINEL_LLM_ACCEPT_UNVERIFIED_SAMPLER", false, "Accept that declared sampler values cannot be verified from host responses.", SettingScope.Server | SettingScope.PlanStepRunner);
 
+    public static readonly StartupSetting<bool> ShowStreamSetting = StartupSetting.Bool("--llm-show-stream", "ROSLYNSENTINEL_LLM_SHOW_STREAM", false, "Echo each streamed token (reasoning and content delta) to the model-eval console; agent.log always records them.", SettingScope.Server | SettingScope.PlanStepRunner);
+
+    public static readonly StartupSetting<bool> ShowDetailSetting = StartupSetting.Bool("--llm-show-detail", "ROSLYNSENTINEL_LLM_SHOW_DETAIL", false, "Print every model-eval log line to the console; default is per-turn metrics and warnings only. agent.log and transcript.json are always full.", SettingScope.Server | SettingScope.PlanStepRunner);
+
     public static string BaseUrl => BaseUrlSetting.Value ?? "http://localhost:1234/v1";
     public static string? Model => ModelSetting.Value;
     public static int TimeoutSeconds => TimeoutSecondsSetting.Value;
@@ -79,6 +83,12 @@ public static class LlmOptions
     /// qwen3.5-9b-coder transcripts and hasn't been validated as sufficient for every model/task.
     /// </summary>
     public static bool MinimalToolSchema => MinimalToolSchemaSetting.Value;
+
+    /// <summary>True = model-eval hosts echo per-delta stream lines to the console; default false. agent.log is unaffected.</summary>
+    public static bool ShowStream => ShowStreamSetting.Value;
+
+    /// <summary>True = model-eval hosts print every log line to the console; default false (metrics and warnings only).</summary>
+    public static bool ShowDetail => ShowDetailSetting.Value;
 
     /// <summary>
     /// Sampling temperature sent on every <c>/v1/responses</c> request, or null to omit the field

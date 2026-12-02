@@ -223,6 +223,16 @@
 .PARAMETER StreamTimeout
 	How many seconds to wait before assuming the model has failed to generating streaming tokens.
 
+.PARAMETER ShowDetail
+    Print every log line to the console: tool args and results, model turn text, MCP/HTTP/host lines.
+    Off by default: the console shows only each turn's metrics line, the run-finished line, step
+    outcomes, test results and warnings. agent.log and transcript.json are always full.
+    Exports ROSLYNSENTINEL_LLM_SHOW_DETAIL=true.
+
+.PARAMETER ShowStream
+    Echo every streamed token (reasoning and content delta) to the console. Off by default; agent.log
+    always records the deltas either way. Exports ROSLYNSENTINEL_LLM_SHOW_STREAM=true.
+
 .PARAMETER ResumeTranscript
     ResumeTranscript only (required there): transcript.json, or the run folder holding it, of a
     Model_AppliesTenChainedRefactors run (ROSLYNSENTINEL_MODELEVAL_RESUME_TRANSCRIPT).
@@ -365,6 +375,10 @@ param(
     [switch]$AcceptUnverifiedSampler,
 
 	[double]$StreamTimeout,
+
+    [switch]$ShowDetail,
+
+    [switch]$ShowStream,
 
     [string]$ResumeTranscript,
 
@@ -598,6 +612,12 @@ if ($AcceptUnverifiedSampler) {
 if ($PSBoundParameters.ContainsKey('StreamTimeout')) {
 	Write-Host "    ROSLYNSENTINEL_LLM_STREAM_IDLE_TIMEOUT_SECONDS=$StreamTimeout" -ForegroundColor Cyan
 }
+if ($ShowDetail) {
+	Write-Host "    ROSLYNSENTINEL_LLM_SHOW_DETAIL=true (every log line echoed to the console; default is per-turn metrics and warnings only)" -ForegroundColor Cyan
+}
+if ($ShowStream) {
+	Write-Host "    ROSLYNSENTINEL_LLM_SHOW_STREAM=true (streamed tokens echoed to the console; agent.log records them regardless)" -ForegroundColor Cyan
+}
 Write-Host "    --artifacts-path $artifactsPath" -ForegroundColor Cyan
 Write-Host ""
 
@@ -661,6 +681,21 @@ if ($PSBoundParameters.ContainsKey('StreamTimeout')) {
 }
 else {
     $env:ROSLYNSENTINEL_LLM_STREAM_IDLE_TIMEOUT_SECONDS = $null
+}
+# Always set or cleared so a stale shell value cannot flip the default.
+if ($ShowDetail) {
+    $env:ROSLYNSENTINEL_LLM_SHOW_DETAIL = 'true'
+}
+else {
+    $env:ROSLYNSENTINEL_LLM_SHOW_DETAIL = $null
+}
+# Retired name of this setting; clear it so a stale shell value cannot linger.
+$env:ROSLYNSENTINEL_LLM_VERBOSE_CONSOLE = $null
+if ($ShowStream) {
+    $env:ROSLYNSENTINEL_LLM_SHOW_STREAM = 'true'
+}
+else {
+    $env:ROSLYNSENTINEL_LLM_SHOW_STREAM = $null
 }
 if ($currentTest -eq 'SizeThreshold') {
     $env:ROSLYNSENTINEL_MODELEVAL_SIZES = "$Size"

@@ -21,11 +21,33 @@ public static class ModelEvalServiceCollectionExtensions
         this IServiceCollection services,
         Action<HttpClient> configureClient)
     {
+        if (!LlmOptions.ShowDetail)
+        {
+            // Brief console: only warnings and above from the default console provider, plus the
+            // summary provider's turn metrics. agent.log's file provider is unaffected.
+            services.Configure<LoggerFilterOptions>(options => options.Rules.Add(
+                new LoggerFilterRule("Console", null, LogLevel.Warning, null)));
+            services.AddSingleton<ILoggerProvider, SummaryConsoleLoggerProvider>();
+            if (LlmOptions.ShowStream)
+            {
+                services.Configure<LoggerFilterOptions>(options => options.Rules.Add(
+                    new LoggerFilterRule("Console", LmStudioAgentClient.StreamLogCategory, LogLevel.Information, null)));
+            }
+        }
+
+        if (!LlmOptions.ShowStream)
+        {
+            // Console only (provider alias "Console"); agent.log's file provider still receives the delta lines.
+            services.Configure<LoggerFilterOptions>(options => options.Rules.Add(
+                new LoggerFilterRule("Console", LmStudioAgentClient.StreamLogCategory, LogLevel.None, null)));
+        }
+
         return services
             .AddHttpClient<LmStudioAgentClient>(configureClient)
             .AddTypedClient((http, sp) => new LmStudioAgentClient(
                 http,
                 LlmOptions.Model!,
-                sp.GetRequiredService<ILogger<LmStudioAgentClient>>()));
+                sp.GetRequiredService<ILogger<LmStudioAgentClient>>(),
+                sp.GetRequiredService<ILoggerFactory>().CreateLogger(LmStudioAgentClient.StreamLogCategory)));
     }
 }
