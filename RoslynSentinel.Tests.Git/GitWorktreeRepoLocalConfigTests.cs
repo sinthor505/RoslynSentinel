@@ -14,10 +14,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// </summary>
 // KNOWN FLAKE on full/parallel runs (spawns git): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
 // The machine's own global/system git config (for example a global core.autocrlf=true) is visible to both backends; each case sets its key explicitly repo-local.
-// Now runs per-test-instance parallel (ParallelScope.All + InstancePerTestCase); the flake note above predates that. The one-time template is static-only.
 [TestFixture]
-[Parallelizable(ParallelScope.All)]
-[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [Category("OutOfProcess")] // starts git processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class GitWorktreeRepoLocalConfigTests
 {
@@ -60,7 +57,7 @@ public class GitWorktreeRepoLocalConfigTests
     }
 
     [OneTimeSetUp]
-    public static void BuildTemplate()
+    public void BuildTemplate()
     {
         if (!IsGitAvailable())
         {
@@ -104,7 +101,7 @@ public class GitWorktreeRepoLocalConfigTests
     }
 
     [OneTimeTearDown]
-    public static void DeleteTemplate()
+    public void DeleteTemplate()
     {
         if (_template is null)
         {

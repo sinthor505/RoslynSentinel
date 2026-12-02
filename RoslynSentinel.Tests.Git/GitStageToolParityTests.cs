@@ -17,10 +17,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// fall back, so a libgit2 failure fails a parity test. Hunk staging is not part of the seam and not tested here.
 /// </summary>
 // KNOWN FLAKE on full/parallel runs (spawns git): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
-// Now runs per-test-instance parallel (ParallelScope.All + InstancePerTestCase); the flake note above predates that.
 [TestFixture]
-[Parallelizable(ParallelScope.All)]
-[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [Category("OutOfProcess")] // starts git processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class GitStageToolParityTests
 {
