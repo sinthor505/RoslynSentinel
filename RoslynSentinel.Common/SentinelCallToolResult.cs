@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
@@ -340,8 +341,15 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// </summary>
     public TSuccess? SuccessData
     {
-        get; init;
+        get => _successData;
+        init
+        {
+            HintRenderingGuard.CheckRendered(value);
+            _successData = value;
+        }
     }
+
+    private TSuccess? _successData;
 
     /// <summary><see cref="IFindingsEnvelope.HasSuccessData"/>: true when <see cref="SuccessData"/> is present. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

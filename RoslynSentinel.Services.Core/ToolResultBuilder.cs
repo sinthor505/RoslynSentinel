@@ -1,3 +1,6 @@
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
+
 namespace RoslynSentinel.Services.Core;
 
 /// <summary>Builds the tool envelope from an engine result: applies hints, then folds an error through the caller's rule.</summary>
@@ -12,6 +15,22 @@ public static class ToolResultBuilder
     /// </summary>
     public static SentinelCallToolResult<object> Build<T>(T result, Func<T, ResultError?> error) where T : class
     {
-        throw new NotImplementedException(); // TODO implement (Step 6)
+        if (result is IHasEngineHints { EngineHints.Count: > 0 })
+        {
+            var applyHints = HintDiscovery.GetApplierInvoker(result.GetType());
+            if (applyHints is null)
+            {
+                HintRenderingGuard.Warn?.Invoke($"{result.GetType().Name} carries engine hints but no IResultHintApplier is registered for it; the hints are not rendered.");
+            }
+            else
+            {
+                result = (T)applyHints(result);
+            }
+        }
+
+        var resultError = error(result);
+        return resultError is null
+            ? new SentinelCallToolResult<object> { IsError = false, SuccessData = result }
+            : new SentinelCallToolResult<object> { IsError = true, ErrorData = resultError };
     }
 }
