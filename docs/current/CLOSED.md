@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Cut Tests.Git wall time - resolved (2026-12-02)
+
+Cut Tests.Git wall time (2026-12-02) - move the 7 process-state fixtures (145 results) into a new `RoslynSentinel.Tests.Git.ProcessState` project so their 3.4-minute serial tail overlaps the main Git project (probe: Tests.Git alone 5m21 after the split vs about 9 min), then a gated Part B parallelizes 5 large fixtures only if Step 6 still measures above 6 min; supersedes the Tests.Git parts of the parked full-run-speed plan below (its D41 reversed); 11 step rows, run `/implement-plan` in a fresh chat; effort M - [plan](plans/plan_git_tests_wall_time_split_and_parallel.md)
+
+Evidence: Part A 421e47ac..7d7c0e0e (Test-Parallel wall 567 -> 409 s, Tests.Git 9.35 -> 6.44 min, PARTIAL); Part B tried and reverted 5732215f (SLOWER); plans/closed/plan_git_tests_wall_time_split_and_parallel.md
+
 ## Phase 4.1 docs-engine pilot - resolved (2026-12-01)
 
 Phase 4.1 docs-engine pilot (2026-12-01) - `DocTrailerEngine` reports facts, the Services layer writes the text; creates `Services.Core` and `Services.Basic`; plan APPROVED, 17 step rows (Step 3 first, main session direct; Steps 9 and 11 direct); run `/implement-plan` in a fresh chat; effort S - [plan](plans/plan_services_docs_engine_pilot.md)

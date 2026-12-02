@@ -1,6 +1,15 @@
 # Plan: cut RoslynSentinel.Tests.Git wall time - move process-state fixtures to their own project, parallelize the large fixtures
 
-**Status:** APPROVED 2026-12-02. Part A (separate `RoslynSentinel.Tests.Git.ProcessState` project) then a gated Part B; run `/implement-plan` in a fresh chat. Not yet implemented.
+**Status:** IMPLEMENTED 2026-12-02 (outcome PARTIAL). Part A done (421e47ac, c1001398, 9266fd11, d01139f3, 7d7c0e0e): Test-Parallel wall time 567 s -> 409 s, Tests.Git 9.35 -> 6.44 min. Part B (Steps 7-8) was run and REVERTED (7c3c7de3, fc6107b7, ff4f7d13 reverted by 5732215f): Tests.Git alone went 5m17 -> 9m59 with 34 git timeouts (Step 9 SLOWER). Step 10 skipped.
+
+## Outcome (2026-12-02)
+
+- Step 1 baseline: Tests.Git 9.35 min, 1410 results, serial tail from about 3.4 min before the end.
+- Step 6: ProcessState 145 results (128 passed, 17 not executed, 3m12), Tests.Git 1265 (1182 passed, 83 not executed, 5m17), 0 failures, 1410 in all. Under `Test-Parallel.ps1` on a loaded box (peer sessions): attempt 1 invalid (overload, 75 timeouts), attempt 2 Tests.Git 7.86 min and ProcessState 8.11 min, total 495 s.
+- Part B: both gates green twice, but one full Tests.Git run took 9m59 (34 failures, all 60 s git timeouts) against 5m17 before: reverted. NUnit finding: under `InstancePerTestCase` instance `[OneTimeSetUp]`/`[OneTimeTearDown]` are rejected ("Only static OneTimeSetUp and OneTimeTearDown are allowed"); `GitWorktreeRepoLocalConfigTests` needed them made static. Matches P2: parallel fixtures run 17-27x slower under saturation, so more concurrent git processes cost more than they gain.
+- Step 11 final (`git-wall-step11`, same code as after Part A): total wall 408.6 s (baseline 567 s, -28%); Tests.Git 6.44 min, ProcessState 6.70 min; PARTIAL (under 9, over 6). New critical path: `RoslynSentinel.Tests.Git.ProcessState` (serial, `[NonParallelizable]` fixtures) then `RoslynSentinel.Tests.Git`, both competing with Tools.Basic (6m11) and Server (5m25) for 32 CPUs. Follow-up candidates: trim ProcessState's ProjectReferences, drop `[NonParallelizable]` where the fixture has no process state (`GitInProcessCommitRouteSetupTests`), and cut per-test git spawns; do not add fixture-level parallelism blind.
+- Linked-helper note: `MoveFile` warned the linked `CasCommitTestSupport.cs` is seen as Tests.Git-owned (suggested ProjectReference and IVT); build and tests are clean without either.
+- Not this plan's: `docs/generated/configuration.md` was stale from the modeleval commit 83e8ba30 (left uncommitted by this run); 11 non-Git failures in the baseline run, 5 or fewer later.
 
 ## Problem
 
