@@ -194,7 +194,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: S
 
 ### Phase 4.1b - Pilot: the exception channel (layering proposal, D-Q67)
-- Doc: to be written after Phase 4.1.
+- Doc: [plan_services_exception_channel_pilot.md](plan_services_exception_channel_pilot.md) (APPROVED 2026-12-02, readiness review clean at 83e8ba30; 10 step rows). Plan changes to the text below: a render-less kernel stays in `Common` (`ToolErrorDetail`) instead of cutting the 2 `ValidateAndApplyService` callers by rethrow (D-Q3); no wrapping constructors exist, so D-Q110's copy rule applies per re-throw site in Phase 5 (D-Q5); the converted site is `ThreadSafetyEngine.cs:131`.
 - Depends on: Phase 4.1
 - Effect: text-neutral.
 - Change: first an inventory of every route from an exception to wire text (`ToResultError`, `ToErrorMessage`, `BatchEditFailure` per-item
