@@ -6,8 +6,11 @@ tests, 0 failures). Phase 1 done (minimal nightly full run, [plan_nightly_full_t
 Phase 0.3 (doc hygiene). 2026-11-28: roadmap changes from the layering proposal applied (Problem 2 restated, Appendix A re-ranking note,
 Phases 4.0, 5.1, 5.2 added, Phase 4.1 and 5 reshaped, Appendix D corrected); its items 5 and 7 settled (D-Q59, D-Q55/D-Q92), Phases 4.0b,
 4.1b, 4.1c and 7 added. 2026-11-29: Phase 3 done (layering proposal APPROVED, readiness review clean at df2b36b7). Phase 4.0 done 2026-11-29
-(namespace-first pilot and mapper split, 16c5ee31..2cf3fb2a). NEXT: Phase 4.1 (pilot). Phase 5.1 complete. The phase
-order below awaits owner review.
+(namespace-first pilot and mapper split, 16c5ee31..2cf3fb2a). Phase 5.1 complete. 2026-12-01: Phase 4.0b done for the easy and medium
+families (18 families, 98df24d4..f2e87011; 155 files remain in the root namespace for a hub plan after Phase 4.1 and PWM P1); the full run
+after it has 6 failures, all also failing before the sweep (INBOX), so the 0-failure baseline does not hold today. The JSON toolset plan
+closed (a34141c5). 2026-12-02: Phase 4.1 done ([plan_services_docs_engine_pilot.md](closed/plan_services_docs_engine_pilot.md), IMPLEMENTED; `Services.Core` and
+`Services.Basic` exist, `DocTrailerEngine` reports facts). NEXT: Phase 4.1b (exception channel) and 4.1c (git hints); still open: Phase 0.3 and the owner registering the nightly task. The phase order below awaits owner review.
 
 ## Problem
 
@@ -169,19 +172,20 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Change: first a family map (each `Common` file to its family, from Appendix B) as a reference doc; then one slice per family, easiest first
   (pure data, line endings, child process and paths): split multi-concept files (`MoveType`), one `ChangeNamespace` (folder move first where
   the family is not folder-aligned), check full type names used as strings, `HOLD` per slice. No global `<Using>` for a family namespace.
-- Done when: every `Common` file sits in a family namespace; the `using` lines feed Phase 6 planning.
+- Done when: every `Common` file sits in a family namespace; the `using` lines feed Phase 6 planning. Partly met 2026-12-01: 18 families moved
+  (commits 98df24d4..f2e87011, plan closed e45803e1); 155 files stay in the root namespace for the hub plan and Phase 6.
 - Effort: M to L (one slice per family)
 
 ### Phase 4.1 - Pilot: the docs engine
-- Doc: to be written after Phase 3.
+- Doc: [plan_services_docs_engine_pilot.md](closed/plan_services_docs_engine_pilot.md). Status: DONE 2026-12-02 (17 step rows, commits 5916cd5e..e45fac07; the wire-text policy clauses were dropped in the last slice; live check on a test instance passed).
 - Depends on: Phase 3, Phase 4.0
 - Effect: text-neutral (wire text unchanged; it is written one layer up).
 - Change: first, full-sentence pins through `DocumentationTools` against today's text (no tool-level pin exists, Q73); then
   `DocumentationTools` gets its `DocumentationService` (slice 1 of D-Q85, one `ExtractClassWithForwarders` call); then `DocTrailerEngine` (3 hint
-  sites at `:312`, `:406`, `:812`, no throws, one consumer) reports facts and the `Services` layer writes the text (results implement
+  sites at `:313`, `:407`, `:813` (HEAD 19fafd59), no throws, one consumer) reports facts and the `Services` layer writes the text (results implement
   `IHasEngineHints` with `HintsRendered`, D-Q109, D-Q121; a shared result builder in `Services.Core` replaces `DocumentationTools.ToToolResult`
-  and calls each type's `ApplyHints`, D-Q117, D-Q118); then a defect slice for the pilot's policy wording ("then correct the ID" `:312`, "then retry with the exact ID"
-  `:406`, D-Q55). Proves the pattern and creates the shared tool-layer homes, `RoslynSentinel.Services.Core` and `RoslynSentinel.Services.Basic`
+  and calls each type's `ApplyHints`, D-Q117, D-Q118); then a defect slice for the pilot's policy wording ("then correct the ID" `:313`, "then retry with the exact ID"
+  `:407`, D-Q55). Proves the pattern and creates the shared tool-layer homes, `RoslynSentinel.Services.Core` and `RoslynSentinel.Services.Basic`
   (D-Q79, D-Q49, D-Q66), on the smallest area.
 - Done when: golden pins through the tool unchanged by the move slice; no `ToolCallHint` and no bare tool name in `DocTrailerEngine`
   (`DocumentationTools`/`DocumentationService` may still name tools); `DocumentationTools.ToToolResult` replaced by the shared result builder;
@@ -215,8 +219,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 4.2 - Build/RunTest extraction
 - Doc: to be written from the on-hold draft (its S1-S24 inventory, Q33-Q38).
-- Depends on: Phase 4.1b; ordered against `plan_stateless_http_toolset_enablement.md` Step 5 and the JSON toolsets plan (both edit
-  `TestInstanceLauncher`) and the tool usage review's Step 1b (`BuildEngine.ListingCall`).
+- Depends on: Phase 4.1b; ordered against `plan_stateless_http_toolset_enablement.md` Step 5 (edits `TestInstanceLauncher`; the JSON toolsets
+  plan is closed, IMPLEMENTED a34141c5, so it no longer constrains the order) and the tool usage review's Step 1b (`BuildEngine.ListingCall`).
 - Effect: text-neutral.
 - Change: the S1-S24 site table is re-derived first (it was never written down, layering proposal Q74); 24 sites in four channels (exception
   message 15, result field 5, returned string 3, finding 1) report facts; the two `isCallable` parameters leave `BuildEngine`; the Appendix D
@@ -350,6 +354,8 @@ the Advanced engines -> shared not-found helpers and `BasicRefactoringEngine`).
 
 ## Appendix B - Common by role (survey 2026-11-27; 308 files, 39,583 lines)
 
+Superseded 2026-12-01: the totals are 324 files / 37,726 lines, and the family map ([reference_common_family_map.md](../references/reference_common_family_map.md)) holds the current per-family counts.
+
 Superseded 2026-12-01 by [reference_common_family_map.md](../references/reference_common_family_map.md) (324 files, 37,726 lines, per-file families).
 
 | Role | Files / lines | Belongs to | Split difficulty |
@@ -395,7 +401,9 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/plan_shared_tool_execution_pipeline.md | DRAFT, parked | 3, then 5 | reshape: `FromException` needs a render hook; its Step 4 passes a callable check into an engine helper; its Step 16 deletes the catches |
 | plans/plan_central_engine_throw_and_lookup_helpers.md | DRAFT, parked | 3, then 5 | reshape: helpers throw facts, wording moves to the tool layer |
 | proposals/proposal_tool_role_attribute.md | PROPOSED | 3 | reshape: roles as the "kind of next step" vocabulary; attribute home not Common |
-| plans/plan_json_toolset_definitions.md (+ proposal) | DRAFT | 3 for the home of `ToolsetService`; ordered against 4.2 | reshape (already flagged in TODO.md) |
+| plans/closed/plan_json_toolset_definitions.md (+ proposal) | IMPLEMENTED 2026-12-01 (a34141c5) | no longer ordered against 4.2 | done |
+| plans/closed/plan_common_family_namespace_sweep.md | IMPLEMENTED 2026-12-01 (98df24d4..f2e87011, close e45803e1) | 4.0b | done; hub families go to a later plan |
+| plans/closed/plan_services_docs_engine_pilot.md | IMPLEMENTED 2026-12-02 | 4.1 | done; the first user of the Services layer |
 | plans/plan_stateless_http_toolset_enablement.md | APPROVED, not started | ordered against 4.2 | run before or after, not during |
 | references/reference_tool_error_text_facts_options_policy.md | CURRENT | 3 | rule 2 states which layer holds the callable check |
 | findings/finding_engine_layer_anonymous_and_untyped_returns.md | OPEN | 3, then 5 | `RefactoringToolHelpers` returns the tool envelope from Engines.Basic |

@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 4.1 docs-engine pilot - resolved (2026-12-01)
+
+Phase 4.1 docs-engine pilot (2026-12-01) - `DocTrailerEngine` reports facts, the Services layer writes the text; creates `Services.Core` and `Services.Basic`; plan APPROVED, 17 step rows (Step 3 first, main session direct; Steps 9 and 11 direct); run `/implement-plan` in a fresh chat; effort S - [plan](plans/plan_services_docs_engine_pilot.md)
+
+Evidence: Plan IMPLEMENTED 2026-12-02, commits 5916cd5e..e45fac07 (plans/closed/plan_services_docs_engine_pilot.md); live check passed; full run shows only the 6 failures that also fail at 46d44909.
+
 ## Common family namespace sweep (roadmap Phase 4.0b, easy and medium families) - resolved (2026-12-01)
 
 Common family namespace sweep, roadmap Phase 4.0b (2026-12-01) - family map, ratchet, then one folder and namespace slice per easy or medium Common family (16 steps; hubs and tool-layer families excluded); run `/implement-plan` in a fresh chat; effort L - [plan](plans/closed/plan_common_family_namespace_sweep.md)

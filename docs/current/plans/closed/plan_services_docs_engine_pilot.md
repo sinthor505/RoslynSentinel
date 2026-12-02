@@ -1,15 +1,15 @@
 # Plan: Phase 4.1 pilot - the docs engine reports facts, the Services layer writes the text
 
-**Status:** IN PROGRESS 2026-12-01. Steps 1-4, 5a, 5at, 5b, 5bt, 6, 6t, 7, 7t, 9 done (65b5250a, 23190878, 5916cd5e, 8e82a8ef, c63d7e38, 11f2d54d, 96131ea5, e3f7ee5f, 6d8e5e46, 054ec91b, 6832e09a, 1018e881, 571aa184). Independent readiness review clean at dd501012 (round 4).
+**Status:** IMPLEMENTED 2026-12-02. All 17 step rows done: Steps 1-4, 5a, 5at, 5b, 5bt, 6, 6t, 7, 7t, 8, 8t, 9, 10 in (7cb9b358, fc917e7c, e45fac07, 65b5250a, 23190878, 5916cd5e, 8e82a8ef, c63d7e38, 11f2d54d, 96131ea5, e3f7ee5f, 6d8e5e46, 054ec91b, 6832e09a, 1018e881, 571aa184). Step 11 in the closing commit. Full run at e45fac07: the only failures are the 6 that also fail at 46d44909 (INBOX); live check D27 passed. Independent readiness review was clean at dd501012 (round 4).
 
 ## Problem
 
-Phase 4.1 of [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md) ("Pilot: the docs engine"). `DocTrailerEngine`
+Phase 4.1 of [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md) ("Pilot: the docs engine"). `DocTrailerEngine`
 (`RoslynSentinel.Engines.Basic/DocTrailerEngine.cs`, 1,028 lines) writes tool-naming hint text itself at three sites (`:313` in `ValidateId`, `:407` in
 `CloseDocCore`, `:813` in `InvalidIdMessage`), which is the inverted layering the roadmap fixes. The pilot proves the target layering (engines report typed facts;
 the Services layer writes the text and names the tools) on the smallest area and creates the shared tool-layer projects `RoslynSentinel.Services.Core`
 and `RoslynSentinel.Services.Basic` (the earlier name `Impl.*` is now `Services.*`). Design source:
-[proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (D-Q numbers are its).
+[proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (D-Q numbers are its).
 
 Grounding at HEAD 19fafd59 (2026-12-01; Phases 4.0 and 4.0b done):
 - None of `IHasEngineHints`, `HintsRendered`, `ApplyHints`, `IResultHintApplier`, `ErrorFold`, the shared builder, `HintRenderContext` or the D-Q122/124/125
@@ -314,6 +314,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 8 - The switch: facts from the engine, text from the service (text-neutral against the Step 1 pins)
+- Done: 7cb9b358
 - Files: `RoslynSentinel.Engines.Basic/DocTrailerEngine.cs`, `RoslynSentinel.Tools.Basic/DocumentationService.cs`, `RoslynSentinel.Tools.Basic/RoslynSentinel.Tools.Basic.csproj`, `docs/known-services-namespace-users.txt`, `RoslynSentinel.Tests.Tools.Basic/DocTrailerEngineTests.cs`, `RoslynSentinel.Tests.Tools.Basic/DocCloseTests.cs`
 - Depends on: Steps 2, 5at, 5bt, 6, 6t, 7, 7t (it edits the same two engine test files as 5at and 5bt)
 - Effect: text-neutral; wire text must not change (Step 1 pins unchanged).
@@ -325,6 +326,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: M
 
 ### Step 8t - Mapping and wire-shape tests (test-writer)
+- Done: fc917e7c
 - Files: `RoslynSentinel.Tests.Tools.Basic/DocumentationResultMappingTests.cs` (new), `RoslynSentinel.Tests.Tools.Basic/DocumentationWireShapeTests.cs` (new)
 - Depends on: Step 8
 - Effect: text-neutral (tests).
@@ -345,6 +347,7 @@ Skeleton rule (plan-writer, section 2): Steps 3 and 4 are the contract; later st
 - Effort: S
 
 ### Step 10 - Policy wording defect (behaviour-changing, D-Q55, D17)
+- Done: e45fac07
 - Files: `RoslynSentinel.Services.Basic/DocTrailerHintRendering.cs`, `RoslynSentinel.Engines.Basic/DocTrailerEngine.cs` (only if a clause is left there), `RoslynSentinel.Tests.Tools.Basic/DocumentationPinTests.cs`
 - Depends on: Step 8
 - Effect: behaviour-changing: the `:313` and `:407` sentences lose their trailing policy clause (", then correct the ID", ", then retry with the exact ID"). A caller still sees the call and its purpose. The `:813` sentence is unchanged unless Step 1 captured policy wording there (then report it, do not change it).
