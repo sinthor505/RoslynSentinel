@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
@@ -75,6 +76,10 @@ public sealed record DocTrailerScanResult
         get; init;
     }
 
+    /// <summary>What the scan ended with; for tests and engine consumers, never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DocumentationOutcome Outcome { get; init; }
+
     public int DocsScanned
     {
         get; init;
@@ -96,8 +101,20 @@ public sealed record DocTrailerScanResult
 }
 
 /// <summary>Result of <see cref="DocTrailerEngine.ValidateId"/>. A missing doc is not an error: <see cref="Exists"/> is false and <see cref="Message"/> says what was searched.</summary>
-public sealed record DocTrailerIdResult
+public sealed record DocTrailerIdResult : IHasEngineHints
 {
+    /// <summary>What the lookup ended with; for tests and engine consumers, never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DocumentationOutcome Outcome { get; init; }
+
+    /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> EngineHints { get; init; } = [];
+
+    /// <summary>True once <see cref="EngineHints"/> have been rendered into <see cref="Message"/>; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HintsRendered { get; init; }
+
     /// <summary>Actionable failure text (invalid ID, git or docs/ problem); null otherwise.</summary>
     public string? Error
     {
@@ -977,8 +994,20 @@ public static class DocTrailerEngine
 /// Result of <see cref="DocTrailerEngine.CloseDoc"/>. When <see cref="Error"/> is set nothing was written, unless the
 /// message says which steps completed (a write failed midway). Paths are repo-relative with '/'.
 /// </summary>
-public sealed record DocCloseResult
+public sealed record DocCloseResult : IHasEngineHints
 {
+    /// <summary>What the close ended with; for tests and engine consumers, never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DocumentationOutcome Outcome { get; init; }
+
+    /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> EngineHints { get; init; } = [];
+
+    /// <summary>True once <see cref="EngineHints"/> have been rendered into <see cref="Error"/>; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HintsRendered { get; init; }
+
     /// <summary>Actionable failure text; null on success.</summary>
     public string? Error
     {
