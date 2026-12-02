@@ -18,6 +18,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
     <InternalsVisibleTo Include="RoslynSentinel.Tests.Git" />
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Git.ProcessState" />
   </ItemGroup>
 
   <ItemGroup>
