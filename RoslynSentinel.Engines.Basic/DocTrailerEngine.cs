@@ -405,7 +405,7 @@ public static class DocTrailerEngine
         }
         catch (RegexMatchTimeoutException)
         {
-            return CloseFail(id, "Closing stopped while scanning for links (a regex timed out on an unusually long line). Nothing was changed; shorten the offending line and retry.", []);
+            return CloseFail(id, "Closing stopped while scanning for links (a regex timed out on an unusually long line). Nothing was changed; shorten the offending line and retry.", [], DocumentationOutcome.LinkScanTimedOut);
         }
     }
 
@@ -414,34 +414,34 @@ public static class DocTrailerEngine
         var warnings = new List<string>();
         if (status.Length == 0 || status.IndexOfAny(['\r', '\n']) >= 0)
         {
-            return CloseFail(id, "statusText must be one non-empty line, for example 'IMPLEMENTED (abcd1234)'. Nothing was changed.", warnings);
+            return CloseFail(id, "statusText must be one non-empty line, for example 'IMPLEMENTED (abcd1234)'. Nothing was changed.", warnings, DocumentationOutcome.StatusTextInvalid);
         }
 
         if (!TryFindDocPaths(repoRoot, id, out var matches, out var findError))
         {
-            return CloseFail(id, findError!, warnings);
+            return CloseFail(id, findError!, warnings, !IsValidId(id.Trim()) ? DocumentationOutcome.InvalidDocId : DocumentationOutcome.DocsTreeUnreadable);
         }
 
         if (matches.Count == 0)
         {
-            return CloseFail(id, $"No doc with ID '{id}' exists under docs/ (file name without extension, case-sensitive). Nothing was changed. " + ToolCallHint.Next("ProjectDoc", "to list the docs, then retry with the exact ID.", ("action", "trailers")), warnings);
+            return CloseFail(id, $"No doc with ID '{id}' exists under docs/ (file name without extension, case-sensitive). Nothing was changed. " + ToolCallHint.Next("ProjectDoc", "to list the docs, then retry with the exact ID.", ("action", "trailers")), warnings, DocumentationOutcome.IdNotFound);
         }
 
         if (matches.Count > 1)
         {
-            return CloseFail(id, $"ID '{id}' is ambiguous: {string.Join(", ", matches)}. Nothing was changed; rename one so IDs are unique, then retry.", warnings);
+            return CloseFail(id, $"ID '{id}' is ambiguous: {string.Join(", ", matches)}. Nothing was changed; rename one so IDs are unique, then retry.", warnings, DocumentationOutcome.AmbiguousIdRefused);
         }
 
         var from = matches[0];
         var parts = from.Split('/');
         if (parts[..^1].Any(f => string.Equals(f, "closed", StringComparison.OrdinalIgnoreCase)))
         {
-            return CloseFail(id, $"{from} is already under a closed folder. Nothing was changed.", warnings, from);
+            return CloseFail(id, $"{from} is already under a closed folder. Nothing was changed.", warnings, DocumentationOutcome.AlreadyClosed, from: from);
         }
 
         if (parts.Length != 4 || !string.Equals(parts[0], "docs", StringComparison.OrdinalIgnoreCase) || !string.Equals(parts[1], "current", StringComparison.OrdinalIgnoreCase))
         {
-            return CloseFail(id, $"{from} is not a direct child of docs/current/<genre>/ (for example docs/current/plans/), so there is no closed/ folder to move it to. Nothing was changed.", warnings, from);
+            return CloseFail(id, $"{from} is not a direct child of docs/current/<genre>/ (for example docs/current/plans/), so there is no closed/ folder to move it to. Nothing was changed.", warnings, DocumentationOutcome.NotGenreChild, from: from);
         }
 
         var root = Path.GetFullPath(repoRoot);
@@ -450,20 +450,20 @@ public static class DocTrailerEngine
         var newFull = Path.GetFullPath(to, root);
         if (File.Exists(newFull) || Directory.Exists(newFull))
         {
-            return CloseFail(id, $"The destination {to} already exists. Nothing was changed; resolve the name clash by hand, then retry.", warnings, from, to);
+            return CloseFail(id, $"The destination {to} already exists. Nothing was changed; resolve the name clash by hand, then retry.", warnings, DocumentationOutcome.DestinationExists, from: from, to: to);
         }
 
         var doc = TryLoad(oldFull, out var problem);
         if (doc is null)
         {
-            return CloseFail(id, $"Could not read {from} ({problem}). Nothing was changed; check the file and retry.", warnings, from, to);
+            return CloseFail(id, $"Could not read {from} ({problem}). Nothing was changed; check the file and retry.", warnings, DocumentationOutcome.DocUnreadable, from: from, to: to);
         }
 
         var docLines = SplitLines(doc.Text);
         var statusIndex = docLines.FindIndex(l => StatusLine.IsMatch(l.Content));
         if (statusIndex < 0)
         {
-            return CloseFail(id, $"{from} has no '**Status:**' line. Nothing was changed; add one (for example '**Status:** open') and retry.", warnings, from, to);
+            return CloseFail(id, $"{from} has no '**Status:**' line. Nothing was changed; add one (for example '**Status:** open') and retry.", warnings, DocumentationOutcome.StatusLineMissing, from: from, to: to);
         }
 
         var statusLineText = "**Status:** " + status;
@@ -624,7 +624,7 @@ public static class DocTrailerEngine
             Directory.CreateDirectory(newDir);
             if (File.Exists(newFull))
             {
-                return CloseFail(id, $"The destination {to} appeared while closing. Nothing was changed; retry.", warnings, from, to);
+                return CloseFail(id, $"The destination {to} appeared while closing. Nothing was changed; retry.", warnings, DocumentationOutcome.DestinationAppeared, from: from, to: to);
             }
 
             File.Move(oldFull, newFull);
@@ -643,7 +643,7 @@ public static class DocTrailerEngine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             var completed = done.Count == 0 ? "nothing" : string.Join("; ", done);
-            return CloseFail(id, $"Closing stopped while {step} ({ex.GetType().Name}). Completed: {completed}. The remaining steps were not done; finish them by hand or fix the cause and redo them.", warnings, from, to);
+            return CloseFail(id, $"Closing stopped while {step} ({ex.GetType().Name}). Completed: {completed}. The remaining steps were not done; finish them by hand or fix the cause and redo them.", warnings, DocumentationOutcome.WriteInterrupted, from: from, to: to);
         }
 
         return new DocCloseResult
@@ -656,6 +656,7 @@ public static class DocTrailerEngine
             TodoEntryMoved = moveTodo,
             ClosedMdUpdated = canRecord,
             LinksFixed = linksFixed,
+            Outcome = DocumentationOutcome.Closed,
             Warnings = warnings,
         };
     }
@@ -819,9 +820,10 @@ public static class DocTrailerEngine
         }
     }
 
-    private static DocCloseResult CloseFail(string id, string error, List<string> warnings, string? from = null, string? to = null) => new()
+    private static DocCloseResult CloseFail(string id, string error, List<string> warnings, DocumentationOutcome outcome, string? from = null, string? to = null) => new()
     {
         Error = error,
+        Outcome = outcome,
         Id = id,
         FromPath = from,
         ToPath = to,
