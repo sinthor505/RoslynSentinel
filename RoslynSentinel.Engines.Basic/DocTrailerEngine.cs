@@ -247,13 +247,13 @@ public static class DocTrailerEngine
         var docs = EnumerateDocs(repoRoot, out var error);
         if (docs is null)
         {
-            return new DocTrailerScanResult { Error = error };
+            return new DocTrailerScanResult { Error = error, Outcome = DocumentationOutcome.DocsTreeUnreadable };
         }
 
         var hits = ReadTrailerHits(repoRoot, timeout, out error);
         if (hits is null)
         {
-            return new DocTrailerScanResult { Error = error, DocsScanned = docs.Count };
+            return new DocTrailerScanResult { Error = error, DocsScanned = docs.Count, Outcome = DocumentationOutcome.GitHistoryUnreadable };
         }
 
         var known = new HashSet<string>(docs.Select(d => d.Id), StringComparer.Ordinal);
@@ -286,6 +286,7 @@ public static class DocTrailerEngine
         return new DocTrailerScanResult
         {
             DocsScanned = docs.Count,
+            Outcome = DocumentationOutcome.Scanned,
             CommitsWithTrailers = hits.Select(h => h.Hash).Distinct(StringComparer.Ordinal).Count(),
             ClosureCandidateCount = rows.Count(r => r.ClosureCandidate),
             Docs = rows,
@@ -305,14 +306,14 @@ public static class DocTrailerEngine
     {
         if (string.IsNullOrWhiteSpace(id) || !IsValidId(id.Trim()))
         {
-            return new DocTrailerIdResult { Id = id ?? "", Error = InvalidIdMessage() };
+            return new DocTrailerIdResult { Id = id ?? "", Error = InvalidIdMessage(), Outcome = DocumentationOutcome.InvalidDocId };
         }
 
         id = id.Trim();
         var docs = EnumerateDocs(repoRoot, out var error);
         if (docs is null)
         {
-            return new DocTrailerIdResult { Id = id, Error = error };
+            return new DocTrailerIdResult { Id = id, Error = error, Outcome = DocumentationOutcome.DocsTreeUnreadable };
         }
 
         var matched = docs.Where(d => string.Equals(d.Id, id, StringComparison.Ordinal)).OrderBy(d => d.RelPath, StringComparer.Ordinal).ToList();
@@ -324,6 +325,7 @@ public static class DocTrailerEngine
             return new DocTrailerIdResult
             {
                 Id = id,
+                Outcome = DocumentationOutcome.IdNotFound,
                 Message = $"No doc with ID '{id}' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; {docs.Count} docs scanned), "
                     + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match)."
                     + extensionHint
@@ -334,7 +336,7 @@ public static class DocTrailerEngine
         var hits = ReadTrailerHits(repoRoot, timeout, out error);
         if (hits is null)
         {
-            return new DocTrailerIdResult { Id = id, Error = error };
+            return new DocTrailerIdResult { Id = id, Error = error, Outcome = DocumentationOutcome.GitHistoryUnreadable };
         }
 
         var planCommits = hits.Where(h => h.Kind == "Plan" && h.Id == id).Select(h => h.Hash).Distinct(StringComparer.Ordinal).ToList();
@@ -342,6 +344,7 @@ public static class DocTrailerEngine
         return new DocTrailerIdResult
         {
             Id = id,
+            Outcome = matched.Count > 1 ? DocumentationOutcome.IdAmbiguous : DocumentationOutcome.IdFound,
             Exists = true,
             Matches = matched.Select(m => ToDoc(repoRoot, m, planCommits, closesCommits)).ToList(),
             Message = matched.Count > 1
