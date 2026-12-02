@@ -60,7 +60,7 @@ public class GitWorktreeRepoLocalConfigTests
     }
 
     [OneTimeSetUp]
-    public void BuildTemplate()
+    public static void BuildTemplate()
     {
         if (!IsGitAvailable())
         {
@@ -104,7 +104,7 @@ public class GitWorktreeRepoLocalConfigTests
     }
 
     [OneTimeTearDown]
-    public void DeleteTemplate()
+    public static void DeleteTemplate()
     {
         if (_template is null)
         {
