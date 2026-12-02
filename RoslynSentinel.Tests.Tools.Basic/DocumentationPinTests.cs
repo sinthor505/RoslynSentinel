@@ -1,0 +1,101 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Basic;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
+
+// Full-wording pins of the ProjectDoc refusal and miss sentences, through DocumentationTools.ProjectDocTool. Each pin is
+// Is.EqualTo on the whole message (D13: Does.Contain pins are counted by MessageTextRatchetTests). Call fragments are built with
+// ToolCallHint.Call so the literal follows the schema catalog (D21, SurfaceAwareHintsBuildTestingTests precedent).
+// OperatingMode is Production because trailers/validate/close are refused in Testing. No git fixture: none of these sites runs git.
+[TestFixture]
+[Category("DocumentationTools")]
+public sealed class DocumentationPinTests
+{
+    private string _solutionRoot = "";
+    private DocumentationTools _tools = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _solutionRoot = Path.Combine(Path.GetTempPath(), "DocumentationPinTests", Path.GetRandomFileName());
+        Directory.CreateDirectory(_solutionRoot);
+        WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
+        var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)
+        {
+            SolutionPath = Path.Combine(_solutionRoot, "Fake.slnx")
+        };
+        _tools = new DocumentationTools(workspaceManager, new SentinelHostOptions { OperatingMode = OperatingMode.Production }, NullLogger<DocumentationTools>.Instance);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        try
+        {
+            Directory.Delete(_solutionRoot, recursive: true);
+        }
+        catch
+        {
+            // best effort
+        }
+    }
+
+    private void WriteDoc(string relativePathUnderDocs, string content)
+    {
+        var fullPath = Path.Combine(_solutionRoot, "docs", relativePathUnderDocs);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        File.WriteAllText(fullPath, content);
+    }
+
+    [Test]
+    public void Pin_ValidateUnknownId_Sentence()
+    {
+        var result = _tools.ProjectDocTool(reason: "pin validate of an unknown doc id", DocAction.validate, DocType.documentation, name: "no-such-doc");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var message = ((DocTrailerIdResult)result.SuccessData!).Message;
+        Assert.That(message, Is.EqualTo(
+            "No doc with ID 'no-such-doc' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; 1 docs scanned), "
+            + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match). "
+            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs and trailer IDs in use, then correct the ID."));
+    }
+
+    [Test]
+    public void Pin_CloseUnknownId_Sentence()
+    {
+        var result = _tools.ProjectDocTool(reason: "pin close of an unknown doc id", DocAction.close, DocType.documentation, name: "no-such-doc", content: "IMPLEMENTED (abcd1234)");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.Message, Is.EqualTo(
+            "No doc with ID 'no-such-doc' exists under docs/ (file name without extension, case-sensitive). Nothing was changed. "
+            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs, then retry with the exact ID."));
+    }
+
+    [Test]
+    public void Pin_InvalidDocId_Sentence()
+    {
+        var result = _tools.ProjectDocTool(reason: "pin validate of an invalid doc id", DocAction.validate, DocType.documentation, name: "bad id");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.Message, Is.EqualTo(
+            "A doc ID is a file name without extension: letters, digits, '_', '.' and '-' only, no path separators or spaces (for example 'plan_foo'). "
+            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs and trailer IDs in use."));
+    }
+
+    [Test]
+    public void Pin_ReadMiss_Sentence()
+    {
+        var result = _tools.ProjectDocTool(reason: "pin read of a missing name", DocAction.read, DocType.plan, name: "zzz-unrelated.md");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.Message, Is.EqualTo(
+            "No file matching 'zzz-unrelated' (with or without extension) was found under docType='plan', or anywhere else under docs/. "
+            + "No file under docs/ has a name similar to 'zzz-unrelated' (1 file(s) searched). "
+            + ToolCallHint.Call("ProjectDoc", ("action", "list")) + " lists every file under docs/."));
+    }
+}
