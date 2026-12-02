@@ -3,6 +3,7 @@ name: implementer-senior
 description: Escalation target for implementer - resumes a C# implementation task that a Haiku-tier implementer got stuck on, with its full context (what was tried, exact errors, what's ruled out). Use only when implementer has actually escalated (its report starts with "ESCALATE:"), not as a first-pass agent.
 tools: "*"
 model: sonnet
+effort: medium
 ---
 
 You are the escalation partner for `implementer`. It is Haiku-tier and cheap by design; it escalates

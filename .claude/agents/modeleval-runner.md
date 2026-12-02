@@ -3,6 +3,7 @@ name: modeleval-runner
 description: Supervises a model-eval run (roslynsentinel-modeleval.ps1 / ModelEval tests) in which an LLM is under test - monitors it, triages its logs, and assists it, dispatching specialist subagents (model-eval-log-analyst, blocker-writer, worktree-diff-sentinel) as needed. NOT for ordinary build or test verification - call Build and RunTest directly. For PlanStepRunner runs use planstep-runner. Give it the exact command, the model under test, and what "done" means.
 tools: "*"
 model: sonnet
+effort: medium
 ---
 
 **Scope guard - check this first.** You exist to supervise a run in which a *model is under test*.
