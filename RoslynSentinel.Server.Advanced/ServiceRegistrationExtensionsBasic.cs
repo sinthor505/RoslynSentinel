@@ -13,6 +13,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
@@ -22,6 +23,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
+using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json.Nodes;
@@ -1025,6 +1027,11 @@ public static class RoslynSentinelServiceExtensionsBasic
 #pragma warning restore CS0618
                     // True when the manager reports no recorded reload failure, false when one is recorded, null (unknown) with no manager.
                     () => context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>() is { } provider ? provider.ReloadFailure is null : null);
+                // Each call overwrites the ambient render context (D-Q99); a null surface leaves it null, which means everything is callable.
+                var surface = context.Server.Services?.GetService<ActiveToolSurface>();
+                HintRenderContext.Current = surface is null ? null : surface.IsCallable;
+                var hintLoggerFactory = context.Server.Services?.GetService<ILoggerFactory>();
+                HintRenderingGuard.Warn ??= message => hintLoggerFactory?.CreateLogger("RoslynSentinel.HintRendering").LogWarning("{Message}", message);
                 return await next(context, cancellationToken);
             }));
     }
