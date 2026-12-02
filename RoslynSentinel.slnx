@@ -33,6 +33,9 @@
   </Project>
   <Project Path="RoslynSentinel.Git/RoslynSentinel.Git.csproj" />
   <Project Path="RoslynSentinel.Server.Advanced/RoslynSentinel.Server.Advanced.csproj" Id="c76d7d9f-da14-4474-a0ef-fa7e59bb0986" />
+  <Project Path="RoslynSentinel.Services.Basic/RoslynSentinel.Services.Basic.csproj">
+    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+  </Project>
   <Project Path="RoslynSentinel.Services.Core/RoslynSentinel.Services.Core.csproj">
     <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
   </Project>
