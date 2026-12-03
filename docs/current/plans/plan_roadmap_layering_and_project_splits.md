@@ -10,7 +10,7 @@ Phases 4.0, 5.1, 5.2 added, Phase 4.1 and 5 reshaped, Appendix D corrected); its
 families (18 families, 98df24d4..f2e87011; 155 files remain in the root namespace for a hub plan after Phase 4.1 and PWM P1); the full run
 after it has 6 failures, all also failing before the sweep (INBOX), so the 0-failure baseline does not hold today. The JSON toolset plan
 closed (a34141c5). 2026-12-02: Phase 4.1 done ([plan_services_docs_engine_pilot.md](closed/plan_services_docs_engine_pilot.md), IMPLEMENTED; `Services.Core` and
-`Services.Basic` exist, `DocTrailerEngine` reports facts). NEXT: Phase 4.1b (exception channel) and 4.1c (git hints); still open: Phase 0.3 and the owner registering the nightly task. The phase order below awaits owner review.
+`Services.Basic` exist, `DocTrailerEngine` reports facts). Phase 4.1b code and docs done 2026-12-02 (a3c3100b..aee5ea57). NEXT: Phase 4.1c (git hints); still open: Phase 0.3 and the owner registering the nightly task. The phase order below awaits owner review.
 
 ## Problem
 
@@ -194,7 +194,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: S
 
 ### Phase 4.1b - Pilot: the exception channel (layering proposal, D-Q67)
-- Doc: [plan_services_exception_channel_pilot.md](plan_services_exception_channel_pilot.md) (APPROVED 2026-12-02, readiness review clean at 83e8ba30; 10 step rows). Plan changes to the text below: a render-less kernel stays in `Common` (`ToolErrorDetail`) instead of cutting the 2 `ValidateAndApplyService` callers by rethrow (D-Q3); no wrapping constructors exist, so D-Q110's copy rule applies per re-throw site in Phase 5 (D-Q5); the converted site is `ThreadSafetyEngine.cs:131`.
+- Doc: [plan_services_exception_channel_pilot.md](plan_services_exception_channel_pilot.md) (APPROVED 2026-12-02, readiness review clean at 83e8ba30; 10 step rows). Status: code steps DONE 2026-12-02 (Steps 1-6: a3c3100b, ab244125, 6135a6a8, 8d688c5f, 60fdff25, 6120371a, 01ca0a91, 0feab836, aee5ea57); Step 7 docs updated; the closing full run is not recorded here. Route list: [reference_exception_wire_routes.md](../references/reference_exception_wire_routes.md). Plan changes to the text below: a render-less kernel stays in `Common` (`ToolErrorDetail`) instead of cutting the 2 `ValidateAndApplyService` callers by rethrow (D-Q3); no wrapping constructors exist, so D-Q110's copy rule applies per re-throw site in Phase 5 (D-Q5); the converted site is `ThreadSafetyEngine.cs:131`.
 - Depends on: Phase 4.1
 - Effect: text-neutral.
 - Change: first an inventory of every route from an exception to wire text (`ToResultError`, `ToErrorMessage`, `BatchEditFailure` per-item
@@ -202,7 +202,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   render step (D-Q38; cut the 2 `Common` callers in `ValidateAndApplyHelper` first); the exception base gains the `init` `EngineHints`
   property, wrapping constructors copy it (D-Q110); the server sets the `Services.Core` render context per call beside `ToolCallContext` (D-Q99);
   discovery covers exception facts (D-Q61); one exception site from a tier-1 area is converted end to end.
-- Done when: pins through the tool unchanged; the converted site carries a fact, not tool text.
+- Done when: pins through the tool unchanged; the converted site carries a fact, not tool text. Met in code 2026-12-02: the pin was added before
+  the change (a3c3100b) and `ThreadSafetyEngine.cs:128-133` throws a `ThreadSafetyHint` fact (aee5ea57).
 - Effort: S to M
 
 ### Phase 4.1c - Git hints converge onto the fact channel (layering proposal, D-Q101)

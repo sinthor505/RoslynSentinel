@@ -1,6 +1,6 @@
 # Reference: routes from an exception to wire text
 
-**Status:** DRAFT 2026-12-02. Anchors verified at HEAD 6120371a; "mapper renders" is the planned design that lands with Step 5 of [plan_services_exception_channel_pilot.md](../plans/plan_services_exception_channel_pilot.md); the plan's Step 7 does the final check.
+**Status:** CURRENT 2026-12-02. Checked against source at HEAD aee5ea57 (Step 7 of [plan_services_exception_channel_pilot.md](../plans/plan_services_exception_channel_pilot.md)).
 
 ## Purpose
 
@@ -9,20 +9,21 @@ only gets its sentences on the wire if its route renders them. On any other rout
 
 ## How it works
 
-### State today (before Step 5)
+### Current state
 
-- `ToolException.EngineHints` exists (`RoslynSentinel.Common/ToolException.cs:36`, commit 6135a6a8). No throw site sets it yet;
-  `ThreadSafetyEngine.cs:128-132` still writes its `ToolCallHint.Call` text into the message.
+- `ToolException.EngineHints` (`RoslynSentinel.Common/ToolException.cs:36`) carries the facts; it is empty by default.
 - `ToolErrorDetail.ToResultError` / `ToErrorMessage` in `RoslynSentinel.Common` are the render-less kernel.
-- `ToolErrorMapper` is still in `RoslynSentinel.Common/ToolErrorMapper.cs` (namespace `RoslynSentinel.Services.Core`) and only
-  delegates to the kernel (`:25-38`). **Nothing renders exception facts yet.**
-- Planned (Step 5): the mapper moves to the `RoslynSentinel.Services.Core` project, calls the kernel, then appends the rendered facts.
+- `ToolErrorMapper` is in `RoslynSentinel.Services.Core/ToolErrorMapper.cs`. It calls the kernel, then, for a `ToolException` with facts,
+  appends `HintDiscovery.RenderHints(...)` joined by one space. With no facts the message is unchanged and no discovery runs.
+- One throw site sets facts: `Engines.Basic/ThreadSafetyEngine.cs:130-133` (`ThreadSafetyHint`, rendered by
+  `Services.Basic/ThreadSafetyHintRendering.cs`). Where the named tool is not callable the sentence is omitted.
+- The render context is set per call at `Server.Advanced/ServiceRegistrationExtensionsBasic.cs:1032`.
 
 ### Classes
 
 | Class | Meaning |
 | --- | --- |
-| mapper renders | goes through `ToolErrorMapper`; facts are rendered once Step 5 lands |
+| mapper renders | goes through `ToolErrorMapper`; facts are rendered |
 | tool/server text, allowed | the Tools or Server layer writes the wire text itself |
 | engine text bypassing the mapper, accepted gap (Phase 5) | engine exception text reaches the wire without the mapper; facts would be lost |
 | accepted gap: un-rendered | uses the kernel by decision D-Q3 |
@@ -55,6 +56,14 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | Build/RunTest throw texts (for example gate-busy throws) | `Engines.Basic/BuildEngine.cs:339`, `Engines.Basic/TestRunEngine.cs:228` | Build/RunTest, deferred to 4.2 |
 | `SubAgentLaunchException` (derives from `Exception`, `Tools.Advanced/SubAgentRunNaming.cs:73`) | `Tools.Advanced/SubAgentService.cs:106`, `Tools.Advanced/SubAgentEvalService.cs:91` | out of the exception family, no action |
 
+| ReplaceSnippet batch: per-edit `catch (ToolException)` copies `toolEx.Message` into a list, later composed with `BatchFailureMessage.Compose` | `Tools.Basic/WorkspaceFileEditService.cs:2503,2512,2586` | engine text bypassing the mapper, accepted gap (Phase 5) |
+| LoadSolution general catch uses `toolEx.Message` in its own `ResultError` | `Tools.Basic/WorkspaceProjectManagementService.cs:878-888` | engine text bypassing the mapper, accepted gap (Phase 5) |
+| Scan detector `catch (ArgumentException)` returns `aex.Message` (not a `ToolException` catch) | `Tools.Advanced/ScanTools.cs:803-808` | tool/server text, allowed |
+| Miss exception built by `MemberRefactoringNotFound`, then re-wrapped with its message (a re-throw in effect) | `Engines.Basic/SignatureEditEngine.cs:441-442,497-498` | accepted gap (D-Q5) |
+| Verification build result embeds `ex.Message` | `Tools.Basic/WorkspaceBuildTestService.cs:348` | Build/RunTest, deferred to 4.2 |
+
+The last five rows were not in the plan's Appendix A (found 2026-12-02); the owner accepted their classes the same day.
+
 The `ToolNotFoundException` catches in `Build` and `RunTest` (`WorkspaceBuildTestService.cs:487,591`) do use the mapper and are part of the 146.
 
 ### Re-throw sites (D-Q5)
@@ -71,18 +80,6 @@ A re-throw builds a new exception from the old message, so `EngineHints` is drop
 | `Engines.Basic/TestRunEngine.cs:228` | gate busy, `busy.Message` |
 | `Engines.Basic/BuildEngine.cs:339` | gate busy, `busy.Message` |
 | `Engines.Advanced/CodeGenerationEngine.cs:1273` | wraps a non-specific message |
-
-### Not in the plan's Appendix A (found 2026-12-02)
-
-Found while verifying. The class column is a proposal using the existing classes; the owner or Step 7 confirms it.
-
-| Route | file:line | Proposed class |
-| --- | --- | --- |
-| ReplaceSnippet batch: per-edit `catch (ToolException)` copies `toolEx.Message` into a list, later composed with `BatchFailureMessage.Compose` | `Tools.Basic/WorkspaceFileEditService.cs:2503,2512,2586` | engine text bypassing the mapper, accepted gap (Phase 5) |
-| LoadSolution general catch uses `toolEx.Message` in its own `ResultError` | `Tools.Basic/WorkspaceProjectManagementService.cs:878-888` | same |
-| Scan detector `catch (ArgumentException)` returns `aex.Message` | `Tools.Advanced/ScanTools.cs:803-808` | tool/server text, allowed (not a `ToolException` catch) |
-| Miss exception built by `MemberRefactoringNotFound`, then re-wrapped with its message (a re-throw in effect) | `Engines.Basic/SignatureEditEngine.cs:441-442,497-498` | accepted gap (D-Q5) |
-| Verification build result embeds `ex.Message` | `Tools.Basic/WorkspaceBuildTestService.cs:348` | Build/RunTest, deferred to 4.2 |
 
 ### `ex.Message` is not the inventory
 
@@ -104,4 +101,4 @@ Counts can be re-checked with `Search(mode: "text", query: "ToolErrorMapper\.ToR
 
 - A per-edit or per-item catch that turns an exception into a string loses the facts even if the outer layer later uses the mapper.
 - A re-throw loses `EngineHints` silently; nothing checks it.
-- `ToolErrorMapper.cs` sitting in `Common` under a `Services.Core` namespace does not mean it renders.
+- `ToolErrorDetail` in `Common` builds the same `ResultError` as the mapper but never renders; a new caller of it is an un-rendered route.

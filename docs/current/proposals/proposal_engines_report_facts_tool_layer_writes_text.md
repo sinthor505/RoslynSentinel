@@ -514,9 +514,15 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     every `IOperationResult` type; the flag itself is now adopted on `IHasEngineHints` only); the check runs in the `SuccessData` setter,
     not the marshaller.
   - **D-Q110: a throw site attaches facts through an `init` property on the exception base.** Shape:
-    `throw new ToolNotFoundException(msg) { EngineHints = [new DocHint(DocHintKey.IdNotFound)] }`; no subclass constructor changes. A wrapping
-    constructor copies the inner exception's hints (makes the Q58 default concrete). Rejected: B (an optional constructor parameter through
+    `throw new ToolNotFoundException(msg) { EngineHints = [new DocHint(DocHintKey.IdNotFound)] }`; no subclass constructor changes. No wrapping
+    constructor exists (the base has only `ctor(string)`), so a re-throw site copies the old exception's `EngineHints` itself when its area
+    converts (Phase 5; reworded 2026-12-02 by D-Q5 of `plans/plan_services_exception_channel_pilot.md`; makes the Q58 default concrete). The
+    sites are listed in `references/reference_exception_wire_routes.md`. Rejected: B (an optional constructor parameter through
     the 23 subclasses).
+    Anchors moved since this proposal was written (checked 2026-12-02 at aee5ea57): the two `Common` mapper callers
+    (`ValidateAndApplyHelper.cs:133, 193`) are now kernel calls at `ValidateAndApplyService.cs:75, 135`; `BatchEditFailure` is at
+    `ToolException.cs:346` and is built in `DeclarationModifierEngine.cs`; the render context is set at
+    `ServiceRegistrationExtensionsBasic.cs:1032`.
   - **D-Q111: Phase 4.0 splits `ToolErrorMapper` out of `ToolException.cs`; every exception-to-wire-text route is inventoried in 4.1b.**
     `ToStructuredDetail` stays in `Common` as a kernel helper (callers `ToolException.cs:96`, `:200`, Engines.Basic
     `RefactoringToolHelpers.cs:101, 179, 192`, Tools.Basic `WorkspaceReadNavigationService.cs:286, 399`). `ToResultError` and `ToErrorMessage`
@@ -670,7 +676,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     returns the sentences (D-Q118). `ApplyHints` is found through `IResultHintApplier<TResult>` (D-Q122); the `*Service` passes the error rule
     (`ErrorFold`) to the builder (D-Q123); the check runs in the `SuccessData` setter (D-Q124); every tool-result serializer options object drops the fact members
     centrally (D-Q125). The marshaller stays unaware of the tool surface (D-Q120). Throw sites attach facts through an `init`
-    property on the exception base; wrapping constructors copy them (D-Q110).
+    property on the exception base; a re-throw site copies them when its area converts (D-Q110).
   - Phase 4.0 splits `ToolErrorMapper` out of `ToolException.cs` (`ToStructuredDetail` stays in `Common`); 4.1b inventories every
     exception-to-wire-text route (D-Q111).
   - Git result placement is the Git renderer's choice; its key-to-slot map moves to `Services.Basic` (D-Q112, narrows D-Q100).
@@ -712,8 +718,8 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
 - **Carrier.** `IEngineHint` (D-Q86), a kernel interface in `Common` (D-Q65; D-Q106 leaves a kernel project below `Common` to Phase 6).
 - **Exceptions.** The existing `ToolException` hierarchy is the one family (D-Q48). Its base gains an `EngineHints` list, empty by default,
   set by the throw site through an `init` property (`throw new ToolNotFoundException(msg) { EngineHints = [...] }`); no subclass constructor
-  changes (D-Q37, Q103, D-Q110). Area exceptions live with their area (C4); typed payload properties per subtype stay (C3). A wrapping
-  constructor copies the inner exception's hints (Q58, D-Q110). `SuggestedTool` on `ToolTargetIneligibleException` is marked `[Obsolete]` and goes (D-Q83).
+  changes (D-Q37, Q103, D-Q110). Area exceptions live with their area (C4); typed payload properties per subtype stay (C3). A re-throw
+  copies the old exception's hints when its area converts (Q58, D-Q110 as reworded; no wrapping constructors exist). `SuggestedTool` on `ToolTargetIneligibleException` is marked `[Obsolete]` and goes (D-Q83).
   `EngineError`/`EngineErrorCode` fold into the family (D-Q57). The family keeps its name until after Phase 6 (D-Q59).
 - **Results.** A result type that carries facts implements `IHasEngineHints` (`Common`) and declares its own `[JsonIgnore]` `EngineHints`
   and `HintsRendered` properties, never serialized (C2). The engine sets `EngineHints`; nothing clears it; an empty list means "no next step".
