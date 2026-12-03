@@ -1,16 +1,13 @@
 # Plan: Roadmap for the layering fix and the project splits (Common, engines, tool layer)
 
-**Status:** DRAFT 2026-11-27. Master plan: it orders sub-plans and holds no implementation steps of its own. Phase 0.1 done (Git namespace rename,
-c2b3acb9..1a7f3b1f); Phase 0.2 dropped; Phase 2 done (`RoslynSentinel.Engines.Core` with snippet matching, 373ff903..bc1572a1; full run 12,633
-tests, 0 failures). Phase 1 done (minimal nightly full run, [plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md), IMPLEMENTED 2026-11-27; the owner still registers the task). NEXT: Phase 3 (layering proposal, design session),
-Phase 0.3 (doc hygiene). 2026-11-28: roadmap changes from the layering proposal applied (Problem 2 restated, Appendix A re-ranking note,
-Phases 4.0, 5.1, 5.2 added, Phase 4.1 and 5 reshaped, Appendix D corrected); its items 5 and 7 settled (D-Q59, D-Q55/D-Q92), Phases 4.0b,
-4.1b, 4.1c and 7 added. 2026-11-29: Phase 3 done (layering proposal APPROVED, readiness review clean at df2b36b7). Phase 4.0 done 2026-11-29
-(namespace-first pilot and mapper split, 16c5ee31..2cf3fb2a). Phase 5.1 complete. 2026-12-01: Phase 4.0b done for the easy and medium
-families (18 families, 98df24d4..f2e87011; 155 files remain in the root namespace for a hub plan after Phase 4.1 and PWM P1); the full run
-after it has 6 failures, all also failing before the sweep (INBOX), so the 0-failure baseline does not hold today. The JSON toolset plan
-closed (a34141c5). 2026-12-02: Phase 4.1 done ([plan_services_docs_engine_pilot.md](closed/plan_services_docs_engine_pilot.md), IMPLEMENTED; `Services.Core` and
-`Services.Basic` exist, `DocTrailerEngine` reports facts). Phase 4.1b code and docs done 2026-12-02 (a3c3100b..aee5ea57). NEXT: Phase 4.1c (git hints); still open: Phase 0.3 and the owner registering the nightly task. The phase order below awaits owner review.
+**Status:** DRAFT 2026-11-27, updated 2026-12-02. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
+commits are in each phase under "Steps".
+
+- Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b and 5.1; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
+  hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
+- Next: Phase 4.1c (git hints). Phase 5.2 is also unblocked.
+- Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below.
+- Test baseline: the closing full run of Phase 4.1b (aee5ea57) has 5 failures that predate that plan, so the 0-failure baseline does not hold today.
 
 ## Problem
 
@@ -194,10 +191,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: S
 
 ### Phase 4.1b - Pilot: the exception channel (layering proposal, D-Q67)
-- Doc: [plan_services_exception_channel_pilot.md](closed/plan_services_exception_channel_pilot.md) (APPROVED 2026-12-02, readiness review clean at 83e8ba30; 10 step rows). Status: code steps DONE 2026-12-02 (Steps 1-6: a3c3100b, ab244125, 6135a6a8, 8d688c5f, 60fdff25, 6120371a, 01ca0a91, 0feab836, aee5ea57); Step 7 docs updated; closing full run at aee5ea57: only the 5 failures that predate the plan. Route list: [reference_exception_wire_routes.md](../references/reference_exception_wire_routes.md). Plan changes to the text below: a render-less kernel stays in `Common` (`ToolErrorDetail`) instead of cutting the 2 `ValidateAndApplyService` callers by rethrow (D-Q3); no wrapping constructors exist, so D-Q110's copy rule applies per re-throw site in Phase 5 (D-Q5); the converted site is `ThreadSafetyEngine.cs:131`.
+- Doc: [plan_services_exception_channel_pilot.md](closed/plan_services_exception_channel_pilot.md) (APPROVED 2026-12-02, readiness review clean at 83e8ba30; 10 step rows). Status: DONE and closed 2026-12-02 (close commit e608373b; code Steps 1-6: a3c3100b, ab244125, 6135a6a8, 8d688c5f, 60fdff25, 6120371a, 01ca0a91, 0feab836, aee5ea57); Step 7 docs ea7dfad3; closing full run at aee5ea57: only the 5 failures that predate the plan. Route list: [reference_exception_wire_routes.md](../references/reference_exception_wire_routes.md). Plan changes to the text below: a render-less kernel stays in `Common` (`ToolErrorDetail`) instead of cutting the 2 `ValidateAndApplyService` callers by rethrow (D-Q3); no wrapping constructors exist, so D-Q110's copy rule applies per re-throw site in Phase 5 (D-Q5); the converted site is `ThreadSafetyEngine.cs:131`.
 - Depends on: Phase 4.1
 - Effect: text-neutral.
-- Change: first an inventory of every route from an exception to wire text (`ToResultError`, `ToErrorMessage`, `BatchEditFailure` per-item
+- Change (original wording; the Status line above records where the plan departed from it): first an inventory of every route from an exception to wire text (`ToResultError`, `ToErrorMessage`, `BatchEditFailure` per-item
   messages); each renders hints or is listed as an accepted gap (D-Q111). `ToResultError` and `ToErrorMessage` move to `Services.Core` and gain the
   render step (D-Q38; cut the 2 `Common` callers in `ValidateAndApplyHelper` first); the exception base gains the `init` `EngineHints`
   property, wrapping constructors copy it (D-Q110); the server sets the `Services.Core` render context per call beside `ToolCallContext` (D-Q99);
@@ -208,7 +205,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 4.1c - Git hints converge onto the fact channel (layering proposal, D-Q101)
 - Doc: a small plan, written after Phase 4.1b.
-- Depends on: Phase 4.1b; must finish before Phase 5 ends.
+- Depends on: Phase 4.1b (met 2026-12-02); must finish before Phase 5 ends.
 - Effect: text-neutral on the full surface (D-Q92); the Git goldens pin it.
 - Change: `GitHint` implements `IEngineHint`; `GitHintKey` values renamed to situations (today call-shaped, `GitStatusCall`); `GitHintText`
   renders through roles with the callable check; `GitHintApplyingOperations` stays (D-Q60). The key-to-slot map (`GitHintKeySlots`,
@@ -220,7 +217,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 4.2 - Build/RunTest extraction
 - Doc: to be written from the on-hold draft (its S1-S24 inventory, Q33-Q38).
-- Depends on: Phase 4.1b; ordered against `plan_stateless_http_toolset_enablement.md` Step 5 (edits `TestInstanceLauncher`; the JSON toolsets
+- Depends on: Phase 4.1b (met 2026-12-02); ordered against `plan_stateless_http_toolset_enablement.md` Step 5 (edits `TestInstanceLauncher`; the JSON toolsets
   plan is closed, IMPLEMENTED a34141c5, so it no longer constrains the order) and the tool usage review's Step 1b (`BuildEngine.ListingCall`).
 - Effect: text-neutral.
 - Change: the S1-S24 site table is re-derived first (it was never written down, layering proposal Q74); 24 sites in four channels (exception
@@ -284,7 +281,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 5.2 - The Basic `*Service` classes move to `RoslynSentinel.Services.Basic` (D-Q79, D-Q49)
 - Doc: to be written after Phase 4.1 (which creates `Services.Core`) and Phase 5.1.
-- Depends on: Phase 4.1, Phase 5.1
+- Depends on: Phase 4.1, Phase 5.1 (both met 2026-12-02)
 - Effect: text-neutral.
 - Change: the 18 Basic `*Service` classes (12 earlier, 6 from Phase 5.1) plus `DocumentationService` (Phase 4.1) move by the mechanical route of
   the splitting reference.
@@ -357,8 +354,6 @@ the Advanced engines -> shared not-found helpers and `BasicRefactoringEngine`).
 
 Superseded 2026-12-01: the totals are 324 files / 37,726 lines, and the family map ([reference_common_family_map.md](../references/reference_common_family_map.md)) holds the current per-family counts.
 
-Superseded 2026-12-01 by [reference_common_family_map.md](../references/reference_common_family_map.md) (324 files, 37,726 lines, per-file families).
-
 | Role | Files / lines | Belongs to | Split difficulty |
 | --- | --- | --- | --- |
 | Workspace manager and contracts | 21 / 5,678 | engine-like | hardest: `PersistentWorkspaceManager` implements 18 interfaces |
@@ -405,6 +400,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_json_toolset_definitions.md (+ proposal) | IMPLEMENTED 2026-12-01 (a34141c5) | no longer ordered against 4.2 | done |
 | plans/closed/plan_common_family_namespace_sweep.md | IMPLEMENTED 2026-12-01 (98df24d4..f2e87011, close e45803e1) | 4.0b | done; hub families go to a later plan |
 | plans/closed/plan_services_docs_engine_pilot.md | IMPLEMENTED 2026-12-02 | 4.1 | done; the first user of the Services layer |
+| plans/closed/plan_services_exception_channel_pilot.md | IMPLEMENTED 2026-12-02 (close e608373b) | 4.1b | done; 4.1c and 4.2 unblocked |
 | plans/plan_stateless_http_toolset_enablement.md | APPROVED, not started | ordered against 4.2 | run before or after, not during |
 | references/reference_tool_error_text_facts_options_policy.md | CURRENT | 3 | rule 2 states which layer holds the callable check |
 | findings/finding_engine_layer_anonymous_and_untyped_returns.md | OPEN | 3, then 5 | `RefactoringToolHelpers` returns the tool envelope from Engines.Basic |
