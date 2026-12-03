@@ -1,3 +1,5 @@
+using System.IO.Enumeration;
+
 using RoslynSentinel.Common.ChildProcess;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
@@ -43,21 +45,41 @@ public static class GitTestRepo
         CopyRepo(template, directory);
     }
 
+    private static readonly EnumerationOptions CopyEnumerationOptions = new() { AttributesToSkip = 0 };
+
     /// <summary>Recursively copies <paramref name="sourceDirectory"/> into <paramref name="destinationDirectory"/>, including its <c>.git</c> directory; creates directories as needed and clears read-only attributes on every copied file so the copy is writable.</summary>
     public static void CopyRepo(string sourceDirectory, string destinationDirectory)
     {
         Directory.CreateDirectory(destinationDirectory);
-        foreach (var file in Directory.EnumerateFiles(sourceDirectory))
+
+        // One directory scan yields files and subdirectories together; AttributesToSkip = 0 keeps hidden/system entries (.git) in the walk, as EnumerateFiles/EnumerateDirectories did.
+        var entries = new FileSystemEnumerable<(string Name, bool IsDirectory)>(
+            sourceDirectory,
+            static (ref FileSystemEntry entry) => (entry.FileName.ToString(), entry.IsDirectory),
+            CopyEnumerationOptions);
+
+        List<string>? subDirectoryNames = null;
+        foreach (var (name, isDirectory) in entries)
         {
-            var destinationFile = Path.Combine(destinationDirectory, Path.GetFileName(file));
-            File.Copy(file, destinationFile);
+            if (isDirectory)
+            {
+                (subDirectoryNames ??= []).Add(name);
+                continue;
+            }
+
+            var destinationFile = Path.Combine(destinationDirectory, name);
+            File.Copy(Path.Combine(sourceDirectory, name), destinationFile);
             File.SetAttributes(destinationFile, FileAttributes.Normal);
         }
 
-        foreach (var subDirectory in Directory.EnumerateDirectories(sourceDirectory))
+        if (subDirectoryNames is null)
         {
-            CopyRepo(subDirectory, Path.Combine(destinationDirectory, Path.GetFileName(subDirectory)));
+            return;
         }
+
+        // Sibling branches (e.g. .git/objects/xx) are independent, so their I/O overlaps.
+        Parallel.ForEach(subDirectoryNames, name =>
+            CopyRepo(Path.Combine(sourceDirectory, name), Path.Combine(destinationDirectory, name)));
     }
 
     private static readonly string[] TemplateEnvironmentNames = ["HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "XDG_CONFIG_HOME"];
