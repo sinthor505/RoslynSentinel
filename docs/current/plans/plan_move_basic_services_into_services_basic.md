@@ -1,6 +1,6 @@
 # Plan: Move the Basic `*Service` classes from `Tools.Basic` into `RoslynSentinel.Services.Basic`
 
-**Status:** IN PROGRESS 2026-12-03. Step 1 (baseline) done. Designed with the owner; owner away for the run.
+**Status:** IN PROGRESS 2026-12-03. Steps 1-7 done (35ccc908..6fb63306); paused before Step 8 at the owner's request.
 
 ## Problem
 
@@ -118,6 +118,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
 - Defaults: a refusal, a mismatch between dry run and real call, or a rewritten file outside the expected referencers stops the run for the
   owner (report as `TOOL-GAP:` if a tool defect).
 - Effort: S
+- Done: 146a5e02
 
 ### Step 3 - `Services.*` is server source
 - Files: `RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs` (`SourcePathPrefixes`, :45-54), `scripts/server-source-paths.txt`,
@@ -132,6 +133,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
   with `suite: full` and a filter.
 - Defaults: no other list is edited here; the duplication is not refactored.
 - Effort: S
+- Done: 0287d5b6
 
 ### Step 4 - Tests for the staleness lists
 - Files (all in `RoslynSentinel.Tests.Tools.Basic/`): `TestInstanceLauncherGitStampTests.cs`, `TestInstanceLauncherTests.cs`,
@@ -144,6 +146,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
 - Done when: the three classes pass (the two OutOfProcess classes with `suite: full` and a filter).
 - Defaults: no other new test.
 - Effort: S
+- Done: 458098e9
 - Pairs with: Step 5
 
 ### Step 5 - Ratchets scan `Services.*`
@@ -156,6 +159,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
 - Done when: the three classes pass.
 - Defaults: a new violation in existing `Services.*` code is a RESCOPE, not a baseline entry.
 - Effort: S
+- Done: 0b41b973
 
 ### Step 6 - Remove the upward dependencies in place
 - Files (all in `RoslynSentinel.Tools.Basic/`): `CoreRefactoringService.cs`, `DocumentationService.cs`, `GitService.cs`,
@@ -173,6 +177,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
 - Done when: `Build` 0 errors; no `ILogger<\w+Tools>` in any `*Service.cs`.
 - Defaults: no other clean-up in these files.
 - Effort: S
+- Done: 2ada3095
 
 ### Step 7 - The five shared types get their own files
 - Files: `DocumentationTools.cs` (`DocReadResult` :10-49, `DocWriteResult` :51-79, `DocListResult` :81-107), `CoreRefactoringTools.cs`
@@ -186,6 +191,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
   files' diffs hold only the removals and whitespace reformatting.
 - Defaults: the `// Result types` section comment above `DocReadResult` is not restored; a stray empty namespace block is removed.
 - Effort: S
+- Done: 6fb63306
 
 ### Step 8 - Project wiring
 - Files: the csproj of `Services.Basic`, `Common`, `Git`, `Tests`, `Tests.Advanced`, `Tests.Asyncify`, `Tests.Git`, `Tests.Tools.Advanced`,
