@@ -24,7 +24,6 @@ RoslynSentinel.Common/SymbolNotFoundDetail.cs
 RoslynSentinel.Common/SymbolValidator.cs
 RoslynSentinel.Common/SymbolWireResolver.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
-RoslynSentinel.Common/ValidateAndApplyService.cs
 RoslynSentinel.Common/WorkspaceReloadFailure.cs
 RoslynSentinel.Common/WriteRefusal.cs
 RoslynSentinel.Common/WriteToolAdviceHelper.cs

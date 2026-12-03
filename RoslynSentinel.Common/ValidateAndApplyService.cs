@@ -6,7 +6,6 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
-using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Common;
 
@@ -73,7 +72,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         catch (Exception ex)
         {
             logger.LogError(ex, "ValidateAndApply pre-image read failed for {OperationName}", operationName);
-            return new ApplyOutcome(null, ToolErrorMapper.ToResultError(ex, workspaceManager, $"{operationName} pre-image read"), dryRun);
+            return new ApplyOutcome(null, ToolErrorDetail.ToResultError(ex, $"{operationName} pre-image read"), dryRun);
         }
 
         // Write-path tripwire for post-edit reformatting, run before the compile gate so a dry run
@@ -133,7 +132,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         catch (Exception ex)
         {
             logger.LogError(ex, "ValidateAndApply pre-validate failed for {OperationName}", operationName);
-            return new ApplyOutcome(null, ToolErrorMapper.ToResultError(ex, workspaceManager, $"{operationName} pre-validate"), dryRun);
+            return new ApplyOutcome(null, ToolErrorDetail.ToResultError(ex, $"{operationName} pre-validate"), dryRun);
         }
 
         // Eval-only auto-correction. `changes` is reassigned to the corrected COPY on success; the caller's dictionary is never mutated.

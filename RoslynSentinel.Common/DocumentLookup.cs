@@ -45,7 +45,7 @@ public enum DocumentLookupStatus
 /// FileCandidates carries the ranked file candidates of a not-found lookup (null when built without them).
 /// Tool-layer callers use <see cref="ToResultError"/>; engine-layer callers use
 /// <see cref="GetDocumentOrThrow"/>, which throws the matching <see cref="ToolException"/> subclass so
-/// <see cref="ToolErrorMapper"/> reports the right error code.
+/// <c>ToolErrorMapper</c> reports the right error code.
 /// </summary>
 public sealed record DocumentLookupResult(
     DocumentLookupStatus Status,
