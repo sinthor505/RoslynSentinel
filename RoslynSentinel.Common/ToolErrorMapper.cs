@@ -24,20 +24,7 @@ public static class ToolErrorMapper
     /// <param name="context">Short label prefixed to the message (e.g. "ApplyDiff diff apply for 'Foo.cs'").</param>
     public static ResultError ToResultError(Exception ex, ISolutionProvider workspaceManager, string context)
     {
-        // Error-policy side channel, text-neutral: records the missing-target kind on the ambient call context.
-        if (ex is ToolNotFoundException notFound)
-            ToolCallContext.Current?.RecordMissingTarget(notFound.MissingTargetKind);
-        var (code, message) = ToCodeAndMessage(ex, workspaceManager, context);
-        // The structured payload (ambiguous candidates, snippet failure detail, failed diff hunks) is
-        // small and capped by the engine, far under the offload threshold, and ToResultError is
-        // synchronous, so it is inlined rather than offloaded.
-        var detail = (ex as IOperationError)?.StructuredDetail;
-        // Detail carries ex.Message only when Message does not already embed it (ToCodeAndMessage
-        // currently always does, so Detail is normally null) - avoids sending the same text twice.
-        var extraDetail = ex.Message.Length > 0 && !message.Contains(ex.Message, StringComparison.Ordinal) ? ex.Message : null;
-        if (detail is { Count: > 0 })
-            return new ResultError(code, message, extraDetail, StructuredDetail: detail);
-        return new ResultError(code, message, extraDetail);
+        return ToolErrorDetail.ToResultError(ex, context);
     }
 
     /// <summary>
@@ -47,27 +34,6 @@ public static class ToolErrorMapper
     /// </summary>
     public static string ToErrorMessage(Exception ex, ISolutionProvider workspaceManager, string context)
     {
-        var (_, message) = ToCodeAndMessage(ex, workspaceManager, context);
-        return message;
-    }
-
-    private static (string Code, string Message) ToCodeAndMessage(Exception ex, ISolutionProvider workspaceManager, string context)
-    {
-        if (ex is ToolException toolEx)
-        {
-            return (toolEx.ErrorCode, $"{context} failed: {toolEx.Message}");
-        }
-
-        if (ex is OperationCanceledException)
-        {
-            return (ToolErrorCode.Cancelled, $"{context} was cancelled before it finished. Data: {ex.Message}");
-        }
-
-        if (ex is TimeoutException)
-        {
-            return (ToolErrorCode.TimedOut, $"{context} timed out before it finished. Data: {ex.Message}");
-        }
-
-        return (ToolErrorCode.Exception, $"{context} failed unexpectedly ({ex.GetType().Name}). Data: {ex.Message}");
+        return ToolErrorDetail.ToErrorMessage(ex, context);
     }
 }
