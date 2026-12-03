@@ -13,6 +13,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
