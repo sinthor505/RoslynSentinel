@@ -30,6 +30,7 @@
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.Basic\RoslynSentinel.Engines.Basic.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tools.Basic\RoslynSentinel.Tools.Basic.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Services.Basic\RoslynSentinel.Services.Basic.csproj" />
   </ItemGroup>
 
   <ItemGroup>

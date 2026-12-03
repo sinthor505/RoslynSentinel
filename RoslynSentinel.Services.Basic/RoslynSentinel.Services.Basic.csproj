@@ -10,6 +10,15 @@
   <ItemGroup>
     <ProjectReference Include="..\RoslynSentinel.Services.Core\RoslynSentinel.Services.Core.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.Basic\RoslynSentinel.Engines.Basic.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Git\RoslynSentinel.Git.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Engines.Core\RoslynSentinel.Engines.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RoslynSentinel.Tools.Basic" />
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Git" />
   </ItemGroup>
 
   <ItemGroup>

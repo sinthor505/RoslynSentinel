@@ -33,6 +33,7 @@
     <ProjectReference Include="..\RoslynSentinel.Tests\RoslynSentinel.Tests.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tests.Support.Advanced\RoslynSentinel.Tests.Support.Advanced.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tests.Support.Basic\RoslynSentinel.Tests.Support.Basic.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Services.Basic\RoslynSentinel.Services.Basic.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tools.Advanced\RoslynSentinel.Tools.Advanced.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tools.Experimental\RoslynSentinel.Tools.Experimental.csproj" />
   </ItemGroup>
