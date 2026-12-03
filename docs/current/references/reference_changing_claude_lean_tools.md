@@ -17,7 +17,7 @@ Every tool is registered; the exposed surface is the registry filtered by a name
 | On demand (hidden until `McpToolsetControl(names: [...], enabled: true)`) | Any registered tool, class or shipped toolset name; nothing to declare. |
 | Merged replacements | In claude-lean `MethodSignature` and `ConstructorParameter` are not listed. `ParameterEdit` (`Tools.Basic/ParameterEditTools.cs`) replaces them, `Declaration` likewise replaces ModifyModifier, ChangeAccessibility, ModifyAttribute and ModifyBaseType; the originals stay reachable by name. |
 
-Behaviour changes go in the shared impl or engine (for MethodSignature: `Tools.Basic/RefactoringSignatureService.cs`), and every mode sees them. `ParameterEditTools` delegates to the same impl.
+Behaviour changes go in the shared impl or engine (for MethodSignature: `Services.Basic/Refactoring/RefactoringSignatureService.cs`), and every mode sees them. `ParameterEditTools` delegates to the same impl.
 
 ### 2. Edit points by kind of change
 

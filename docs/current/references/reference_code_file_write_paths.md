@@ -156,8 +156,8 @@ compile validation, the collateral-change check, dry-run and a diff, then calls 
 | --- | --- | --- |
 | `ValidateAndApplyHelper` | Common | Shared validate-then-apply wrapper. Reached by `GenerationTools` (via its private `ValidateAndApplyAsync`) and, by name and call-count, by the refactoring `*Service` classes (`RefactoringStructuralService`, `RefactoringSignatureService`, `RefactoringExtractionDocsService`) and `AdvancedRefactoringTools` (not individually traced) |
 | `WholeFileWriteTools` | Tools.Basic | `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff` |
-| `WorkspaceFileEditService` | Tools.Basic | Direct calls from `UndoChange`, `ReplaceSnippet`, `ReplaceSnippetBatch`, `CreateFile` |
-| `WorkspaceProjectManagementService` | Tools.Basic | Direct call from `SafeDeleteUnusedSymbol` |
+| `WorkspaceFileEditService` | Services.Basic | Direct calls from `UndoChange`, `ReplaceSnippet`, `ReplaceSnippetBatch`, `CreateFile` |
+| `WorkspaceProjectManagementService` | Services.Basic | Direct call from `SafeDeleteUnusedSymbol` |
 | `CommentingTools` | Tools.Advanced | Two direct calls in `RunAsync` |
 | `MsToolAugmentEngine` | Engines.Basic | Format/using-sort helpers; see the sanctioned fallback below |
 | `AsyncBatchEngine`, `AsyncifyTools` | Engines.Advanced, Tools.Advanced | Batch async-migration operations |

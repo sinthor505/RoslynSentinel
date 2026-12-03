@@ -162,14 +162,13 @@ or turn number; unverified causes are hypotheses. Load the `failure-analysis` sk
 
 ## Architecture
 
-Tool and project tables are generated into `docs/generated/`. Before changing server source (request
-pipeline, write chokepoint, tool registration, workspace manager) read
-`docs/current/references/reference_architecture_map.md`; if it and the source disagree, trust the source
-and fix the map.
+Before changing server source (request pipeline, write chokepoint, tool registration, workspace manager)
+read `docs/current/references/reference_architecture_map.md`; if it and the source disagree, trust the
+source and fix the map.
 
 - **Layering is one-way:** `Common` <- `Git` <- `Engines.*` <- `Services.*` <- `Tools.*` <- `Server.*` (`RoslynSentinel.<Layer>.<Flavor>`).
   `Git`: git readers, Git engine, worktree harness. `Engines.Core`: engine logic shared by both engine flavors, one folder per area; references only `Common`. Engines hold Roslyn logic with no MCP types; Tools
-  hold `[McpServerToolType]` classes; Server is hosting/DI only. `AgentLoop` (agent harness) references only `Common`;
+  hold `[McpServerToolType]` classes; Basic `*Service` classes live in `Services.Basic`; Server is hosting/DI only. `AgentLoop` (agent harness) references only `Common`;
   `Utilities.PlanStepRunner` references only `Common`, `Git` and `AgentLoop`.
 - **Sibling projects cannot see each other** (`Tools.Advanced` not `Tools.Basic`; `Engines.Basic` not
   `Engines.Advanced`). Shared engine logic goes to `Engines.Core`,

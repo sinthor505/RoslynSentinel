@@ -39,28 +39,28 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | 146 `ToolErrorMapper.ToResultError` call sites in tool projects: Tools.Basic 75, Tools.Advanced 61, Tools.Experimental 10 (for example `Tools.Basic/AdminTools.cs:496`, `Tools.Advanced/AdvancedRefactoringTools.cs:122`, `Tools.Experimental/CodeTransformTools.cs:196`) | see left | mapper renders |
 | Central call-tool filter, general branch | `Server.Advanced/CallToolFailureHandler.cs:78` | mapper renders |
 | `ToErrorMessage`, string stored in `OperationItemRecord.Reason` and `FailureDetail.Reason` | `Tools.Advanced/AsyncifyTools.cs:3955` | mapper renders (string form) |
-| Member replace / remove / add enum member: mapped, then a tool-layer hint appended (counted in the 146). Moved, see these anchors (was `:709,809,928`) | `Tools.Basic/RefactoringStructuralService.cs:711-712,811-812,930-931` | mapper renders; tool-layer hint allowed |
+| Member replace / remove / add enum member: mapped, then a tool-layer hint appended (counted in the 146). Moved, see these anchors (was `:709,809,928`) | `Services.Basic/Refactoring/RefactoringStructuralService.cs:711-712,811-812,930-931` | mapper renders; tool-layer hint allowed |
 | Pre-image read and pre-validate catches, kernel call. Moved, see these anchors (was `:76,136`) | `Common/ValidateAndApplyService.cs:75,135` | accepted gap: un-rendered, no facts expected (hypothesis, from reading only) |
 | `JsonException` branch, `ex.Message` direct | `Server.Advanced/CallToolFailureHandler.cs:75` | tool/server text, allowed |
 | `UnknownToolError` (`:99-144`), `ToolCallHint.Call` at `:116,117,131,142` | `Server.Advanced/CallToolFailureHandler.cs:99` | tool/server text, allowed |
-| `BuildAmbiguousMethodError` result; container miss result | `Tools.Basic/WorkspaceReadNavigationService.cs:292,405` | tool/server text, allowed |
+| `BuildAmbiguousMethodError` result; container miss result | `Services.Basic/Navigation/WorkspaceReadNavigationService.cs:292,405` | tool/server text, allowed |
 | `new ResultError(InvalidArgument, ex.Message)` | `Tools.Advanced/AsyncifyTools.cs:160,260` | tool text or engine text without hints, accepted gap (Phase 5) |
 | `GetPublicApiSurface failed: {ex.Message}` | `Tools.Advanced/ScanTools.cs:1149` | same |
-| MoveFile `WriteLockBusy` result | `Tools.Basic/WholeFileWriteService.cs:942` | same |
-| ConstructorParameter `UnresolvedCallSites` result | `Tools.Basic/RefactoringSignatureService.cs:546` | same |
-| ListWorkspaceSolutions result; LoadSolution timeout result | `Tools.Basic/WorkspaceProjectManagementService.cs:283,875` | same |
-| Batch path: catches at `:304,435,563` call `AddEngineFailures` (`:177-190`, `perEditErrors.Add(ex.Message)` at `:189`), then `BatchFailureMessage.Compose` at `:318,466,577` | `Tools.Basic/RefactoringStructuralService.cs` | engine text bypassing the mapper, accepted gap (Phase 5) |
+| MoveFile `WriteLockBusy` result | `Services.Basic/FileEdits/WholeFileWriteService.cs:942` | same |
+| ConstructorParameter `UnresolvedCallSites` result | `Services.Basic/Refactoring/RefactoringSignatureService.cs:546` | same |
+| ListWorkspaceSolutions result; LoadSolution timeout result | `Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs:283,875` | same |
+| Batch path: catches at `:304,435,563` call `AddEngineFailures` (`:177-190`, `perEditErrors.Add(ex.Message)` at `:189`), then `BatchFailureMessage.Compose` at `:318,466,577` | `Services.Basic/Refactoring/RefactoringStructuralService.cs` | engine text bypassing the mapper, accepted gap (Phase 5) |
 | `BatchEditFailure` record, and 24 construction sites feeding the batch path (for example `:313,320,337`) | `Common/ToolException.cs:346` (moved, was `:342`); `Engines.Basic/DeclarationModifierEngine.cs` | same; hints are lost twice (the per-edit catch builds a string, the tool layer re-catches) |
 | Re-throws that copy a message (list below) | see below | accepted gap (D-Q5): copy `EngineHints` when the area converts |
-| `Build` and `RunTest` `ToolException` and `Exception` catches build a `ResultError` directly | `Tools.Basic/WorkspaceBuildTestService.cs:492,497,596,601` | Build/RunTest, deferred to 4.2 |
+| `Build` and `RunTest` `ToolException` and `Exception` catches build a `ResultError` directly | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:492,497,596,601` | Build/RunTest, deferred to 4.2 |
 | Build/RunTest throw texts (for example gate-busy throws) | `Engines.Basic/BuildEngine.cs:339`, `Engines.Basic/TestRunEngine.cs:228` | Build/RunTest, deferred to 4.2 |
 | `SubAgentLaunchException` (derives from `Exception`, `Tools.Advanced/SubAgentRunNaming.cs:73`) | `Tools.Advanced/SubAgentService.cs:106`, `Tools.Advanced/SubAgentEvalService.cs:91` | out of the exception family, no action |
 
-| ReplaceSnippet batch: per-edit `catch (ToolException)` copies `toolEx.Message` into a list, later composed with `BatchFailureMessage.Compose` | `Tools.Basic/WorkspaceFileEditService.cs:2503,2512,2586` | engine text bypassing the mapper, accepted gap (Phase 5) |
-| LoadSolution general catch uses `toolEx.Message` in its own `ResultError` | `Tools.Basic/WorkspaceProjectManagementService.cs:878-888` | engine text bypassing the mapper, accepted gap (Phase 5) |
+| ReplaceSnippet batch: per-edit `catch (ToolException)` copies `toolEx.Message` into a list, later composed with `BatchFailureMessage.Compose` | `Services.Basic/FileEdits/WorkspaceFileEditService.cs:2503,2512,2586` | engine text bypassing the mapper, accepted gap (Phase 5) |
+| LoadSolution general catch uses `toolEx.Message` in its own `ResultError` | `Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs:878-888` | engine text bypassing the mapper, accepted gap (Phase 5) |
 | Scan detector `catch (ArgumentException)` returns `aex.Message` (not a `ToolException` catch) | `Tools.Advanced/ScanTools.cs:803-808` | tool/server text, allowed |
 | Miss exception built by `MemberRefactoringNotFound`, then re-wrapped with its message (a re-throw in effect) | `Engines.Basic/SignatureEditEngine.cs:441-442,497-498` | accepted gap (D-Q5) |
-| Verification build result embeds `ex.Message` | `Tools.Basic/WorkspaceBuildTestService.cs:348` | Build/RunTest, deferred to 4.2 |
+| Verification build result embeds `ex.Message` | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:348` | Build/RunTest, deferred to 4.2 |
 
 The last five rows were not in the plan's Appendix A (found 2026-12-02); the owner accepted their classes the same day.
 
@@ -74,7 +74,7 @@ A re-throw builds a new exception from the old message, so `EngineHints` is drop
 | file:line | Note |
 | --- | --- |
 | `Engines.Basic/SymbolNavigationEngine.cs:1640,2015` | appends a find-references next call |
-| `Tools.Basic/WorkspaceFileEditService.cs:1936,1941` | appends a rejected-origin or rewrite note |
+| `Services.Basic/FileEdits/WorkspaceFileEditService.cs:1936,1941` | appends a rejected-origin or rewrite note |
 | `Engines.Basic/TestInstanceLauncher.cs:327` | prefixes the build-did-not-run sentence |
 | `Engines.Basic/TestRunEngine.cs:173` | appends "RunTest needs a loaded solution." |
 | `Engines.Basic/TestRunEngine.cs:228` | gate busy, `busy.Message` |

@@ -1,6 +1,6 @@
 # Plan: Move the Basic `*Service` classes from `Tools.Basic` into `RoslynSentinel.Services.Basic`
 
-**Status:** IN PROGRESS 2026-12-03. Steps 1-7 done (35ccc908..6fb63306); paused before Step 8 at the owner's request.
+**Status:** IN PROGRESS 2026-12-03. Steps 1-12 done (35ccc908..222195d2 plus the docs commit); Step 13 (verify and close) left.
 
 ## Problem
 
@@ -207,6 +207,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
 - Done when: `LoadSolution(forceReload: true)` loads; `Build` 0 errors on the solution; `ArchitectureDocFreshnessTests` passes.
 - Defaults: no existing reference or grant is removed.
 - Effort: S
+- Done: 7d2bf181
 
 ### Step 9 - Move the 39 remaining files
 - Files: Appendix A except `SearchRelationshipResults.cs`; plus `PathComparisonRatchetTests.cs:215-216`,
@@ -222,6 +223,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
   `OutlineMeasurementTests` (an `[Explicit]` method) resolves to an existing file (`Glob`); the `UndoChange` id is recorded.
 - Defaults: no per-file fallback; a refusal the facts do not explain is `TOOL-GAP:` and stops the run.
 - Effort: M
+- Done: b4348d60 (UndoChange ids: move `2ad30052`, path re-keys `bea53301`; after Step 10 use git revert)
 
 ### Step 10 - Area namespaces
 - Files: every file under the seven folders of `RoslynSentinel.Services.Basic`, plus their referencers
@@ -235,6 +237,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
   `RoslynSentinel.Tools.Basic.<moved type>`; `LayeringRatchetTests` and the `Tests.Server` project pass (tool schemas unchanged).
 - Defaults: leftover `using RoslynSentinel.Tools.Basic;` lines that still compile are left.
 - Effort: M
+- Done: a4a41ff8
 
 ### Step 11 - Guard test (D4)
 - Files: `RoslynSentinel.Tests.Tools.Basic/ToolsBasicProjectContentTests.cs` (new)
@@ -246,6 +249,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
 - Done when: the test passes.
 - Defaults: no allow-list.
 - Effort: S
+- Done: 222195d2
 
 ### Step 12 - Docs
 - Files: `CLAUDE.md`; in `docs/current/references/`: `reference_architecture_map.md`, `reference_exception_wire_routes.md`,
@@ -261,6 +265,7 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
   `docs/current/references/` for `Tools\.Basic[/\\.]<moved name>` (Appendix A) returns nothing (14 hits in 4 files on 2026-12-02).
 - Defaults: closed plans, findings and the dated survey tables of `reference_not_found_error_inventory.md` are not edited.
 - Effort: S
+- Done: this commit (CLAUDE.md 15,355 bytes; the generator script changed no `docs/generated/` file)
 
 ### Step 13 - Verify and close
 - Files: this plan, the roadmap, TODO.md
