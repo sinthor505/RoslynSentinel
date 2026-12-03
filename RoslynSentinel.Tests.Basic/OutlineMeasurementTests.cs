@@ -49,7 +49,7 @@ public class OutlineMeasurementTests
             $"walk time baseline: median {median} ms over {TimedPasses} passes, {texts.Count} files, {declarations} declarations");
 
         // Size part (Step 9b): flat List<OutlineItem> JSON vs nested OutlineGroupResult JSON, same source.
-        ReportSize(root, "RoslynSentinel.Tools.Basic/WorkspaceReadNavigationService.cs");
+        ReportSize(root, "RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs");
         ReportSize(root, ResolveEngineFile(root));
 
         Assert.That(texts.Count, Is.GreaterThan(0));
