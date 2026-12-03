@@ -487,6 +487,7 @@ public class RefactoringEngineFormatCharacterizationTests
         Assert.That(text, Does.Contain("public class B\n{\n    public int Y;\n}"));
     }
 
+    // TODO flaky: failed only in the 2026-12-03 full-solution run (appended type kept LF in a CRLF document), passed alone.
     [Test]
     public async Task AddTopLevelType_NoNamespace_CrlfDocument_IsLfResultInCrlf_ByteExact()
     {
