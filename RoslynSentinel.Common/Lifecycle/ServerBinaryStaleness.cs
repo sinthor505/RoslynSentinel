@@ -47,6 +47,7 @@ public static class ServerBinaryStaleness
         "RoslynSentinel.Common/",
         "RoslynSentinel.Git/",
         "RoslynSentinel.Engines.",
+        "RoslynSentinel.Services.",
         "RoslynSentinel.Tools.",
         "RoslynSentinel.Server.",
         "Directory.Build.props",
