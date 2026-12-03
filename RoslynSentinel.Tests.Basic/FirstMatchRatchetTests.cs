@@ -22,6 +22,7 @@ public class FirstMatchRatchetTests
     projectName == "RoslynSentinel.Common"
     || projectName == "RoslynSentinel.Git"
     || projectName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
+    || projectName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
     || projectName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);
 
     private static string? InvokedMemberName(InvocationExpressionSyntax invocation) => invocation.Expression switch
@@ -44,7 +45,7 @@ public class FirstMatchRatchetTests
         };
     }
 
-    // Parses every non-test production .cs file under RoslynSentinel.Common, Engines.* and Tools.*,
+    // Parses every non-test production .cs file under RoslynSentinel.Common, Engines.*, Services.* and Tools.*,
     // skipping bin, obj and Worktree folders. Returned in relative-path order for stable messages.
     private static List<(string RelativePath, SyntaxNode Root)> ParseProductionSources()
     {
