@@ -22,9 +22,11 @@ public static class ToolErrorMapper
     /// directly instead of returning null from a chokepoint property); kept for call-site compatibility.
     /// </param>
     /// <param name="context">Short label prefixed to the message (e.g. "ApplyDiff diff apply for 'Foo.cs'").</param>
+    // The ISolutionProvider parameter is kept for call-site compatibility.
     public static ResultError ToResultError(Exception ex, ISolutionProvider workspaceManager, string context)
     {
-        return ToolErrorDetail.ToResultError(ex, context);
+        var result = ToolErrorDetail.ToResultError(ex, context);
+        return result with { Message = AppendHints(ex, result.Message) };
     }
 
     /// <summary>
@@ -34,6 +36,18 @@ public static class ToolErrorMapper
     /// </summary>
     public static string ToErrorMessage(Exception ex, ISolutionProvider workspaceManager, string context)
     {
-        return ToolErrorDetail.ToErrorMessage(ex, context);
+        return AppendHints(ex, ToolErrorDetail.ToErrorMessage(ex, context));
+    }
+
+    // Append-only: without facts no hint discovery runs and the message is returned unchanged.
+    private static string AppendHints(Exception ex, string message)
+    {
+        if (ex is not ToolException { EngineHints.Count: > 0 } toolEx)
+        {
+            return message;
+        }
+
+        var sentences = HintDiscovery.RenderHints(toolEx.EngineHints);
+        return sentences.Count > 0 ? message + " " + string.Join(" ", sentences) : message;
     }
 }
