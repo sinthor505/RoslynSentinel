@@ -135,6 +135,12 @@ public class ServerBinaryStalenessTests
     }
 
     [Test]
+    public void ParseGitLog_CommitTouchingServices_IsIncluded()
+    {
+        Assert.That(Hashes("abc1234\tFix services\nRoslynSentinel.Services.Basic/x.cs\n\n"), Is.EqualTo(new[] { "abc1234" }));
+    }
+
+    [Test]
     public void ParseGitLog_MultiFileCommits_MatchOnAnyPathAndKeepLogOrder()
     {
         const string log =

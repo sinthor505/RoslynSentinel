@@ -85,6 +85,7 @@ public class TestInstanceLauncherGitStampTests
     [TestCase("RoslynSentinel.Engines.Basic/sub/new.cs", "untracked file in a new directory matching the Engines.* glob")]
     [TestCase("RoslynSentinel.Tools.Basic/new.cs", "untracked file matching the Tools.* glob")]
     [TestCase("RoslynSentinel.Server.Advanced/new.cs", "untracked file matching the Server.* glob")]
+    [TestCase("RoslynSentinel.Services.Basic/new.cs", "untracked file matching the Services.* glob")]
     public void ChangeUnderServerSource_IsDirty(string changedPath, string why)
     {
         Write("RoslynSentinel.Common/a.cs", "a\n");
