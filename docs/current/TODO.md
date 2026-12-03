@@ -8,7 +8,6 @@ In-flight slices.
 
 - [IN-PROGRESS] Shorten the verification loop (2026-11-21) - fast and full runs done; left: Step 13 gate (from 2026-11-29) and E-row sharding - [plan](plans/plan_shorten_verification_loop.md)
 - [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - master plan ordering the Common splits, the "engines report facts, tool layer writes text" fix, test selection and the Build/RunTest move (on-hold draft: plans/plan_isolate_build_test_area_into_own_project.md); DRAFT, phase order awaits owner review; Phases 0.1, 1, 2, 3 and 5.1 done (layering proposal APPROVED 2026-11-29: proposals/proposal_engines_report_facts_tool_layer_writes_text.md); next Phase 4.0 (plan APPROVED 2026-11-29), then the 4.1 pilot; effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
-- [READY] Pilot the exception channel, roadmap Phase 4.1b (2026-12-02) - mapper kernel stays in Common, ToolErrorMapper moves to Services.Core and renders exception facts, ThreadSafetyEngine:131 converted end to end; 10 step rows, run `/implement-plan` in a fresh chat; effort M - [plan](plans/plan_services_exception_channel_pilot.md)
 
 ## P2 Next
 

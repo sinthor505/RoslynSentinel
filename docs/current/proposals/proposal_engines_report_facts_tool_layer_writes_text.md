@@ -1,6 +1,6 @@
 # Engines report typed facts; the tool layer names tools and writes the text
 
-**Status:** APPROVED 2026-11-29; Phase 4.1 (the docs-engine pilot) implemented 2026-12-02 ([plan](../plans/closed/plan_services_docs_engine_pilot.md)). The layering design is settled (82 questions; Q89 moved to the tool-list review session, Q93-Q96 deferred
+**Status:** APPROVED 2026-11-29; Phase 4.1 (the docs-engine pilot) implemented 2026-12-02 ([plan](../plans/closed/plan_services_docs_engine_pilot.md)), Phase 4.1b (the exception channel) implemented 2026-12-02 ([plan](../plans/closed/plan_services_exception_channel_pilot.md)). The layering design is settled (82 questions; Q89 moved to the tool-list review session, Q93-Q96 deferred
 to before Phase 5 ends) and readiness-reviewed clean at df2b36b7; the Phase 4.0 and 4.1 plans are written from it. Phase 3 of
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md); design only, no implementation steps.
 
@@ -516,7 +516,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - **D-Q110: a throw site attaches facts through an `init` property on the exception base.** Shape:
     `throw new ToolNotFoundException(msg) { EngineHints = [new DocHint(DocHintKey.IdNotFound)] }`; no subclass constructor changes. No wrapping
     constructor exists (the base has only `ctor(string)`), so a re-throw site copies the old exception's `EngineHints` itself when its area
-    converts (Phase 5; reworded 2026-12-02 by D-Q5 of `plans/plan_services_exception_channel_pilot.md`; makes the Q58 default concrete). The
+    converts (Phase 5; reworded 2026-12-02 by D-Q5 of `plans/closed/plan_services_exception_channel_pilot.md`; makes the Q58 default concrete). The
     sites are listed in `references/reference_exception_wire_routes.md`. Rejected: B (an optional constructor parameter through
     the 23 subclasses).
     Anchors moved since this proposal was written (checked 2026-12-02 at aee5ea57): the two `Common` mapper callers

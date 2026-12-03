@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Pilot the exception channel (roadmap Phase 4.1b) - resolved (2026-12-02)
+
+Pilot the exception channel, roadmap Phase 4.1b (2026-12-02) - mapper kernel stays in Common, ToolErrorMapper moves to Services.Core and renders exception facts, ThreadSafetyEngine:131 converted end to end; 10 step rows, run `/implement-plan` in a fresh chat; effort M - [plan](plans/closed/plan_services_exception_channel_pilot.md)
+
+Evidence: aee5ea57, ea7dfad3; plans/closed/plan_services_exception_channel_pilot.md
+
 ## Cut Tests.Git wall time - resolved (2026-12-02)
 
 Cut Tests.Git wall time (2026-12-02) - move the 7 process-state fixtures (145 results) into a new `RoslynSentinel.Tests.Git.ProcessState` project so their 3.4-minute serial tail overlaps the main Git project (probe: Tests.Git alone 5m21 after the split vs about 9 min), then a gated Part B parallelizes 5 large fixtures only if Step 6 still measures above 6 min; supersedes the Tests.Git parts of the parked full-run-speed plan below (its D41 reversed); 11 step rows, run `/implement-plan` in a fresh chat; effort M - [plan](plans/plan_git_tests_wall_time_split_and_parallel.md)

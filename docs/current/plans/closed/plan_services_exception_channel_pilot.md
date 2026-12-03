@@ -1,15 +1,15 @@
 # Plan: Pilot the exception channel (Phase 4.1b): exceptions carry facts, the Services layer writes the hint text
 
-**Status:** IN PROGRESS 2026-12-02. Steps 1-4b done (a3c3100b, ab244125, 6135a6a8, 8d688c5f, 60fdff25, 6120371a).
+**Status:** IMPLEMENTED 2026-12-02. a3c3100b, ab244125, 6135a6a8, 8d688c5f, 60fdff25, 6120371a, 01ca0a91, 0feab836, aee5ea57, ea7dfad3. Full run at aee5ea57: only the 5 failures that predate the plan (INBOX 2026-12-01 23:30).
 
 ## Problem
 
 Phase 4.1 proved the fact channel for results (`DocTrailerEngine` reports facts, `Services.Core` renders them). Exceptions still write tool text
 themselves (`ToolCallHint.Call` inside the message passed to a `ToolException`), and the mapper that turns them into wire text
 (`ToolErrorMapper.ToResultError`, `ToErrorMessage`, `Common/ToolErrorMapper.cs`, namespace `RoslynSentinel.Services.Core`) sits in `Common` with no
-render step. Source: roadmap [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), "Phase 4.1b"; design basis
+render step. Source: roadmap [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), "Phase 4.1b"; design basis
 D-Q38, D-Q61, D-Q99, D-Q110, D-Q111 in
-[proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md).
+[proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md).
 
 Goal: the mapper moves to the `Services.Core` project and renders the facts an exception carries; the exception base gains an `init`
 `EngineHints` slot; one exception site (`ThreadSafetyEngine.cs:131`) is converted end to end with unchanged wire text; every route from an exception
@@ -157,6 +157,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 5 - Move the mapper to Services.Core and add the render step
+- Done: 01ca0a91
 - Files: `RoslynSentinel.Common/ToolErrorMapper.cs` (moves to `RoslynSentinel.Services.Core/ToolErrorMapper.cs`, then edited); `RoslynSentinel.Tools.Advanced/RoslynSentinel.Tools.Advanced.csproj` and `RoslynSentinel.Tools.Experimental/RoslynSentinel.Tools.Experimental.csproj` (add `<ProjectReference Include="..\RoslynSentinel.Services.Core\RoslynSentinel.Services.Core.csproj" />` each); then (dispatcher) `docs/generated/architecture_projects.md` regenerated.
 - Depends on: Step 4b, Step 3
 - Effect: text-neutral (no exception carries facts yet, so the render step appends nothing; the 146 call sites keep the type name and namespace).
@@ -166,6 +167,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: M (`implementer-senior`)
 
 ### Step 5t - Test the mapper render and the renderer (T1-T5)
+- Done: 0feab836
 - Files: `RoslynSentinel.Tests.Tools.Basic/ToolErrorMapperRenderTests.cs` (new), `RoslynSentinel.Tests.Tools.Basic/ThreadSafetyHintRenderingTests.cs` (new). Both reference `Services.Core` and `Services.Basic` already (`Tests.Tools.Basic.csproj:49-50`).
 - Depends on: Step 5, Step 3
 - Effect: text-neutral.
@@ -175,6 +177,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 6 - Convert the exception site
+- Done: aee5ea57
 - Files: `RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs` (`:128-132`, in `ConvertLockToSemaphoreSlimAsync`).
 - Depends on: Step 1, Step 3, Step 5
 - Effect: text-neutral on an unrestricted surface (the wire text is identical, pinned by T0 and the existing pin); on a restricted surface where `GetMethodSource` is not callable the sentence is omitted (D-Q92).
@@ -184,6 +187,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 7 - Docs and close-out
+- Done: ea7dfad3
 - Files: `docs/current/plans/plan_roadmap_layering_and_project_splits.md` (Phase 4.1b status and Done lines; Phase 4.1c and 4.2 keep their text); `docs/current/proposals/proposal_engines_report_facts_tool_layer_writes_text.md` (reword D-Q110 per D-Q5, note the moved anchors: `ValidateAndApplyService.cs:76,136`, `BatchEditFailure` at `ToolException.cs:342` built in `DeclarationModifierEngine.cs`, render context at `ServiceRegistrationExtensionsBasic.cs:1032`); `docs/current/references/reference_exception_wire_routes.md` (final check, status CURRENT).
 - Depends on: Steps 2, 6
 - Effect: text-neutral.

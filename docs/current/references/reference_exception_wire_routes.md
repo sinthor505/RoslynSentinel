@@ -1,6 +1,6 @@
 # Reference: routes from an exception to wire text
 
-**Status:** CURRENT 2026-12-02. Checked against source at HEAD aee5ea57 (Step 7 of [plan_services_exception_channel_pilot.md](../plans/plan_services_exception_channel_pilot.md)).
+**Status:** CURRENT 2026-12-02. Checked against source at HEAD aee5ea57 (Step 7 of [plan_services_exception_channel_pilot.md](../plans/closed/plan_services_exception_channel_pilot.md)).
 
 ## Purpose
 
