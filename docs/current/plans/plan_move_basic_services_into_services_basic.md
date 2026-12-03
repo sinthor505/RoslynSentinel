@@ -1,6 +1,6 @@
 # Plan: Move the Basic `*Service` classes from `Tools.Basic` into `RoslynSentinel.Services.Basic`
 
-**Status:** APPROVED 2026-12-03. Designed with the owner; independent readiness review has no blockers. Not started.
+**Status:** IN PROGRESS 2026-12-03. Step 1 (baseline) done. Designed with the owner; owner away for the run.
 
 ## Problem
 
@@ -97,6 +97,13 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
 - Done when: run id, commit, per-project test counts and the failing set are written into this step.
 - Defaults: a failure is recorded, not fixed.
 - Effort: S
+- Done: run 2026-12-03 00:14-00:39 at 76fbe632, result id `ce3dec153f2e4a05bf3ca273bccc6f22`. 13,971 tests: 13,428 passed, 6 failed,
+  537 skipped. Per project total: `Tests` 1086, `Advanced` 1406, `Asyncify` 151, `Basic` 2748, `Battery.Advanced` 349, `Battery.Basic` 237,
+  `ErrorVariants` 404, `Git` 1265, `Git.ProcessState` 145, `Harness` 1022, `ModelEval` 643, `Server` 1219, `Tools.Advanced` 548,
+  `Tools.Basic` 2748. Failing set: `CsprojEdgeWriterTests.Splice_LfFileWithoutBom_KeepsLfAndIsIdempotent`;
+  `EditArmToolSurfaceTests.ArmHiddenTools_ReturnsAFreshCaseInsensitiveSetPerCall`;
+  `ClaudeLeanModeTests.ParseHideTools_SplitsTrimsDropsEmptyEntries_AndIsCaseInsensitive`;
+  `EditEffectNoteWiringTests.Enter_SymbolTool_SetsTermAndIndex_ButNoTargetFile` (3 cases: LocateSymbol, RenameSymbol, MoveMember).
 
 ### Step 2 - First move and namespace change, by the main session (D5)
 - Files: `RoslynSentinel.Tools.Basic/SearchRelationshipResults.cs` -> `RoslynSentinel.Services.Basic/Navigation/SearchRelationshipResults.cs`
