@@ -4,9 +4,6 @@ using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tools.Basic;
 
-// A top-level type's file is renamed together with the type (paths relative to the solution root where one is loaded).
-public sealed record RenameSymbolFileRenamed(string From, string To);
-
 // Decision 7 step 3 (plan_split_workspace_refactoring_tools_for_di.md): MCP-surface half of the
 // RefactoringStructuralTools/Service pair. All method bodies delegate one-line to _service; all original
 // [McpServerTool]/[Produces]/[Description] attributes are preserved verbatim from RefactoringStructuralTools.cs.

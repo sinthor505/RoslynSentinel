@@ -1,0 +1,32 @@
+namespace RoslynSentinel.Tools.Basic;
+
+public class DocListResult : IOperationResult
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsError => Error is not null;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => IsError ? ErrorCode ?? ToolErrorCode.Exception : null;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ErrorCode
+    {
+        get; set;
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Message => Error;
+
+    public List<string> Files { get; set; } = [];
+    public int Count
+    {
+        get; set;
+    }
+    public string? Error
+    {
+        get; set;
+    }
+}
