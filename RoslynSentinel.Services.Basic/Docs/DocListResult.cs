@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Docs;
 
 public class DocListResult : IOperationResult
 {

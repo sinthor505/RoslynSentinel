@@ -2,8 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;

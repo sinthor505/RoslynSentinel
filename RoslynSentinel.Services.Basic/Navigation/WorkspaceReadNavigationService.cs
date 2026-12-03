@@ -18,7 +18,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Navigation;
 
 /// <summary>Return payload for <c>GetMethodSourceTool</c>.</summary>
 public record MethodSourceResult

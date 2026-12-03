@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;

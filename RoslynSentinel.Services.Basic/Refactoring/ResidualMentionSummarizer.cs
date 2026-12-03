@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// RenameSymbol wire projection of the residual-mention scan (owner ruling D2: targeted and small). The full list can

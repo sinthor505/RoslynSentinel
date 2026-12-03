@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Git;
+using RoslynSentinel.Services.Basic.GitOps;
 
 namespace RoslynSentinel.Tools.Basic;
 

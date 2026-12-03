@@ -8,7 +8,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Navigation;
 
 public class SymbolRelationshipService
 {

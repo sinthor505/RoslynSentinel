@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tools.Basic;
 

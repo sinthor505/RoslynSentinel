@@ -2,7 +2,7 @@
 // unrelated paths stay joined, and a single path is returned unchanged.
 
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

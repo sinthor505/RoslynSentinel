@@ -3,6 +3,7 @@ using System.ComponentModel;
 using RoslynSentinel.Common.Configuration;
 
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Services.Basic.Docs;
 
 namespace RoslynSentinel.Tools.Basic;
 

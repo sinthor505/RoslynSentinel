@@ -7,6 +7,8 @@ using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Docs;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 

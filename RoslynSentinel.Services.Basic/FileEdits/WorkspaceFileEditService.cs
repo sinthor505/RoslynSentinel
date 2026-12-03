@@ -11,10 +11,11 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.FileEdits;
 
 /// <summary>
 /// Plain DI-constructed implementation backing the file-edit tools on WorkspaceTools. Method bodies moved

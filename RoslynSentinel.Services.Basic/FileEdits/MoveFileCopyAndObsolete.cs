@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.FileEdits;
 
 /// <summary>
 /// The copyAndObsolete branch of MoveFile for a .cs source: the checks (<see cref="CopyAndObsoleteChecks"/>), the best-effort caller migration

@@ -1,6 +1,11 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 
 namespace Microsoft.Extensions.DependencyInjection;

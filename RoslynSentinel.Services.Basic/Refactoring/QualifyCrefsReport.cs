@@ -2,7 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>One project's QualifyCrefsTool outcome.</summary>
 /// <param name="Project">The project.</param>

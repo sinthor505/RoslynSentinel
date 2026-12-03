@@ -9,6 +9,10 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
 
 namespace RoslynSentinel.Tools.Basic;
 /// <summary>

@@ -5,7 +5,7 @@ using System.Linq;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.BuildTest;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

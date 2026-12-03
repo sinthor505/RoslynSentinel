@@ -15,7 +15,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 
 // SolutionItemFile, ProjectInfoEntry, ProjectFilesAndDependencies, SolutionItemsAllResult remain
 // declared in WorkspaceTools.cs (their original declaration site) to avoid a CS0101

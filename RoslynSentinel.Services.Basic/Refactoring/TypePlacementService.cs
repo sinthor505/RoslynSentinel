@@ -3,7 +3,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// Backs TypePlacementTools: validates the tool arguments, runs <see cref="TypeConsumersEngine"/>

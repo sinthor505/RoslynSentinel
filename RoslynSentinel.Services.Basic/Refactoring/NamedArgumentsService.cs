@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// Converts positional call arguments to named arguments (<c>M(1, 2)</c> -> <c>M(a: 1, b: 2)</c>)

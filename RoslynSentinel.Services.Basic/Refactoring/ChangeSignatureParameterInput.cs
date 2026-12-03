@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// Wire-shape input for one entry in <c>ChangeSignatureTool</c>'s <c>parameters</c> array. Flat and

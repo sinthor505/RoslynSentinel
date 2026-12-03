@@ -8,6 +8,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Git;
+using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 

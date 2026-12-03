@@ -1,6 +1,6 @@
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.GitOps;
 
 /// <summary>
 /// Decorates an <see cref="IGitOperations"/> so every result passes through <see cref="GitHintText.Apply{T}"/>, which renders

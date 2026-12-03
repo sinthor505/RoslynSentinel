@@ -2,7 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

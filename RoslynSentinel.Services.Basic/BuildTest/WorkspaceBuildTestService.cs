@@ -4,10 +4,11 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.BuildTest;
 
 /// <summary>
 /// Plain DI-constructed implementation backing the build/test tools on WorkspaceTools. Method bodies moved

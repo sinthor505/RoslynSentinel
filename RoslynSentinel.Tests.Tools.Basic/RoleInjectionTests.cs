@@ -11,6 +11,10 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.GitOps;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

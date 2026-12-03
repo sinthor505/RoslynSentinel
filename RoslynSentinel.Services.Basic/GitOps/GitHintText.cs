@@ -1,7 +1,7 @@
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.GitOps;
 
 /// <summary>
 /// Renders the tool-side hint text (sentences and call fragments that name other tools) for the keys the Git engine

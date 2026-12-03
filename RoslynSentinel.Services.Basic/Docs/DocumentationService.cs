@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Docs;
 
 // TODO stale header: DocumentationService is the service behind DocumentationTools, not a tool class (left from the Step 2 extraction)
 

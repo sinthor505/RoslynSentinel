@@ -3,7 +3,8 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Git;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Docs;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

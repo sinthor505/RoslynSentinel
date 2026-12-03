@@ -1,5 +1,5 @@
 using RoslynSentinel.Common;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.GitOps;
 using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

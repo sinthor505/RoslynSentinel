@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.GitOps;
 
 /// <summary>
 /// Branch, checkout, remote (push/fetch/pull), tag, stash and worktree operations, split out of the

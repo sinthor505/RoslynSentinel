@@ -7,7 +7,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.BuildTest;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

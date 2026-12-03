@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// Result of <c>RetargetForwarderCallers</c>: the applied change plus what the retarget did per call site,

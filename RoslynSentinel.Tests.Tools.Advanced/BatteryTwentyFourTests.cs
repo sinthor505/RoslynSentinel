@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;

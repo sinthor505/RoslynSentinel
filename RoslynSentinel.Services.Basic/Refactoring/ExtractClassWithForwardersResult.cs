@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// Result of <c>ExtractClassWithForwarders</c>: the applied change plus the warnings the extraction raised

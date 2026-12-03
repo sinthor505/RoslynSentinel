@@ -13,7 +13,7 @@ using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Navigation;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;

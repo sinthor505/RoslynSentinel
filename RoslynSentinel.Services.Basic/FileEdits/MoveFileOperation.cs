@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.FileEdits;
 
 /// <summary>The operation name MoveFile writes under, and the pattern of the operation blobs that name produces.</summary>
 internal static class MoveFileOperation

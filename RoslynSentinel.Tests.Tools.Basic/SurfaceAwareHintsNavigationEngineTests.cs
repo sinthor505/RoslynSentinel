@@ -1,7 +1,7 @@
 using NUnit.Framework;
 
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Basic;
 

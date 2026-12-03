@@ -5,7 +5,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618

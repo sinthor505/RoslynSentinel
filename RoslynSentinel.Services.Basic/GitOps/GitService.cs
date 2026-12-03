@@ -4,7 +4,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.GitOps;
 
 public class GitService
 {

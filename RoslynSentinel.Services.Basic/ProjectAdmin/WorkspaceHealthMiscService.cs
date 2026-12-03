@@ -7,10 +7,11 @@ using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 
 /// <summary>
 /// Plain DI-constructed implementation backing the health/misc tools on WorkspaceTools. Method bodies moved

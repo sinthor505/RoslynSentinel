@@ -2,8 +2,9 @@ using System.Text.Json;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Git;
+using RoslynSentinel.Services.Basic.FileEdits;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.GitOps;
 
 /// <summary>
 /// Info findings that say which deleted path and which untracked path of a <c>Git(operation: status)</c> result are one file moved:

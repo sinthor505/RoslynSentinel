@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// Semantic find-replace with three operations. invertBoolean renames a bool property or field and

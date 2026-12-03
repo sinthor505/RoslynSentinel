@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.FileEdits;
 
 /// <summary>
 /// Process-wide memory of the lines the server itself rewrote in a file (a lifted rename, a RenameSymbol), so a later ReplaceSnippet whose

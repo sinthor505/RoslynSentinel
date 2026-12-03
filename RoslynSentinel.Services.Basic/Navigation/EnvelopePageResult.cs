@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Navigation;
 
 /// <summary>
 /// One page of one node of a stored <see cref="ResultWrapperType.Envelope"/> result: <c>GetLargeResult</c> by <c>path</c>.

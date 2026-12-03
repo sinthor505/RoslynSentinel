@@ -3,7 +3,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Basic;
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>One test project's apply outcome as reported by <c>TagTestCategoriesTool(dryRun: false)</c>.</summary>
 /// <param name="Project">The test project.</param>
