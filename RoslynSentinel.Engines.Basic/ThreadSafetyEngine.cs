@@ -127,9 +127,10 @@ public class ThreadSafetyEngine
 
         if (method.Body == null)
         {
-            throw new ToolNotFoundException(
-                $"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied), so it holds no lock statement to convert. {ToolCallHint.Call("GetMethodSource", ("filePath", filePath), ("methodName", methodName))} shows the method as declared.",
-                MissingTargetKinds.MethodBody, methodName);
+            throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied), so it holds no lock statement to convert.", MissingTargetKinds.MethodBody, methodName)
+            {
+                EngineHints = [new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, filePath, methodName)]
+            };
         }
 
         var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() ?? throw new ToolNotFoundException(
