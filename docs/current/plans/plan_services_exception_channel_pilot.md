@@ -1,6 +1,6 @@
 # Plan: Pilot the exception channel (Phase 4.1b): exceptions carry facts, the Services layer writes the hint text
 
-**Status:** APPROVED 2026-12-02. Mapper kernel stays in Common, `ToolErrorMapper` moves to `Services.Core` and renders exception facts, `ThreadSafetyEngine.cs:131` is converted end to end; readiness review clean at 83e8ba30.
+**Status:** IN PROGRESS 2026-12-02. Steps 1-4b done (a3c3100b, ab244125, 6135a6a8, 8d688c5f, 60fdff25, 6120371a).
 
 ## Problem
 
@@ -97,6 +97,7 @@ Sizing (`.claude/implementer-tiers.json`: depth tier D1 = 3 files, 10 edits, 25 
 Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Step 4a. The dispatcher builds once per pair.
 
 ### Step 1 - Pin today's full sentence through the tool (T0)
+- Done: a3c3100b
 - Files: `RoslynSentinel.Tests.Server/ThreadSafetyEngineMissTests.cs` (class `ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase`, existing pin at `:69-79`).
 - Depends on: none
 - Effect: text-neutral (a new test only).
@@ -106,6 +107,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 2 - Write the route inventory reference doc (D-Q7)
+- Done: ab244125
 - Files: `docs/current/references/reference_exception_wire_routes.md` (new; follow `docs/current/templates/README.md`, references folder).
 - Depends on: none
 - Effect: text-neutral (docs only).
@@ -115,6 +117,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 3 - Contract: the exception slot, the fact type and its renderer
+- Done: 6135a6a8
 - Files: `RoslynSentinel.Common/ToolException.cs` (add `using RoslynSentinel.Common.EngineHints;`; add the property to `public abstract class ToolException : Exception, IOperationError` after `StructuredDetail`, `:32`); `RoslynSentinel.Engines.Basic/ThreadSafetyHint.cs` (new, namespace `RoslynSentinel.Engines.Basic`); `RoslynSentinel.Services.Basic/ThreadSafetyHintRendering.cs` (new, namespace `RoslynSentinel.Services.Basic`).
 - Depends on: none. Pairs with: Step 1.
 - Effect: text-neutral (new members, nothing throws the fact yet).
@@ -124,6 +127,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 3t - Test the slot (T6)
+- Done: 8d688c5f
 - Files: `RoslynSentinel.Tests.Basic/ToolExceptionHintsTests.cs` (new).
 - Depends on: Step 3. Pairs with: Step 4a.
 - Effect: text-neutral.
@@ -133,6 +137,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 4a - The kernel in Common
+- Done: 60fdff25
 - Files: `RoslynSentinel.Common/ToolErrorDetail.cs` (19 lines, `public static class ToolErrorDetail`, namespace `RoslynSentinel.Common`); `RoslynSentinel.Common/ToolErrorMapper.cs` (74 lines).
 - Depends on: none. Pairs with: Step 3t.
 - Effect: text-neutral.
@@ -142,6 +147,7 @@ Pairs (disjoint files, different projects): Step 1 with Step 3; Step 3t with Ste
 - Effort: S
 
 ### Step 4b - Cut the Common references to the mapper
+- Done: 6120371a
 - Files: `RoslynSentinel.Common/ValidateAndApplyService.cs` (`:9` using, `:76`, `:136`; the TODO comments at `:72`, `:132` stay and move up one line); `RoslynSentinel.Common/DocumentLookup.cs` (`:48` cref); `docs/known-services-namespace-users.txt` (line 27, `RoslynSentinel.Common/ValidateAndApplyService.cs`).
 - Depends on: Step 4a
 - Effect: text-neutral (same code, same message text: the kernel builds the identical `ResultError`).
