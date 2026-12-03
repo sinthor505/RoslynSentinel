@@ -24,7 +24,7 @@ public class SemanticFindReplaceService
         SemanticReplaceEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<SemanticFindReplaceTools> logger,
+        ILogger logger,
         ValidateAndApplyService validateAndApply)
     {
         _engine = engine;

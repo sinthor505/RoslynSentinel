@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;

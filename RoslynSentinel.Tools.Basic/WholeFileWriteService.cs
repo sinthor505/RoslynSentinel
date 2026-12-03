@@ -18,14 +18,14 @@ public class WholeFileWriteService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
     private readonly DiffEngine _diffEngine;
-    private readonly ILogger<WholeFileWriteTools> _logger;
+    private readonly ILogger _logger;
     // Which tools this server can serve; null (unit tests, hosts without a surface) = treat every tool as callable.
     private readonly ActiveToolSurface? _activeToolSurface;
     private readonly IEdgeGateLeaseSource? _edgeGateLeaseSource;
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
     private readonly ValidateAndApplyService _validateAndApply;
 
-    public WholeFileWriteService(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, IEdgeGateLeaseSource? edgeGateLeaseSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
+    public WholeFileWriteService(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger logger, SymbolNavigationEngine symbolNavigationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, IEdgeGateLeaseSource? edgeGateLeaseSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _activeToolSurface = activeToolSurface;
         _edgeGateLeaseSource = edgeGateLeaseSource;

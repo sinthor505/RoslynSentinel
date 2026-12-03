@@ -13,7 +13,7 @@ public class GitService
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     public GitService(IWorkspaceManager workspaceManager,
-        ILogger<GitTools> logger,
+        ILogger logger,
         IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _gitOperations = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));

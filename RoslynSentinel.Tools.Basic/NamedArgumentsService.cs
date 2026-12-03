@@ -23,7 +23,7 @@ public class NamedArgumentsService
         NamedArgumentsEngine engine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<NamedArgumentsTools> logger,
+        ILogger logger,
         ValidateAndApplyService validateAndApply)
     {
         _engine = engine;

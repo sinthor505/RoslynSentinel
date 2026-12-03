@@ -15,7 +15,7 @@ public class GitRemoteService
     private readonly IGitOperations _gitOperations;
 
     public GitRemoteService(IWorkspaceManager workspaceManager,
-        ILogger<GitRemoteTools> logger)
+        ILogger logger)
     {
         _gitOperations = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
     }

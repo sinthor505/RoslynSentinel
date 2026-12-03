@@ -6,7 +6,7 @@ using RoslynSentinel.Services.Core;
 namespace RoslynSentinel.Tools.Basic;
 
 /// <summary>
-/// Backs <see cref="TestCategoryTaggingTools"/>: validates the tool arguments, runs the read-only
+/// Backs TestCategoryTaggingTools: validates the tool arguments, runs the read-only
 /// <see cref="TestCategoryTaggingEngine"/> planner and either shapes its plan into a paged report (dryRun: solution-wide
 /// summary, or one test project's detail) or applies it through <see cref="TestCategoryApplyEngine"/> (one validated
 /// write batch per test project). Never throws; every failure is a structured

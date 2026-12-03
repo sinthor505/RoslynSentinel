@@ -17,7 +17,7 @@ public class WholeFileWriteTools
     public WholeFileWriteTools(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, IEdgeGateLeaseSource? edgeGateLeaseSource = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _workspaceTools = workspaceTools;
-        _wholeFileWriteService = new WholeFileWriteService(workspaceManager, workspaceTools, validationEngine, diffEngine, logger, symbolNavigationEngine, validateAndApply, activeToolSurface, edgeGateLeaseSource: edgeGateLeaseSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
+        _wholeFileWriteService = new WholeFileWriteService(workspaceManager, validationEngine, diffEngine, logger, symbolNavigationEngine, validateAndApply, activeToolSurface, edgeGateLeaseSource: edgeGateLeaseSource, editAttributionLedgerProvider: editAttributionLedgerProvider);
     }
 
     [McpServerTool(Name = "WriteFile")]

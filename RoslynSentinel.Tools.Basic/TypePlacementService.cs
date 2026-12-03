@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 namespace RoslynSentinel.Tools.Basic;
 
 /// <summary>
-/// Backs <see cref="TypePlacementTools"/>: validates the tool arguments, runs <see cref="TypeConsumersEngine"/>
+/// Backs TypePlacementTools: validates the tool arguments, runs <see cref="TypeConsumersEngine"/>
 /// and shapes its result for the caller.
 /// </summary>
 public class TypePlacementService

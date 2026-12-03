@@ -16,14 +16,14 @@ public class DocumentationService
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly SentinelHostOptions _hostOptions;
-    private readonly ILogger<DocumentationTools> _logger;
+    private readonly ILogger _logger;
 
     private const int MaxDocBytes = 512 * 1024;   // 512 KB
 
     public DocumentationService(
         IWorkspaceManager workspaceManager,
         SentinelHostOptions hostOptions,
-        ILogger<DocumentationTools> logger)
+        ILogger logger)
     {
         _workspaceManager = workspaceManager;
         _hostOptions = hostOptions;
