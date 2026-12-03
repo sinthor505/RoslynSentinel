@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Snippets;
 
@@ -30,6 +31,9 @@ public abstract class ToolException : Exception, IOperationError
 
     /// <summary>Wire-safe payload objects for the tool layer; null when there is none. Subtypes override.</summary>
     public virtual IReadOnlyList<object>? StructuredDetail => null;
+
+    /// <summary>Facts the Services layer renders into sentences; a re-throw copies it when its area converts. Empty when the throw site reports none.</summary>
+    public IReadOnlyList<IEngineHint> EngineHints { get; init; } = [];
 }
 
 /// <summary>
