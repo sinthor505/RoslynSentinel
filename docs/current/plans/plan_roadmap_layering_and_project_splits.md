@@ -5,7 +5,7 @@ commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b and 5.1; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
-- Next: Phase 4.1c (git hints). Phase 5.2 is also unblocked.
+- Next: Phase 5.2 (plan APPROVED 2026-12-03), then Phase 4.1c (git hints); 4.1c and 4.2 wait for 5.2 (owner, 2026-12-02).
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below.
 - Test baseline: the closing full run of Phase 4.1b (aee5ea57) has 5 failures that predate that plan, so the 0-failure baseline does not hold today.
 
@@ -280,13 +280,22 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: M
 
 ### Phase 5.2 - The Basic `*Service` classes move to `RoslynSentinel.Services.Basic` (D-Q79, D-Q49)
-- Doc: to be written after Phase 4.1 (which creates `Services.Core`) and Phase 5.1.
+- Doc: [plan_move_basic_services_into_services_basic.md](plan_move_basic_services_into_services_basic.md) (APPROVED 2026-12-03; 13 steps).
 - Depends on: Phase 4.1, Phase 5.1 (both met 2026-12-02)
 - Effect: text-neutral.
-- Change: the 18 Basic `*Service` classes (12 earlier, 6 from Phase 5.1) plus `DocumentationService` (Phase 4.1) move by the mechanical route of
-  the splitting reference.
-- Done when: `Tools.Basic` holds only tool classes and their wiring.
+- Change: the 20 Basic `*Service` classes and their 15 helper files move into seven area sub-namespaces of `Services.Basic`, after the upward
+  dependencies on tool files are removed. Runs before Phases 4.1c and 4.2 (owner, 2026-12-02).
+- Done when: `Tools.Basic` holds only tool classes, their wiring and types only tools use; a guard test keeps `*Service` types out.
 - Effort: M
+
+### Phase 5.2b - Service tests move to `*Service` test projects (owner, 2026-12-02)
+- Doc: to be written after Phase 5.2.
+- Depends on: Phase 5.2
+- Effect: text-neutral (tests only).
+- Change: tests in the `*Tools` test projects that call a `*Service` directly move into new `*Service` test projects. Measured 2026-12-02 (tests
+  that call a service only): `Tests.Tools.Basic` 31 files / 311 tests, `Tests.Git` 7 / 171, `Tests` 1 / 6; files that also use a tool class
+  need a per-file decision.
+- Effort: DS
 
 ### Phase 6 - Rest of Common
 - Doc: several plans and one proposal (the workspace manager), written after Phase 5 shows which inbound uses are gone.

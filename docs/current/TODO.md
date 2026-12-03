@@ -14,6 +14,9 @@ In-flight slices.
 
 Committed, not started.
 
+- [READY] Move the Basic `*Service` classes into `Services.Basic`, roadmap Phase 5.2 (2026-12-03) - 35 files into seven area sub-namespaces; run `/implement-plan`; effort M - [plan](plans/plan_move_basic_services_into_services_basic.md)
+- [OPEN] Move service tests into new `*Service` test projects, roadmap Phase 5.2b (2026-12-02) - after Phase 5.2; tests that call a `*Service` directly leave the `*Tools` test projects; effort DS - [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
+
 - [OPEN] Weak-model tax audit (2026-12-01) - inventory mandatory guard params (`reason`), model-guard filters (LoopLatch, OrientationBreaker, ErrorPolicy, HaltStamp) and weak-model hint verbosity; per item keep, move behind a weak-model mode/assistance level, or make optional (CLAUDE.md Mission "training wheels"); effort M - [idea](ideas/idea_weak_model_tax_audit.md)
 - [OPEN] Haiku 5.5 implementer tier evals and subagent setup (2026-12-01) - replay completed plans on a worktree with growing slices of differing shapes (depth, breadth, mixed, scaffolding, tests) until Haiku 5.5 struggles (errors, stuck, hallucination, false completion, skipped steps), then raise `implementer-tiers.json` caps and relax the hook's brief checks on that evidence; effort L - [idea](ideas/idea_haiku55_implementer_tier_limit_evals.md)
 - [OPEN] Playbook runner (2026-12-01) - in-process runner for JSON tool-call playbooks (built tools from `ToolRegistry`, live call-tool filter chain folded around `InvokeAsync`); proposal APPROVED 2026-12-01 (gated tools callable when listed, model guards skipped, on by default for Claude); next `/plan-design` in a fresh chat; effort M - [proposal](proposals/proposal_playbook_runner.md)
