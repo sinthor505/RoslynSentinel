@@ -1,12 +1,12 @@
 # Plan: Move the Basic `*Service` classes from `Tools.Basic` into `RoslynSentinel.Services.Basic`
 
-**Status:** IN PROGRESS 2026-12-03. Steps 1-12 done (35ccc908..222195d2 plus the docs commit); Step 13 (verify and close) left.
+**Status:** IMPLEMENTED 2026-12-03. Steps 1-13: 35ccc908, 146a5e02, 0287d5b6, 458098e9, 0b41b973, 2ada3095, 6fb63306, 7d2bf181, b4348d60, a4a41ff8, 222195d2, f6f78f59, b396c6f4. Closing full run: 13,974 tests, no failure caused by this plan.
 
 ## Problem
 
-Roadmap [Phase 5.2](plan_roadmap_layering_and_project_splits.md): the Basic `*Service` classes still live in `RoslynSentinel.Tools.Basic`,
+Roadmap [Phase 5.2](../plan_roadmap_layering_and_project_splits.md): the Basic `*Service` classes still live in `RoslynSentinel.Tools.Basic`,
 although the layer project meant to hold them, `RoslynSentinel.Services.Basic`, exists since Phase 4.1 (D-Q79, D-Q49, D-Q66, D-Q85 of
-[the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)). Phases 4.1 and 5.1 closed on 2026-12-02.
+[the layering proposal](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)). Phases 4.1 and 5.1 closed on 2026-12-02.
 
 Goal: `Tools.Basic` holds only tool classes, its DI registration file, and types that only tools use. Wire text, DTO properties and tool
 schemas do not change. Log category strings of the moved classes change with their namespace (no filter on them was found).
@@ -278,6 +278,12 @@ Grounding (2026-12-02, two `explore-tier2` passes, sonnet; text search, nothing 
   `ServerBinaryStalenessTests` test); `servedSha` is the final commit and every live call succeeds. Then close the plan (`plans/closed/`), update the roadmap and TODO.md, and close TODO.md's "CLAUDE.md is 7 bytes over" entry (Step 12 fixes it).
 - Defaults: a new failure is fixed only if this plan caused it, in its own commit.
 - Effort: S
+- Done: full run at f6f78f59, result id `7228e86899644232b13afb88b375ce91`: 13,974 tests (Step 1 plus 3), 13,427 passed, 10 failed,
+  537 skipped. Six are the Step 1 set. Four more, none caused by this plan: `ParityN1_Property` and
+  `AddTopLevelType_NoNamespace_CrlfDocument_IsLfResultInCrlf_ByteExact` pass alone (noted b396c6f4);
+  `ProjectsArchitectureDocFreshness` and `McpServerStatusWireSizeTests.ListingAndSettingsFitWholeThreshold` pass in a clean worktree of
+  f6f78f59 (the main tree held another change: `RoslynSentinel.slnx` plus three untracked `CodeFixAnalyzer` projects). Live: `servedSha`
+  a4a41ff8, the last commit that touched server source (not stale); one call per area succeeded.
 
 ## Out of scope
 

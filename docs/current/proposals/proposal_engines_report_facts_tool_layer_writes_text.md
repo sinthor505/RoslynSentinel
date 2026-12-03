@@ -1,6 +1,6 @@
 # Engines report typed facts; the tool layer names tools and writes the text
 
-**Status:** APPROVED 2026-11-29; Phase 4.1 (the docs-engine pilot) implemented 2026-12-02 ([plan](../plans/closed/plan_services_docs_engine_pilot.md)), Phase 4.1b (the exception channel) implemented 2026-12-02 ([plan](../plans/closed/plan_services_exception_channel_pilot.md)). The layering design is settled (82 questions; Q89 moved to the tool-list review session, Q93-Q96 deferred
+**Status:** APPROVED 2026-11-29; Phase 4.1 (the docs-engine pilot) implemented 2026-12-02 ([plan](../plans/closed/plan_services_docs_engine_pilot.md)), Phase 4.1b (the exception channel) implemented 2026-12-02 ([plan](../plans/closed/plan_services_exception_channel_pilot.md)), Phase 5.2 (the Basic services move) implemented 2026-12-03 ([plan](../plans/closed/plan_move_basic_services_into_services_basic.md)). The layering design is settled (82 questions; Q89 moved to the tool-list review session, Q93-Q96 deferred
 to before Phase 5 ends) and readiness-reviewed clean at df2b36b7; the Phase 4.0 and 4.1 plans are written from it. Phase 3 of
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md); design only, no implementation steps.
 

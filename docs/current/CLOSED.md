@@ -8,6 +8,18 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## CLAUDE.md over its size budget - resolved (2026-12-03)
+
+CLAUDE.md is 7 bytes over its 15,360-byte budget (2026-12-02) - the Services layer was added to the layering line in Phase 4.1 (owner D20 postponed trimming); run the `tidy-guidance` skill, then `scripts/Test-GuidanceHygiene.ps1` must report no SIZE-OVER; effort S
+
+Evidence: f6f78f59 (Step 12 of plan_move_basic_services_into_services_basic): 15,355 bytes, no size finding
+
+## Move the Basic service classes into Services.Basic (Phase 5.2) - resolved (2026-12-03)
+
+Move the Basic `*Service` classes into `Services.Basic`, roadmap Phase 5.2 (2026-12-03) - 35 files into seven area sub-namespaces; run `/implement-plan`; effort M - [plan](plans/closed/plan_move_basic_services_into_services_basic.md)
+
+Evidence: 35ccc908..222195d2, f6f78f59, b396c6f4; full run 13,974 tests; ToolsBasicProjectContentTests; plans/closed/plan_move_basic_services_into_services_basic.md
+
 ## Pilot the exception channel (roadmap Phase 4.1b) - resolved (2026-12-02)
 
 Pilot the exception channel, roadmap Phase 4.1b (2026-12-02) - mapper kernel stays in Common, ToolErrorMapper moves to Services.Core and renders exception facts, ThreadSafetyEngine:131 converted end to end; 10 step rows, run `/implement-plan` in a fresh chat; effort M - [plan](plans/closed/plan_services_exception_channel_pilot.md)

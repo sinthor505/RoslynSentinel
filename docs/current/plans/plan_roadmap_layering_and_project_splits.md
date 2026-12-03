@@ -3,11 +3,11 @@
 **Status:** DRAFT 2026-11-27, updated 2026-12-02. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps".
 
-- Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b and 5.1; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
+- Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
-- Next: Phase 5.2 (plan APPROVED 2026-12-03), then Phase 4.1c (git hints); 4.1c and 4.2 wait for 5.2 (owner, 2026-12-02).
+- Next: Phase 4.1c (git hints) and Phase 4.2; Phase 5.2 closed 2026-12-03.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below.
-- Test baseline: the closing full run of Phase 4.1b (aee5ea57) has 5 failures that predate that plan, so the 0-failure baseline does not hold today.
+- Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
 
 ## Problem
 
@@ -280,7 +280,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: M
 
 ### Phase 5.2 - The Basic `*Service` classes move to `RoslynSentinel.Services.Basic` (D-Q79, D-Q49)
-- Doc: [plan_move_basic_services_into_services_basic.md](plan_move_basic_services_into_services_basic.md) (APPROVED 2026-12-03; 13 steps).
+- Doc: [plan_move_basic_services_into_services_basic.md](closed/plan_move_basic_services_into_services_basic.md) (IMPLEMENTED 2026-12-03; 7d2bf181, b4348d60, a4a41ff8, 222195d2 and earlier steps).
 - Depends on: Phase 4.1, Phase 5.1 (both met 2026-12-02)
 - Effect: text-neutral.
 - Change: the 20 Basic `*Service` classes and their 15 helper files move into seven area sub-namespaces of `Services.Basic`, after the upward
