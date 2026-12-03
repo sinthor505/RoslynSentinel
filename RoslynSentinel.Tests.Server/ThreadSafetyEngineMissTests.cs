@@ -1,3 +1,5 @@
+using RoslynSentinel.Services.Core.Hints;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -21,6 +23,8 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
             public int Read() => _n;
         }
         """;
+
+    private const string Tail = " shows the method as declared.";
 
     [Test]
     public async Task MakeMethodThreadSafe_NearMethodName_OffersTheRankedRetry()
@@ -76,5 +80,16 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
         Assert.That(message, Does.Contain("Method 'Read' in"));
         Assert.That(message, Does.Contain("has no block body"));
         Assert.That(message, Does.Contain("GetMethodSource("));
+    }
+
+    [Test]
+    public async Task ConvertLockToSemaphoreSlim_ExpressionBodiedMethod_PinsFullSentence()
+    {
+        var path = SetSource("Counter.cs", Counter);
+
+        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim"));
+
+        Assert.That(message, Does.Contain("holds no lock statement to convert."));
+        Assert.That(message, Does.EndWith(ToolCallHint.Call("GetMethodSource", ("filePath", path), ("methodName", "Read")) + Tail));
     }
 }
