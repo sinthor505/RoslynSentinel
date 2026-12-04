@@ -18,6 +18,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public sealed class DocumentationWireShapeTests
 {
     private static readonly string[] EngineOnlyNames = ["facts", "hintsRendered", "outcome"];
+    // TODO test names below still say "EngineHints" (now Facts); rename when HintsRendered is removed (plan_render_hints_at_top_layer Step 9b)
 
     [Test]
     public async Task WireShape_DocTrailerScanResult_OmitsEngineHintsHintsRenderedOutcome()
