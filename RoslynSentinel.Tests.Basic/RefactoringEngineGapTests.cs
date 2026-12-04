@@ -12,8 +12,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
 [Category("BasicRefactoringEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class RefactoringEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -21,7 +19,6 @@ public class RefactoringEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _basicRefactoringEngine = Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Basic.TestEngines.SentinelConfiguration());
     }
@@ -30,7 +27,6 @@ public class RefactoringEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     [Test]

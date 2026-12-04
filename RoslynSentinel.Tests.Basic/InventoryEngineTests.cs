@@ -18,8 +18,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 /// </summary>
 [TestFixture]
 [Category("InventoryEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class InventoryEngineTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -27,7 +25,6 @@ public class InventoryEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.InventoryEngine(_workspaceManager);
     }
@@ -36,7 +33,6 @@ public class InventoryEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     private void SetSource(string source, string fileName = "Test.cs")
     {

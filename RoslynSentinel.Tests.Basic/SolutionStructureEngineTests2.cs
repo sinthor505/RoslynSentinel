@@ -7,8 +7,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
 [Category("SolutionStructureEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class SolutionStructureEngineTests2
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -17,7 +15,6 @@ public class SolutionStructureEngineTests2
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.SolutionStructureEngine(_mgr, Basic.TestEngines.SentinelConfiguration());
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
@@ -28,7 +25,6 @@ public class SolutionStructureEngineTests2
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     [Test]

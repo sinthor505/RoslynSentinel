@@ -10,8 +10,6 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 [Category("MemberRefactoringEngine")] // sentinel:auto-category
 public class MemberRefactoringEngineTests
 {
@@ -22,7 +20,6 @@ public class MemberRefactoringEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var navEngine = Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = Basic.TestEngines.ValidationEngine(_workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
@@ -35,7 +32,6 @@ public class MemberRefactoringEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     private void SetSource(string source, string fileName = "Test.cs")
     {

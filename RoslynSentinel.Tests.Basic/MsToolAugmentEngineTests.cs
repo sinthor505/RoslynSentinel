@@ -8,8 +8,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [TestFixture]
 [Category("MsAugmentResult")] // sentinel:auto-category
 [Category("MsToolAugmentEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class MsToolAugmentEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -18,7 +16,6 @@ public class MsToolAugmentEngineTests
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.MsToolAugmentEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
@@ -29,7 +26,6 @@ public class MsToolAugmentEngineTests
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     [Test]

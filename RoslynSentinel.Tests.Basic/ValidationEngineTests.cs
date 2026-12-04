@@ -12,8 +12,6 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class ValidationEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -23,7 +21,6 @@ public class ValidationEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _diffEngine = Basic.TestEngines.DiffEngine();
         _engine = Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
@@ -37,7 +34,6 @@ public class ValidationEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     [Test]

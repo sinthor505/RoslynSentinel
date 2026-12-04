@@ -10,8 +10,6 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 [Category("DiscoveryEngine")] // sentinel:auto-category
 [Category("SearchResult")] // sentinel:auto-category
 public class SemanticSearchEngineTests
@@ -21,7 +19,6 @@ public class SemanticSearchEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.DiscoveryEngine(_workspaceManager);
     }
@@ -30,7 +27,6 @@ public class SemanticSearchEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     private void SetSource(string source, string fileName = "Test.cs")
     {

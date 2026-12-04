@@ -8,8 +8,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
 [Category("StructuralRefinementEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class StructuralRefinementEngineTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -18,7 +16,6 @@ public class StructuralRefinementEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -27,7 +24,6 @@ public class StructuralRefinementEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     [Test]

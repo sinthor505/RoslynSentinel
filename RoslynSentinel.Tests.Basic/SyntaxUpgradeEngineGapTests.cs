@@ -12,8 +12,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
 [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class SyntaxUpgradeEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -21,7 +19,6 @@ public class SyntaxUpgradeEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -30,7 +27,6 @@ public class SyntaxUpgradeEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task ConvertSwitchExpressionToStatementAsync_FileWithSwitchExpr_ThrowsNotImplemented()

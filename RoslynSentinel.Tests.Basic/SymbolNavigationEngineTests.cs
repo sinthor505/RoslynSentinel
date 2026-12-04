@@ -12,8 +12,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [TestFixture]
 [Category("ReadonlyFieldCandidate")] // sentinel:auto-category
 [Category("SymbolNavigationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class SymbolNavigationEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -21,7 +19,6 @@ public class SymbolNavigationEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
     }
@@ -30,7 +27,6 @@ public class SymbolNavigationEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task FindReadonlyFieldCandidates_NonReadonlyPrivateField_ReportsIt()
