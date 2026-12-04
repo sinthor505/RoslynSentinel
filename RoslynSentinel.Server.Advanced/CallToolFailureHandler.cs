@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -76,6 +77,7 @@ public static class CallToolFailureHandler
             : ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)
                 ? UnknownToolError(toolName, message, services)
                 : ToolErrorMapper.ToResultError(ex, null!, name);
+        error = RenderFacts(error, name, services);
         var envelope = new SentinelCallToolResult<object>
         {
             IsError = true,
@@ -89,6 +91,33 @@ public static class CallToolFailureHandler
             Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, McpJsonUtilities.DefaultOptions) }],
             IsError = true,
         };
+    }
+
+    // Appends the sentences for the error's facts; the thrown-exception counterpart of RenderingResultMarshaller. Off mode shows
+    // none (read per call). A render failure keeps the original error: it must never replace it with a second exception.
+    private static ResultError RenderFacts(ResultError error, string toolName, IServiceProvider? services)
+    {
+        if (error.Facts.Count == 0)
+        {
+            return error;
+        }
+
+        try
+        {
+            if (ResultMarshallerOptions.Mode == ResultMarshallerMode.Off || services?.GetService<FactRenderDispatcher>() is not { } dispatcher)
+            {
+                return error;
+            }
+
+            var surface = services.GetService<ActiveToolSurface>();
+            var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable);
+            return error with { Message = FactRenderDispatcher.AppendSentences(error.Message, dispatcher.Render(error.Facts, context)) };
+        }
+        catch (Exception renderFailure)
+        {
+            Debug.WriteLine($"Hint rendering failed in CallTool filter: {renderFailure}");
+            return error;
+        }
     }
 
     /// <summary>

@@ -25,8 +25,9 @@ public static class ToolErrorMapper
     // The ISolutionProvider parameter is kept for call-site compatibility.
     public static ResultError ToResultError(Exception ex, ISolutionProvider workspaceManager, string context)
     {
+        // No sentence is rendered here: the facts travel on ResultError.Facts and the server's render points append it.
         var result = ToolErrorDetail.ToResultError(ex, context);
-        return result with { Message = AppendHints(ex, result.Message), Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] };
+        return result with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] };
     }
 
     /// <summary>
@@ -36,18 +37,7 @@ public static class ToolErrorMapper
     /// </summary>
     public static string ToErrorMessage(Exception ex, ISolutionProvider workspaceManager, string context)
     {
-        return AppendHints(ex, ToolErrorDetail.ToErrorMessage(ex, context));
-    }
-
-    // Append-only: without facts no hint discovery runs and the message is returned unchanged.
-    private static string AppendHints(Exception ex, string message)
-    {
-        if (ex is not ToolException { Facts.Count: > 0 } toolEx)
-        {
-            return message;
-        }
-
-        var sentences = HintDiscovery.RenderHints(toolEx.Facts);
-        return sentences.Count > 0 ? message + " " + string.Join(" ", sentences) : message;
+        // TODO the facts of ex are dropped on the bare-string route (no fact producer reaches it today); Phase 5 owns per-item facts.
+        return ToolErrorDetail.ToErrorMessage(ex, context);
     }
 }

@@ -27,6 +27,7 @@ using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json.Nodes;
+using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -90,9 +91,16 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Wire result marshaller (plan_wire_result_marshaller.md Step 2). Registered unless the switch is off (the default is on),
         // so with ROSLYNSENTINEL_RESULT_MARSHALLER=off there is no IToolResultMarshaller and MarshalResult stays the SDK's identity.
         // Tools resolve it lazily per call from this container.
+        // The rendering decorator turns the result's engine facts into hints, then delegates to the wire marshaller.
+        // The fact renderers are registered in every mode; both render points skip rendering when the mode is off.
+        services.AddRendering();
         if (ResultMarshallerOptions.Mode != ResultMarshallerMode.Off)
         {
-            services.AddSingleton<IToolResultMarshaller, ToolResultMarshaller>();
+            services.AddSingleton<ToolResultMarshaller>();
+            services.AddSingleton<IToolResultMarshaller>(sp => new RenderingResultMarshaller(
+                sp.GetRequiredService<ToolResultMarshaller>(),
+                sp.GetRequiredService<FactRenderDispatcher>(),
+                sp.GetService<ActiveToolSurface>()));
         }
 
         // Per-tool call counters, read by McpServerStatus and updated by the telemetry filter below. Created here (not on

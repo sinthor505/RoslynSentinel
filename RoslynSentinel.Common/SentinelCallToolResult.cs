@@ -347,15 +347,8 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// </summary>
     public TSuccess? SuccessData
     {
-        get => _successData;
-        init
-        {
-            HintRenderingGuard.CheckRendered(value);
-            _successData = value;
-        }
+        get; init;
     }
-
-    private TSuccess? _successData;
 
     /// <summary><see cref="IFindingsEnvelope.HasSuccessData"/>: true when <see cref="SuccessData"/> is present. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

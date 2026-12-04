@@ -1,4 +1,10 @@
-using RoslynSentinel.Services.Core.Hints;
+using System.Reflection;
+using System.Text.Json;
+
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -24,14 +30,40 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
         }
         """;
 
-    private const string Tail = " shows the method as declared.";
+    // Routes a miss through the rendering decorator (the marshaller the server registers in mode on), over a pass-through inner
+    // marshaller so the envelope comes back unserialized.
+    private static async Task<SentinelCallToolResult<object>> RenderedAsync(SentinelCallToolResult<object> miss)
+    {
+        var marshaller = new RenderingResultMarshaller(
+            new PassThroughMarshaller(),
+            new FactRenderDispatcher(new IFactRenderer[] { new ThreadSafetyHintRenderer(), new DocHintRenderer() }),
+            null);
+        var rendered = await marshaller.MarshalAsync(
+            "ApplyMethodCodeTransform", null!, miss, typeof(SentinelCallToolResult<object>), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
+        return (SentinelCallToolResult<object>)rendered!;
+    }
+
+    // The sentence the thread-safety fact for this method renders to, built from the renderer's own output.
+    private static string Sentence(string path, string methodName) => CallBuilder.Format(
+        ((IFactRenderer)new ThreadSafetyHintRenderer()).Render(
+            new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, path, methodName),
+            new RenderContext("ApplyMethodCodeTransform", _ => true))!);
+
+    private static int Occurrences(string text, string value) => text.Split(value, StringSplitOptions.None).Length - 1;
+
+    private sealed class PassThroughMarshaller : IToolResultMarshaller
+    {
+        public ValueTask<object?> MarshalAsync(
+            string toolName, MethodInfo method, object? result, Type? returnType, JsonSerializerOptions serializerOptions, CancellationToken cancellationToken) =>
+            new(result);
+    }
 
     [Test]
     public async Task MakeMethodThreadSafe_NearMethodName_OffersTheRankedRetry()
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "make_method_thread_safe"));
+        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "make_method_thread_safe")));
 
         Assert.That(message, Does.Contain("Method 'Incrment' was not found in"));
         Assert.That(message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
@@ -42,7 +74,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "make_method_thread_safe"));
+        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "make_method_thread_safe")));
 
         Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
         Assert.That(message, Does.Contain("GetFileOutline("));
@@ -53,7 +85,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "convert_lock_to_semaphore_slim"));
+        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "convert_lock_to_semaphore_slim")));
 
         Assert.That(message, Does.Contain("Method 'Incrment' was not found in"));
         Assert.That(message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
@@ -64,7 +96,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "convert_lock_to_semaphore_slim"));
+        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "convert_lock_to_semaphore_slim")));
 
         Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
         Assert.That(message, Does.Contain("GetFileOutline("));
@@ -75,7 +107,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim"));
+        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim")));
 
         Assert.That(message, Does.Contain("Method 'Read' in"));
         Assert.That(message, Does.Contain("has no block body"));
@@ -87,9 +119,10 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim"));
+        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim")));
 
         Assert.That(message, Does.Contain("holds no lock statement to convert."));
-        Assert.That(message, Does.EndWith(ToolCallHint.Call("GetMethodSource", ("filePath", path), ("methodName", "Read")) + Tail));
+        Assert.That(message, Does.EndWith(Sentence(path, "Read")));
+        Assert.That(Occurrences(message, Sentence(path, "Read")), Is.EqualTo(1), "the sentence is appended exactly once");
     }
 }

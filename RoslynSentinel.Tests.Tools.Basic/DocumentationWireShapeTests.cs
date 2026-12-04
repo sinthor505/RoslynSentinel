@@ -38,7 +38,7 @@ public sealed class DocumentationWireShapeTests
     [Test]
     public async Task WireShape_DocTrailerIdResult_OmitsEngineHintsHintsRenderedOutcome()
     {
-        // IdNotFound renders into Message with Error left null, so the result is a success and HintsRendered is set.
+        // IdNotFound stays a fact on a success result; the hint itself is rendered by the marshaller, not by the builder.
         var core = new DocTrailerIdResult
         {
             Id = "order-pricing-plan",
@@ -47,7 +47,7 @@ public sealed class DocumentationWireShapeTests
         };
         var built = ToolResultBuilder.Build(core, DocumentationService.Fold);
         Assert.That(built.IsError, Is.False);
-        Assert.That(((DocTrailerIdResult)built.SuccessData!).HintsRendered, Is.True, "precondition: the hint was rendered");
+        Assert.That(((DocTrailerIdResult)built.SuccessData!).Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.IdNotFound), "precondition: the fact is on the result");
 
         var names = await MarshalPropertyNamesAsync(built);
 
@@ -61,9 +61,8 @@ public sealed class DocumentationWireShapeTests
     [Test]
     public async Task WireShape_DocCloseResult_OmitsEngineHintsHintsRenderedOutcome()
     {
-        // The close renderer only turns CloseIdNotFound and InvalidDocId into Error text. A CloseIdNotFound fact with Error null
-        // would make the result an error, which has no id on the wire, so this case uses IdNotFound: the close renderer does not
-        // match it, the result stays a success, and HintsRendered is still set.
+        // A CloseIdNotFound fact with Error null would make the result an error, which has no id on the wire, so this case uses
+        // IdNotFound, which keeps the result a success.
         var core = new DocCloseResult
         {
             Id = "order-pricing-plan",
@@ -72,7 +71,7 @@ public sealed class DocumentationWireShapeTests
         };
         var built = ToolResultBuilder.Build(core, DocumentationService.Fold);
         Assert.That(built.IsError, Is.False);
-        Assert.That(((DocCloseResult)built.SuccessData!).HintsRendered, Is.True, "precondition: the hint pass ran");
+        Assert.That(((DocCloseResult)built.SuccessData!).Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.IdNotFound), "precondition: the fact is on the result");
 
         var names = await MarshalPropertyNamesAsync(built);
 

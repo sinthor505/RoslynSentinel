@@ -50,7 +50,6 @@ public sealed class DocumentationFoldFactsTests
         {
             Id = "plan_x",
             Facts = [hint],
-            HintsRendered = true, // Removed with the setter check in Step 8.
         };
 
         var envelope = new SentinelCallToolResult<DocTrailerIdResult> { SuccessData = dto };

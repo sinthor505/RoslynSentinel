@@ -58,11 +58,11 @@ public sealed class DocumentationPinTests
         var result = _tools.ProjectDocTool(reason: "pin validate of an unknown doc id", DocAction.validate, DocType.documentation, name: "no-such-doc");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var message = ((DocTrailerIdResult)result.SuccessData!).Message;
-        Assert.That(message, Is.EqualTo(
+        var success = (DocTrailerIdResult)result.SuccessData!;
+        Assert.That(success.Message, Is.EqualTo(
             "No doc with ID 'no-such-doc' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; 1 docs scanned), "
-            + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match). "
-            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs and trailer IDs in use."));
+            + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match)."));
+        Assert.That(success.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.IdNotFound));
     }
 
     [Test]
@@ -72,8 +72,8 @@ public sealed class DocumentationPinTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Is.EqualTo(
-            "No doc with ID 'no-such-doc' exists under docs/ (file name without extension, case-sensitive). Nothing was changed. "
-            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs."));
+            "No doc with ID 'no-such-doc' exists under docs/ (file name without extension, case-sensitive). Nothing was changed."));
+        Assert.That(result.ErrorData.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.CloseIdNotFound));
     }
 
     [Test]
@@ -83,8 +83,8 @@ public sealed class DocumentationPinTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Is.EqualTo(
-            "A doc ID is a file name without extension: letters, digits, '_', '.' and '-' only, no path separators or spaces (for example 'plan_foo'). "
-            + "Next: " + ToolCallHint.Call("ProjectDoc", ("action", "trailers")) + " to list the docs and trailer IDs in use."));
+            "A doc ID is a file name without extension: letters, digits, '_', '.' and '-' only, no path separators or spaces (for example 'plan_foo')."));
+        Assert.That(result.ErrorData.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.InvalidDocId));
     }
 
     [Test]

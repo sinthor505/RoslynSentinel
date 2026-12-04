@@ -1,12 +1,13 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tests.Server;
 
-// Step 7 (D29): ToResultError copies a ToolException's facts onto the ResultError. Only Facts is asserted here; the mapper still
-// renders the message until Step 8, which adds the message assert.
+// Step 7 (D29): ToResultError copies a ToolException's facts onto the ResultError. Step 8: the mapper no longer renders, so the
+// message carries no hint sentence.
 [TestFixture]
 public class ToolErrorMapperFactsTests
 {
@@ -19,5 +20,6 @@ public class ToolErrorMapperFactsTests
         var result = ToolErrorMapper.ToResultError(exception, null!, "ThreadSafety test");
 
         Assert.That(result.Facts, Is.EqualTo(new IEngineHint[] { fact }));
+        Assert.That(result.Message, Does.Not.Contain(ThreadSafetyHintRenderer.Purpose));
     }
 }
