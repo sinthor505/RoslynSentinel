@@ -12,6 +12,8 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 [TestFixture]
 // Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard), which would delete files other parallel fixtures in this assembly (AssemblyInfo.cs sets ParallelScope.Fixtures) are using.
@@ -19,7 +21,7 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [Category("Battery30")]
 public class B30_RegressionTests
 {
-    private PersistentWorkspaceManager _ws = null!;
+    private FakeWorkspaceManager _ws = null!;
     private SentinelConfiguration _cfg = null!;
     private SyntaxModernizationEngine _modEngine = null!;
     private ThreadSafetyEngine _tsEngine = null!;
@@ -28,7 +30,7 @@ public class B30_RegressionTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _ws = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _ws = FakeWorkspaceManager.ReadWrite();
         _cfg = Basic.TestEngines.SentinelConfiguration();
         _modEngine = TestEnginesAdvanced.SyntaxModernizationEngine(_ws, _cfg);
         _tsEngine = Basic.TestEngines.ThreadSafetyEngine(_ws);

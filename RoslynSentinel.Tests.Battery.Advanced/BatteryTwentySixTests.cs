@@ -18,6 +18,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. BlockingCallFalsePositiveTests
@@ -36,7 +38,7 @@ public class BlockingCallFalsePositiveTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -158,7 +160,7 @@ public class AsyncVoidGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
@@ -293,7 +295,7 @@ public class LockInAsyncGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
@@ -397,7 +399,7 @@ public class ValueTaskMisuseGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
@@ -500,7 +502,7 @@ public class ExceptionHandlingGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -629,7 +631,7 @@ public class ImmutabilityGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
     [TearDown]
@@ -731,7 +733,7 @@ public class StringConcatInLoopGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -840,7 +842,7 @@ public class MissingCancellationTokenGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -932,7 +934,7 @@ public class UnsafeTypeCastGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
     }
 
@@ -1041,7 +1043,7 @@ public class FireAndForgetGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
@@ -1148,7 +1150,7 @@ public class ConfigureAwaitInLibraryGotchaTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 

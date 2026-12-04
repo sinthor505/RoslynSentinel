@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ────────────────────────────────────────────────────────────────────────────
 // Battery #14 -> AdvancedLogicEngine, AdvancedRefactoringEngine,
@@ -14,13 +16,13 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [NonParallelizable]
 public class AdvancedLogicEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private LogicSimplificationEngine _engine = null!;
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.LogicSimplificationEngine(_mgr);
     }
 
@@ -71,13 +73,13 @@ public static class MyExtensions
 [NonParallelizable]
 public class AdvancedRefactoringEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private AdvancedRefactoringEngine _engine = null!;
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AdvancedRefactoringEngine(_mgr);
     }
 
@@ -126,13 +128,13 @@ public class Greeter
 [NonParallelizable]
 public class AdvancedStructuralEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private StructuralRefactoringEngine _engine = null!;
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.StructuralRefactoringEngine(_mgr);
     }
 
@@ -191,13 +193,13 @@ public class Widget
 [NonParallelizable]
 public class AntiPatternEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private AntiPatternEngine _engine = null!;
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AntiPatternEngine(_mgr);
     }
 

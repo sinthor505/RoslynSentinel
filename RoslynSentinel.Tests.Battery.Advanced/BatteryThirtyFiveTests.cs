@@ -9,6 +9,8 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
@@ -28,7 +30,7 @@ public class BatteryThirtyFiveTests
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Basic.TestEngines.SentinelConfiguration();
         _advancedStructuralEngine = TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
         _syntaxUpgradeEngine = Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);

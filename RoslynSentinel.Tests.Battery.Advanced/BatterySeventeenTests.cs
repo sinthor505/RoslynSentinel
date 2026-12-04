@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -16,14 +18,14 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [NonParallelizable]
 public class LogicOptimizationEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private LogicSimplificationEngine _engine = null!;
 
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.LogicSimplificationEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
             [("Other.cs", "public class Other {}")]));

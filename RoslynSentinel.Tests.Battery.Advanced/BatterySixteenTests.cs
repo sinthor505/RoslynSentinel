@@ -4,6 +4,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ────────────────────────────────────────────────────────────────────────────
 // Battery #16 -> DependencyInjectionEngine,
@@ -15,13 +17,13 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [NonParallelizable]
 public class DependencyInjectionEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private DependencyInjectionEngine _engine = null!;
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.DependencyInjectionEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]));
     }
@@ -94,12 +96,12 @@ public static class ServiceExtensions
 [NonParallelizable]
 public class GranularRefactoringEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]));
     }
 
@@ -153,13 +155,13 @@ public class Calc
 [NonParallelizable]
 public class HealthOrchestrationEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private HealthOrchestrationEngine _engine = null!;
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         var config = Basic.TestEngines.SentinelConfiguration();
         var pse = Basic.TestEngines.SolutionStructureEngine(_mgr, config);
         _engine = TestEnginesAdvanced.HealthOrchestrationEngine(_mgr, pse, config, TestEnginesAdvanced.PerformanceEngine(_mgr), TestEnginesAdvanced.AntiPatternEngine(_mgr, config));

@@ -4,6 +4,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Support;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
@@ -12,14 +14,14 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [NonParallelizable]
 public class AsyncOptimizationEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private AsyncOptimizationEngine _engine = null!;
     private static readonly (string, string)[] Stub = [("Other.cs", "public class Other {}")];
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncOptimizationEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
     }
@@ -81,14 +83,14 @@ public class MyService
 [NonParallelizable]
 public class CodeFlowEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private LogicSimplificationEngine _engine = null!;
     private static readonly (string, string)[] Stub = [("Other.cs", "public class Other {}")];
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.LogicSimplificationEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
     }
@@ -152,14 +154,14 @@ public class Logger
 [NonParallelizable]
 public class CodeHealingEngineTests
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private CodeHealingEngine _engine = null!;
     private static readonly (string, string)[] Stub = [("Other.cs", "public class Other {}")];
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.CodeHealingEngine(_mgr, Basic.TestEngines.SentinelConfiguration());
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
     }
