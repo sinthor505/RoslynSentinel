@@ -17,8 +17,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [TestFixture]
 [Category("MetricsEngine")] // sentinel:auto-category
 [Category("SolutionMetrics")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class MetricsEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -27,7 +25,6 @@ public class MetricsEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.MetricsEngine(_workspaceManager);
     }
@@ -36,7 +33,6 @@ public class MetricsEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     [Test]
@@ -84,8 +80,6 @@ public class MetricsEngineTests
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("SecurityEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class SecurityEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -94,7 +88,6 @@ public class SecurityEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
@@ -103,7 +96,6 @@ public class SecurityEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetSource(string source, string fileName = "Sec.cs")

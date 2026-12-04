@@ -32,8 +32,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("DeadCodeEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B08_DeadCode_WrittenButNeverRead
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -41,7 +39,6 @@ public class B08_DeadCode_WrittenButNeverRead
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
     }
@@ -50,7 +47,6 @@ public class B08_DeadCode_WrittenButNeverRead
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task DetectUnusedLocalVariables_VariableWrittenButNeverRead_IsReported()
@@ -95,15 +91,12 @@ public class B08_DeadCode_WrittenButNeverRead
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("SyntaxModernizationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B02_Immutability_ConstFieldNotReadonly
 {
     private IWorkspaceManager _workspaceManager = null!;
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
@@ -111,7 +104,6 @@ public class B02_Immutability_ConstFieldNotReadonly
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task MakeClassImmutable_ClassWithConstField_DoesNotAddReadonlyToConst()
@@ -140,8 +132,6 @@ public class B02_Immutability_ConstFieldNotReadonly
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("InstrumentationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B01_Instrumentation_ValidThrowStatement
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -149,7 +139,6 @@ public class B01_Instrumentation_ValidThrowStatement
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = new InstrumentationEngine(_workspaceManager);
     }
@@ -158,7 +147,6 @@ public class B01_Instrumentation_ValidThrowStatement
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task AddTryCatchToMethod_GeneratesValidThrowStatement()
@@ -207,8 +195,6 @@ public class B01_Instrumentation_ValidThrowStatement
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("AdvancedRefactoringEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B09_AdvancedRefactoring_IsTaskTypeNullGuard
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -216,7 +202,6 @@ public class B09_AdvancedRefactoring_IsTaskTypeNullGuard
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
     }
@@ -225,7 +210,6 @@ public class B09_AdvancedRefactoring_IsTaskTypeNullGuard
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task OptimizeTaskWait_NonTaskDotWait_IsNotRewritten()
@@ -252,8 +236,6 @@ public class B09_AdvancedRefactoring_IsTaskTypeNullGuard
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("TestingEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B19_TestingEngine_MSTestSupport
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -261,7 +243,6 @@ public class B19_TestingEngine_MSTestSupport
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.TestingEngine(_workspaceManager);
     }
@@ -270,7 +251,6 @@ public class B19_TestingEngine_MSTestSupport
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task GenerateTestSkeleton_MsTestFramework_ProducesTestClassAndTestMethodAttributes()
@@ -332,8 +312,6 @@ public class B19_TestingEngine_MSTestSupport
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("DocumentationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B17_DocumentationEngine_RegionMethodsGetDocs
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -341,7 +319,6 @@ public class B17_DocumentationEngine_RegionMethodsGetDocs
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.DocumentationEngine(_workspaceManager);
     }
@@ -350,7 +327,6 @@ public class B17_DocumentationEngine_RegionMethodsGetDocs
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task GenerateXmlDocStubs_MethodInsideRegion_ReceivesXmlDoc()
@@ -394,8 +370,6 @@ public class B17_DocumentationEngine_RegionMethodsGetDocs
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("SyntaxModernizationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B11_ModernizationEngine_ClassToRecord_NoDuplicateProperties
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -403,7 +377,6 @@ public class B11_ModernizationEngine_ClassToRecord_NoDuplicateProperties
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -412,7 +385,6 @@ public class B11_ModernizationEngine_ClassToRecord_NoDuplicateProperties
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task ClassToRecord_SimpleClass_PropertiesNotDuplicated()
@@ -460,8 +432,6 @@ public class B11_ModernizationEngine_ClassToRecord_NoDuplicateProperties
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("SyntaxModernizationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B10_ModernizationEngine_OrChainFullPattern
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -469,7 +439,6 @@ public class B10_ModernizationEngine_OrChainFullPattern
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -478,7 +447,6 @@ public class B10_ModernizationEngine_OrChainFullPattern
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task ConvertToPatternMatching_OrChainWithThreeValues_AllValuesPresent()
@@ -514,8 +482,6 @@ public class B10_ModernizationEngine_OrChainFullPattern
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("LogicSimplificationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B20_LogicOptimization_NullableParamNoGuard
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -523,7 +489,6 @@ public class B20_LogicOptimization_NullableParamNoGuard
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
     }
@@ -532,7 +497,6 @@ public class B20_LogicOptimization_NullableParamNoGuard
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task AddGuardClauses_NullableStringParam_DoesNotAddNullGuard()
@@ -574,8 +538,6 @@ public class B20_LogicOptimization_NullableParamNoGuard
 // ─────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("AntiPatternEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B04_AntiPattern_ZeroParamAsyncNeedsCancellationToken
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -583,7 +545,6 @@ public class B04_AntiPattern_ZeroParamAsyncNeedsCancellationToken
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
@@ -592,7 +553,6 @@ public class B04_AntiPattern_ZeroParamAsyncNeedsCancellationToken
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task DetectAntiPatterns_ZeroParamPublicAsyncMethod_IsFlagged()
@@ -641,8 +601,6 @@ public class B04_AntiPattern_ZeroParamAsyncNeedsCancellationToken
 [TestFixture]
 [Category("SafetyIssue")] // sentinel:auto-category
 [Category("SecurityAndSafetyEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class B16_SecuritySafety_ExpressionBodiedMethodsChecked
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -650,7 +608,6 @@ public class B16_SecuritySafety_ExpressionBodiedMethodsChecked
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
     }
@@ -659,7 +616,6 @@ public class B16_SecuritySafety_ExpressionBodiedMethodsChecked
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task DetectMissingNullChecks_ExpressionBodiedMethod_WithReferenceParam_IsFlagged()

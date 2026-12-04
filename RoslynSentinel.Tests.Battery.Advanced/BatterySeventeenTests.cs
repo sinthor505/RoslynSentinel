@@ -14,8 +14,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
 [Category("LogicSimplificationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class LogicOptimizationEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -24,7 +22,6 @@ public class LogicOptimizationEngineTests
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.LogicSimplificationEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
@@ -35,7 +32,6 @@ public class LogicOptimizationEngineTests
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     [Test]

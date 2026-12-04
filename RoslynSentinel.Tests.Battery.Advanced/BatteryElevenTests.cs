@@ -14,15 +14,12 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("SyntaxModernizationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class ImmutabilityEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
@@ -30,7 +27,6 @@ public class ImmutabilityEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task MakeClassImmutable_ClassWithMutableField_AddsReadonlyModifier()
@@ -66,8 +62,6 @@ public class ImmutabilityEngineTests
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("AsyncAnalysisEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class AsyncSafetyEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -75,7 +69,6 @@ public class AsyncSafetyEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
@@ -84,7 +77,6 @@ public class AsyncSafetyEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     private void SetSource(string source, string fileName = "Async.cs")
     {
@@ -142,8 +134,6 @@ public class Worker
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("DeadCodeEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class DeadCodeEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -151,7 +141,6 @@ public class DeadCodeEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
     }
@@ -160,7 +149,6 @@ public class DeadCodeEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task FindUnusedPrivateMembers_NeverCalledPrivateMethod_ReportsIt()

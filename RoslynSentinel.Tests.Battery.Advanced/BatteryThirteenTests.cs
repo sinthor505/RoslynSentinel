@@ -14,8 +14,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("AntiPatternEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class AnalysisEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -23,7 +21,6 @@ public class AnalysisEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _antiPatternEngine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -32,7 +29,6 @@ public class AnalysisEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task FindLargeTypes_SmallClass_ReturnsEmpty()
@@ -84,8 +80,6 @@ public class Calc {
 [TestFixture]
 [Category("CodeGenerationEngine")] // sentinel:auto-category
 [Category("GenerationResult")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class CodeGenerationEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -93,7 +87,6 @@ public class CodeGenerationEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
     }
@@ -102,7 +95,6 @@ public class CodeGenerationEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public void GenerateClassesFromJson_StringProperty_GeneratesStringProp()
@@ -141,8 +133,6 @@ public class CodeGenerationEngineTests
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("ControlFlowEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class ControlFlowEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -150,7 +140,6 @@ public class ControlFlowEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
     }
@@ -159,7 +148,6 @@ public class ControlFlowEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task AnalyzePathCoverage_MethodWithIfElse_ReturnsBothBranchPaths()

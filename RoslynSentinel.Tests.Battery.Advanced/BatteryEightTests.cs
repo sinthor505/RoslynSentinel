@@ -13,15 +13,12 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("SyntaxModernizationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class ModernizationUpgradeEngineTests
 {
     private IWorkspaceManager _workspaceManager;
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
@@ -29,7 +26,6 @@ public class ModernizationUpgradeEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     private void SetSource(string source, string fileName = "Test.cs")
     {
@@ -76,15 +72,12 @@ public class Guard
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("SyntaxModernizationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class ModernLoggingEngineTests
 {
     private IWorkspaceManager _workspaceManager;
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
@@ -92,7 +85,6 @@ public class ModernLoggingEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     private void SetSource(string source, string fileName = "Test.cs")
     {
@@ -148,8 +140,6 @@ public class UserService
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("IDEStyleEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class IDEStyleEngineTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -157,7 +147,6 @@ public class IDEStyleEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
     }
@@ -166,7 +155,6 @@ public class IDEStyleEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     private void SetSource(string source, string fileName = "Test.cs")
     {

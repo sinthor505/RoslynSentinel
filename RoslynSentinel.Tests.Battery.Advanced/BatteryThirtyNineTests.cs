@@ -25,8 +25,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 /// </summary>
 [TestFixture]
 [Category("StackOverflowEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class BatteryThirtyNineTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -35,7 +33,6 @@ public class BatteryThirtyNineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.StackOverflowEngine(_workspaceManager);
     }
@@ -44,7 +41,6 @@ public class BatteryThirtyNineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetProject(string source, string fileName = "Test.cs")

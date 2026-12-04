@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 /// <summary>
@@ -19,8 +21,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [TestFixture]
 [Category("SafetyIssue")] // sentinel:auto-category
 [Category("SecurityAndSafetyEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class SecurityAndSafetyEngineTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -29,8 +29,7 @@ public class SecurityAndSafetyEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
     }
 
@@ -38,7 +37,6 @@ public class SecurityAndSafetyEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetSource(string source, string fileName = "Test.cs")
@@ -272,8 +270,6 @@ public class Service
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("InstrumentationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class InstrumentationEngineTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -282,8 +278,7 @@ public class InstrumentationEngineTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = new InstrumentationEngine(_workspaceManager);
     }
 
@@ -291,7 +286,6 @@ public class InstrumentationEngineTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetSource(string source, string fileName = "Test.cs")

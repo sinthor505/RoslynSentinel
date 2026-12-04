@@ -10,8 +10,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
 [Category("AsyncOptimizationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class AsyncOptimizationEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -20,7 +18,6 @@ public class AsyncOptimizationEngineTests
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AsyncOptimizationEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
@@ -30,7 +27,6 @@ public class AsyncOptimizationEngineTests
     public async Task TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task OptimizeToValueTask_UnknownFile_ThrowsException()
@@ -79,8 +75,6 @@ public class MyService
 
 [TestFixture]
 [Category("LogicSimplificationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class CodeFlowEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -89,7 +83,6 @@ public class CodeFlowEngineTests
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.LogicSimplificationEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
@@ -99,7 +92,6 @@ public class CodeFlowEngineTests
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task ReduceBlockDepth_MissingFile_ThrowsNotFound()
@@ -150,8 +142,6 @@ public class Logger
 
 [TestFixture]
 [Category("CodeHealingEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class CodeHealingEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -160,7 +150,6 @@ public class CodeHealingEngineTests
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.CodeHealingEngine(_mgr, Basic.TestEngines.SentinelConfiguration());
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
@@ -170,7 +159,6 @@ public class CodeHealingEngineTests
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task FixThreadSleep_MissingFile_ThrowsNotFound()

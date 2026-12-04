@@ -17,8 +17,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 ///  5. SolutionStructureEngine NAME_MISMATCH -> AppHost projects suppressed.
 /// </summary>
 [TestFixture]
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class BatteryThirtySixTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -29,7 +27,6 @@ public class BatteryThirtySixTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _asyncSafetyEngine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _securityEngine = TestEnginesAdvanced.SecurityEngine(_workspaceManager);
@@ -40,7 +37,6 @@ public class BatteryThirtySixTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

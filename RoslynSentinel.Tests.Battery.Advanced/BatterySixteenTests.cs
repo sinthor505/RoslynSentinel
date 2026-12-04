@@ -13,8 +13,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 // ────────────────────────────────────────────────────────────────────────────
 [TestFixture]
 [Category("DependencyInjectionEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class DependencyInjectionEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -22,7 +20,6 @@ public class DependencyInjectionEngineTests
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.DependencyInjectionEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]));
@@ -32,7 +29,6 @@ public class DependencyInjectionEngineTests
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task AnalyzeDependencies_UnknownFile_ThrowsFileNotFound()
@@ -92,15 +88,12 @@ public static class ServiceExtensions
 
 [TestFixture]
 [Category("StructuralRefactoringEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class GranularRefactoringEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]));
     }
@@ -109,7 +102,6 @@ public class GranularRefactoringEngineTests
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task InlineField_MissingFile_ThrowsNotFound()
@@ -151,8 +143,6 @@ public class Calc
 
 [TestFixture]
 [Category("HealthOrchestrationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class HealthOrchestrationEngineTests
 {
     private FakeWorkspaceManager _mgr = null!;
@@ -160,7 +150,6 @@ public class HealthOrchestrationEngineTests
     [SetUp]
     public void SetUp()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _mgr = FakeWorkspaceManager.ReadWrite();
         var config = Basic.TestEngines.SentinelConfiguration();
         var pse = Basic.TestEngines.SolutionStructureEngine(_mgr, config);
@@ -172,7 +161,6 @@ public class HealthOrchestrationEngineTests
     public void TearDown()
     {
         _mgr?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task GenerateHealthReport_MinimalSolution_ReturnsReport()

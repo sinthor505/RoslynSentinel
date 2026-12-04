@@ -15,8 +15,6 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("LogicSimplificationEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class AdvancedLogicEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -24,7 +22,6 @@ public class AdvancedLogicEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
     }
@@ -33,7 +30,6 @@ public class AdvancedLogicEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task ConvertIfToSwitchStatementAsync_ValidMethod_ReturnsNonNull()
@@ -114,8 +110,6 @@ public class Looper {
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("AntiPatternEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class AnalysisEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -123,7 +117,6 @@ public class AnalysisEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _antiPatternEngine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -132,7 +125,6 @@ public class AnalysisEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task FindInterfaceExtractionCandidatesAsync_SmallClass_ReturnsNonNull()
@@ -268,8 +260,6 @@ namespace Outer.Inner { public interface IBar { void Run(); } }
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("AntiPatternEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class AntiPatternEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -277,7 +267,6 @@ public class AntiPatternEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
@@ -286,7 +275,6 @@ public class AntiPatternEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task FindMutablePublicPropertiesAsync_ClassWithMutableProp_ReturnsNonNull()
@@ -355,8 +343,6 @@ public class Service {
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("CodeHealingEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class CodeHealingEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -364,7 +350,6 @@ public class CodeHealingEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -373,7 +358,6 @@ public class CodeHealingEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task AddRetryPolicyAsync_AnyInput_ReturnsNonNull()
@@ -391,8 +375,6 @@ public class CodeHealingEngineGapTests
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("CodeStyleEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class CodeStyleEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -400,7 +382,6 @@ public class CodeStyleEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
     }
@@ -409,7 +390,6 @@ public class CodeStyleEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task UseIndexFromEndAsync_FileWithArrayAccess_ReturnsNonNull()
@@ -442,8 +422,6 @@ public class Slicer {
 [TestFixture]
 [Category("ControlFlowEngine")] // sentinel:auto-category
 [Category("DataFlowAnalysisResult")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class ControlFlowEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -451,7 +429,6 @@ public class ControlFlowEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
     }
@@ -460,7 +437,6 @@ public class ControlFlowEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task AnalyzeMethodDataFlowAsync_SimpleMethod_ReturnsResult()
@@ -495,8 +471,6 @@ public class Calculator {
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("DeadCodeEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class DeadCodeEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -504,7 +478,6 @@ public class DeadCodeEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
     }
@@ -513,7 +486,6 @@ public class DeadCodeEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task DetectUnusedLocalVariablesAsync_MethodWithUnusedVar_ReturnsNonNull()
@@ -548,8 +520,6 @@ public class Calc {
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("DependencyInjectionEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class DependencyInjectionEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -557,7 +527,6 @@ public class DependencyInjectionEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
     }
@@ -566,7 +535,6 @@ public class DependencyInjectionEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task AddDependencyAsync_ClassWithNoConstructor_ReturnsNonNull()
@@ -604,15 +572,12 @@ public class DependencyInjectionEngineGapTests
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("StructuralRefactoringEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class GranularRefactoringEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
@@ -620,7 +585,6 @@ public class GranularRefactoringEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task RunMicroRefactoringAsync_ValidFile_ReturnsAlreadyInTargetStateForNoOp()
@@ -712,8 +676,6 @@ public class Outer {
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("PerformanceEngine")] // sentinel:auto-category
-// Runs exclusively: SetUp/TearDown wipe every top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard).
-[NonParallelizable]
 public class PerformanceEngineGapTests
 {
     private IWorkspaceManager _workspaceManager = null!;
@@ -721,7 +683,6 @@ public class PerformanceEngineGapTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
@@ -730,7 +691,6 @@ public class PerformanceEngineGapTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
     [Test]
     public async Task OptimizeResourceDisposalAsync_FileWithNoDisposable_ReturnsNonNull()
