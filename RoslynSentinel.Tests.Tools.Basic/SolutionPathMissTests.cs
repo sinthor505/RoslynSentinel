@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

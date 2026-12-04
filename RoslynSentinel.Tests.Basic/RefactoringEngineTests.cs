@@ -18,17 +18,17 @@ public class RefactoringEngineTests
 {
     private IWorkspaceManager _workspaceManager = null!;
     private BasicRefactoringEngine _engine = null!;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
+    private SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.BasicRefactoringEngine(
+        _engine = Support.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
-            Basic.TestEngines.SentinelConfiguration());
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+            Support.Basic.TestEngines.SentinelConfiguration());
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]

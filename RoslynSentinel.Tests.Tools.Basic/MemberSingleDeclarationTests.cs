@@ -4,7 +4,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// MemberTool addMember takes one or more member declarations in newMemberSource; replace takes exactly

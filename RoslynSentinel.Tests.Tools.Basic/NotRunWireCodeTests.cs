@@ -18,7 +18,7 @@ public sealed class NotRunWireCodeTests
     public async Task Build_QuickBuildProjectScopeWithoutScopeName_ReturnsInvalidArgumentAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await Battery.Basic.TestTools.WorkspaceTools(workspace.Manager).BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, scope: ToolScope.project);
+        var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, scope: ToolScope.project);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -29,7 +29,7 @@ public sealed class NotRunWireCodeTests
     public async Task Build_QuickBuildFileScopeWithoutScopeName_ReturnsInvalidArgumentAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await Battery.Basic.TestTools.WorkspaceTools(workspace.Manager).BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, scope: ToolScope.file);
+        var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, scope: ToolScope.file);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -40,7 +40,7 @@ public sealed class NotRunWireCodeTests
     public async Task RunTest_ProjectScopeWithoutScopeName_ReturnsInvalidArgumentAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await Battery.Basic.TestTools.WorkspaceTools(workspace.Manager).RunTestTool(reason: "test message", scope: ToolScope.project);
+        var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).RunTestTool(reason: "test message", scope: ToolScope.project);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -51,7 +51,7 @@ public sealed class NotRunWireCodeTests
     public async Task RunTest_SolutionScopeWithoutTestProject_ReturnsNoProjectsAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await Battery.Basic.TestTools.WorkspaceTools(workspace.Manager).RunTestTool(reason: "test message", scope: ToolScope.solution);
+        var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).RunTestTool(reason: "test message", scope: ToolScope.solution);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NoProjects));

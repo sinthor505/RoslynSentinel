@@ -23,7 +23,7 @@ public class AsyncThreadingToolsTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _asyncSafetyEngine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _threadSafetyEngine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
     }
 
     [TearDown]

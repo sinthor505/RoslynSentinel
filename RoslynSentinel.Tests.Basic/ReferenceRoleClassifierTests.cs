@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [Category("ReferenceRoleClassifier")] // sentinel:auto-category
 [Category("SemanticReplaceRole")] // sentinel:auto-category

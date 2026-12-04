@@ -10,7 +10,7 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Member(addMember) with two declarations in newMemberSource, against the edit-effect and undo contract: one write and one
@@ -57,7 +57,7 @@ public class MemberAddManyUndoTests
 
     private async Task OpenOnDiskAsync()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, HolderPath, HolderSource, reloadSolution: false);
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
@@ -67,10 +67,10 @@ public class MemberAddManyUndoTests
 
     private WorkspaceFileEditService NewEditService() => new(
         _workspaceManager,
-        Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+       Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
         NullLogger.Instance,
-        Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
-        Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+        Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
+        Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
         WriteToolAdviceHelper.WithAllToolsExposed(),
         editEffectIndexProvider: _workspaceManager,
         editAttributionLedgerProvider: _workspaceManager);
@@ -88,7 +88,7 @@ public class MemberAddManyUndoTests
     {
         await OpenOnDiskAsync();
         var before = await File.ReadAllBytesAsync(HolderFullPath);
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 
         var add = await impl.Member(
             reason: "add two methods in one call",
@@ -115,7 +115,7 @@ public class MemberAddManyUndoTests
     public async Task AddTwoMembers_RecordsTwoAddedEffectsNamedAfterTheContainer()
     {
         using var workspace = InMemoryWorkspace.Create((HolderPath, HolderSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -143,7 +143,7 @@ public class MemberAddManyUndoTests
     public async Task AddTwoMembers_SecondDeclarationFailsCompileGate_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((HolderPath, HolderSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -161,7 +161,7 @@ public class MemberAddManyUndoTests
     public async Task AddTwoMembers_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((HolderPath, HolderSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -183,7 +183,7 @@ public class MemberAddManyUndoTests
         var context = new ToolCallContext("agent-a", "implementer", "Member", "add two methods", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 
         var add = await impl.Member(
             reason: "add two methods in one call",

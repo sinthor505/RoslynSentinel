@@ -79,18 +79,18 @@ public sealed class MemberRefactoringMissClassEnumTests
     }
 
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
+        new(Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
 
     private static MemberMoveEngine CreateMoveEngine(InMemoryWorkspace workspace)
     {
-        var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation);
+        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        return Support.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation);
     }
 
     private static DeclarationModifierEngine CreateModifierEngine(InMemoryWorkspace workspace)
     {
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return Battery.Basic.TestEngines.DeclarationModifierEngine(workspace.Manager, symbolNav);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        return Support.Basic.TestEngines.DeclarationModifierEngine(workspace.Manager, symbolNav);
     }
 
     // ---- ConstructorParameter add: class lookup (ResolveAddConstructorTargetClass) ----
@@ -235,7 +235,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), "OrderStatu", "Pending,Shipped,Delivered");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -249,7 +249,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), AlienName, "Pending");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -265,7 +265,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", ["Total"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -279,7 +279,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), AlienName, ["Total"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));

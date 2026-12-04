@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class ToolErrorDetailTests

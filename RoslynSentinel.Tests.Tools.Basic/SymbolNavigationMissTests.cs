@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
@@ -47,15 +47,15 @@ public sealed class SymbolNavigationMissTests
 
     private static SymbolRelationshipTools RelationshipTools(InMemoryWorkspace workspace)
     {
-        var symbolNavigation = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var discovery = Battery.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
+        var symbolNavigation = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        var discovery = Support.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
+        return new SymbolRelationshipTools(Support.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
     }
 
     private static SymbolNavigationTools NavigationTools(InMemoryWorkspace workspace)
     {
-        var symbolNavigation = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var impactAnalyzer = Battery.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
+        var symbolNavigation = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        var impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
         return new SymbolNavigationTools(new SymbolNavigationService(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationService>.Instance));
     }
 
@@ -175,7 +175,7 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_MisspeltContainer_OffersTheNearContainerAndNamesWhatWasSearchedAsync()
     {
-        var message = await RunMissAsync(w => Battery.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr"));
+        var message = await RunMissAsync(w =>Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: "OrderPricingCalculatr"));
         Assert.That(message, Does.Contain("Did you mean 'OrderPricingCalculator'? Retry with containerName: 'OrderPricingCalculator'."));
         Assert.That(message, Does.Contain("Searched: class, interface, struct, record and enum declarations"));
         Assert.That(message, Does.Contain("finds the name as text"));
@@ -186,7 +186,7 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task MemberView_NoSimilarContainer_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
     {
-        var message = await RunMissAsync(w => Battery.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: AlienName));
+        var message = await RunMissAsync(w =>Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: AlienName));
         Assert.That(message, Does.Contain("similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("GetFileOutline"));

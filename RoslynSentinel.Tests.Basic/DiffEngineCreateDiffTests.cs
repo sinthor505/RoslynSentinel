@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Pins the output format of <see cref="DiffEngine.CreateDiff"/>, which backs the returnDiff

@@ -7,9 +7,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 // Runs exclusively: Setup wipes top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard), which would delete files parallel fixtures are using.
@@ -138,8 +139,12 @@ public class BatteryEighteenTests
     public async Task FormatDocumentSafe_ValidFile_ReturnsResult()
     {
         SetSource(RichSource, "Test.cs");
-        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, RichSource); try { var result = await _msEngine.FormatDocumentSafeAsync(path);
-        Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("class")); } finally { System.IO.File.Delete(path); }
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, RichSource); try
+        {
+            var result = await _msEngine.FormatDocumentSafeAsync(path);
+            Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("class"));
+        }
+        finally { System.IO.File.Delete(path); }
     }
 
     [Test]
@@ -156,8 +161,12 @@ public class BatteryEighteenTests
     public async Task AnalyzeForeachForLinqConversion_WithForeach_ReturnsAnalysis()
     {
         SetSource(RichSource, "Test.cs");
-        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, RichSource); try { var result = await _msEngine.AnalyzeForeachForLinqConversionAsync(path, "foreach (var i in");
-        Assert.That(result.BlockingReason ?? "", Does.Not.Contain("Could not read file")); Assert.That(result.Recommendation, Is.Not.EqualTo("Cannot analyze.")); } finally { System.IO.File.Delete(path); }
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, RichSource); try
+        {
+            var result = await _msEngine.AnalyzeForeachForLinqConversionAsync(path, "foreach (var i in");
+            Assert.That(result.BlockingReason ?? "", Does.Not.Contain("Could not read file")); Assert.That(result.Recommendation, Is.Not.EqualTo("Cannot analyze."));
+        }
+        finally { System.IO.File.Delete(path); }
     }
 
     [Test]
@@ -212,8 +221,12 @@ public class BatteryEighteenTests
     {
         const string src = @"namespace TestProj; public class Order { public string GetLabel() { return ""hello""; } }";
         SetSource(src, "Test.cs");
-        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, src); try { var result = await _msEngine.ExtractConstantSafeAsync(path, @"""hello""", "HelloLabel");
-        Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("const string HelloLabel")); } finally { System.IO.File.Delete(path); }
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, src); try
+        {
+            var result = await _msEngine.ExtractConstantSafeAsync(path, @"""hello""", "HelloLabel");
+            Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("const string HelloLabel"));
+        }
+        finally { System.IO.File.Delete(path); }
     }
 
     [Test]

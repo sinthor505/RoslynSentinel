@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class TestRunEngineTrxOutputTests

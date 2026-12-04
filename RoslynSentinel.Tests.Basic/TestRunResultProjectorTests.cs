@@ -5,7 +5,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class TestRunResultProjectorTests

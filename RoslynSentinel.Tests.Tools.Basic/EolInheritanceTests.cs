@@ -3,17 +3,16 @@
 // Comprehensive coverage: ReplaceSnippetTool (single and batch), WriteFileTool, ApplyDiffTool,
 // LF preservation, and edge cases (single-line files).
 
-using Microsoft.Extensions.Logging.Abstractions;
-using NUnit.Framework;
-using RoslynSentinel.Common;
-using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests;
-using RoslynSentinel.Tools.Basic;
-using System.IO;
 using System.Text;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Basic;
+
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("Disk")]
@@ -128,7 +127,7 @@ public class EolInheritanceTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        
+
         // Force LF only
         var currentContent = File.ReadAllText(targetFile);
         var lfOnlyContent = currentContent.Replace("\r\n", "\n");
@@ -201,7 +200,7 @@ public class EolInheritanceTests
 
         var targetFiles = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).ToList();
         var targetFile = targetFiles.First();
-        
+
         // Ensure CRLF line endings
         var currentContent = File.ReadAllText(targetFile);
         var crlfContent = currentContent.Replace("\r\n", "\n").Replace("\n", "\r\n");
@@ -245,7 +244,7 @@ public class EolInheritanceTests
 
         var targetFiles = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).ToList();
         var targetFile = targetFiles.First();
-        
+
         // Ensure CRLF
         var currentContent = File.ReadAllText(targetFile);
         var crlfContent = currentContent.Replace("\r\n", "\n").Replace("\n", "\r\n");

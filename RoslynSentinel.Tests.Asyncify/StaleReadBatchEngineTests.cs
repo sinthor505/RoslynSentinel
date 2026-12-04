@@ -48,14 +48,14 @@ public class StaleReadBatchEngineTests
     public void SetUp()
     {
         ToolCallContext.Set(null);
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         _tempDir = Path.Combine(Path.GetTempPath(), "StaleReadBatchEngineTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(
-            _workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(
+            _workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         _batchEngine = Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
             _workspaceManager,
             Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager),

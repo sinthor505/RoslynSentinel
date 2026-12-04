@@ -3,14 +3,14 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Runs the Git tool's status path (<see cref="GitEngine.StatusAsync"/>, the code behind <c>Git(operation: status)</c>) once with a
 /// libgit2-only reader and once with a CLI-only reader on throwaway repos built with
-/// <see cref="RoslynSentinel.Tests.Battery.Basic.GitTestRepo"/>, and asserts the response DTOs serialize identically (every field is
+/// <see cref="RoslynSentinel.Tests.Support.Basic.GitTestRepo"/>, and asserts the response DTOs serialize identically (every field is
 /// compared; nothing is ignored, the DTO carries no timings). Neither reader can fall back, so a libgit2 failure fails the test
 /// instead of silently passing through the CLI. One test proves the production composite really is served by libgit2.
 /// </summary>

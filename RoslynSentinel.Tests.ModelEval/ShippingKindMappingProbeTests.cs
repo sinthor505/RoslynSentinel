@@ -10,7 +10,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 
 namespace RoslynSentinel.Tests.ModelEval.LiveModel;

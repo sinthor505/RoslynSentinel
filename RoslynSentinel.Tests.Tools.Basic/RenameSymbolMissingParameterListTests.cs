@@ -12,7 +12,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Eval run 20261109-233953-684 T8/T10: the model called RenameSymbol with docCommentId "M:Ns.Type.CalcDisc" (no parameter list),
 // got "no longer resolves", and concluded its rejected edit had changed the file. RenameSymbol now resolves a method id that

@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("ErrorCodeFollowsCause")]
@@ -26,10 +26,10 @@ public class ErrorCodeFollowsCauseEngineTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _asyncEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _logicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        _threadSafetyEngine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
-        var navigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        var navigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
     }
 
     [TearDown]

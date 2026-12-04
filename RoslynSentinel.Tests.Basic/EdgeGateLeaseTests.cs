@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Edge-gate lease (EdgeGateLease, plan_multi_file_movefile_and_namespace_change_tool Steps 20 and 23).
 // The rows that need no workspace (AcquireAsync, Holder.Dispose) use a bare EdgeGateLease. The chokepoint rows T23.1-T23.5
@@ -56,7 +56,7 @@ public class EdgeGateLeaseTests
 
     private static async Task<PersistentWorkspaceManager> LoadManagerAsync(TestSolutionFixture fixture)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
         return manager;

@@ -1,14 +1,11 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using NUnit.Framework;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.BuildTest;
 
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -89,12 +86,12 @@ public class RepoPathWorktreeTests
         var solution = new AdhocWorkspace().CurrentSolution
             .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "App", "App", LanguageNames.CSharp,
                 filePath: Path.Combine(_main, "src", "App", "App.csproj")));
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, Path.Combine(_main, "App.sln"));
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, Path.Combine(_main, "App.sln"));
         _manager.SetTestSolution(solution);
         return new WorkspaceBuildTestService(_manager,
-            Battery.Basic.TestEngines.DiagnosticEngine(_manager),
-            Battery.Basic.TestEngines.BuildEngine(_manager),
-            Battery.Basic.TestEngines.TestRunEngine(_manager),
+            Support.Basic.TestEngines.DiagnosticEngine(_manager),
+            Support.Basic.TestEngines.BuildEngine(_manager),
+            Support.Basic.TestEngines.TestRunEngine(_manager),
             NullLogger<WorkspaceBuildTestService>.Instance,
             editAttributionLedgerProvider: _manager);
     }

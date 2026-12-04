@@ -5,7 +5,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 

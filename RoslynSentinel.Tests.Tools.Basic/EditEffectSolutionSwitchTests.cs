@@ -23,7 +23,7 @@ public class EditEffectSolutionSwitchTests
     public void Setup()
     {
         ToolCallContext.Set(null);
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _first = new TestSolutionFixture();
         _second = new TestSolutionFixture();
     }

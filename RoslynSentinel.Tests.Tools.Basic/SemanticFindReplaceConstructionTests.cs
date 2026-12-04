@@ -134,8 +134,8 @@ public class SemanticFindReplaceConstructionTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _validationEngine = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _tool = new SemanticFindReplaceTools(
             new SemanticReplaceEngine(_workspaceManager),
             _validationEngine,
@@ -399,10 +399,10 @@ public class SemanticFindReplaceConstructionTests
 
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
             _validationEngine,
-            Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);

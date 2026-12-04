@@ -9,7 +9,7 @@ using RoslynSentinel.Tests.Support;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 public class RefactoringTests
 {
@@ -23,9 +23,9 @@ public class RefactoringTests
     [SetUp]
     public void Setup()
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
         _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _healingEngine = Battery.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
     }
@@ -78,7 +78,7 @@ public class RefactoringTests
     {
         //Assert.Ignore("API changed: RenameSymbolAsync now requires SymbolHandle and ISymbol");
         _workspaceManager.SetTestSolution(CreateSolution(RichSource, "Order.cs"));
-        var navigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager);
+        var navigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager);
         var candidates = await navigationEngine.LocateSymbolAsync("OrderId", "All", "Order");
         var symbol = candidates.FirstOrDefault();
         Assert.That(symbol?.DocCommentId, Is.Not.Null, "Symbol must have a DocCommentId for resolution");

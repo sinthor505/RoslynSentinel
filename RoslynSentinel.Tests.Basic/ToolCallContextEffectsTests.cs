@@ -3,7 +3,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Tests for the pending and committed edit effects a ToolCallContext carries.</summary>
 [TestFixture]

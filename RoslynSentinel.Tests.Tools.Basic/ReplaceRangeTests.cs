@@ -11,7 +11,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // ReplaceRange (proposal_replace_range_tool.md, slice 10-2): replaces or deletes the whole lines between two anchor lines,
 // each of which must match exactly one line of the file. Most tests run on an InMemoryWorkspace (the refusals and the text

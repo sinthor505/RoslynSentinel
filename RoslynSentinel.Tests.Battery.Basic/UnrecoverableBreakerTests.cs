@@ -12,8 +12,10 @@
 // member to call, so these tests guard the tool/write surface rather than the interface.
 
 using Microsoft.Extensions.Logging.Abstractions;
+
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Basic;

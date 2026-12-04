@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

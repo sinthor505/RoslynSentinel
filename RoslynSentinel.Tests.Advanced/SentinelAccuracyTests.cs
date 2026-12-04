@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 // ════════════════════════════════════════════════════════════════════════════
 // 1. FindUnawaitedFireAndForgetAsync -> null-conditional + chained patterns
 // ════════════════════════════════════════════════════════════════════════════
@@ -276,7 +276,7 @@ public class SemaphoreAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -448,7 +448,7 @@ public class MismatchedAwaitAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -2535,7 +2535,7 @@ public class MissingGenericConstraintTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
     }
 
@@ -2834,7 +2834,7 @@ public class AnalysisEngineExtended2Tests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -2850,7 +2850,7 @@ public class C : System.IDisposable {
     public void Dispose() { }
     ~C() { /* no disposed guard */ Dispose(); }
 }");
-        var results = await Battery.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
+        var results = await Battery.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
         Assert.That(results, Has.Count.EqualTo(1), "IDisposable class with unguarded finalizer should be flagged");
         Assert.That(results[0], Does.Contain("Class 'C' implements IDisposable and declares a finalizer"));
     }
@@ -2865,7 +2865,7 @@ public class C : System.IDisposable {
     public void Dispose() { _disposed = true; }
     ~C() { if (_disposed) return; Dispose(); }
 }");
-        var results = await Battery.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
+        var results = await Battery.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
         Assert.That(results, Is.Empty, "Finalizer with _disposed guard is the correct pattern - must not be flagged");
     }
 

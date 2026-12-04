@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -40,7 +39,7 @@ public class RunTestMsBuildPinStripTests
     public async Task OneTimeSetUp()
     {
         _fixture = new RoslynSentinel.Tests.TestSolutionFixture(restorePackages: true);
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         // Loads (and registers MSBuildLocator, which sets the real pins in this process) before any test breaks them.
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, null, RoslynSentinel.Tests.TestSolutionFixture.LoadTimeout, TestContext.CurrentContext.CancellationToken);

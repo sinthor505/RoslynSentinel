@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// ChangeSignature's W20 call-binding gate end to end (ChangeSignatureCallBindingCheck wired into BasicRefactoringEngine):
@@ -25,7 +25,7 @@ public class ChangeSignatureCallBindingTests
     private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
 
     private static SignatureEditEngine CreateEngine(InMemoryWorkspace workspace) =>
-        Battery.Basic.TestEngines.SignatureEditEngine(workspace.Manager, Battery.Basic.TestEngines.SentinelConfiguration());
+        Support.Basic.TestEngines.SignatureEditEngine(workspace.Manager, Support.Basic.TestEngines.SentinelConfiguration());
 
     private static Task<ChangeSignatureResult> ChangeAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters) =>
         engine.ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, contextSnippet, null, null, CancellationToken.None, oldSignature);

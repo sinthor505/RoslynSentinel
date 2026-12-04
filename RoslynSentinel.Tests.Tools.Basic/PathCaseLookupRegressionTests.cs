@@ -14,9 +14,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Parallelizable(ParallelScope.All)]

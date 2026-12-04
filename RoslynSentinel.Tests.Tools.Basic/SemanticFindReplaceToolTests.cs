@@ -93,7 +93,7 @@ public class Usage
         // Kept on disk on purpose: the single end-to-end apply smoke for this tool (real write through
         // PersistentWorkspaceManager, then read back from disk). Other apply tests use InMemoryWorkspace.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tools = BuildTools(workspaceManager);
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
@@ -285,7 +285,7 @@ public class Usage
 
     private static SemanticFindReplaceTools BuildTools(IWorkspaceManager workspaceManager) =>
     new(new SemanticReplaceEngine(workspaceManager),
-        Battery.Basic.TestEngines.ValidationEngine(workspaceManager),
+        Support.Basic.TestEngines.ValidationEngine(workspaceManager),
         workspaceManager,
         NullLogger<SemanticFindReplaceTools>.Instance,
         new ValidateAndApplyService(null));

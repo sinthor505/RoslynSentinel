@@ -26,7 +26,7 @@ public class WorkspaceReloadTrackingTests
     [SetUp]
     public void Setup()
     {
-        _manager = (PersistentWorkspaceManager)Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = (PersistentWorkspaceManager)Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _projectDir = Path.Combine(Path.GetTempPath(), $"WsReloadTracking_{Guid.NewGuid()}");
         Directory.CreateDirectory(_projectDir);
         _csprojPath = Path.Combine(_projectDir, "TestProj.csproj");
@@ -156,7 +156,7 @@ public class WorkspaceReloadTrackingTests
         var validationEngine = new ValidationEngine(_manager);
         var logger = NullLogger<IWorkspaceManager>.Instance;
 
-        var csprojOutcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
+        var csprojOutcome = await Support.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             validationEngine,
             _manager,
             logger,
@@ -165,7 +165,7 @@ public class WorkspaceReloadTrackingTests
 
         Assert.That(csprojOutcome.ReloadPending, Is.True, "a .csproj write needed a full reload");
 
-        var csOutcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
+        var csOutcome = await Support.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             validationEngine,
             _manager,
             logger,

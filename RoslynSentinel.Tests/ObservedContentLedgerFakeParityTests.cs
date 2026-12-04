@@ -34,7 +34,7 @@ public class ObservedContentLedgerFakeParityTests
     {
         const string text = "parity text";
         using var fake = FakeWorkspaceManager.ReadWrite();
-        using var persistent = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         fake.RecordObserved(_file, text);
         persistent.RecordObserved(_file, text);
@@ -80,7 +80,7 @@ public class ObservedContentLedgerFakeParityTests
     public void IWorkspaceManager_FakeAndPersistent_ComposeIObservedContentLedger()
     {
         using var fake = FakeWorkspaceManager.ReadWrite();
-        using var persistent = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         IWorkspaceManager fakeManager = fake;
         IWorkspaceManager persistentManager = persistent;
 

@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol.Protocol;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 public static class McpTasksHarnessTestSupport
 {

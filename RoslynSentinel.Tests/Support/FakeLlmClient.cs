@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Test double for <see cref="ILlmClient"/> that returns a fixed summary without calling any real

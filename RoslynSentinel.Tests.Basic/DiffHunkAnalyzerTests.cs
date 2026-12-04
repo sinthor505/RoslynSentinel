@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class DiffHunkAnalyzerTests

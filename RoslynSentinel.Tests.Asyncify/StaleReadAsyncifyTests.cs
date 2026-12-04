@@ -78,14 +78,14 @@ public class StaleReadAsyncifyTests
     public void SetUp()
     {
         ToolCallContext.Set(null);
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         _tempDir = Path.Combine(Path.GetTempPath(), "StaleReadAsyncifyTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
-        var diffEngine = Battery.Basic.TestEngines.DiffEngine();
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
         var antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         var asyncOptEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         var asyncBatchEngine = Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
@@ -103,7 +103,7 @@ public class StaleReadAsyncifyTests
             antiPatternEngine,
             asyncOptEngine,
             asyncBatchEngine,
-            Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager),
+            Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager),
             _workspaceManager,
             validationEngine,
             failureRouter,

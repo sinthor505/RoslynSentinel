@@ -11,7 +11,7 @@ using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("RefactoringStructuralImpl")]

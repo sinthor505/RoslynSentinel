@@ -13,7 +13,7 @@ using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Read-path fold (stale-read follow-ups). SyncFileFromDiskIfStaleAsync folds one file's disk text into memory when it
 // differs, under the cross-process write lock with FoldOnReadWait, and fails open (no throw, nothing folded) when the
@@ -73,7 +73,7 @@ public class FoldOnReadTests
     // The lock root is a temp directory (never the repo root); a short fold-on-read wait keeps busy cases fast.
     private static PersistentWorkspaceManager NewManager(string root, params (string File, string Text)[] documents)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(SolutionWithDocuments(documents));
         manager.SetTestSolutionRoot(root);

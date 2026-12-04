@@ -19,7 +19,7 @@ public sealed class MoveFileTests
 
     private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture, params (string RelativePath, string Content)[] seeds)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         foreach (var (relativePath, content) in seeds)
         {
             await fixture.AddFileToSolution(manager, relativePath, content, reloadSolution: false);
@@ -30,12 +30,12 @@ public sealed class MoveFileTests
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
-        var diffEngine = Battery.Basic.TestEngines.DiffEngine();
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Battery.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        return Support.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Battery.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
     private static Task<SentinelCallToolResult<AppliedChangeSummary>> MoveAsync(WholeFileWriteTools tools, string source, string destination, MoveFileNamespaceHandling handling) =>
         tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], handling);
@@ -204,7 +204,7 @@ public sealed class MoveFileTests
         using var fixture = new TestSolutionFixture();
         const string text = "namespace ContosoOrders.Core;\r\n\r\npublic class Undoable\r\n{\r\n}\r\n";
         using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "UndoFrom.cs"), text));
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
         var source = PathIn(fixture, CoreFolder, "UndoFrom.cs");
         var destination = PathIn(fixture, CoreFolder, "UndoTo.cs");
@@ -226,7 +226,7 @@ public sealed class MoveFileTests
         using var fixture = new TestSolutionFixture();
         const string text = "namespace ContosoOrders.Core;\r\n\r\n// STORED_ONCE_MARKER\r\npublic class StoredOnce\r\n{\r\n}\r\n";
         using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "StoredFrom.cs"), text));
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
         var source = PathIn(fixture, CoreFolder, "StoredFrom.cs");
         var destination = PathIn(fixture, CoreFolder, "Moved", "StoredTo.cs");

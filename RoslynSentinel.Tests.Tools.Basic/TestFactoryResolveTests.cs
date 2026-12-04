@@ -6,7 +6,6 @@
 
 using System.Reflection;
 
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
@@ -15,11 +14,11 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
-using RoslynSentinel.Tests.Fakes;
-
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("TestFactories")]

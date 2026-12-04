@@ -6,12 +6,11 @@
 // counts as callable and the rename next step names RenameSymbol.
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests;
@@ -97,7 +96,7 @@ public class EditImpactGateWiringTests
             [new FilePathWrapper(workspace.PathOf(PricingRelativePath))] = PricingSource.Replace("CalcDisc", "CalculateDiscountedTotal"),
         };
 
-        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             new ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, changes, "TestOperation",
             dryRun: true, describeEditImpact: describeEditImpact);
 

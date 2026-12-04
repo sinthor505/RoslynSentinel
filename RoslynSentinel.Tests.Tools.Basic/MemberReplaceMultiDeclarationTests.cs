@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// MemberRefactoringEngine.ReplaceMemberWithAdditionsAsync (D2): a newMemberSource with several declarations replaces the target

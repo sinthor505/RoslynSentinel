@@ -29,7 +29,7 @@ public class LoadSolutionWaitTests
     public async Task LoadSolution_WhileSameSolutionLoading_WaitsThenReportsAlreadyLoaded()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
@@ -48,7 +48,7 @@ public class LoadSolutionWaitTests
     public async Task LoadSolution_ForceReloadMidLoad_WaitsThenReloads()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
@@ -69,7 +69,7 @@ public class LoadSolutionWaitTests
     [TestCase(3601)]
     public async Task LoadSolution_TimeoutSecondsOutOfRange_ReturnsInvalidArgumentNamingTheRange(int timeoutSeconds)
     {
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
 
         var result = await tool.LoadSolution(new ToolCallReason("checks timeoutSeconds range"), "fake.sln", timeoutSeconds: timeoutSeconds);
@@ -82,8 +82,8 @@ public class LoadSolutionWaitTests
 
     private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager)
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         return new WorkspaceProjectManagementService(
-            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
     }
 }

@@ -6,7 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Basic.Refactoring;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("ResultStatus")]

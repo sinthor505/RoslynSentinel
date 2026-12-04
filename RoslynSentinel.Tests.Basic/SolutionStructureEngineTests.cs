@@ -16,7 +16,7 @@ public class SolutionStructureEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -44,7 +44,7 @@ public class DataSyncWorker
 {
     public void DoWork() { }
 }");
-        var result = await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "DataSyncWorker");
+        var result = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "DataSyncWorker");
         Assert.That(result.UpdatedText, Does.Contain("BackgroundService"), "Should inherit from BackgroundService");
         Assert.That(result.UpdatedText, Does.Contain("Microsoft.Extensions.Hosting"), "Should add Hosting using directive");
     }
@@ -54,7 +54,7 @@ public class DataSyncWorker
     {
         SetSource(@"
 public class CacheWarmupWorker { public void Initialize() { } }");
-        var result = await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "CacheWarmupWorker");
+        var result = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "CacheWarmupWorker");
         Assert.That(result.UpdatedText, Does.Contain("ExecuteAsync"), "Should inject ExecuteAsync override");
         Assert.That(result.UpdatedText, Does.Contain("CancellationToken"), "ExecuteAsync must accept CancellationToken");
         Assert.That(result.UpdatedText, Does.Contain("stoppingToken"), "Conventional parameter name for BackgroundService");
@@ -70,7 +70,7 @@ public class W : IDisposable
 {
     public void Dispose() { }
 }");
-        var result = await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "W");
+        var result = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "W");
         Assert.That(result.UpdatedText, Does.Match(@"class W\s*:\s*BackgroundService\s*,\s*IDisposable"), "BackgroundService first, existing interface kept");
         var syntaxErrors = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(result.UpdatedText)
             .GetDiagnostics()
@@ -93,7 +93,7 @@ public class W : Foo, IDisposable
     public void Dispose() { }
 }";
         SetSource(source);
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "W"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "W"));
         Assert.That(ex!.Message, Does.Contain("Class 'W' already derives from 'Foo'"));
         Assert.That(ex.Message, Does.Contain("Convert it manually or remove the base class first"));
         // The refusal happens before any text is produced, so the committed document is unchanged.
@@ -109,7 +109,7 @@ public class W : Foo, IDisposable
 public class W : Missing
 {
 }");
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "W"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "W"));
         Assert.That(ex!.Message, Does.Contain("Class 'W'"));
         Assert.That(ex.Message, Does.Contain("'Missing'"));
     }
@@ -118,14 +118,14 @@ public class W : Missing
     public async Task ConvertToBackgroundService_ClassNotFound_ThrowsException()
     {
         SetSource("public class Foo { }", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "NonExistentClass"));
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("Test.cs", "NonExistentClass"));
     }
 
     [Test]
     public async Task FindCircularDependencies_EmptyProject_ReturnsEmpty()
     {
         SetSource("// empty file with no types", "Empty.cs");
-        var cycles = await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
         Assert.That(cycles, Is.Empty, "No types in project - no circular dependencies possible");
     }
 
@@ -142,7 +142,7 @@ public class NodeB
 {
     private NodeA _dependency;
 }"));
-        var cycles = await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
         Assert.That(cycles, Is.Not.Empty, "Mutually dependent classes should form a detected cycle");
         var cycle = cycles[0];
         Assert.That(cycle.CycleType, Is.EqualTo("Direct"), "Two-node cycle should be classified as Direct");

@@ -20,7 +20,7 @@ public class McpServerStatusWireSizeTests
     [SetUp]
     public void SetUp()
     {
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         // Same call as the host (ServerHttp.Startup): ConfigureAll(args, <Server.Advanced assembly>, Server).
         // ToolClassRegistry is public and lives in that assembly, so its assembly is ServerHttp's.

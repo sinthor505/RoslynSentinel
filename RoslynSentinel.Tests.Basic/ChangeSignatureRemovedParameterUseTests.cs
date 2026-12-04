@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// ChangeSignature refuses to remove an existing parameter that the target still uses (block body, expression body or
@@ -18,14 +18,14 @@ namespace RoslynSentinel.Tests.Advanced;
 public class ChangeSignatureRemovedParameterUseTests
 {
     private IWorkspaceManager _workspaceManager = null!;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
+    private SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
     }
 
     [TearDown]

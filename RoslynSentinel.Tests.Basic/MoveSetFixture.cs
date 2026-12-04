@@ -1,7 +1,7 @@
 using System.Text;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Real-file scaffolding for the MoveSetPlanner tests: a unique folder per test under the scratch root, text, binary and

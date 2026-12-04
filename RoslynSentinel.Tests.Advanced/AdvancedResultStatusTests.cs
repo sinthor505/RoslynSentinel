@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.Advanced;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 public class AdvancedResultStatusTests

@@ -5,7 +5,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Step 24 edge analysis (MoveSetEdgeAnalyzer) over in-memory multi-project solutions.

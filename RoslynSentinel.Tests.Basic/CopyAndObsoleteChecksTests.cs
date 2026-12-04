@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for <see cref="CopyAndObsoleteChecks.CheckAsync"/>: the facts an accepted file yields and each refusal (same namespace, partial with parts

@@ -1,10 +1,8 @@
 #pragma warning disable CS8618
-using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 

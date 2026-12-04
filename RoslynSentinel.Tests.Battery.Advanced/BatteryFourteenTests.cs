@@ -86,7 +86,7 @@ public class AdvancedRefactoringEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _mgr.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.SyntaxModernizationEngine(_mgr, Basic.TestEngines.SentinelConfiguration()).ReplaceStringConcatWithInterpolationAsync("NoSuchFile.cs"));
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.SyntaxModernizationEngine(_mgr, Support.Basic.TestEngines.SentinelConfiguration()).ReplaceStringConcatWithInterpolationAsync("NoSuchFile.cs"));
     }
 
     [Test]
@@ -100,7 +100,7 @@ public class Greeter
 }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Greeter.cs", source)]);
         _mgr.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_mgr, Basic.TestEngines.SentinelConfiguration()).ReplaceStringConcatWithInterpolationAsync("Greeter.cs");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_mgr, Support.Basic.TestEngines.SentinelConfiguration()).ReplaceStringConcatWithInterpolationAsync("Greeter.cs");
         Assert.That(result.UpdatedText, Does.Contain("$\""), "result should use string interpolation syntax");
     }
 

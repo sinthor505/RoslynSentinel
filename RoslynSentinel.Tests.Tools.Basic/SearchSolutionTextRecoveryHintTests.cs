@@ -14,7 +14,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")]

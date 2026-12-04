@@ -56,7 +56,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_Apply_RecordsAMovedEffectPerMemberWithTheOldContainerTheTargetAndItsFile()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "move two members", workspace.PathOf(MoveSourcePath), "Source", ["Get", "Other"], "Target");
@@ -84,7 +84,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "dry run move", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target", dryRun: true);
@@ -98,7 +98,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_RefusedForAnUnknownMember_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "move a member that does not exist", workspace.PathOf(MoveSourcePath), "Source", ["NoSuchMember"], "Target");
@@ -113,7 +113,7 @@ public class EditEffectMoveSignatureEmitterTests
     {
         const string original = "public class Src\r\n{\r\n    public static int Foo(int x) { return x + 1; }\r\n}\r\n\r\npublic class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "move and keep a forwarder", workspace.PathOf("Refactor.cs"), "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
@@ -127,7 +127,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_WithNoAmbientContext_StillMoves()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         ToolCallContext.Set(null);
 
         var result = await tools.MoveMemberTool(reason: "move with no context", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target");
@@ -160,7 +160,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task ChangeSignature_Apply_RecordsASignatureChangedEffectWithTheDocIdAndTheFile()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetPath, WidgetSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
         var result = await tools.ChangeSignatureTool(
@@ -191,7 +191,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task ChangeSignature_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetPath, WidgetSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
         var result = await tools.ChangeSignatureTool(
@@ -210,7 +210,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task ChangeSignature_UnknownMethod_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetPath, WidgetSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
         var result = await tools.ChangeSignatureTool(
@@ -240,7 +240,7 @@ public class EditEffectDeleteFileEmitterTests
     public async Task Setup()
     {
         ToolCallContext.Set(null);
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, GonePath, GoneSource, reloadSolution: false);
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
@@ -256,7 +256,7 @@ public class EditEffectDeleteFileEmitterTests
     }
 
     private WholeFileWriteTools NewTools() =>
-        Battery.Basic.TestTools.WholeFileWriteTools(_workspaceManager, Battery.Basic.TestTools.WorkspaceTools(_workspaceManager));
+       Support.Basic.TestTools.WholeFileWriteTools(_workspaceManager,Support.Basic.TestTools.WorkspaceTools(_workspaceManager));
 
     private static ToolCallContext StartCall()
     {
@@ -391,7 +391,7 @@ public class EditEffectSeedAtLoadTests
     public async Task Setup()
     {
         ToolCallContext.Set(null);
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
     }
@@ -468,7 +468,7 @@ public class EditEffectSeedAtLoadTests
         var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var rename = await Battery.Basic.TestTools.RefactoringSignatureService(_workspaceManager).RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
+        var rename = await Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager).RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
         var changeId = JsonSerializer.SerializeToElement(rename.SuccessData).GetProperty("changeId").GetString()!;
         var root = _workspaceManager.GetSolutionRoot()!;
@@ -481,10 +481,10 @@ public class EditEffectSeedAtLoadTests
 
         var edit = new WorkspaceFileEditService(
             _workspaceManager,
-            Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
             NullLogger.Instance,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
-            Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
+            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: _workspaceManager,
             editAttributionLedgerProvider: _workspaceManager);

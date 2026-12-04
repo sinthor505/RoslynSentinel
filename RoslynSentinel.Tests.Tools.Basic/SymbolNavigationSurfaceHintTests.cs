@@ -43,14 +43,14 @@ public sealed class SymbolNavigationSurfaceHintTests
     private static SymbolRelationshipTools RelationshipTools(InMemoryWorkspace workspace, Func<string, bool>? isCallable)
     {
         var symbolNavigation = Engine(workspace, isCallable);
-        var discovery = Battery.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Battery.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
+        var discovery = Support.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
+        return new SymbolRelationshipTools(Support.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
     }
 
     private static SymbolNavigationTools NavigationTools(InMemoryWorkspace workspace, Func<string, bool>? isCallable)
     {
         var symbolNavigation = Engine(workspace, isCallable);
-        var impactAnalyzer = Battery.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
+        var impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
         return new SymbolNavigationTools(new SymbolNavigationService(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationService>.Instance));
     }
 

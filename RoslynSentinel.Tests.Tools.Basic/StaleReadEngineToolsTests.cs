@@ -2,16 +2,13 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using NUnit.Framework;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Engine-tool opt-in to the stale-read guard (Member, ModifyModifier, RenameSymbol, plus the ReplaceSnippet anchor
 // tool used for own-write refresh). ValidateAndApplyHelper passes StaleReadPolicy.RefuseIfObservedStaleQuiet by default,

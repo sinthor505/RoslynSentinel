@@ -3,11 +3,11 @@ using Microsoft.CodeAnalysis.CSharp;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using System.Threading;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pins ForwarderRetargetEngine.RetargetAsync when the old holder field is replaced by introduced fields: one field per
 // target engine type, the field declaration and the initialization line, removal of the old field, the refusals for

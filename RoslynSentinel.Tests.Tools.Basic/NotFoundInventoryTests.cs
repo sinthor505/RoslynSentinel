@@ -2,9 +2,9 @@ using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Step 11g arm I of plan_error_policy_pointer. The file-miss folder list is always on (no switch): it follows the well-formed lead and search facts of the current-workspace no-candidates text. The symbol member inventory stays behind <see cref="NotFoundInventoryOptions"/>; with that switch off every symbol text equals the text without the member list. The symbol switch is forced per test through <see cref="NotFoundInventoryOptions.OverrideForCurrentContext"/> (an AsyncLocal scope, so parallel fixtures never see it) and the ambient <see cref="ToolCallContext"/> is cleared in TearDown.

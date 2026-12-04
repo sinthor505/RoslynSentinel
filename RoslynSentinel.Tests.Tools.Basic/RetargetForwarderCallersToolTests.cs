@@ -86,7 +86,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task UnknownClass_ReturnsNotFound()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
         var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing");
 
@@ -98,7 +98,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task ClassWithoutForwarders_ReturnsTargetIneligible()
     {
         using var workspace = InMemoryWorkspace.Create(("Plain.cs", PlainSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText("Plain.cs");
 
         var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain");
@@ -112,7 +112,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task DryRun_WritesNothing_ReturnsDiff()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
 
         var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", dryRun: true, returnDiff: true);
@@ -127,7 +127,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task Apply_WritesRetargetedFile()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
         var sourcePath = workspace.PathOf(ShapesFileName);
 
@@ -145,7 +145,7 @@ public sealed class RetargetForwarderCallersToolTests
     public async Task GateFailure_WritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSourceWithoutTargetField));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
 
         // The introduced Target field gets an initializer that does not compile, so the compile gate rejects the whole change.

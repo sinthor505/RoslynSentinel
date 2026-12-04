@@ -1,14 +1,11 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// Shape of the projected BuildResult returned by the BuildTool tool (quickBuild): green builds carry counts only,

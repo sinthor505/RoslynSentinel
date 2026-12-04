@@ -14,7 +14,7 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Support.Basic;
 
 public static class TestTools
 {

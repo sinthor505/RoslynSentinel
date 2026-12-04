@@ -60,7 +60,7 @@ public class ResponseHintsWireShapeTests
     public async Task RenameSymbol_DryRun_HasNoCallSitesAndNoHints()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
         var result = await impl.RenameSymbol("dry run rename", "InMemoryProject", TargetDocCommentId, "Renamed", dryRun: true);
 
@@ -76,7 +76,7 @@ public class ResponseHintsWireShapeTests
     public async Task RenameSymbol_SevenUsesInOneFile_CallSitesCapAtFive()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
         var result = await impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed");
 
@@ -93,7 +93,7 @@ public class ResponseHintsWireShapeTests
     public async Task RenameSymbol_Real_EmitsCallSitesAndOneDoNotRepeatHint()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
         var result = await impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed");
 
@@ -111,7 +111,7 @@ public class ResponseHintsWireShapeTests
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         workspace.Manager.SolutionPath = workspace.PathOf("InMemoryProject.sln");
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
         var result = await impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed");
 

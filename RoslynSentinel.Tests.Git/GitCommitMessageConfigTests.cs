@@ -21,7 +21,7 @@ public class GitCommitMessageConfigTests
     [SetUp]
     public void SetUp()
     {
-        if (!RoslynSentinel.Tests.Battery.Basic.GitTestRepo.IsGitAvailable())
+        if (!RoslynSentinel.Tests.Support.Basic.GitTestRepo.IsGitAvailable())
         {
             Assert.Ignore("git is not available on PATH.");
         }

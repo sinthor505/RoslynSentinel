@@ -119,7 +119,7 @@ public class B02_Immutability_ConstFieldNotReadonly
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Config.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Config.cs", "Config");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Config.cs", "Config");
         Assert.That(result.UpdatedText, Does.Not.Contain("const readonly"), "const fields must NOT receive a readonly modifier.");
         Assert.That(result.UpdatedText, Does.Contain("const int MaxRetries"), "const field must remain unchanged.");
         // The non-const field should get readonly
@@ -378,7 +378,7 @@ public class B11_ModernizationEngine_ClassToRecord_NoDuplicateProperties
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _engine = TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -440,7 +440,7 @@ public class B10_ModernizationEngine_OrChainFullPattern
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _engine = TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]

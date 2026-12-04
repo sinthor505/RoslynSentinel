@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // DeclarationTool (slice 4a-1a) merges ModifyModifierTool and ChangeAccessibilityTool behind an 'operation' enum and delegates to
 // the same Impl methods, so each operation must behave exactly like its original tool on the same input. Every case runs

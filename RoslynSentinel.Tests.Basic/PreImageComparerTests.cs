@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Pre-image maps are keyed by path with an OrdinalIgnoreCase comparer, so a path that differs only in case

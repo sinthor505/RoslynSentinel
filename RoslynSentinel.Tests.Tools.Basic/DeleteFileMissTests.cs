@@ -35,13 +35,13 @@ public sealed class DeleteFileMissTests
         File.WriteAllText(file, Source);
         var project = new AdhocWorkspace().AddProject("DeleteFileMiss", LanguageNames.CSharp);
         var solution = project.AddDocument(Path.GetFileName(file), SourceText.From(Source), filePath: file).Project.Solution;
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.SetTestSolution(solution);
         return manager;
     }
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) =>
-        Battery.Basic.TestTools.WholeFileWriteTools(manager, Battery.Basic.TestTools.WorkspaceTools(manager));
+       Support.Basic.TestTools.WholeFileWriteTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
     private static void AssertFactsAndOptionsOnly(string message)
     {
@@ -116,7 +116,7 @@ public sealed class DeleteFileMissTests
     {
         var existing = Path.Combine(_dir, "OrderService.cs");
         File.WriteAllText(existing, Source);
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing);
 

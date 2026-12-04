@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [StartupSettingGroup("Registry fixture")]
 public static class StartupRegistryFixture

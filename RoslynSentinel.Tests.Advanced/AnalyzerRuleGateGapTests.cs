@@ -4,7 +4,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 public class AnalyzerRuleGateGapTests
@@ -18,9 +18,9 @@ public class AnalyzerRuleGateGapTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-        _structureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
+        _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
     }
 
     [TearDown]

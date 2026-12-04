@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 using RoslynSentinel.Services.Basic.Navigation;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Direct tests for EnclosingMemberResolver.GetEnclosingMemberName, moved verbatim out of
 // WorkspaceReadNavigationService. Pins the existing behaviour, quirks included (constructors return

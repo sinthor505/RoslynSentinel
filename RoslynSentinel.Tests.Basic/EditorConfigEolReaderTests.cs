@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.LineEndings;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 public class EditorConfigEolReaderTests
 {

@@ -36,7 +36,7 @@ public class B03_SolutionStructureEngine_ValidMemberAccess
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -61,7 +61,7 @@ public class B03_SolutionStructureEngine_ValidMemberAccess
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("MyWorker.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("MyWorker.cs", "MyWorker");
+        var result = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("MyWorker.cs", "MyWorker");
         // The result must contain "stoppingToken.IsCancellationRequested" as proper member access
         Assert.That(result.UpdatedText, Does.Contain("stoppingToken.IsCancellationRequested"), "Output must reference stoppingToken.IsCancellationRequested via member access.");
         // Crucially, the dotted form must NOT appear inside an IdentifierName literal string

@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Stage 1 of the multi-file move planner (MoveSetPlanner.ExpandAndCheckAsync) on real files: expansion of file and folder

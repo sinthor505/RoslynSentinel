@@ -70,15 +70,15 @@ public sealed class MemberRefactoringMissTargetTests
     }
 
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
+        new(Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
 
     private static RefactoringStructuralTools StructuralTools(InMemoryWorkspace workspace) =>
-        Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+       Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
     private static DeclarationModifierEngine CreateModifierEngine(InMemoryWorkspace workspace)
     {
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return Battery.Basic.TestEngines.DeclarationModifierEngine(workspace.Manager, symbolNav);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        return Support.Basic.TestEngines.DeclarationModifierEngine(workspace.Manager, symbolNav);
     }
 
     // Runs one refused call: the result is a NotFound error whose text passes the candidate or no-candidate check, and the file is untouched.

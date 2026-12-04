@@ -2,7 +2,7 @@ using System.Linq;
 using System.Text;
 using RoslynSentinel.Common.LineEndings;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [NonParallelizable]
 public class EolFileWriterTests

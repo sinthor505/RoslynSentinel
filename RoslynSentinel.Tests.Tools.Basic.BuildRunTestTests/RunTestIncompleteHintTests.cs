@@ -4,8 +4,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// RunTest hint text: an incomplete run caused by an adapter-rejected filter names a corrected RunTest filter instead of

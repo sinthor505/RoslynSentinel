@@ -7,9 +7,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 // The RunTest tests that load a solution time out under full/parallel-run load with the 30 s default (SolutionLoadTimeoutException; worktree run 9b00b68c-20261120-215553-56016 failed, passed alone), so they pass TestSolutionFixture.LoadTimeout.
 // Treat a timeout failure on a full run as a suspected flake; re-run the class alone first.
@@ -89,10 +90,10 @@ public class RunTestTests
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.FailedCount, Is.EqualTo(1));
-        
+
         var failedTest = data.Results.Single(r => r.Outcome == TestOutcome.Failed);
         Assert.That(failedTest.Output, Is.Not.Null.And.Contains("RSMARKER-FAILED-OUTPUT-42"), "Failed test should have captured output with the marker");
-        
+
         var passedTests = data.Results.Where(r => r.Outcome == TestOutcome.Passed).ToList();
         Assert.That(passedTests, Is.Not.Empty, "Should have at least one passed test");
         foreach (var passed in passedTests)

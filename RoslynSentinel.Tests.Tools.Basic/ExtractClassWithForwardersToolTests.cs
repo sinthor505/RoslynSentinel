@@ -34,7 +34,7 @@ public sealed class ExtractClassWithForwardersToolTests
     public async Task Tool_DryRunWritesNothing_RunWritesBoth()
     {
         using var workspace = InMemoryWorkspace.Create(("Tool.cs", SourceWithHelper));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText("Tool.cs");
 
         var dry = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", dryRun: true, returnDiff: true);
@@ -71,7 +71,7 @@ public sealed class ExtractClassWithForwardersToolTests
             public class MarkerAttribute : Attribute { public MarkerAttribute(string tag) { } }
             """;
         using var workspace = InMemoryWorkspace.Create(("Tool.cs", source), ("Marker.cs", attribute));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
         var run = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", stripAttributes: "Marker");
 
@@ -92,7 +92,7 @@ public sealed class ExtractClassWithForwardersToolTests
             }
             """;
         using var workspace = InMemoryWorkspace.Create(("Helpers.cs", staticSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText("Helpers.cs");
 
         var result = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Helpers.cs"), "Helpers", ["Get"], "HelpersImpl");
@@ -128,7 +128,7 @@ public sealed class ExtractClassWithForwardersToolTests
             }
             """;
         using var workspace = InMemoryWorkspace.Create(("Tool.cs", source));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var sourcePath = workspace.PathOf("Tool.cs");
         var implPath = workspace.PathOf("ToolImpl.cs");
 
@@ -163,7 +163,7 @@ public sealed class ExtractClassWithForwardersToolTests
             }
             """;
         using var workspace = InMemoryWorkspace.Create(("Source.cs", sourceFile), ("Sink.cs", sinkFile));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText("Source.cs");
 
         // The copy in SourceImpl passes SourceImpl where Sink.Use takes Source, so the compile gate rejects the whole change.

@@ -1,13 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for the new code-editing engine methods in BasicRefactoringEngine:
@@ -19,9 +18,9 @@ namespace RoslynSentinel.Tests.Basic;
 public class MemberRefactoringTests
 {
     private IWorkspaceManager _workspaceManager;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
-    private Engines.Basic.DeclarationModifierEngine _declarationModifierEngine;
-    private Engines.Basic.MemberEditEngine _memberEditEngine;
+    private SignatureEditEngine _signatureEditEngine;
+    private DeclarationModifierEngine _declarationModifierEngine;
+    private MemberEditEngine _memberEditEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SymbolNavigationEngine _symbolNavigationEngine;
 
@@ -48,14 +47,14 @@ public class MemberRefactoringTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _basicRefactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
-            Battery.Basic.TestEngines.SentinelConfiguration());
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
-        _declarationModifierEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, _symbolNavigationEngine);
-        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
+            Support.Basic.TestEngines.SentinelConfiguration());
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _declarationModifierEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, _symbolNavigationEngine);
+        _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", GenericSource)]);
         _workspaceManager.SetTestSolution(solution);
@@ -966,7 +965,7 @@ public class C
     public async Task WrapInUsing_SnippetMatchesNothing_ThrowsNotFound()
     {
         SetSource(SnippetMissSource, "WrapUsingMiss.cs");
-        var semanticEngine = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await semanticEngine.WrapInUsingAsync("WrapUsingMiss.cs", "no such text anywhere", null, null, "d"));
@@ -979,7 +978,7 @@ public class C
     public async Task SafeDeleteSymbol_ContextSnippetMatchesNothing_ThrowsNotFound()
     {
         SetSource(DuplicateTypeSource, "SafeDeleteMiss.cs");
-        var refinementEngine = Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        var refinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await refinementEngine.SafeDeleteSymbolAsync("SafeDeleteMiss.cs", "Dup", "no such text anywhere", null, null));
@@ -992,7 +991,7 @@ public class C
     public async Task ExtractMethod_SnippetMatchesNothing_ThrowsNotFound()
     {
         SetSource(SnippetMissSource, "ExtractMethodMiss.cs");
-        var augmentEngine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        var augmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await augmentEngine.ExtractMethodSafeAsync("ExtractMethodMiss.cs", "Extracted", "no such text anywhere"));
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -1005,7 +1004,7 @@ public class C
         await File.WriteAllTextAsync(path, SnippetMissSource);
         try
         {
-            var augmentEngine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+            var augmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
 
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await augmentEngine.ExtractConstantSafeAsync(path, "no such text anywhere", "MyConst"));
             Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -3819,7 +3818,7 @@ public class Calc
 {
     public int X;
 }", "WrapUsingHdr.cs");
-        var semanticEngine = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await semanticEngine.WrapInUsingAsync("WrapUsingHdr.cs", "public int X;", null, null, "d"));

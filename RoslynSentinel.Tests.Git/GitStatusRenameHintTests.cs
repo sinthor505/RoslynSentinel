@@ -5,7 +5,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -43,7 +43,7 @@ public class GitStatusRenameHintTests
         RunGit(_repoDir, "config", "core.autocrlf", "false");
 
         // GitTool finds the git root from the manager's solution root, so point the real manager at the temp repo.
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _manager.SolutionPath = Path.Combine(_repoDir, "Fake.sln");
         _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance, editAttributionLedgerProvider: _manager);
     }

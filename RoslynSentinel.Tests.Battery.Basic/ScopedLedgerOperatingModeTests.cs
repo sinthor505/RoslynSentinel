@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Basic;

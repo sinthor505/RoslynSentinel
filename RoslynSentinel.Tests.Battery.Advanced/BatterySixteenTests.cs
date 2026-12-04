@@ -151,8 +151,8 @@ public class HealthOrchestrationEngineTests
     public void SetUp()
     {
         _mgr = FakeWorkspaceManager.ReadWrite();
-        var config = Basic.TestEngines.SentinelConfiguration();
-        var pse = Basic.TestEngines.SolutionStructureEngine(_mgr, config);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var pse = Support.Basic.TestEngines.SolutionStructureEngine(_mgr, config);
         _engine = TestEnginesAdvanced.HealthOrchestrationEngine(_mgr, pse, config, TestEnginesAdvanced.PerformanceEngine(_mgr), TestEnginesAdvanced.AntiPatternEngine(_mgr, config));
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]));
     }

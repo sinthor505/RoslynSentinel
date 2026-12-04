@@ -95,7 +95,7 @@ public class QualifyCrefsToolTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _tool = new QualifyCrefsTools(
-            new QualifyCrefsService(Battery.Basic.TestEngines.ValidationEngine(_workspaceManager), _workspaceManager, NullLogger.Instance, new ValidateAndApplyService(null)));
+            new QualifyCrefsService(Support.Basic.TestEngines.ValidationEngine(_workspaceManager), _workspaceManager, NullLogger.Instance, new ValidateAndApplyService(null)));
     }
 
     [TearDown]

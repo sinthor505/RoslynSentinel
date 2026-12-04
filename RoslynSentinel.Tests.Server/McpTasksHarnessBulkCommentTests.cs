@@ -13,7 +13,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Extends the harness proven in <see cref="McpTasksHarnessTests"/> (see

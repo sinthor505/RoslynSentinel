@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Basic;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [Category("SolutionStructureEngine")] // sentinel:auto-category
 public class IntelligenceTests
@@ -17,7 +17,7 @@ public class IntelligenceTests
     [SetUp]
     public void Setup()
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
@@ -45,7 +45,7 @@ public class IntelligenceTests
         var projectIdB = ProjectId.CreateNewId();
         var solution = new AdhocWorkspace().CurrentSolution.AddProject(projectIdA, "ProjA", "ProjA", LanguageNames.CSharp).AddProject(projectIdB, "ProjB", "ProjB", LanguageNames.CSharp).AddProjectReference(projectIdA, new ProjectReference(projectIdB));
         _workspaceManager.SetTestSolution(solution);
-        var cycles = await Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
         Assert.That(cycles.Count, Is.Zero, "Linear should not be a cycle.");
     }
 
@@ -60,7 +60,7 @@ public class IntelligenceTests
         // A -> B
         solution = solution.AddProjectReference(projAId, new ProjectReference(projBId));
         _workspaceManager.SetTestSolution(solution);
-        var cycles = await Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
         Assert.That(cycles.Count, Is.Zero, "Linear dependency should not be flagged as circular.");
     }
 }

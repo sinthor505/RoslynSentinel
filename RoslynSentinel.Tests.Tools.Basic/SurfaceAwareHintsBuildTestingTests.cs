@@ -1,15 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Core.Hints;
-
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Pins the zero-project and unknown-project messages of BuildEngine to HEAD text on the full tool surface.
 // Expected hints are rendered with ToolCallHint.Call so the goldens follow the schema catalog the

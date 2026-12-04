@@ -1,13 +1,15 @@
 using LibGit2Sharp;
+
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Git;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Runs every <see cref="IGitReader"/> probe through <see cref="Libgit2GitReader"/> and <see cref="CliGitReader"/> directly
-/// on throwaway repos built with <see cref="RoslynSentinel.Tests.Battery.Basic.GitTestRepo"/> and asserts the same answer,
+/// on throwaway repos built with <see cref="RoslynSentinel.Tests.Support.Basic.GitTestRepo"/> and asserts the same answer,
 /// then checks the composite <see cref="FallbackGitReader"/>: that libgit2 (not the CLI fallback) serves the calls in the
 /// normal test environment, and that each kind of native failure falls back, logs once and is observable.
 /// </summary>

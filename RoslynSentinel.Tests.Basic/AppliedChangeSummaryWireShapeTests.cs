@@ -9,7 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class AppliedChangeSummaryWireShapeTests

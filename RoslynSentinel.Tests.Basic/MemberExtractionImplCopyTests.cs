@@ -5,7 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// The impl-copy step of ExtractClassWithForwarders: the copy of the sentinel class drops the MCP tool attributes,

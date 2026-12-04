@@ -23,18 +23,18 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 public class CreateFileDeleteFileTests
 {
     private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
-        Basic.TestTools.WorkspaceTools(workspaceManager);
+        Support.Basic.TestTools.WorkspaceTools(workspaceManager);
 
     [Test]
     public async Task CreateFile_NewPath_WritesContentAndReturnsSuccessAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "NewFile.cs");
         var content = "public class NewFile { }";
@@ -50,12 +50,12 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_AlreadyExists_FailsWithoutOverwritingAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var existingFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         var originalContent = await File.ReadAllTextAsync(existingFile);
@@ -71,12 +71,12 @@ public class CreateFileDeleteFileTests
     public async Task ReplaceFile_ExistingFile_OverwritesContentAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var existingFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         var replacementContent = "public class Replaced { }";
@@ -94,12 +94,12 @@ public class CreateFileDeleteFileTests
     public async Task Create_AliasOfCreateFile_NewPathCreatesExistingPathFailsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ViaCreateAlias.cs");
 
@@ -117,12 +117,12 @@ public class CreateFileDeleteFileTests
     public async Task Replace_AliasOfReplaceFile_OverwritesExistingAndCreatesMissingAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ViaReplaceAlias.cs");
 
@@ -139,12 +139,12 @@ public class CreateFileDeleteFileTests
     public async Task ReplaceFile_DoesNotExist_CreatesFileAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var missingFile = Path.Combine(fixture.SolutionDirectory, "DoesNotExist.cs");
 
@@ -159,12 +159,12 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_ParentDirectoryMissing_CreatesDirectoryAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "NewSubdir", "Nested.cs");
 
@@ -183,12 +183,12 @@ public class CreateFileDeleteFileTests
         // ApplyInMemoryDocumentUpdatesAsync). Before the ReadFileTool disk-fallback fix, this left
         // CreateFileTool able to write files that ReadFileTool could never see again.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Notes.txt");
         var content = "plain text notes, not a Roslyn document";
@@ -211,12 +211,12 @@ public class CreateFileDeleteFileTests
         // A .txt file placed inside a project folder must not be parsed as C# by the compile gate
         // (ValidationEngine skips non-.cs paths when building the candidate solution).
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Probe.txt");
         var content = "Probe = 1 +\n";
@@ -233,7 +233,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_CsFileWithContent_WritesTheFullBodyInOneCallAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         // The content is written as LF, so the mode is pinned to Lf rather than the platform default.
         workspaceManager.EolModeOverride = EolMode.Lf;
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
@@ -254,7 +254,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_ContentTogetherWithTypeKind_FailsInvalidArgumentAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -273,7 +273,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_CsFileWithoutContentOrType_MessageOffersContentAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -291,7 +291,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_ContentExistingFile_FailsWithoutOverwritingAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -309,7 +309,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_CsFileContentWithCompileError_IsRejectedAndNotWrittenAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -329,7 +329,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_NonCsFileWithContent_WritesItAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         // The content is written as LF, so the mode is pinned to Lf rather than the platform default.
         workspaceManager.EolModeOverride = EolMode.Lf;
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
@@ -348,12 +348,12 @@ public class CreateFileDeleteFileTests
     public async Task DeleteFile_ExistingFile_RemovesFromDiskAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ToDelete.cs");
         await fixture.AddFileToSolution(workspaceManager, "ToDelete.cs", "public class ToDelete { }");
@@ -368,12 +368,12 @@ public class CreateFileDeleteFileTests
     public async Task DeleteFile_NonExistentFile_FailsWithNotFoundAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var missingFile = Path.Combine(fixture.SolutionDirectory, "DoesNotExist.cs");
 
@@ -390,12 +390,12 @@ public class CreateFileDeleteFileTests
     public async Task DeleteFile_ThenUndoChange_RestoresFileAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Undoable.cs");
         var content = "public class Undoable { }";
@@ -419,12 +419,12 @@ public class CreateFileDeleteFileTests
     public async Task DeleteFile_DriftedUnreadFile_DeletesWithoutSessionHaltAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         // Flag the file through the test seam instead of waiting on the FileSystemWatcher, so the outcome does not depend on watcher timing.
@@ -442,12 +442,12 @@ public class CreateFileDeleteFileTests
     public async Task DeleteFile_DriftedReadFile_RefusedWithStaleReadAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         ToolCallContext.Set(new ToolCallContext("agentA", null, "DeleteFile", null, 0));
@@ -483,7 +483,7 @@ public class CreateFileDeleteFileTests
     public async Task ExternalTouch_BaselinelessDocumentWithIdenticalContent_IsNotFlaggedAsDriftAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var document = workspaceManager.CurrentSolution!.Projects
@@ -524,7 +524,7 @@ public class CreateFileDeleteFileTests
     public async Task ExternalTouch_ProjectAndSolutionFileWithIdenticalContent_IsNotFlaggedAsDriftAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = workspaceManager.CurrentSolution!.Projects
@@ -547,7 +547,7 @@ public class CreateFileDeleteFileTests
     public async Task ExternalEdit_ProjectFileWithChangedContent_IsFlaggedAsDriftAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = workspaceManager.CurrentSolution!.Projects
@@ -581,7 +581,7 @@ public class CreateFileDeleteFileTests
     public async Task ExternalTouch_ProjectFileAfterDebounceReload_IsNotFlaggedAsDriftAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = workspaceManager.CurrentSolution!.Projects
@@ -639,7 +639,7 @@ public class CreateFileDeleteFileTests
         try
         {
             var slnxPath = WriteSlnxFixture(root);
-            using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             await workspaceManager.LoadSolutionAsync(slnxPath);
 
             File.SetLastWriteTimeUtc(slnxPath, DateTime.UtcNow.AddMinutes(-5));
@@ -666,7 +666,7 @@ public class CreateFileDeleteFileTests
         try
         {
             var slnxPath = WriteSlnxFixture(root);
-            using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             await workspaceManager.LoadSolutionAsync(slnxPath);
             var hashes = (System.Collections.IDictionary)typeof(PersistentWorkspaceManager)
                 .GetField("_knownFileHashes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
@@ -727,7 +727,7 @@ public class CreateFileDeleteFileTests
     public async Task ExternalEdit_FoldedDocument_GetsBaselineHashThenTouchIgnoredAndEditFlaggedAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var targetFile = workspaceManager.CurrentSolution!.Projects
@@ -796,7 +796,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_NoNamespaceForCsFile_CreatesGlobalNamespaceTypeAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -817,7 +817,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_MissingTypeKindOrTypeNameForCsFile_FailsAsync(NewTypeKind? typeKind, string? typeName)
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -835,7 +835,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_AlreadyExists_FailsWithoutOverwritingAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -854,7 +854,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_ParentDirectoryMissing_CreatesDirectoryAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -871,7 +871,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_NonCsFile_SeedsEmptyContentIgnoringNamespaceAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -894,7 +894,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_WithTypeKindAndName_SeedsTypeSkeletonAsync(NewTypeKind typeKind, string expectedTypeSource)
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         // Explicit EOL mode for this manager.
         // The new file is expected as LF, so the mode is pinned to Lf rather than the platform default.
         workspaceManager.EolModeOverride = EolMode.Lf;
@@ -922,7 +922,7 @@ public class CreateFileDeleteFileTests
         // root = true stops the upward walk from picking up any .editorconfig above the fixture directory.
         using var fixture = new TestSolutionFixture();
         await File.WriteAllTextAsync(Path.Combine(fixture.SolutionDirectory, ".editorconfig"), "root = true\n\n[*.cs]\nend_of_line = crlf\n");
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -943,7 +943,7 @@ public class CreateFileDeleteFileTests
         // so the fixture's root = true .editorconfig (end_of_line = lf) is what decides the EOL.
         using var fixture = new TestSolutionFixture();
         await File.WriteAllTextAsync(Path.Combine(fixture.SolutionDirectory, ".editorconfig"), "root = true\n\n[*.cs]\nend_of_line = lf\n");
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -973,21 +973,21 @@ public class CreateFileDeleteFileTests
         // MemberTool(add, containerName: null, ...) -> the mandatory-typeKind design only seeds the
         // FIRST type; anything beyond that is deliberately a follow-up MemberTool(add) call.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var config = Basic.TestEngines.SentinelConfiguration();
-        var refactoringEngine = Basic.TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        var semanticRefactoringEngine = Basic.TestEngines.SemanticRefactoringEngine(workspaceManager);
-        var structuralRefinementEngine = Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
-        var msToolAugmentEngine = Basic.TestEngines.MsToolAugmentEngine(workspaceManager);
-        var symbolNavigationEngine = Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
-        var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
-        var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
-        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralService(
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        var semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(workspaceManager);
+        var structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
+        var msToolAugmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(workspaceManager);
+        var symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        var memberEditEngine = Support.Basic.TestEngines.MemberEditEngine(workspaceManager, config);
+        var declarationModifierEngine = Support.Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
+        var staticConversionEngine = Support.Basic.TestEngines.StaticConversionEngine(workspaceManager);
+        var refactoringStructuralTools = Support.Basic.TestTools.RefactoringStructuralTools(Support.Basic.TestTools.RefactoringStructuralService(
             refactoringEngine,
             memberEditEngine,
             declarationModifierEngine,
@@ -1080,7 +1080,7 @@ public class CreateFileDeleteFileTests
     {
         // Creators emit LF text. Under Crlf the write chokepoint must convert the new file to uniform CRLF.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
@@ -1101,22 +1101,22 @@ public class CreateFileDeleteFileTests
     {
         // The LF source file is written before the solution loads. addTopLevelType must leave the file uniform CRLF.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var sourceFile = Path.Combine(existingProjectDir, "EolMemberSource.cs");
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\npublic class Foo\n{\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var config = Basic.TestEngines.SentinelConfiguration();
-        var refactoringEngine = Basic.TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        var structuralRefinementEngine = Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
-        var symbolNavigationEngine = Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
-        var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
-        var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
-        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralService(
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        var structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
+        var symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var memberEditEngine = Support.Basic.TestEngines.MemberEditEngine(workspaceManager, config);
+        var declarationModifierEngine = Support.Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
+        var staticConversionEngine = Support.Basic.TestEngines.StaticConversionEngine(workspaceManager);
+        var refactoringStructuralTools = Support.Basic.TestTools.RefactoringStructuralTools(Support.Basic.TestTools.RefactoringStructuralService(
             refactoringEngine,
             memberEditEngine,
             declarationModifierEngine,
@@ -1144,15 +1144,15 @@ public class CreateFileDeleteFileTests
     {
         // The pre-image on disk mixes CRLF and LF. The chokepoint must still apply the write and attribute the mixed pre-image in one envelope finding.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var targetFile = Path.Combine(fixture.SolutionDirectory, "EolMixedPreImage.cs");
         await File.WriteAllTextAsync(targetFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        var wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         // validateOnApply: false -> the replacement is not a valid compilation unit for this fixture; this test only checks the EOL finding.
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, targetFile, "public class Replaced { }\n", validateOnApply: false);
@@ -1169,15 +1169,15 @@ public class CreateFileDeleteFileTests
     {
         // A uniform CRLF pre-image already matches the resolved target, so the chokepoint has nothing to attribute.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var targetFile = Path.Combine(fixture.SolutionDirectory, "EolUniformCrlfPreImage.cs");
         await File.WriteAllTextAsync(targetFile, "namespace MyApp.Eol;\r\npublic class Foo\r\n{\r\n}\r\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        var wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         // validateOnApply: false -> the replacement is not a valid compilation unit for this fixture; this test only checks the EOL finding.
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, targetFile, "public class Replaced { }\n", validateOnApply: false);
@@ -1195,22 +1195,22 @@ public class CreateFileDeleteFileTests
     {
         // The AppliedChangeSummary the tool builds by hand must carry ApplyOutcome.Findings so the chokepoint attribution reaches the response envelope.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var sourceFile = Path.Combine(existingProjectDir, "EolMemberFindingSource.cs");
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        var config = Basic.TestEngines.SentinelConfiguration();
-        var refactoringEngine = Basic.TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        var structuralRefinementEngine = Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
-        var symbolNavigationEngine = Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var memberEditEngine = Basic.TestEngines.MemberEditEngine(workspaceManager, config);
-        var declarationModifierEngine = Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
-        var staticConversionEngine = Basic.TestEngines.StaticConversionEngine(workspaceManager);
-        var refactoringStructuralTools = Basic.TestTools.RefactoringStructuralTools(Basic.TestTools.RefactoringStructuralService(
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        var structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config);
+        var symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var memberEditEngine = Support.Basic.TestEngines.MemberEditEngine(workspaceManager, config);
+        var declarationModifierEngine = Support.Basic.TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
+        var staticConversionEngine = Support.Basic.TestEngines.StaticConversionEngine(workspaceManager);
+        var refactoringStructuralTools = Support.Basic.TestTools.RefactoringStructuralTools(Support.Basic.TestTools.RefactoringStructuralService(
             refactoringEngine,
             memberEditEngine,
             declarationModifierEngine,
@@ -1237,7 +1237,7 @@ public class CreateFileDeleteFileTests
     {
         // DeleteUnusedSymbol builds its AppliedChangeSummary by hand; it must carry ApplyOutcome.Findings so the chokepoint attribution reaches the envelope.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var sourceFile = Path.Combine(existingProjectDir, "EolDeleteUnusedFindingSource.cs");
@@ -1254,9 +1254,9 @@ public class CreateFileDeleteFileTests
     private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager)
     {
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        return Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
     [Test]
@@ -1266,7 +1266,7 @@ public class CreateFileDeleteFileTests
         // ApplyUnifiedDiff sets explicit envelope findings (hunk analyzer); that list replaces the AppliedChangeSummary lift,
         // so the chokepoint finding must be merged in explicitly. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var sourceFile = Path.Combine(existingProjectDir, "EolUnifiedDiffFindingSource.cs");
@@ -1290,7 +1290,7 @@ public class CreateFileDeleteFileTests
     {
         // ApplyDiff's diff branch returns an ApplyChangesResult payload (not an AppliedChangeSummary), so the envelope Findings must be set explicitly from result.Findings.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var sourceFile = Path.Combine(existingProjectDir, "EolApplyDiffFindingSource.cs");
@@ -1311,7 +1311,7 @@ public class CreateFileDeleteFileTests
     {
         // ApplyDiff's diff branch builds its envelope Findings from the diff engine report too, so the DiffHunkAnalyzer warning must be merged in explicitly. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var sourceFile = Path.Combine(existingProjectDir, "EolApplyDiffHunkWarningSource.cs");
@@ -1330,7 +1330,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_Result_CarriesChangeIdOfWrittenBlobAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
@@ -1348,12 +1348,12 @@ public class CreateFileDeleteFileTests
     public async Task DeleteFile_Result_CarriesChangeIdOfWrittenBlobAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "BlobDelete.cs");
         await fixture.AddFileToSolution(workspaceManager, "BlobDelete.cs", "public class BlobDelete { }");
@@ -1370,12 +1370,12 @@ public class CreateFileDeleteFileTests
     public async Task WriteFile_Result_CarriesChangeIdOfWrittenBlobAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Basic.TestEngines.DiffEngine();
-        var validationEngine = Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Written.cs");
 
@@ -1392,7 +1392,7 @@ public class CreateFileDeleteFileTests
     public async Task WriteFile_RenamedFieldStillUsedByOldName_RejectionOmitsTypoHintAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
         var wholeFileWriteTools = BuildWholeFileWriteTools(workspaceManager);
@@ -1415,7 +1415,7 @@ public class CreateFileDeleteFileTests
     public async Task WriteFile_TypoOfExistingMemberWithNoRename_RejectionKeepsTypoHintAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
         var wholeFileWriteTools = BuildWholeFileWriteTools(workspaceManager);

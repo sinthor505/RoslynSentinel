@@ -3,7 +3,7 @@ using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
-// Delegates to Battery.Basic.TestTools (Basic tool classes) and Battery.Advanced.TestToolsAdvanced (Advanced tool classes).
+// Delegates toSupport.Basic.TestTools (Basic tool classes) and Battery.Advanced.TestToolsAdvanced (Advanced tool classes).
 internal static class BatteryToolFactory
 {
     internal static AdvancedRefactoringTools CreateAdvancedRefactoringTools(IWorkspaceManager workspaceManager)
@@ -13,7 +13,7 @@ internal static class BatteryToolFactory
 
     internal static CoreRefactoringTools CreateCoreRefactoringTools(IWorkspaceManager workspaceManager)
     {
-        return Battery.Basic.TestTools.CoreRefactoringTools(workspaceManager);
+        return Support.Basic.TestTools.CoreRefactoringTools(workspaceManager);
     }
 
     internal static GenerationTools CreateGenerationTools(IWorkspaceManager workspaceManager)
@@ -21,13 +21,13 @@ internal static class BatteryToolFactory
         return Battery.Advanced.TestToolsAdvanced.GenerationTools(workspaceManager);
     }
 
-    internal static RefactoringExtractionDocsTools CreateRefactoringExtractionDocsTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.RefactoringExtractionDocsTools(workspaceManager);
+    internal static RefactoringExtractionDocsTools CreateRefactoringExtractionDocsTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.RefactoringExtractionDocsTools(workspaceManager);
 
-    internal static TypedMemberTools CreateTypedMemberTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.TypedMemberTools(workspaceManager);
+    internal static TypedMemberTools CreateTypedMemberTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.TypedMemberTools(workspaceManager);
 
-    internal static RefactoringStructuralTools CreateRefactoringStructuralTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.RefactoringStructuralTools(workspaceManager);
+    internal static RefactoringStructuralTools CreateRefactoringStructuralTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.RefactoringStructuralTools(workspaceManager);
 
-    internal static RefactoringSignatureTools CreateRefactoringSignatureTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.RefactoringSignatureTools(workspaceManager);
+    internal static RefactoringSignatureTools CreateRefactoringSignatureTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.RefactoringSignatureTools(workspaceManager);
 
     internal static ModernizationTools CreateModernizationTools(IWorkspaceManager workspaceManager)
     {
@@ -44,9 +44,9 @@ internal static class BatteryToolFactory
         return Battery.Advanced.TestToolsAdvanced.IntelligenceTools(workspaceManager);
     }
 
-    internal static SymbolRelationshipTools CreateSymbolRelationshipTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.SymbolRelationshipTools(workspaceManager);
+    internal static SymbolRelationshipTools CreateSymbolRelationshipTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.SymbolRelationshipTools(workspaceManager);
 
-    internal static SymbolNavigationTools CreateSymbolNavigationTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.SymbolNavigationTools(workspaceManager);
+    internal static SymbolNavigationTools CreateSymbolNavigationTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.SymbolNavigationTools(workspaceManager);
 
     internal static ScanTools CreateScanTools(IWorkspaceManager workspaceManager)
     {

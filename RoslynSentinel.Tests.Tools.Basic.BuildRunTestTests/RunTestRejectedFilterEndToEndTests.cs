@@ -2,10 +2,8 @@ using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Engines.Basic;
-
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
@@ -43,7 +41,7 @@ public class RunTestRejectedFilterEndToEndTests
 
         await RestoreAsync(_solutionPath, _directory);
 
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await _workspaceManager.LoadSolutionAsync(_solutionPath, null, RoslynSentinel.Tests.TestSolutionFixture.LoadTimeout, TestContext.CurrentContext.CancellationToken);
     }
 

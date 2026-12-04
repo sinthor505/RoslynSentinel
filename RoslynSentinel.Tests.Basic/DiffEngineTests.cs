@@ -7,7 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class DiffEngineTests
@@ -18,7 +18,7 @@ public class DiffEngineTests
     public void Setup()
     {
         var workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _diffEngine = Battery.Basic.TestEngines.DiffEngine();
+        _diffEngine = Support.Basic.TestEngines.DiffEngine();
     }
 
     [Test]
@@ -230,8 +230,8 @@ public class DiffEngineTests
         var workspaceManager = FakeWorkspaceManager.ReadOnly();
         workspaceManager.SetTestSolution(solution);
 
-        var diffEngine = Battery.Basic.TestEngines.DiffEngine();
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, new NullLogger<ValidationEngine>());
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, new NullLogger<ValidationEngine>());
 
         var diff = "@@ -1,1 +1,1 @@\n-public class C { public void M() {} }\n+public class C { public void M() { int x = 1; } }";
 
@@ -249,8 +249,8 @@ public class DiffEngineTests
         var workspaceManager = FakeWorkspaceManager.ReadOnly();
         workspaceManager.SetTestSolution(solution);
 
-        var diffEngine = Battery.Basic.TestEngines.DiffEngine();
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, new NullLogger<ValidationEngine>());
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, new NullLogger<ValidationEngine>());
 
         // Introducing a syntax error (missing semicolon)
         var diff = "@@ -1,1 +1,1 @@\n-public class C { public void M() {} }\n+public class C { public void M() { int x = 1 } }";

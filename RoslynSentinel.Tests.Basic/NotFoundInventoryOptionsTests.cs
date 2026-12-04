@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // NotFoundInventoryOptions is static (process-wide state) and reads a process environment variable, so this fixture must not run in parallel with other tests.
 [NonParallelizable]

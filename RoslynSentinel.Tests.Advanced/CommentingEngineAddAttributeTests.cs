@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 public class CommentingEngineAddAttributeTests
 {

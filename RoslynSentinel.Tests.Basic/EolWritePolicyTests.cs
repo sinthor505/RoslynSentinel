@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 using RoslynSentinel.Common.LineEndings;
 

@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("HealthOrchestrationEngine")] // sentinel:auto-category
@@ -19,8 +19,8 @@ public class SolutionWideFunctionalTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _solutionStructureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
 
         _healthEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(
             _workspaceManager,

@@ -26,7 +26,7 @@ public class InventoryEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.InventoryEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.InventoryEngine(_workspaceManager);
     }
 
     [TearDown]

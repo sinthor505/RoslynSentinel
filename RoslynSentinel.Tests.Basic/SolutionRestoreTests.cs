@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Runs the real `dotnet restore` against a scratch project with no package references.</summary>
 [TestFixture]

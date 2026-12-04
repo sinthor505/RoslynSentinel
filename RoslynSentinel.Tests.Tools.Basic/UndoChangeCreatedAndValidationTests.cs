@@ -6,10 +6,10 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
@@ -47,10 +47,23 @@ public class UndoChangeCreatedAndValidationTests
     }
 
     private static OperationItemRecord Edited(string path, string before, string after) =>
-        new() { FilePath = path, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = before, AfterSource = after };
+        new()
+        {
+            FilePath = path,
+            Outcome = ItemRecordOutcome.Succeeded,
+            BeforeSource = before,
+            AfterSource = after
+        };
 
     private static OperationItemRecord CreatedItem(string path, string after) =>
-        new() { FilePath = path, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = null, AfterSource = after, Created = true };
+        new()
+        {
+            FilePath = path,
+            Outcome = ItemRecordOutcome.Succeeded,
+            BeforeSource = null,
+            AfterSource = after,
+            Created = true
+        };
 
     [Test]
     [Description("Test (b): restoring a pre-image that removes a member another file still uses is refused by the compile gate; nothing is written and the blob is not marked undone")]

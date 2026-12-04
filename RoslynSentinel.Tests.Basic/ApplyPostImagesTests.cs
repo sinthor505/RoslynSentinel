@@ -9,7 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // ApplyChangesResult.PostImages at the write chokepoint: the exact text written per file (post EOL pre-pass), with no
 // entry for no-op writes, deleted files or rolled-back files. Every test uses the real manager, never FakeWorkspaceManager.
@@ -22,7 +22,7 @@ public class ApplyPostImagesTests
 
     private static PersistentWorkspaceManager NewManager()
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
         return manager;

@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Byte-exact tests for the NEW files produced by <see cref="StructuralRefactoringEngine.ConvertTupleToClassAsync"/>

@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("CodeStyleEngine")] // sentinel:auto-category
@@ -20,9 +20,9 @@ public class ExhaustiveRefactoringTests
     [SetUp]
     public void Setup()
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _syntaxUpgradeEngine = Battery.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
+        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
         _codeStyleEngine = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
     }
 
@@ -91,7 +91,7 @@ public class C {
     [Category("SyntaxModernizationEngine")] // sentinel:auto-category
     public async Task ClassToRecord_ShouldHandleAttributesAndMethods()
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         SetSource(@"
 public class MyPoco {
     [Required]

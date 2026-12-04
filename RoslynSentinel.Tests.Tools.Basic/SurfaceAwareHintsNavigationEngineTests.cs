@@ -3,7 +3,7 @@ using NUnit.Framework;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tool-naming tails of the ListAll truncation warning and the SearchSolutionText zero-match warning. Null (or an

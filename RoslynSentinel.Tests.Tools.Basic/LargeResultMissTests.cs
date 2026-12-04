@@ -34,7 +34,7 @@ public sealed class LargeResultMissTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
-        _tools = Battery.Basic.TestTools.WorkspaceTools(_workspaceManager);
+        _tools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
     }
 
     [TearDown]

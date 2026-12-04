@@ -8,7 +8,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Search(references/callers) and InspectSymbol(blastRadius) on a constructor or a type list its reflective construction sites
@@ -83,11 +83,11 @@ public class ConstructionSiteFindingsTests
         _widgetPath = Path.Combine(_dir, "SiteProj", "Widget.cs");
 
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var navigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _relationships = Battery.Basic.TestTools.SymbolRelationshipService(
-            Battery.Basic.TestEngines.DiscoveryEngine(_workspaceManager), navigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
+        var navigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _relationships =Support.Basic.TestTools.SymbolRelationshipService(
+            Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager), navigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
         _navigation = new SymbolNavigationService(
-            navigationEngine, Battery.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance), _workspaceManager, NullLogger<SymbolNavigationService>.Instance);
+            navigationEngine, Support.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance), _workspaceManager, NullLogger<SymbolNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "SiteProj",

@@ -1,16 +1,17 @@
 // AdminTools -> tests for the "Admin"-mode-gated reconciliation tools.
 // See docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
 
-using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+
 using ModelContextProtocol.Server;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tools.Basic;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("AdminTools")] // sentinel:auto-category
@@ -186,9 +187,15 @@ public class AdminToolsTests
             Tracked = new List<string>(driftPaths);
         }
 
-        public List<string> Tracked { get; }
+        public List<string> Tracked
+        {
+            get;
+        }
 
-        public int ClearSessionHaltCalls { get; private set; }
+        public int ClearSessionHaltCalls
+        {
+            get; private set;
+        }
 
         public List<string> GetExternalFileChanges() => new(Tracked);
 

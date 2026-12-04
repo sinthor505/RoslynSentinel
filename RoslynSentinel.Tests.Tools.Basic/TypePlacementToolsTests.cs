@@ -38,7 +38,7 @@ public class TypePlacementToolsTests
     [Description("type_consumers on an unknown project returns a NotFound error")]
     public async Task TypeConsumers_UnknownProject_ReturnsNotFoundError()
     {
-        var tool = Battery.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
         var result = await tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "NoSuchProject");
 
@@ -50,7 +50,7 @@ public class TypePlacementToolsTests
     [Description("type_consumers with a method kind returns an InvalidArgument error")]
     public async Task TypeConsumers_InvalidKind_ReturnsInvalidArgument()
     {
-        var tool = Battery.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
         var result = await tool.TypeConsumersTool(
             new ToolCallReason("testing the TypeConsumers tool"),
@@ -65,7 +65,7 @@ public class TypePlacementToolsTests
     [Description("type_consumers on ProjA returns typed groups and type rows with Stays and Unused placements")]
     public async Task TypeConsumers_ValidProject_ReturnsGroupsAndTypesWithPlacementEnum()
     {
-        var tool = Battery.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
         var result = await tool.TypeConsumersTool(new ToolCallReason("testing the TypeConsumers tool"), "ProjA");
 
@@ -84,7 +84,7 @@ public class TypePlacementToolsTests
     [Description("suggest_type_placement for two projects that both reference the shared type suggests ProjA")]
     public async Task SuggestTypePlacement_TwoProjectsReferencingShared_ReturnsShared()
     {
-        var tool = Battery.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
         var result = await tool.SuggestTypePlacementTool(
             new ToolCallReason("testing the SuggestTypePlacement tool"),
@@ -99,7 +99,7 @@ public class TypePlacementToolsTests
     [Description("suggest_type_placement with an unknown project in the list returns a NotFound error")]
     public async Task SuggestTypePlacement_UnknownProject_ReturnsNotFoundError()
     {
-        var tool = Battery.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
         var result = await tool.SuggestTypePlacementTool(
             new ToolCallReason("testing the SuggestTypePlacement tool"),
@@ -113,7 +113,7 @@ public class TypePlacementToolsTests
     [Description("suggest_type_placement with an empty project list returns an InvalidArgument error")]
     public async Task SuggestTypePlacement_EmptyList_ReturnsInvalidArgument()
     {
-        var tool = Battery.Basic.TestTools.TypePlacementTools(_workspaceManager);
+        var tool =Support.Basic.TestTools.TypePlacementTools(_workspaceManager);
 
         var result = await tool.SuggestTypePlacementTool(
             new ToolCallReason("testing the SuggestTypePlacement tool"),

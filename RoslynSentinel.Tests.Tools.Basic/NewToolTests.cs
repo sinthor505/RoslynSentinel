@@ -27,10 +27,10 @@ public class NewToolTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-        _diagnosticEngine = Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
+        _diagnosticEngine = Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
     }
 
     [TearDown]

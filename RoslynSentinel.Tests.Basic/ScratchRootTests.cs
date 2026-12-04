@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Environment variables are process-global, so both fixtures are NonParallelizable. Each test starts with the three
 // RoslynSentinel variables cleared so the machine's own settings cannot influence it; TearDown restores them.

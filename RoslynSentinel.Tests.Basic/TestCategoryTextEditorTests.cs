@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for TestCategoryTextEditor: the pure text edit that turns planned category edits (Add, RemoveStale; class and

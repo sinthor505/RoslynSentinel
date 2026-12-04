@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Unit coverage for the RenameSymbol residualMentions summary: ResidualMentionSummarizer (counts, caps, excerpts,

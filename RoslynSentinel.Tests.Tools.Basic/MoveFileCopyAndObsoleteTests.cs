@@ -25,19 +25,19 @@ public sealed class MoveFileCopyAndObsoleteTests
 
     private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
         return manager;
     }
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
-        var diffEngine = Battery.Basic.TestEngines.DiffEngine();
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Battery.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        return Support.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Battery.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
@@ -242,7 +242,7 @@ public sealed class MoveFileCopyAndObsoleteTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture);
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
         await SeedAsync(fixture, manager,
             (Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()),
@@ -331,7 +331,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         private int _compiles;
 
         public CountingValidationEngine(ISolutionProvider workspaceManager)
-            : base(workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance)
+            : base(workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance)
         {
         }
 
@@ -345,7 +345,7 @@ public sealed class MoveFileCopyAndObsoleteTests
     }
 
     private static WholeFileWriteTools BuildToolsWith(IWorkspaceManager manager, ValidationEngine validationEngine) =>
-        Battery.Basic.TestTools.WholeFileWriteTools(manager, Battery.Basic.TestTools.WorkspaceTools(manager), validationEngine, Battery.Basic.TestEngines.DiffEngine(), NullLogger<WholeFileWriteTools>.Instance, Battery.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+       Support.Basic.TestTools.WholeFileWriteTools(manager,Support.Basic.TestTools.WorkspaceTools(manager), validationEngine, Support.Basic.TestEngines.DiffEngine(), NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
 
     [Test]
     public async Task CopyAndObsolete_Success_AddsNoSecondCompileOnTopOfTheMigrationsAsync()
@@ -375,19 +375,19 @@ public sealed class MoveFileCopyAndObsoleteTests
         var committed = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var broken = new DocumentChangeSet { [PathIn(fixture, CoreFolder, "Modern", "Broken.cs")] = Join("\r\n", $"namespace {NewNamespace};", "", "public class Broken", "{", "    public int Value = ;", "}") };
 
-        var skipped = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: committed);
+        var skipped = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: committed);
 
         Assert.That(skipped.Error, Is.Null, "The caller vouched for the text, so the wrapper trusts it while the committed solution is unchanged.");
         Assert.That(spy.Compiles, Is.EqualTo(0));
 
         // The workspace moved on (a different Solution instance): the vouching is void and the wrapper compiles and refuses as before.
         var moved = committed.Projects.First().AddDocument("Spacer.cs", "class Spacer { }").Project.Solution;
-        var refused = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: moved);
+        var refused = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: moved);
 
         Assert.That(refused.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
         Assert.That(spy.Compiles, Is.EqualTo(1));
 
-        var unvouched = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true);
+        var unvouched = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true);
 
         Assert.That(unvouched.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "Without the parameter every caller compiles as before.");
         Assert.That(spy.Compiles, Is.EqualTo(2));

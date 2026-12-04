@@ -83,7 +83,7 @@ public sealed class InventoryMissAdvancedTests
     public async Task GetCodeInventoryAsync2_MisspeltFile_OffersTheNearFileAndKeepsTheDiskFactsAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var engine = Battery.Basic.TestEngines.InventoryEngine(workspace.Manager);
+        var engine = Support.Basic.TestEngines.InventoryEngine(workspace.Manager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.GetCodeInventoryAsync2(workspace.PathOf("Calcs.cs")));
 

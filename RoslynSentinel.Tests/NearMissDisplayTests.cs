@@ -1,9 +1,7 @@
 #pragma warning disable CS8618
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
@@ -31,7 +29,7 @@ public class NearMissDisplayTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
     }
 
     [TearDown]
@@ -239,7 +237,7 @@ public class NearMissDisplayTests
             (ContosoShippingKindsPath, ContosoShippingKindsSource),
             (ContosoCheckoutPath, ContosoCheckoutSource));
 
-        var result = await Battery.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+        var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
             reason: "introduce the enum member slip on the return expression",
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(ContosoCheckoutPath),

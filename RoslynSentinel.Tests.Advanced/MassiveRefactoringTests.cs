@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("AdvancedRefactoringTools")] // sentinel:auto-category
@@ -31,39 +31,39 @@ public class MassiveRefactoringTests
         _tempDir = Path.Combine(Path.GetTempPath(), "MassiveRefactoring_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
 
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
-        var sr = Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config);
+        var sr = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config);
         var mapping = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
-        var semLib = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        var semLib = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
         var advLogic = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         var style = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
         var codeFlow = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         var advRefactoring = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
         var logicOpt = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         var modernization = Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
-        var nav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _basicRefactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        var nav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
         _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
         _structuralRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
 
-        _refactoringStructuralTools = Battery.Basic.TestTools.RefactoringStructuralTools(Battery.Basic.TestTools.RefactoringStructuralService(
+        _refactoringStructuralTools =Support.Basic.TestTools.RefactoringStructuralTools(Support.Basic.TestTools.RefactoringStructuralService(
             _basicRefactoringEngine,
-            Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager, config),
-            Battery.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, nav),
-            Battery.Basic.TestEngines.StaticConversionEngine(_workspaceManager),
+            Support.Basic.TestEngines.MemberEditEngine(_workspaceManager, config),
+            Support.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, nav),
+            Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager),
             sr,
-            Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             _workspaceManager,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
+            Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             NullLogger<RefactoringStructuralService>.Instance));
         _refactoringSignatureTools = new RefactoringSignatureTools(new RefactoringSignatureService(
             _basicRefactoringEngine,
-            Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config),
+            Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config),
             _workspaceManager,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
-            Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
+            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             NullLogger<RefactoringSignatureService>.Instance,
             new ValidateAndApplyService(null)));
 
@@ -152,7 +152,7 @@ namespace MyApp.Services
 
         // RenameSymbolTool takes a SymbolHandle (projectName, docCommentId) -> resolve it
         // via SymbolNavigationEngine first, as an agent would via LocateSymbolTool.
-        var symbolNavEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var handle = (await symbolNavEngine.LocateSymbolAsync($"OldM{id}")).Single();
 
         var result = await _refactoringSignatureTools.RenameSymbolTool(
@@ -173,7 +173,7 @@ namespace MyApp.Services
         var path = PathOf("Cq.cs");
         File.WriteAllText(path, source);
         SetSource(source, path);
-        var symbolNavEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldQ")).Single();
 
         var result = await _refactoringSignatureTools.RenameSymbolTool(
@@ -205,7 +205,7 @@ namespace MyApp.Services
         var path = PathOf("Cr.cs");
         File.WriteAllText(path, source);
         SetSource(source, path);
-        var symbolNavEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldR")).Single();
 
         var result = await _refactoringSignatureTools.RenameSymbolTool(

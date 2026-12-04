@@ -9,7 +9,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Server;
 

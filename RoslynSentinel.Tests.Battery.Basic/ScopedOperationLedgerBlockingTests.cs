@@ -5,7 +5,9 @@
 // failed ApplyChangesResult rather than throwing SessionHaltedException.
 
 using Microsoft.Extensions.Logging.Abstractions;
+
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Basic;
@@ -162,7 +164,7 @@ public class ScopedOperationLedgerBlockingTests
             "the refused write must not have reached disk");
     }
 
-       [Test]
+    [Test]
     public void RecordUndo_OfFixChangeId_ReTripsBreakerAfterRelease()
     {
         // Resolve the only entry (breaker releases), then undo that fix's own changeId ->
@@ -214,7 +216,7 @@ public class ScopedOperationLedgerBlockingTests
         Assert.That(Ledger.TryRelease(), Is.False, "an unresolved entry must keep the breaker tripped");
     }
 
-       [Test]
+    [Test]
     public void RecordUndo_OfOpeningChangeId_InvalidatesEveryEntryEvenIfAlreadyFixed()
     {
         // Undoing the move that created the ledger (not one of its per-entry fixes) invalidates

@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Advanced;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Tests for ConvertToNullCoalescing feature

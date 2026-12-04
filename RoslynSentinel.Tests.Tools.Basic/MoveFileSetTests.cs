@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -19,7 +18,7 @@ public sealed class MoveFileSetTests
 
     private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture, params (string RelativePath, string Content)[] seeds)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         foreach (var (relativePath, content) in seeds)
         {
             await fixture.AddFileToSolution(manager, relativePath, content, reloadSolution: false);
@@ -30,12 +29,12 @@ public sealed class MoveFileSetTests
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
-        var diffEngine = Battery.Basic.TestEngines.DiffEngine();
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Battery.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        return Support.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Battery.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Support.Basic.TestTools.WorkspaceTools(manager));
 
     // Calls MoveFile with one list of pairs (a set of one is a single move).
     private static Task<SentinelCallToolResult<AppliedChangeSummary>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
@@ -201,7 +200,7 @@ public sealed class MoveFileSetTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture);
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools = Support.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
         var pairs = new List<(string Source, string Destination)>();
         var originals = new Dictionary<string, byte[]>();
@@ -232,7 +231,7 @@ public sealed class MoveFileSetTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture, (Path.Combine("docs", "FolderGone", "One.md"), "# One\r\n"), (Path.Combine("docs", "FolderGone", "Nested", "Two.md"), "# Two\r\n"));
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools = Support.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
         var source = PathIn(fixture, "docs", "FolderGone");
         var destination = PathIn(fixture, "docs", "FolderLanded");
@@ -394,7 +393,7 @@ public sealed class MoveFileSetTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture);
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools = Support.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
         await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateOne.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateOne\r\n{\r\n}\r\n");
         await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateTwo.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateTwo\r\n{\r\n}\r\n");
@@ -488,7 +487,7 @@ public sealed class MoveFileSetTests
         var destinationProperty = typeof(FileMovePair).GetProperty(nameof(FileMovePair.DestinationPath));
         Assert.That(sourceProperty, Is.Not.Null);
         Assert.That(destinationProperty, Is.Not.Null);
-        Assert.That(MoveFileParameterNames.SourcePath, Is.EqualTo(CamelCaseOf(sourceProperty!.Name)));
-        Assert.That(MoveFileParameterNames.DestinationPath, Is.EqualTo(CamelCaseOf(destinationProperty!.Name)));
+        Assert.That(CamelCaseOf(sourceProperty!.Name), Is.EqualTo(MoveFileParameterNames.SourcePath));
+        Assert.That(CamelCaseOf(destinationProperty!.Name), Is.EqualTo(MoveFileParameterNames.DestinationPath));
     }
 }

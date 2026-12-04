@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Engine tests for SemanticFindReplace operation removeNullForgiving (<see cref="NullForgivingRemover"/>, reached through

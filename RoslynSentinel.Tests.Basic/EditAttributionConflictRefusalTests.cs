@@ -8,7 +8,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Concurrent-edit refusal at the write chokepoint: a batch is refused when a different agent wrote one of its targets
 // after the calling tool started. Every test uses the real manager, never FakeWorkspaceManager.
@@ -31,7 +31,7 @@ public class EditAttributionConflictRefusalTests
 
     private static PersistentWorkspaceManager NewManager()
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
         return manager;

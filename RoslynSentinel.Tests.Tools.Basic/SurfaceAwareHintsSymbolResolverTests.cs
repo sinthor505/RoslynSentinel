@@ -4,9 +4,9 @@ using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// The not-found text from <see cref="SymbolWireResolver.ResolveAsync"/> with the caller's callable-tool predicate:

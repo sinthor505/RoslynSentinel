@@ -16,7 +16,7 @@ public sealed class BasicRefactoringNotFoundTests
     public async Task ChangeSignature_NearMissMethodName_SuggestsTheNearestMethodAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "CalcDsc", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'CalcDisc'"));
@@ -28,7 +28,7 @@ public sealed class BasicRefactoringNotFoundTests
     public async Task ChangeSignature_NoSimilarMethodName_SaysItDoesNotExistInTheFileAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("has a similar name").And.Contain("it does not exist in this file.").And.Contain("GetFileOutline"));

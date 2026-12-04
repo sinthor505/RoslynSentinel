@@ -22,7 +22,7 @@ public class McpServerStatusGitBackendTests
     private PersistentWorkspaceManager _manager = null!;
 
     [SetUp]
-    public void SetUp() => _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
+    public void SetUp() => _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(
         Microsoft.Extensions.Logging.Abstractions.NullLogger<IWorkspaceManager>.Instance);
 
     [TearDown]

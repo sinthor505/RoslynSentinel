@@ -443,7 +443,7 @@ public sealed class MemberRemoveTests
                     public static string A() => "Legacy";
                 }
                 """)));
-        var workspaceTools = RoslynSentinel.Tests.Battery.Basic.TestTools.WorkspaceTools(workspace.Manager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
 
         var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), symbolName: "Legacy");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
@@ -463,7 +463,7 @@ public sealed class MemberRemoveTests
                 {
                 }
                 """)));
-        var workspaceTools = RoslynSentinel.Tests.Battery.Basic.TestTools.WorkspaceTools(workspace.Manager);
+        var workspaceTools = RoslynSentinel.Tests.Support.Basic.TestTools.WorkspaceTools(workspace.Manager);
         var before = workspace.ReadText("Legacy.cs");
 
         var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 1);

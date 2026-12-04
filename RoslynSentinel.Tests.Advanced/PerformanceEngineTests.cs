@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Advanced;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("PerformanceEngine")] // sentinel:auto-category
@@ -20,7 +20,7 @@ public class PerformanceEngineTests
     [SetUp]
     public void Setup()
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _performanceEngine = new PerformanceEngine(_workspaceManager, config);
     }

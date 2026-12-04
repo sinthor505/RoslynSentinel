@@ -59,7 +59,7 @@ public class MoveMemberToolCollateralRefusalTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
     }
 
     [TearDown]
@@ -99,9 +99,9 @@ public class MoveMemberToolCollateralRefusalTests
 
     private CoreRefactoringTools CreateTools(MemberMoveEngine memberEngine, SymbolNavigationEngine symbolNav, ValidationEngine validation)
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         return new CoreRefactoringTools(
-            Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config),
+            Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config),
             memberEngine,
             symbolNav,
             _workspaceManager,
@@ -130,8 +130,8 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_NormalizedSourceFile_IsRefusedUnmaskedAndWritesNothing()
     {
         SetRefactorSource();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         var engine = new NormalizingMemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
@@ -149,9 +149,9 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_PlainEngine_SameCallSucceeds()
     {
         SetRefactorSource();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var engine = Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var engine = Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
         var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
@@ -163,9 +163,9 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_DryRun_ReturnsEditSpansForTheTouchedFilesAndWritesNothing()
     {
         SetRefactorSource();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var engine = Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var engine = Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
         var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator);
@@ -212,9 +212,9 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_DryRun_ReturnDiffShowsTheDiffNotTheWholeFileAndWritesNothing()
     {
         SetRefactorSource();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var engine = Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var engine = Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
         var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
@@ -232,9 +232,9 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_RealApply_ReturnsNoEditSpans()
     {
         SetRefactorSource();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var engine = Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var engine = Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
         var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
@@ -249,9 +249,9 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_InstanceToNewClass_LocalReceiverCaller_IsRefusedWithUnresolvedCallSitesAndWritesNothing()
     {
         SetInstanceSolution();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var engine = Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var engine = Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
         var result = await tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", oldMember: MoveMemberOldMember.remove);
@@ -270,9 +270,9 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_InstanceToNewClass_LocalReceiverCaller_RetryWithNewFixupSucceeds()
     {
         SetInstanceSolution();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var engine = Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var engine = Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
         var fixups = new Dictionary<string, string> { ["*"] = "new" };
 
@@ -288,8 +288,8 @@ public class MoveMemberToolCollateralRefusalTests
         public async Task MoveMember_SkippedCallSiteAndNormalizedText_CollateralRefusalIsNotMaskedByUnresolvedCallSites()
     {
         SetInstanceSolution();
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         var engine = new NormalizingMemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
@@ -356,8 +356,8 @@ public class MoveMemberToolCollateralRefusalTests
 
     private CoreRefactoringTools CreateLedgerSeamTools()
     {
-        var symbolNav = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         var engine = new PendingLedgerMemberMoveEngine(_workspaceManager, validation);
         return CreateTools(engine, symbolNav, validation);
     }

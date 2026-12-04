@@ -20,7 +20,7 @@ public class SemanticSearchEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.DiscoveryEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -44,7 +44,7 @@ public class InventoryService
     public Task<Product> GetByIdAsync(int id) => null!;
     public string GetName() => ""name"";
 }");
-        var results = await Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindMethodsByReturnTypeAsync("Task");
+        var results = await Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindMethodsByReturnTypeAsync("Task");
         Assert.That(results, Is.Not.Empty);
         Assert.That(results.Count, Is.EqualTo(2), "Should find exactly 2 Task-returning methods");
         Assert.That(results.All(r => r.MemberName is "GetAllAsync" or "GetByIdAsync"), Is.True);
@@ -59,7 +59,7 @@ public class OrderService
     public int GetCount() => 0;
     public string GetName() => ""name"";
 }");
-        var results = await Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindMethodsByReturnTypeAsync("XmlDocument");
+        var results = await Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindMethodsByReturnTypeAsync("XmlDocument");
         Assert.That(results, Is.Empty, "No methods return XmlDocument - should yield empty list");
     }
 
@@ -74,7 +74,7 @@ public class ProductsController { }
 
 public class RegularClass { }
 ");
-        var results = await Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindTypesByAttributeAsync("ApiController");
+        var results = await Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindTypesByAttributeAsync("ApiController");
         Assert.That(results.Count, Is.EqualTo(1), "Only one class has ApiController attribute");
         Assert.That(results[0].MemberName, Is.EqualTo("ProductsController"));
     }
@@ -85,7 +85,7 @@ public class RegularClass { }
         SetSource(@"
 public class PlainDto { public int Id { get; set; } }
 ");
-        var results = await Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindTypesByAttributeAsync("Obsolete");
+        var results = await Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindTypesByAttributeAsync("Obsolete");
         Assert.That(results, Is.Empty, "No types have Obsolete attribute");
     }
 
@@ -106,7 +106,7 @@ namespace App
     public class Plain { }
 }
 ");
-        var results = await Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindTypesByAttributeAsync("MyAttr");
+        var results = await Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager).FindTypesByAttributeAsync("MyAttr");
         Assert.That(results.Count, Is.EqualTo(1), "Bare-name query must resolve the namespaced attribute and find exactly one decorated type");
         Assert.That(results[0].MemberName, Is.EqualTo("Widget"));
     }
@@ -127,7 +127,7 @@ namespace App
     public class Widget { }
 }
 ");
-        var engine = Basic.TestEngines.DiscoveryEngine(_workspaceManager);
+        var engine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
         var types = await engine.FindTypesByAttributeAsync("Ns.MyAttrAttribute");
         Assert.That(types.Count, Is.EqualTo(1), "Qualified query must find the type decorated with [MyAttr] written through the using directive");
         Assert.That(types[0].MemberName, Is.EqualTo("Widget"));
@@ -152,7 +152,7 @@ namespace App
     public class DocOnly { }
 }
 ");
-        var engine = Basic.TestEngines.DiscoveryEngine(_workspaceManager);
+        var engine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
         var types = await engine.FindTypesByAttributeAsync("Ns.MyAttrAttribute");
         Assert.That(types, Is.Empty, "A cref in an XML doc comment is not an attribute application and must not be reported as a typesWithAttribute hit");
 

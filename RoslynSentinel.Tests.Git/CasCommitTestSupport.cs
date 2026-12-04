@@ -1,8 +1,8 @@
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-/// <summary>Throwaway-repository helpers shared by the compare-and-swap commit test classes (all git plumbing goes through <see cref="RoslynSentinel.Tests.Battery.Basic.GitTestRepo"/>).</summary>
+/// <summary>Throwaway-repository helpers shared by the compare-and-swap commit test classes (all git plumbing goes through <see cref="RoslynSentinel.Tests.Support.Basic.GitTestRepo"/>).</summary>
 internal static class CasCommitTestSupport
 {
     /// <summary>A repository on branch master with a repo-local identity, no EOL conversion and (optionally) one commit holding a.txt; every Repository the code under test opens is disposed before this is deleted.</summary>

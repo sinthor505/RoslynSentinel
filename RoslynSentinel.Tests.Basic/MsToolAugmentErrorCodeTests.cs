@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Pins the <c>ErrorCode</c> of <c>MsToolAugmentEngine</c> failures that public input can reach.
@@ -24,7 +24,7 @@ public class MsToolAugmentErrorCodeTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
     }
 
     [TearDown]

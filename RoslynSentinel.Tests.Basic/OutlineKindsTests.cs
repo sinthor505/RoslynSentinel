@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Pins the single outline kind-name definition shared by the outline walk and ListAll (plan Q10, T2).</summary>
 [TestFixture]

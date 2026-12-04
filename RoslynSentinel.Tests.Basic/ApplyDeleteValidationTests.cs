@@ -8,7 +8,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Delete targets at the ApplyProposedChangesAsync compile gate (UndoChange slice 12-3): with validateChanges true a file being
 // deleted is dropped from the candidate solution first, so a delete that breaks other code is refused before any write.
@@ -52,7 +52,7 @@ public class ApplyDeleteValidationTests
             project = project.AddDocument(Path.GetFileName(file), SourceText.From(text), filePath: file).Project;
         }
 
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(project.Solution);
         return manager;

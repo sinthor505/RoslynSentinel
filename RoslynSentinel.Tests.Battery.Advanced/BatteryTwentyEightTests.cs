@@ -49,7 +49,7 @@ public class B02extra_Immutability_ReadonlySpacing
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Config.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Config.cs", "Config");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Config.cs", "Config");
         Assert.That(result.UpdatedText, Does.Contain("readonly int"), "readonly modifier for 'int' field must be separated by a space: 'readonly int', not 'readonlyint'.");
         Assert.That(result.UpdatedText, Does.Not.Contain("readonlyint"), "There must be no fused 'readonlyint' token.");
     }
@@ -67,7 +67,7 @@ public class B02extra_Immutability_ReadonlySpacing
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Greeter.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Greeter.cs", "Greeter");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Greeter.cs", "Greeter");
         Assert.That(result.UpdatedText, Does.Contain("readonly string"), "readonly modifier for 'string' field must emit 'readonly string' not 'readonlystring'.");
     }
 
@@ -85,7 +85,7 @@ public class B02extra_Immutability_ReadonlySpacing
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Box.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Box.cs", "Box");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Box.cs", "Box");
         Assert.That(result.UpdatedText, Does.Not.Contain("readonlyint"), "No field should produce 'readonlyint' - all must have space.");
         var readonlyCount = result.UpdatedText.Split("readonly int").Length - 1;
         Assert.That(readonlyCount, Is.EqualTo(2), "Both fields should get 'readonly int' with correct spacing.");
@@ -103,7 +103,7 @@ public class B02extra_Immutability_ReadonlySpacing
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Const.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Const.cs", "Const");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Const.cs", "Const");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));
         var readonlyCount = result.UpdatedText.Split("readonly").Length - 1;
         Assert.That(readonlyCount, Is.EqualTo(1), "An already-readonly field must not get a second readonly modifier.");
@@ -121,7 +121,7 @@ public class B02extra_Immutability_ReadonlySpacing
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Registry.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Registry.cs", "Registry");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Registry.cs", "Registry");
         Assert.That(result.UpdatedText, Does.Contain("readonly int"), "Static field made readonly must still have space between 'readonly' and 'int'.");
     }
 }

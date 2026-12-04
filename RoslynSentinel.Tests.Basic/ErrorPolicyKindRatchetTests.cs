@@ -6,9 +6,9 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Ratchet for error-policy kinds (plan_error_codes_follow_cause.md): every missing-target kind that a Common, Engines.Basic, Engines.Advanced or Tools.Basic
+// Ratchet for error-policy kinds (plan_error_codes_follow_cause.md): every missing-target kind that a Common, Engines.Engines.Basic, Engines.Advanced or Tools.Engines.Basic
 // throw site passes to ToolNotFoundException or MemberRefactoringNotFound must be a MissingTargetKinds.<Name> constant, not a string literal,
 // and must either map through ErrorPolicyClassifier.MapKind or be deliberately unmapped (MissingTargetKinds.UnmappedKinds).
 // Rule: use MissingTargetKinds constants; a new kind goes into MissingTargetKinds (Common) and into one of its three sets (FileKinds, SymbolKinds, UnmappedKinds).
@@ -23,9 +23,9 @@ public class ErrorPolicyKindRatchetTests
     // 196 -> 194: the two "Solution path not found" throws became ToolPreconditionException (no missing-target kind).
     private const int MinimumKindSites = 194;
     private const string FactoryType = "MemberRefactoringNotFound";
-    private const string FactoryFile = "RoslynSentinel.Engines.Basic/MemberRefactoringNotFound.cs";
+    private const string FactoryFile = "RoslynSentinel.Engines.Engines.Basic/MemberRefactoringNotFound.cs";
 
-    private static readonly string[] ScannedProjects = { "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Engines.Advanced", "RoslynSentinel.Engines.Core", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Services.Core", "RoslynSentinel.Rendering", "RoslynSentinel.Services.Basic" };
+    private static readonly string[] ScannedProjects = { "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Engines.Basic", "RoslynSentinel.Engines.Advanced", "RoslynSentinel.Engines.Core", "RoslynSentinel.Tools.Engines.Basic", "RoslynSentinel.Services.Core", "RoslynSentinel.Rendering", "RoslynSentinel.Services.Engines.Basic" };
 
     // Statement-like and structural targets with no policy key. Compared case-insensitively.
     private static readonly IReadOnlySet<string> DeliberatelyUnmappedKinds = MissingTargetKinds.UnmappedKinds;

@@ -20,7 +20,7 @@ public class ShippingKindStepGoldenTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        if (!RoslynSentinel.Tests.Battery.Basic.GitTestRepo.IsGitAvailable())
+        if (!RoslynSentinel.Tests.Support.Basic.GitTestRepo.IsGitAvailable())
         {
             Assert.Ignore("git not available");
         }
@@ -137,7 +137,7 @@ public static class CarrierSelector
         }
         finally
         {
-            RoslynSentinel.Tests.Battery.Basic.GitTestRepo.RunGit(_repository!.RepoDirectory, "checkout", "--", ".");
+            RoslynSentinel.Tests.Support.Basic.GitTestRepo.RunGit(_repository!.RepoDirectory, "checkout", "--", ".");
         }
     }
 
@@ -164,7 +164,7 @@ public static class CarrierSelector
         finally
         {
             File.Delete(visibleTestsPath);
-            RoslynSentinel.Tests.Battery.Basic.GitTestRepo.RunGit(_repository!.RepoDirectory, "checkout", "--", ".");
+            RoslynSentinel.Tests.Support.Basic.GitTestRepo.RunGit(_repository!.RepoDirectory, "checkout", "--", ".");
         }
     }
 
@@ -175,7 +175,7 @@ public static class CarrierSelector
             return Array.Empty<string>();
         }
 
-        var output = RoslynSentinel.Tests.Battery.Basic.GitTestRepo.RunGit(
+        var output = RoslynSentinel.Tests.Support.Basic.GitTestRepo.RunGit(
             _repository!.RepoDirectory,
             "diff",
             "--name-only",

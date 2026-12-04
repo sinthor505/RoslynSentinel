@@ -1,10 +1,9 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // A top-level type has no containing type: its AmbiguousCandidate.ContainingType is empty (not its namespace's
 // last segment) and the rendered candidate text carries no "in <namespace>" clause; a member still renders "in Type".

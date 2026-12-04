@@ -8,7 +8,7 @@ using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 // Stale-read guard through CommentingTools.BulkComment (plan_stale_read_guard_followups.md, Steps 5b and 5d, test row H).
 // The seed phase writes through ApplyProposedChangesAsync with RefuseIfObservedStaleQuiet. A target this agent READ
@@ -37,14 +37,14 @@ public class StaleReadCommentingTests
     public void SetUp()
     {
         ToolCallContext.Set(null);
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
         _tempDir = Path.Combine(Path.GetTempPath(), "StaleReadCommentingTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        var refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
         var commentingEngine = new CommentingEngine(_workspaceManager, refactoringEngine, new FakeLlmClient());
         _commentingTools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
@@ -159,7 +159,7 @@ public class StaleReadCommentingTests
 
         // The agent never read the file, so no StaleRead applies. The write chokepoint still sees memory differ from
         // disk and refuses the first call once with FoldPending, folding the file in memory as it does. The internal
-        // fold is not reachable from this project (Common has no InternalsVisibleTo for Tests.Advanced), so the test
+        // fold is not reachable from this project (Common has no InternalsVisibleTo for Tests.Engines.Advanced), so the test
         // asserts the refusal, then retries and checks the unobserved target seeds normally.
         var first = await _commentingTools.BulkCommentTool(
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);

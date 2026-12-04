@@ -3,7 +3,7 @@ using System.IO.Enumeration;
 using System.Diagnostics;
 using System.Text;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Support.Basic;
 
 /// <summary>
 /// Shared git plumbing for tests that build throwaway repos. Plain <see cref="Process"/> (never GitProcess, which is the

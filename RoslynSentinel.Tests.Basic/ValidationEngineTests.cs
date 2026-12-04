@@ -22,8 +22,8 @@ public class ValidationEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _diffEngine = Basic.TestEngines.DiffEngine();
-        _engine = Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
+        _diffEngine = Support.Basic.TestEngines.DiffEngine();
+        _engine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("Source",
             [("Greeter.cs", "public class Greeter { public string Greet() => \"Hello\"; }")]);

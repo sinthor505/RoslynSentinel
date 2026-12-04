@@ -14,7 +14,7 @@ public class ServerStatusCompilationWarmupTests
 {
     private static McpServerStatusResult CallStatus(IWorkspaceWarmup? warmup)
     {
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tools = new ServerStatusTools(
             manager,
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),

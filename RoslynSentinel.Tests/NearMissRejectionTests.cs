@@ -3,11 +3,10 @@
 // compile-gate rejection path (InMemoryWorkspace, no disk writes) rather than hand-built diagnostics, so the Candidates list is the real one.
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests;

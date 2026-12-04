@@ -1,6 +1,6 @@
 using System.Text;
 using RoslynSentinel.Git;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

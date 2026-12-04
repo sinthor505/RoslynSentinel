@@ -19,7 +19,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced
+namespace RoslynSentinel.Tests.Engines.Advanced
 {
 
     // ─────────────────────────────────────────────────────────────────────────────

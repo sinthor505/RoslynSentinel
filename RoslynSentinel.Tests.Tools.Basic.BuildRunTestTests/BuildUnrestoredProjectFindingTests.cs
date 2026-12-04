@@ -7,7 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Services.Basic.BuildTest;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// WorkspaceBuildTestService.WithUnrestoredProjectFindings: a failed build's CS0246/CS0234 errors in a project with no

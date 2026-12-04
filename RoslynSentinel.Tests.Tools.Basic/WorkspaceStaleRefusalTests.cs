@@ -21,7 +21,7 @@ public class WorkspaceStaleRefusalTests
 
     [SetUp]
     public void SetUp() =>
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     [TearDown]
     public void TearDown() => _manager.Dispose();

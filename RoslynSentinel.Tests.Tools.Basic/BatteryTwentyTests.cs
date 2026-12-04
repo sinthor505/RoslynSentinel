@@ -5,7 +5,6 @@ using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
@@ -16,10 +15,11 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 // Not parallel: the [SetUp] fields (_workspaceManager, _workspaceTools, ...) are shared by every test in this fixture instance.

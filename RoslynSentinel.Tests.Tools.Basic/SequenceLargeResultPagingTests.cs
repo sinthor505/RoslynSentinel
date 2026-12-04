@@ -12,7 +12,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// proposal_sequence_pager.md slice 6 (Decided 10), end to end: a big result is marshalled by <see cref="ToolResultMarshaller"/>
@@ -47,7 +47,7 @@ public class SequenceLargeResultPagingTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
-        _tools = Battery.Basic.TestTools.WorkspaceTools(_workspaceManager);
+        _tools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
     }
 
     [TearDown]

@@ -36,10 +36,10 @@ public class OutlineAndInspectRecordObservedTests
         _dir = Path.Combine(Path.GetTempPath(), "OutlineAndInspectRecordObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
-        _tools = Battery.Basic.TestTools.WorkspaceTools(_fake);
+        _tools =Support.Basic.TestTools.WorkspaceTools(_fake);
         _symbols = new SymbolNavigationService(
-            Battery.Basic.TestEngines.SymbolNavigationEngine(_fake, NullLogger<SymbolNavigationEngine>.Instance),
-            Battery.Basic.TestEngines.ImpactAnalyzer(_fake, NullLogger<ImpactAnalyzer>.Instance),
+            Support.Basic.TestEngines.SymbolNavigationEngine(_fake, NullLogger<SymbolNavigationEngine>.Instance),
+            Support.Basic.TestEngines.ImpactAnalyzer(_fake, NullLogger<ImpactAnalyzer>.Instance),
             _fake,
             NullLogger<SymbolNavigationService>.Instance);
     }

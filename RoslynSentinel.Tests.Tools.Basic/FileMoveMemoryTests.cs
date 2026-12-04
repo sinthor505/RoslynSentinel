@@ -5,7 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// <see cref="FileMoveMemory"/> (record, chain, case, clear) and the moved-path branch of the candidate overload of

@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Tests for the in-memory edit attribution ledger. These are not tests of the scoped operation ledger.</summary>
 [TestFixture]

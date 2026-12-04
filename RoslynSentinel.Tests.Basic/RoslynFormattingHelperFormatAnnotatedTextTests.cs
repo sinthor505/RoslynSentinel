@@ -7,7 +7,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Whitespace slice D2: the shared text-returning wrappers of <see cref="RoslynFormattingHelper.FormatAnnotatedSpansAsync"/>

@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("ThreadSafetyEngine")] // sentinel:auto-category
@@ -19,7 +19,7 @@ public class ThreadSafetyEngineExtendedTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
     }
 
     [TearDown]

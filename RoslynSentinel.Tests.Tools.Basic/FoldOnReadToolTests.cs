@@ -60,7 +60,7 @@ public class FoldOnReadToolTests
     // The document holds `documentText` in memory; the test writes whatever disk should hold before calling the tool.
     private PersistentWorkspaceManager NewManager(string file, string documentText)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(SolutionWith(file, documentText));
         manager.SetTestSolutionRoot(_root);
@@ -77,7 +77,7 @@ public class FoldOnReadToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Variant(3));
         using var manager = NewManager(file, Original);
-        var tools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
         var read = await tools.ReadFileTool(reason: "test fold whole file read", file);
 
@@ -101,7 +101,7 @@ public class FoldOnReadToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Variant(3));
         using var manager = NewManager(file, Original);
-        var tools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
         var read = await tools.ReadFileTool(reason: "test fold line range read", file, startLine: 4, endLine: 4);
 
@@ -116,7 +116,7 @@ public class FoldOnReadToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Variant(3));
         using var manager = NewManager(file, Original);
-        var tools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
         var read = await tools.ReadFileTool(reason: "test fold member read", file, memberName: "X");
 
@@ -131,7 +131,7 @@ public class FoldOnReadToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Variant(3));
         using var manager = NewManager(file, Original);
-        var tools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
         var result = await tools.GetMethodSourceTool(reason: "test fold method source", file, "X");
 
@@ -148,7 +148,7 @@ public class FoldOnReadToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        var tools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools =Support.Basic.TestTools.WorkspaceTools(manager);
         var versionBefore = manager.WorkspaceVersion;
 
         var read = await tools.ReadFileTool(reason: "test fold unchanged read", file);
@@ -166,7 +166,7 @@ public class FoldOnReadToolTests
         using var manager = NewManager(file, Original);
         manager.AddPendingChangeForTest(file);
         Assert.That(manager.IsPendingChangeForTest(file), Is.True, "Test setup: the change must be queued.");
-        var tools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools =Support.Basic.TestTools.WorkspaceTools(manager);
 
         var read = await tools.ReadFileTool(reason: "test fold queued pending read", file);
 
@@ -183,7 +183,7 @@ public class FoldOnReadToolTests
         File.WriteAllText(file, Original + "// FoldedMarker\r\n");
         using var manager = NewManager(file, Original);
         manager.AddPendingChangeForTest(file);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         var result = await readNav.SearchSolutionText(reason: "test fold queued pending text search", pattern: "FoldedMarker");
 
@@ -200,7 +200,7 @@ public class FoldOnReadToolTests
         File.WriteAllText(file, Original + "// FoldedMarker\r\n");
         using var manager = NewManager(file, Original);
         var versionBefore = manager.WorkspaceVersion;
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         var result = await readNav.SearchSolutionText(reason: "test fold nothing pending text search", pattern: "FoldedMarker");
 

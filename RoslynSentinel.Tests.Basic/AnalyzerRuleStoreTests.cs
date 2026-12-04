@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class AnalyzerRuleStoreTests

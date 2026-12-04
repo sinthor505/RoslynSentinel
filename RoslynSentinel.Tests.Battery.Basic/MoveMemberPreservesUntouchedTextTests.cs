@@ -2,10 +2,10 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
-using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 
@@ -103,7 +103,7 @@ public class MoveMemberPreservesUntouchedTextTests
             CancellationToken.None);
 
         Assert.That(result.Changes, Is.Not.Null, "Changes should be present");
-        
+
         var sourceKey = result.Changes.Keys.Single(k => k.ToString().EndsWith("Source.cs", StringComparison.OrdinalIgnoreCase));
         var targetKey = result.Changes.Keys.Single(k => k.ToString().EndsWith("Target.cs", StringComparison.OrdinalIgnoreCase));
         var callerKey = result.Changes.Keys.Single(k => k.ToString().EndsWith("Caller.cs", StringComparison.OrdinalIgnoreCase));

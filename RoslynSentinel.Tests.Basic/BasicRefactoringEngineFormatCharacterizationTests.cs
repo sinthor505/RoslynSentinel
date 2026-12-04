@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Whitespace initiative C5c-3 characterization tests for the raw format sites of <c>BasicRefactoringEngine</c>
@@ -25,17 +25,17 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 {
     private FakeWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _engine;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
+    private SignatureEditEngine _signatureEditEngine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Basic.TestEngines.BasicRefactoringEngine(
+        _engine = Support.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
-            Battery.Basic.TestEngines.SentinelConfiguration());
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+            Support.Basic.TestEngines.SentinelConfiguration());
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]

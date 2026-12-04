@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Tests for the edit effect not-found note: lookup, chains, cancellation, identity scope and wording.</summary>
 [TestFixture]

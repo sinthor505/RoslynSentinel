@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Cross-process write lock (CrossProcessWriteLock): a FileShare.None lock file plus a holder sidecar under
 // <root>/.roslynsentinel. Every test gets its own temp root, never the repo root, and disposes what it acquires.

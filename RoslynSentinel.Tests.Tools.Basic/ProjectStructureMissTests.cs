@@ -62,7 +62,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await Battery.Basic.TestTools.WorkspaceTools(w.Manager).ListSolutionItemsTool(reason: "test message", SolutionItemsKind.dependencies, "InMemoryProjct");
+            var r = await Support.Basic.TestTools.WorkspaceTools(w.Manager).ListSolutionItemsTool(reason: "test message", SolutionItemsKind.dependencies, "InMemoryProjct");
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertCandidate(message, "projectName");
@@ -74,7 +74,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await Battery.Basic.TestTools.WorkspaceTools(w.Manager).ListSolutionItemsTool(reason: "test message", SolutionItemsKind.dependencies, "Zzz.Missing");
+            var r = await Support.Basic.TestTools.WorkspaceTools(w.Manager).ListSolutionItemsTool(reason: "test message", SolutionItemsKind.dependencies, "Zzz.Missing");
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertNoCandidate(message, "Zzz.Missing");
@@ -88,7 +88,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await Battery.Basic.TestTools.WorkspaceTools(w.Manager).SplitProjectByFolderTool(reason: "test message", "InMemoryProjct", "Models", "InMemoryProject.Models");
+            var r = await Support.Basic.TestTools.WorkspaceTools(w.Manager).SplitProjectByFolderTool(reason: "test message", "InMemoryProjct", "Models", "InMemoryProject.Models");
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertCandidate(message, "sourceProjectName");
@@ -101,7 +101,7 @@ public sealed class ProjectStructureMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await Battery.Basic.TestTools.WorkspaceTools(w.Manager).SplitProjectByFolderTool(reason: "test message", "Zzz.Missing", "Models", "Zzz.Models");
+            var r = await Support.Basic.TestTools.WorkspaceTools(w.Manager).SplitProjectByFolderTool(reason: "test message", "Zzz.Missing", "Models", "Zzz.Models");
             return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
         });
         AssertNoCandidate(message, "Zzz.Missing");

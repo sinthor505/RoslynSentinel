@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Slice D2.2 of docs/current/proposals/proposal_instance_move_preview_position_map_classification.md: ValidationEngine
 // exposes the candidate Solution it validated, and MoveBindCheck binds a reference in that trial text. The scenarios use a

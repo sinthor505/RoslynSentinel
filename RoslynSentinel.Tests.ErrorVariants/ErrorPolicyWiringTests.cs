@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 public class ErrorPolicyWiringTests
 {

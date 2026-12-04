@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Slice B1 of docs/current/plans/plan_movemember_collateral_change_tripwire.md: the pure guard that compares a
 // proposed text with "pre-image plus the edits the operation declared". Pure function, so no workspace is needed.

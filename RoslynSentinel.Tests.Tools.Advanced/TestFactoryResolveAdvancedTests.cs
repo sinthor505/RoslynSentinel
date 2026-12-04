@@ -11,10 +11,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Advanced;
-
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
@@ -140,7 +138,7 @@ public class TestFactoryResolveAdvancedTests
     public void AdvancedRefactoringEngine_ManagerLoggerAndConfig()
     {
         var logger = NullLogger<AdvancedRefactoringEngine>.Instance;
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         var engine = TestEnginesAdvanced.AdvancedRefactoringEngine(_wm, logger, config);
         AssertManagerAndConfig(engine, config);
         Assert.That(Holds(engine, logger), Is.True, "the explicit logger must be the one the engine holds");
@@ -149,8 +147,8 @@ public class TestFactoryResolveAdvancedTests
     [Test]
     public void HealthOrchestrationEngine_FiveArgumentsExplicit()
     {
-        var config = Basic.TestEngines.SentinelConfiguration();
-        var structure = Basic.TestEngines.SolutionStructureEngine(_wm, config);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var structure = Support.Basic.TestEngines.SolutionStructureEngine(_wm, config);
         var performance = TestEnginesAdvanced.PerformanceEngine(_wm);
         var antiPattern = TestEnginesAdvanced.AntiPatternEngine(_wm, config);
         var engine = TestEnginesAdvanced.HealthOrchestrationEngine(_wm, structure, config, performance, antiPattern);
@@ -163,42 +161,42 @@ public class TestFactoryResolveAdvancedTests
     [Test]
     public void AntiPatternEngine_ManagerAndConfig()
     {
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         AssertManagerAndConfig(TestEnginesAdvanced.AntiPatternEngine(_wm, config), config);
     }
 
     [Test]
     public void DeadCodeEngine_ManagerAndConfig()
     {
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         AssertManagerAndConfig(TestEnginesAdvanced.DeadCodeEngine(_wm, config), config);
     }
 
     [Test]
     public void SyntaxModernizationEngine_ManagerAndConfig()
     {
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         AssertManagerAndConfig(TestEnginesAdvanced.SyntaxModernizationEngine(_wm, config), config);
     }
 
     [Test]
     public void CodeStyleEngine_ManagerAndConfig()
     {
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         AssertManagerAndConfig(TestEnginesAdvanced.CodeStyleEngine(_wm, config), config);
     }
 
     [Test]
     public void CodeHealingEngine_ManagerAndConfig()
     {
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         AssertManagerAndConfig(TestEnginesAdvanced.CodeHealingEngine(_wm, config), config);
     }
 
     [Test]
     public void ResourceSafetyEngine_ManagerAndConfig()
     {
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         AssertManagerAndConfig(TestEnginesAdvanced.ResourceSafetyEngine(_wm, config), config);
     }
 
@@ -223,7 +221,7 @@ public class TestFactoryResolveAdvancedTests
     public void AsyncBatchEngine_SixArgumentsExplicit()
     {
         var optimization = TestEnginesAdvanced.AsyncOptimizationEngine(_wm);
-        var validation = Basic.TestEngines.ValidationEngine(_wm);
+        var validation = Support.Basic.TestEngines.ValidationEngine(_wm);
         var antiPattern = TestEnginesAdvanced.AntiPatternEngine(_wm);
         var ledger = new MigrationLedger();
         var logger = NullLogger<AsyncBatchEngine>.Instance;

@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Engines.Basic;
 using System.Threading;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pins ReceiverCandidateLookup.FindCandidates directly on a semantic model, without a workspace manager or disk fixture.
 [TestFixture]

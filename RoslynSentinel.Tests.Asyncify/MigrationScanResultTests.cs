@@ -56,17 +56,17 @@ public class MigrationScanResultTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
-        _diffEngine = Battery.Basic.TestEngines.DiffEngine();
+        _diffEngine = Support.Basic.TestEngines.DiffEngine();
 
         _qualityTools = Battery.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
 
         // The async-migration scan/progress tools moved from QualityTools to
         // AsyncifyTools during the Basic/Advanced server split.
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(
-            _workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(
+            _workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         _asyncifyTools = new AsyncifyTools(
             _antiPatternEngine,
             _asyncOptimizationEngine,
@@ -77,18 +77,18 @@ public class MigrationScanResultTests
                 _antiPatternEngine,
                 new MigrationLedger(),
                 NullLogger<AsyncBatchEngine>.Instance),
-            Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager),
+            Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager),
             _workspaceManager,
             validationEngine,
             new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
             NullLogger<AsyncifyTools>.Instance);
 
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        var symbolNavEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _scanTools = Battery.Advanced.TestToolsAdvanced.ScanTools(_workspaceManager);
 
-        _workspaceTools = Battery.Basic.TestTools.WorkspaceTools(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Battery.Basic.TestEngines.DiffEngine(), Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Battery.Basic.TestEngines.BuildEngine(_workspaceManager, Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Battery.Basic.TestEngines.TestRunEngine(_workspaceManager), Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), WriteToolAdviceHelper.WithAllToolsExposed());
+        _workspaceTools = Support.Basic.TestTools.WorkspaceTools(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Support.Basic.TestEngines.DiffEngine(), Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), WriteToolAdviceHelper.WithAllToolsExposed());
 
         // Create a temp dir so GetSolutionRoot() returns a valid path for file-write tests.
         _tempDir = Path.Combine(Path.GetTempPath(), "MigrationScanResultTests_" + Guid.NewGuid().ToString("N"));
@@ -533,7 +533,7 @@ public class Svc
         // SolutionPath is set in SetUp -> a fake .sln path inside _tempDir.
         SetSource("public class Svc { }");
 
-        var engine = Battery.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager);
+        var engine = Support.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager);
         var report = await engine.GetWorkspaceHealthAsync();
 
         Assert.That(report.HasLoadedSolution, Is.True, "Solution should be loaded.");

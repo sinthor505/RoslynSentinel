@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// ConstructorParameterTool(add, callSiteFixups): the new argument is added at every call site of the
@@ -52,9 +52,9 @@ public class Caller
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _basicRefactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Battery.Basic.TestEngines.SentinelConfiguration());
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -75,9 +75,9 @@ public class Caller
     private RefactoringSignatureTools CreateSignatureTools() =>
         new(new RefactoringSignatureService(
             _basicRefactoringEngine,
-            Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager),
+            Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager),
             _workspaceManager,
-            Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
+            Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
             _symbolNavigationEngine,
             NullLogger<RefactoringSignatureService>.Instance,
             new ValidateAndApplyService(null)));

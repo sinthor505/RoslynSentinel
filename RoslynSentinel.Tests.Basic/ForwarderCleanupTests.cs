@@ -1,10 +1,10 @@
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using System.Threading;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pins the cleanup that runs after ForwarderRetargetEngine.RetargetAsync: the ForwarderDispositionKind and the remaining
 // reference count of each forwarder, and the [System.Obsolete] marker added to kept forwarders. The engine does not apply

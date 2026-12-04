@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// The engine's non-fatal findings and the shared-state rule: a companion that a staying member still uses is kept in

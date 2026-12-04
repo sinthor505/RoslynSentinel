@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// MemberTool(addMember, insertAfterMemberName: "X") (BasicRefactoringEngine.InsertMemberAfterAsync) must separate

@@ -9,7 +9,7 @@ using RoslynSentinel.Tests.Support;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// C6-5 characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).
@@ -39,7 +39,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _healing = Battery.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
         _style = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
         _ide = Battery.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);

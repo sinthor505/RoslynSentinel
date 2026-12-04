@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ratchet mirror of scripts/Get-EolAudit.ps1 -FailOn lf,mixed (the build.ps1 EOL audit), so agent-only sessions get the same
 // signal under RunTest. A file fails when its raw bytes hold a lone LF or a lone CR; a file with no line breaks passes.

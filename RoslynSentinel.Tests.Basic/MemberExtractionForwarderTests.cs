@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// The forwarder step of ExtractClassWithForwarders: the sentinel class keeps its tool attributes, signatures and

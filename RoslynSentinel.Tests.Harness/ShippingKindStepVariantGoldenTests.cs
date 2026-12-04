@@ -28,7 +28,7 @@ public class ShippingKindStepVariantGoldenTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        if (!RoslynSentinel.Tests.Battery.Basic.GitTestRepo.IsGitAvailable())
+        if (!RoslynSentinel.Tests.Support.Basic.GitTestRepo.IsGitAvailable())
         {
             Assert.Ignore("git not available");
         }
@@ -97,7 +97,7 @@ public class ShippingKindStepVariantGoldenTests
             return Array.Empty<string>();
         }
 
-        var output = RoslynSentinel.Tests.Battery.Basic.GitTestRepo.RunGit(
+        var output = RoslynSentinel.Tests.Support.Basic.GitTestRepo.RunGit(
             _repository!.RepoDirectory,
             "diff",
             "--name-only",

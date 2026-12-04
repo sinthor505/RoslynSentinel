@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Step 11 of docs/current/plans/closed/plan_multi_file_movefile_and_namespace_change_tool.md: ValidateChangesAgainstBaselineAsync builds
 // the candidate from candidateBase but takes the introduced-error delta against errorBaseline. Scenarios use detached in-memory

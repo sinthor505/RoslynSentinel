@@ -49,7 +49,7 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
         var firstRestore = await SolutionRestore.RestoreAsync(solutionPath, TimeSpan.FromMinutes(3), CancellationToken.None);
         Assert.That(firstRestore.Succeeded, Is.True, firstRestore.OutputTail);
 
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
         var firstLoad = await tool.LoadSolution(new ToolCallReason("loads the scratch solution with project A"), solutionPath, timeoutSeconds: 120);
         Assert.That(firstLoad.IsError, Is.False, firstLoad.ErrorData?.Message);
@@ -97,9 +97,9 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
 
     private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager)
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         return new WorkspaceProjectManagementService(
-            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager); // opts in to the real restore: the test-host ambient default is a no-op
     }
 }

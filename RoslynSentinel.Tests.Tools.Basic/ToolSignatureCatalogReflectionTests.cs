@@ -3,7 +3,7 @@ using System.Linq;
 
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")]

@@ -2,15 +2,12 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using NUnit.Framework;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Read-ledger step 5 (plan_read_ledger_stale_read_guard.md, test rows N and O). The three opted-in write tools
 // (WriteFile ReplaceFile, DeleteFile, ApplyDiff files format) must refuse a target this agent observed and that changed

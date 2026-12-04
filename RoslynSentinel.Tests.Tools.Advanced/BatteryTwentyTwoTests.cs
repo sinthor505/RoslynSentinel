@@ -60,21 +60,21 @@ public class BatteryTwentyTwoTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _impactAnalyzer = Battery.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance);
-        _semanticSearchEngine = Battery.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
+        _impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance);
+        _semanticSearchEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
         _metricsEngine = Battery.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
-        _inventoryEngine = Battery.Basic.TestEngines.InventoryEngine(_workspaceManager);
+        _inventoryEngine = Support.Basic.TestEngines.InventoryEngine(_workspaceManager);
         _deadCodeEngine = Battery.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, _config);
         _documentationEngine = Battery.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager);
-        _solutionStructureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
+        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
         _asyncSafetyEngine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _healthOrchestrationEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _solutionStructureEngine, _config, Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config));
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _dependencyInjectionEngine = Battery.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
-        _discoveryEngine = Battery.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
+        _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
         _tools = BatteryToolFactory.CreateIntelligenceTools(_workspaceManager);
         // Symbol-level tools moved to SymbolNavigationTools (Basic) in the server split.
         _symbolRelationshipTools = BatteryToolFactory.CreateSymbolRelationshipTools(_workspaceManager);
@@ -471,9 +471,9 @@ public class Model {
     public async Task CheckPackageInconsistency_ValidSolution_ReturnsList()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var solutionStructureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        var solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Is.Empty);
     }
@@ -490,9 +490,9 @@ public class Model {
         await File.WriteAllTextAsync(csprojPaths[0], firstText.Replace("</Project>", $"  <ItemGroup>\n    <PackageReference Include=\"{packageId}\" Version=\"13.0.1\" />\n  </ItemGroup>\n</Project>"));
         var secondText = await File.ReadAllTextAsync(csprojPaths[1]);
         await File.WriteAllTextAsync(csprojPaths[1], secondText.Replace("</Project>", $"  <ItemGroup>\n    <PackageReference Include=\"{packageId}\" Version=\"12.0.3\" />\n  </ItemGroup>\n</Project>"));
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var solutionStructureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        var solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0], Does.StartWith($"Package '{packageId}' has multiple versions: "));
@@ -942,7 +942,7 @@ public class AttributedTarget { }
                     Microsoft.CodeAnalysis.Text.SourceText.From("[Probe]\npublic class TestTarget { }\n"), filePath: Path.Combine(dir, "TestsProj", "Tests.cs"));
             _workspaceManager.SetTestSolution(solution);
 
-            var impl = Battery.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
+            var impl =Support.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
 
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
@@ -1013,7 +1013,7 @@ public class AttributedTarget { }
             .AddProjectReference(testProjectId, new Microsoft.CodeAnalysis.ProjectReference(appProjectId));
         _workspaceManager.SetTestSolution(solution);
 
-        var impl = Battery.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
+        var impl =Support.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
         return (dir, impl);
     }
 

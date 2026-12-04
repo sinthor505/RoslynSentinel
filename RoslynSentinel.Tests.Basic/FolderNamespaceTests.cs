@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Pins the folder-derived namespace convention shared by the namespace/path check, MoveFile's kept-namespace fact and the copyAndObsolete checks.

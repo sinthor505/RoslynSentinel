@@ -9,7 +9,7 @@ using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ledger refresh after writes (observed-content ledger, read-ledger plan step 3b): a writer's own entry follows its
 // successful write, other agents' entries do not, a delete clears the path for every agent, and a rollback restores
@@ -55,7 +55,7 @@ public class StaleReadLedgerRefreshTests
 
     private static PersistentWorkspaceManager NewManager(params (string File, string Text)[] documents)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(SolutionWithDocuments(documents));
         return manager;

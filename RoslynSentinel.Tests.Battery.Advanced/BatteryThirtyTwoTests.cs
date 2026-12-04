@@ -42,7 +42,7 @@ public class BatteryThirtyTwoTests
     public void SetUp()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Basic.TestEngines.SentinelConfiguration();
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
         _codeGenerationEngine = TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
     }
 

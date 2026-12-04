@@ -3,7 +3,7 @@ using System.Globalization;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ChildProcess;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.MultiStepState;

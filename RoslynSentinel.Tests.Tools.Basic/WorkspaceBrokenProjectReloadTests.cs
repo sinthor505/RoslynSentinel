@@ -56,7 +56,7 @@ public class WorkspaceBrokenProjectReloadTests
     public async Task DebounceReload_BrokenProjectXml_RecordsFailureKeepsOldSolutionAndReportsStale()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         manager.DebounceRetryDelayMs = 200;
         var before = manager.CurrentSolution;
@@ -88,7 +88,7 @@ public class WorkspaceBrokenProjectReloadTests
     public async Task DebounceReload_ProjectFileFixedAfterBreak_ClearsFailureAndRestoresDocuments()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         manager.DebounceRetryDelayMs = 200;
         var coreDocumentsBefore = CoreDocumentCount(manager);
@@ -114,7 +114,7 @@ public class WorkspaceBrokenProjectReloadTests
     public async Task DebounceReload_ValidProjectWithNoSourceFiles_IsNotReportedAsFailure()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         manager.DebounceRetryDelayMs = 200;
         var coreDocumentsBefore = CoreDocumentCount(manager);
@@ -138,7 +138,7 @@ public class WorkspaceBrokenProjectReloadTests
     public async Task LoadSolution_BrokenProjectXml_RecordsExplicitLoadFailureThenCleanLoadClears()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var projectPath = CoreProjectPath(fixture);
         var originalXml = await File.ReadAllTextAsync(projectPath);
 
@@ -166,7 +166,7 @@ public class WorkspaceBrokenProjectReloadTests
     public async Task LoadSolution_ValidProjectWithNoSourceFiles_IsNotReportedAsFailure()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var projectPath = CoreProjectPath(fixture);
         await File.WriteAllTextAsync(projectPath, ValidProjectWithoutSources(await File.ReadAllTextAsync(projectPath)));
 

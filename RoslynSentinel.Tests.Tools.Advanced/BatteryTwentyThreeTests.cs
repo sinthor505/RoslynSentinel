@@ -118,7 +118,7 @@ public class QualityClass
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
         _performanceEngine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
         _securityEngine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
         _testingEngine = Battery.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
@@ -126,10 +126,10 @@ public class QualityClass
         _logicOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _asyncSafetyEngine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _diagnosticEngine = Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
+        _diagnosticEngine = Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-        _threadSafetyEngine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
-        _asyncBatchEngine = Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(_workspaceManager, Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager), Battery.Basic.TestEngines.ValidationEngine(_workspaceManager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager), new MigrationLedger(), NullLogger<AsyncBatchEngine>.Instance);
+        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        _asyncBatchEngine = Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(_workspaceManager, Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager), Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager), new MigrationLedger(), NullLogger<AsyncBatchEngine>.Instance);
         _tools = BatteryToolFactory.CreateQualityTools(_workspaceManager);
     }
 

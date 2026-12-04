@@ -11,17 +11,17 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 // TODO inline into TestTools calls and delete; MoveFile namespaceHandling update (the earlier blocker) now exists
 internal static class BatteryToolFactory
 {
-    internal static CoreRefactoringTools CreateCoreRefactoringTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.CoreRefactoringTools(workspaceManager);
+    internal static CoreRefactoringTools CreateCoreRefactoringTools(IWorkspaceManager workspaceManager) =>Support.Basic.TestTools.CoreRefactoringTools(workspaceManager);
 
-    internal static RefactoringExtractionDocsTools CreateRefactoringExtractionDocsTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.RefactoringExtractionDocsTools(workspaceManager);
+    internal static RefactoringExtractionDocsTools CreateRefactoringExtractionDocsTools(IWorkspaceManager workspaceManager) =>Support.Basic.TestTools.RefactoringExtractionDocsTools(workspaceManager);
 
-    internal static TypedMemberTools CreateTypedMemberTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.TypedMemberTools(workspaceManager);
+    internal static TypedMemberTools CreateTypedMemberTools(IWorkspaceManager workspaceManager) =>Support.Basic.TestTools.TypedMemberTools(workspaceManager);
 
-    internal static RefactoringStructuralTools CreateRefactoringStructuralTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.RefactoringStructuralTools(workspaceManager);
+    internal static RefactoringStructuralTools CreateRefactoringStructuralTools(IWorkspaceManager workspaceManager) =>Support.Basic.TestTools.RefactoringStructuralTools(workspaceManager);
 
-    internal static RefactoringSignatureTools CreateRefactoringSignatureTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.RefactoringSignatureTools(workspaceManager);
+    internal static RefactoringSignatureTools CreateRefactoringSignatureTools(IWorkspaceManager workspaceManager) =>Support.Basic.TestTools.RefactoringSignatureTools(workspaceManager);
 
-    internal static SymbolRelationshipTools CreateSymbolRelationshipTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.SymbolRelationshipTools(workspaceManager);
+    internal static SymbolRelationshipTools CreateSymbolRelationshipTools(IWorkspaceManager workspaceManager) =>Support.Basic.TestTools.SymbolRelationshipTools(workspaceManager);
 
-    internal static SymbolNavigationTools CreateSymbolNavigationTools(IWorkspaceManager workspaceManager) => Battery.Basic.TestTools.SymbolNavigationTools(workspaceManager);
+    internal static SymbolNavigationTools CreateSymbolNavigationTools(IWorkspaceManager workspaceManager) =>Support.Basic.TestTools.SymbolNavigationTools(workspaceManager);
 }

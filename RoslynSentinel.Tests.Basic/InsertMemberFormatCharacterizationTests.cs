@@ -9,7 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using static RoslynSentinel.Tests.Support.Sources;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// C5c-7 characterization tests for <see cref="RoslynFormattingHelper.InsertMemberDeclarationAndFormatInsertionAsync(Document, SyntaxNode, TypeDeclarationSyntax, int, MemberDeclarationSyntax, string, System.Threading.CancellationToken)"/>.

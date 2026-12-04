@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Slice C5a of docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md:

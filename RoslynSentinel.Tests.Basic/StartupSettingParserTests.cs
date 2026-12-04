@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Parser rules (plan T1, T2). StartupSetting<T>.Read is stateless and takes the environment reader as a
 // parameter, so these tests touch no StartupSettings static state and need no [NonParallelizable].

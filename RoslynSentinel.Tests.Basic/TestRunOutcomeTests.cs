@@ -3,7 +3,7 @@ using System.Text.Json;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pure precedence rules of TestRunOutcome: TimedOut > RunError > TestsFailed > NoTestsMatched > Passed. No process is started.
 [TestFixture]

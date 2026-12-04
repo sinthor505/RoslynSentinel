@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for seeding the edit effect index from operation blobs (Common/EditEffectSeeder.cs) and for the undo marker beside a blob

@@ -10,7 +10,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class ResultStatusTests

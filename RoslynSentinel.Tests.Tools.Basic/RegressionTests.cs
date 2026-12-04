@@ -47,12 +47,12 @@ public class RegressionTests
     {
         // In-memory manager: edits apply to the test solution only, so no test writes a bare-named file into the working directory.
         _workspaceManager = new RoslynSentinel.Tests.Fakes.FakeWorkspaceManager(RoslynSentinel.Tests.Fakes.WorkspaceAccess.ReadWrite);
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _diagnosticEngine = Battery.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
-        _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, _config);
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
+        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _diagnosticEngine = Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
+        _workspaceHealthMisc =Support.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, _config);
     }
 
     [TearDown]
@@ -600,7 +600,7 @@ public class RegressionTests
     // ══════════════════════════════════════════════════════════════════════════
 
     private MsToolAugmentEngine CreateAugmentEngine()
-        => Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        => Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
 
     // ── EncapsulateFieldSafe ──────────────────────────────────────────────────
 
@@ -1171,8 +1171,8 @@ public class RegressionTests
     {
         // Create a fresh workspace manager with NO solution loaded
         // Real manager: the fake throws on GetHealthComponents, which the health service calls.
-        using var freshManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var engine = Battery.Basic.TestTools.WorkspaceHealthMiscService(freshManager);
+        using var freshManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var engine =Support.Basic.TestTools.WorkspaceHealthMiscService(freshManager);
 
         var report = await engine.GetWorkspaceHealthAsync();
 
@@ -1210,7 +1210,7 @@ public class RegressionTests
     public async Task PreviewAddMissingUsings_NoSolutionLoaded_ReturnsSolutionRequired()
     {
         using var freshManager = FakeWorkspaceManager.ReadWrite();
-        var engine = Battery.Basic.TestEngines.MsToolAugmentEngine(freshManager);
+        var engine = Support.Basic.TestEngines.MsToolAugmentEngine(freshManager);
 
         var result = await engine.PreviewAddMissingUsingsAsync("SomeFile.cs");
 

@@ -3,7 +3,6 @@ using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Tools.Basic;
@@ -20,7 +19,7 @@ public class McpServerStatusToolsetCountTests
     private PersistentWorkspaceManager _manager = null!;
 
     [SetUp]
-    public void SetUp() => _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
+    public void SetUp() => _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(
         Microsoft.Extensions.Logging.Abstractions.NullLogger<IWorkspaceManager>.Instance);
 
     [TearDown]
@@ -40,7 +39,7 @@ public class McpServerStatusToolsetCountTests
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { nameof(TestCategoryTaggingTools) },
             () => new[] { typeof(TestCategoryTaggingTools).Assembly },
-            new Battery.Basic.TestDeclaredToolCatalog());
+            new TestDeclaredToolCatalog());
         return (service, collection);
     }
 
@@ -127,7 +126,7 @@ public class McpServerStatusToolsetCountTests
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { nameof(TestCategoryTaggingTools) },
             () => new[] { typeof(TestCategoryTaggingTools).Assembly },
-            new Battery.Basic.TestDeclaredToolCatalog());
+            new TestDeclaredToolCatalog());
 
         Assert.That(service.GetRuntimeDelta(), Is.Null);
     }

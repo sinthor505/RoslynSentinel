@@ -1,8 +1,8 @@
 using RoslynSentinel.Engines.Basic;
 
-using static RoslynSentinel.Tests.Basic.PlacementGraphTests;
+using static RoslynSentinel.Tests.Engines.Basic.PlacementGraphTests;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// TypePlacementPlanner over hand-built DeclaredTypeUsage facts. Declaring project is Common; the project graph is the

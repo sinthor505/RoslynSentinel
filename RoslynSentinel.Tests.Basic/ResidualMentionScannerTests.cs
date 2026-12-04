@@ -1,17 +1,11 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Engines.Basic;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Basic;
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // KNOWN FLAKE on full/parallel runs (spawns git): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
 // Suspected cause: pipe EOF reads starved under load. Fix pointer: GitProcess.TryRun dedicated reader threads and GitTestRepo (docs/current/issues/closed/issue_process_spawn_test_flake.md).
@@ -80,15 +74,15 @@ public class ResidualMentionScannerTests
     [Test]
     public void BuildPattern_Namespace_MatchesDottedTokenBoundaryOnly()
     {
-        var pattern = ResidualMentionScanner.BuildPattern("RoslynSentinel.Engines.Basic", isNamespace: true);
+        var pattern = ResidualMentionScanner.BuildPattern("RoslynSentinel.Engines.Engines.Basic", isNamespace: true);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Basic"), Is.True);
-            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Basic.Sub"), Is.True);
-            Assert.That(pattern.IsMatch("using RoslynSentinel.Engines.Basic;"), Is.True);
+            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Engines.Basic"), Is.True);
+            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Engines.Basic.Sub"), Is.True);
+            Assert.That(pattern.IsMatch("using RoslynSentinel.Engines.Engines.Basic;"), Is.True);
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.BasicX"), Is.False);
-            Assert.That(pattern.IsMatch("Other.RoslynSentinel.Engines.Basic"), Is.False);
+            Assert.That(pattern.IsMatch("Other.RoslynSentinel.Engines.Engines.Basic"), Is.False);
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Advanced"), Is.False);
         }
     }

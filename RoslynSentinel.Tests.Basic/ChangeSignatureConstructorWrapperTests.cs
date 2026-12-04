@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// ChangeSignature on a constructor (target = the class name) with oldSignature keepAsDeprecatedWrapper or auto: the declaration
@@ -65,14 +65,14 @@ public class ChangeSignatureConstructorWrapperTests
         """;
 
     private IWorkspaceManager _workspaceManager = null!;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
+    private SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
     }
 
     [TearDown]

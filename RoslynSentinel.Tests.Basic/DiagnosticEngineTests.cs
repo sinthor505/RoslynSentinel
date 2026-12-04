@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Demonstrates testing an engine against a fake IWorkspaceManager instead of the real
@@ -27,7 +27,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetFileDiagnosticsAsync(new FilePathWrapper("Test.cs"));
 
@@ -44,7 +44,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetFileDiagnosticsAsync(new FilePathWrapper("Test.cs"));
 
@@ -63,7 +63,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetFileDiagnosticsAsync(new FilePathWrapper("Test.cs"));
 
@@ -77,7 +77,7 @@ public class DiagnosticEngineTests
     public async Task GetFileDiagnostics_WithNoSolutionLoaded_ThrowsSolutionNotLoaded()
     {
         var fake = FakeWorkspaceManager.ReadOnly();
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         await Assert.ThatAsync(
             () => engine.GetFileDiagnosticsAsync(new FilePathWrapper("Test.cs")),
@@ -99,7 +99,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetSolutionDiagnosticsAsync(maxDetails: 1);
 
@@ -133,7 +133,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetSolutionDiagnosticsAsync();
 
@@ -151,7 +151,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetFileDiagnosticsAsync(new FilePathWrapper("Test.cs"));
 
@@ -168,7 +168,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetFileDiagnosticsAsync(new FilePathWrapper("Test.cs"));
 
@@ -184,7 +184,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetProjectDiagnosticsAsync("TestProj");
 
@@ -200,7 +200,7 @@ public class DiagnosticEngineTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.DiagnosticEngine(fake);
+        var engine = Support.Basic.TestEngines.DiagnosticEngine(fake);
 
         var result = await engine.GetSolutionDiagnosticsAsync();
 

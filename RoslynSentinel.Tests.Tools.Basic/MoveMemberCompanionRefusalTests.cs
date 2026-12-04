@@ -31,7 +31,7 @@ public sealed class MoveMemberCompanionRefusalTests
     {
         var original = ChainFixture();
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("reference private/internal member(s) [A, B]"));
@@ -44,7 +44,7 @@ public sealed class MoveMemberCompanionRefusalTests
     public async Task RetryWithExactlyListedNames_Succeeds()
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", ChainFixture()));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var path = workspace.PathOf("Refactor.cs");
         var refused = await tools.MoveMemberTool(reason: "test message", path, "Source", ["Run"], "Target");
         Assert.That(refused.IsError, Is.True);
@@ -78,7 +78,7 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("[\"A\"]"));
@@ -104,7 +104,7 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("[\"Helper(int)\"]"));
@@ -127,7 +127,7 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Total"], "Target");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Refactor.cs");
@@ -151,7 +151,7 @@ public sealed class MoveMemberCompanionRefusalTests
             "{",
             "}");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Total"], "Target");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Refactor.cs");

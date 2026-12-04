@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.ToolSurface;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// A small declared-tool catalog for tests that resolve tool, class or toolset names without a server host:

@@ -11,7 +11,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class EditAttributionFindingsSurfaceTests
@@ -36,7 +36,7 @@ public class EditAttributionFindingsSurfaceTests
                 .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "Gate", "Gate", LanguageNames.CSharp,
                     metadataReferences: new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) }))
                 .AddDocument(DocumentId.CreateNewId(projectId), "A.cs", SourceText.From(source), filePath: file);
-            using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             manager.EolModeOverride = EolMode.Crlf;
             manager.SetTestSolution(solution);
 
@@ -47,9 +47,9 @@ public class EditAttributionFindingsSurfaceTests
             }
 
             ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
-            var validation = Battery.Basic.TestEngines.ValidationEngine(manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+            var validation = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
             var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
-            return await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+            return await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
                 validation, manager, NullLogger.Instance, changes, "EditAttributionFindingsSurfaceTest");
         }
         finally

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Slice D2.1 of docs/current/proposals/proposal_instance_move_preview_position_map_classification.md: the source-to-trial
 // position map built from the engine's own TextChanges. The scenarios are built with the real MoveMemberTextEdits helpers

@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Stage 2 of the multi-file move planner (MoveSetPlanner.CheckProjectsAndCollectFactsAsync) on real files: the

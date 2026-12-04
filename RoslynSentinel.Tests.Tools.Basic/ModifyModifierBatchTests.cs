@@ -4,7 +4,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // About ModifyModifierTool's code-correctness, so it runs on an InMemoryWorkspace (no temp directory, MSBuild load or disk
 // write). See ModifyAttributeBatchTests for the pattern.

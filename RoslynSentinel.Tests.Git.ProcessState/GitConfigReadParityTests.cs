@@ -1,6 +1,6 @@
 using LibGit2Sharp;
 using RoslynSentinel.Git;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

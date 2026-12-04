@@ -8,9 +8,9 @@ using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
-// Step 9 ambiguity coverage: the Advanced engines below refuse an ambiguous name with ToolAmbiguousMatchException.
+// Step 9 ambiguity coverage: the Engines.Advanced engines below refuse an ambiguous name with ToolAmbiguousMatchException.
 [TestFixture]
 [Category("AmbiguousNameTarget")]
 public class AmbiguousNameTargetStep9AdvancedTests
@@ -27,7 +27,7 @@ public class AmbiguousNameTargetStep9AdvancedTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
         _advancedRefactoring = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
         _structural = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
         _logicSimplification = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);

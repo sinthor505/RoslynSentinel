@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Fixture-based tests for the dependency queries (SolutionStructureEngine) using in-memory workspaces with seeded data
@@ -32,7 +32,7 @@ public class DependencyEngineFixtureTests
         Assert.That(downstreamProject, Is.Not.Null, "Downstream project must exist in solution.");
 
         // Act
-        var result = await Battery.Basic.TestEngines.SolutionStructureEngine(fake, Battery.Basic.TestEngines.SentinelConfiguration()).GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
+        var result = await Support.Basic.TestEngines.SolutionStructureEngine(fake, Support.Basic.TestEngines.SentinelConfiguration()).GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
 
         // Assert: Verify exact references
         Assert.That(result, Is.Not.Null, "ProjectDependencyReport must not be null.");
@@ -58,7 +58,7 @@ public class DependencyEngineFixtureTests
         Assert.That(downstreamProject, Is.Not.Null);
 
         // Act
-        var unused = await Battery.Basic.TestEngines.SolutionStructureEngine(fake, Battery.Basic.TestEngines.SentinelConfiguration()).FindUnusedReferencesAsync(downstreamProject!.Name);
+        var unused = await Support.Basic.TestEngines.SolutionStructureEngine(fake, Support.Basic.TestEngines.SentinelConfiguration()).FindUnusedReferencesAsync(downstreamProject!.Name);
 
         // Assert: Verify UpstreamLib appears in unused list
         Assert.That(unused, Is.Not.Null, "Result list must not be null.");
@@ -89,7 +89,7 @@ public class SolutionStructureEngineFixtureTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Battery.Basic.TestEngines.SolutionStructureEngine(fake, Battery.Basic.TestEngines.SentinelConfiguration());
+        var engine = Support.Basic.TestEngines.SolutionStructureEngine(fake, Support.Basic.TestEngines.SentinelConfiguration());
 
         var cycles = await engine.FindCircularDependenciesAsync();
 

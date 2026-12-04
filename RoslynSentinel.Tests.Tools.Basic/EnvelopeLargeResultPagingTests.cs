@@ -12,7 +12,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// plan_wire_result_marshaller.md Step 5: GetLargeResult pages a stored <see cref="ResultWrapperType.Envelope"/> file by
@@ -42,7 +42,7 @@ public class EnvelopeLargeResultPagingTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
-        _tools = Battery.Basic.TestTools.WorkspaceTools(_workspaceManager);
+        _tools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
     }
 
     [TearDown]

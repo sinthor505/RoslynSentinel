@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Architecture ratchet for silent first-match lookups. A name-keyed First/FirstOrDefault/Single/SingleOrDefault
@@ -164,25 +164,25 @@ public class FirstMatchRatchetTests
         ["RoslynSentinel.Engines.Advanced/ResourceSafetyEngine.cs::DetectMemoryLeaksAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/StackOverflowEngine.cs::DetectCrossFileInheritanceCyclesAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/StackOverflowEngine.cs::DetectInFileInheritanceCycles"] = 2,
-        ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::MoveAllTypesToFilesForDocumentAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeDuplicateDefinitionAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::AddImplDocumentAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
-        ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
-        ["RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::LoadClassAsync"] = 1, // looks up the sentinel class (unique in the solution by construction, NewSentinelName checks the taken set) or the new target class (RefuseExistingTarget guarantees no type of that name existed beforehand)
-        ["RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::RenameSentinelBackAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
-        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::EncapsulateFieldSafeAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractConstantSafeAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::FindNamespacePathMismatchesAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::CollectSitesAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::FindArgumentFor"] = 1,
-        ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::ChangeSignatureAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::GetConstructorParametersAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::RemoveConstructorParameterAsync"] = 3,
-        ["RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::BuildFindReferencesNextCallForFile"] = 1, // first identifier token named symbolName inside one already-resolved declaration, not a solution-wide lookup
-        ["RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs::UpgradeToPrimaryConstructorAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/TestCategoryTextEditor.cs::FindInsertionLine"] = 1,
-        ["RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs::MakeMethodThreadSafeAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/BasicRefactoringEngine.cs::MoveAllTypesToFilesForDocumentAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeDuplicateDefinitionAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/ExtractionSolutionOps.cs::AddImplDocumentAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
+        ["RoslynSentinel.Engines.Engines.Basic/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
+        ["RoslynSentinel.Engines.Engines.Basic/MemberExtractionEngine.cs::LoadClassAsync"] = 1, // looks up the sentinel class (unique in the solution by construction, NewSentinelName checks the taken set) or the new target class (RefuseExistingTarget guarantees no type of that name existed beforehand)
+        ["RoslynSentinel.Engines.Engines.Basic/MemberExtractionEngine.cs::RenameSentinelBackAsync"] = 1, // sentinel class lookup by name; the sentinel name is unique in the solution by construction (NewSentinelName checks the taken set)
+        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::EncapsulateFieldSafeAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::ExtractConstantSafeAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/ProjectStructureEngine.cs::FindNamespacePathMismatchesAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/SemanticReplaceEngine.cs::CollectSitesAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/SemanticReplaceEngine.cs::FindArgumentFor"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/SignatureEditEngine.cs::ChangeSignatureAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/SignatureEditEngine.cs::GetConstructorParametersAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/SignatureEditEngine.cs::RemoveConstructorParameterAsync"] = 3,
+        ["RoslynSentinel.Engines.Engines.Basic/SymbolNavigationEngine.cs::BuildFindReferencesNextCallForFile"] = 1, // first identifier token named symbolName inside one already-resolved declaration, not a solution-wide lookup
+        ["RoslynSentinel.Engines.Engines.Basic/SyntaxUpgradeEngine.cs::UpgradeToPrimaryConstructorAsync"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/TestCategoryTextEditor.cs::FindInsertionLine"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/ThreadSafetyEngine.cs::MakeMethodThreadSafeAsync"] = 1,
     };
 
     private static SyntaxNode ParseSnippet(string code) => CSharpSyntaxTree.ParseText(code).GetRoot();

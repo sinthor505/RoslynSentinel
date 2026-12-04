@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // BuildInsertion into an EMPTY target class. A one-line body ("{ }") used to keep the open brace's trailing space
 // and leave "{ " dangling at the end of its line.

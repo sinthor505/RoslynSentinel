@@ -1,8 +1,9 @@
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// <see cref="TestInstanceLauncher.ReadGitStamp"/> (the build-source stamp: short HEAD sha and a dirty flag restricted to

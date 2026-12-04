@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// C6-3 characterization tests for <c>MappingEngine.GenerateMappingAsync</c>, which now formats its snippet with

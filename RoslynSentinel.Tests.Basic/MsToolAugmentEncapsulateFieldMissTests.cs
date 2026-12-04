@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// The field-name miss of MsToolAugmentEngine.EncapsulateFieldSafeAsync (plan_not_found_error_orientation, Step 5e slice 4). Engine-direct:
@@ -32,7 +32,7 @@ public class MsToolAugmentEncapsulateFieldMissTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Entity.cs", Source)]));
     }
 

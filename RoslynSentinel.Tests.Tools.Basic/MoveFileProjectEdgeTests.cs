@@ -39,7 +39,7 @@ public sealed class MoveFileProjectEdgeTests
 
     private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
         return manager;
     }
@@ -55,12 +55,12 @@ public sealed class MoveFileProjectEdgeTests
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
-        var diffEngine = Battery.Basic.TestEngines.DiffEngine();
-        var validationEngine = Battery.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Battery.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+        var diffEngine = Support.Basic.TestEngines.DiffEngine();
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
+        return Support.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Battery.Basic.TestTools.WorkspaceTools(manager));
+    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
     private static Task<SentinelCallToolResult<AppliedChangeSummary>> MoveAsync(WholeFileWriteTools tools, string source, string destination, bool addProjectReferences)
     {
@@ -172,7 +172,7 @@ public sealed class MoveFileProjectEdgeTests
         using var fixture = new TestSolutionFixture();
         var scenario = BuildEdgeScenario(fixture);
         using var manager = await LoadWithExtrasAsync(fixture);
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
         var csprojBefore = File.ReadAllBytes(scenario.ExtrasCsprojPath);
         var sourceBefore = File.ReadAllBytes(scenario.Source);

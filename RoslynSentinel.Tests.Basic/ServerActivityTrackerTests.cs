@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 
 using RoslynSentinel.Common.Lifecycle;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class ServerActivityTrackerTests

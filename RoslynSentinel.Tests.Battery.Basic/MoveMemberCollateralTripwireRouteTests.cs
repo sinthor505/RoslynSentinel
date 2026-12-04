@@ -1,10 +1,9 @@
-using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
-using NUnit.Framework;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 
@@ -167,7 +166,7 @@ public class MoveMemberCollateralTripwireRouteTests
                 $"Replaying the recorded edits on the original {name} must reproduce the engine's text");
         }
 
-        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember",
             dryRun: false, expectedEdits: result.AppliedEdits);
 

@@ -61,7 +61,7 @@ public sealed class MemberRefactoringMissMoveTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, ExternalBaseFixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "OrderFailure", ["Total"], "Exception");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -78,7 +78,7 @@ public sealed class MemberRefactoringMissMoveTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, OtherKindFixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Dup", ["Total"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));

@@ -36,7 +36,7 @@ public class GitCommitMessageParityTests
         }
     }
 
-    private static bool GitTestRepoAvailable() => RoslynSentinel.Tests.Battery.Basic.GitTestRepo.IsGitAvailable();
+    private static bool GitTestRepoAvailable() => RoslynSentinel.Tests.Support.Basic.GitTestRepo.IsGitAvailable();
 
     private static readonly (string? CallId, string? Agent)[] TrailerVariants =
     [

@@ -6,7 +6,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// C6-4 characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).
@@ -31,8 +31,8 @@ public class MsToolAugmentNormalizeCharacterizationTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
         _tempDir = Path.Combine(Path.GetTempPath(), "MsAugmentNormalize_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
     }

@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for <see cref="ChangeNamespaceEngine"/> (plan Step 31, rows T31.1-T31.16): one row per reference form of the namespace change's motivation list,

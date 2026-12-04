@@ -1,6 +1,8 @@
 using System.Reflection;
+
 using RoslynSentinel.Git;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
 using static RoslynSentinel.Tests.Tools.Basic.GitHookTestSupport;
 

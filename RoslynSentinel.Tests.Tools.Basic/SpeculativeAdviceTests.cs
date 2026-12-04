@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Slice E step 1 of proposal_not_found_cause_from_prior_tool_call: <see cref="SpeculativeAdvice.Resolve"/> is the identity

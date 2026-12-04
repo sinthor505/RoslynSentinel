@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Support.Basic;
 
 /// <summary>
 /// The environment every git child spawned by a test gets so it can never stop to ask a question: no terminal credential prompt and no

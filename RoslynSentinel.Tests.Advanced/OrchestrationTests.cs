@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("HealthOrchestrationEngine")] // sentinel:auto-category
@@ -20,8 +20,8 @@ public class OrchestrationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _structureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
         _healthEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _structureEngine, config, Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config));
     }
 

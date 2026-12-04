@@ -63,10 +63,10 @@ namespace Fixtures
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SetTestSolution(BuildSolution());
-        _tool = Battery.Basic.TestTools.TestCategoryTaggingTools(
-            Battery.Basic.TestTools.TestCategoryTaggingService(
-                Battery.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager),
-                Battery.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager)),
+        _tool =Support.Basic.TestTools.TestCategoryTaggingTools(
+           Support.Basic.TestTools.TestCategoryTaggingService(
+                Support.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager),
+                Support.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager)),
                 _workspaceManager,
                 NullLogger.Instance));
     }

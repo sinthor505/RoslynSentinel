@@ -1,11 +1,9 @@
 #pragma warning disable CS8618
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Support;
-
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
@@ -14,18 +12,18 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 public class MemberRefactoringEngineTests
 {
     private IWorkspaceManager _workspaceManager;
-    private Engines.Basic.MemberEditEngine _memberEditEngine;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
-    private Engines.Basic.StaticConversionEngine _staticConversionEngine;
+    private MemberEditEngine _memberEditEngine;
+    private SignatureEditEngine _signatureEditEngine;
+    private StaticConversionEngine _staticConversionEngine;
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var navEngine = Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validationEngine = Basic.TestEngines.ValidationEngine(_workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
-        _staticConversionEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
+        var navEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _staticConversionEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
     }
 
     [TearDown]

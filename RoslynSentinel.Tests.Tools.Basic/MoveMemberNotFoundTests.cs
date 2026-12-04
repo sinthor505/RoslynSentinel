@@ -18,7 +18,7 @@ public sealed class MoveMemberNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", Original));
         var before = workspace.ReadText("Refactor.cs");
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["CalcDsc"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -35,7 +35,7 @@ public sealed class MoveMemberNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", Original));
         var before = workspace.ReadText("Refactor.cs");
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["ApplyLoyaltyBonus"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -54,7 +54,7 @@ public sealed class MoveMemberNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", Original));
         var before = workspace.ReadText("Refactor.cs");
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["CalcDisc", "ApplyLoyaltyBonus"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));

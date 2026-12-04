@@ -56,7 +56,7 @@ public class WorkspaceBuildConfigAndFoldTests
     public async Task InMemoryFold_BuildConfigFile_RequestsFullReload()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var needsFullReload = await manager.ApplyInMemoryDocumentUpdatesAsync([Path.Combine(fixture.SolutionDirectory, "Directory.Build.props")], CancellationToken.None);
@@ -68,7 +68,7 @@ public class WorkspaceBuildConfigAndFoldTests
     public async Task DebounceReload_BuildConfigFileChange_SwapsInFreshSolution()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         var before = manager.CurrentSolution;
 
@@ -84,7 +84,7 @@ public class WorkspaceBuildConfigAndFoldTests
     public async Task InMemoryFold_UnreadableFile_ReportsNotInSyncUntilALaterFoldSucceeds()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = manager.CurrentSolution!.Projects
@@ -142,7 +142,7 @@ public class WorkspaceBuildConfigAndFoldTests
     public async Task InMemoryFold_UnreadableFileThenFullLoad_ClearsUnfoldedState()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         var sourceFile = manager.CurrentSolution!.Projects
             .SelectMany(p => p.Documents)

@@ -27,7 +27,7 @@ public class ConvertToAsyncBridgeTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _engine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _tempDir = Path.Combine(Path.GetTempPath(), "ConvertToAsyncBridgeTests_" + Guid.NewGuid().ToString("N"));
     }

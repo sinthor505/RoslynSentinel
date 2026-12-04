@@ -5,7 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for <see cref="CopyAndObsoleteEdits.BuildAsync(Solution, FilePathWrapper, string, CopyAndObsoleteCheckResult, CancellationToken)"/>: the namespace swap

@@ -28,8 +28,8 @@ public class ErrorPolicyInspectSymbolRouteTests
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
         _symbols = new SymbolNavigationService(
-            Battery.Basic.TestEngines.SymbolNavigationEngine(_fake, NullLogger<SymbolNavigationEngine>.Instance),
-            Battery.Basic.TestEngines.ImpactAnalyzer(_fake, NullLogger<ImpactAnalyzer>.Instance),
+            Support.Basic.TestEngines.SymbolNavigationEngine(_fake, NullLogger<SymbolNavigationEngine>.Instance),
+            Support.Basic.TestEngines.ImpactAnalyzer(_fake, NullLogger<ImpactAnalyzer>.Instance),
             _fake,
             NullLogger<SymbolNavigationService>.Instance);
     }

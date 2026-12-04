@@ -9,7 +9,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class EditAttributionRevalidationTests
@@ -44,7 +44,7 @@ public class EditAttributionRevalidationTests
             .AddDocument(DocumentId.CreateNewId(projectId), "A.cs", SourceText.From(AOriginal), filePath: _aPath)
             .AddDocument(DocumentId.CreateNewId(projectId), "B.cs", SourceText.From(BOriginal), filePath: _bPath);
 
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _manager.EolModeOverride = EolMode.Crlf;
         _manager.SetTestSolution(solution);
         _ledger = ((IEditAttributionLedgerProvider)_manager).EditAttributions;
@@ -70,7 +70,7 @@ public class EditAttributionRevalidationTests
     }
 
     private ValidationEngine Validation() =>
-        Battery.Basic.TestEngines.ValidationEngine(_manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        Support.Basic.TestEngines.ValidationEngine(_manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
 
     [Test]
     public async Task GatePassedThenForeignWriteBreaksIt_IsRefused()
@@ -165,7 +165,7 @@ public class EditAttributionRevalidationTests
     public async Task GatePassed_IsMarkedByHelper()
     {
         ToolCallContext.Set(Context("agent-b", false));
-        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             Validation(), _manager, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }, "RevalidationTest");
 
@@ -177,7 +177,7 @@ public class EditAttributionRevalidationTests
     public async Task GateFailure_DoesNotMark()
     {
         ToolCallContext.Set(Context("agent-b", false));
-        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
             Validation(), _manager, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest");
 

@@ -13,7 +13,7 @@ using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Pipeline check for the error-policy side channel: a real <c>Search(mode: symbol)</c> miss over the

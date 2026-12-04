@@ -330,7 +330,7 @@ public class LoopLatchTests
     [Test]
     public void McpServerStatus_LoopLatch_IsPresentOnlyWhileTheFlagIsOn()
     {
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var latch = new ToolLoopLatch();
         latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
         latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");

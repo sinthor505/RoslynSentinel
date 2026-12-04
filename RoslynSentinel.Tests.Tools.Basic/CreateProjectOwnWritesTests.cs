@@ -32,10 +32,10 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_OwnWrites_AreNotDriftAndFollowUpApplyDoesNotHaltAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        await Basic.TestEngines.SolutionStructureEngine(workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("Extra", "classlib");
+        await Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("Extra", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
         var csprojPath = Path.Combine(projectDir, "Extra.csproj");
@@ -70,7 +70,7 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_UnrelatedExternalEdit_StaysFlaggedAndProjectPathsAreNotAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var unrelated = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
@@ -86,7 +86,7 @@ public class CreateProjectOwnWritesTests
         Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(unrelated).IgnoreCase,
             "precondition: the watcher must flag the unrelated edit before CreateProject runs");
 
-        await Basic.TestEngines.SolutionStructureEngine(workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("Extra", "classlib");
+        await Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("Extra", "classlib");
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
 
         var changes = workspaceManager.GetExternalFileChanges();
@@ -104,12 +104,12 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_UnknownTemplate_ThrowsAndRegistersNothingAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var wouldBeProjectDir = Path.Combine(fixture.SolutionDirectory, "Ghost");
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
-            await Basic.TestEngines.SolutionStructureEngine(workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("Ghost", "nosuchtemplate"));
+            await Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("Ghost", "nosuchtemplate"));
         Assert.That(ex!.Message, Does.Contain("was not created"));
 
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
@@ -121,10 +121,10 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_NameWithApostropheAndSpace_IsPassedAsDataNotParsedAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        await Basic.TestEngines.SolutionStructureEngine(workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("It's Ok", "classlib");
+        await Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("It's Ok", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "It's Ok");
         Assert.That(File.Exists(Path.Combine(projectDir, "It's Ok.csproj")), Is.True, "dotnet new should have written the project file");
@@ -138,10 +138,10 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_NameWithAmpersand_IsPassedAsDataNotParsedAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        await Basic.TestEngines.SolutionStructureEngine(workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("A&B Core", "classlib");
+        await Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("A&B Core", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "A&B Core");
         Assert.That(File.Exists(Path.Combine(projectDir, "A&B Core.csproj")), Is.True, "dotnet new should have written the project file");
@@ -155,12 +155,12 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_Restore_FakeDelegateTargetsTheNewCsprojAndMessageCarriesTheRestoreFact()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var restoredPaths = new List<string>();
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         var impl = new WorkspaceProjectManagementService(
-            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             (path, _, _) =>
             {
                 restoredPaths.Add(path);
@@ -181,11 +181,11 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_Restore_FailedRestoreDoesNotFailCreationAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         var impl = new WorkspaceProjectManagementService(
-            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
 
         var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
@@ -202,11 +202,11 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_Restore_ThrowingRestoreDoesNotFailCreationAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var config = Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         var impl = new WorkspaceProjectManagementService(
-            workspaceManager, Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
             (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
 
         var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");

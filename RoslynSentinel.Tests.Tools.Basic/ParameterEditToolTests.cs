@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // ParameterEditTool (slice 4a-2) merges MethodSignatureTool and ConstructorParameterTool behind an 'operation' enum and delegates to
 // the same Impl methods, so each operation/action must behave exactly like its original tool on the same input. Every case

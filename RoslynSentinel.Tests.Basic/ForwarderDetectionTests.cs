@@ -1,10 +1,10 @@
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using System.Threading;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pins how ForwarderShapeReader reads forwarders through ForwarderRetargetEngine.RetargetAsync: which methods are detected
 // (Forwarders dispositions: ForwarderName, TargetType) and which are refused (RefusedMembers). No call sites exist, so

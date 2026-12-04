@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ratchet for message-text pins. An Assert.That whose actual value is a message-like member (Message, Hint, Detail, ...) and
 // whose constraint contains Does.Contain of a 35-character-or-longer literal pins wording. The pins are counted per file name

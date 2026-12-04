@@ -44,7 +44,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_Apply_RecordsOneRenamedEffectWithTheNamesAndTheDeclaringFile()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
         var result = await impl.RenameSymbol("rename Size", "InMemoryProject", "M:Emit.Widget.Size", "Dimension");
@@ -73,7 +73,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
         var result = await impl.RenameSymbol("dry run rename", "InMemoryProject", "M:Emit.Widget.Size", "Dimension", dryRun: true);
@@ -87,7 +87,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_UnresolvedSymbol_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
         var result = await impl.RenameSymbol("rename a missing symbol", "InMemoryProject", "M:Emit.Widget.NoSuchMethod", "Dimension");
@@ -101,7 +101,7 @@ public class EditEffectEmitterTests
     public async Task RenameSymbol_WithNoAmbientContext_StillRenames()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         ToolCallContext.Set(null);
 
         var result = await impl.RenameSymbol("rename with no context", "InMemoryProject", "M:Emit.Widget.Size", "Dimension");
@@ -115,7 +115,7 @@ public class EditEffectEmitterTests
     public async Task MemberRemove_Apply_RecordsARemovedEffectWithTheDocIdAndTheFile()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -147,7 +147,7 @@ public class EditEffectEmitterTests
     public async Task MemberRemove_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -167,7 +167,7 @@ public class EditEffectEmitterTests
     public async Task MemberRemove_RefusedBecauseTheMemberHasCallers_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -186,7 +186,7 @@ public class EditEffectEmitterTests
     public async Task MemberAdd_AddMember_RecordsAnAddedEffectWithTheContainerAndTheFile()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -216,7 +216,7 @@ public class EditEffectEmitterTests
     public async Task MemberAdd_AddTopLevelType_RecordsAnAddedEffectForTheType()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var result = await impl.Member(
@@ -237,7 +237,7 @@ public class EditEffectEmitterTests
     public async Task MemberAdd_DryRunAndUnparsableSource_RecordNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
-        var impl = Battery.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
         var dryRun = await impl.Member(
@@ -315,7 +315,7 @@ public class EditEffectUndoTests
     public async Task Setup()
     {
         ToolCallContext.Set(null);
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: false);
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
@@ -332,10 +332,10 @@ public class EditEffectUndoTests
 
     private WorkspaceFileEditService NewEditService() => new(
         _workspaceManager,
-        Battery.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+       Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
         NullLogger.Instance,
-        Battery.Basic.TestEngines.ValidationEngine(_workspaceManager),
-        Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+        Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
+        Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
         WriteToolAdviceHelper.WithAllToolsExposed(),
         editEffectIndexProvider: _workspaceManager,
         editAttributionLedgerProvider: _workspaceManager);
@@ -347,7 +347,7 @@ public class EditEffectUndoTests
         var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
+        var impl =Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
 
         var rename = await impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
 
@@ -374,7 +374,7 @@ public class EditEffectUndoTests
         var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var impl = Battery.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
+        var impl =Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
         var rename = await impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
 

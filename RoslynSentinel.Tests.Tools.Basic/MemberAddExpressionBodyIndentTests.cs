@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 using Microsoft.Extensions.Logging.Abstractions;
 

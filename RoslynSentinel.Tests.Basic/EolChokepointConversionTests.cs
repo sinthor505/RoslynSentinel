@@ -7,7 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Write-chokepoint EOL conversion with the resolver pre-pass ON. Assertions read raw bytes on disk and count
 // CR and bare-LF bytes; they never compare decoded text, because decoding hides line endings.
@@ -24,7 +24,7 @@ public class EolChokepointConversionTests
     private static async Task<ApplyChangesResult> ApplyAsync(
         string file, string proposed, EolMode mode, bool exactRestore = false, string? operationLabel = null)
     {
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = mode;
         manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
         return await manager.ApplyProposedChangesAsync(
@@ -317,7 +317,7 @@ public class EolChokepointConversionTests
             File.SetAttributes(fileB, FileAttributes.ReadOnly);
             try
             {
-                using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
                 manager.EolModeOverride = EolMode.Crlf;
                 manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
                 var changes = new Dictionary<FilePathWrapper, string>
@@ -355,7 +355,7 @@ public class EolChokepointConversionTests
         await File.WriteAllBytesAsync(fileA, originalBytes);
         await File.WriteAllBytesAsync(fileB, Encoding.UTF8.GetBytes(CrlfSource));
 
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 

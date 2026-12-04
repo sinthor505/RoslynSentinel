@@ -62,7 +62,7 @@ public class CompileGateRejectionSizeTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var documents = new (string name, string content)[] { ("A.cs", "namespace TestProj; public class A { }") };
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", documents));
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
     }
 
     [TearDown]

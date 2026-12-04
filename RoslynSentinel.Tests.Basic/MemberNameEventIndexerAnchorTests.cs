@@ -1,13 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// MemberRefactoringEngine.InsertMemberAfterAsync with event and indexer anchors: SyntaxTargetResolver.GetMemberName names
@@ -21,7 +20,7 @@ public class MemberNameEventIndexerAnchorTests
     private const string Source = "public class C { public event System.EventHandler Changed; public event System.EventHandler Moved { add { } remove { } } public int this[int i] { get { return i; } } public void Last() { } }";
 
     private IWorkspaceManager _workspaceManager;
-    private Engines.Basic.MemberEditEngine _memberEditEngine;
+    private MemberEditEngine _memberEditEngine;
 
     private SymbolNavigationEngine _symbolNavigationEngine;
 
@@ -29,8 +28,8 @@ public class MemberNameEventIndexerAnchorTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
     }
 
     [TearDown]

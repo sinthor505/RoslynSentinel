@@ -1,10 +1,11 @@
-using System.Text;
 using System.Text.Json;
+
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
-using static RoslynSentinel.Tests.Battery.Basic.GitTestRepo;
+
+using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // MemberRefactoringEngine.RemoveMethodParameterAsync used to edit the declaration first and then re-locate each call
 // site in the half-edited text by its ORIGINAL span, which missed after any earlier edit to the same file. It now

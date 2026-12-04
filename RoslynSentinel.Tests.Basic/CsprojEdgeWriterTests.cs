@@ -2,7 +2,7 @@ using System.Text;
 
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// CsprojEdgeWriter.Splice on in-memory csproj bytes.

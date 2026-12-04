@@ -3,7 +3,7 @@ using System.Linq;
 
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Pure string tests of the batch failure text rule: first FullDetailCount entries in full, later entries one line each,
 // whole text under TotalCapChars. No workspace or tool is involved.

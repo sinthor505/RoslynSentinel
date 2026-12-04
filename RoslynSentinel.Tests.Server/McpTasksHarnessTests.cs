@@ -12,7 +12,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Proves the in-memory client/server harness pattern for testing the MCP Tasks extension end to

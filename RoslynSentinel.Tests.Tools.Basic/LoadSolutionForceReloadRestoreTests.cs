@@ -20,7 +20,7 @@ public class LoadSolutionForceReloadRestoreTests
     public async Task LoadSolution_ForceReload_RestoresBeforeReloadingAndSaysSo()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var calls = new List<(string Path, DateTime? LoadedAtDuringRestore)>();
@@ -44,7 +44,7 @@ public class LoadSolutionForceReloadRestoreTests
     public async Task LoadSolution_FirstLoadOfUnrestoredSolutionRestoresOnceAndAlreadyLoadedWithoutForceReloadNeverRestores()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var restoreCalls = 0;
         var tool = CreateService(workspaceManager, (_, _, _) =>
         {
@@ -66,7 +66,7 @@ public class LoadSolutionForceReloadRestoreTests
     public async Task LoadSolution_ForceReloadRestoreFails_StillLoadsAndReportsTheFact()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var tool = CreateService(workspaceManager, (_, _, _) =>
@@ -84,7 +84,7 @@ public class LoadSolutionForceReloadRestoreTests
     public async Task LoadSolution_ForceReloadRestoreThrows_StillLoadsWithoutRawExceptionText()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var tool = CreateService(workspaceManager, (_, _, _) => throw new InvalidOperationException("secret internal detail C:\\internal\\path"));
 
@@ -100,7 +100,7 @@ public class LoadSolutionForceReloadRestoreTests
     public async Task LoadSolution_ForceReloadCancelledDuringRestore_DoesNotLoad()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         using var cts = new CancellationTokenSource();
@@ -143,7 +143,7 @@ public class LoadSolutionForceReloadRestoreTests
     public async Task LoadSolution_FirstLoadRestoreFails_StillLoadsAndAppendsTheForceReloadHintWithoutBuildAdvice()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager, (_, _, _) =>
             Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(2))));
 
@@ -160,7 +160,7 @@ public class LoadSolutionForceReloadRestoreTests
     public async Task LoadSolution_ProjectsAlreadyRestored_NoForceReload_NeverRestores()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         foreach (var csproj in SolutionProjectPaths.Read(fixture.SolutionPath))
         {
             var objDir = Path.Combine(Path.GetDirectoryName(csproj)!, "obj");
@@ -198,8 +198,8 @@ public class LoadSolutionForceReloadRestoreTests
 
     private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>> restore)
     {
-        var config = Battery.Basic.TestEngines.SentinelConfiguration();
+        var config = Support.Basic.TestEngines.SentinelConfiguration();
         return new WorkspaceProjectManagementService(
-            workspaceManager, Battery.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Battery.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), restore, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), restore, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
     }
 }

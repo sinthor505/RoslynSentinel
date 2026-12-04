@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // NonParallelizable: AgentOperatingModeOptions is static and these tests mutate the ROSLYNSENTINEL_OPERATING_MODE process-wide env var, so they must not interleave.
 [NonParallelizable]

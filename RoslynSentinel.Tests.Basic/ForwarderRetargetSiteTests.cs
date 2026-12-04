@@ -1,10 +1,10 @@
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using System.Threading;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pins ForwarderRetargetEngine.RetargetAsync per call site: the receiver rewrite, the static qualifier rewrite, the typed
 // refusal reasons, call-site fixup precedence and partial application. The engine does not apply changes, so the

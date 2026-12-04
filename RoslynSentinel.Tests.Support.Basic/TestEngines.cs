@@ -16,7 +16,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Support.Basic;
 
 public static class TestEngines
 {

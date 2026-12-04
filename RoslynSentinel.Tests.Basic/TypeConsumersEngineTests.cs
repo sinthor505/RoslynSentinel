@@ -10,7 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// TypeConsumersEngine (plan_type_consumers_tool Step 10) over in-memory multi-project solutions built by

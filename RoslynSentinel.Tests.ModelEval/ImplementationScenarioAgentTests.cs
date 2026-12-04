@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Llm;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;

@@ -29,7 +29,7 @@ public class ReadFileRecordsObservedTests
         _dir = Path.Combine(Path.GetTempPath(), "ReadFileRecordsObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
-        _tools = Battery.Basic.TestTools.WorkspaceTools(_fake);
+        _tools =Support.Basic.TestTools.WorkspaceTools(_fake);
     }
 
     [TearDown]

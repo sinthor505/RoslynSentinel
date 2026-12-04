@@ -4,7 +4,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // These tests are about ModifyAttributeTool's code-correctness (which batchEdits apply, what text results, how the batch is
 // validated and reported), so they run on an InMemoryWorkspace: no temp directory, MSBuild load or disk write. Disk

@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using NUnit.Framework;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// TypeUseWalker (plan_type_consumers_tool Step 8) over in-memory solutions built by TestSolutionBuilder.CreateSolution.

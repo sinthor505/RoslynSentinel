@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Slice 4 of the MoveMember reformat fix (docs/current/blockers/
 // blocking_error_movemember_reformats_entire_source_and_caller_files.md): the shared write path
@@ -25,8 +25,8 @@ public class WriteChokepointGuardrailTests
         InMemoryWorkspace workspace, Dictionary<FilePathWrapper, string> changes, bool dryRun = false,
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null)
     {
-        var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        return await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
             validation, workspace.Manager, NullLogger.Instance, changes, "GuardrailTest", dryRun: dryRun,
             expectedEdits: expectedEdits);
     }
@@ -147,7 +147,7 @@ public class WriteChokepointGuardrailTests
         await File.WriteAllTextAsync(file, CrlfSource);
         try
         {
-            using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
             manager.EolModeOverride = EolMode.Auto;
             manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
 
@@ -177,7 +177,7 @@ public class WriteChokepointGuardrailTests
     {
         var source = string.Join(eol, "namespace T;", "", "public class A", "{", "    public int X() => 1;", "}", "");
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
-        var engine = Battery.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Battery.Basic.TestEngines.SentinelConfiguration());
+        var engine = Support.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
 
         var result = await engine.AddUsingDirectiveAsync(workspace.PathOf("A.cs"), "System.Linq");
 
@@ -194,7 +194,7 @@ public class WriteChokepointGuardrailTests
     {
         var source = string.Join(eol, "namespace T;", "", "public class A", "{", "    public int X(int a) => a;", "}", "");
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
-        var engine = Battery.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Battery.Basic.TestEngines.SentinelConfiguration());
+        var engine = Support.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
         var solution = workspace.Manager.CurrentSolution!;
         var document = solution.GetDocument(solution.GetDocumentIdsWithFilePath(workspace.PathOf("A.cs")).Single())!;
 

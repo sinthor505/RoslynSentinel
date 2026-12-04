@@ -2,7 +2,7 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Step 7 (D24, D27): ResultError.Facts is engine-side only. Its wire shape must stay exactly the four pre-existing properties.
 [TestFixture]

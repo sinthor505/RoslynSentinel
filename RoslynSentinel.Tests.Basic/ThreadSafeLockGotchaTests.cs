@@ -31,7 +31,7 @@ public class ThreadSafeLockGotchaTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
     }
 
     [TearDown]

@@ -44,7 +44,7 @@ public class SemanticReplaceUnresolvedIdTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
         var tools = new SemanticFindReplaceTools(
             new SemanticReplaceEngine(workspace.Manager),
-            Battery.Basic.TestEngines.ValidationEngine(workspace.Manager),
+            Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
             workspace.Manager,
             NullLogger<SemanticFindReplaceTools>.Instance,
             new ValidateAndApplyService(null));

@@ -2,11 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using NUnit.Framework;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BuildTest;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -48,7 +44,7 @@ public class BuildDiagnosticsAttributionFindingsTests
             .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "Broken", "Broken", LanguageNames.CSharp,
                 metadataReferences: new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) }))
             .AddDocument(DocumentId.CreateNewId(projectId), "C.cs", SourceText.From(BrokenSource), filePath: file);
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _manager.EolModeOverride = EolMode.Crlf;
         _manager.SetTestSolution(solution);
         if (foreignAgentId != null)
@@ -59,9 +55,9 @@ public class BuildDiagnosticsAttributionFindingsTests
 
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "Build", "build attribution check", 0));
         return new WorkspaceBuildTestService(_manager,
-            Battery.Basic.TestEngines.DiagnosticEngine(_manager),
-            Battery.Basic.TestEngines.BuildEngine(_manager),
-            Battery.Basic.TestEngines.TestRunEngine(_manager),
+            Support.Basic.TestEngines.DiagnosticEngine(_manager),
+            Support.Basic.TestEngines.BuildEngine(_manager),
+            Support.Basic.TestEngines.TestRunEngine(_manager),
             NullLogger<WorkspaceBuildTestService>.Instance,
             editAttributionLedgerProvider: _manager);
     }

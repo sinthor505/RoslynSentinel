@@ -3,7 +3,7 @@ using System.Text.Json;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // RunTest `suite`: the fast suite excludes [Category("OutOfProcess")] fixtures through the NUnit adapter's TestCategory
 // filter property; the full suite passes the caller's filter through unchanged. Pure string logic, no process is started.
@@ -58,7 +58,7 @@ public class TestSuiteFilterTests
     [Test]
     public void Compose_FastWithExactSingleTestFilter_KeepsTheFilterWithoutTheExclusion()
     {
-        const string exact = "FullyQualifiedName=RoslynSentinel.Tests.Basic.SomeOutOfProcessTests.RunsGit";
+        const string exact = "FullyQualifiedName=RoslynSentinel.Tests.Engines.Basic.SomeOutOfProcessTests.RunsGit";
 
         Assert.That(TestSuiteFilter.Compose(exact, TestSuite.fast), Is.EqualTo(exact));
         Assert.That(TestSuiteFilter.Compose("  " + exact + " ", TestSuite.fast), Does.Not.Contain("TestCategory"));

@@ -15,7 +15,7 @@ public class DebounceFoldWriteLockTests
     public async Task DebounceFold_LockFree_FoldsExternalWriteAsBefore()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         manager.WriteLockOptions = new() { DebounceWait = TimeSpan.FromMilliseconds(200) };
 
@@ -35,7 +35,7 @@ public class DebounceFoldWriteLockTests
     public async Task DebounceFold_LockHeldElsewhere_DoesNotFoldRequeuesAndDoesNotHalt()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         manager.WriteLockOptions = new() { DebounceWait = TimeSpan.FromMilliseconds(200) };
 
@@ -80,7 +80,7 @@ public class DebounceFoldWriteLockTests
     public async Task DebounceFold_ReleasesLockAfterFold()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         manager.WriteLockOptions = new() { DebounceWait = TimeSpan.FromMilliseconds(200) };
 

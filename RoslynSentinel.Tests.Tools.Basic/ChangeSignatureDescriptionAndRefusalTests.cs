@@ -17,7 +17,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_ReversesConstructorParameters()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) });
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Order(string customerName, int orderId)"));
@@ -29,7 +29,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_KeepAsDeprecatedWrapper_DryRun_ReportsWrapperAndLeavesFileUnchanged()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", "public class Calc\r\n{\r\n    public int Add(int a, string b) => a + b.Length;\r\n}"));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var before = workspace.ReadText("Calc.cs");
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) }, dryRun: true, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
@@ -47,7 +47,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
         var parameters = new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) };
 
         using var dryWorkspace = InMemoryWorkspace.Create(("Saver.cs", saverSource), ("Caller.cs", callerSource));
-        var dryTools = Battery.Basic.TestTools.CoreRefactoringTools(dryWorkspace.Manager);
+        var dryTools =Support.Basic.TestTools.CoreRefactoringTools(dryWorkspace.Manager);
         var dryResult = await dryTools.ChangeSignatureTool(reason: "test message", dryWorkspace.PathOf("Saver.cs"), "Save", parameters, dryRun: true);
 
         Assert.That(dryResult.IsError, Is.False, $"error: {dryResult.ErrorData?.Message}");
@@ -57,7 +57,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
         Assert.That(dryWorkspace.ReadText("Caller.cs"), Is.EqualTo(callerSource));
 
         using var applyWorkspace = InMemoryWorkspace.Create(("Saver.cs", saverSource), ("Caller.cs", callerSource));
-        var applyTools = Battery.Basic.TestTools.CoreRefactoringTools(applyWorkspace.Manager);
+        var applyTools =Support.Basic.TestTools.CoreRefactoringTools(applyWorkspace.Manager);
         var applyResult = await applyTools.ChangeSignatureTool(reason: "test message", applyWorkspace.PathOf("Saver.cs"), "Save", parameters, dryRun: false);
 
         Assert.That(applyResult.IsError, Is.False, $"error: {applyResult.ErrorData?.Message}");
@@ -70,7 +70,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     private static async Task<string?> ChangeSignatureDescriptionAsync(string fileName, string source, string methodName, params ChangeSignatureParameterInput[] parameters)
     {
         using var workspace = InMemoryWorkspace.Create((fileName, source));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf(fileName), methodName, parameters);
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         return result.SuccessData?.Description;
@@ -142,7 +142,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     {
         const string source = "public class Calc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}";
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", source));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }, dryRun: dryRun);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
@@ -156,7 +156,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_EmptyParameterList_IsTargetIneligibleAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", Array.Empty<ChangeSignatureParameterInput>());
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
@@ -172,7 +172,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_OriginalIndexWithDifferentType_IsRefusedNamingTheExistingParameterAndWritesNothing(bool dryRun)
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "string"), new ChangeSignatureParameterInput(OriginalIndex: 1) }, dryRun: dryRun);
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument, "asks for type string");
@@ -186,7 +186,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_OriginalIndexWithDifferentName_IsRefusedAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first") });
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument, "asks for name first");
@@ -199,7 +199,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_OriginalIndexWithMatchingTypeAndName_StillReorders()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "i n t", Name: "b"), new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "int", Name: "a") });
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Calc.cs"), Does.Contain("Add(int b, int a)"));
@@ -212,7 +212,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     public async Task ChangeSignature_IdentityParameterList_IsRefusedAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "int", Name: "b") });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("equals the current one").And.Contain("nothing would change"));
@@ -226,7 +226,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     {
         const string source = "public class Calc\r\n{\r\n    public void Reset() { }\r\n}";
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", source));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Reset", new[] { new ChangeSignatureParameterInput(Name: "x", Type: "int", DefaultValue: "0") });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
@@ -241,7 +241,7 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     {
         const string source = "public interface ICalc\r\n{\r\n    int Add(int a, int b);\r\n}\r\npublic class Calc : ICalc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}";
         using var workspace = InMemoryWorkspace.Create(("ICalc.cs", source));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("ICalc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));

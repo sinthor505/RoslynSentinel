@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ratchet for the write chokepoint (plan_eol_policy_and_write_chokepoint.md Step 6): fails when a production .cs file calls
 // System.IO File.WriteAll*/AppendAll*/Create/CreateText/Copy outside RoslynSentinel.Common/Paths/FileIoHelper.cs.
@@ -50,13 +50,13 @@ public class BareFileWriteRatchetTests
         // Per-session tool-call transcript JSONL under the scratch root (server state, not a workspace file; append-only).
         ["RoslynSentinel.Common/ToolCallTranscript.cs::Record"] = 1,
         // Full-test marker under .roslynsentinel/ (server state, not a workspace source file): temp file, then atomic replace.
-        ["RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs::Write"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/FullTestMarkerStore.cs::Write"] = 1,
         // .gitignore inside a throwaway build output directory.
-        ["RoslynSentinel.Engines.Basic/BuildIsolation.cs::GetArtifactsPath"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/BuildIsolation.cs::GetArtifactsPath"] = 1,
         // File.Copy of server binaries into a test instance directory (non-workspace).
-        ["RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs::CopyServerOutput"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/TestInstanceLauncher.cs::CopyServerOutput"] = 1,
         // .gitignore inside the test instance directory.
-        ["RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs::CreateInstanceWorkingDirectory"] = 1,
+        ["RoslynSentinel.Engines.Engines.Basic/TestInstanceLauncher.cs::CreateInstanceWorkingDirectory"] = 1,
         // Tool-list JSON dumps (WriteStartupDump writes two).
         ["RoslynSentinel.Server.Advanced/ConsoleMode.cs::ListTools"] = 1,
         ["RoslynSentinel.Server.Advanced/ConsoleMode.cs::WriteStartupDump"] = 2,

@@ -56,7 +56,7 @@ public class ZeroHitSearchHintToolTests
     // The document holds `documentText` in memory; the test writes whatever disk should hold before calling the tool.
     private PersistentWorkspaceManager NewManager(string file, string documentText)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(SolutionWith(file, documentText));
         manager.SetTestSolutionRoot(_root);
@@ -93,7 +93,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search note for a foreign removal", pattern: "Zorblax");
 
@@ -113,7 +113,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, text);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, text);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit note is skipped when hits exist", pattern: "Zorblax");
 
@@ -128,7 +128,7 @@ public class ZeroHitSearchHintToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search with no blobs on disk", pattern: "Zorblax");
 
@@ -144,7 +144,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0, Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
@@ -165,7 +165,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 3, Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
@@ -183,7 +183,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0 };
         var result = readNav.AddZeroHitEvidence(SearchMode.text, "Zorblax", input);
@@ -200,7 +200,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0 };
         var result = readNav.AddZeroHitEvidence(SearchMode.@class, "", input);
@@ -217,7 +217,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         SetMe(); var input = new SentinelCallToolResult<object> { IsError = true, TotalRecords = 0 };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
@@ -234,7 +234,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync(ForeignBefore);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         // The shape FindReferences returns for a zero-reference success: TotalRecords unset, empty lists, a zero ListSummary.
         SetMe(); var summary = SummarizeListResult.Build(new List<string>(), p => p);
@@ -255,7 +255,7 @@ public class ZeroHitSearchHintToolTests
         File.WriteAllText(file, Original);
         await WriteForeignBlobAsync("public void Foo(int x)\r\n{\r\n}\r\n");
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         // "Foo(" is not a valid regex, so the zero-hit note must match it as a literal substring.
         SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search note for a literal query containing a paren", pattern: "Foo(");
@@ -272,7 +272,7 @@ public class ZeroHitSearchHintToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         // A rename of Bar to Baz by an earlier call in the same session, committed to the index the lookup reads.
         var index = new EditEffectIndex();
@@ -297,7 +297,7 @@ public class ZeroHitSearchHintToolTests
         var file = FileIn("A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        var readNav = Battery.Basic.TestTools.WorkspaceReadNavigationService(manager);
+        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         // The index holds no effects, so the lookup for Bar finds nothing and no EditEffect note is added.
         ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = new EditEffectIndex() });

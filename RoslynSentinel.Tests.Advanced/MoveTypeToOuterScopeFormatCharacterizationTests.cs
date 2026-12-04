@@ -12,7 +12,7 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Characterization tests for <c>StructuralRefactoringEngine.MoveTypeToOuterScopeAsync</c> (docs/current/TODO.md,

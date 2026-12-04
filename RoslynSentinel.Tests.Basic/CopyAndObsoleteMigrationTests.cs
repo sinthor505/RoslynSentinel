@@ -4,7 +4,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for <see cref="CopyAndObsoleteMigration"/>: the best-effort caller migration loop. Callers that compile after the rewrite move, callers that do

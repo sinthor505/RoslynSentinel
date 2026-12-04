@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // TestRunEngine.DetectFileLock turns a build-output lock error in `dotnet test` output into an
 // actionable detail message. MSB3026 is the "could not copy, retrying" warning that precedes

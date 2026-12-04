@@ -2,7 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// proposal_side_stores_never_inline.md slice 4: a real apply no longer stores its changed content in a Raw large-result file;

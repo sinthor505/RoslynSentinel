@@ -1,11 +1,7 @@
-using System;
-using System.Threading.Tasks;
-
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Services.Basic.BuildTest;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// WorkspaceBuildTestService.RunVerificationBuildAsync: a verification build that did not run (BuildNotRunException)
@@ -44,9 +40,9 @@ public class BuildVerificationNotRunTests
     }
 
     [Test]
-    public void RunVerificationBuildAsync_OtherToolException_Propagates()
+    public async Task RunVerificationBuildAsync_OtherToolException_Propagates()
     {
-        Assert.ThrowsAsync<ToolInvalidArgumentException>(
+        await Assert.ThrowsAsync<ToolInvalidArgumentException>(
             () => WorkspaceBuildTestService.RunVerificationBuildAsync(
                 () => Task.FromException<BuildResult>(new ToolInvalidArgumentException("bad"))));
     }

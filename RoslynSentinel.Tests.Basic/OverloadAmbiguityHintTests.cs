@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // The ambiguity message for plain overloads/constructors names the Member call that works. Member compares the bare identifier
 // (a signature in memberName matches nothing), so the call selects the overload by its declaration line as contextSnippet.

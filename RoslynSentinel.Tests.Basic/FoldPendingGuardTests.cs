@@ -9,7 +9,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Fold-pending guard at the write chokepoint (stale-read follow-ups step 8b): a batch is refused with
 // ToolErrorCode.FoldPending, non-latching, when a target's in-memory document differs from its disk pre-image beyond
@@ -53,7 +53,7 @@ public class FoldPendingGuardTests
 
     private static PersistentWorkspaceManager NewManager(params (string File, string Text)[] documents)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(SolutionWithDocuments(documents));
         return manager;

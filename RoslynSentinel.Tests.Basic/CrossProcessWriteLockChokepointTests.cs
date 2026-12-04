@@ -10,7 +10,7 @@ using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Cross-process write lock at the ApplyProposedChangesAsync chokepoint (stale-read follow-ups step 9b). The batch takes
 // the OS lock after the revalidation gate and before pre-image capture, releases it in finally before _solutionLock, and
@@ -66,7 +66,7 @@ public class CrossProcessWriteLockChokepointTests
 
     private static PersistentWorkspaceManager NewManager(params (string File, string Text)[] documents)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(SolutionWithDocuments(documents));
         return manager;

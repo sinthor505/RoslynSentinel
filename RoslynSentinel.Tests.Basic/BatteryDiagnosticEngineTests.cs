@@ -21,7 +21,7 @@ public class BatteryDiagnosticEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.DiagnosticEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("Source",
             [("Clean.cs", "public class Clean { public int Add(int a, int b) => a + b; }")]);

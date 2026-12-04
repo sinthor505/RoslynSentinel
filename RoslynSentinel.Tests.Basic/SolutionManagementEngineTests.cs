@@ -31,7 +31,7 @@ public class SolutionManagementEngineTests
     {
         // AdhocWorkspace has no FilePathWrapper; SolutionPath is also null -> "Solution path not found."
         var ex = await Assert.ThrowsAsync<ToolPreconditionException>(async () =>
-            await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("NewProject", "classlib"));
+            await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("NewProject", "classlib"));
 
         Assert.That(ex!.Message, Does.Contain("Solution path not found"),
             "Should fail when no solution file path is available.");
@@ -43,7 +43,7 @@ public class SolutionManagementEngineTests
         // The move is a declared stub: once the source project resolves it throws NotImplemented, before CreateProjectAsync runs
         // (so the missing solution path of this fixture is never reached).
         var ex = await Assert.ThrowsAsync<ToolNotImplementedException>(async () =>
-            await Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).SplitProjectByFolderAsync("Source", "Services", "Source.Services"));
+            await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).SplitProjectByFolderAsync("Source", "Services", "Source.Services"));
 
         Assert.That(ex!.Message, Does.Contain("Nothing was created or moved"));
     }

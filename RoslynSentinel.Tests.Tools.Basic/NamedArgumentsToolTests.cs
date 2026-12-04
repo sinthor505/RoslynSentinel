@@ -35,7 +35,7 @@ public class NamedArgumentsToolTests
 
     private static NamedArgumentsTools BuildTools(IWorkspaceManager workspaceManager) =>
     new(new NamedArgumentsEngine(workspaceManager),
-        Battery.Basic.TestEngines.ValidationEngine(workspaceManager),
+        Support.Basic.TestEngines.ValidationEngine(workspaceManager),
         workspaceManager,
         NullLogger<NamedArgumentsTools>.Instance,
         new ValidateAndApplyService(null));
@@ -66,7 +66,7 @@ public class NamedArgumentsToolTests
         // Kept on disk on purpose: the single end-to-end apply smoke for this tool (real write through
         // PersistentWorkspaceManager, then read back from disk). Other apply tests use InMemoryWorkspace.
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tools = BuildTools(workspaceManager);
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();

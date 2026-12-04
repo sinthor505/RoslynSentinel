@@ -1,4 +1,4 @@
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

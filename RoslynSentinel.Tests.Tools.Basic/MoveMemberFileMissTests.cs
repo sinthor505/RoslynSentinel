@@ -23,7 +23,7 @@ public sealed class MoveMemberFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var before = workspace.ReadText("OrderPricingCalculator.cs");
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("OrderPricingCalculater.cs"), "OrderPricingCalculator", ["Price"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -39,7 +39,7 @@ public sealed class MoveMemberFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var before = workspace.ReadText("OrderPricingCalculator.cs");
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("ShippingLabelPrinter.cs"), "OrderPricingCalculator", ["Price"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -78,7 +78,7 @@ public sealed class MoveMemberFileMissTests
 
     private static MemberMoveEngine CreateEngine(InMemoryWorkspace workspace)
     {
-        var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return Battery.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation);
+        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        return Support.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation);
     }
 }

@@ -4,7 +4,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // The full-suite marker (.roslynsentinel/full-test-marker.json): update rules for RunTest, the staleness decision and the
 // warning finding Git(commit) carries. Everything runs against temp directories; no external process is started.

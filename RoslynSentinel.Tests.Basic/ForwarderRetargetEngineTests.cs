@@ -1,11 +1,11 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using System.Threading;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pins ForwarderRetargetEngine.RetargetAsync at the whole-engine level: the shape of the BasicRefactoringEngine forwarder
 // (a this-field receiver with a field-held caller), and the contract that the engine returns the changed texts without

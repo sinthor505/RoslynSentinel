@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("HealthOrchestrationEngine")]
@@ -21,8 +21,8 @@ public class HealthReportSkippedRulesTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _structureEngine = Battery.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
+        _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
         _healthEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _structureEngine, _config, Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config));
     }
 

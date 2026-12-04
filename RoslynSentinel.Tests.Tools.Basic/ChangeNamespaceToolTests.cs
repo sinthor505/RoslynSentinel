@@ -24,7 +24,7 @@ public sealed class ChangeNamespaceToolTests
     // Loads the solution, writes the widget and its consumer to disk, then reloads once and acknowledges the external changes.
     private static async Task<PersistentWorkspaceManager> LoadWithFilesAsync(TestSolutionFixture fixture)
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await fixture.AddFileToSolution(manager, WidgetRelative, WidgetText, reloadSolution: false);
         await fixture.AddFileToSolution(manager, ConsumerRelative, ConsumerText, reloadSolution: false);
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
@@ -37,7 +37,7 @@ public sealed class ChangeNamespaceToolTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadWithFilesAsync(fixture);
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(manager);
         var widgetPath = PathIn(fixture, WidgetRelative);
         var consumerPath = PathIn(fixture, ConsumerRelative);
         var widgetBefore = await File.ReadAllTextAsync(widgetPath);
@@ -58,8 +58,8 @@ public sealed class ChangeNamespaceToolTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadWithFilesAsync(fixture);
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(manager);
-        var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(manager);
+        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
         var widgetPath = PathIn(fixture, WidgetRelative);
         var consumerPath = PathIn(fixture, ConsumerRelative);
         var widgetBefore = await File.ReadAllTextAsync(widgetPath);
@@ -83,7 +83,7 @@ public sealed class ChangeNamespaceToolTests
     public async Task NeitherOrBothOfNewNamespaceAndMatchFolder_InvalidArgument()
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", "public class Refactor\r\n{\r\n}\r\n"));
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var path = workspace.PathOf("Refactor.cs");
 
         var neither = await tools.ChangeNamespaceTool(reason: "test message", filePath: path);

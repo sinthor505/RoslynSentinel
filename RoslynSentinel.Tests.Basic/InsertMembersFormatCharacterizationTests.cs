@@ -9,7 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using static RoslynSentinel.Tests.Support.Sources;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Byte-exact characterization tests for <see cref="RoslynFormattingHelper.InsertMemberDeclarationsAndFormatInsertionAsync"/>,

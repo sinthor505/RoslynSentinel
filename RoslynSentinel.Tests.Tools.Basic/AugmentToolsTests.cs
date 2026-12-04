@@ -37,7 +37,7 @@ public class AugmentToolsTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
     }
 
     [TearDown]

@@ -1,10 +1,10 @@
 using Microsoft.CodeAnalysis;
 
-using RoslynSentinel.Tests.Battery.Basic;
+using RoslynSentinel.Tests.Support.Basic;
 
 using CommonResolver = RoslynSentinel.Common.MissingParameterListResolver;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// The shared parameter-list-less method id fallback (<see cref="CommonResolver"/>, decision 3 of

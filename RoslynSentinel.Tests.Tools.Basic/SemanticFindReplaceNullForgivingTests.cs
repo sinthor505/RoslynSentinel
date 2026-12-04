@@ -101,8 +101,8 @@ public class SemanticFindReplaceNullForgivingTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _validationEngine = Battery.Basic.TestEngines.ValidationEngine(_workspaceManager);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _tool = new SemanticFindReplaceTools(
             new SemanticReplaceEngine(_workspaceManager),
             _validationEngine,

@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Advanced;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Fixture-based replacements for vacuous real-solution integration tests. Each test seeds a
@@ -67,7 +67,7 @@ public class SeededEngineFindingTests
             }
             """);
 
-        var result = await Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration())
+        var result = await Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration())
             .MakeClassImmutableAsync("Test.cs", "Holder");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
@@ -147,7 +147,7 @@ public class SeededEngineFindingTests
                 public void C() { }
             }
             """);
-        var engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        var engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
 
         var result = await engine.GenerateCallTreeAsync("Test.cs", "Chain.A");
 

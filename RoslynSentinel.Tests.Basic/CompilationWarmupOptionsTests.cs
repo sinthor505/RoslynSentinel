@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // CompilationWarmupOptions reads process-wide static settings and real environment variables, so this fixture is not
 // parallel. Configure with no arguments and the variables cleared restores the built-in defaults; that is the reset

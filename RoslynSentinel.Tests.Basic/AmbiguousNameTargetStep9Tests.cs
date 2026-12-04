@@ -1,23 +1,22 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Step 9 coverage: Basic name-keyed refactorings refuse an ambiguous name with ToolAmbiguousMatchException.
+// Step 9 coverage: Engines.Basic name-keyed refactorings refuse an ambiguous name with ToolAmbiguousMatchException.
 [TestFixture]
 [Category("AmbiguousNameTarget")]
 public class AmbiguousNameTargetStep9Tests
 {
     private IWorkspaceManager _workspaceManager;
     private SymbolNavigationEngine _symbolNavigationEngine;
-    private Engines.Basic.MemberMoveEngine _memberMoveEngine;
-    private Engines.Basic.StaticConversionEngine _staticConversionEngine;
+    private MemberMoveEngine _memberMoveEngine;
+    private StaticConversionEngine _staticConversionEngine;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private SemanticRefactoringEngine _semanticRefactoringEngine;
     private MsToolAugmentEngine _msToolAugmentEngine;
@@ -27,16 +26,16 @@ public class AmbiguousNameTargetStep9Tests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberMoveEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberMoveEngine(_workspaceManager, Battery.Basic.TestEngines.ValidationEngine(_workspaceManager));
-        _staticConversionEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
-        _basicRefactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(
+        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _memberMoveEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _staticConversionEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
+        _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
-            Battery.Basic.TestEngines.SentinelConfiguration());
-        _semanticRefactoringEngine = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-        _msToolAugmentEngine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
-        _threadSafetyEngine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
+            Support.Basic.TestEngines.SentinelConfiguration());
+        _semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        _msToolAugmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
     }
 
     [TearDown]

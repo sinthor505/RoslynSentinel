@@ -20,7 +20,7 @@ public class McpServerStatusToolListingTests
 
     [SetUp]
     public void SetUp() =>
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
+        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(
             Microsoft.Extensions.Logging.Abstractions.NullLogger<IWorkspaceManager>.Instance);
 
     [TearDown]

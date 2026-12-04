@@ -5,7 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// After a type is renamed or moved, an agent still asks for the file named after the type. The not-found text, shared

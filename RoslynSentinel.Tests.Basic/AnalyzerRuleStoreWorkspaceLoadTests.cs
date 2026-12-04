@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // PersistentWorkspaceManager.LoadSolutionAsync attaches the analyzer-rule store for the solution root after a successful
 // load (AttachAnalyzerRuleStore). This row uses the real TestSolutionFixture load path, like EdgeGateLeaseTests does.

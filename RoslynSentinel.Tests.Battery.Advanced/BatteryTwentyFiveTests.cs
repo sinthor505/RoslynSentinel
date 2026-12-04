@@ -118,7 +118,7 @@ public class AnalysisEngineGapTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -143,7 +143,7 @@ public class AnalysisEngineGapTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Used { public void Go() {} }")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).FindUninstantiatedTypesAsync();
+        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindUninstantiatedTypesAsync();
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result, Has.Some.Contains("Used"));
     }
@@ -189,7 +189,7 @@ public class Guard {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Outer { internal class Inner {} }")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).FindInternalClassesThatCouldBePrivateAsync();
+        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindInternalClassesThatCouldBePrivateAsync();
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result, Has.Some.Contains("Inner"));
     }
@@ -248,7 +248,7 @@ namespace Outer.Inner { public interface IBar { void Run(); } }
 ";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("App.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).FindUnusedInterfacesAsync();
+        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindUnusedInterfacesAsync();
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Exists(r => r.Contains("'IFoo'")), Is.True, "global-namespace interface IFoo should be reported");
         Assert.That(result.Exists(r => r.Contains("'IBar'")), Is.True, "nested-namespace interface IBar should be reported");
@@ -351,7 +351,7 @@ public class CodeHealingEngineGapTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _engine = TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -383,7 +383,7 @@ public class CodeStyleEngineGapTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _engine = TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]

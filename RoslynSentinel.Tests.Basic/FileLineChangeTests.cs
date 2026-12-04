@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // FileLineChange.Compute reports the per-file added/removed line counts of a write. These tests pin that the counts are exact for
 // sparse edits at any file size (a few changed lines in a 5000+ line file must not be reported as thousands), that the line

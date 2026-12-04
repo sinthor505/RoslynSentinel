@@ -11,7 +11,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for WorkspaceTools.GetLargeResultTool (file resolution, load, the Envelope branch and the old-file error):
@@ -48,7 +48,7 @@ public class GetLargeResultTests
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
 
-        _workspaceTools = Battery.Basic.TestTools.WorkspaceTools(_workspaceManager);
+        _workspaceTools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
     }
 
     [TearDown]
@@ -113,7 +113,7 @@ public class GetLargeResultTests
 
     // Deliberately no SetTestSolution or SolutionPath: solution root remains empty.
     private WorkspaceTools CreateWorkspaceToolsWithoutSolution() =>
-        Battery.Basic.TestTools.WorkspaceTools(FakeWorkspaceManager.ReadWrite());
+       Support.Basic.TestTools.WorkspaceTools(FakeWorkspaceManager.ReadWrite());
 
     // ══════════════════════════════════════════════════════════════════════════
     // T2b – No solution loaded, unknown resultId -> SolutionNotLoaded error

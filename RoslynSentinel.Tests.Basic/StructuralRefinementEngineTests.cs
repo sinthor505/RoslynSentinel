@@ -17,7 +17,7 @@ public class StructuralRefinementEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]

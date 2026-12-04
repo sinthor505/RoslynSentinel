@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// MoveMember's W20 call-binding gate end to end: a move that would silently re-point an existing call at a different method is
@@ -24,8 +24,8 @@ public class MoveMemberCallBindingTests
 
     private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
     {
-        var validation = Battery.Basic.TestEngines.ValidationEngine(workspace.Manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return (Battery.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
+        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        return (Support.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
     }
 
     private static async Task<string> RefusalMessageAsync(MemberMoveEngine engine, InMemoryWorkspace workspace, string sourceFile, string className, string[] memberNames, string targetClassName, string targetFile, MoveMemberOldMember oldMember = MoveMemberOldMember.remove)
@@ -49,7 +49,7 @@ public class MoveMemberCallBindingTests
             Assert.That(CollateralChangeGuard.ApplyEdits(original, edits), Is.EqualTo(result.Changes[path]), $"Replaying the recorded edits on {FileName(path)} must reproduce the engine's text");
         }
 
-        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
         Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
     }
 
@@ -90,14 +90,14 @@ public class MoveMemberCallBindingTests
             Assert.That(CollateralChangeGuard.ApplyEdits(original, edits), Is.EqualTo(result.Changes[path]), $"Replaying the recorded edits on {FileName(path)} must reproduce the engine's text");
         }
 
-        var outcome = await Battery.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(validation, manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(validation, manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
         Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
     }
 
     private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(FakeWorkspaceManager manager)
     {
-        var validation = Battery.Basic.TestEngines.ValidationEngine(manager, Battery.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return (Battery.Basic.TestEngines.MemberMoveEngine(manager, validation), validation);
+        var validation = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        return (Support.Basic.TestEngines.MemberMoveEngine(manager, validation), validation);
     }
 
     [Test]

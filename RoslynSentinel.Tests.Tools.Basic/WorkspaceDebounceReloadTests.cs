@@ -15,7 +15,7 @@ public class WorkspaceDebounceReloadTests
     public async Task DebounceReload_OpenThrows_RecordsFailureAndKeepsOldSolution()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = FindFixtureProjectFile(manager, fixture);
@@ -43,7 +43,7 @@ public class WorkspaceDebounceReloadTests
     public async Task DebounceReload_SucceedsAfterFailure_ClearsFailureAndBumpsVersion()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = FindFixtureProjectFile(manager, fixture);
@@ -77,7 +77,7 @@ public class WorkspaceDebounceReloadTests
     public async Task ReloadFromDisk_OpenThrows_RecordsPostWriteReloadAndKeepsOldSolution()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var before = manager.CurrentSolution;
@@ -102,7 +102,7 @@ public class WorkspaceDebounceReloadTests
     public async Task ReloadFromDisk_SucceedsAfterFailure_ClearsFailureAndBumpsVersion()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var before = manager.CurrentSolution;
@@ -129,7 +129,7 @@ public class WorkspaceDebounceReloadTests
     public async Task PostWriteFoldFails_QueuesReload_NextWriteSucceedsWithoutLoadSolution()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var path = FindFixtureCsFile(manager, fixture);
@@ -163,7 +163,7 @@ public class WorkspaceDebounceReloadTests
     public async Task PostWriteFoldFails_ReloadAlsoFails_LatchStaysAndNextWriteIsRefused()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var path = FindFixtureCsFile(manager, fixture);
@@ -200,7 +200,7 @@ public class WorkspaceDebounceReloadTests
     public async Task DebounceReload_FailsOnceThenSucceeds_RetriesWithoutRecordingFailure()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = FindFixtureProjectFile(manager, fixture);
@@ -242,7 +242,7 @@ public class WorkspaceDebounceReloadTests
     public async Task DebounceReload_FailsTwice_RecordsFailureOnlyAfterRetry()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var projectFile = FindFixtureProjectFile(manager, fixture);
@@ -303,7 +303,7 @@ public class WorkspaceDebounceReloadTests
     public async Task ApplyProposedChanges_PathInBothChangesAndDeletePaths_RefusedAsInvalidArgumentAndNothingWritten()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         var path = FindFixtureCsFile(manager, fixture);

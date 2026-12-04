@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Tests for EditAttributionFindings, the edit attribution finding helper.</summary>
 [TestFixture]

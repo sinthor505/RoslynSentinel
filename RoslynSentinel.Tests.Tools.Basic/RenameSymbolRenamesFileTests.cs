@@ -11,7 +11,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Eval run 113 (Model_AppliesTenChainedRefactors T15): after RenameSymbol renamed class OrderPricingCalculator, the model read the
 // new-stem file, which did not exist. RenameSymbol now moves the declaration file along when it renames a top-level type whose file

@@ -2,7 +2,7 @@ using System.Text;
 
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 [TestFixture]
 [Category("GitHunkParser")]

@@ -4,7 +4,7 @@ using System.IO;
 
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")]

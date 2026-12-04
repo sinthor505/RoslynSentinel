@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// PlacementGraph over a hand-built project-name dictionary (no workspace). Edges are copied from the
@@ -13,9 +13,9 @@ public sealed class PlacementGraphTests
     internal const string ProjCommon = "RoslynSentinel.Common";
     internal const string ProjGit = "RoslynSentinel.Git";
     internal const string ProjEngineCore = "RoslynSentinel.Engines.Core";
-    internal const string ProjEngineBasic = "RoslynSentinel.Engines.Basic";
+    internal const string ProjEngineBasic = "RoslynSentinel.Engines.Engines.Basic";
     internal const string ProjEngineAdvanced = "RoslynSentinel.Engines.Advanced";
-    internal const string ProjToolsBasic = "RoslynSentinel.Tools.Basic";
+    internal const string ProjToolsBasic = "RoslynSentinel.Tools.Engines.Basic";
     internal const string ProjToolsAdvanced = "RoslynSentinel.Tools.Advanced";
     internal const string ProjAgentLoop = "RoslynSentinel.AgentLoop";
     internal const string ProjPlanStepRunner = "RoslynSentinel.Utilities.PlanStepRunner";
@@ -76,7 +76,7 @@ public sealed class PlacementGraphTests
     [Test]
     public void Narrowest_WithDeclaringProject_ExcludesProjectsThatDoNotReachIt()
     {
-        // Engines.Core sees both consumers' shared ground but cannot reach Engines.Basic, so only Engines.Basic remains.
+        // Engines.Core sees both consumers' shared ground but cannot reach Engines.Engines.Basic, so only Engines.Engines.Basic remains.
         var result = ArchitectureGraph().Narrowest(new[] { ProjToolsBasic, ProjToolsAdvanced }, ProjEngineBasic);
 
         Assert.That(result, Is.EqualTo(new[] { ProjEngineBasic }));
@@ -99,8 +99,8 @@ public sealed class PlacementGraphTests
             Assert.That(chain.Sees("Chain.Top", "Chain.Top"), Is.True, "reflexive on a chain member");
             Assert.That(chain.Sees("Chain.Top", "Chain.Base"), Is.True, "transitive over two edges");
             Assert.That(chain.Sees("Chain.Base", "Chain.Top"), Is.False, "edges are directed");
-            Assert.That(graph.Sees(ProjEngineAdvanced, ProjGit), Is.True, "Engines.Advanced reaches Git through Engines.Basic");
-            Assert.That(graph.Sees(ProjGit, ProjEngineBasic), Is.False, "Git does not reach Engines.Basic");
+            Assert.That(graph.Sees(ProjEngineAdvanced, ProjGit), Is.True, "Engines.Advanced reaches Git through Engines.Engines.Basic");
+            Assert.That(graph.Sees(ProjGit, ProjEngineBasic), Is.False, "Git does not reach Engines.Engines.Basic");
         }
     }
 }

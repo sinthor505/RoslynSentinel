@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Support.Basic;
 
 /// <summary>
 /// A small static calculator used as the source fixture for NameCandidates tests. Its three public static methods are the

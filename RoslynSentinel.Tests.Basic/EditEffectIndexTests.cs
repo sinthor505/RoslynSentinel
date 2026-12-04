@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Tests for the in-memory edit effect index (Common/EditEffectIndex.cs).</summary>
 [TestFixture]

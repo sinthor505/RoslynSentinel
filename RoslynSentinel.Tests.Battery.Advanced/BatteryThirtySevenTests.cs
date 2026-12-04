@@ -32,7 +32,7 @@ public class BatteryThirtySevenTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _antiPatternEngine = TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
-        _structureEngine = Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration());
+        _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]

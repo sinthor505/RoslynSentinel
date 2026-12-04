@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Engine-level tests for the generated interface file of <see cref="BasicRefactoringEngine.ExtractInterfaceAsync"/>
@@ -28,10 +28,10 @@ public class ExtractInterfaceNewRootTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Basic.TestEngines.BasicRefactoringEngine(
+        _engine = Support.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,
-            Battery.Basic.TestEngines.SentinelConfiguration());
+            Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]

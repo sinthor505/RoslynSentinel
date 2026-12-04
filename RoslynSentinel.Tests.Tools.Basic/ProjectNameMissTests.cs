@@ -17,7 +17,7 @@ public sealed class ProjectNameMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "InMemoryProjct");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -35,7 +35,7 @@ public sealed class ProjectNameMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
-        var tools = Battery.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "Zzz.Missing");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));

@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Pins FilePathLock's platform-conditional key comparer (OrdinalIgnoreCase on Windows, Ordinal elsewhere);
 // see docs/current/issues/issue_path_comparison_case_sensitivity.md. The path need not exist: the lock only normalizes it.

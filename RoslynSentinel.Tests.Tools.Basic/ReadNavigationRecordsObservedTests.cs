@@ -37,7 +37,7 @@ public class ReadNavigationRecordsObservedTests
         _dir = Path.Combine(Path.GetTempPath(), "ReadNavigationRecordsObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
-        _impl = Battery.Basic.TestTools.WorkspaceReadNavigationService(_fake, NullLogger<WorkspaceReadNavigationService>.Instance);
+        _impl =Support.Basic.TestTools.WorkspaceReadNavigationService(_fake, NullLogger<WorkspaceReadNavigationService>.Instance);
     }
 
     [TearDown]
@@ -138,9 +138,9 @@ public class ReadNavigationRecordsObservedTests
         var b = Path.Combine(_dir, "B.cs");
         const string aText = "class A\n{\n    // Needle here\n}\n";
         const string bText = "class B\n{\n    // Needle there\n}\n";
-        using var pwm = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
-        var impl = Battery.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var result = await impl.SearchSolutionText(reason: "test observed search two documents", pattern: "Needle");
 
@@ -156,9 +156,9 @@ public class ReadNavigationRecordsObservedTests
         var b = Path.Combine(_dir, "B.cs");
         const string aText = "class A\n{\n    // Needle here\n}\n";
         const string bText = "class B\n{\n    // Needle there\n}\n";
-        using var pwm = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
-        var impl = Battery.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var result = await impl.SearchSolutionText(reason: "test observed search max results", pattern: "Needle", maxResults: 1);
 
@@ -175,9 +175,9 @@ public class ReadNavigationRecordsObservedTests
         var c = Path.Combine(_dir, "C.cs");
         const string aText = "class A\n{\n    // Needle here\n}\n";
         const string cText = "class C\n{\n    // nothing relevant\n}\n";
-        using var pwm = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
         pwm.SetTestSolution(BuildSolution((a, aText), (c, cText)));
-        var impl = Battery.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var result = await impl.SearchSolutionText(reason: "test observed search no hit document", pattern: "Needle");
 
@@ -191,9 +191,9 @@ public class ReadNavigationRecordsObservedTests
     {
         var path = Path.Combine(_dir, "Many.cs");
         const string text = "class Many\n{\n    // Needle one\n    // Needle two\n    // Needle three\n}\n";
-        using var pwm = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
         pwm.SetTestSolution(BuildSolution((path, text)));
-        var impl = Battery.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var result = await impl.SearchSolutionText(reason: "test observed search several hits", pattern: "Needle");
 

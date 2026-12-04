@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // ErrorPolicyOptions is static (process-wide state) and reads process environment variables, so this fixture must not run in parallel with other tests.
 [NonParallelizable]

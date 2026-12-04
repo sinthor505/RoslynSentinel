@@ -1,11 +1,8 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
-using RoslynSentinel.Common;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Tool-level regression tests for plan_error_codes_follow_cause slice A: the tool result follows the engine's

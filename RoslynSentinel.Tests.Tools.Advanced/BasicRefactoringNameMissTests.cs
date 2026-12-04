@@ -25,7 +25,7 @@ public class OrderPricingCalculator
 
     private static void LoadCalculator(out IWorkspaceManager workspace)
     {
-        var persistent = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", CalcSource)]);
         persistent.SetTestSolution(solution);
         workspace = persistent;
@@ -33,7 +33,7 @@ public class OrderPricingCalculator
 
     private static BasicRefactoringEngine EngineFor(IWorkspaceManager workspace)
     {
-        return Battery.Basic.TestEngines.BasicRefactoringEngine(workspace, NullLogger<BasicRefactoringEngine>.Instance, Battery.Basic.TestEngines.SentinelConfiguration());
+        return Support.Basic.TestEngines.BasicRefactoringEngine(workspace, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     private static void AssertNoCandidateText(string message)
@@ -157,7 +157,7 @@ public class Counter
 
     private static void LoadSource(string fileName, string source, out IWorkspaceManager workspace)
     {
-        var persistent = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(fileName, source)]);
         persistent.SetTestSolution(solution);
         workspace = persistent;

@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ratchet for the stale-read policy: every production call to ApplyProposedChangesAsync must pass a named staleReadPolicy: argument,
 // so the write chokepoint runs the observed-content check on purpose rather than by default.
@@ -22,8 +22,8 @@ public class StaleReadPolicyRatchetTests
     // Allowlist keyed "<relative file>::<enclosing member>" to a one-line reason.
     private static readonly Dictionary<string, string> StaleReadPolicyAllowlist = new(StringComparer.Ordinal)
     {
-        ["RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs::UndoChange"] = "exactRestore: undo restores a recorded pre-image and is exempt from the stale-read check",
-        ["RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs::CreateFile"] = "a new file has nothing observed, exempt by decision",
+        ["RoslynSentinel.Services.Engines.Basic/FileEdits/WorkspaceFileEditService.cs::UndoChange"] = "exactRestore: undo restores a recorded pre-image and is exempt from the stale-read check",
+        ["RoslynSentinel.Services.Engines.Basic/FileEdits/WorkspaceFileEditService.cs::CreateFile"] = "a new file has nothing observed, exempt by decision",
     };
 
     [Test]

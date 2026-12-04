@@ -27,7 +27,7 @@ public sealed class RenameSymbolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BatteryToolFactory.CreateRefactoringSignatureTools(workspace.Manager);
-        var symbolNavEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         // "GetLabel" is declared on both Order and IService in SimpleSource -> disambiguate.
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
@@ -64,7 +64,7 @@ public sealed class RenameSymbolTests
         const string collideSource = "namespace TestProj;\npublic class Widget\n{\n    public int Alpha() => 1;\n    public int Beta() => 2;\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Collide.cs", Crlf(collideSource)));
         var tools = BatteryToolFactory.CreateRefactoringSignatureTools(workspace.Manager);
-        var symbolNavEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         var located = await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget");
         var handle = located.Single();
         var result = await tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta");

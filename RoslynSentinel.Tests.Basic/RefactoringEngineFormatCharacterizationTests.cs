@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using static RoslynSentinel.Tests.Support.FormatKit;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// C5b-2b characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).
@@ -31,18 +31,18 @@ namespace RoslynSentinel.Tests.Advanced;
 public class RefactoringEngineFormatCharacterizationTests
 {
     private PersistentWorkspaceManager _workspaceManager;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine;
-    private Engines.Basic.MemberEditEngine _memberEditEngine;
+    private SignatureEditEngine _signatureEditEngine;
+    private MemberEditEngine _memberEditEngine;
     private SemanticRefactoringEngine _semanticEngine;
 
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var navigation = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
-        _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
-        _semanticEngine = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var navigation = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
+        _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
+        _semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
     }
 
     [TearDown]

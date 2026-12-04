@@ -10,7 +10,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// ChangeSignature with oldSignature keepAsDeprecatedWrapper: the rewritten code must compile, and the generated
@@ -21,14 +21,14 @@ public class ChangeSignatureWrapperTests
 {
     private IWorkspaceManager _workspaceManager = null!;
     private SentinelConfiguration _config = null!;
-    private Engines.Basic.SignatureEditEngine _signatureEditEngine = null!;
+    private SignatureEditEngine _signatureEditEngine = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _signatureEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
     }
 
     [TearDown]

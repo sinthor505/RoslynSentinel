@@ -60,13 +60,13 @@ public sealed class MemberRefactoringMissMethodTypeTests
     }
 
     private static RefactoringSignatureTools SignatureTools(InMemoryWorkspace workspace) =>
-        new(Battery.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
+        new(Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager));
 
     private static SignatureEditEngine CreateSignatureEngine(InMemoryWorkspace workspace) =>
-        Battery.Basic.TestEngines.SignatureEditEngine(workspace.Manager);
+        Support.Basic.TestEngines.SignatureEditEngine(workspace.Manager);
 
     private static MemberEditEngine CreateMemberEditEngine(InMemoryWorkspace workspace) =>
-        Battery.Basic.TestEngines.MemberEditEngine(workspace.Manager);
+        Support.Basic.TestEngines.MemberEditEngine(workspace.Manager);
 
     // ---- MethodSignature view: GetMethodParametersAsync ----
 
@@ -159,7 +159,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", "IDisposable", AddRemoveAction.add);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -173,7 +173,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), AlienName, "IDisposable", AddRemoveAction.add);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -187,7 +187,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", "IPriced", AddRemoveAction.remove);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -201,7 +201,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), AlienName, "IPriced", AddRemoveAction.remove);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -217,7 +217,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.addTopLevelType, namespaceName: "Billing.Ordrs", newMemberSource: "public class Gadget { }");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -234,7 +234,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var tools = Battery.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.addTopLevelType, namespaceName: AlienName, newMemberSource: "public class Gadget { }");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));

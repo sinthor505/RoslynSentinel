@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // The batch parameter of ModifyModifierTool, ModifyAttributeTool and ModifyBaseTypeTool is named 'batchEdits'. These tests pin that
 // the user-visible error text names it correctly ('batchEdits[n]'), not a stale 'edits[n]', and carries no stray

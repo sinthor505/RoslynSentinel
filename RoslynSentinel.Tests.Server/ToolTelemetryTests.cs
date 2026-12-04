@@ -172,7 +172,7 @@ public class ToolTelemetryTests
     [Test]
     public void McpServerStatus_ToolTelemetry_IsNullWithoutCallsAndListsToolAfterACall()
     {
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var telemetry = NewTelemetry();
 
         Assert.That(StatusFor(manager, telemetry).ToolTelemetry, Is.Null);

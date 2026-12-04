@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Pins the shared outline walk's overload signatures and context snippets (plan Step 9a, T3-T6).</summary>
 [TestFixture]

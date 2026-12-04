@@ -9,7 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Recording of the edit attribution ledger at the write chokepoint. Every test uses the real manager, never FakeWorkspaceManager.
 [TestFixture]
@@ -27,7 +27,7 @@ public class EditAttributionRecordingTests
 
     private static PersistentWorkspaceManager NewManager()
     {
-        var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
         return manager;

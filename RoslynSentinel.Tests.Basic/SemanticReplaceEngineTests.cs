@@ -3,7 +3,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [Category("SemanticReplaceEngine")] // sentinel:auto-category
 public class SemanticReplaceEngineTests

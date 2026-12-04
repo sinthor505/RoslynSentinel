@@ -45,8 +45,8 @@ public class RealProjectPatternTests
         // file go through ApplyProposedChangesAsync, which FakeWorkspaceManager intentionally
         // leaves unimplemented (real disk writes + drift detection, not worth faking faithfully).
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
-        _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
+        _workspaceHealthMisc =Support.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -682,8 +682,8 @@ public class InventoryRepository { }";
         // Fresh workspace manager with no solution set -> workspace itself is operational,
         // but no solution is loaded yet. The health check correctly distinguishes these.
         // Real manager: the fake throws on GetHealthComponents, which the health service calls.
-        using var fresh = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var freshEngine = Battery.Basic.TestTools.WorkspaceHealthMiscService(fresh, Battery.Basic.TestEngines.SentinelConfiguration());
+        using var fresh = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var freshEngine =Support.Basic.TestTools.WorkspaceHealthMiscService(fresh, Support.Basic.TestEngines.SentinelConfiguration());
 
         var report = await freshEngine.GetWorkspaceHealthAsync();
 

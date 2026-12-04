@@ -17,7 +17,7 @@ public class MsToolAugmentEngineTests
     public void SetUp()
     {
         _mgr = FakeWorkspaceManager.ReadWrite();
-        _engine = Basic.TestEngines.MsToolAugmentEngine(_mgr);
+        _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
             [("Other.cs", "public class Other {}")]));
     }

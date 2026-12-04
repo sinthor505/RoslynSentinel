@@ -52,12 +52,12 @@ public class TestSolutionFixtureRestoreTests
     /// </summary>
     private static async Task<BuildResult> RunSolutionQuickBuildAsync(string solutionPath)
     {
-        var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(new NullLogger<IWorkspaceManager>());
+        var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(new NullLogger<IWorkspaceManager>());
         try
         {
             await workspaceManager.LoadSolutionAsync(solutionPath, null, TestSolutionFixture.LoadTimeout, CancellationToken.None);
-            var diagnosticEngine = Battery.Basic.TestEngines.DiagnosticEngine(workspaceManager);
-            var buildEngine = Battery.Basic.TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
+            var diagnosticEngine = Support.Basic.TestEngines.DiagnosticEngine(workspaceManager);
+            var buildEngine = Support.Basic.TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
             try
             {
                 return await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, maxDetails: 200, CancellationToken.None);

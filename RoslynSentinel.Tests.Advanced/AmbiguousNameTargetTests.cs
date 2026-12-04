@@ -9,7 +9,7 @@ using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 // Name-keyed lookups refuse an ambiguous name with ToolAmbiguousMatchException instead of taking the first match.
 [TestFixture]
@@ -29,7 +29,7 @@ public class AmbiguousNameTargetTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
         _asyncOptimization = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _codeGeneration = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
         _codeStyle = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);

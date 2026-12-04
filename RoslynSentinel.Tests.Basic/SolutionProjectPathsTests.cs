@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>Reads project file paths from .sln, .slnx and direct project paths against real files in a temp folder.</summary>
 [TestFixture]

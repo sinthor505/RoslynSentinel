@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Regression tests for AddBraces and UpgradePatternMatching null-return bugs:
@@ -23,8 +23,8 @@ public class AddBracesNullReturnRegressionTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _engine = Battery.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
+        _config = Support.Basic.TestEngines.SentinelConfiguration();
+        _engine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Stub.cs", "public class Stub { public void Foo() { } }")]);
         _workspaceManager.SetTestSolution(solution);
     }

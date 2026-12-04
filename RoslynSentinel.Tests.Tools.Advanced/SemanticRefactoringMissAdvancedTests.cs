@@ -77,7 +77,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create(("Pricing.cs", PricingSource));
         var before = workspace.ReadText("Pricing.cs");
-        var engine = Battery.Basic.TestEngines.SemanticRefactoringEngine(workspace.Manager);
+        var engine = Support.Basic.TestEngines.SemanticRefactoringEngine(workspace.Manager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.ConvertPropertyToMethodsAsync(workspace.PathOf("Pricing.cs"), className, propertyName));
 

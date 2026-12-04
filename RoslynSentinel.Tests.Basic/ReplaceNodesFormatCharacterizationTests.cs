@@ -10,7 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using static RoslynSentinel.Tests.Support.Sources;
 
-namespace RoslynSentinel.Tests.Basic;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// C5c-6 characterization tests for <see cref="RoslynFormattingHelper.ReplaceNodesAndFormatReplacementsAsync(Document, SyntaxNode, Dictionary{SyntaxNode, SyntaxNode}, string, System.Threading.CancellationToken, TriviaEditIntent)"/>.

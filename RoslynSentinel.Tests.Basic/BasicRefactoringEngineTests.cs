@@ -30,8 +30,8 @@ public class BasicRefactoringEngineTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _basicRefactoringEngine = new BasicRefactoringEngine(_workspaceManager);
-        var navEngine = Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validationEngine = Basic.TestEngines.ValidationEngine(_workspaceManager, Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var navEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
     }
 
     [TearDown]

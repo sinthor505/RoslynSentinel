@@ -1,8 +1,5 @@
 #pragma warning disable CS8618
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
@@ -42,7 +39,7 @@ public class Parser
 {
     public string Process(string input) { return input.Substring(1); }
 }");
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "Process");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "Process");
         Assert.That(result.UpdatedText, Does.Contain("Process"), "Method name should be preserved");
         Assert.That(result.UpdatedText, Does.Contain("AsSpan"), "Substring should be replaced with AsSpan");
         Assert.That(result.UpdatedText, Does.Not.Contain("Substring"), "Original Substring call should be gone");
@@ -61,7 +58,7 @@ public class Guard
         if (x == null) throw new ArgumentNullException(""x"");
     }
 }");
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Test.cs");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Test.cs");
         Assert.That(result.UpdatedText, Is.Not.Empty);
         Assert.That(result.UpdatedText, Does.Contain("Validate"), "Method name should be preserved");
     }
@@ -105,7 +102,7 @@ public class AuthService
         _logger.LogInformation(""User logged in"", userId);
     }
 }", "AuthService.cs");
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToSourceGeneratedLoggingAsync("AuthService.cs", "AuthService");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToSourceGeneratedLoggingAsync("AuthService.cs", "AuthService");
         Assert.That(result.UpdatedText, Does.Contain("partial"), "Class should be made partial");
         Assert.That(result.UpdatedText, Does.Contain("LogInformationEvent1"), "Should generate LogInformationEvent1 method");
         Assert.That(result.UpdatedText, Does.Contain("LoggerMessage"), "Should add [LoggerMessage] attribute");
@@ -121,7 +118,7 @@ public class UserService
 {
     public string GetName() { return ""Alice""; }
 }", "UserService.cs");
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToSourceGeneratedLoggingAsync("UserService.cs", "UserService");
+        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToSourceGeneratedLoggingAsync("UserService.cs", "UserService");
         Assert.That(result.UpdatedText, Does.Contain("GetName"), "Method should be unchanged");
         Assert.That(result.UpdatedText, Does.Not.Contain("partial"), "No logging calls - class should not be made partial");
         Assert.That(result.UpdatedText, Does.Not.Contain("LoggerMessage"), "Should not generate LoggerMessage attribute");
@@ -131,7 +128,7 @@ public class UserService
     public async Task ConvertToSourceGeneratedLogging_UnknownClass_ThrowsInvalidOperation()
     {
         SetSource(@"public class Foo { }", "Foo.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Basic.TestEngines.SentinelConfiguration()).ConvertToSourceGeneratedLoggingAsync("Foo.cs", "NonExistentClass"));
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToSourceGeneratedLoggingAsync("Foo.cs", "NonExistentClass"));
     }
 }
 
