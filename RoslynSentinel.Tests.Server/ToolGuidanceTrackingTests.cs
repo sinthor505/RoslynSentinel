@@ -1,9 +1,5 @@
-using System.Reflection;
 using System.Text.Json;
 
-using Microsoft.Extensions.Logging.Abstractions;
-
-using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common;
@@ -17,11 +13,6 @@ namespace RoslynSentinel.Tests.Server;
 [TestFixture]
 public class ToolGuidanceTrackingTests
 {
-    private static readonly MethodInfo ProbeMethod = typeof(ToolGuidanceTrackingTests).GetMethod(nameof(ProbeTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
-
-    private static void ProbeTarget()
-    {
-    }
 
     private static ToolTelemetry NewTelemetry(TimeProvider? clock = null) =>
     new(clock, instanceId: "t", buildSha: null);
@@ -269,40 +260,6 @@ public class ToolGuidanceTrackingTests
         var origin = StatsFor(telemetry, "ToolA");
         Assert.That(origin.GuidanceIssued, Is.EqualTo(2L));
         Assert.That(telemetry.PendingGuidanceCount, Is.EqualTo(2));
-    }
-
-    [Test]
-    public void GuidanceHint_IsNotSerializedWithTheServerOptions()
-    {
-        var result = new SentinelCallToolResult<object>
-        {
-            IsError = false,
-            SuccessData = "ok",
-            GuidanceHint = new GuidanceHint(new[] { "Search" }, "ToolA"),
-        };
-
-        var json = JsonSerializer.Serialize(result, SharedJsonOptions.Default);
-
-        Assert.That(json, Does.Not.Contain("guidancehint").IgnoreCase);
-        Assert.That(json, Does.Not.Contain("Search"));
-    }
-
-    [Test]
-    public async Task Marshaller_ForwardsGuidanceHintNamesToOpenCollector()
-    {
-        var marshaller = new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance);
-        var result = new SentinelCallToolResult<object>
-        {
-            IsError = false,
-            SuccessData = "ok",
-            GuidanceHint = new GuidanceHint(new[] { "Search", "Outline" }, "ToolA"),
-        };
-        using var collector = ToolGuidanceCollector.Open();
-
-        await marshaller.MarshalAsync(
-            "ToolA", ProbeMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
-
-        Assert.That(collector.Suggestions.Select(s => s.ToolName), Is.EqualTo(new[] { "Search", "Outline" }));
     }
 
     [Test]

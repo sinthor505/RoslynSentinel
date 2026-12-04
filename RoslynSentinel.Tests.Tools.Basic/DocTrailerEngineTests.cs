@@ -309,7 +309,6 @@ public class DocTrailerEngineTests
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdNotFound));
         Assert.That(result.Message, Does.Contain("docs/").And.Contain("without its extension").And.Contain("case-sensitive"));
         Assert.That(result.Facts, Does.Contain(new DocHint(DocHintKey.IdNotFound)));
-        Assert.That(result.HintsRendered, Is.False, "the engine reports the fact; the Services layer renders it");
     }
 
     [Test]

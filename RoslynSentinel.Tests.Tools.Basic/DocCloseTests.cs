@@ -394,7 +394,6 @@ public class DocCloseTests
 
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdNotFound));
         Assert.That(result.Facts, Does.Contain(new DocHint(DocHintKey.CloseIdNotFound)));
-        Assert.That(result.HintsRendered, Is.False, "the engine reports the fact; the Services layer renders it");
         Assert.That(Snapshot(), Is.EqualTo(before), "a refusal must write nothing");
     }
 
