@@ -16,7 +16,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IObservedContentLedger
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, ISymbolResolver, IScopedOperationLedger, IWorkspaceReader, IObservedContentLedger, IWorkspaceReloadFailureProvider
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -145,7 +145,15 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     {
         get; set;
     }
-    public int WorkspaceVersion => 0;
+    // Bumped once per successful apply, like the real manager, so version assertions are not vacuous on the fake.
+    private int _workspaceVersion;
+    public int WorkspaceVersion => Volatile.Read(ref _workspaceVersion);
+
+    /// <summary>Settable stand-in for the real manager's sticky reload failure; null (no failure) by default.</summary>
+    public WorkspaceReloadFailure? ReloadFailure
+    {
+        get; set;
+    }
 
     public SolutionLoadStatus SolutionLoadStatus => CurrentSolution is null ? SolutionLoadStatus.NotLoaded : SolutionLoadStatus.Loaded;
 
@@ -213,7 +221,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         // rejected and nothing is applied, so tests of that rejection path can run on an in-memory workspace.
         if (validateChanges)
         {
-            var validationReport = await ValidationEngine.ValidateChangesAsync(solution, changes, cancellationToken: cancellationToken);
+            var validationReport = await ValidationEngine.ValidateChangesAsync(solution, changes, deletePaths, cancellationToken);
             if (validationReport.IsError)
             {
                 return new ApplyChangesResult(
@@ -273,7 +281,13 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
             if (documentId is null)
             {
                 preImages[key] = null;
-                var project = solution.Projects.First();
+                // Owning project = the one whose csproj directory is the longest prefix of the new file's path; falls back to the first project.
+                var project = solution.Projects
+                    .Where(p => !string.IsNullOrEmpty(p.FilePath)
+                        && Path.GetDirectoryName(p.FilePath) is { } dir
+                        && key.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(p => Path.GetDirectoryName(p.FilePath)!.Length)
+                    .FirstOrDefault() ?? solution.Projects.First();
                 solution = solution.AddDocument(DocumentId.CreateNewId(project.Id), Path.GetFileName(key), SourceText.From(newText), filePath: key);
             }
             else
@@ -302,6 +316,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         }
 
         CurrentSolution = solution;
+        Interlocked.Increment(ref _workspaceVersion);
         return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: $"Applied {succeeded.Count} file(s) in memory.", WorkspaceInSync: true, PreImages: preImages);
     }
     public BatchResultSummary? CheckBreaker() => throw new NotImplementedException();
@@ -346,7 +361,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     public Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    // Throws like the other overloads: a silent no-op let a test that loads a fixture into the fake pass with nothing loaded.
+    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");
     public void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped) => throw new NotImplementedException();
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     bool ICircuitBreaker.IsTripped() => throw new NotImplementedException();

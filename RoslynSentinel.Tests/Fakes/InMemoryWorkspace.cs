@@ -33,6 +33,32 @@ public sealed class InMemoryWorkspace : IDisposable
         return workspace;
     }
 
+    // Two-project variant: downstream references upstream. Each project's files live under <root>/<ProjectName>/, and each
+    // project gets its own implicit-usings document.
+    public static InMemoryWorkspace CreateTwoProject(
+        string upstreamProjectName,
+        (string RelativePath, string Content)[] upstreamFiles,
+        string downstreamProjectName,
+        (string RelativePath, string Content)[] downstreamFiles)
+    {
+        var workspace = new InMemoryWorkspace();
+        var upstreamCsprojPath = workspace.PathOf(Path.Combine(upstreamProjectName, upstreamProjectName + ".csproj"));
+        var downstreamCsprojPath = workspace.PathOf(Path.Combine(downstreamProjectName, downstreamProjectName + ".csproj"));
+        var upstreamDocuments = upstreamFiles
+            .Append((RelativePath: ImplicitUsingsFileName, Content: ImplicitUsingsSource))
+            .Select(f => (name: f.RelativePath, content: f.Content, filePath: workspace.PathOf(Path.Combine(upstreamProjectName, f.RelativePath))))
+            .ToArray();
+        var downstreamDocuments = downstreamFiles
+            .Append((RelativePath: ImplicitUsingsFileName, Content: ImplicitUsingsSource))
+            .Select(f => (name: f.RelativePath, content: f.Content, filePath: workspace.PathOf(Path.Combine(downstreamProjectName, f.RelativePath))))
+            .ToArray();
+        // The paths carry the project folder, so callers address files as "<ProjectName>/<RelativePath>".
+        workspace.Manager.SetTestSolution(TestSolutionBuilder.CreateTwoProjectSolution(
+            upstreamProjectName, upstreamCsprojPath, upstreamDocuments,
+            downstreamProjectName, downstreamCsprojPath, downstreamDocuments));
+        return workspace;
+    }
+
     // The absolute (virtual) path a tool call must use for a file, since this workspace has no solution root to resolve
     // a relative path against. GetFullPath normalizes '/' to '\' because document lookup compares paths with an
     // ordinal-ignore-case comparer that does not treat the two separators as equal.

@@ -170,6 +170,53 @@ public static class TestSolutionBuilder
         return solution;
     }
 
+    // Path-taking overload: csproj paths and document file paths are supplied by the caller so tests can address
+    // files under per-project folders (see InMemoryWorkspace.CreateTwoProject).
+    public static Solution CreateTwoProjectSolution(
+        string upstreamProjectName,
+        string upstreamCsprojPath,
+        (string name, string content, string filePath)[] upstreamDocuments,
+        string downstreamProjectName,
+        string downstreamCsprojPath,
+        (string name, string content, string filePath)[] downstreamDocuments)
+    {
+        var workspace = new AdhocWorkspace();
+        var upstreamProjectId = ProjectId.CreateNewId();
+        var downstreamProjectId = ProjectId.CreateNewId();
+        var references = FrameworkReferences;
+
+        var upstreamProjectInfo = ProjectInfo.Create(upstreamProjectId, VersionStamp.Default, upstreamProjectName, upstreamProjectName, LanguageNames.CSharp)
+            .WithMetadataReferences(references)
+            .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+            .WithFilePath(upstreamCsprojPath)
+            .WithDefaultNamespace(upstreamProjectName);
+
+        var downstreamProjectInfo = ProjectInfo.Create(downstreamProjectId, VersionStamp.Default, downstreamProjectName, downstreamProjectName, LanguageNames.CSharp)
+            .WithMetadataReferences(references)
+            .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+            .WithFilePath(downstreamCsprojPath)
+            .WithDefaultNamespace(downstreamProjectName)
+            .WithProjectReferences([new ProjectReference(upstreamProjectId)]);
+
+        var solution = workspace.CurrentSolution
+            .AddProject(upstreamProjectInfo)
+            .AddProject(downstreamProjectInfo);
+
+        foreach (var doc in upstreamDocuments)
+        {
+            var documentId = DocumentId.CreateNewId(upstreamProjectId, doc.name);
+            solution = solution.AddDocument(documentId, doc.name, SourceText.From(doc.content), filePath: doc.filePath);
+        }
+
+        foreach (var doc in downstreamDocuments)
+        {
+            var documentId = DocumentId.CreateNewId(downstreamProjectId, doc.name);
+            solution = solution.AddDocument(documentId, doc.name, SourceText.From(doc.content), filePath: doc.filePath);
+        }
+
+        return solution;
+    }
+
     // Shared multi-project builder for the type-consumers tests (plan_type_consumers_tool Step 3a); the older private copies were intentionally not migrated.
     public static Solution CreateSolution(string root, params TestProjectSpec[] projects)
     {
