@@ -2,6 +2,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 /// <summary>
@@ -26,7 +28,7 @@ public class InventoryEngineTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.InventoryEngine(_workspaceManager);
     }
 

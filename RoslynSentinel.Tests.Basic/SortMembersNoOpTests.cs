@@ -3,20 +3,22 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Basic;
 
 [TestFixture]
 [Category("MemberRefactoringEngine")]
 public class SortMembersNoOpTests
 {
-    private PersistentWorkspaceManager _workspaceManager = null!;
+    private FakeWorkspaceManager _workspaceManager = null!;
     private Engines.Basic.MemberEditEngine _memberEditEngine = null!;
     private SymbolNavigationEngine _symbolNavigationEngine = null!;
 
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _memberEditEngine = global::RoslynSentinel.Tests.Battery.Basic.TestEngines.MemberEditEngine(_workspaceManager);
     }

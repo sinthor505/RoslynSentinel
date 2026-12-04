@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 [Category("SolutionStructureEngine")] // sentinel:auto-category
@@ -16,7 +18,7 @@ public class IntelligenceTests
     public void Setup()
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
     [TearDown]

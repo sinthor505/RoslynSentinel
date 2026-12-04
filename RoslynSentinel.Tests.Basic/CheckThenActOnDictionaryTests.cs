@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 [TestFixture]
@@ -16,7 +18,7 @@ public class CheckThenActOnDictionaryTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
     }
 

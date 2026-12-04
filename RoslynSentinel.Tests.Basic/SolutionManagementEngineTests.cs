@@ -2,6 +2,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
@@ -16,7 +18,7 @@ public class SolutionManagementEngineTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var solution = TestSolutionBuilder.CreateSolutionWithProject("Source", [("Foo.cs", "public class Foo { }")]);
         _workspaceManager.SetTestSolution(solution);
     }

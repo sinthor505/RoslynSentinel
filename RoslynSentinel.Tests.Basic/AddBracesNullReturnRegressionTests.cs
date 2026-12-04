@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 /// <summary>
@@ -20,7 +22,7 @@ public class AddBracesNullReturnRegressionTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Battery.Basic.TestEngines.SentinelConfiguration();
         _engine = Battery.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Stub.cs", "public class Stub { public void Foo() { } }")]);

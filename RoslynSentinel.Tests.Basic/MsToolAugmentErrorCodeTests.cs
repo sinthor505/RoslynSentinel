@@ -4,6 +4,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Basic;
 
 /// <summary>
@@ -15,13 +17,13 @@ namespace RoslynSentinel.Tests.Basic;
 [Category("MsToolAugmentEngine")] // sentinel:auto-category
 public class MsToolAugmentErrorCodeTests
 {
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
     private MsToolAugmentEngine _engine;
 
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
     }
 

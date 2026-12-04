@@ -15,13 +15,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 [TestFixture]
 [Category("SyntaxTargetResolver")] // sentinel:auto-category
 public class GenericContainerNameTests
 {
-    private PersistentWorkspaceManager _workspaceManager = null!;
+    private FakeWorkspaceManager _workspaceManager = null!;
     private BasicRefactoringEngine _refactoringEngine = null!;
 
     private const string GenericSource = """
@@ -46,7 +48,7 @@ public class GenericContainerNameTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Battery.Basic.TestEngines.SentinelConfiguration());
 

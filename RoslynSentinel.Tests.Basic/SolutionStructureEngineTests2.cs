@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
@@ -9,14 +11,14 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [NonParallelizable]
 public class SolutionStructureEngineTests2
 {
-    private PersistentWorkspaceManager _mgr = null!;
+    private FakeWorkspaceManager _mgr = null!;
     private SolutionStructureEngine _engine = null!;
 
     [SetUp]
     public void SetUp()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _mgr = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _mgr = FakeWorkspaceManager.ReadWrite();
         _engine = Basic.TestEngines.SolutionStructureEngine(_mgr, Basic.TestEngines.SentinelConfiguration());
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
             [("Other.cs", "public class Other {}")]));

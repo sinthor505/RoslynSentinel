@@ -6,6 +6,8 @@ using RoslynSentinel.Engines.Basic;
 using static RoslynSentinel.Tests.Support.FormatKit;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Basic;
 
 /// <summary>
@@ -23,13 +25,13 @@ namespace RoslynSentinel.Tests.Basic;
 [Category("BasicRefactoringEngine")] // sentinel:auto-category
 public class AddUsingDirectiveFormatCharacterizationTests
 {
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _engine;
 
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Basic.TestEngines.BasicRefactoringEngine(
             _workspaceManager,
             NullLogger<BasicRefactoringEngine>.Instance,

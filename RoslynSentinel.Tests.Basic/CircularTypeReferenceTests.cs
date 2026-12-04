@@ -3,6 +3,8 @@
 // negative (should NOT flag, verifying false-positive guards).
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 [TestFixture]
@@ -13,7 +15,7 @@ public class CircularTypeReferenceTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
     }
 
