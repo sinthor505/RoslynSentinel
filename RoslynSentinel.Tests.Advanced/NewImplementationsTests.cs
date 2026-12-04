@@ -5,6 +5,8 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 /// <summary>
 /// Comprehensive tests for all engine methods implemented in the current development cycle:
@@ -23,7 +25,7 @@ public class NewImplementationsTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Battery.Basic.TestEngines.SentinelConfiguration();
         _deadCodeEngine = Battery.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
         _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);

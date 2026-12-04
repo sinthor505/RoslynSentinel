@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Advanced
 {
@@ -34,7 +35,7 @@ namespace RoslynSentinel.Tests.Advanced
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         }
 
@@ -168,7 +169,7 @@ namespace RoslynSentinel.Tests.Advanced
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         }
 
@@ -295,7 +296,7 @@ namespace RoslynSentinel.Tests.Advanced
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _engine = Battery.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
         }
 
@@ -404,7 +405,7 @@ namespace RoslynSentinel.Tests.Advanced
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _engine = Battery.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
         }
 
@@ -507,7 +508,7 @@ namespace RoslynSentinel.Tests.Advanced
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         }
 

@@ -5,6 +5,8 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 [TestFixture]
@@ -23,7 +25,7 @@ public class ApiGenerationEngineTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
         _engine = Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
     }

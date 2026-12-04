@@ -6,6 +6,8 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 /// <summary>
@@ -25,13 +27,13 @@ public class ModernizationNormalizeCharacterizationTests
 {
     private const string UntouchedLine = "    public void  Untouched( )  { }";
 
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
     private SyntaxModernizationEngine _engine;
 
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
 

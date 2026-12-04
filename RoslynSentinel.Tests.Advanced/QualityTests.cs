@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 [Category("AntiPatternEngine")] // sentinel:auto-category
@@ -17,7 +19,7 @@ public class QualityTests
     public void Setup()
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _logicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _asyncSafetyEngine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);

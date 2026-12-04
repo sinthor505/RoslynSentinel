@@ -6,6 +6,8 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 /// <summary>
@@ -22,10 +24,10 @@ public class PocoEditNormalizeCharacterizationTests
 {
     private const string UntouchedLine = "    private void  Untouched( )  { }~";
 
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
 
     [SetUp]
-    public void Setup() => _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+    public void Setup() => _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
     [TearDown]
     public void TearDown() => _workspaceManager?.Dispose();

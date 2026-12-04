@@ -5,6 +5,8 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 [TestFixture]
@@ -17,7 +19,7 @@ public class MappingEngineTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
     }
 

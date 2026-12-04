@@ -7,6 +7,8 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 /// <summary>
@@ -28,7 +30,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
 {
     private const string UntouchedLine = "    public void  Untouched( )  { }";
 
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
     private CodeHealingEngine _healing;
     private CodeStyleEngine _style;
     private IDEStyleEngine _ide;
@@ -36,7 +38,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
         _healing = Battery.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
         _style = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);

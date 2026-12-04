@@ -7,6 +7,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 public class RefactoringTests
@@ -22,7 +24,7 @@ public class RefactoringTests
     public void Setup()
     {
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _refactoringEngine = Battery.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
         _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _healingEngine = Battery.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);

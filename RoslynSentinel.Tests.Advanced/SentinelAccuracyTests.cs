@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 // ════════════════════════════════════════════════════════════════════════════
 // 1. FindUnawaitedFireAndForgetAsync -> null-conditional + chained patterns
@@ -19,7 +21,7 @@ public class FireAndForgetAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
@@ -273,7 +275,7 @@ public class SemaphoreAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
 
@@ -445,7 +447,7 @@ public class MismatchedAwaitAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
 
@@ -770,7 +772,7 @@ public class PerformanceAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
@@ -1480,7 +1482,7 @@ public class ExceptionHandlingAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -1708,7 +1710,7 @@ public class FireAndForgetTaskAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -1804,7 +1806,7 @@ public class SecurityEngineAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
@@ -1949,7 +1951,7 @@ public class MissingDisposeAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -2045,7 +2047,7 @@ public class EnumSwitchExhaustivenessTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
     }
 
@@ -2134,7 +2136,7 @@ public class PerformanceEngine2AccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
@@ -2252,7 +2254,7 @@ public class CaptiveDependencyAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
     }
 
@@ -2327,7 +2329,7 @@ public class SafetyEngineExtendedAccuracyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
     }
 
@@ -2418,7 +2420,7 @@ public class AntiPatternExtendedTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -2532,7 +2534,7 @@ public class MissingGenericConstraintTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var config = Battery.Basic.TestEngines.SentinelConfiguration();
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
     }
@@ -2607,7 +2609,7 @@ public class JsonAntiPatternTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
@@ -2701,7 +2703,7 @@ public class PerformanceEngineExtendedTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
@@ -2831,7 +2833,7 @@ public class AnalysisEngineExtended2Tests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
 
@@ -2941,7 +2943,7 @@ public class AntiPatternEngine2Tests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -3002,7 +3004,7 @@ public class ReDoSDetectionTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
@@ -3046,7 +3048,7 @@ public class AsyncSafetyEngineExtendedTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
@@ -3130,7 +3132,7 @@ public class MutableCollectionPropertyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.CodeStyleAnalysisEngine(_workspaceManager);
     }
 
@@ -3187,7 +3189,7 @@ public class ThrowInFinallyTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -3236,7 +3238,7 @@ public class LinqRedundantWhereTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
@@ -3301,7 +3303,7 @@ public class StaticEventSubscriptionTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
@@ -3352,7 +3354,7 @@ public class UnvalidatedRegexSourceTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
@@ -3400,7 +3402,7 @@ public class UnawakedDisposeAsyncTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
@@ -3453,7 +3455,7 @@ public class RegexNewInLoopTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 

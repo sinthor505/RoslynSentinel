@@ -6,6 +6,8 @@ using RoslynSentinel.Engines.Basic;
 using static RoslynSentinel.Tests.Support.FormatKit;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 /// <summary>
@@ -28,7 +30,7 @@ public class RemoveNodeCharacterizationTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _semanticEngine = Battery.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
         _refinementEngine = Battery.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
         _structuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);

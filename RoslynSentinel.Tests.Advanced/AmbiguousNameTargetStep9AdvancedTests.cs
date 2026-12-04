@@ -6,6 +6,8 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 // Step 9 ambiguity coverage: the Advanced engines below refuse an ambiguous name with ToolAmbiguousMatchException.
@@ -24,7 +26,7 @@ public class AmbiguousNameTargetStep9AdvancedTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Battery.Basic.TestEngines.SentinelConfiguration();
         _advancedRefactoring = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
         _structural = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);

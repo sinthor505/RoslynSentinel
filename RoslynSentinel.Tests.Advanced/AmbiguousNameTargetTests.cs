@@ -7,6 +7,8 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 // Name-keyed lookups refuse an ambiguous name with ToolAmbiguousMatchException instead of taking the first match.
@@ -26,7 +28,7 @@ public class AmbiguousNameTargetTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Battery.Basic.TestEngines.SentinelConfiguration();
         _asyncOptimization = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _codeGeneration = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
