@@ -66,7 +66,7 @@ public static class HintDiscovery
     private static Func<object, object>? BuildApplierInvoker(Type resultType)
     {
         var appliers = FindAppliers(resultType);
-        if (!typeof(IHasEngineHints).IsAssignableFrom(resultType) || appliers.Count == 0)
+        if (!typeof(IHasFacts).IsAssignableFrom(resultType) || appliers.Count == 0)
         {
             return null;
         }
@@ -76,7 +76,7 @@ public static class HintDiscovery
         return (Func<object, object>?)factory.Invoke(null, [appliers[0]]);
     }
 
-    private static Func<object, object> MakeApplierInvoker<TResult>(object applier) where TResult : IHasEngineHints
+    private static Func<object, object> MakeApplierInvoker<TResult>(object applier) where TResult : IHasFacts
     {
         var typed = (IResultHintApplier<TResult>)applier;
         return value => typed.ApplyHints((TResult)value);

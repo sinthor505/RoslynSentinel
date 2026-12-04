@@ -71,6 +71,6 @@ public class RestrictedSurfaceHintTests
         Id = "missing",
         Exists = false,
         Message = "No doc.",
-        EngineHints = [new DocHint(DocHintKey.IdNotFound)],
+        Facts = [new DocHint(DocHintKey.IdNotFound)],
     };
 }

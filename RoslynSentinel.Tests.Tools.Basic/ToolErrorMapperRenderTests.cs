@@ -30,12 +30,12 @@ public class ToolErrorMapperRenderTests
     [Test]
     public void ToResultError_AppendsRenderedFact()
     {
-        var ex = new ToolNotFoundException("m") { EngineHints = [MethodHasNoBlockBodyFact()] };
+        var ex = new ToolNotFoundException("m") { Facts = [MethodHasNoBlockBodyFact()] };
         var kernel = ToolErrorDetail.ToResultError(ex, Context);
 
         var mapped = ToolErrorMapper.ToResultError(ex, null!, Context);
 
-        var sentence = HintDiscovery.RenderHints(ex.EngineHints)[0];
+        var sentence = HintDiscovery.RenderHints(ex.Facts)[0];
         Assert.That(mapped.Message, Is.EqualTo(kernel.Message + " " + sentence), "the rendered fact is appended to the kernel message after one space");
         Assert.That(mapped.ErrorCode, Is.EqualTo(ex.ErrorCode), "the code is the exception's code");
     }
@@ -57,7 +57,7 @@ public class ToolErrorMapperRenderTests
     public void ToResultError_RestrictedSurface_OmitsSentence()
     {
         HintRenderContext.Current = toolName => toolName != "GetMethodSource";
-        var ex = new ToolNotFoundException("m") { EngineHints = [MethodHasNoBlockBodyFact()] };
+        var ex = new ToolNotFoundException("m") { Facts = [MethodHasNoBlockBodyFact()] };
         var kernel = ToolErrorDetail.ToResultError(ex, Context);
 
         var mapped = ToolErrorMapper.ToResultError(ex, null!, Context);
@@ -68,12 +68,12 @@ public class ToolErrorMapperRenderTests
     [Test]
     public void ToErrorMessage_AppendsRenderedFact()
     {
-        var ex = new ToolNotFoundException("m") { EngineHints = [MethodHasNoBlockBodyFact()] };
+        var ex = new ToolNotFoundException("m") { Facts = [MethodHasNoBlockBodyFact()] };
         var kernel = ToolErrorDetail.ToErrorMessage(ex, Context);
 
         var message = ToolErrorMapper.ToErrorMessage(ex, null!, Context);
 
-        var sentence = HintDiscovery.RenderHints(ex.EngineHints)[0];
+        var sentence = HintDiscovery.RenderHints(ex.Facts)[0];
         Assert.That(message, Is.EqualTo(kernel + " " + sentence), "the string form appends the rendered fact the same way");
     }
 

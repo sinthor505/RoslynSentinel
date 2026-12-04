@@ -15,9 +15,9 @@ public static class HintRenderingGuard
     /// <summary>Throws (when <see cref="Strict"/>) or warns when <paramref name="value"/> has hints that were not rendered.</summary>
     public static void CheckRendered(object? value)
     {
-        if (value is IHasEngineHints { EngineHints.Count: > 0, HintsRendered: false } hinted)
+        if (value is IHasFacts { Facts.Count: > 0, HintsRendered: false } hinted)
         {
-            var message = $"{hinted.GetType().Name} carries {hinted.EngineHints.Count} engine hint(s) that were not rendered; "
+            var message = $"{hinted.GetType().Name} carries {hinted.Facts.Count} engine hint(s) that were not rendered; "
                 + "build the result through ToolResultBuilder so its hints are applied.";
             if (Strict)
             {

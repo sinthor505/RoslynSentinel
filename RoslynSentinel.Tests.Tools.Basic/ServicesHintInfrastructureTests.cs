@@ -62,15 +62,15 @@ public class ServicesHintInfrastructureTests
     [Test]
     public void EveryHintResult_HasExactlyOneApplier()
     {
-        var resultTypes = ConcreteTypes().Where(type => typeof(IHasEngineHints).IsAssignableFrom(type)).ToList();
-        Assert.That(resultTypes, Is.Not.Empty, "the scan found no IHasEngineHints type, so it is looking in the wrong assemblies");
+        var resultTypes = ConcreteTypes().Where(IsFactResult).ToList();
+        Assert.That(resultTypes, Is.Not.Empty, "the scan found no IHasFacts type, so it is looking in the wrong assemblies");
 
         var offenders = resultTypes
             .Select(type => (Type: type, Count: HintDiscovery.FindAppliers(type).Count))
             .Where(pair => pair.Count != 1)
             .Select(pair => $"{pair.Type.FullName} has {pair.Count} applier(s)")
             .ToList();
-        Assert.That(offenders, Is.Empty, "every IHasEngineHints type needs exactly one IResultHintApplier:\n" + string.Join("\n", offenders));
+        Assert.That(offenders, Is.Empty, "every IHasFacts type needs exactly one IResultHintApplier:\n" + string.Join("\n", offenders));
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class ServicesHintInfrastructureTests
     {
         // Roots: the DTOs the Tools.Basic tool methods return, plus every hint-carrying result type.
         var roots = ToolReturnTypes()
-            .Concat(ConcreteTypes().Where(type => typeof(IHasEngineHints).IsAssignableFrom(type)))
+            .Concat(ConcreteTypes().Where(IsFactResult))
             .SelectMany(UnwrapGenerics)
             .Where(IsRoslynType)
             .ToHashSet();
@@ -97,7 +97,7 @@ public class ServicesHintInfrastructureTests
             }
         }
 
-        // Flag rule: a public property is a hint member when (a) its type is, or holds, an IEngineHint (the EngineHints list),
+        // Flag rule: a public property is a hint member when (a) its type is, or holds, an IEngineHint (the Facts list),
         // (b) it is named HintsRendered, or (c) its type is DocumentationOutcome, whatever its name. Only by type for Outcome:
         // RoslynSentinel.Common.BuildModel.BuildResult.Outcome is a build outcome and a legitimate wire field, so a property
         // named Outcome of any other type is not flagged.
@@ -127,7 +127,7 @@ public class ServicesHintInfrastructureTests
             Id = "missing",
             Exists = false,
             Message = "No doc.",
-            EngineHints = [new DocHint(DocHintKey.IdNotFound)],
+            Facts = [new DocHint(DocHintKey.IdNotFound)],
         };
 
         var envelope = ToolResultBuilder.Build(result, Fold);
@@ -159,6 +159,12 @@ public class ServicesHintInfrastructureTests
     // Every concrete class in the production assemblies.
     private static IEnumerable<Type> ConcreteTypes() =>
         ProductionAssemblies.SelectMany(LoadableTypes).Where(type => type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters);
+
+    // A result type that carries facts. Outcome types (IOperationResult, IOperationError) are not hint results and are excluded.
+    private static bool IsFactResult(Type type) =>
+        typeof(IHasFacts).IsAssignableFrom(type)
+        && !typeof(IOperationResult).IsAssignableFrom(type)
+        && !typeof(IOperationError).IsAssignableFrom(type);
 
     // Return types of the public [McpServerTool] methods of the [McpServerToolType] classes in Tools.Basic.
     private static IEnumerable<Type> ToolReturnTypes()
@@ -229,14 +235,14 @@ public class ServicesHintInfrastructureTests
         || (type.HasElementType && CarriesEngineHint(type.GetElementType()!));
 
     // A result type that carries hints but has no applier registered anywhere; it is not in any production assembly.
-    private sealed class UnappliedHintResult : IHasEngineHints
+    private sealed class UnappliedHintResult : IHasFacts
     {
         public UnappliedHintResult(params IEngineHint[] hints)
         {
-            EngineHints = hints;
+            Facts = hints;
         }
 
-        public IReadOnlyList<IEngineHint> EngineHints { get; }
+        public IReadOnlyList<IEngineHint> Facts { get; }
 
         public bool HintsRendered { get; }
     }

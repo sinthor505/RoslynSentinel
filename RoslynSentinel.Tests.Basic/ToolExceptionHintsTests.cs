@@ -10,11 +10,11 @@ public class ToolExceptionHintsTests
     public void EngineHints_DefaultsEmpty_InitSets()
     {
         var empty = new ToolNotFoundException("m");
-        Assert.That(empty.EngineHints.Count, Is.EqualTo(0));
+        Assert.That(empty.Facts.Count, Is.EqualTo(0));
 
         var fact = new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, "F.cs", "M");
-        var set = new ToolNotFoundException("m") { EngineHints = [fact] };
-        Assert.That(set.EngineHints.Count, Is.EqualTo(1));
-        Assert.That(set.EngineHints[0], Is.SameAs(fact));
+        var set = new ToolNotFoundException("m") { Facts = [fact] };
+        Assert.That(set.Facts.Count, Is.EqualTo(1));
+        Assert.That(set.Facts[0], Is.SameAs(fact));
     }
 }

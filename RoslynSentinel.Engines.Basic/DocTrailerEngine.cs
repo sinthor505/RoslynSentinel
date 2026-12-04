@@ -100,7 +100,7 @@ public sealed record DocTrailerScanResult
 }
 
 /// <summary>Result of <see cref="DocTrailerEngine.ValidateId"/>. A missing doc is not an error: <see cref="Exists"/> is false and <see cref="Message"/> says what was searched.</summary>
-public sealed record DocTrailerIdResult : IHasEngineHints
+public sealed record DocTrailerIdResult : IHasFacts
 {
     /// <summary>What the lookup ended with; for tests and engine consumers, never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -108,9 +108,9 @@ public sealed record DocTrailerIdResult : IHasEngineHints
 
     /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<IEngineHint> EngineHints { get; init; } = [];
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 
-    /// <summary>True once <see cref="EngineHints"/> have been rendered into <see cref="Message"/>; never serialized.</summary>
+    /// <summary>True once <see cref="Facts"/> have been rendered into <see cref="Message"/>; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HintsRendered { get; init; }
 
@@ -305,7 +305,7 @@ public static class DocTrailerEngine
     {
         if (string.IsNullOrWhiteSpace(id) || !IsValidId(id.Trim()))
         {
-            return new DocTrailerIdResult { Id = id ?? "", Error = InvalidIdMessage(), Outcome = DocumentationOutcome.InvalidDocId, EngineHints = [new DocHint(DocHintKey.InvalidDocId)] };
+            return new DocTrailerIdResult { Id = id ?? "", Error = InvalidIdMessage(), Outcome = DocumentationOutcome.InvalidDocId, Facts = [new DocHint(DocHintKey.InvalidDocId)] };
         }
 
         id = id.Trim();
@@ -328,7 +328,7 @@ public static class DocTrailerEngine
                 Message = $"No doc with ID '{id}' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; {docs.Count} docs scanned), "
                     + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match)."
                     + extensionHint,
-                EngineHints = [new DocHint(DocHintKey.IdNotFound)],
+                Facts = [new DocHint(DocHintKey.IdNotFound)],
             };
         }
 
@@ -828,7 +828,7 @@ public static class DocTrailerEngine
 
     private static DocCloseResult CloseFail(string id, string error, List<string> warnings, DocumentationOutcome outcome, string? from = null, string? to = null, IReadOnlyList<IEngineHint>? hints = null) => new()
     {
-        EngineHints = hints ?? [],
+        Facts = hints ?? [],
         Error = error,
         Outcome = outcome,
         Id = id,
@@ -1005,7 +1005,7 @@ public static class DocTrailerEngine
 /// Result of <see cref="DocTrailerEngine.CloseDoc"/>. When <see cref="Error"/> is set nothing was written, unless the
 /// message says which steps completed (a write failed midway). Paths are repo-relative with '/'.
 /// </summary>
-public sealed record DocCloseResult : IHasEngineHints
+public sealed record DocCloseResult : IHasFacts
 {
     /// <summary>What the close ended with; for tests and engine consumers, never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -1013,9 +1013,9 @@ public sealed record DocCloseResult : IHasEngineHints
 
     /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<IEngineHint> EngineHints { get; init; } = [];
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 
-    /// <summary>True once <see cref="EngineHints"/> have been rendered into <see cref="Error"/>; never serialized.</summary>
+    /// <summary>True once <see cref="Facts"/> have been rendered into <see cref="Error"/>; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HintsRendered { get; init; }
 

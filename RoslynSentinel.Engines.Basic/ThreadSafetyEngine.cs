@@ -129,7 +129,7 @@ public class ThreadSafetyEngine
         {
             throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied), so it holds no lock statement to convert.", MissingTargetKinds.MethodBody, methodName)
             {
-                EngineHints = [new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, filePath, methodName)]
+                Facts = [new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, filePath, methodName)]
             };
         }
 

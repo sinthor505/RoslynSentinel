@@ -42,12 +42,12 @@ public static class ToolErrorMapper
     // Append-only: without facts no hint discovery runs and the message is returned unchanged.
     private static string AppendHints(Exception ex, string message)
     {
-        if (ex is not ToolException { EngineHints.Count: > 0 } toolEx)
+        if (ex is not ToolException { Facts.Count: > 0 } toolEx)
         {
             return message;
         }
 
-        var sentences = HintDiscovery.RenderHints(toolEx.EngineHints);
+        var sentences = HintDiscovery.RenderHints(toolEx.Facts);
         return sentences.Count > 0 ? message + " " + string.Join(" ", sentences) : message;
     }
 }

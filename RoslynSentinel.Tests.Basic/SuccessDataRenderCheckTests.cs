@@ -86,15 +86,15 @@ public class SuccessDataRenderCheckTests
 
     private sealed record FakeFact : IEngineHint;
 
-    private sealed class FakeHintedResult : IHasEngineHints
+    private sealed class FakeHintedResult : IHasFacts
     {
         public FakeHintedResult(bool rendered, params IEngineHint[] hints)
         {
             HintsRendered = rendered;
-            EngineHints = hints;
+            Facts = hints;
         }
 
-        public IReadOnlyList<IEngineHint> EngineHints { get; }
+        public IReadOnlyList<IEngineHint> Facts { get; }
 
         public bool HintsRendered { get; }
     }

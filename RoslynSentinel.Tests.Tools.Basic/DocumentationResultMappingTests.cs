@@ -163,7 +163,7 @@ public sealed class DocumentationResultMappingTests
     [Test]
     public void Build_NonHintTypes_SuccessDataIsTheSameInstance()
     {
-        // With no EngineHints, ToolResultBuilder.Build does not call an applier, so the DTO itself is the SuccessData.
+        // With no Facts, ToolResultBuilder.Build does not call an applier, so the DTO itself is the SuccessData.
         var read = new DocReadResult { Found = true, Filename = "a.md" };
         var write = new DocWriteResult { IsError = false, Filename = "a.md" };
         var list = new DocListResult { Count = 0 };

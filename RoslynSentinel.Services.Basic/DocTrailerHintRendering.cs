@@ -16,22 +16,22 @@ public sealed class DocTrailerHintRendering :
 
     public DocTrailerIdResult ApplyHints(DocTrailerIdResult result)
     {
-        if (result.EngineHints.Count == 0 || result.HintsRendered)
+        if (result.Facts.Count == 0 || result.HintsRendered)
         {
             return result;
         }
 
         return result with
         {
-            Message = AppendSentences(result.Message, result.EngineHints, DocHintKey.IdNotFound),
-            Error = AppendSentences(result.Error, result.EngineHints, DocHintKey.InvalidDocId),
+            Message = AppendSentences(result.Message, result.Facts, DocHintKey.IdNotFound),
+            Error = AppendSentences(result.Error, result.Facts, DocHintKey.InvalidDocId),
             HintsRendered = true,
         };
     }
 
     public DocCloseResult ApplyHints(DocCloseResult result)
     {
-        if (result.EngineHints.Count == 0 || result.HintsRendered)
+        if (result.Facts.Count == 0 || result.HintsRendered)
         {
             return result;
         }
@@ -39,8 +39,8 @@ public sealed class DocTrailerHintRendering :
         return result with
         {
             Error = AppendSentences(
-                AppendSentences(result.Error, result.EngineHints, DocHintKey.CloseIdNotFound),
-                result.EngineHints,
+                AppendSentences(result.Error, result.Facts, DocHintKey.CloseIdNotFound),
+                result.Facts,
                 DocHintKey.InvalidDocId),
             HintsRendered = true,
         };

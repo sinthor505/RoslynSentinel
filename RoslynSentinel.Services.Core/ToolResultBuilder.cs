@@ -15,7 +15,7 @@ public static class ToolResultBuilder
     /// </summary>
     public static SentinelCallToolResult<object> Build<T>(T result, Func<T, ResultError?> error) where T : class
     {
-        if (result is IHasEngineHints { EngineHints.Count: > 0 })
+        if (result is IHasFacts { Facts.Count: > 0 })
         {
             var applyHints = HintDiscovery.GetApplierInvoker(result.GetType());
             if (applyHints is null)

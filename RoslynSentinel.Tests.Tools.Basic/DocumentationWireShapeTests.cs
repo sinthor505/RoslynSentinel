@@ -10,14 +10,14 @@ using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// D-Q125: the trailer results carry engine-only members (EngineHints, HintsRendered, Outcome) that must never reach the wire.
+// D-Q125: the trailer results carry engine-only members (Facts, HintsRendered, Outcome) that must never reach the wire.
 // Each test marshals a built SentinelCallToolResult<object> through ToolResultMarshaller with the wire options and checks the
 // property names of the whole JSON tree. A control property is asserted present first, so the absence check is not vacuous.
 [TestFixture]
 [Category("DocumentationTools")]
 public sealed class DocumentationWireShapeTests
 {
-    private static readonly string[] EngineOnlyNames = ["engineHints", "hintsRendered", "outcome"];
+    private static readonly string[] EngineOnlyNames = ["facts", "hintsRendered", "outcome"];
 
     [Test]
     public async Task WireShape_DocTrailerScanResult_OmitsEngineHintsHintsRenderedOutcome()
@@ -42,7 +42,7 @@ public sealed class DocumentationWireShapeTests
         {
             Id = "order-pricing-plan",
             Outcome = DocumentationOutcome.IdNotFound,
-            EngineHints = [new DocHint(DocHintKey.IdNotFound)],
+            Facts = [new DocHint(DocHintKey.IdNotFound)],
         };
         var built = ToolResultBuilder.Build(core, DocumentationService.Fold);
         Assert.That(built.IsError, Is.False);
@@ -67,7 +67,7 @@ public sealed class DocumentationWireShapeTests
         {
             Id = "order-pricing-plan",
             Outcome = DocumentationOutcome.Closed,
-            EngineHints = [new DocHint(DocHintKey.IdNotFound)],
+            Facts = [new DocHint(DocHintKey.IdNotFound)],
         };
         var built = ToolResultBuilder.Build(core, DocumentationService.Fold);
         Assert.That(built.IsError, Is.False);

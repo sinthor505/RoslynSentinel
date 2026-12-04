@@ -33,7 +33,8 @@ public abstract class ToolException : Exception, IOperationError
     public virtual IReadOnlyList<object>? StructuredDetail => null;
 
     /// <summary>Facts the Services layer renders into sentences; a re-throw copies it when its area converts. Empty when the throw site reports none.</summary>
-    public IReadOnlyList<IEngineHint> EngineHints { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 }
 
 /// <summary>
