@@ -1,6 +1,6 @@
 # Plan: Render engine hints in one layer above the tools
 
-**Status:** IN PROGRESS 2026-12-03. Steps 1a-6 done (last: 331db51f). Hints render in a new
+**Status:** IN PROGRESS 2026-12-03. Steps 1a-8 done (last: 9899f012). Hints render in a new
 `RoslynSentinel.Rendering` project from typed facts ([plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md)
 runs after this one).
 
@@ -479,6 +479,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 7 - Facts reach `ResultError` (D29)
+- Done: 15c298b0. Deviation: T2 found four wrapper results in Engines.Basic; each now forwards its inner facts.
 - Files: `RoslynSentinel.Services.Basic/Docs/DocumentationService.cs` (`Fold`, ~:537-553), `RoslynSentinel.Services.Core/ToolErrorMapper.cs`
   (`ToResultError`, :26); tests (new): `ResultErrorFactsTests.cs` (T1) in Tests.Basic; `OperationResultFactsTests.cs` (T2, T18) in
   Tests.Server (the only test project that sees every production assembly, Advanced included);
@@ -494,6 +495,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 8 - The flip (behaviour-changing; one commit)
+- Done: 9899f012. Deviation: T19's thrown case asserts one suggestion was counted, not that it names GetMethodSource.
 - Files: `RoslynSentinel.Services.Core/ToolErrorMapper.cs` (render :50-51 and `ToErrorMessage`),
   `RoslynSentinel.Services.Core/ToolResultBuilder.cs` (applier call :18-26 and the guard call), `RoslynSentinel.Common/SentinelCallToolResult.cs`
   (setter check :347), `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs` (:93-95, `AddRendering()`),
