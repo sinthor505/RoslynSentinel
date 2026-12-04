@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Render hints in one layer above the tools (roadmap Phase 4.1r) - resolved (2026-12-04)
+
+Render hints in one layer above the tools, roadmap Phase 4.1r (2026-12-03) - new `RoslynSentinel.Rendering` project renders typed facts at the marshaller and the failure handler, success next steps go to the envelope's `hints`, old render machinery deleted; runs before Phase 4.1c; Steps 1a-10 committed 2026-12-04, left: full-suite run and closing the plan; effort S - [plan](plans/plan_render_hints_at_top_layer.md)
+
+Evidence: plans/closed/plan_render_hints_at_top_layer.md; 3b3b3b11, 980b502b; full run at 3b3b3b11: 6 failures, none from this plan (5 predate it, 1 flake that passed alone)
+
 ## Tool return/error code taxonomy for locating and counting tool responses - resolved (2026-12-04)
 
 Tool return/error code taxonomy for locating and counting tool responses - [doc](proposals/closed/proposal_tool_error_code_taxonomy.md)
