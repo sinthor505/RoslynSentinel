@@ -1,8 +1,9 @@
 # Plan: Render engine hints in one layer above the tools
 
-**Status:** IN PROGRESS 2026-12-03. Steps 1a-8 done (last: 9899f012). Hints render in a new
-`RoslynSentinel.Rendering` project from typed facts ([plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md)
-runs after this one).
+**Status:** IMPLEMENTED 2026-12-04. d3a36706, 0b817235, 610bb39c, cf65302a, 8a659e3d, 04b50398, bec36d55, 18045ee9, c710c264,
+d51a2535, edbb42a9, 331db51f, 15c298b0, 9899f012, 8be9d42e, 3760249e, 3b3b3b11. Hints render in `RoslynSentinel.Rendering` from typed
+facts; [plan_git_hints_onto_fact_channel.md](../plan_git_hints_onto_fact_channel.md) runs next. Review items from the run: see
+"Risks and open decisions".
 
 ## Problem
 
@@ -531,6 +532,7 @@ test slice in one commit.
 - Effort: M
 
 ### Step 9a - Delete the tests of the old machinery
+- Done: 8be9d42e
 - Files: `HintContextAndDiscoveryTests`, `ThreadSafetyHintRenderingTests`, `RestrictedSurfaceHintTests`
   (Tests.Tools.Basic); `ToolExceptionHintsTests` (Tests.Basic);
   `ToolGuidanceTrackingTests` (Tests.Server, the `GuidanceHint` cases at :275-298); `DocCloseTests` :396-397 and
@@ -544,6 +546,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 9b - Delete the old render machinery
+- Done: 3760249e
 - Files: `RoslynSentinel.Services.Core/HintRenderContext.cs`, `HintDiscovery.cs`, `IResultHintApplier.cs`, `IEngineHintRenderer.cs`,
   `HintRoleEntry.cs`, `ToolResultBuilder.cs` (its callers: `DocumentationService.cs:528`,
   `Tests.Tools.Basic/DocumentationResultMappingTests.cs:174-179` (6 calls), `DocumentationWireShapeTests.cs:26`, `:47` and the close
@@ -570,6 +573,7 @@ test slice in one commit.
 - Effort: M
 
 ### Step 10 - Docs, stub sweep, full run
+- Done: 3b3b3b11. Closing full run at 3b3b3b11 (2026-12-04): 6 failures - five that predate the run, and Coordinator_AppendsCompletedRowForFinishedPass (file lock), which passed alone.
 - Files: `docs/current/references/reference_architecture_map.md` (render points, `Rendering` contents), `scripts/Generate-ArchitectureMap.ps1`
   output, `docs/current/references/reference_exception_wire_routes.md` (render step), this plan, the roadmap (Phase 4.1r done),
   `proposal_engines_report_facts_tool_layer_writes_text.md` (amendment status), TODO.md, INBOX.md
@@ -607,6 +611,11 @@ Renderers `Services.Basic/DocTrailerHintRendering.cs` (86 lines;
 
 ## Risks and open decisions
 
+- For owner review (run of 2026-12-03, owner away; recommendation for each: accept): the envelope `Facts` uses the success facts when
+  non-empty, else the `ErrorData` facts (Step 3a's `??` chain hid error facts behind an empty list); four `Engines.Basic` wrapper
+  results forward inner `Facts` (Step 7); T19's thrown case counts one suggestion without naming the tool (Step 8); no mapper-level
+  test that a fact-less message is unchanged, and no direct default/init test for `ToolException.Facts`, after the old test classes
+  were deleted; `CallBuilder.cs` needed no hint-baseline entry (Step 5a).
 - Step-verification defaults (no owner decision, folded into Steps 7 and 8): T2's wrapper rule (13 wrappers today, none
   qualifying, so no baseline); `ToolErrorMapper.ToErrorMessage` (1 caller, `AsyncifyTools.cs:3955`) stops rendering in Step 8; T18
   re-targets the wire-schema guard to `Facts`; T19 checks guidance telemetry on the result and thrown paths.

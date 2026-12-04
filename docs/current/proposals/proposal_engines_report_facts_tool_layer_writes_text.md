@@ -643,7 +643,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   the other (body text under correction notes in D-Q117 and D-Q125) follows the file's note-after-body pattern and stays.
 - **2026-12-03, amendments from the Phase 4.1c design session (owner).** Full entries and evidence:
   [plan_git_hints_onto_fact_channel.md](../plans/plan_git_hints_onto_fact_channel.md) (labels D16-D20 there) and
-  [plan_render_hints_at_top_layer.md](../plans/plan_render_hints_at_top_layer.md).
+  [plan_render_hints_at_top_layer.md](../plans/closed/plan_render_hints_at_top_layer.md).
   - **Architecture rule (D17).** Inputs flow down, results and typed facts flow up; no layer reads state from above at run time; call
     identity for logging, telemetry and attribution (`ToolCallContext`) is the one ambient exception. Now in CLAUDE.md "Architecture".
   - **Render point moves up (D16, D18).** Hints render in a new project `RoslynSentinel.Rendering` between `Tools.*` and `Server.*`:

@@ -52,7 +52,7 @@ Settled before this session (layering proposal): D-Q60, D-Q101. D-Q92 (identical
 - **2026-12-03, Q18 = C (owner). D18: mode `off` shows no hint sentences.** `off` exists so debugging and probing see the exact SDK
   wire response and bypass the marshaller; missing sentences there are accepted.
 - **2026-12-03, Q19 = A (owner). D19: the top render point is its own plan, run before this one**
-  ([plan_render_hints_at_top_layer.md](plan_render_hints_at_top_layer.md), designed in this session). This plan builds on it.
+  ([plan_render_hints_at_top_layer.md](closed/plan_render_hints_at_top_layer.md), designed in this session). This plan builds on it.
 - **2026-12-03, Q20 (owner, part). D20: typed call-argument types live beside their tools in `Tools.*`.** Project name and type name
   still open (render plan).
 - **Consequences for this plan (planner, follows D16, D19, D20):** Q4 is settled by D20 (typed call-argument types replace roles for

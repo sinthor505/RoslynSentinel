@@ -214,7 +214,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: S to M
 
 ### Phase 4.1r - Hints render in one layer above the tools (owner, 2026-12-03)
-- Doc: [plan_render_hints_at_top_layer.md](plan_render_hints_at_top_layer.md) (APPROVED 2026-12-03; DONE 2026-12-04, Steps 1a-10;
+- Doc: [plan_render_hints_at_top_layer.md](closed/plan_render_hints_at_top_layer.md) (APPROVED 2026-12-03; DONE 2026-12-04, Steps 1a-10;
   d3a36706 to 3760249e).
 - Depends on: Phase 4.1b (met 2026-12-02).
 - Effect: text-neutral until the flip (9899f012), which moved the `IdNotFound` next step into the envelope's `hints` and gave the
