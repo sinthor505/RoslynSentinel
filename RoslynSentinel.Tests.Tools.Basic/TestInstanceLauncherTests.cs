@@ -121,7 +121,7 @@ public class TestInstanceLauncherTests
     {
         foreach (var name in new[]
         {
-            "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Services.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Server.Advanced",
+            "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Rendering", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Services.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Server.Advanced",
             "RoslynSentinel.Tests.Tools.Basic", "RoslynSentinel.Utilities.PlanStepRunner", "docs",
         })
         {
@@ -132,7 +132,7 @@ public class TestInstanceLauncherTests
 
         Assert.That(folders, Is.EquivalentTo(new[]
         {
-            "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Services.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Server.Advanced",
+            "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Rendering", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Services.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Server.Advanced",
         }));
     }
 
