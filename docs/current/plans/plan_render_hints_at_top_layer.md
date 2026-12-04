@@ -1,7 +1,8 @@
 # Plan: Render engine hints in one layer above the tools
 
-**Status:** APPROVED 2026-12-03. Hints render in a new `RoslynSentinel.Rendering` project from typed facts; 10 steps, readiness review clean (designed in the same session as
-[plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md), which runs after this one).
+**Status:** IN PROGRESS 2026-12-03. Steps 1a-2 done (d3a36706, 0b817235, 610bb39c, cf65302a, 8a659e3d). Hints render in a new
+`RoslynSentinel.Rendering` project from typed facts ([plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md)
+runs after this one).
 
 ## Problem
 
@@ -211,7 +212,8 @@ test slice in one commit.
 - Steps 2-7 leave the old render path (`HintDiscovery`, appliers, `ToolErrorMapper` render) working; nothing reads the new
   members until Step 8.
 - All new public types in `Rendering` are `public` (no `InternalsVisibleTo`); `Tests.Server` sees them through `Server.Advanced`.
-- New files: LF line endings and the `Services.Core.csproj` conventions; namespaces: `RoslynSentinel.Rendering` for the project,
+- New files: the `Services.Core.csproj` conventions; `.cs` files CRLF per `.editorconfig` (corrected 2026-12-03, the new csproj is
+  LF); namespaces: `RoslynSentinel.Rendering` for the project,
   `RoslynSentinel.Tools.Core.CallArgs` for the two contract files in `Common/ToolSurface/CallArgs/` (D36).
 - `ToolHintRatchetTests` is automatic: a new file calling `ToolCallHint.Call`/`Next` needs a baseline entry or `// hint-ok:`; a
   deleted call site is removed from the baseline in the same step.
@@ -241,6 +243,7 @@ test slice in one commit.
 ## Steps
 
 ### Step 1a - Create the `RoslynSentinel.Rendering` project
+- Done: d3a36706
 - Files: `RoslynSentinel.Rendering/RoslynSentinel.Rendering.csproj` (new), `RoslynSentinel.slnx`,
   `RoslynSentinel.Server.Advanced/RoslynSentinel.Server.Advanced.csproj`
 - Depends on: none
@@ -260,6 +263,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 1b - Server-source lists know the new project
+- Done: 0b817235
 - Files: `RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs` (`SourcePathPrefixes`, :45-54),
   `scripts/server-source-paths.txt` (:6-13), `RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs` (`GetSourceRoots` :628,
   `ReadGitStamp` :754), and the test `TestInstanceLauncherTests.GetSourceRoots_PicksCommonGitEnginesToolsAndServerFoldersOnly`
@@ -273,6 +277,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 1c - Project-list ratchets cover the new project
+- Done: 610bb39c
 - Files: `ErrorPolicyKindRatchetTests` (`ScannedProjects`, literal `"RoslynSentinel.Services.Core"` at :28),
   `FirstMatchRatchetTests` (`IsProductionProject`, `StartsWith("RoslynSentinel.Services.")` / `("RoslynSentinel.Tools.")` at
   :25-26), `WhitespaceRatchetTests` (`IsProductionProject`, same shape at :179-180)
@@ -287,6 +292,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 1d - CLAUDE.md and architecture map (D32)
+- Done: cf65302a
 - Files: `CLAUDE.md`, `docs/current/references/reference_architecture_map.md`
 - Depends on: 1a
 - Effect: text-neutral (guidance).
@@ -299,6 +305,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 2 - Rename `IHasEngineHints` to `IHasFacts` (D38)
+- Done: 8a659e3d
 - Files: `RoslynSentinel.Common/EngineHints/IHasEngineHints.cs` (renamed `IHasFacts.cs`), `RoslynSentinel.Common/ToolException.cs`
   (:36), `RoslynSentinel.Engines.Basic/DocTrailerEngine.cs` (:103, :111, :331, :831, :1008, :1016),
   `RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs` (:132), and every reader the renames update (`ToolErrorMapper.cs`,
