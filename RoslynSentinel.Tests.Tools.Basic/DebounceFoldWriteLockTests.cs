@@ -11,7 +11,6 @@ public class DebounceFoldWriteLockTests
     // The debounce fold takes the cross-process write lock (CrossProcessWriteLock) inside _solutionLock. These tests
     // drive it through a real PersistentWorkspaceManager, so they cannot run in parallel.
     [Test]
-    [NonParallelizable]
     [CancelAfter(60000)]
     public async Task DebounceFold_LockFree_FoldsExternalWriteAsBefore()
     {
@@ -32,7 +31,6 @@ public class DebounceFoldWriteLockTests
     }
 
     [Test]
-    [NonParallelizable]
     [CancelAfter(60000)]
     public async Task DebounceFold_LockHeldElsewhere_DoesNotFoldRequeuesAndDoesNotHalt()
     {
@@ -78,7 +76,6 @@ public class DebounceFoldWriteLockTests
     }
 
     [Test]
-    [NonParallelizable]
     [CancelAfter(60000)]
     public async Task DebounceFold_ReleasesLockAfterFold()
     {

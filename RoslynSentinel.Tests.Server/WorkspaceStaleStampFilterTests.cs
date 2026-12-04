@@ -23,7 +23,6 @@ namespace RoslynSentinel.Tests.Server;
 /// docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md (slice 3).
 /// </summary>
 [TestFixture]
-[NonParallelizable]
 public class WorkspaceStaleStampFilterTests
 {
     private IHost _host = null!;

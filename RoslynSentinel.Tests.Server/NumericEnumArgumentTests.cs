@@ -21,7 +21,6 @@ namespace RoslynSentinel.Tests.Server;
 /// The probe tool mirrors that shape: a CLR enum with a JsonStringEnumConverter and a plain int parameter.
 /// </summary>
 [TestFixture]
-[NonParallelizable]
 public class NumericEnumArgumentTests
 {
     private const string ProbeName = "EnumNumberProbe";

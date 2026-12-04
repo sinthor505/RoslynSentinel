@@ -7,10 +7,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Covers the stale-workspace write refusal in ApplyProposedChangesAsync: while ReloadFailure is set, targets
 // that are not .csproj/.sln/.slnx are refused with nothing written, and a successful reload clears the latch.
-// Not parallelizable: each test loads a real solution through PersistentWorkspaceManager, like the other
-// workspace reload fixtures.
 [TestFixture]
-[NonParallelizable]
 public class WorkspaceStaleRefusalTests
 {
     private TestSolutionFixture _fixture = null!;

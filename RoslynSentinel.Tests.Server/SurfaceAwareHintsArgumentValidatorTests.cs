@@ -21,7 +21,6 @@ namespace RoslynSentinel.Tests.Server;
 /// must reproduce the HEAD text exactly.
 /// </summary>
 [TestFixture]
-[NonParallelizable]
 public class SurfaceAwareHintsArgumentValidatorTests
 {
     private const string ProbeName = "HintSurfaceProbe";

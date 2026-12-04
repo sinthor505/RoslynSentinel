@@ -18,7 +18,6 @@ using RoslynSentinel.Server.Advanced;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable]
 [Category("ToolClassRegistry")]
 [Category("Ratchet")]
 public class ClaudeLeanSchemaBudgetTests

@@ -10,7 +10,6 @@ using RoslynSentinel.Common;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // ConcurrentApplyAndRefresh_FinishesAndStaysConsistent runs applies and refreshes on worker threads.
 [Category("ToolClassRegistry")]
 public class ToolSurfaceControllerApplyTests
 {

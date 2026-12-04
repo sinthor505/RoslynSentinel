@@ -27,7 +27,6 @@ namespace RoslynSentinel.Tests.Server;
 /// </para>
 /// </summary>
 [TestFixture]
-[NonParallelizable]
 public class CoerceStringToStructuredTests
 {
     private const string ProbeName = "FieldMapStringProbe";

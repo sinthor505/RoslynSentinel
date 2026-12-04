@@ -14,7 +14,6 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable]
 public class StartupToolsetRestoreTests
 {
     private static readonly System.Reflection.Assembly[] ToolAssemblies =
