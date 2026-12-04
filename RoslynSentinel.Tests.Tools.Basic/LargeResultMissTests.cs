@@ -8,6 +8,8 @@ using ModelContextProtocol;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Miss text of WorkspaceReadNavigationService: a page path that selects nothing in a stored result (PageEnvelope, ranked pageable paths with a
@@ -27,7 +29,7 @@ public sealed class LargeResultMissTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _tempDir = Path.Combine(Path.GetTempPath(), "LargeResultMiss_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");

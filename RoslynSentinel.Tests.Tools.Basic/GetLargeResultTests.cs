@@ -9,6 +9,8 @@ using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Basic;
 
 /// <summary>
@@ -39,7 +41,7 @@ public class GetLargeResultTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
         _tempDir = Path.Combine(Path.GetTempPath(), "GetLargeResultTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
@@ -111,7 +113,7 @@ public class GetLargeResultTests
 
     // Deliberately no SetTestSolution or SolutionPath: solution root remains empty.
     private WorkspaceTools CreateWorkspaceToolsWithoutSolution() =>
-        Battery.Basic.TestTools.WorkspaceTools(Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance));
+        Battery.Basic.TestTools.WorkspaceTools(FakeWorkspaceManager.ReadWrite());
 
     // ══════════════════════════════════════════════════════════════════════════
     // T2b – No solution loaded, unknown resultId -> SolutionNotLoaded error

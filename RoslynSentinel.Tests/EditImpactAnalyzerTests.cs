@@ -7,6 +7,8 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests;
 
 /// <summary>
@@ -239,7 +241,7 @@ public class EditImpactAnalyzerTests
         Assert.That(call.Groups[2].Value, Is.EqualTo("M:TestProj.OrderPricingCalculator.CalcDisc(System.Decimal,System.Decimal,System.Boolean)"));
 
         // The same path RenameSymbol uses: ResolveFromWireAsync over the committed (unchanged) solution.
-        using var workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(Baseline());
         var resolution = await workspaceManager.ResolveFromWireAsync(call.Groups[1].Value, call.Groups[2].Value, CancellationToken.None);
         Assert.That(resolution.Resolved, Is.True, resolution.Error?.Message);

@@ -6,6 +6,8 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Advanced;
 
 /// <summary>
@@ -80,7 +82,7 @@ public class ConstructionSiteFindingsTests
         File.WriteAllText(csprojPath, TestSdkCsproj);
         _widgetPath = Path.Combine(_dir, "SiteProj", "Widget.cs");
 
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var navigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _relationships = Battery.Basic.TestTools.SymbolRelationshipService(
             Battery.Basic.TestEngines.DiscoveryEngine(_workspaceManager), navigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);

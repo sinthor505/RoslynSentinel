@@ -9,6 +9,8 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
 [TestFixture]
@@ -69,7 +71,7 @@ public interface IOrderRepository
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
         _apiGenerationEngine = Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
         _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);

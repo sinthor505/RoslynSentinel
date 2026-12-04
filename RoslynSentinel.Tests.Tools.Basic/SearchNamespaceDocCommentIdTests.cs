@@ -37,7 +37,7 @@ public class SearchNamespaceDocCommentIdTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _tempDir = Path.Combine(Path.GetTempPath(), "SearchNamespaceDocCommentIdTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");

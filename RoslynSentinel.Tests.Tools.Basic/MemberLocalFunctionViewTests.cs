@@ -9,6 +9,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 [TestFixture]
@@ -31,7 +33,7 @@ public class MemberLocalFunctionViewTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var symbolNavigationEngine = TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var validationEngine = TestEngines.ValidationEngine(_workspaceManager);
         _impl = TestTools.RefactoringStructuralService(

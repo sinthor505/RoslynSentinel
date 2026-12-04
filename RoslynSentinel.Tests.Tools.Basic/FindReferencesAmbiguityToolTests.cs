@@ -13,6 +13,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 [TestFixture]
@@ -42,7 +44,7 @@ public class FindReferencesAmbiguityToolTests
         _firstDocPath = Path.Combine(_dir, "AmbigProj", "First.cs");
         _secondDocPath = Path.Combine(_dir, "AmbigProj", "Second.cs");
 
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _impl = TestTools.SymbolRelationshipService(
             TestEngines.DiscoveryEngine(_workspaceManager),
             TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),

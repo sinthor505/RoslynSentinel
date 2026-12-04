@@ -38,9 +38,9 @@ public class DocCommentIdNotFoundCandidateTests
         """;
 
     // A real PersistentWorkspaceManager over the in-memory fixture solution: not-found paths never write, so no files are needed.
-    private static PersistentWorkspaceManager NewManager()
+    private static FakeWorkspaceManager NewManager()
     {
-        var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = FakeWorkspaceManager.ReadWrite();
         manager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(ProjectName, [
             (OrderPricingFixture.FileName, OrderPricingFixture.Source),
         ]));

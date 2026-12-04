@@ -7,6 +7,8 @@ using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Core.Hints;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 // Pins the zero-project and unknown-project messages of BuildEngine to HEAD text on the full tool surface.
@@ -19,7 +21,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunQuickBuildAsync_ZeroProjects_FullSurfaceMessageMatchesHead()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
 
@@ -36,7 +38,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunFullBuildAsync_NoProjects_FullSurfaceMessageMatchesHead()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
@@ -55,7 +57,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunFullBuildAsync_UnknownProjectScope_FullSurfaceMessageMatchesHead()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
         workspaceManager.SolutionPath = "C:/fake/Real.slnx";
@@ -75,7 +77,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunQuickBuildAsync_ZeroProjects_AllCallablePredicateMatchesHead()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
 
@@ -92,7 +94,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunFullBuildAsync_NoProjects_AllCallablePredicateMatchesHead()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
@@ -111,7 +113,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunFullBuildAsync_UnknownProjectScope_AllCallablePredicateMatchesHead()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
         workspaceManager.SolutionPath = "C:/fake/Real.slnx";
@@ -156,7 +158,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunQuickBuildAsync_ZeroProjects_LeanSurfaceNamesOnlyCallableListing()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
 
@@ -174,7 +176,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunFullBuildAsync_NoProjects_LeanSurfaceNamesOnlyCallableListing()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
@@ -193,7 +195,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunFullBuildAsync_UnknownProjectScope_LeanSurfaceNamesOnlyCallableListing()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
         workspaceManager.SolutionPath = "C:/fake/Real.slnx";
@@ -214,14 +216,14 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task RunBuildAsync_ZeroProjects_NothingCallableEndsWithoutListingCall()
     {
-        var quickManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var quickManager = FakeWorkspaceManager.ReadWrite();
         quickManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var quickEngine = TestEngines.BuildEngine(quickManager, TestEngines.DiagnosticEngine(quickManager));
         var quickEx = await Assert.ThrowsAsync<NoProjectsException>(async () => await quickEngine.RunQuickBuildAsync(ToolScope.solution, null, maxDetails: 50, CancellationToken.None, isCallable: _ => false));
         AssertNoCallableHint(quickEx.Message);
         quickManager.Dispose();
 
-        var emptyManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var emptyManager = FakeWorkspaceManager.ReadWrite();
         emptyManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         emptyManager.SolutionPath = "C:/fake/EmptySolution.slnx";
         var emptyEngine = TestEngines.BuildEngine(emptyManager, TestEngines.DiagnosticEngine(emptyManager));
@@ -229,7 +231,7 @@ public class SurfaceAwareHintsBuildTestingTests
         AssertNoCallableHint(noProjectsEx.Message);
         emptyManager.Dispose();
 
-        var projectManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var projectManager = FakeWorkspaceManager.ReadWrite();
         projectManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
         projectManager.SolutionPath = "C:/fake/Real.slnx";
@@ -305,7 +307,7 @@ public class SurfaceAwareHintsBuildTestingTests
         }
         var surface = new ActiveToolSurface("test", none, none, none, activeClasses, classModes: null, allowedToolNames: LeanSurface);
 
-        var withProjectManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var withProjectManager = FakeWorkspaceManager.ReadWrite();
         withProjectManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("Real", new[] { ("Real.cs", "namespace Real; public class C { }") }));
         withProjectManager.SolutionPath = "C:/fake/Real.slnx";
         var withProject = new WorkspaceHealthMiscService(withProjectManager, new SentinelConfiguration(),
@@ -317,7 +319,7 @@ public class SurfaceAwareHintsBuildTestingTests
         Assert.That(built.IsError, Is.False);
         Assert.That(built.SuccessData!.BuildVerification, Is.Not.Null);
 
-        var emptyManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var emptyManager = FakeWorkspaceManager.ReadWrite();
         emptyManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         emptyManager.SolutionPath = "C:/fake/Empty.slnx";
         var empty = new WorkspaceHealthMiscService(emptyManager, new SentinelConfiguration(),

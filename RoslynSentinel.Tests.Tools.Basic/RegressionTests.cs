@@ -8,6 +8,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests;
 
 /// <summary>
@@ -1168,8 +1170,8 @@ public class RegressionTests
     public async Task GetWorkspaceHealth_NoSolutionLoaded_IsOperationalTrue_HasLoadedSolutionFalse()
     {
         // Create a fresh workspace manager with NO solution loaded
-        using var freshManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
-            NullLogger<IWorkspaceManager>.Instance);
+        // Real manager: the fake throws on GetHealthComponents, which the health service calls.
+        using var freshManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var engine = Battery.Basic.TestTools.WorkspaceHealthMiscService(freshManager);
 
         var report = await engine.GetWorkspaceHealthAsync();
@@ -1207,8 +1209,7 @@ public class RegressionTests
     [Category("AddUsingsPreview")] // sentinel:auto-category
     public async Task PreviewAddMissingUsings_NoSolutionLoaded_ReturnsSolutionRequired()
     {
-        using var freshManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
-            NullLogger<IWorkspaceManager>.Instance);
+        using var freshManager = FakeWorkspaceManager.ReadWrite();
         var engine = Battery.Basic.TestEngines.MsToolAugmentEngine(freshManager);
 
         var result = await engine.PreviewAddMissingUsingsAsync("SomeFile.cs");

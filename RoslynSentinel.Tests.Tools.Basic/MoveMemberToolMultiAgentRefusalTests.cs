@@ -7,6 +7,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
@@ -43,7 +45,7 @@ public class MoveMemberToolMultiAgentRefusalTests
     {
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
     [TearDown]

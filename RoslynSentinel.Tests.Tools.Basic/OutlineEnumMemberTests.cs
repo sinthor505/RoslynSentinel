@@ -14,6 +14,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 [TestFixture]
@@ -34,7 +36,7 @@ public class OutlineEnumMemberTests
         Directory.CreateDirectory(Path.Combine(_dir, "ShipProj"));
         File.WriteAllText(Path.Combine(_dir, "ShipProj", "ShipProj.csproj"), ProjectCsproj);
 
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(

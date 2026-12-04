@@ -10,6 +10,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests;
 
 [TestFixture]
@@ -18,13 +20,13 @@ public class ObservedContentLedgerStoreTests
     private const string AbcHash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     private const string EmptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
-    private PersistentWorkspaceManager _manager;
+    private FakeWorkspaceManager _manager;
     private FilePathWrapper _file;
 
     [SetUp]
     public void Setup()
     {
-        _manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = FakeWorkspaceManager.ReadWrite();
         _file = new FilePathWrapper(Path.Combine(Path.GetTempPath(), "observed-ledger-sample.cs"));
         ToolCallContext.Set(null);
     }

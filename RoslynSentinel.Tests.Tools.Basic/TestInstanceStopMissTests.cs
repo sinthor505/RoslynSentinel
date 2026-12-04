@@ -7,6 +7,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
@@ -22,7 +24,7 @@ public class TestInstanceStopMissTests
     [Test]
     public async Task StopTestInstance_UnknownPidAndNothingTracked_StatesThePidAndTheEmptyFactAsync()
     {
-        using var workspace = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspace = FakeWorkspaceManager.ReadWrite();
         var tools = new AdminTools(workspace);
 
         var json = await tools.ControlTestInstancesAsync(

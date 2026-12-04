@@ -11,6 +11,8 @@ using ModelContextProtocol;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests;
 
 /// <summary>
@@ -57,7 +59,7 @@ public class CompileGateRejectionSizeTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var documents = new (string name, string content)[] { ("A.cs", "namespace TestProj; public class A { }") };
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", documents));
         _symbolNavigationEngine = Battery.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);

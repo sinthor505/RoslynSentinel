@@ -33,7 +33,7 @@ public class GetFileOutlineNestedShapeTests
         File.WriteAllText(Path.Combine(_dir, "ShipProj", "ShipProj.csproj"), ProjectCsproj);
         _filePath = Path.Combine(_dir, "ShipProj", "Calc.cs");
 
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
         var config = TestEngines.SentinelConfiguration();
         var diffEngine = TestEngines.DiffEngine();

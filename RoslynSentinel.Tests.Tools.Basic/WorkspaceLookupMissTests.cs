@@ -108,7 +108,7 @@ public sealed class WorkspaceLookupMissTests
     [Category("WorkspaceFileEditImpl")]
     public async Task ReadFile_NoSolutionLoadedAndMissingFile_StatesOnlyTheExactPathWasCheckedAndNamesLoadSolutionAsync()
     {
-        using var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = FakeWorkspaceManager.ReadWrite();
         var missing = Path.Combine(Path.GetTempPath(), "WorkspaceLookupMiss_" + Guid.NewGuid().ToString("n"), "Missing.cs");
 
         var r = await Battery.Basic.TestTools.WorkspaceTools(manager).ReadFileTool(reason: "test message", missing);

@@ -14,16 +14,18 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 [TestFixture]
 [Category("TestFactories")]
 public class TestFactoryResolveAdvancedTests
 {
-    private PersistentWorkspaceManager _wm = null!;
+    private FakeWorkspaceManager _wm = null!;
 
     [OneTimeSetUp]
-    public void CreateManager() => _wm = Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+    public void CreateManager() => _wm = FakeWorkspaceManager.ReadWrite();
 
     [OneTimeTearDown]
     public void DisposeManager() => _wm?.Dispose();

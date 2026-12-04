@@ -6,6 +6,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
@@ -34,8 +36,7 @@ public class AugmentToolsTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
-            NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
     }
 

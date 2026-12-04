@@ -15,6 +15,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 [TestFixture]
@@ -60,7 +62,7 @@ public class FindReferencesIncludeTestsTests
         _appDocPath = Path.Combine(_dir, "AppProj", "App.cs");
         _testDocPath = Path.Combine(_dir, "TestsProj", "UnitTest1.cs");
 
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _impl = TestTools.SymbolRelationshipService(
             TestEngines.DiscoveryEngine(_workspaceManager),
             TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),

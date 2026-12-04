@@ -6,6 +6,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 /// <summary>
@@ -28,7 +30,7 @@ public class BuildToolResultShapeTests
         _tempDir = Path.Combine(Path.GetTempPath(), "BuildToolResultShapeTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
 
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
         _workspaceTools = TestTools.WorkspaceTools(_workspaceManager);

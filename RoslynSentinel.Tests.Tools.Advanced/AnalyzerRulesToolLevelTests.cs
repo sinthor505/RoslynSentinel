@@ -12,6 +12,8 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
 [TestFixture]
@@ -26,7 +28,7 @@ public class AnalyzerRulesToolLevelTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         // One provider for all tools so they share the SentinelConfiguration singleton the test toggles.
         var provider = Battery.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();

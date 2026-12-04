@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 /// <summary>
@@ -30,7 +32,7 @@ public class EncapsulateFieldSafeAdvancedTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEngines.MsToolAugmentEngine(_workspaceManager);
     }
 
@@ -169,7 +171,7 @@ public class AnalyzeForeachAdvancedTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEngines.MsToolAugmentEngine(_workspaceManager);
     }
 
@@ -305,7 +307,7 @@ public class SwitchConversionAdvancedTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = TestEngines.MsToolAugmentEngine(_workspaceManager);
     }
 

@@ -10,6 +10,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Tools.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 // Eval run 20261109-233953-684 T8/T10: the model called RenameSymbol with docCommentId "M:Ns.Type.CalcDisc" (no parameter list),
@@ -38,14 +40,14 @@ public class RenameSymbolMissingParameterListTests
         return dir;
     }
 
-    private static PersistentWorkspaceManager NewManager(string file)
+    private static FakeWorkspaceManager NewManager(string file)
     {
         var project = new AdhocWorkspace().AddProject(ProjectName, LanguageNames.CSharp);
         // A framework reference keeps the candidate compile free of environment errors, as in StaleReadEngineToolsTests.
         var solution = project.WithMetadataReferences([MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]).Solution;
         solution = solution.GetProject(project.Id)!
             .AddDocument(Path.GetFileName(file), SourceText.From(Source), filePath: file).Project.Solution;
-        var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = FakeWorkspaceManager.ReadWrite();
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(solution);
         return manager;

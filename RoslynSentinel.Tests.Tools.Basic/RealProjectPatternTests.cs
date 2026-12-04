@@ -6,6 +6,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests;
 
 /// <summary>
@@ -42,8 +44,7 @@ public class RealProjectPatternTests
         // Real manager required: SortAndDeduplicateUsingsAsync(writeToFile: true) tests in this
         // file go through ApplyProposedChangesAsync, which FakeWorkspaceManager intentionally
         // leaves unimplemented (real disk writes + drift detection, not worth faking faithfully).
-        _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(
-            NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
         _workspaceHealthMisc = Battery.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, Battery.Basic.TestEngines.SentinelConfiguration());
     }
@@ -680,8 +681,8 @@ public class InventoryRepository { }";
     {
         // Fresh workspace manager with no solution set -> workspace itself is operational,
         // but no solution is loaded yet. The health check correctly distinguishes these.
-        using var fresh = Battery.Basic.TestEngines.PersistentWorkspaceManager(
-            NullLogger<IWorkspaceManager>.Instance);
+        // Real manager: the fake throws on GetHealthComponents, which the health service calls.
+        using var fresh = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var freshEngine = Battery.Basic.TestTools.WorkspaceHealthMiscService(fresh, Battery.Basic.TestEngines.SentinelConfiguration());
 
         var report = await freshEngine.GetWorkspaceHealthAsync();

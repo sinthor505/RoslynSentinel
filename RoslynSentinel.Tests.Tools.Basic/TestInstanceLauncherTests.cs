@@ -10,6 +10,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 // KNOWN FLAKE on full/parallel runs (spawns git through GitProcess only when ReadGitStamp's libgit2 reader falls back to the CLI): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
@@ -292,9 +294,9 @@ public class TestInstanceLauncherTests
 
     // ---- the three operations: structured results and errors ----
 
-    private static (AdminTools Tools, PersistentWorkspaceManager Workspace) NewTools()
+    private static (AdminTools Tools, FakeWorkspaceManager Workspace) NewTools()
     {
-        var workspace = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspace = FakeWorkspaceManager.ReadWrite();
         return (new AdminTools(workspace), workspace);
     }
 
@@ -423,7 +425,7 @@ public class TestInstanceLauncherTests
     [Test]
     public async Task LaunchAsync_UnknownIncludeTools_ThrowsInvalidArgumentBeforeReadingTheSolution()
     {
-        var workspace = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspace = FakeWorkspaceManager.ReadWrite();
         using var _ = workspace;
         var launcher = new TestInstanceLauncher(workspace, TestEngines.BuildEngine(workspace), knownToolClasses: new FakeKnownToolClasses());
 
@@ -453,7 +455,7 @@ public class TestInstanceLauncherTests
 
         TestContext.Out.WriteLine($"server output: {outputDirectory}");
         var solutionPath = Path.Combine(repoRoot, "RoslynSentinel.slnx");
-        var workspace = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspace = FakeWorkspaceManager.ReadWrite();
         var launcher = new TestInstanceLauncher(workspace, TestEngines.BuildEngine(workspace));
         var buildSource = new TestInstanceBuildSource(outputDirectory, File.GetLastWriteTimeUtc(Path.Combine(outputDirectory, "RoslynSentinel.Server.Advanced.dll")), null, null, false);
         int? pid = null;

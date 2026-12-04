@@ -17,16 +17,18 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 [TestFixture]
 [Category("TestFactories")]
 public class TestFactoryResolveTests
 {
-    private PersistentWorkspaceManager _wm = null!;
+    private FakeWorkspaceManager _wm = null!;
 
     [OneTimeSetUp]
-    public void CreateManager() => _wm = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+    public void CreateManager() => _wm = FakeWorkspaceManager.ReadWrite();
 
     [OneTimeTearDown]
     public void DisposeManager() => _wm?.Dispose();
