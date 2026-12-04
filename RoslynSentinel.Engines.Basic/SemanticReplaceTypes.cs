@@ -80,4 +80,8 @@ public sealed record SemanticReplaceOutcome(List<SemanticReplaceSite> Sites, Doc
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error?.Message;
+
+    /// <summary>Forwards the error's facts.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => Error?.Facts ?? [];
 }

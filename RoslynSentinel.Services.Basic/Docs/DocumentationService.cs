@@ -532,11 +532,11 @@ public class DocumentationService
     /// The error rule for <see cref="ToolResultBuilder.Build{T}"/>: returns the <see cref="ResultError"/> for a failed
     /// <see cref="ProjectDocCore"/> result, or null when the DTO is the success data. The read, write and list results carry
     /// their own Code/Message; the trailer scan, ID and close results fail exactly when Error is set (never from message
-    /// text or Outcome).
+    /// text or Outcome). The error carries the core's facts (IHasFacts.Facts).
     /// </summary>
     internal static ResultError? Fold(object core)
     {
-        return core switch
+        ResultError? error = core switch
         {
             DocReadResult r => r.IsError ? ToError(r.Code, r.Message) : null,
             DocWriteResult w => w.IsError ? ToError(w.Code, w.Message) : null,
@@ -546,6 +546,7 @@ public class DocumentationService
             DocCloseResult c => c.Error is not null ? ToError(ToolErrorCode.InvalidArgument, c.Error) : null,
             _ => ToError(ToolErrorCode.Exception, "ProjectDoc returned an unrecognized result."),
         };
+        return error is null ? null : error with { Facts = (core as RoslynSentinel.Common.EngineHints.IHasFacts)?.Facts ?? [] };
 
         static ResultError ToError(string? code, string? message)
             => new(code ?? ToolErrorCode.Exception, message ?? "ProjectDoc failed.");

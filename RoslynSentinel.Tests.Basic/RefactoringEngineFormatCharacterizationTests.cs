@@ -160,6 +160,7 @@ public class RefactoringEngineFormatCharacterizationTests
         .. CallerExpected("Maker").Skip(1),
     ];
 
+    // TODO flaky: failed once in a full parallel fast run on 2026-12-03 and passed when run alone.
     [TestCase(false)]
     [TestCase(true)]
     public async Task ConstructorCascade_CallerInClassFile_UntouchedCodeKeepsIrregularSpacing_ByteExact(bool crlf)

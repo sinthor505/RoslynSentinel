@@ -26,7 +26,7 @@ public static class ToolErrorMapper
     public static ResultError ToResultError(Exception ex, ISolutionProvider workspaceManager, string context)
     {
         var result = ToolErrorDetail.ToResultError(ex, context);
-        return result with { Message = AppendHints(ex, result.Message) };
+        return result with { Message = AppendHints(ex, result.Message), Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] };
     }
 
     /// <summary>

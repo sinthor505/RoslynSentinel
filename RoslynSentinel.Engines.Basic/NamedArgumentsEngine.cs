@@ -31,6 +31,10 @@ public sealed record NamedArgumentsOutcome(DocumentChangeSet Changes, IReadOnlyL
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error?.Message;
+
+    /// <summary>Forwards the error's facts.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => Error?.Facts ?? [];
 }
 
 /// <summary>

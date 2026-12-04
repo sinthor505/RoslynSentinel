@@ -43,6 +43,10 @@ public sealed record TestCategoryProjectApplyResult(
     /// <summary>The rejection message when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error?.Message;
+
+    /// <summary>Forwards the error's facts.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => Error?.Facts ?? [];
 }
 
 /// <summary>Per-project outcomes of an apply run, in plan order.</summary>
@@ -63,6 +67,10 @@ public sealed record TestCategoryApplyResult(IReadOnlyList<TestCategoryProjectAp
     /// <summary>"N of M failed" when projects failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => ResultStatusExtensions.FailureCountMessage(Projects.Count(p => !p.IsError), Projects.Count(p => p.IsError));
+
+    /// <summary>Forwards the per-project facts.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => [.. Projects.SelectMany(project => project.Facts)];
 }
 
 /// <summary>
