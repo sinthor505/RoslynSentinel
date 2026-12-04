@@ -467,7 +467,7 @@ no-edit reports whose `BLOCKED:` marker is not at the start. These are eval-side
   `SearchSolutionText` calls, trips at 10 (default) and also uses "You MUST call". Both facts are noted, neither
   is changed here; ten calls exceed the 12-turn scenario cap in practice, so it does not act inside these evals.
 - Models other than the qwen3.5-9b-coder baseline; a second model is an optional follow-up, not a Done-when.
-- The numeric error-code scheme and telemetry ([proposal_tool_error_code_taxonomy.md](../../proposals/proposal_tool_error_code_taxonomy.md)); error codes are unchanged.
+- The numeric error-code scheme and telemetry ([proposal_tool_error_code_taxonomy.md](../../proposals/closed/proposal_tool_error_code_taxonomy.md)); error codes are unchanged.
 
 ## Risks and open decisions
 

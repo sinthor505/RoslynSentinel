@@ -3,10 +3,9 @@
 **Status:** DRAFT 2026-11-27, updated 2026-12-02. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps".
 
-- Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
+- Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
-- Next: Phase 4.1r (hints render at the top), then Phase 4.1c (git hints), both in design 2026-12-03; Phase 4.2. Phase 5.2 closed
-  2026-12-03.
+- Next: Phase 4.1c (git hints), in design 2026-12-03; Phase 4.2. Phase 5.2 closed 2026-12-03.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below.
 - Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
 
@@ -215,9 +214,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: S to M
 
 ### Phase 4.1r - Hints render in one layer above the tools (owner, 2026-12-03)
-- Doc: [plan_render_hints_at_top_layer.md](plan_render_hints_at_top_layer.md) (APPROVED 2026-12-03).
+- Doc: [plan_render_hints_at_top_layer.md](plan_render_hints_at_top_layer.md) (APPROVED 2026-12-03; DONE 2026-12-04, Steps 1a-10;
+  d3a36706 to 3760249e).
 - Depends on: Phase 4.1b (met 2026-12-02).
-- Effect: text-neutral (the built pilots' pins unchanged), except mode `off`, which shows no hint sentences (accepted).
+- Effect: text-neutral until the flip (9899f012), which moved the `IdNotFound` next step into the envelope's `hints` and gave the
+  thread-safety sentence the `Next:` form (plan D37, D39, D40); mode `off` shows no hint sentences (accepted).
 - Change: new project `RoslynSentinel.Rendering` between `Tools.*` and `Server.*`; results render in a decorating `IToolResultMarshaller`,
   exceptions in `CallToolFailureHandler`, with the active surface passed explicitly; caught and folded errors carry facts on a
   wire-ignored list on `ResultError`; `HintRenderContext` and the render steps in `ToolErrorMapper` and `ToolResultBuilder` go; the
@@ -433,7 +434,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_common_family_namespace_sweep.md | IMPLEMENTED 2026-12-01 (98df24d4..f2e87011, close e45803e1) | 4.0b | done; hub families go to a later plan |
 | plans/closed/plan_services_docs_engine_pilot.md | IMPLEMENTED 2026-12-02 | 4.1 | done; the first user of the Services layer |
 | plans/closed/plan_services_exception_channel_pilot.md | IMPLEMENTED 2026-12-02 (close e608373b) | 4.1b | done; 4.1c and 4.2 unblocked |
-| plans/plan_render_hints_at_top_layer.md | APPROVED 2026-12-03 | 4.1r | ready to implement |
+| plans/plan_render_hints_at_top_layer.md | built 2026-12-04 (3760249e) | 4.1r | done |
 | plans/plan_git_hints_onto_fact_channel.md | DRAFT 2026-12-03 | 4.1c | design |
 | plans/plan_stateless_http_toolset_enablement.md | APPROVED, not started | ordered against 4.2 | run before or after, not during |
 | references/reference_tool_error_text_facts_options_policy.md | CURRENT | 3 | rule 2 states which layer holds the callable check |
@@ -441,7 +442,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | proposals/proposal_dto_ownership_role_lineage.md | APPROVED, no plan, untracked | 3 (namespace convention), 6 (DTO moves) | reconcile |
 | proposals/proposal_usage_based_core_split.md, findings/finding_tool_surface_usage_review.md | PARTIAL / DECISION | out of scope; Step 1b ordered against 4.2 | none |
 | proposals/proposal_runtest_tests_for_members.md | PROPOSED, gated | ordered against 4.3 (`TestRunEngine`) | none |
-| proposals/proposal_tool_error_code_taxonomy.md | no status | 0.3 | close |
+| proposals/closed/proposal_tool_error_code_taxonomy.md | SUPERSEDED 2026-12-04 | 0.3 | done: folded into plan_render_hints_at_top_layer (Q24, D24, D25) |
 | findings/finding_core_change_cost_causes_and_non_split_remedies.md | OPEN | 3 | its "one owner per idiom" remedies need a layer |
 
 ## Appendix D - Coverage ledger (findings of the design session and their owners)

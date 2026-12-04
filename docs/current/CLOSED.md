@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Tool return/error code taxonomy for locating and counting tool responses - resolved (2026-12-04)
+
+Tool return/error code taxonomy for locating and counting tool responses - [doc](proposals/closed/proposal_tool_error_code_taxonomy.md)
+
+Evidence: SUPERSEDED 2026-12-04. Folded into plan_render_hints_at_top_layer (Q24, D24, D25): error code plus a typed TargetKind, no numeric scheme. Code unification runs in slices (Git codes in Phase 4.1c, legacy literals and the EngineError fold in a small plan, not-found builders in Phase 5). The generic-Exception audit below is not part of those slices; per-tool error counts by code exist in McpServerStatus toolTelemetry.
+
 ## CLAUDE.md over its size budget - resolved (2026-12-03)
 
 CLAUDE.md is 7 bytes over its 15,360-byte budget (2026-12-02) - the Services layer was added to the layering line in Phase 4.1 (owner D20 postponed trimming); run the `tidy-guidance` skill, then `scripts/Test-GuidanceHygiene.ps1` must report no SIZE-OVER; effort S

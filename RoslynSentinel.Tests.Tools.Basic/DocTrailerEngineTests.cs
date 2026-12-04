@@ -80,6 +80,7 @@ public class DocTrailerEngineTests
         return Commit("close c", "Closes: issue_c");
     }
 
+    // TODO flaky: failed once with a git timeout in a full Solution-flavor run (2026-12-04), passed alone.
     [Test]
     public void Scan_ClosesTrailerMakesClosureCandidate_PlanOnlyDoesNot()
     {

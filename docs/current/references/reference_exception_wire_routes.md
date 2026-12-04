@@ -1,29 +1,31 @@
 # Reference: routes from an exception to wire text
 
-**Status:** CURRENT 2026-12-02. Checked against source at HEAD aee5ea57 (Step 7 of [plan_services_exception_channel_pilot.md](../plans/closed/plan_services_exception_channel_pilot.md)).
+**Status:** CURRENT 2026-12-04 for the render step (3760249e, plan_render_hints_at_top_layer). The route table's rows and line anchors were checked at HEAD aee5ea57 on 2026-12-02 and not re-verified since.
 
 ## Purpose
 
-Consult this before moving tool text out of a throw site: an exception that carries facts (`ToolException.EngineHints`)
-only gets its sentences on the wire if its route renders them. On any other route the facts are lost.
+Consult this before moving tool text out of a throw site: an exception that carries facts (`ToolException.Facts`)
+only gets its sentences on the wire if its route carries them to a render point. On any other route the facts are lost.
 
 ## How it works
 
 ### Current state
 
-- `ToolException.EngineHints` (`RoslynSentinel.Common/ToolException.cs:36`) carries the facts; it is empty by default.
-- `ToolErrorDetail.ToResultError` / `ToErrorMessage` in `RoslynSentinel.Common` are the render-less kernel.
-- `ToolErrorMapper` is in `RoslynSentinel.Services.Core/ToolErrorMapper.cs`. It calls the kernel, then, for a `ToolException` with facts,
-  appends `HintDiscovery.RenderHints(...)` joined by one space. With no facts the message is unchanged and no discovery runs.
-- One throw site sets facts: `Engines.Basic/ThreadSafetyEngine.cs:130-133` (`ThreadSafetyHint`, rendered by
-  `Services.Basic/ThreadSafetyHintRendering.cs`). Where the named tool is not callable the sentence is omitted.
-- The render context is set per call at `Server.Advanced/ServiceRegistrationExtensionsBasic.cs:1032`.
+- `ToolException.Facts` (`RoslynSentinel.Common/ToolException.cs`) carries the facts; it is empty by default.
+- `ToolErrorDetail.ToResultError` / `ToErrorMessage` in `RoslynSentinel.Common` are the kernel; it copies no facts.
+- `ToolErrorMapper` is in `RoslynSentinel.Services.Core/ToolErrorMapper.cs`. `ToResultError` calls the kernel, then copies the exception's
+  facts onto the wire-ignored `ResultError.Facts`. It renders nothing. `ToErrorMessage` (bare string) drops the facts (`// TODO` there).
+- Sentences are appended above the tools: for a returned error by `Rendering/RenderingResultMarshaller.cs`, for an escaped exception by
+  `Server.Advanced/CallToolFailureHandler.cs` (`RenderFacts`). Mode `off` renders none.
+- One throw site sets facts: `Engines.Basic/ThreadSafetyEngine.cs` (`ThreadSafetyHint`, rendered by
+  `Rendering/ThreadSafetyHintRenderer.cs`). Where the named tool is not callable the sentence is omitted.
+- Each render point passes the `ActiveToolSurface` in a `RenderContext`; there is no ambient render state.
 
 ### Classes
 
 | Class | Meaning |
 | --- | --- |
-| mapper renders | goes through `ToolErrorMapper`; facts are rendered |
+| mapper renders | goes through `ToolErrorMapper`; facts are attached to the `ResultError` and rendered at a render point |
 | tool/server text, allowed | the Tools or Server layer writes the wire text itself |
 | engine text bypassing the mapper, accepted gap (Phase 5) | engine exception text reaches the wire without the mapper; facts would be lost |
 | accepted gap: un-rendered | uses the kernel by decision D-Q3 |
@@ -38,7 +40,7 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | --- | --- | --- |
 | 146 `ToolErrorMapper.ToResultError` call sites in tool projects: Tools.Basic 75, Tools.Advanced 61, Tools.Experimental 10 (for example `Tools.Basic/AdminTools.cs:496`, `Tools.Advanced/AdvancedRefactoringTools.cs:122`, `Tools.Experimental/CodeTransformTools.cs:196`) | see left | mapper renders |
 | Central call-tool filter, general branch | `Server.Advanced/CallToolFailureHandler.cs:78` | mapper renders |
-| `ToErrorMessage`, string stored in `OperationItemRecord.Reason` and `FailureDetail.Reason` | `Tools.Advanced/AsyncifyTools.cs:3955` | mapper renders (string form) |
+| `ToErrorMessage`, string stored in `OperationItemRecord.Reason` and `FailureDetail.Reason` | `Tools.Advanced/AsyncifyTools.cs:3955` | mapper string form: facts dropped |
 | Member replace / remove / add enum member: mapped, then a tool-layer hint appended (counted in the 146). Moved, see these anchors (was `:709,809,928`) | `Services.Basic/Refactoring/RefactoringStructuralService.cs:711-712,811-812,930-931` | mapper renders; tool-layer hint allowed |
 | Pre-image read and pre-validate catches, kernel call. Moved, see these anchors (was `:76,136`) | `Common/ValidateAndApplyService.cs:75,135` | accepted gap: un-rendered, no facts expected (hypothesis, from reading only) |
 | `JsonException` branch, `ex.Message` direct | `Server.Advanced/CallToolFailureHandler.cs:75` | tool/server text, allowed |
@@ -51,7 +53,7 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | ListWorkspaceSolutions result; LoadSolution timeout result | `Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs:283,875` | same |
 | Batch path: catches at `:304,435,563` call `AddEngineFailures` (`:177-190`, `perEditErrors.Add(ex.Message)` at `:189`), then `BatchFailureMessage.Compose` at `:318,466,577` | `Services.Basic/Refactoring/RefactoringStructuralService.cs` | engine text bypassing the mapper, accepted gap (Phase 5) |
 | `BatchEditFailure` record, and 24 construction sites feeding the batch path (for example `:313,320,337`) | `Common/ToolException.cs:346` (moved, was `:342`); `Engines.Basic/DeclarationModifierEngine.cs` | same; hints are lost twice (the per-edit catch builds a string, the tool layer re-catches) |
-| Re-throws that copy a message (list below) | see below | accepted gap (D-Q5): copy `EngineHints` when the area converts |
+| Re-throws that copy a message (list below) | see below | accepted gap (D-Q5): copy `Facts` when the area converts |
 | `Build` and `RunTest` `ToolException` and `Exception` catches build a `ResultError` directly | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:492,497,596,601` | Build/RunTest, deferred to 4.2 |
 | Build/RunTest throw texts (for example gate-busy throws) | `Engines.Basic/BuildEngine.cs:339`, `Engines.Basic/TestRunEngine.cs:228` | Build/RunTest, deferred to 4.2 |
 | `SubAgentLaunchException` (derives from `Exception`, `Tools.Advanced/SubAgentRunNaming.cs:73`) | `Tools.Advanced/SubAgentService.cs:106`, `Tools.Advanced/SubAgentEvalService.cs:91` | out of the exception family, no action |
@@ -68,7 +70,7 @@ The `ToolNotFoundException` catches in `Build` and `RunTest` (`WorkspaceBuildTes
 
 ### Re-throw sites (D-Q5)
 
-A re-throw builds a new exception from the old message, so `EngineHints` is dropped unless copied. The base has only
+A re-throw builds a new exception from the old message, so `Facts` is dropped unless copied. The base has only
 `ctor(string)`; no wrapping constructor exists. These sites stay untouched until their area converts.
 
 | file:line | Note |
@@ -91,7 +93,7 @@ and `Tools.Advanced/AsyncifyTools.cs`), and flows through other variable names d
 ## Usage
 
 Before converting a throw site to facts, find every route that site can take (search its callers for `catch`) and check the class
-here. Only "mapper renders" routes deliver the rendered sentence. There is no drift test for this list (D-Q7), so re-verify the
+here. Only "mapper renders" routes (and the central filter) deliver the rendered sentence. There is no drift test for this list (D-Q7), so re-verify the
 anchors before relying on them.
 
 Counts can be re-checked with `Search(mode: "text", query: "ToolErrorMapper\.ToResultError\(", fileGlob: "RoslynSentinel.Tools.Basic/**/*.cs")`
@@ -100,5 +102,5 @@ Counts can be re-checked with `Search(mode: "text", query: "ToolErrorMapper\.ToR
 ## Gotchas
 
 - A per-edit or per-item catch that turns an exception into a string loses the facts even if the outer layer later uses the mapper.
-- A re-throw loses `EngineHints` silently; nothing checks it.
-- `ToolErrorDetail` in `Common` builds the same `ResultError` as the mapper but never renders; a new caller of it is an un-rendered route.
+- A re-throw loses `Facts` silently; nothing checks it.
+- `ToolErrorDetail` in `Common` builds the same `ResultError` as the mapper but copies no facts; a new caller of it is an un-rendered route.

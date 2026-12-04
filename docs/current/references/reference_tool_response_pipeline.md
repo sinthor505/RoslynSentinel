@@ -66,8 +66,10 @@ or off. `LargeResultHelper` resolves it:
 
 In order:
 
-1. `ForwardGuidance` hands the never-serialized `GuidanceHint` to the telemetry collector. Then `WithNotFoundNotes` adds any
-   `NotFoundEvidence` findings to a not-found error, through `IFindingsEnvelope` (filter 8 below covers the thrown form).
+0. Before this method, `RenderingResultMarshaller` (`RoslynSentinel.Rendering`, the registered `IToolResultMarshaller`) renders the
+   envelope's `Facts`: `NextCall` entries into a success envelope's `hints`, sentences appended to an error message.
+1. `WithNotFoundNotes` adds any `NotFoundEvidence` findings to a not-found error, through `IFindingsEnvelope` (filter 8 below covers
+   the thrown form).
 2. `Passthrough`: `null`, `string`, `ContentBlock`, `AIContent`, `CallToolResult` and enumerables of the content types
    are returned unchanged and never cut. Anything else is serialized once with the tool's wire options, by default
    `McpJsonUtilities.DefaultOptions` (camelCase, nulls omitted), not `SharedJsonOptions`.

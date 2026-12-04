@@ -116,7 +116,7 @@ supports ("I need to confirm the container exists and the name matches") rather 
 ### Why this blocks on the error-code audit
 
 This constraint makes the proposal dependent on
-[`proposal_tool_error_code_taxonomy.md`](proposal_tool_error_code_taxonomy.md). A code that means
+[`proposal_tool_error_code_taxonomy.md`](closed/proposal_tool_error_code_taxonomy.md). A code that means
 exactly one real failure mode can carry one honest guidance string. A catch-all cannot carry any —
 and `ToolErrorMapper.ToCodeAndMessage` (`RoslynSentinel.Common/ToolException.cs:167-180`) currently
 collapses every non-`ToolException` failure into `ToolErrorCode.Exception`, which is exactly the
@@ -225,7 +225,7 @@ injection (every call produces exactly one short sentence) is bounded and stays 
   (read-only calls arguably need no state assertion, and would be the bulk of the volume).
 - Guidance string authorship: written per code during the taxonomy audit, or added lazily per tool as
   each is touched — mirrors the same open question in
-  [`proposal_tool_error_code_taxonomy.md`](proposal_tool_error_code_taxonomy.md).
+  [`proposal_tool_error_code_taxonomy.md`](closed/proposal_tool_error_code_taxonomy.md).
 - Interaction with the existing `RepeatedToolFailure` breaker: does an escalation injection reset it,
   extend it, or leave it untouched?
 
@@ -291,6 +291,6 @@ first resample at K=3 had no seeded repeat and is not evidence either way.
 ## Status
 
 Design proposal only — not yet implemented. The "Loop breaking" slice above is approved (2026-11-10). Depends on
-[`proposal_tool_error_code_taxonomy.md`](proposal_tool_error_code_taxonomy.md)'s audit for
+[`proposal_tool_error_code_taxonomy.md`](closed/proposal_tool_error_code_taxonomy.md)'s audit for
 per-code guidance to be honest. Motivated by the competence step-change observed between
 early-September model-eval fixtures and PlanStepRunner run `20260911-205633-213`.

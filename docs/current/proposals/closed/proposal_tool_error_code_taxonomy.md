@@ -1,5 +1,7 @@
 # Tool return/error code taxonomy for locating and counting tool responses
 
+**Status:** SUPERSEDED 2026-12-04. Folded into plan_render_hints_at_top_layer (Q24, D24, D25): error code plus a typed TargetKind, no numeric scheme. Code unification runs in slices (Git codes in Phase 4.1c, legacy literals and the EngineError fold in a small plan, not-found builders in Phase 5). The generic-Exception audit below is not part of those slices; per-tool error counts by code exist in McpServerStatus toolTelemetry.
+
 ## Motivation
 
 Andrew raised (2026-09-11/12): we need a way to easily locate and count tool responses/errors
@@ -75,11 +77,11 @@ Substantively: codes are the axis to *aggregate across* tools ("how many `NotFou
 run, across all tools"), which per-tool code types fragment. Tool identity is already free at the
 filter chokepoint, so `(toolName, errorCode)` gives per-tool grouping without duplicating the code
 space. Recommended instead: keep codes shared and flat, and split the **guidance registry** per tool
-— see [`proposal_first_person_turn_injection.md`](proposal_first_person_turn_injection.md).
+— see [`proposal_first_person_turn_injection.md`](../proposal_first_person_turn_injection.md).
 
 ## Consumer of this work
 
-[`proposal_first_person_turn_injection.md`](proposal_first_person_turn_injection.md) depends on this
+[`proposal_first_person_turn_injection.md`](../proposal_first_person_turn_injection.md) depends on this
 audit: it injects per-code remediation guidance into the agentic loop phrased as the model's own
 first-person statement, which is only honest if a code means exactly one real failure mode. The
 generic-`Exception` collapse at `ToolException.cs:167-180` is precisely the bucket that would force
