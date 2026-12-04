@@ -1,10 +1,12 @@
+using RoslynSentinel.Common.EngineHints;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>
 /// The exception-side counterpart of <see cref="IOperationResult"/>: a failure carried by an exception. Implemented by
 /// ToolException and by the wire ResultError.
 /// </summary>
-public interface IOperationError
+public interface IOperationError : IHasFacts
 {
     /// <summary>The stable error code naming the failure cause.</summary>
     string ErrorCode
@@ -29,4 +31,7 @@ public interface IOperationError
     {
         get;
     }
+
+    /// <summary>Typed facts a layer above turns into hints; empty unless the implementer declares its own.</summary>
+    IReadOnlyList<IEngineHint> IHasFacts.Facts => [];
 }

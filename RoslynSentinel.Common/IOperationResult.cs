@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.EngineHints;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>
@@ -12,7 +14,7 @@ namespace RoslynSentinel.Common;
 /// means an exception was thrown; a returned result describes an operation that ran. A wrapper or a type with no
 /// status of its own may store its flag by implementing <see cref="IsError"/> itself, which overrides the default.
 /// </remarks>
-public interface IOperationResult
+public interface IOperationResult : IHasFacts
 {
     /// <summary>The canonical outcome.</summary>
     ResultStatus Status
@@ -22,4 +24,7 @@ public interface IOperationResult
 
     /// <summary>True when the operation did not succeed. Derived from <see cref="Status"/>; matches the MCP <c>isError</c> flag.</summary>
     bool IsError => Status.IsErrorStatus();
+
+    /// <summary>Typed facts a layer above turns into hints; empty unless the implementer declares its own.</summary>
+    IReadOnlyList<IEngineHint> IHasFacts.Facts => [];
 }

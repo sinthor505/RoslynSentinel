@@ -263,6 +263,12 @@ public interface IFindingsEnvelope
 
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its findings.</summary>
     object WithAddedFindings(IReadOnlyList<Finding> extra);
+
+    /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its hints.</summary>
+    object WithAddedHints(IReadOnlyList<ResponseHint> extra);
+
+    /// <summary>A copy of this result whose error message is <paramref name="rewrite"/> applied to the current message.</summary>
+    object WithErrorMessageRewritten(Func<string, string> rewrite);
 }
 
 /// <summary>
@@ -425,6 +431,17 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// <inheritdoc />
     public object WithAddedFindings(IReadOnlyList<Finding> extra) => this with { Findings = [.. Findings, .. extra] };
 
+    /// <inheritdoc />
+    public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => throw new NotImplementedException(); // TODO implement (Step 5b)
+
+    /// <inheritdoc />
+    public object WithErrorMessageRewritten(Func<string, string> rewrite) => throw new NotImplementedException(); // TODO implement (Step 5b)
+
+    /// <summary>The facts of <see cref="SuccessData"/>, else of <see cref="ErrorData"/>. Not serialized.</summary>
+    // TODO SuccessData that carries no facts of its own hides ErrorData facts on a failure that has both (plan_render_hints_at_top_layer Step 3a formula).
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => (SuccessData as IHasFacts)?.Facts ?? (ErrorData as IHasFacts)?.Facts ?? [];
+
     /// <summary>
     /// Total number of records before pagination was applied.
     /// Null when result is a summary (<c>summarize=true</c>) or when paging was not used.
@@ -510,6 +527,10 @@ public record ResultError(
     /// <summary>Non-fatal observations for this error. Lifted into <see cref="SentinelCallToolResult{TSuccess,TError}.Findings"/>, so it is never serialized inside errorData.</summary>
     [JsonIgnore]
     public IReadOnlyList<Finding>? Findings { get; init; }
+
+    /// <summary>Typed facts a layer above turns into hints. Not serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 }
 
 // ── Large-result descriptor ───────────────────────────────────────────────────
