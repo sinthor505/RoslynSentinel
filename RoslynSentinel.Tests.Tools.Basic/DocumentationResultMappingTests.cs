@@ -1,7 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Docs;
-using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -163,7 +162,7 @@ public sealed class DocumentationResultMappingTests
     [Test]
     public void Build_NonHintTypes_SuccessDataIsTheSameInstance()
     {
-        // With no Facts, ToolResultBuilder.Build does not call an applier, so the DTO itself is the SuccessData.
+        // A success result is not copied, so the DTO itself is the SuccessData.
         var read = new DocReadResult { Found = true, Filename = "a.md" };
         var write = new DocWriteResult { IsError = false, Filename = "a.md" };
         var list = new DocListResult { Count = 0 };
@@ -171,12 +170,12 @@ public sealed class DocumentationResultMappingTests
         var id = new DocTrailerIdResult { Id = "a" };
         var close = new DocCloseResult { Id = "a" };
 
-        var builtRead = ToolResultBuilder.Build(read, DocumentationService.Fold);
-        var builtWrite = ToolResultBuilder.Build(write, DocumentationService.Fold);
-        var builtList = ToolResultBuilder.Build(list, DocumentationService.Fold);
-        var builtScan = ToolResultBuilder.Build(scan, DocumentationService.Fold);
-        var builtId = ToolResultBuilder.Build(id, DocumentationService.Fold);
-        var builtClose = ToolResultBuilder.Build(close, DocumentationService.Fold);
+        var builtRead = Build(read);
+        var builtWrite = Build(write);
+        var builtList = Build(list);
+        var builtScan = Build(scan);
+        var builtId = Build(id);
+        var builtClose = Build(close);
 
         Assert.That(builtRead.IsError, Is.False);
         Assert.That(builtRead.SuccessData, Is.SameAs(read));
@@ -190,5 +189,13 @@ public sealed class DocumentationResultMappingTests
         Assert.That(builtId.SuccessData, Is.SameAs(id));
         Assert.That(builtClose.IsError, Is.False);
         Assert.That(builtClose.SuccessData, Is.SameAs(close));
+    }
+
+    private static SentinelCallToolResult<object> Build(object core)
+    {
+        var error = DocumentationService.Fold(core);
+        return error is null
+            ? new SentinelCallToolResult<object> { IsError = false, SuccessData = core }
+            : new SentinelCallToolResult<object> { IsError = true, ErrorData = error };
     }
 }

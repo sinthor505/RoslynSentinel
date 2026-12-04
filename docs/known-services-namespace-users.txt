@@ -10,7 +10,6 @@ RoslynSentinel.Common/AppliedChangeSummary.cs
 RoslynSentinel.Common/DocumentLookup.cs
 RoslynSentinel.Common/DriftMessages.cs
 RoslynSentinel.Common/FileNotFoundMessage.cs
-RoslynSentinel.Common/GuidanceHint.cs
 RoslynSentinel.Common/CallGuards/HaltInfo.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
@@ -18,7 +17,6 @@ RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/NameTargetLookup.cs
 RoslynSentinel.Common/CallGuards/OrientationCircuitBreaker.cs
 RoslynSentinel.Common/PersistentWorkspaceManager.cs
-RoslynSentinel.Common/SentinelCallToolResult.cs
 RoslynSentinel.Common/SolutionLoadState.cs
 RoslynSentinel.Common/SymbolNotFoundDetail.cs
 RoslynSentinel.Common/SymbolValidator.cs

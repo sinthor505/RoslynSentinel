@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Step 7 (D27, D29, D38): facts survive the envelope and the documentation fold. Built by hand and through the documentation
-// service, not through ToolResultBuilder (Step 9b deletes it).
+// service.
 [TestFixture]
 [Category("DocumentationTools")]
 public sealed class DocumentationFoldFactsTests

@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
 
@@ -361,14 +360,6 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public PagingHints? Paging { get; init; }
-
-    /// <summary>
-    /// Server-side route for a result to name the tools it suggests next when the suggestion is not built through
-    /// <see cref="ToolCallHint"/> (guidance-adherence telemetry; see <see cref="GuidanceHint"/>). Not serialized.
-    /// <c>ToolResultMarshaller</c> forwards it into the open <see cref="ToolGuidanceCollector"/>. Null means none.
-    /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public GuidanceHint? GuidanceHint { get; init; }
 
     private List<(string Name, object Payload)>? _detached;
 

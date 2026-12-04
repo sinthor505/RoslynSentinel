@@ -127,7 +127,7 @@ public static class ToolTelemetryRecorder
         }
     }
 
-    // Opens the per-call collector that ToolCallHint (and the marshaller's GuidanceHint route) record into; null if opening
+    // Opens the per-call collector that ToolCallHint records into; null if opening
     // somehow fails, in which case the call simply goes untracked. Never throws.
     private static ToolGuidanceCollector? OpenCollector()
     {

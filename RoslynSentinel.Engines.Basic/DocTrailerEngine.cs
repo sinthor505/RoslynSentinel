@@ -110,10 +110,6 @@ public sealed record DocTrailerIdResult : IHasFacts
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 
-    /// <summary>True once <see cref="Facts"/> have been rendered into <see cref="Message"/>; never serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool HintsRendered { get; init; }
-
     /// <summary>Actionable failure text (invalid ID, git or docs/ problem); null otherwise.</summary>
     public string? Error
     {
@@ -1014,10 +1010,6 @@ public sealed record DocCloseResult : IHasFacts
     /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-
-    /// <summary>True once <see cref="Facts"/> have been rendered into <see cref="Error"/>; never serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool HintsRendered { get; init; }
 
     /// <summary>Actionable failure text; null on success.</summary>
     public string? Error

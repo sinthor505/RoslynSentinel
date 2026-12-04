@@ -1035,11 +1035,6 @@ public static class RoslynSentinelServiceExtensionsBasic
 #pragma warning restore CS0618
                     // True when the manager reports no recorded reload failure, false when one is recorded, null (unknown) with no manager.
                     () => context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>() is { } provider ? provider.ReloadFailure is null : null);
-                // Each call overwrites the ambient render context (D-Q99); a null surface leaves it null, which means everything is callable.
-                var surface = context.Server.Services?.GetService<ActiveToolSurface>();
-                HintRenderContext.Current = surface is null ? null : surface.IsCallable;
-                var hintLoggerFactory = context.Server.Services?.GetService<ILoggerFactory>();
-                HintRenderingGuard.Warn ??= message => hintLoggerFactory?.CreateLogger("RoslynSentinel.HintRendering").LogWarning("{Message}", message);
                 return await next(context, cancellationToken);
             }));
     }

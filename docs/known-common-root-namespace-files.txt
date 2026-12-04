@@ -39,7 +39,6 @@ RoslynSentinel.Common/FileLineChange.cs
 RoslynSentinel.Common/FileMoveMemory.cs
 RoslynSentinel.Common/FileNotFoundMessage.cs
 RoslynSentinel.Common/Finding.cs
-RoslynSentinel.Common/GuidanceHint.cs
 RoslynSentinel.Common/HealthReport.cs
 RoslynSentinel.Common/IBackgroundReloadSource.cs
 RoslynSentinel.Common/IKnownToolClassNames.cs

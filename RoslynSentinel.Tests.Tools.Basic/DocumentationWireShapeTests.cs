@@ -5,26 +5,24 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Docs;
-using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// D-Q125: the trailer results carry engine-only members (Facts, HintsRendered, Outcome) that must never reach the wire.
+// D-Q125: the trailer results carry engine-only members (Facts, Outcome) that must never reach the wire.
 // Each test marshals a built SentinelCallToolResult<object> through ToolResultMarshaller with the wire options and checks the
 // property names of the whole JSON tree. A control property is asserted present first, so the absence check is not vacuous.
 [TestFixture]
 [Category("DocumentationTools")]
 public sealed class DocumentationWireShapeTests
 {
-    private static readonly string[] EngineOnlyNames = ["facts", "hintsRendered", "outcome"];
-    // TODO test names below still say "EngineHints" (now Facts); rename when HintsRendered is removed (plan_render_hints_at_top_layer Step 9b)
+    private static readonly string[] EngineOnlyNames = ["facts", "outcome"];
 
     [Test]
-    public async Task WireShape_DocTrailerScanResult_OmitsEngineHintsHintsRenderedOutcome()
+    public async Task WireShape_DocTrailerScanResult_OmitsFactsAndOutcome()
     {
         var core = new DocTrailerScanResult { DocsScanned = 3, Outcome = DocumentationOutcome.Scanned };
-        var built = ToolResultBuilder.Build(core, DocumentationService.Fold);
+        var built = Build(core);
 
         var names = await MarshalPropertyNamesAsync(built);
 
@@ -36,7 +34,7 @@ public sealed class DocumentationWireShapeTests
     }
 
     [Test]
-    public async Task WireShape_DocTrailerIdResult_OmitsEngineHintsHintsRenderedOutcome()
+    public async Task WireShape_DocTrailerIdResult_OmitsFactsAndOutcome()
     {
         // IdNotFound stays a fact on a success result; the hint itself is rendered by the marshaller, not by the builder.
         var core = new DocTrailerIdResult
@@ -45,7 +43,7 @@ public sealed class DocumentationWireShapeTests
             Outcome = DocumentationOutcome.IdNotFound,
             Facts = [new DocHint(DocHintKey.IdNotFound)],
         };
-        var built = ToolResultBuilder.Build(core, DocumentationService.Fold);
+        var built = Build(core);
         Assert.That(built.IsError, Is.False);
         Assert.That(((DocTrailerIdResult)built.SuccessData!).Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.IdNotFound), "precondition: the fact is on the result");
 
@@ -59,7 +57,7 @@ public sealed class DocumentationWireShapeTests
     }
 
     [Test]
-    public async Task WireShape_DocCloseResult_OmitsEngineHintsHintsRenderedOutcome()
+    public async Task WireShape_DocCloseResult_OmitsFactsAndOutcome()
     {
         // A CloseIdNotFound fact with Error null would make the result an error, which has no id on the wire, so this case uses
         // IdNotFound, which keeps the result a success.
@@ -69,7 +67,7 @@ public sealed class DocumentationWireShapeTests
             Outcome = DocumentationOutcome.Closed,
             Facts = [new DocHint(DocHintKey.IdNotFound)],
         };
-        var built = ToolResultBuilder.Build(core, DocumentationService.Fold);
+        var built = Build(core);
         Assert.That(built.IsError, Is.False);
         Assert.That(((DocCloseResult)built.SuccessData!).Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.IdNotFound), "precondition: the fact is on the result");
 
@@ -80,6 +78,14 @@ public sealed class DocumentationWireShapeTests
         {
             Assert.That(names, Does.Not.Contain(engineOnly));
         }
+    }
+
+    private static SentinelCallToolResult<object> Build(object core)
+    {
+        var error = DocumentationService.Fold(core);
+        return error is null
+            ? new SentinelCallToolResult<object> { IsError = false, SuccessData = core }
+            : new SentinelCallToolResult<object> { IsError = true, ErrorData = error };
     }
 
     private static async Task<HashSet<string>> MarshalPropertyNamesAsync(SentinelCallToolResult<object> result)

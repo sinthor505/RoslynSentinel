@@ -5,7 +5,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using Microsoft.Extensions.Logging;
-using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Docs;
@@ -525,11 +524,14 @@ public class DocumentationService
     CancellationToken cancellationToken = default)
     {
         var core = ProjectDocCore(reason, action, docType, name, content, cancellationToken);
-        return ToolResultBuilder.Build(core, Fold);
+        var error = Fold(core);
+        return error is null
+            ? new SentinelCallToolResult<object> { IsError = false, SuccessData = core }
+            : new SentinelCallToolResult<object> { IsError = true, ErrorData = error };
     }
 
     /// <summary>
-    /// The error rule for <see cref="ToolResultBuilder.Build{T}"/>: returns the <see cref="ResultError"/> for a failed
+    /// The error rule for <see cref="ProjectDocTool"/>: returns the <see cref="ResultError"/> for a failed
     /// <see cref="ProjectDocCore"/> result, or null when the DTO is the success data. The read, write and list results carry
     /// their own Code/Message; the trailer scan, ID and close results fail exactly when Error is set (never from message
     /// text or Outcome). The error carries the core's facts (IHasFacts.Facts).
