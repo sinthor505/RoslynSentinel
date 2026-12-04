@@ -1,6 +1,6 @@
 # Plan: Render engine hints in one layer above the tools
 
-**Status:** IN PROGRESS 2026-12-03. Steps 1a-2 done (d3a36706, 0b817235, 610bb39c, cf65302a, 8a659e3d). Hints render in a new
+**Status:** IN PROGRESS 2026-12-03. Steps 1a-4b done (last: c710c264). Hints render in a new
 `RoslynSentinel.Rendering` project from typed facts ([plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md)
 runs after this one).
 
@@ -332,6 +332,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 3a - `Facts` on the outcome interfaces and the envelope (contract)
+- Done: 04b50398
 - Files: `RoslynSentinel.Common/IOperationResult.cs` (:15-25), `RoslynSentinel.Common/IOperationError.cs` (:7-32),
   `RoslynSentinel.Common/SentinelCallToolResult.cs`
 - Depends on: 2
@@ -351,6 +352,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 3b - `ResponseHint` call fields and the CallArgs contracts (D39, D30, D36)
+- Done: bec36d55
 - Files: `RoslynSentinel.Common/ResponseHint.cs`, `RoslynSentinel.Common/ToolSurface/CallArgs/IToolCallArgs.cs` (new),
   `RoslynSentinel.Common/ToolSurface/CallArgs/CallArg.cs` (new)
 - Depends on: none (pairs with 3a: disjoint files)
@@ -366,6 +368,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 4a - Rendering contract skeleton, part 1
+- Done: 18045ee9
 - Files (new, `RoslynSentinel.Rendering/`): `FactRenderer.cs`, `RenderContext.cs`, `CallBuilder.cs`
 - Depends on: 1a, 3b
 - Effect: text-neutral (no callers).
@@ -383,6 +386,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 4b - Rendering contract skeleton, part 2
+- Done: c710c264
 - Files (new, `RoslynSentinel.Rendering/`): `FactRenderDispatcher.cs`, `RenderingResultMarshaller.cs`,
   `RenderingServiceCollectionExtensions.cs`
 - Depends on: 4a
