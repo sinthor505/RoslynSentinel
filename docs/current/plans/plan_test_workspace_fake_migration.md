@@ -339,9 +339,12 @@ Tiers are 0-based in `.claude/implementer-tiers.json`: D1 = 3 files, 15 edits, 3
 - 2026-12-04 Step 9b Server: ToolCallEchoFilterTests, RelativePathInputAuditTests, ToolArgumentCaseNormalizationTests,
   HaltStampFilterTests, OrientationBreakerFilterTests, WorkspaceStaleStampFilterTests converted to the pilot pattern (probe
   files also written to the temp dir where a test reads disk); with the pilot 49/49 in 41 s including the build (nightly
-  testSec for these fixtures was about 105 s). Static-option [NonParallelizable] kept (roslynsentinel-90 Phase 2). Left for
-  a later slice: ToolParameterAliasTests (move its host-free table tests out first), WirePathRelativize*, GetFileOutlinePaging*,
-  ErrorPolicySymbolNotFoundPipelineTests, the five Server status files.
+  testSec for these fixtures was about 105 s). Static-option [NonParallelizable] kept (roslynsentinel-90 Phase 2).
+  Then ToolParameterAliasTests (nightly 77.6 s), GetFileOutlinePagingTests, WirePathRelativizeFilterTests and
+  ErrorPolicySymbolNotFoundPipelineTests: 43/43 in 39 s including the build; all ratchet tests pass (93, 1 skipped).
+  Only McpTasksHarnessBulkCommentTests still loads ContosoOrders in Tests.Server (reload is its subject). Left: the five Server
+  status files (pass null for the reload-failure provider, or the fake now implements it), ToolParameterAlias host-free table
+  tests could move to a host-free class.
 - 2026-12-04 Step 7c follow-up: [NonParallelizable] and the leak guard removed from BatteryNineteen, TwentyOne, TwentyThree,
   ThirtyOne, ThirtyThree (Tools.Advanced 548/548 twice).
 

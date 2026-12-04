@@ -29,7 +29,6 @@ public class WirePathRelativizeFilterTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
 
     // The offload tests here cover the generic offload filter, which stays the backstop until plan_wire_result_marshaller.md Step 10.
     // With the marshaller default on (Step 6) a hooked tool's oversized result is fitted before the filter sees it, so pin mode off.
@@ -45,7 +44,10 @@ public class WirePathRelativizeFilterTests
     {
         _previousMarshallerMode = Environment.GetEnvironmentVariable(ResultMarshallerOptions.EnvVarName);
         Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, "off");
-        _fixture = new TestSolutionFixture();
+        // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "WirePathRelativizeFilterTests_" + Guid.NewGuid().ToString("N"));
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        Directory.CreateDirectory(projectDirectory);
 
         var callers = Enumerable.Range(0, OffloadCallerCount)
             .Select(i => $"    public void RelativizeTestCaller{i}() {{ RelativizeTestTarget(); }}")
@@ -58,14 +60,8 @@ public class WirePathRelativizeFilterTests
                      string.Join(Environment.NewLine, callers) + Environment.NewLine +
                      "}" + Environment.NewLine;
 
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(
-                seedWorkspaceManager,
-                Path.Combine("ContosoOrders.Core", "WirePathRelativizeProbe.cs"),
-                source,
-                reloadSolution: false);
-        }
+        var probePath = Path.Combine(projectDirectory, "WirePathRelativizeProbe.cs");
+        File.WriteAllText(probePath, source);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -84,6 +80,11 @@ public class WirePathRelativizeFilterTests
         }
 
         _host = hostBuilder.Build();
+        var workspaceManager = _host.Services.GetRequiredService<IWorkspaceManager>();
+        workspaceManager.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        workspaceManager.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"),
+            new[] { ("WirePathRelativizeProbe.cs", source, probePath) }));
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -92,14 +93,9 @@ public class WirePathRelativizeFilterTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise the filter without a loaded solution.");
     }
+
+    private string _solutionDirectory = null!;
 
     [TearDown]
     public async Task TearDown()
@@ -107,7 +103,14 @@ public class WirePathRelativizeFilterTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
         Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
     }
 
@@ -139,7 +142,7 @@ public class WirePathRelativizeFilterTests
         Assert.That(responseBody.ContainsKey("solutionRoot"), Is.True, "Response must contain top-level solutionRoot property.");
         var solutionRoot = responseBody["solutionRoot"]!.GetValue<string>();
 
-        var expectedRoot = _fixture.SolutionDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var expectedRoot = _solutionDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var actualRoot = solutionRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
         Assert.That(actualRoot, Is.EqualTo(expectedRoot).IgnoreCase,
@@ -305,7 +308,7 @@ public class WirePathRelativizeFilterTests
         Assert.That(byFile, Is.Not.Empty, "byFile array must have entries.");
 
         // Find the raw file written by the offload filter.
-        var largeResultsDir = Path.Combine(_fixture.SolutionDirectory, ".roslynsentinel", "largeresults");
+        var largeResultsDir = Path.Combine(_solutionDirectory, ".roslynsentinel", "largeresults");
         Assert.That(Directory.Exists(largeResultsDir), Is.True, $"Large results directory must exist: {largeResultsDir}");
 
         // Find the most recently created file.

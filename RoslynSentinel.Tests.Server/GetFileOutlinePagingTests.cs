@@ -28,7 +28,6 @@ public class GetFileOutlinePagingTests
 
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
 
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
 
@@ -37,7 +36,10 @@ public class GetFileOutlinePagingTests
     {
         _previousMarshallerMode = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName);
         Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, "on");
-        _fixture = new TestSolutionFixture();
+        // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "GetFileOutlinePagingTests_" + Guid.NewGuid().ToString("N"));
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        Directory.CreateDirectory(projectDirectory);
 
         // Two classes of MembersPerType one-line methods each: the GetFileOutline response is well over the Default inline budget.
         var bigOne = Enumerable.Range(0, MembersPerType).Select(i => $"    public void BigOneM{i}() {{ }}");
@@ -52,14 +54,8 @@ public class GetFileOutlinePagingTests
                      string.Join(Environment.NewLine, bigTwo) + Environment.NewLine +
                      "}" + Environment.NewLine;
 
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(
-                seedWorkspaceManager,
-                SeedRelativePath,
-                source,
-                reloadSolution: false);
-        }
+        var seededPath = Path.Combine(_solutionDirectory, SeedRelativePath);
+        File.WriteAllText(seededPath, source);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -78,6 +74,11 @@ public class GetFileOutlinePagingTests
         }
 
         _host = hostBuilder.Build();
+        var workspaceManager = _host.Services.GetRequiredService<IWorkspaceManager>();
+        workspaceManager.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        workspaceManager.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"),
+            new[] { ("OutlineBigClasses.cs", source, seededPath) }));
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -86,13 +87,9 @@ public class GetFileOutlinePagingTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise the outline paging without a loaded solution.");
     }
+
+    private string _solutionDirectory = null!;
 
     [TearDown]
     public async Task TearDown()
@@ -100,7 +97,14 @@ public class GetFileOutlinePagingTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
         Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
     }
 
@@ -123,7 +127,7 @@ public class GetFileOutlinePagingTests
     public async Task TwoLargeClassesOutline_PagesByMember_AndGetLargeResultReturnsTheRest_ModeOn()
     {
         var cancellationToken = TestContext.CurrentContext.CancellationToken;
-        var seededPath = Path.Combine(_fixture.SolutionDirectory, SeedRelativePath);
+        var seededPath = Path.Combine(_solutionDirectory, SeedRelativePath);
 
         var outlineResult = await _client.CallToolAsync(
             "GetFileOutline",

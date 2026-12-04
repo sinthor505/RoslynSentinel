@@ -29,7 +29,7 @@ public class ToolParameterAliasTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    private string _solutionDirectory = null!;
     private string _seededFilePath = null!;
 
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
@@ -46,7 +46,9 @@ public class ToolParameterAliasTests
     [SetUp]
     public async Task SetUp()
     {
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "ToolParameterAliasTests_" + Guid.NewGuid().ToString("N"));
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        Directory.CreateDirectory(Path.Combine(projectDirectory, OtherFolderName));
 
         var source = "namespace ContosoOrders.Core;" + Environment.NewLine +
                      "public class ParameterAliasProbe" + Environment.NewLine +
@@ -56,24 +58,16 @@ public class ToolParameterAliasTests
                      $"    // {SharedToken}" + Environment.NewLine +
                      "}" + Environment.NewLine;
 
-        var relativeFilePath = Path.Combine("ContosoOrders.Core", "ParameterAliasProbe.cs");
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(seedWorkspaceManager, relativeFilePath, source, reloadSolution: false);
+        var otherSource = "namespace ContosoOrders.Core;" + Environment.NewLine +
+                          "public class ParameterAliasOther" + Environment.NewLine +
+                          "{" + Environment.NewLine +
+                          $"    // {SharedToken}" + Environment.NewLine +
+                          "}" + Environment.NewLine;
 
-            var otherSource = "namespace ContosoOrders.Core;" + Environment.NewLine +
-                              "public class ParameterAliasOther" + Environment.NewLine +
-                              "{" + Environment.NewLine +
-                              $"    // {SharedToken}" + Environment.NewLine +
-                              "}" + Environment.NewLine;
-            await _fixture.AddFileToSolution(
-                seedWorkspaceManager,
-                Path.Combine("ContosoOrders.Core", OtherFolderName, "ParameterAliasOther.cs"),
-                otherSource,
-                reloadSolution: false);
-        }
-
-        _seededFilePath = Path.Combine(_fixture.SolutionDirectory, relativeFilePath);
+        _seededFilePath = Path.Combine(projectDirectory, "ParameterAliasProbe.cs");
+        var otherFilePath = Path.Combine(projectDirectory, OtherFolderName, "ParameterAliasOther.cs");
+        File.WriteAllText(_seededFilePath, source);
+        File.WriteAllText(otherFilePath, otherSource);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -92,6 +86,18 @@ public class ToolParameterAliasTests
         }
 
         _host = hostBuilder.Build();
+
+        var workspace = _host.Services.GetRequiredService<IWorkspaceManager>();
+        workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core",
+            Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"),
+            new[]
+            {
+                ("ParameterAliasProbe.cs", source, _seededFilePath),
+                ("ParameterAliasOther.cs", otherSource, otherFilePath),
+            }));
+
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -100,12 +106,6 @@ public class ToolParameterAliasTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise aliases without a loaded solution.");
     }
 
     [TearDown]
@@ -114,7 +114,13 @@ public class ToolParameterAliasTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
     }
 
     [Test]
@@ -540,7 +546,7 @@ public class ToolParameterAliasTests
                 ["reason"] = "test message",
                 ["mode"] = "text",
                 ["query"] = SharedToken,
-                ["path"] = Path.Combine(_fixture.SolutionDirectory, "ContosoOrders.Core", OtherFolderName),
+                ["path"] = Path.Combine(_solutionDirectory, "ContosoOrders.Core", OtherFolderName),
             }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 

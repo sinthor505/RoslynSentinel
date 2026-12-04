@@ -29,7 +29,6 @@ public class ErrorPolicySymbolNotFoundPipelineTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private RoslynSentinel.Tests.TestSolutionFixture _fixture = null!;
     private bool _hostRunning;
 
     // "Workspace" enables WorkspaceReadNavigationTools, which declares the real Search tool.
@@ -38,16 +37,31 @@ public class ErrorPolicySymbolNotFoundPipelineTests
     [SetUp]
     public async Task SetUp()
     {
-        _fixture = new RoslynSentinel.Tests.TestSolutionFixture();
+        // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "ErrorPolicySymbolNotFoundPipelineTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(_solutionDirectory, "ContosoOrders.Core"));
+        File.WriteAllText(Path.Combine(_solutionDirectory, "ContosoOrders.Core", "Probe.cs"), ProbeSource);
         await StartHostAsync("pointer");
     }
+
+    // Minimal in-memory document; the missing-method search only needs a loaded solution to miss against.
+    private static readonly string ProbeSource = "namespace ContosoOrders.Core;" + Environment.NewLine + "public class Probe { }" + Environment.NewLine;
+
+    private string _solutionDirectory = null!;
 
     [TearDown]
     public async Task TearDown()
     {
         await StopHostAsync();
         ErrorPolicyOptions.Configure(new[] { "--error-policy-mode=off" });
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
     }
 
     [Test]
@@ -104,11 +118,14 @@ public class ErrorPolicySymbolNotFoundPipelineTests
         }
 
         _host = hostBuilder.Build();
+        var workspaceManager = _host.Services.GetRequiredService<IWorkspaceManager>();
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        workspaceManager.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        workspaceManager.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"),
+            new[] { ("Probe.cs", ProbeSource, Path.Combine(projectDirectory, "Probe.cs")) }));
         _ = _host.RunAsync();
         _hostRunning = true;
-
-        var workspaceManager = _host.Services.GetRequiredService<IWorkspaceManager>();
-        await workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, TestContext.CurrentContext.CancellationToken);
 
         var clientTransport = new StreamClientTransport(
             serverInput: clientToServer.Writer.AsStream(),
