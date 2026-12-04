@@ -1,6 +1,6 @@
 # Plan: Render engine hints in one layer above the tools
 
-**Status:** IN PROGRESS 2026-12-03. Steps 1a-4b done (last: c710c264). Hints render in a new
+**Status:** IN PROGRESS 2026-12-03. Steps 1a-6 done (last: 331db51f). Hints render in a new
 `RoslynSentinel.Rendering` project from typed facts ([plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md)
 runs after this one).
 
@@ -406,6 +406,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 5a - Implement the call builder and the dispatcher
+- Done: d51a2535
 - Files: `RoslynSentinel.Rendering/CallBuilder.cs`, `RoslynSentinel.Rendering/FactRenderDispatcher.cs`; tests (new, Tests.Server):
   `CallBuilderTests.cs`, `FactRenderDispatcherTests.cs`
 - Depends on: 4b
@@ -428,6 +429,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 5b - Implement the decorator, the envelope copies and `AddRendering`
+- Done: edbb42a9
 - Files: `RoslynSentinel.Rendering/RenderingResultMarshaller.cs`, `RoslynSentinel.Rendering/RenderingServiceCollectionExtensions.cs`,
   `RoslynSentinel.Common/SentinelCallToolResult.cs` (the two Step 3a stubs)
 - Depends on: 5a
@@ -450,6 +452,7 @@ test slice in one commit.
 - Effort: S
 
 ### Step 6 - CallArgs types and the two renderers
+- Done: 331db51f
 - Files (new): `RoslynSentinel.Tools.Basic/ProjectDocCallArgs.cs` (beside `DocumentationTools.cs`),
   `RoslynSentinel.Tools.Basic/GetMethodSourceCallArgs.cs` (beside `WorkspaceReadNavigationTools.cs`),
   `RoslynSentinel.Rendering/DocHintRenderer.cs`, `RoslynSentinel.Rendering/ThreadSafetyHintRenderer.cs`; tests (new, Tests.Server):
