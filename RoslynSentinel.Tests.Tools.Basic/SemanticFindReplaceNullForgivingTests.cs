@@ -122,10 +122,10 @@ public class SemanticFindReplaceNullForgivingTests
     private async Task SeedAsync()
     {
         _fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
         await _fixture.AddFileToSolution(_workspaceManager, TypesPath, TypesSource, reloadSolution: false);
         await _fixture.AddFileToSolution(_workspaceManager, UsagePath, UsageSource, reloadSolution: false);
-        await _fixture.AddFileToSolution(_workspaceManager, TestUsagePath, TestUsageSource, reloadSolution: true);
+        await _fixture.AddFileToSolution(_workspaceManager, TestUsagePath, TestUsageSource, reloadSolution: false);
+        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
     }
 
     private string ReadSeeded(string relativePath) =>

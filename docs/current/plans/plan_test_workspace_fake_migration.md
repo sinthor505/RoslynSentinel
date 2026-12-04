@@ -1,6 +1,6 @@
 # Plan: Move tests off PersistentWorkspaceManager onto FakeWorkspaceManager, and cut redundant disk loads
 
-**Status:** IN PROGRESS 2026-12-04. Steps 1-7 run now under owner approval (safe test-only swaps); Steps 8-10 follow; Steps 11-12 need design.
+**Status:** IN PROGRESS 2026-12-04. Owner approved Steps 1-10 (1-7 as safe test-only swaps, 8-10 later the same day); Steps 11-12 need design.
 
 ## Problem
 609 test sites build a real `PersistentWorkspaceManager` (PWM) through `TestEngines.PersistentWorkspaceManager`
@@ -104,6 +104,8 @@ Tiers are 0-based in `.claude/implementer-tiers.json`: D1 = 3 files, 15 edits, 3
 - Depends on: Step 1
 - Effect: text-neutral.
 - Change: assert on the workspace document text (`GetDocumentTextAsync` on the manager) instead of disk, then apply the swap pattern.
+- Outcome 2026-12-04: misclassified - the `File.ReadAllText` hit is inside a test-input source string, so the file is A-RW;
+  swapped as-is, and its NP/guard removal rides in Step 2 commit 2.
 - Done when: Build 0 errors; RunTest filter `BatteryFiveTests` green.
 - Defaults: if the test's subject is the disk write itself, leave the file on the PWM and list it under Deferred files.
 - Effort: S
@@ -289,11 +291,50 @@ Tiers are 0-based in `.claude/implementer-tiers.json`: D1 = 3 files, 15 edits, 3
   `ConstructorCascade_CallerInClassFile_CrlfDocument_ResultHasNoBareLineFeed` fails on the fake with
   `Assert.That(ChangeFor(result, "Svc.cs").Replace("\r\n", ""), Does.Not.Contain("\n"))`: the test relies on the PWM's
   EOL backstop (Step 10 candidate, or keep on the PWM).
+- Step 7 not swapped (compile): `BuildDiagnosticsAttributionFindingsTests.cs` (casts the manager to
+  `IEditAttributionLedgerProvider`, `:58,68`), `ZeroHitSearchHintToolTests.cs` (`SetTestSolutionRoot`, `:64`),
+  `SurfaceAwareHintsBuildTestingTests.cs:246,264` (passed where `IEditAttributionLedgerProvider` is required),
+  `TestFactoryResolveTests.cs:101` (non-NullLogger argument). Step 10 candidates: an attribution-ledger provider on the fake.
+- Step 7 excluded before the sweep (PWM is the subject or a disk load): ReadNavigationRecordsObservedTests (comment `:21`),
+  FailureMessageNextStepTests and SolutionPathMissTests (LoadSolution tool paths), NamedArgumentsToolTests (one disk test),
+  SearchSolutionTextIncludeTestsTests and SearchSolutionTextRecoveryHintTests (`solutionPath:` argument).
+- Reverted after the test run (revert-on-failure): `RoslynSentinel.Tests/CompilerErrorLookupHelperTests.cs`
+  (`DescribeAsync_CancelledToken_PropagatesOperationCanceledException`: the fake does not observe the token),
+  `DocumentationToolsTests.cs` (`ProjectDoc_RateLimited_IsRateLimited`: the fake's `CheckRateLimit` never refuses),
+  `BatteryEighteenTests.cs` (`GetWorkspaceHealth_NoSolution_ReturnsReport`: fake throws on `GetHealthComponents`), and the
+  single fresh-manager calls in `RealProjectPatternTests.GetWorkspaceHealth_NoSolutionLoaded_ReportsNoSolutionButOperational`
+  and `RegressionTests.GetWorkspaceHealth_NoSolutionLoaded_IsOperationalTrue_HasLoadedSolutionFalse` (same reason).
 
 ## Progress
 - 2026-12-04: swaps applied and green - Battery.Advanced 23 files (349/349), Tests.Advanced 49 files (1406/1406),
   Tests.Basic 66 files (2726 pass; only failures the reverted file above and the known nightly
   `Splice_LfFileWithoutBom_KeepsLfAndIsIdempotent`). Step 1 applied, not yet run against Tests, Tools.Basic, Battery.Basic.
+
+- 2026-12-04 Step 8 (edits, untested until the next build window): seeds moved before the single load in MoveFileTests
+  (13 tests), MoveFileSetTests (9), UndoChangeTests (6), UndoChangeConcurrentEditTests (`SeedAsync`, 10 callers),
+  MemberAddManyUndoTests (`OpenOnDiskAsync`), EditEffectEmitterTests and EditEffectSliceFourTests (`Setup`),
+  SemanticFindReplaceConstructionTests (`SeedAsync`, `SeedGizmoFixtureAsync`), SemanticFindReplaceNullForgivingTests
+  (`SeedAsync`); redundant first load removed in ChangeNamespaceToolTests (`LoadWithFilesAsync`). Already single-load,
+  no change: EolInheritanceTests, WholeFileApplyResultShapeTests, SemanticFindReplaceToolTests,
+  UndoChangeCreatedAndValidationTests. Left: `MoveFileSetTests.UndoChange_RestoresWholeSetAsync` (seeds in a loop),
+  two EditEffectSliceFour tests whose seed would have to move into a Setup shared by the class, RunTestTests (owned by
+  roslynsentinel-21). CreateFileDeleteFileTests has only 2 seed-after-load sites; its real cost is one load per test (Step 12).
+- Step 9: PathCaseLookupRegressionTests mutates files (ReplaceSnippet, ApplyDiff) per test, so per-spelling sharing
+  needs unique files: moved to Step 12.
+
+- 2026-12-04 Step 9 (edits): BuildScopeFullBuildTests writes and loads its fixture once per class; TestSolutionFixtureRestoreTests
+  shares a default and a restored fixture per class (one `dotnet restore` instead of two). Step 9b: dead load removed from
+  PreviewInstanceMoveCallSitesTests. ScopedOperationLedgerBlocking/RefusalTests stay on the real manager: they assert the write
+  reached disk, and the fake's ledger gate is a copy of production, so a fake run would stop testing the real gate.
+- 2026-12-04 Step 10 (edit): FakeWorkspaceManager bumps `WorkspaceVersion` on each successful apply, implements
+  `IWorkspaceReloadFailureProvider` (settable `ReloadFailure`, null by default) and passes `deletePaths` to validation.
+
+- 2026-12-04 verified after roslynsentinel-21's probes: Battery.Advanced 349/349 twice in parallel (52 s before the
+  swap, 16-19 s after); Tests.Basic twice (only the known nightly failure); RoslynSentinel.Tests 1079 pass + the
+  out-of-process restore tests 83/83; Tools.Basic fast 2477 pass + Step 8/9 classes with the full suite 312/312 after the
+  reverts above; Tools.Advanced 548/548; Battery.Basic 237/237; Server pilot LargeResultOffloadFilterTests 6/6 with no
+  MSBuild load (pattern: resolve the host's IWorkspaceManager, set SolutionPath to a per-test temp dir, SetTestSolution
+  with absolute document paths under it; reusable for the other Step 9b Server fixtures).
 
 ## Out of scope
 - D-bucket files that test PWM behaviour itself (fold, stale-read, edit attribution, edge-gate lease, cross-process

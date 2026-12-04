@@ -17,9 +17,13 @@ public sealed class MoveFileSetTests
     private const string CoreFolder = "ContosoOrders.Core";
     private const string TestsFolder = "ContosoOrders.Tests";
 
-    private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture)
+    private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture, params (string RelativePath, string Content)[] seeds)
     {
         var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        foreach (var (relativePath, content) in seeds)
+        {
+            await fixture.AddFileToSolution(manager, relativePath, content, reloadSolution: false);
+        }
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
         return manager;
     }
@@ -144,8 +148,7 @@ public sealed class MoveFileSetTests
     public async Task MoveSet_EligibilityFailure_LeavesEverythingUntouchedAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "Good.txt"), "good\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "Good.txt"), "good\r\n"));
         var missing = PathIn(fixture, "docs", "Missing.txt");
         var binary = PathIn(fixture, "docs", "Binary.txt");
         var nonUtf8 = PathIn(fixture, "docs", "NotUtf8.txt");
@@ -181,8 +184,7 @@ public sealed class MoveFileSetTests
     {
         // The planner's text is a plain string (CheckProjectsAndCollectFactsAsync), so the stable fragment is the tool name it names.
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Loose.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Loose\r\n{\r\n}\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "Loose.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Loose\r\n{\r\n}\r\n"));
         var source = PathIn(fixture, CoreFolder, "Loose.cs");
         var destination = PathIn(fixture, "loose", "Lost.cs");
 
@@ -229,11 +231,9 @@ public sealed class MoveFileSetTests
     public async Task MoveFolderPair_RemovesEmptiedSourceFolders_UndoChangeRestoresFolderAndFilesAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "FolderGone", "One.md"), "# One\r\n"), (Path.Combine("docs", "FolderGone", "Nested", "Two.md"), "# Two\r\n"));
         var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderGone", "One.md"), "# One\r\n");
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderGone", "Nested", "Two.md"), "# Two\r\n");
         var source = PathIn(fixture, "docs", "FolderGone");
         var destination = PathIn(fixture, "docs", "FolderLanded");
         var oneBytes = File.ReadAllBytes(Path.Combine(source, "One.md"));
@@ -262,9 +262,7 @@ public sealed class MoveFileSetTests
     {
         // A pre-existing empty subfolder is not one the move emptied, so it stays and keeps its parent; the subfolder the move did empty is removed.
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderKeep", "One.md"), "# One\r\n");
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderKeep", "Nested", "Two.md"), "# Two\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "FolderKeep", "One.md"), "# One\r\n"), (Path.Combine("docs", "FolderKeep", "Nested", "Two.md"), "# Two\r\n"));
         var source = PathIn(fixture, "docs", "FolderKeep");
         Directory.CreateDirectory(Path.Combine(source, "AlreadyEmpty"));
 
@@ -281,8 +279,7 @@ public sealed class MoveFileSetTests
     public async Task MoveFolderPair_DryRun_ReportsFolderRemovalWithoutRemovingAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderDry", "One.md"), "# One\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "FolderDry", "One.md"), "# One\r\n"));
         var source = PathIn(fixture, "docs", "FolderDry");
 
         var result = await MoveSetAsync(BuildTools(manager), [(source, PathIn(fixture, "docs", "FolderDryMoved"))], MoveFileNamespaceHandling.keep, dryRun: true);
@@ -297,19 +294,18 @@ public sealed class MoveFileSetTests
     public async Task MoveSet_CrlfLfBom_ByteIdenticalAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
         var files = new (string Name, string Text)[]
         {
             ("crlf.txt", "first\r\nsecond\r\n"),
             ("lf.txt", "first\nsecond\n"),
             ("bom.txt", "﻿first\r\nsecond\n"),
         };
+        using var manager = await LoadAsync(fixture, files.Select(file => (Path.Combine("docs", "EolSet", file.Name), file.Text)).ToArray());
+        var tools = BuildTools(manager);
         var pairs = new List<(string Source, string Destination)>();
         var originals = new Dictionary<string, byte[]>();
         foreach (var (name, text) in files)
         {
-            await fixture.AddFileToSolution(manager, Path.Combine("docs", "EolSet", name), text);
             var source = PathIn(fixture, "docs", "EolSet", name);
             originals[source] = File.ReadAllBytes(source);
             pairs.Add((source, PathIn(fixture, "docs", "EolSetMoved", name)));
@@ -330,13 +326,12 @@ public sealed class MoveFileSetTests
     public async Task MoveSet_RecordsFileMoveMemoryAndEffectPerPairAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
         var stems = new[] { "Alpha", "Beta", "Gamma" };
+        using var manager = await LoadAsync(fixture, stems.Select(stem => (Path.Combine("docs", "Memory", $"{stem}.txt"), $"{stem}\r\n")).ToArray());
+        var tools = BuildTools(manager);
         var pairs = new List<(string Source, string Destination)>();
         foreach (var stem in stems)
         {
-            await fixture.AddFileToSolution(manager, Path.Combine("docs", "Memory", $"{stem}.txt"), $"{stem}\r\n");
             pairs.Add((PathIn(fixture, "docs", "Memory", $"{stem}.txt"), PathIn(fixture, "docs", "MemoryMoved", $"{stem}.txt")));
         }
 
@@ -359,9 +354,7 @@ public sealed class MoveFileSetTests
     public async Task DryRun_ReturnsExpandedPairs_WritesNothingAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "DryFolder", "One.md"), "# One\r\n");
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "DryFolder", "Nested", "Two.md"), "# Two\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "DryFolder", "One.md"), "# One\r\n"), (Path.Combine("docs", "DryFolder", "Nested", "Two.md"), "# Two\r\n"));
         var source = PathIn(fixture, "docs", "DryFolder");
         var destination = PathIn(fixture, "docs", "DryDest");
 
@@ -382,9 +375,7 @@ public sealed class MoveFileSetTests
     public async Task NamespaceHandling_CopyAndObsoleteWithTwoFiles_IsInvalidArgumentAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "TwoA.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class TwoA\r\n{\r\n}\r\n");
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "TwoB.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class TwoB\r\n{\r\n}\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "TwoA.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class TwoA\r\n{\r\n}\r\n"), (Path.Combine(CoreFolder, "TwoB.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class TwoB\r\n{\r\n}\r\n"));
         var first = PathIn(fixture, CoreFolder, "TwoA.cs");
         var second = PathIn(fixture, CoreFolder, "TwoB.cs");
 

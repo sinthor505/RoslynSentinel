@@ -1131,11 +1131,7 @@ public class PreviewInstanceMoveCallSitesTests
             "DownstreamApp",
             [("Caller.cs", downstreamSource)]);
 
-        // Disk-tier only: this test needs the real disk fixture and its two-project compilation (see the
-        // comment above). Every other test in this fixture runs on InMemoryWorkspace and creates no disk state.
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
 
         var diffEngine = TestEngines.DiffEngine();
         var validationEngine = TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);

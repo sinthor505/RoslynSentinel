@@ -78,9 +78,9 @@ public class UndoChangeConcurrentEditTests
     private async Task SeedAsync()
     {
         _fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
         await _fixture.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: false);
-        await _fixture.AddFileToSolution(_workspaceManager, ConsumersPath, ConsumersSource, reloadSolution: true);
+        await _fixture.AddFileToSolution(_workspaceManager, ConsumersPath, ConsumersSource, reloadSolution: false);
+        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
     }
 
     private string ReadSeeded(string relativePath) =>

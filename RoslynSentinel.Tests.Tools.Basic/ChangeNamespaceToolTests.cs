@@ -25,7 +25,6 @@ public sealed class ChangeNamespaceToolTests
     private static async Task<PersistentWorkspaceManager> LoadWithFilesAsync(TestSolutionFixture fixture)
     {
         var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
         await fixture.AddFileToSolution(manager, WidgetRelative, WidgetText, reloadSolution: false);
         await fixture.AddFileToSolution(manager, ConsumerRelative, ConsumerText, reloadSolution: false);
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);

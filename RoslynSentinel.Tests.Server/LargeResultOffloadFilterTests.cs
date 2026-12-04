@@ -23,7 +23,9 @@ public class LargeResultOffloadFilterTests
 
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    // Per-test writable temp directory standing in for the solution directory (large-result blobs land under it); no MSBuild load, no sample copy.
+    private string _solutionDirectory = null!;
+    private IWorkspaceManager _workspace = null!;
 
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
     // The Default offload threshold (LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)) is the bar. Each CallerInfo record (CallerMethod,
@@ -40,7 +42,8 @@ public class LargeResultOffloadFilterTests
         Environment.SetEnvironmentVariable(
             RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName,
             TestContext.CurrentContext.Test.Name.EndsWith("ModeOn", StringComparison.Ordinal) ? "on" : "off");
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "LargeResultOffloadFilterTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_solutionDirectory);
 
         // Seed a target method plus many tiny distinct callers of it, so FindReferencesTool(kind:
         // callers) returns a flat CallerInfo list long enough to exceed the Default offload threshold chars on its
@@ -54,15 +57,6 @@ public class LargeResultOffloadFilterTests
                      "    public void Target() { }" + Environment.NewLine +
                      string.Join(Environment.NewLine, callers) + Environment.NewLine +
                      "}" + Environment.NewLine;
-
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(
-                seedWorkspaceManager,
-                Path.Combine("ContosoOrders.Core", "OffloadFilterProbe.cs"),
-                source,
-                reloadSolution: false);
-        }
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -81,6 +75,8 @@ public class LargeResultOffloadFilterTests
         }
 
         _host = hostBuilder.Build();
+        _workspace = _host.Services.GetRequiredService<IWorkspaceManager>();
+        SetInMemorySolution(("OffloadFilterProbe.cs", source));
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -89,12 +85,16 @@ public class LargeResultOffloadFilterTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
+    }
 
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise the filter without a loaded solution.");
+    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) and points SolutionPath at the temp directory so GetSolutionRoot() is writable.
+    private void SetInMemorySolution(params (string name, string content)[] documents)
+    {
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        var docs = documents.Select(d => (d.name, d.content, Path.Combine(projectDirectory, d.name))).ToArray();
+        _workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        _workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"), docs));
     }
 
     [TearDown]
@@ -103,7 +103,14 @@ public class LargeResultOffloadFilterTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
         Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
     }
 
@@ -182,7 +189,7 @@ public class LargeResultOffloadFilterTests
             "sizeBytes should report the size that actually triggered the offload.");
 
         // The backstop stores the same wrapper type the marshaller does, so the Envelope reader (not the Raw char window) answers.
-        var storedFile = Directory.GetFiles(Path.Combine(_fixture.SolutionDirectory, ".roslynsentinel", "largeresults"), $"largeresult_*_{resultId}.json").Single();
+        var storedFile = Directory.GetFiles(Path.Combine(_solutionDirectory, ".roslynsentinel", "largeresults"), $"largeresult_*_{resultId}.json").Single();
         using (var stored = JsonDocument.Parse(File.ReadAllText(storedFile)))
         {
             Assert.That(stored.RootElement.GetProperty("Type").GetString(), Is.EqualTo(nameof(ResultWrapperType.Envelope)),
@@ -234,7 +241,7 @@ public class LargeResultOffloadFilterTests
             },
         });
         var sequence = new SequenceDescriptor(SequenceKind.Lists, ["successData.items"], PagingOrder.Interleaved, 0);
-        var (offloaded, _, resultId) = await LargeResultHelper.StoreEnvelopeAsync(wire, _fixture.SolutionDirectory, TestContext.CurrentContext.CancellationToken, omitted: null, sequence: sequence);
+        var (offloaded, _, resultId) = await LargeResultHelper.StoreEnvelopeAsync(wire, _solutionDirectory, TestContext.CurrentContext.CancellationToken, omitted: null, sequence: sequence);
         Assert.That(offloaded, Is.True, "Precondition: the oversize-unit envelope must be stored.");
 
         var page = await _client.CallToolAsync(
@@ -273,7 +280,7 @@ public class LargeResultOffloadFilterTests
         using var pointer = JsonDocument.Parse(blocks[0].Text);
         var solutionRoot = pointer.RootElement.GetProperty("solutionRoot").GetString();
         Assert.That(solutionRoot, Is.Not.Null.And.Not.Empty, "The offload stub must carry solutionRoot for relative-path resolution.");
-        Assert.That(solutionRoot, Is.EqualTo(_fixture.SolutionDirectory));
+        Assert.That(solutionRoot, Is.EqualTo(_solutionDirectory));
     }
 
     [Test]
@@ -322,23 +329,8 @@ public class LargeResultOffloadFilterTests
                      "public interface IOffloadFilterProbeTarget { }" + Environment.NewLine +
                      string.Join(Environment.NewLine, implementations) + Environment.NewLine;
 
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(
-                seedWorkspaceManager,
-                Path.Combine("ContosoOrders.Core", "OffloadFilterImplProbe.cs"),
-                source,
-                reloadSolution: false);
-        }
-
-        // forceReload:true is required here - LoadSolutionTool is a no-op by default when the exact
-        // same solutionPath is already loaded (which it is, from SetUp), so without this flag the
-        // newly-seeded file would silently never be read from disk.
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath, ["forceReload"] = true }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Reload after seeding the implementor probe file must succeed.");
+        // Swap in a solution that also holds the implementor file (in-memory; replaces the former disk seed plus forceReload).
+        SetInMemorySolution(("OffloadFilterImplProbe.cs", source));
 
         var queryResult = await _client.CallToolAsync(
             "QuerySymbolRelationships",

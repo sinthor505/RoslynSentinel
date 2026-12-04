@@ -242,8 +242,8 @@ public class EditEffectDeleteFileEmitterTests
         ToolCallContext.Set(null);
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
+        await _fixture.AddFileToSolution(_workspaceManager, GonePath, GoneSource, reloadSolution: false);
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
-        await _fixture.AddFileToSolution(_workspaceManager, GonePath, GoneSource, reloadSolution: true);
     }
 
     [TearDown]

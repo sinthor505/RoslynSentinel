@@ -155,10 +155,10 @@ public class SemanticFindReplaceConstructionTests
     private async Task SeedAsync()
     {
         _fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
         await _fixture.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: false);
         await _fixture.AddFileToSolution(_workspaceManager, ConsumersPath, ConsumersSource, reloadSolution: false);
-        await _fixture.AddFileToSolution(_workspaceManager, TestConsumersPath, TestConsumersSource, reloadSolution: true);
+        await _fixture.AddFileToSolution(_workspaceManager, TestConsumersPath, TestConsumersSource, reloadSolution: false);
+        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
     }
 
     private string ReadSeeded(string relativePath) =>
@@ -205,9 +205,9 @@ public class SemanticFindReplaceConstructionTests
     private async Task SeedGizmoFixtureAsync(string consumersSource)
     {
         _fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
         await _fixture.AddFileToSolution(_workspaceManager, GizmosPath, GizmosSource, reloadSolution: false);
-        await _fixture.AddFileToSolution(_workspaceManager, GizmoConsumersPath, consumersSource, reloadSolution: true);
+        await _fixture.AddFileToSolution(_workspaceManager, GizmoConsumersPath, consumersSource, reloadSolution: false);
+        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
     }
 
     [Test]

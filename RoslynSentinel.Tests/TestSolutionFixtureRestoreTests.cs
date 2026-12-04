@@ -14,21 +14,35 @@ namespace RoslynSentinel.Tests;
 [Category("OutOfProcess")]
 public class TestSolutionFixtureRestoreTests
 {
+    // Shared and read-only: no test restores or edits either fixture.
+    private TestSolutionFixture _defaultFixture = null!;
+    private TestSolutionFixture _restoredFixture = null!;
+
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        _defaultFixture = new TestSolutionFixture();
+        _restoredFixture = new TestSolutionFixture(restorePackages: true);
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        _defaultFixture?.Dispose();
+        _restoredFixture?.Dispose();
+    }
+
     [Test]
     public void DefaultFixture_HasNoRestoreAssets()
     {
-        using var fixture = new TestSolutionFixture();
-
-        var assets = Directory.GetFiles(fixture.SolutionDirectory, "project.assets.json", SearchOption.AllDirectories);
+        var assets = Directory.GetFiles(_defaultFixture.SolutionDirectory, "project.assets.json", SearchOption.AllDirectories);
         Assert.That(assets, Is.Empty, "The default fixture must not run restore, but restore assets were found in its copy.");
     }
 
     [Test]
     public void RestoreFixture_ProducesAssetsForTheTestProject()
     {
-        using var fixture = new TestSolutionFixture(restorePackages: true);
-
-        var assetsPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Tests", "obj", "project.assets.json");
+        var assetsPath = Path.Combine(_restoredFixture.SolutionDirectory, "ContosoOrders.Tests", "obj", "project.assets.json");
         Assert.That(File.Exists(assetsPath), Is.True, $"Expected restore assets at '{assetsPath}' after restorePackages: true.");
     }
 
@@ -73,9 +87,7 @@ public class TestSolutionFixtureRestoreTests
     public async Task QuickBuild_DefaultFixture_ReportsCs0246ForXunit()
     {
         // Documents the cause: without restore, the in-memory solution quickBuild cannot resolve Xunit in ContosoOrders.Tests.
-        using var fixture = new TestSolutionFixture();
-
-        var build = await RunSolutionQuickBuildAsync(fixture.SolutionPath);
+        var build = await RunSolutionQuickBuildAsync(_defaultFixture.SolutionPath);
 
         var testProjectCs0246 = build.Errors.Where(e => e.Id == "CS0246" && IsInTestProject(e)).ToList();
         Assert.That(testProjectCs0246, Is.Not.Empty,
@@ -85,9 +97,7 @@ public class TestSolutionFixtureRestoreTests
     [Test]
     public async Task QuickBuild_RestoredFixture_HasNoCs0246InTheTestProject()
     {
-        using var fixture = new TestSolutionFixture(restorePackages: true);
-
-        var build = await RunSolutionQuickBuildAsync(fixture.SolutionPath);
+        var build = await RunSolutionQuickBuildAsync(_restoredFixture.SolutionPath);
 
         var unresolved = build.Errors.Where(e => (e.Id == "CS0246" || e.Id == "CS0234") && IsInTestProject(e)).ToList();
         Assert.That(unresolved, Is.Empty,

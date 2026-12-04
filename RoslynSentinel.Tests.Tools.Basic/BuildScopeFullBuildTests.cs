@@ -13,6 +13,39 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [Category("OutOfProcess")] // starts git/dotnet/powershell processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class BuildScopeFullBuildTests
 {
+    // The six tests below are read-only builds of the same fixture, so the solution is written and loaded once
+    // per class. Tests stay [NonParallelizable] because they share one manager and one build output tree.
+    private string _root = string.Empty;
+    private IWorkspaceManager _workspaceManager = null!;
+
+    [OneTimeSetUp]
+    public async Task OneTimeSetUp()
+    {
+        _root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
+        Directory.CreateDirectory(_root);
+        WriteFixtureSolution(_root);
+        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await _workspaceManager.LoadSolutionAsync(Path.Combine(_root, "ScopeFixture.slnx"));
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        (_workspaceManager as IDisposable)?.Dispose();
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a build worker node may still hold a handle briefly.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Best-effort temp cleanup.
+        }
+    }
+
     private static void WriteProject(string root, string name, string source)
     {
         var directory = Path.Combine(root, name);
@@ -67,216 +100,78 @@ public class BuildScopeFullBuildTests
     [NonParallelizable]
     public async Task FullBuild_ProjectScopeGood_SucceedsAndOnlyListsGoodProject()
     {
-        var root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            WriteFixtureSolution(root);
-            using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            await workspaceManager.LoadSolutionAsync(Path.Combine(root, "ScopeFixture.slnx"));
-            var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-            var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-                level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Good");
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
+            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Good");
 
-            Assert.That(result, Is.Not.Null);
-            Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
-            Assert.That(result.ProjectsCompiled, Is.EqualTo(new[] { "Good" }));
-        }
-        finally
-        {
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Best-effort temp cleanup; a build worker node may still hold a handle briefly.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Best-effort temp cleanup.
-            }
-        }
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
+        Assert.That(result.ProjectsCompiled, Is.EqualTo(new[] { "Good" }));
     }
 
     [Test]
     [NonParallelizable]
     public async Task FullBuild_SolutionScope_FailsBecauseOfBadProject()
     {
-        var root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            WriteFixtureSolution(root);
-            using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            await workspaceManager.LoadSolutionAsync(Path.Combine(root, "ScopeFixture.slnx"));
-            var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-            var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-                level: BuildVerifyLevel.fullBuildThrowaway);
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
+            level: BuildVerifyLevel.fullBuildThrowaway);
 
-            Assert.That(result, Is.Not.Null);
-            Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
-        }
-        finally
-        {
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Best-effort temp cleanup; a build worker node may still hold a handle briefly.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Best-effort temp cleanup.
-            }
-        }
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
     }
 
     [Test]
     [NonParallelizable]
     public async Task FullBuild_ProjectScopeBad_Fails()
     {
-        var root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            WriteFixtureSolution(root);
-            using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            await workspaceManager.LoadSolutionAsync(Path.Combine(root, "ScopeFixture.slnx"));
-            var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-            var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-                level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Bad");
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
+            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Bad");
 
-            Assert.That(result, Is.Not.Null);
-            Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
-        }
-        finally
-        {
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Best-effort temp cleanup; a build worker node may still hold a handle briefly.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Best-effort temp cleanup.
-            }
-        }
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
     }
 
     [Test]
     [NonParallelizable]
     public async Task FullBuild_FileScope_BuildsContainingProjectOnly()
     {
-        var root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            WriteFixtureSolution(root);
-            using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            await workspaceManager.LoadSolutionAsync(Path.Combine(root, "ScopeFixture.slnx"));
-            var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-            var goodFile = Path.Combine(root, "Good", "GoodValue.cs");
+        var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
+        var goodFile = Path.Combine(_root, "Good", "GoodValue.cs");
 
-            var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-                level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.file, scopeName: goodFile);
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
+            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.file, scopeName: goodFile);
 
-            Assert.That(result, Is.Not.Null);
-            Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
-            Assert.That(result.ProjectsCompiled, Is.EqualTo(new[] { "Good" }));
-        }
-        finally
-        {
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Best-effort temp cleanup; a build worker node may still hold a handle briefly.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Best-effort temp cleanup.
-            }
-        }
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
+        Assert.That(result.ProjectsCompiled, Is.EqualTo(new[] { "Good" }));
     }
 
     [Test]
     [NonParallelizable]
     public async Task FullBuild_UnknownProject_ThrowsNotFoundWithListAllHint()
     {
-        var root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            WriteFixtureSolution(root);
-            using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            await workspaceManager.LoadSolutionAsync(Path.Combine(root, "ScopeFixture.slnx"));
-            var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-                level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Nope"));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
+            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Nope"));
 
-            Assert.That(ex.Message, Does.Contain("ListAll"));
-            Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
-            Assert.That(ex.MissingTargetName, Is.EqualTo("Nope"));
-        }
-        finally
-        {
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Best-effort temp cleanup; a build worker node may still hold a handle briefly.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Best-effort temp cleanup.
-            }
-        }
+        Assert.That(ex.Message, Does.Contain("ListAll"));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("Nope"));
     }
 
     [Test]
     [NonParallelizable]
     public async Task FullBuild_ProjectScopeWithoutScopeName_ThrowsInvalidArgument()
     {
-        var root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            WriteFixtureSolution(root);
-            using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            await workspaceManager.LoadSolutionAsync(Path.Combine(root, "ScopeFixture.slnx"));
-            var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-            await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-                level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: null));
-        }
-        finally
-        {
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // Best-effort temp cleanup; a build worker node may still hold a handle briefly.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Best-effort temp cleanup.
-            }
-        }
+        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
+            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: null));
     }
 }

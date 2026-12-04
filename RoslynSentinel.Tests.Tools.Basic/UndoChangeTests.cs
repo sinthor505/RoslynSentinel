@@ -140,14 +140,13 @@ public class UndoChangeTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         var originalContent = await File.ReadAllTextAsync(targetFile);
         var modifiedContent = originalContent + "\n// modified for UndoChange test\n";
         var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
-        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, modifiedContent);
+        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, modifiedContent, reloadSolution: false);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
 
         var changeId = "change-real-revert";
         var dir = Path.Combine(fixture.SolutionDirectory, ".roslynsentinel", "operations");
@@ -187,15 +186,14 @@ public class UndoChangeTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         var originalContent = await File.ReadAllTextAsync(targetFile);
         var afterFirstItem = originalContent + "\n// first item\n";
         var afterSecondItem = afterFirstItem + "\n// second item\n";
         var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
-        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, afterSecondItem);
+        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, afterSecondItem, reloadSolution: false);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
 
         // Blob items are in write order: the first item's BeforeSource is the pre-operation text, the second's is the text after the first item.
         var changeId = "change-two-items-one-file";
@@ -291,11 +289,10 @@ public class UndoChangeTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        const string widgetSource = "namespace ContosoOrders;\n\npublic class Widget\n{\n    public int Id { get; set; }\n}\n";
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Core", "Mismatched.cs"), widgetSource, reloadSolution: false);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
-
-        const string widgetSource = "namespace ContosoOrders;\n\npublic class Widget\n{\n    public int Id { get; set; }\n}\n";
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Core", "Mismatched.cs"), widgetSource);
 
         var config = TestEngines.SentinelConfiguration();
         var structuralRefinementEngine = TestEngines.StructuralRefinementEngine(workspaceManager, config);
@@ -467,15 +464,14 @@ public class UndoChangeTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         var originalContent = await File.ReadAllTextAsync(targetFile);
         var firstModified = originalContent + "\n// first edit for UndoChange test\n";
         var secondModified = firstModified + "\n// second edit for UndoChange test\n";
         var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
-        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, secondModified);
+        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, secondModified, reloadSolution: false);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
 
         var stamp = DateTime.UtcNow;
         await WriteStampedUndoBlobAsync(fixture, "change-older", stamp, targetFile, originalContent);
@@ -495,9 +491,6 @@ public class UndoChangeTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
         var files = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).Take(2).ToArray();
         Assert.That(files.Length, Is.EqualTo(2));
         var targetFile = files[0];
@@ -506,7 +499,9 @@ public class UndoChangeTests
         var otherContent = await File.ReadAllTextAsync(otherFile);
         var modifiedContent = originalContent + "\n// modified for UndoChange test\n";
         var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
-        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, modifiedContent);
+        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, modifiedContent, reloadSolution: false);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
 
         // A newer blob on a different file must not shadow the change to targetFile.
         var stamp = DateTime.UtcNow;
@@ -526,15 +521,14 @@ public class UndoChangeTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         var originalContent = await File.ReadAllTextAsync(targetFile);
         var firstModified = originalContent + "\n// first edit for UndoChange test\n";
         var secondModified = firstModified + "\n// second edit for UndoChange test\n";
         var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
-        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, secondModified);
+        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, secondModified, reloadSolution: false);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
 
         var stamp = DateTime.UtcNow;
         await WriteStampedUndoBlobAsync(fixture, "change-older", stamp, targetFile, originalContent);

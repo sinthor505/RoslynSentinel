@@ -59,8 +59,8 @@ public class MemberAddManyUndoTests
     {
         _workspaceManager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _fixture = new TestSolutionFixture();
+        await _fixture.AddFileToSolution(_workspaceManager, HolderPath, HolderSource, reloadSolution: false);
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
-        await _fixture.AddFileToSolution(_workspaceManager, HolderPath, HolderSource, reloadSolution: true);
     }
 
     private string HolderFullPath => Path.Combine(_fixture!.SolutionDirectory, HolderPath);

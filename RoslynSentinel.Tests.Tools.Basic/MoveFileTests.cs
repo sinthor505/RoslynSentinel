@@ -17,9 +17,13 @@ public sealed class MoveFileTests
     private const string CoreFolder = "ContosoOrders.Core";
     private const string TestsFolder = "ContosoOrders.Tests";
 
-    private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture)
+    private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture, params (string RelativePath, string Content)[] seeds)
     {
         var manager = Battery.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        foreach (var (relativePath, content) in seeds)
+        {
+            await fixture.AddFileToSolution(manager, relativePath, content, reloadSolution: false);
+        }
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
         return manager;
     }
@@ -58,10 +62,9 @@ public sealed class MoveFileTests
     public async Task MoveFile_CsFileInProject_MovesTheTextAndPassesTheCompileGateAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
         const string text = "namespace ContosoOrders.Core;\r\n\r\npublic class Movable\r\n{\r\n}\r\n";
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Movable.cs"), text);
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "Movable.cs"), text));
+        var tools = BuildTools(manager);
         var source = PathIn(fixture, CoreFolder, "Movable.cs");
         var destination = PathIn(fixture, CoreFolder, "Sub", "Movable.cs");
 
@@ -84,9 +87,8 @@ public sealed class MoveFileTests
     public async Task MoveFile_CsFileWhoseNamespaceMatchesTheDestinationFolder_SaysNothingAboutTheNamespaceAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "Renamed.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Renamed\r\n{\r\n}\r\n"));
         var tools = BuildTools(manager);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Renamed.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Renamed\r\n{\r\n}\r\n");
 
         var result = await MoveAsync(tools, PathIn(fixture, CoreFolder, "Renamed.cs"), PathIn(fixture, CoreFolder, "RenamedAgain.cs"), MoveFileNamespaceHandling.keep);
 
@@ -100,10 +102,9 @@ public sealed class MoveFileTests
         // Untested at write time (the slice was built without running tests): the Tests project has no restore assets in this fixture,
         // so the compile gate must tolerate its pre-existing errors.
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
         const string text = "namespace ContosoOrders.Core;\r\n\r\npublic class CrossMover\r\n{\r\n}\r\n";
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "CrossMover.cs"), text);
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "CrossMover.cs"), text));
+        var tools = BuildTools(manager);
         var source = PathIn(fixture, CoreFolder, "CrossMover.cs");
         var destination = PathIn(fixture, TestsFolder, "CrossMover.cs");
 
@@ -121,10 +122,9 @@ public sealed class MoveFileTests
     public async Task MoveFile_NonCsFile_MovesItAndCreatesTheDestinationFolderAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
         const string text = "# Note\r\n\r\nSome text.\r\n";
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "Note.md"), text);
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "Note.md"), text));
+        var tools = BuildTools(manager);
         var source = PathIn(fixture, "docs", "Note.md");
         var destination = PathIn(fixture, "docs", "archive", "Note.md");
 
@@ -141,9 +141,8 @@ public sealed class MoveFileTests
     private static async Task AssertMoveKeepsBytesAsync(string relativeSource, string relativeDestination, string text)
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
+        using var manager = await LoadAsync(fixture, (relativeSource, text));
         var tools = BuildTools(manager);
-        await fixture.AddFileToSolution(manager, relativeSource, text);
         var source = Path.Combine(fixture.SolutionDirectory, relativeSource);
         var destination = Path.Combine(fixture.SolutionDirectory, relativeDestination);
         var originalBytes = File.ReadAllBytes(source);
@@ -183,9 +182,8 @@ public sealed class MoveFileTests
     public async Task MoveFile_Apply_WritesOneOperationBlobNamingBothPathsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "BlobFrom.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Payload\r\n{\r\n}\r\n"));
         var tools = BuildTools(manager);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "BlobFrom.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Payload\r\n{\r\n}\r\n");
 
         var result = await MoveAsync(tools, PathIn(fixture, CoreFolder, "BlobFrom.cs"), PathIn(fixture, CoreFolder, "Moved", "BlobTo.cs"), MoveFileNamespaceHandling.keep);
 
@@ -204,11 +202,10 @@ public sealed class MoveFileTests
     {
         // Untested at write time (the slice was built without running tests): relies on UndoChange deleting a file the change created.
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
+        const string text = "namespace ContosoOrders.Core;\r\n\r\npublic class Undoable\r\n{\r\n}\r\n";
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "UndoFrom.cs"), text));
         var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
-        const string text = "namespace ContosoOrders.Core;\r\n\r\npublic class Undoable\r\n{\r\n}\r\n";
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UndoFrom.cs"), text);
         var source = PathIn(fixture, CoreFolder, "UndoFrom.cs");
         var destination = PathIn(fixture, CoreFolder, "UndoTo.cs");
         var moved = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
@@ -227,11 +224,10 @@ public sealed class MoveFileTests
         // A keep move's destination carries the source's text by reference: the blob stores the text once
         // (on the deleted source) and the destination names that source in AfterSourceFromFilePath.
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
+        const string text = "namespace ContosoOrders.Core;\r\n\r\n// STORED_ONCE_MARKER\r\npublic class StoredOnce\r\n{\r\n}\r\n";
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "StoredFrom.cs"), text));
         var workspaceTools = Battery.Basic.TestTools.WorkspaceTools(manager);
         var tools = BuildTools(manager, workspaceTools);
-        const string text = "namespace ContosoOrders.Core;\r\n\r\n// STORED_ONCE_MARKER\r\npublic class StoredOnce\r\n{\r\n}\r\n";
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "StoredFrom.cs"), text);
         var source = PathIn(fixture, CoreFolder, "StoredFrom.cs");
         var destination = PathIn(fixture, CoreFolder, "Moved", "StoredTo.cs");
 
@@ -278,9 +274,7 @@ public sealed class MoveFileTests
     {
         // D2: a pair may name a folder; its contents land at the destination path with subfolders kept.
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderSource", "One.md"), "# One\r\n");
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "FolderSource", "Nested", "Two.md"), "# Two\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "FolderSource", "One.md"), "# One\r\n"), (Path.Combine("docs", "FolderSource", "Nested", "Two.md"), "# Two\r\n"));
         var source = PathIn(fixture, "docs", "FolderSource");
         var destination = PathIn(fixture, "docs", "FolderDest");
 
@@ -314,9 +308,7 @@ public sealed class MoveFileTests
     public async Task MoveFile_DestinationExists_FailsAndKeepsBothFilesAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Mover.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Mover\r\n{\r\n}\r\n");
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Occupied.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Occupied\r\n{\r\n}\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "Mover.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Mover\r\n{\r\n}\r\n"), (Path.Combine(CoreFolder, "Occupied.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Occupied\r\n{\r\n}\r\n"));
         var source = PathIn(fixture, CoreFolder, "Mover.cs");
         var destination = PathIn(fixture, CoreFolder, "Occupied.cs");
         var destinationText = File.ReadAllText(destination);
@@ -332,8 +324,7 @@ public sealed class MoveFileTests
     public async Task MoveFile_DestinationIsAnExistingDirectory_FailsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Mover.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Mover\r\n{\r\n}\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "Mover.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Mover\r\n{\r\n}\r\n"));
         var source = PathIn(fixture, CoreFolder, "Mover.cs");
         var destination = PathIn(fixture, TestsFolder);
 
@@ -347,8 +338,7 @@ public sealed class MoveFileTests
     public async Task MoveFile_SourceEqualsDestination_FailsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "Same.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Same\r\n{\r\n}\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "Same.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Same\r\n{\r\n}\r\n"));
         var source = PathIn(fixture, CoreFolder, "Same.cs");
 
         var result = await MoveAsync(BuildTools(manager), source, source, MoveFileNamespaceHandling.keep);
@@ -362,8 +352,7 @@ public sealed class MoveFileTests
     public async Task MoveFile_NonCsFileWithANamespaceHandlingOtherThanKeep_FailsAsync(MoveFileNamespaceHandling handling)
     {
         using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine("docs", "Readme.md"), "# Readme\r\n");
+        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "Readme.md"), "# Readme\r\n"));
         var source = PathIn(fixture, "docs", "Readme.md");
         var destination = PathIn(fixture, "docs", "ReadmeMoved.md");
 
