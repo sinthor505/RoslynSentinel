@@ -177,6 +177,7 @@ public class WhitespaceRatchetTests
         || projectName == "RoslynSentinel.Git"
         || projectName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
         || projectName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
+        || projectName == "RoslynSentinel.Rendering"
         || projectName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);
 
     private static bool IsRawFormatterCall(InvocationExpressionSyntax invocation)
