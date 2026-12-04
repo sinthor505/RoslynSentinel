@@ -21,6 +21,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Server.Advanced;
 
@@ -31,7 +32,8 @@ public class OrientationBreakerFilterTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
+    private string _solutionDirectory = null!;
 
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
 
@@ -43,7 +45,8 @@ public class OrientationBreakerFilterTests
         // tuned for interactive use.
         OrientationBreakerOptions.Configure(["--orientation-breaker-threshold", "3"]);
 
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "OrientationBreakerFilterTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_solutionDirectory);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -62,6 +65,7 @@ public class OrientationBreakerFilterTests
         }
 
         _host = hostBuilder.Build();
+        SetInMemorySolution(_host.Services.GetRequiredService<IWorkspaceManager>());
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -70,12 +74,6 @@ public class OrientationBreakerFilterTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise the filter without a loaded solution.");
     }
 
     [TearDown]
@@ -84,7 +82,28 @@ public class OrientationBreakerFilterTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
+    }
+
+    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the real workspace manager and points SolutionPath at the temp directory.
+    // The one document carries the token 'class' so non-zero-match searches have a hit.
+    private void SetInMemorySolution(IWorkspaceManager workspace)
+    {
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        var docs = new[]
+        {
+            ("Probe.cs", "namespace ContosoOrders.Core;" + Environment.NewLine + "public class Probe { }" + Environment.NewLine, Path.Combine(projectDirectory, "Probe.cs")),
+        };
+        workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"), docs));
     }
 
     private async Task<CallToolResult> SearchForGuaranteedNoMatchAsync(string pattern) =>
@@ -119,7 +138,7 @@ public class OrientationBreakerFilterTests
         // ListWorkspaceSolutionsTool is not on the allowlist (ListAllTool, ListSolutionItemsTool, GetFileOutlineTool, ReadFileTool).
         var blocked = await _client.CallToolAsync(
             "ListWorkspaceSolutions",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _fixture.SolutionDirectory }!,
+            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _solutionDirectory }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
         Assert.That(blocked.IsError, Is.True, "A non-allowlisted tool call should be short-circuited while the orientation breaker is tripped.");
@@ -183,7 +202,7 @@ public class OrientationBreakerFilterTests
         // Breaker should now be reset -> a previously-blocked, non-allowlisted tool should succeed again.
         var afterReset = await _client.CallToolAsync(
             "ListWorkspaceSolutions",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _fixture.SolutionDirectory }!,
+            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _solutionDirectory }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
         Assert.That(afterReset.IsError, Is.Not.True, "A successful allowlisted call while tripped should auto-reset the breaker.");
@@ -217,7 +236,7 @@ public class OrientationBreakerFilterTests
         // because ListAllTool with empty result should NOT reset the breaker.
         var blocked = await _client.CallToolAsync(
             "ListWorkspaceSolutions",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _fixture.SolutionDirectory }!,
+            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _solutionDirectory }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
         Assert.That(blocked.IsError, Is.True, "An empty ListAll should not reset the breaker.");
@@ -240,7 +259,7 @@ public class OrientationBreakerFilterTests
 
         var notBlocked = await _client.CallToolAsync(
             "ListWorkspaceSolutions",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _fixture.SolutionDirectory }!,
+            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _solutionDirectory }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
         Assert.That(notBlocked.IsError, Is.Not.True, "A non-zero-match search mid-streak should reset the streak, so the breaker should never have tripped.");

@@ -27,7 +27,8 @@ public class WorkspaceStaleStampFilterTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
+    private string _solutionDirectory = null!;
 
     // Workspace carries GetWorkspaceHealthTool.
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
@@ -35,7 +36,8 @@ public class WorkspaceStaleStampFilterTests
     [SetUp]
     public async Task SetUp()
     {
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "WorkspaceStaleStampFilterTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_solutionDirectory);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -54,6 +56,7 @@ public class WorkspaceStaleStampFilterTests
         }
 
         _host = hostBuilder.Build();
+        SetInMemorySolution(_host.Services.GetRequiredService<IWorkspaceManager>());
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -62,12 +65,6 @@ public class WorkspaceStaleStampFilterTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise the filter without a loaded solution.");
     }
 
     [TearDown]
@@ -76,7 +73,27 @@ public class WorkspaceStaleStampFilterTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
+    }
+
+    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the real workspace manager and points SolutionPath at the temp directory.
+    private void SetInMemorySolution(IWorkspaceManager workspace)
+    {
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        var docs = new[]
+        {
+            ("Probe.cs", "namespace ContosoOrders.Core;" + Environment.NewLine + "public class Probe { }" + Environment.NewLine, Path.Combine(projectDirectory, "Probe.cs")),
+        };
+        workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"), docs));
     }
 
     private async Task<(CallToolResult Result, string Text)> CallHealthAsync()

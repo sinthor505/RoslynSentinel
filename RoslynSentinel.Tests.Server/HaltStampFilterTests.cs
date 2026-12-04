@@ -32,7 +32,8 @@ public class HaltStampFilterTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
+    private string _solutionDirectory = null!;
     private IHost? _probeHost;
     private McpClient? _probeClient;
 
@@ -43,7 +44,8 @@ public class HaltStampFilterTests
     public async Task SetUp()
     {
         ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "HaltStampFilterTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_solutionDirectory);
         (_host, _client) = await StartHostAsync(registerResetMutationBreakerProbe: false);
     }
 
@@ -64,7 +66,14 @@ public class HaltStampFilterTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
         ToolCallEchoOptions.Configure(["--echo-tool-args=false"]); // static state: restore the default (off) for whatever test runs next
     }
 
@@ -91,6 +100,7 @@ public class HaltStampFilterTests
         }
 
         var host = hostBuilder.Build();
+        SetInMemorySolution(host.Services.GetRequiredService<IWorkspaceManager>());
         _ = host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -99,12 +109,6 @@ public class HaltStampFilterTests
             loggerFactory: NullLoggerFactory.Instance);
 
         var client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise the filter without a loaded solution.");
 
         return (host, client);
     }
@@ -123,6 +127,19 @@ public class HaltStampFilterTests
         CallAsync(client, "GetWorkspaceHealth", new() { ["reason"] = "test message" });
 
     private static JsonObject ParseBody(string text) => JsonNode.Parse(text)!.AsObject();
+
+    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the real workspace manager and points SolutionPath at the temp directory.
+    private void SetInMemorySolution(IWorkspaceManager workspace)
+    {
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        var docs = new[]
+        {
+            ("Probe.cs", "namespace ContosoOrders.Core;" + Environment.NewLine + "public class Probe { }" + Environment.NewLine, Path.Combine(projectDirectory, "Probe.cs")),
+        };
+        workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"), docs));
+    }
 
     private static void AssertStampedAs(JsonObject body, string expectedKind)
     {

@@ -336,6 +336,15 @@ Tiers are 0-based in `.claude/implementer-tiers.json`: D1 = 3 files, 15 edits, 3
   MSBuild load (pattern: resolve the host's IWorkspaceManager, set SolutionPath to a per-test temp dir, SetTestSolution
   with absolute document paths under it; reusable for the other Step 9b Server fixtures).
 
+- 2026-12-04 Step 9b Server: ToolCallEchoFilterTests, RelativePathInputAuditTests, ToolArgumentCaseNormalizationTests,
+  HaltStampFilterTests, OrientationBreakerFilterTests, WorkspaceStaleStampFilterTests converted to the pilot pattern (probe
+  files also written to the temp dir where a test reads disk); with the pilot 49/49 in 41 s including the build (nightly
+  testSec for these fixtures was about 105 s). Static-option [NonParallelizable] kept (roslynsentinel-90 Phase 2). Left for
+  a later slice: ToolParameterAliasTests (move its host-free table tests out first), WirePathRelativize*, GetFileOutlinePaging*,
+  ErrorPolicySymbolNotFoundPipelineTests, the five Server status files.
+- 2026-12-04 Step 7c follow-up: [NonParallelizable] and the leak guard removed from BatteryNineteen, TwentyOne, TwentyThree,
+  ThirtyOne, ThirtyThree (Tools.Advanced 548/548 twice).
+
 ## Out of scope
 - D-bucket files that test PWM behaviour itself (fold, stale-read, edit attribution, edge-gate lease, cross-process
   lock, reload, watcher, EOL/BOM bytes): StaleReadGuardTests, FoldOnReadTests, FoldPendingGuardTests,

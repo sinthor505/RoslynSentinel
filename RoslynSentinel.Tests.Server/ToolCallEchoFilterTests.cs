@@ -36,7 +36,8 @@ public class ToolCallEchoFilterTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    private string _solutionDirectory = null!;
+    private IWorkspaceManager _workspace = null!;
 
     // The offload tests here cover the generic offload filter, which stays the backstop until plan_wire_result_marshaller.md Step 10.
     // With the marshaller default on (Step 6) a hooked tool's oversized result is fitted before the filter sees it, so pin mode off.
@@ -53,8 +54,11 @@ public class ToolCallEchoFilterTests
     {
         _previousMarshallerMode = Environment.GetEnvironmentVariable(ResultMarshallerOptions.EnvVarName);
         Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, "off");
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "ToolCallEchoFilterTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_solutionDirectory);
 
+        // Enough distinct callers of one target that FindReferencesTool(kind: callers) exceeds the
+        // 15 KB generic offload threshold on its own (same recipe as LargeResultOffloadFilterTests).
         var callers = Enumerable.Range(0, OffloadCallerCount)
             .Select(i => $"    public void EchoOffloadCaller{i}() {{ EchoOffloadTarget(); }}");
         var source = "namespace ContosoOrders.Core;" + Environment.NewLine +
@@ -66,14 +70,9 @@ public class ToolCallEchoFilterTests
                      string.Join(Environment.NewLine, callers) + Environment.NewLine +
                      "}" + Environment.NewLine;
 
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(
-                seedWorkspaceManager,
-                Path.Combine("ContosoOrders.Core", "ToolCallEchoProbe.cs"),
-                source,
-                reloadSolution: false);
-        }
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        Directory.CreateDirectory(projectDirectory);
+        File.WriteAllText(Path.Combine(projectDirectory, "ToolCallEchoProbe.cs"), source);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -94,6 +93,12 @@ public class ToolCallEchoFilterTests
         }
 
         _host = hostBuilder.Build();
+        _workspace = _host.Services.GetRequiredService<IWorkspaceManager>();
+        // Installs an in-memory ContosoOrders.Core project (no MSBuild load) and points SolutionPath at the temp directory so GetSolutionRoot() is writable.
+        _workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        _workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"),
+            new[] { ("ToolCallEchoProbe.cs", source, Path.Combine(projectDirectory, "ToolCallEchoProbe.cs")) }));
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -104,12 +109,6 @@ public class ToolCallEchoFilterTests
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
 
         ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise the filter without a loaded solution.");
     }
 
     [TearDown]
@@ -120,7 +119,14 @@ public class ToolCallEchoFilterTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
         Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
     }
 
@@ -204,7 +210,7 @@ public class ToolCallEchoFilterTests
     public async Task CaseNormalizedCall_EchoShowsParameterNameAsSent()
     {
         var args = FindEchoLoneArgs();
-        args["filepath"] = Path.Combine(_fixture.SolutionDirectory, "ContosoOrders.Core", "ToolCallEchoProbe.cs");
+        args["filepath"] = Path.Combine(_solutionDirectory, "ContosoOrders.Core", "ToolCallEchoProbe.cs");
 
         var (result, text) = await CallAsync("FindReferences", args);
         Assert.That(result.IsError, Is.Not.True, $"A case-only mismatch is repaired and the call succeeds. Got: {text}");

@@ -36,7 +36,8 @@ public class ToolArgumentCaseNormalizationTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    private string _solutionDirectory = null!;
+    private IWorkspaceManager _workspace = null!;
     private string _seededFilePath = null!;
 
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
@@ -57,7 +58,8 @@ public class ToolArgumentCaseNormalizationTests
     public async Task SetUp()
     {
         ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "ToolArgumentCaseNormalizationTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_solutionDirectory);
 
         var source = "namespace ContosoOrders.Core;" + Environment.NewLine +
                      "public class CaseNormalizationProbe" + Environment.NewLine +
@@ -66,13 +68,10 @@ public class ToolArgumentCaseNormalizationTests
                      $"    public void Caller() {{ {TargetMethodName}(); }}" + Environment.NewLine +
                      "}" + Environment.NewLine;
 
-        var relativeFilePath = Path.Combine("ContosoOrders.Core", "CaseNormalizationProbe.cs");
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(seedWorkspaceManager, relativeFilePath, source, reloadSolution: false);
-        }
-
-        _seededFilePath = Path.Combine(_fixture.SolutionDirectory, relativeFilePath);
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        Directory.CreateDirectory(projectDirectory);
+        _seededFilePath = Path.Combine(projectDirectory, "CaseNormalizationProbe.cs");
+        File.WriteAllText(_seededFilePath, source);
 
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -97,6 +96,12 @@ public class ToolArgumentCaseNormalizationTests
         }
 
         _host = hostBuilder.Build();
+        _workspace = _host.Services.GetRequiredService<IWorkspaceManager>();
+        // Installs an in-memory ContosoOrders.Core project (no MSBuild load) and points SolutionPath at the temp directory so GetSolutionRoot() is writable.
+        _workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        _workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"),
+            new[] { ("CaseNormalizationProbe.cs", source, _seededFilePath) }));
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -105,12 +110,6 @@ public class ToolArgumentCaseNormalizationTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load - cannot exercise normalization without a loaded solution.");
     }
 
     [TearDown]
@@ -119,7 +118,14 @@ public class ToolArgumentCaseNormalizationTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
         ToolCallEchoOptions.Configure(["--echo-tool-args=false"]); // static state: restore the default (off) for whatever test runs next
     }
 

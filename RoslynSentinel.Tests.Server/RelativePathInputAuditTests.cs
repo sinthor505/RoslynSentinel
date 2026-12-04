@@ -30,7 +30,8 @@ public class RelativePathInputAuditTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private TestSolutionFixture _fixture = null!;
+    private string _solutionDirectory = null!;
+    private IWorkspaceManager _workspace = null!;
     private string _relativeProbeFilePath = null!;
 
     // Deviation: Member is registered in the Refactor mode, so Workspace alone left its row vacuous.
@@ -40,7 +41,8 @@ public class RelativePathInputAuditTests
     public async Task SetUp()
     {
         ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
-        _fixture = new TestSolutionFixture();
+        _solutionDirectory = Path.Combine(Path.GetTempPath(), "RelativePathInputAuditTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_solutionDirectory);
 
         var source = """
             namespace ContosoOrders.Core;
@@ -51,18 +53,13 @@ public class RelativePathInputAuditTests
             }
             """;
 
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: _fixture.SolutionPath))
-        {
-            await _fixture.AddFileToSolution(
-                seedWorkspaceManager,
-                Path.Combine("ContosoOrders.Core", "RelativePathAuditProbe.cs"),
-                source,
-                reloadSolution: false);
-        }
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        Directory.CreateDirectory(projectDirectory);
+        File.WriteAllText(Path.Combine(projectDirectory, "RelativePathAuditProbe.cs"), source);
 
         // Compute root-relative path with '/' separators.
-        var absolutePath = Path.Combine(_fixture.SolutionDirectory, "ContosoOrders.Core", "RelativePathAuditProbe.cs");
-        var relative = Path.GetRelativePath(_fixture.SolutionDirectory, absolutePath);
+        var absolutePath = Path.Combine(projectDirectory, "RelativePathAuditProbe.cs");
+        var relative = Path.GetRelativePath(_solutionDirectory, absolutePath);
         _relativeProbeFilePath = relative.Replace(Path.DirectorySeparatorChar, '/');
 
         var clientToServer = new Pipe();
@@ -82,6 +79,12 @@ public class RelativePathInputAuditTests
         }
 
         _host = hostBuilder.Build();
+        _workspace = _host.Services.GetRequiredService<IWorkspaceManager>();
+        // Installs an in-memory ContosoOrders.Core project (no MSBuild load) and points SolutionPath at the temp directory so GetSolutionRoot() is writable.
+        _workspace.SolutionPath = Path.Combine(_solutionDirectory, "ContosoOrders.sln");
+        _workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
+            "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"),
+            new[] { ("RelativePathAuditProbe.cs", source, Path.Combine(projectDirectory, "RelativePathAuditProbe.cs")) }));
         _ = _host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -90,13 +93,6 @@ public class RelativePathInputAuditTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        var loadResult = await _client.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?> { ["reason"] = "audit test", ["solutionPath"] = _fixture.SolutionPath }!,
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
-
-        Assert.That(loadResult.IsError, Is.Not.True, "Fixture solution failed to load.");
     }
 
     [TearDown]
@@ -105,7 +101,14 @@ public class RelativePathInputAuditTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
         ToolCallEchoOptions.Configure(["--echo-tool-args=false"]); // static state: restore the default (off) for whatever test runs next
     }
 
