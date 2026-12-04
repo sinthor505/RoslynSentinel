@@ -12,4 +12,12 @@
       <RuntimeTargetsCopyLocalItems Remove="@(_LibGit2NonWinX64Native)" />
     </ItemGroup>
   </Target>
+
+  <!-- Test processes only: each MSBuildWorkspace load starts a BuildHost whose redirected stdout/stderr hold two
+       pool threads while it lives, so about 20 concurrent loads exhaust the default minimum (the processor count)
+       and the whole testhost stops finishing tests. Guarded by ThreadPoolMinimumTests in Tests.Tools.Basic.
+       docs/current/findings/finding_test_suite_degradation_under_load.md -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+    <ThreadPoolMinThreads>200</ThreadPoolMinThreads>
+  </PropertyGroup>
 </Project>
