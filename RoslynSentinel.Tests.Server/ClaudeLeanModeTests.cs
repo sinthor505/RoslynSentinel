@@ -207,7 +207,8 @@ public class ClaudeLeanModeTests
         var hidden = ServerStartupHelpers.ParseHideTools(["--hide-tools=A, b ,,C"]);
 
         Assert.That(hidden, Is.EquivalentTo(new[] { "A", "b", "C" }));
-        Assert.That(hidden, Does.Contain("a"));
+        var ignoresCase = hidden.Contains("a");
+        Assert.That(ignoresCase, Is.True);
     }
 
     [Test]

@@ -1,12 +1,13 @@
 using System.IO.Enumeration;
 
-using RoslynSentinel.Common.ChildProcess;
+using System.Diagnostics;
+using System.Text;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 /// <summary>
-/// Shared git plumbing for tests that build throwaway repos. Runs git through <see cref="ChildProcessCapture"/> (never GitProcess, which is the
-/// code under test elsewhere), so the timeout is armed before any read and stdin is never inherited, and an isolated config set PER PROCESS through the child's environment
+/// Shared git plumbing for tests that build throwaway repos. Plain <see cref="Process"/> (never GitProcess, which is the
+/// code under test elsewhere), stdout/stderr drained on dedicated LongRunning threads so a saturated thread pool (parallel fixtures) cannot starve the EOF reads, stdin closed up front, and an isolated config set PER PROCESS through the child's environment
 /// (not Environment.SetEnvironmentVariable, which is process-wide and races under parallel fixtures): no system config,
 /// no background gc/maintenance/fsmonitor grandchild that could hold the pipes open, no commit signing.
 /// </summary>
@@ -175,8 +176,26 @@ public static class GitTestRepo
     public static (int ExitCode, string StdOut, string StdErr) RunGitRaw(string workingDirectory, TimeSpan timeout, params string[] args) =>
         RunGitCore(workingDirectory, timeout, scrubGitEnvironment: false, args);
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("AsyncFixer", "AsyncFixer04")]
     private static (int ExitCode, string StdOut, string StdErr) RunGitCore(string workingDirectory, TimeSpan timeout, bool scrubGitEnvironment, string[] args)
     {
+        // Deliberately not ChildProcessCapture: its pipe reads run on pool threads, which can be starved under a parallel test run (suspected, not proven).
+        var psi = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var arg in args)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+
         var environment = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         if (scrubGitEnvironment)
         {
@@ -206,21 +225,66 @@ public static class GitTestRepo
         environment["GIT_CONFIG_VALUE_2"] = "false";
         environment["GIT_CONFIG_KEY_3"] = "commit.gpgsign";
         environment["GIT_CONFIG_VALUE_3"] = "false";
-
-        var request = new ChildProcessRequest("git", args, timeout, workingDirectory, environment, DrainGrace: EofGrace);
-
-        // Blocking is acceptable here: the callers are synchronous NUnit helpers with no synchronization context, and RunAsync never resumes on the caller's context (ConfigureAwait(false)).
-        var result = ChildProcessCapture.RunAsync(request, CancellationToken.None).GetAwaiter().GetResult();
-        if (result.TimedOut)
+        foreach (var (name, value) in environment)
         {
+            if (value is null)
+            {
+                psi.Environment.Remove(name);
+            }
+            else
+            {
+                psi.Environment[name] = value;
+            }
+        }
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("Process.Start returned null for git.");
+        process.StandardInput.Close();
+        var stdOut = ReadOnDedicatedThread(process.StandardOutput);
+        var stdErr = ReadOnDedicatedThread(process.StandardError);
+
+        if (!process.WaitForExit(timeout))
+        {
+            TryKill(process);
             throw new TimeoutException($"git {string.Join(' ', args)} did not exit within {timeout.TotalSeconds:0}s in '{workingDirectory}' and was killed.");
         }
 
-        if (result.DrainTimedOut)
+        var exitedAt = Stopwatch.GetTimestamp();
+        if (!Task.WaitAll([stdOut, stdErr], EofGrace))
         {
-            throw new TimeoutException($"git {string.Join(' ', args)}: stdout/stderr did not reach EOF within {EofGrace.TotalSeconds:0}s after the process exited.");
+            throw new TimeoutException(
+                $"git {string.Join(' ', args)}: stdout/stderr did not reach EOF within {EofGrace.TotalSeconds:0}s after the process exited " +
+                $"(elapsed since exit {Stopwatch.GetElapsedTime(exitedAt).TotalMilliseconds:0} ms, ThreadPool.ThreadCount={ThreadPool.ThreadCount}, PendingWorkItemCount={ThreadPool.PendingWorkItemCount}).");
         }
 
-        return (result.ExitCode!.Value, result.StdOut, result.StdErr);
+        return (process.ExitCode, stdOut.Result, stdErr.Result);
+    }
+
+    private static Task<string> ReadOnDedicatedThread(StreamReader reader) =>
+        Task.Factory.StartNew(
+            () =>
+            {
+                try
+                {
+                    return reader.ReadToEnd();
+                }
+                catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
+                {
+                    return string.Empty;
+                }
+            },
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
+
+    private static void TryKill(Process process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            // Already exited or not killable: nothing more to do.
+        }
     }
 }

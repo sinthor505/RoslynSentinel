@@ -169,7 +169,18 @@ public class CompilationWarmupMetricsLogTests
         SolutionRoot,
         new TestProjectSpec("Proj", [], [new TestSourceFile("A.cs", "public class A { }")]));
 
-    private string ReadText() => File.Exists(_path) ? File.ReadAllText(_path) : string.Empty;
+    private string ReadText()
+    {
+        if (!File.Exists(_path))
+        {
+            return string.Empty;
+        }
+
+        // The writer may still hold its write handle; File.ReadAllText would refuse to share with it.
+        using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 
     private string[] ReadLines() => SplitLines(ReadText());
 

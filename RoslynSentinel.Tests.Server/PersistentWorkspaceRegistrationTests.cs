@@ -22,7 +22,6 @@ public class PersistentWorkspaceRegistrationTests
     // Roles that FakeWorkspaceManager does not implement, so AddWorkspaceRoles(fake) registers them as null.
     private static readonly Type[] RolesTheFakeLacks =
     {
-        typeof(IWorkspaceReloadFailureProvider),
         typeof(IEditAttributionLedgerProvider),
         typeof(IEditEffectIndexProvider),
         typeof(IEdgeGateLeaseSource),

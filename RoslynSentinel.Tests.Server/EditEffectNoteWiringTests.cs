@@ -73,7 +73,8 @@ public class EditEffectNoteWiringTests
         Assert.That(context.SolutionRoot, Is.EqualTo("C:\\root"));
         Assert.That(context.EditEffects, Is.SameAs(index));
         // Compared as a bool: Assert.That(Func<...>, constraint) would call the accessor and test its result (null here).
-        Assert.That(context.CurrentSolution, Is.Not.EqualTo(null));
+        var hasAccessor = context.CurrentSolution is not null;
+        Assert.That(hasAccessor, Is.True);
     }
 
     [Test]

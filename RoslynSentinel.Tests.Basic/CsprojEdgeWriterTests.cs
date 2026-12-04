@@ -38,8 +38,10 @@ public sealed class CsprojEdgeWriterTests
 
         var spliced = CsprojEdgeWriter.Splice(bytes, Edges);
 
-        Assert.That(spliced, Does.StartWith(""));
-        Assert.That(spliced, Does.StartWith(prefix));
+        var keepsBom = spliced.StartsWith('﻿');
+        Assert.That(keepsBom, Is.True);
+        var startsWithPrefix = spliced.StartsWith(prefix, StringComparison.Ordinal);
+        Assert.That(startsWithPrefix, Is.True);
         Assert.That(spliced, Does.EndWith(tail));
         var added = spliced.Substring(prefix.Length, spliced.Length - prefix.Length - tail.Length);
         Assert.That(added, Does.Contain("<ItemGroup>"));
@@ -59,7 +61,8 @@ public sealed class CsprojEdgeWriterTests
 
         var spliced = CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(lf), Edges);
 
-        Assert.That(spliced, Does.Not.StartWith(""));
+        var gainedBom = spliced.StartsWith('﻿');
+        Assert.That(gainedBom, Is.False);
         Assert.That(spliced, Does.Not.Contain('\r'));
         Assert.That(spliced, Does.Contain(ProjectReferenceItem));
         Assert.That(CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(spliced), Edges), Is.EqualTo(spliced));

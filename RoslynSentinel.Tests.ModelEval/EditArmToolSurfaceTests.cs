@@ -80,7 +80,8 @@ public class EditArmToolSurfaceTests
         {
             Assert.That(second, Does.Not.Contain("Other"));
             // NUnit's Does.Contain compares with its own ordinal equality, not the set's comparer.
-            Assert.That(second, Does.Contain("replacerange"));
+            var ignoresCase = second.Contains("replacerange");
+            Assert.That(ignoresCase, Is.True);
         }
     }
 
