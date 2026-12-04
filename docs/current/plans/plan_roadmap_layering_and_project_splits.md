@@ -5,7 +5,8 @@ commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
-- Next: Phase 4.1c (git hints) and Phase 4.2; Phase 5.2 closed 2026-12-03.
+- Next: Phase 4.1r (hints render at the top), then Phase 4.1c (git hints), both in design 2026-12-03; Phase 4.2. Phase 5.2 closed
+  2026-12-03.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below.
 - Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
 
@@ -65,6 +66,16 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   that flavor. Data types with users below the engines stay in Common." Q47 (owner) puts the matching wording into CLAUDE.md; both are carried out by
   the Phase 2 plan. Q45 (owner) drops Phase 0.2.
 - **2026-11-27, Q41 start now (owner):** Phases 0 to 2 need no design and run while Phase 3 is designed. The Git namespace rename is dispatched first.
+- **2026-12-03, architecture rule (owner; Git plan D17).** Inputs flow down, results and typed facts flow up; no layer reads state
+  from above at run time; call identity for logging, telemetry and attribution is the one ambient exception. The repo began as one
+  project split incrementally, so existing violations are history: converged area by area and recorded as findings, not copied.
+  CLAUDE.md "Architecture" carries the rule.
+- **2026-12-03, render point at the top (owner; Git plan D16, D18, D19, D20).** Hints render in a new project
+  `RoslynSentinel.Rendering` between `Tools.*` and `Server.*` (Phase 4.1r, before 4.1c); typed `<Tool>CallArgs` types sit beside their
+  tools. Amends the layering proposal (its last Decision entry lists what is superseded).
+- **2026-12-03, identical text is not a goal in itself (owner).** No design is complicated to keep identical wire text. Each phase plan
+  states whether it needs identical text (pins unchanged) or the same information (same error code, diagnosis facts and next steps;
+  wording free; new text pinned; old versus new compared once). Phase 4.1c uses "same information" (Git is not a model-eval subject).
 - **2026-11-27, order boundary (planner, proposed, not yet confirmed):** the Build/RunTest move is gated only by work that touches its files (its own
   extraction, the plans that edit `TestInstanceLauncher`); the repo-wide rollout (Phase 5) does not gate it.
 
@@ -203,16 +214,27 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   the change (a3c3100b) and `ThreadSafetyEngine.cs:128-133` throws a `ThreadSafetyHint` fact (aee5ea57).
 - Effort: S to M
 
+### Phase 4.1r - Hints render in one layer above the tools (owner, 2026-12-03)
+- Doc: [plan_render_hints_at_top_layer.md](plan_render_hints_at_top_layer.md) (APPROVED 2026-12-03).
+- Depends on: Phase 4.1b (met 2026-12-02).
+- Effect: text-neutral (the built pilots' pins unchanged), except mode `off`, which shows no hint sentences (accepted).
+- Change: new project `RoslynSentinel.Rendering` between `Tools.*` and `Server.*`; results render in a decorating `IToolResultMarshaller`,
+  exceptions in `CallToolFailureHandler`, with the active surface passed explicitly; caught and folded errors carry facts on a
+  wire-ignored list on `ResultError`; `HintRenderContext` and the render steps in `ToolErrorMapper` and `ToolResultBuilder` go; the
+  docs and thread-safety renderers move; the typed `<Tool>CallArgs` mechanism and its catalog test are built.
+- Done when: to be set by the plan.
+- Effort: M to L
+
 ### Phase 4.1c - Git hints converge onto the fact channel (layering proposal, D-Q101)
-- Doc: a small plan, written after Phase 4.1b.
-- Depends on: Phase 4.1b (met 2026-12-02); must finish before Phase 5 ends.
-- Effect: text-neutral on the full surface (D-Q92); the Git goldens pin it.
-- Change: `GitHint` implements `IEngineHint`; `GitHintKey` values renamed to situations (today call-shaped, `GitStatusCall`); `GitHintText`
-  renders through roles with the callable check; `GitHintApplyingOperations` stays (D-Q60). The key-to-slot map (`GitHintKeySlots`,
-  `Git/GitHintTypes.cs:203-263`) moves to the Git renderer in `Services.Basic`; result placement is the renderer's choice; the Git fact types become
-  public; the Q98 Git exemption ends (D-Q112). The plan decides the inline `[[hint:Key]]` tokens, the about 25 key names and the three bare
-  tool names at `GitEngine.cs:1986, 1987, 2002`.
-- Done when: no direct `ToolCallHint.Call` with a tool literal in the Git renderers; no bare tool name in `Git`; goldens unchanged.
+- Doc: [plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md) (DRAFT, in design 2026-12-03).
+- Depends on: Phase 4.1r; must finish before Phase 5 ends.
+- Effect: same information, not identical text (owner, 2026-12-03); new Git goldens pin the new text.
+- Change: `GitHint` implements `IEngineHint` and becomes public; keys name situations; the inline `[[hint:Key]]` tokens and the slot map
+  (`GitHintKeySlots`) are removed, so the engine writes the diagnosis and the renderer in `RoslynSentinel.Rendering` writes whole
+  next-step sentences through `GitCallArgs`, `GitRemoteCallArgs` and `LoadSolutionCallArgs`; the bare tool names in
+  `GitEngine.DetectDecodeCorruption` (`:1983-1984, 1999`) go. 49 keys today, not about 25.
+- Done when: no direct `ToolCallHint.Call` with a tool literal in the Git renderers; no bare tool name in `Git`; every hint site carries
+  the same information, shown in a before/after table; goldens updated.
 - Effort: M
 
 ### Phase 4.2 - Build/RunTest extraction
@@ -319,7 +341,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 - Splitting the Advanced engines and tools into vertical clusters (`proposal_usage_based_core_split.md`); it is tracked on its own and only ordered
   against Phase 4.2 where it edits `BuildEngine`.
-- Any change to wire text, DTO properties or tool schemas. Every item is text-neutral except Phase 1.
+- Any change to DTO properties or tool schemas. Wire text: see the 2026-12-03 Decision entry (identical text is not a goal in itself);
+  Phase 4.1c changes Git wording under "same information".
 - Numeric error codes (`proposal_tool_error_code_taxonomy.md` recommends against them).
 
 ## Risks and open decisions
@@ -410,6 +433,8 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_common_family_namespace_sweep.md | IMPLEMENTED 2026-12-01 (98df24d4..f2e87011, close e45803e1) | 4.0b | done; hub families go to a later plan |
 | plans/closed/plan_services_docs_engine_pilot.md | IMPLEMENTED 2026-12-02 | 4.1 | done; the first user of the Services layer |
 | plans/closed/plan_services_exception_channel_pilot.md | IMPLEMENTED 2026-12-02 (close e608373b) | 4.1b | done; 4.1c and 4.2 unblocked |
+| plans/plan_render_hints_at_top_layer.md | APPROVED 2026-12-03 | 4.1r | ready to implement |
+| plans/plan_git_hints_onto_fact_channel.md | DRAFT 2026-12-03 | 4.1c | design |
 | plans/plan_stateless_http_toolset_enablement.md | APPROVED, not started | ordered against 4.2 | run before or after, not during |
 | references/reference_tool_error_text_facts_options_policy.md | CURRENT | 3 | rule 2 states which layer holds the callable check |
 | findings/finding_engine_layer_anonymous_and_untyped_returns.md | OPEN | 3, then 5 | `RefactoringToolHelpers` returns the tool envelope from Engines.Basic |

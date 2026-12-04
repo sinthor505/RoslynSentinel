@@ -167,8 +167,9 @@ read `docs/current/references/reference_architecture_map.md`; if it and the sour
 source and fix the map.
 
 - **Layering is one-way:** `Common` <- `Git` <- `Engines.*` <- `Services.*` <- `Tools.*` <- `Server.*` (`RoslynSentinel.<Layer>.<Flavor>`).
-  `Git`: git readers, Git engine, worktree harness. `Engines.Core`: engine logic shared by both engine flavors, one folder per area; references only `Common`. Engines hold Roslyn logic with no MCP types; Tools
-  hold `[McpServerToolType]` classes; Basic `*Service` classes live in `Services.Basic`; Server is hosting/DI only. `AgentLoop` (agent harness) references only `Common`;
+  Inputs flow down, results and typed facts up; nothing reads state from above at runtime (call identity excepted).
+  `Engines.Core` (a folder per area) references only `Common`. Engines hold Roslyn logic with no MCP types; Tools
+  hold `[McpServerToolType]` classes; Basic `*Service` classes live in `Services.Basic`; Server is hosting/DI only. `AgentLoop` references only `Common`;
   `Utilities.PlanStepRunner` references only `Common`, `Git` and `AgentLoop`.
 - **Sibling projects cannot see each other** (`Tools.Advanced` not `Tools.Basic`; `Engines.Basic` not
   `Engines.Advanced`). Shared engine logic goes to `Engines.Core`,
