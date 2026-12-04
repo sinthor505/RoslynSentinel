@@ -432,15 +432,16 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     public object WithAddedFindings(IReadOnlyList<Finding> extra) => this with { Findings = [.. Findings, .. extra] };
 
     /// <inheritdoc />
-    public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => throw new NotImplementedException(); // TODO implement (Step 5b)
+    public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => this with { Hints = [.. Hints ?? [], .. extra] };
 
     /// <inheritdoc />
-    public object WithErrorMessageRewritten(Func<string, string> rewrite) => throw new NotImplementedException(); // TODO implement (Step 5b)
+    public object WithErrorMessageRewritten(Func<string, string> rewrite) =>
+        ErrorData is ResultError re ? this with { ErrorData = (TError)(object)(re with { Message = rewrite(re.Message) }) } : this;
 
-    /// <summary>The facts of <see cref="SuccessData"/>, else of <see cref="ErrorData"/>. Not serialized.</summary>
-    // TODO SuccessData that carries no facts of its own hides ErrorData facts on a failure that has both (plan_render_hints_at_top_layer Step 3a formula).
+    /// <summary>The facts of <see cref="SuccessData"/> when it has any, else the facts of <see cref="ErrorData"/>. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<IEngineHint> Facts => (SuccessData as IHasFacts)?.Facts ?? (ErrorData as IHasFacts)?.Facts ?? [];
+    public IReadOnlyList<IEngineHint> Facts =>
+        (SuccessData as IHasFacts)?.Facts is { Count: > 0 } successFacts ? successFacts : (ErrorData as IHasFacts)?.Facts ?? [];
 
     /// <summary>
     /// Total number of records before pagination was applied.

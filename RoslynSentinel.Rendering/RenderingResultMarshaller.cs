@@ -1,17 +1,27 @@
 using System.Reflection;
 using System.Text.Json;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Rendering;
 
 /// <summary>Wraps an <see cref="IToolResultMarshaller"/> and renders engine facts into the tool result.</summary>
 public sealed class RenderingResultMarshaller : IToolResultMarshaller
 {
+    private readonly IToolResultMarshaller _inner;
+    private readonly FactRenderDispatcher _dispatcher;
+    private readonly ActiveToolSurface? _surface;
+
     /// <summary>Creates the marshaller.</summary>
     /// <param name="inner">The marshaller that owns the wire form when no hints apply.</param>
     /// <param name="dispatcher">Routes the engine facts of the call to response hints.</param>
     /// <param name="surface">The active tool surface, or null when none is set.</param>
-    public RenderingResultMarshaller(IToolResultMarshaller inner, FactRenderDispatcher dispatcher, ActiveToolSurface? surface) => throw new NotImplementedException(); // TODO implement (Step 5b)
+    public RenderingResultMarshaller(IToolResultMarshaller inner, FactRenderDispatcher dispatcher, ActiveToolSurface? surface)
+    {
+        _inner = inner;
+        _dispatcher = dispatcher;
+        _surface = surface;
+    }
 
     /// <summary>Returns the object the SDK should turn into the call's content, with engine-fact hints rendered.</summary>
     /// <param name="toolName">Wire name of the tool.</param>
@@ -26,5 +36,29 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
         object? result,
         Type? returnType,
         JsonSerializerOptions serializerOptions,
-        CancellationToken cancellationToken) => throw new NotImplementedException(); // TODO implement (Step 5b)
+        CancellationToken cancellationToken)
+    {
+        if (result is IFindingsEnvelope envelope && result is IHasFacts { Facts.Count: > 0 } hasFacts)
+        {
+            var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable);
+            var hints = _dispatcher.Render(hasFacts.Facts, context);
+            if (hints.Count > 0)
+            {
+                if (envelope.IsError)
+                {
+                    result = envelope.WithErrorMessageRewritten(m => FactRenderDispatcher.AppendSentences(m, hints));
+                }
+                else
+                {
+                    result = envelope.WithAddedHints(hints);
+                    foreach (var hint in hints)
+                    {
+                        ToolGuidanceCollector.Record(hint.Tool, hint.Arguments?.GetValueOrDefault("operation") ?? hint.Arguments?.GetValueOrDefault("action"));
+                    }
+                }
+            }
+        }
+
+        return _inner.MarshalAsync(toolName, method, result, returnType, serializerOptions, cancellationToken);
+    }
 }

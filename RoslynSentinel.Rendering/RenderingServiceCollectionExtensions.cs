@@ -8,5 +8,19 @@ public static class RenderingServiceCollectionExtensions
     /// <summary>Registers the fact rendering services.</summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddRendering(this IServiceCollection services) => throw new NotImplementedException(); // TODO implement (Step 5b)
+    public static IServiceCollection AddRendering(this IServiceCollection services)
+    {
+        foreach (var type in typeof(RenderingServiceCollectionExtensions).Assembly.GetTypes())
+        {
+            if (type.IsAbstract || type.IsInterface || type.ContainsGenericParameters || !typeof(IFactRenderer).IsAssignableFrom(type))
+            {
+                continue;
+            }
+
+            services.AddSingleton(typeof(IFactRenderer), type);
+        }
+
+        services.AddSingleton<FactRenderDispatcher>();
+        return services;
+    }
 }
