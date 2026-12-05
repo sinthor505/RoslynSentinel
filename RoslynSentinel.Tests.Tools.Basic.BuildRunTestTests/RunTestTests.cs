@@ -13,7 +13,7 @@ using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
-// The RunTest tests that load a solution time out under full/parallel-run load with the 30 s default (SolutionLoadTimeoutException; worktree run 9b00b68c-20261120-215553-56016 failed, passed alone), so they pass TestSolutionFixture.LoadTimeout.
+// No test here loads a solution through MSBuild: the engine only needs project and solution paths (DiskProjectsWorkspace).
 // Treat a timeout failure on a full run as a suspected flake; re-run the class alone first.
 // KNOWN FLAKE on full/parallel runs (spawns child processes through ChildProcessCapture): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
 // Suspected cause: ChildProcessCapture's pool-backed async pipe reads starved under load. Reference fix to copy if confirmed: GitProcess.TryRun dedicated reader threads (docs/current/issues/closed/issue_process_spawn_test_flake.md).
@@ -80,9 +80,8 @@ public class RunTestTests
     public async Task RunTest_FailedTestWithCapturedOutput_SurfacesOutputAndNothingForPassedTestsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingOutputTests.cs"), FailingTestWithOutputSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingOutputTests.cs"), FailingTestWithOutputSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.all, timeoutSeconds: 120, includeOutput: true);
@@ -108,9 +107,8 @@ public class RunTestTests
     public async Task RunTest_MixedPassAndFail_ReportsCountsAndFailureMessageAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120, includeOutput: true);
@@ -133,8 +131,7 @@ public class RunTestTests
     public async Task RunTest_CleanRun_DropsTailsAndSetsStatusMessageAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
@@ -184,9 +181,8 @@ public class RunTestTests
     public async Task RunTest_FilterNarrowsToOneTest_TotalCountOneAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: "FullyQualifiedName~AlwaysFails", timeoutSeconds: 120);
@@ -208,8 +204,7 @@ public class RunTestTests
     public async Task RunTest_FilterMatchesZeroTests_DetailReportsZeroMatchAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: "FullyQualifiedName~NoSuchTestNameAnywhere", timeoutSeconds: 120);
@@ -256,10 +251,9 @@ public class RunTestTests
             """;
 
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "SharedFailureTests.cs"), sharedFailureSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "SharedFailureTests.cs"), sharedFailureSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.skipped, timeoutSeconds: 120);
@@ -277,9 +271,8 @@ public class RunTestTests
     public async Task RunTest_ResultsTypeFailed_ReturnsOnlyFailedEntriesAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.failed, timeoutSeconds: 120);
@@ -294,9 +287,8 @@ public class RunTestTests
     public async Task RunTest_SummaryTrue_OmitsResultsRegardlessOfResultsTypeAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.all, summary: true, timeoutSeconds: 120);
@@ -312,9 +304,8 @@ public class RunTestTests
     public async Task RunTest_SummaryTrue_ReportsNoOmittedResultsAndDetachesNoFullResultsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, summary: true, timeoutSeconds: 120);
@@ -330,10 +321,9 @@ public class RunTestTests
     public async Task RunTest_MaxDetailsBelowFailureCount_ReportsOmittedResultCountAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingOutputTests.cs"), FailingTestWithOutputSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingOutputTests.cs"), FailingTestWithOutputSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, maxDetails: 1, timeoutSeconds: 120);
@@ -349,9 +339,8 @@ public class RunTestTests
     public async Task RunTest_IncludeOutputTrue_KeepsStdoutTailOnFailingRunAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120, includeOutput: true);
@@ -368,9 +357,8 @@ public class RunTestTests
     public async Task RunTest_FailingRun_DetachesTheUnprojectedRowsAsFullResultsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
@@ -390,9 +378,8 @@ public class RunTestTests
     public async Task RunTest_FailingRun_ListsFailedTestNameInlineWithCappedMessageAndDetachesFullResultsAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
@@ -445,8 +432,7 @@ public class RunTestTests
     public async Task RunTest_TrxTempFile_DeletedAfterCallAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
         // Diffs against a "before" snapshot (rather than asserting the directory is empty) so this
@@ -469,10 +455,9 @@ public class RunTestTests
     public async Task RunTest_ProjectFailsToBuild_StatusMessageNamesProjectAndCauseAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "BrokenTests.cs"),
-            "namespace ContosoOrders.Tests; public class BrokenTests { this does not compile }");
+            "namespace ContosoOrders.Tests; public class BrokenTests { this does not compile }", reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.project, scopeName: "ContosoOrders.Tests", timeoutSeconds: 120);
@@ -567,9 +552,8 @@ public class RunTestTests
             }
             """;
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "EnvPassthroughTests.cs"), envProbeSource);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "EnvPassthroughTests.cs"), envProbeSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: "FullyQualifiedName~EnvironmentVariableReachesTestProcess", timeoutSeconds: 120, environment: new Dictionary<string, string> { ["ROSLYNSENTINEL_TEST_ENV_PASSTHROUGH"] = "passthrough-ok" });

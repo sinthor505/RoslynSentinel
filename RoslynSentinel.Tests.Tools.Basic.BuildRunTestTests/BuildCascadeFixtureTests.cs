@@ -30,8 +30,7 @@ public class BuildCascadeFixtureTests
         try
         {
             WriteFixtureSolution(root);
-            using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            await workspaceManager.LoadSolutionAsync(Path.Combine(root, "CascadeFixture.slnx"));
+            using var workspaceManager = DiskProjectsWorkspace.Create(Path.Combine(root, "CascadeFixture.slnx"), "Base", "Mid", "Top");
             var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
 
             var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50, level: BuildVerifyLevel.fullBuildThrowaway);

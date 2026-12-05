@@ -1,9 +1,9 @@
 using System.Text;
 
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
@@ -11,7 +11,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// `dotnet test` exited non-zero because the adapter rejected the `--filter` text). The ContosoOrders sample cannot reach it: its xunit
 /// adapter reports a malformed filter as 0 matched. NUnit3TestAdapter throws "Incorrect format for TestCaseFilter" and exits 1, so this
 /// fixture generates a one-test NUnit project and solution in a temp directory (never inside the repo), restores it from the NuGet
-/// cache the repo's own test projects already fill, loads it, and runs the real engine against it.
+/// cache the repo's own test projects already fill, describes it to a fake workspace (no MSBuild load), and runs the real engine against it.
 /// </summary>
 // KNOWN FLAKE on full/parallel runs (spawns child processes through ChildProcessCapture): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
 // The process-wide MSBuild pins that MSBuildLocator sets are inherited by every child; the engine strips them, and this fixture strips them for its own restore.
@@ -25,7 +25,7 @@ public class RunTestRejectedFilterEndToEndTests
 
     private string _directory = null!;
     private string _solutionPath = null!;
-    private PersistentWorkspaceManager _workspaceManager = null!;
+    private FakeWorkspaceManager _workspaceManager = null!;
 
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
@@ -41,8 +41,7 @@ public class RunTestRejectedFilterEndToEndTests
 
         await RestoreAsync(_solutionPath, _directory);
 
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await _workspaceManager.LoadSolutionAsync(_solutionPath, null, RoslynSentinel.Tests.TestSolutionFixture.LoadTimeout, TestContext.CurrentContext.CancellationToken);
+        _workspaceManager = DiskProjectsWorkspace.Create(_solutionPath, ProjectName);
     }
 
     [OneTimeTearDown]

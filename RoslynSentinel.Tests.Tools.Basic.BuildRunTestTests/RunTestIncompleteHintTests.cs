@@ -62,8 +62,7 @@ public class RunTestIncompleteHintTests
     public async Task RunTest_FilterMatchesZeroTests_ZeroMatchHintAppearsOnceAcrossStatusAndSuccessDataAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: "FullyQualifiedName~NoSuchTestNameAnywhere", timeoutSeconds: 120);

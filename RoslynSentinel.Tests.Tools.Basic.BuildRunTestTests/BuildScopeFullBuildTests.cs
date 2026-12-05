@@ -12,19 +12,18 @@ namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 [Category("OutOfProcess")] // starts git/dotnet/powershell processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class BuildScopeFullBuildTests
 {
-    // The six tests below are read-only builds of the same fixture, so the solution is written and loaded once
+    // The six tests below are read-only builds of the same fixture, so the solution is written and described once
     // per class. Tests stay [NonParallelizable] because they share one manager and one build output tree.
     private string _root = string.Empty;
     private IWorkspaceManager _workspaceManager = null!;
 
     [OneTimeSetUp]
-    public async Task OneTimeSetUp()
+    public void OneTimeSetUp()
     {
         _root = Path.Combine(Path.GetTempPath(), "RoslynSentinelScope_" + Guid.NewGuid().ToString("n"));
         Directory.CreateDirectory(_root);
         WriteFixtureSolution(_root);
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await _workspaceManager.LoadSolutionAsync(Path.Combine(_root, "ScopeFixture.slnx"));
+        _workspaceManager = DiskProjectsWorkspace.Create(Path.Combine(_root, "ScopeFixture.slnx"), "Good", "Bad");
     }
 
     [OneTimeTearDown]

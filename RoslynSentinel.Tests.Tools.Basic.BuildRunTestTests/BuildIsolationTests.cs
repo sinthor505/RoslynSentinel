@@ -111,8 +111,7 @@ public class BuildIsolationTests
     public async Task RunFullBuildAsync_FullBuildThrowaway_WritesOutputUnderInstanceDirNotProjectBinAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
         var solutionDirectory = Path.GetDirectoryName(fixture.SolutionPath)!;
         var projectDirectory = Path.Combine(solutionDirectory, "ContosoOrders.Core");
@@ -133,12 +132,10 @@ public class BuildIsolationTests
         Assert.That(result.Detail, Does.Contain(".roslynsentinel/build/" + instanceId));
         Assert.That(result.Detail, Does.Contain("bin/ was not updated"));
         Assert.That(result.Detail, Does.Not.Contain(".scratch"));
-        // Loading the workspace can create empty bin/Debug folders, so compare before/after rather than demanding absence.
+        // The fixture copy may or may not hold bin/ folders, so compare before/after rather than demanding absence.
         Assert.That(SnapshotFileSystemEntries(projectBin), Is.EqualTo(binBefore),
             "a throwaway build must not write into the project's own bin/ folder");
-        // The build itself writes no project bin/obj assembly. The workspace's post-build design-time reloads
-        // DO rewrite obj/ files (*.AssemblyInfo.cs, *.AssemblyReference.cache) and are expected, so only
-        // assemblies are compared, never every file under obj/ (see the plan's Problem section).
+        // The build writes no project bin/obj assembly. Only assemblies are compared, never every file under obj/.
         Assert.That(SnapshotAssemblyWriteTimes(projectDirectory), Is.EqualTo(assembliesBefore),
             "a throwaway build must not write a project bin/ or obj/ assembly");
         Assert.That(File.ReadAllText(Path.Combine(buildRoot, ".gitignore")).Trim(), Is.EqualTo("*"));
@@ -150,8 +147,7 @@ public class BuildIsolationTests
     public async Task RunFullBuildAsync_FullBuild_WritesProjectBinAndReportsFullBuildLevelAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
         var solutionDirectory = Path.GetDirectoryName(fixture.SolutionPath)!;
         var projectDirectory = Path.Combine(solutionDirectory, "ContosoOrders.Core");

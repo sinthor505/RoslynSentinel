@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -33,16 +33,14 @@ public class RunTestMsBuildPinStripTests
     };
 
     private RoslynSentinel.Tests.TestSolutionFixture _fixture = null!;
-    private PersistentWorkspaceManager _workspaceManager = null!;
+    private FakeWorkspaceManager _workspaceManager = null!;
 
     [OneTimeSetUp]
-    public async Task OneTimeSetUp()
+    public void OneTimeSetUp()
     {
         _fixture = new RoslynSentinel.Tests.TestSolutionFixture(restorePackages: true);
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-
-        // Loads (and registers MSBuildLocator, which sets the real pins in this process) before any test breaks them.
-        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, null, RoslynSentinel.Tests.TestSolutionFixture.LoadTimeout, TestContext.CurrentContext.CancellationToken);
+        // No MSBuild load: the tests set the breaking pins themselves; the engine only needs the project and solution paths.
+        _workspaceManager = DiskProjectsWorkspace.ContosoOrders(_fixture.SolutionPath);
     }
 
     [OneTimeTearDown]
@@ -74,7 +72,7 @@ public class RunTestMsBuildPinStripTests
     [Test]
     public async Task RunAsync_WithTheSameBreakingPinsInTheCallerEnvironment_FailsWithTheNoTrxDetail()
     {
-        // The caller environment is applied after the strip, so these values reach the child. The process environment keeps its real pins.
+        // The caller environment is applied after the strip, so these values reach the child. The process environment is left as it is.
         var result = await RunContosoOrdersTestsAsync(environment: BreakingPins);
 
         Assert.That(result.RanToCompletion, Is.False, "the breaking values must break a run, or the green case proves nothing");
