@@ -14,6 +14,8 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -62,6 +64,8 @@ public class CallToolFailureFilterTests
         var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -248,6 +252,8 @@ public class CallToolFailureFilterTests
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" });
         mcpBuilder.WithTools<FailureProbeTool>();
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

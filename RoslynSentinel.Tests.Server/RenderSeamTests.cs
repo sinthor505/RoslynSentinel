@@ -21,6 +21,8 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -197,6 +199,8 @@ public sealed class RenderSeamTests
         services.AddRoslynSentinelEnginesBasic();
         services.AddMcpServer().AddRoslynSentinelToolsBasic(services, activeModes);
 
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
         {
@@ -220,6 +224,8 @@ public sealed class RenderSeamTests
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, Modes("Workspace"));
         mcpBuilder.WithTools<RenderFactProbeTool>();
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

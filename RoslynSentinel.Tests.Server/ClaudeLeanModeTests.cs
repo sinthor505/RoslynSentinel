@@ -20,6 +20,8 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
@@ -74,6 +76,8 @@ public class ClaudeLeanModeTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, activeModes, hideTools: hideTools);
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -370,6 +374,8 @@ public class ClaudeLeanModeTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }, hideTools: hideTools);
 
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+
         using var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<WriteToolAdviceHelper>();
     }
@@ -408,6 +414,8 @@ public class ClaudeLeanModeTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: null);
 
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+
         using var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<ActiveToolSurface>();
     }
@@ -418,6 +426,8 @@ public class ClaudeLeanModeTests
         services.AddRoslynSentinelEnginesAdvanced();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: null);
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         using var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<WriteToolAdviceHelper>();

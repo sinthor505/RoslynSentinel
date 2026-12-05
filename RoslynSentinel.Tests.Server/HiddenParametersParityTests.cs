@@ -16,6 +16,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
@@ -91,6 +93,8 @@ public class HiddenParametersParityTests
         {
             mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
         }
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         customize?.Invoke(services);
 

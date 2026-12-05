@@ -8,6 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Experimental;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
@@ -90,6 +92,8 @@ public class ExperimentalModeTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsAdvanced(
             services, new HashSet<string>(["Experimental"], StringComparer.OrdinalIgnoreCase));
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         using var provider = services.BuildServiceProvider();
         var tools = provider.GetService<CodeTransformTools>();

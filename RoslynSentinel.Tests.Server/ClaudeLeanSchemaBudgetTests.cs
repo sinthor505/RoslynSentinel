@@ -15,6 +15,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
@@ -86,6 +88,8 @@ public class ClaudeLeanSchemaBudgetTests
         {
             mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
         }
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

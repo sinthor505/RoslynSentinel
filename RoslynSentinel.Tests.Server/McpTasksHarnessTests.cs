@@ -10,6 +10,7 @@ using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -51,6 +52,8 @@ public class McpTasksHarnessTests
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ActiveModes);
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

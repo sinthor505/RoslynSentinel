@@ -17,6 +17,8 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -282,6 +284,8 @@ public class ErrorPolicyFilterTests
                 new Func<string>(RenameSymbolProbeTool.RenameSymbolProbe),
                 new McpServerToolCreateOptions { Name = "RenameSymbol", Description = "Test-only probe that always throws a method not-found." }),
         });
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
