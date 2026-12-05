@@ -248,6 +248,9 @@ Write-Host "Testing $head  $subject"
 Write-Host "Worktree: $RepoPath"
 
 # --- Projects --------------------------------------------------------------------------------
+# TODO Discovery assumes <folder>\<folder>.csproj; since dbd42f71 three folders hold a differently named csproj
+# (Tests.Basic -> Tests.Engines.Basic, Tests.Advanced -> Tests.Engines.Advanced, Tests.Tools.Basic.BuildRunTestTests ->
+# Tests.Tools.Basic.BuildRunTest), so those projects are silently skipped by default and unknown to -Projects.
 $all = Get-ChildItem -Path $RepoPath -Directory -Filter 'RoslynSentinel.Tests*' |
     ForEach-Object { Join-Path $_.FullName ($_.Name + '.csproj') } |
     Where-Object { Test-Path $_ } |
