@@ -13,8 +13,10 @@ namespace RoslynSentinel.Tests.Fakes;
 // In-memory IWorkspaceManager test double. Prefer FakeWorkspaceManager.ReadOnly() / ReadWrite(); or pass the WorkspaceAccess explicitly: ReadOnly refuses
 // ApplyProposedChangesAsync (it throws and counts RejectedWriteAttempts) and suits a test that never applies edits;
 // ReadWrite applies edits to the in-memory solution and suits a test that does.
-// Apply, the scoped-operation ledger, pre-apply validation, and the manual and automatic breakers (forwarded to the real breaker classes) are implemented.
-// The bare ICircuitBreaker view, symbol resolution (except ResolveFromWireAsync, which uses SymbolResolver), load and
+// Apply, the scoped-operation ledger, pre-apply validation, and the manual, automatic and unrecoverable breakers (all forwarded to the real breaker classes) are implemented.
+// GetCurrentSolutionAsync honours cancellation. External file changes are a settable list (ExternalFileChanges; no watcher, no disk scan).
+// LoadSolutionAsync refuses a missing file with ToolNotFoundException and otherwise throws NotImplementedException.
+// The bare ICircuitBreaker view, symbol resolution (except ResolveFromWireAsync, which uses SymbolResolver) and
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
@@ -24,6 +26,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     private readonly ScopedOperationLedgerEngine _ledger = new();
 
     private readonly MutationCircuitBreaker _mutationBreaker = new(NullLogger.Instance);
+
+    // Forwarded to the real class, like the other two breakers.
+    private readonly UnrecoverableCircuitBreaker _unrecoverableBreaker = new(NullLogger.Instance);
 
     private readonly OrientationCircuitBreaker _orientationBreaker = new(NullLogger.Instance, OrientationBreakerOptions.TripThreshold);
 
@@ -105,8 +110,11 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     }
 
     public Task<Solution> GetCurrentSolutionAsync(CancellationToken cancellationToken)
-        => Task.FromResult(CurrentSolution
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(CurrentSolution
             ?? throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(LoadState)));
+    }
 
     // Settable so a test can simulate a freshly started server (default) or one that has loaded before.
     public SolutionLoadState LoadState
@@ -332,8 +340,16 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public bool EnforceRateLimits { get; set; }
 
     public string? CheckRateLimit(string toolName, int defaultLimit) => EnforceRateLimits ? _rateLimiter.CheckRateLimit(toolName, defaultLimit) : null;
-    public void ClearExternalFileChanges() => throw new NotImplementedException();
-    public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
+    /// <summary>Paths a test adds here to simulate external drift; there is no watcher and no disk scan in the fake.</summary>
+    public List<string> ExternalFileChanges { get; } = [];
+
+    public void ClearExternalFileChanges() => ExternalFileChanges.Clear();
+
+    public void ClearExternalFileChanges(IReadOnlyCollection<string> paths)
+    {
+        var toClear = new HashSet<string>(paths, PathComparison.Comparer);
+        ExternalFileChanges.RemoveAll(entry => toClear.Contains(entry));
+    }
     public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
     public void ClearSessionHalt() => throw new NotImplementedException();
     public void Dispose()
@@ -342,9 +358,10 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public string GetBreakerDirective() => _mutationBreaker.GetBreakerDirective();
     public string GetBreakerSeverity() => _mutationBreaker.GetBreakerSeverity();
     public BreakerStatusReport GetBreakerStatus() => _mutationBreaker.GetBreakerStatus();
-    public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+    // The fake has no disk scan, so the content-checked list is the same as the settable ExternalFileChanges list.
+    public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(GetExternalFileChanges());
     public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
-    public List<string> GetExternalFileChanges() => [];
+    public List<string> GetExternalFileChanges() => ExternalFileChanges.Distinct(PathComparison.Comparer).ToList();
     public HealthComponents GetHealthComponents() => WorkspaceStatusBuilder.BuildHealthComponents();
     public bool IsSessionHalted() => false;
     public List<SolutionFolderItem> GetSolutionFolderItems() => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);
@@ -371,11 +388,17 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     public Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, null, Timeout.InfiniteTimeSpan, cancellationToken);
     public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, baseRepoDir, Timeout.InfiniteTimeSpan, cancellationToken);
-    // Refuses a bad path the way the real manager does (ResolveSolutionPath throws). A path that resolves still throws,
-    // because the fake has no disk load; a silent no-op would let a test pass with nothing loaded.
+    // Resolves the path the way the real manager does (ResolveSolutionPath throws on a bad path). A resolved file that does not exist is refused
+    // with ToolNotFoundException. One that exists still throws NotImplementedException, because the fake has no disk load; a silent no-op would
+    // let a test pass with nothing loaded.
     public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
-        SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory);
+        var resolved = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory);
+        if (!File.Exists(resolved))
+        {
+            throw new ToolNotFoundException($"Solution '{resolved}' failed to load: the file does not exist.", missingTargetKind: MissingTargetKinds.File, missingTargetName: resolved);
+        }
+
         throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");
     }
     public void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped) => _mutationBreaker.RecordBatchOutcome(succeeded, failed, rolledBack, skipped);
@@ -391,18 +414,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     string? IAutomaticCircuitBreaker.StateMessage(Func<string, bool>? isCallable) => _orientationBreaker.StateMessage(isCallable);
     void IAutomaticCircuitBreaker.Reset() => _orientationBreaker.Reset();
 
-    // Local stand-in, not the real unrecoverable breaker (the two breakers above forward to the real classes): apply paths
-    // running against this fake trip it on a blob-write failure, and the fake has no solution root
-    // so blob writes legitimately don't happen. Throwing here would turn "no blob owed" into a
-    // NotImplementedException from inside every fake-backed apply test. State is exposed so a test
-    // can assert the trip without needing a real workspace.
-    private string? _unrecoverableHaltMessage;
-
-    void IUnrecoverableBreaker.Trip(string toolName, string changeId, string diagnostic) =>
-        _unrecoverableHaltMessage ??= $"{toolName}/{changeId}: {diagnostic}";
-
-    bool IUnrecoverableBreaker.IsTripped() => _unrecoverableHaltMessage is not null;
-    string? IUnrecoverableBreaker.StateMessage() => _unrecoverableHaltMessage;
+    void IUnrecoverableBreaker.Trip(string toolName, string changeId, string diagnostic) => _unrecoverableBreaker.Trip(toolName, changeId, diagnostic);
+    bool IUnrecoverableBreaker.IsTripped() => _unrecoverableBreaker.IsTripped();
+    string? IUnrecoverableBreaker.StateMessage() => _unrecoverableBreaker.StateMessage();
     public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken, Func<string, string?>? retryCall = null) =>
         // Same shared not-found path as PersistentWorkspaceManager (SymbolWireResolver), so a fake-backed tool test sees the production text.
