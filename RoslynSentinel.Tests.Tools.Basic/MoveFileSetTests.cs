@@ -5,8 +5,9 @@ using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Tool-level tests for the multi-file MoveFile set path (plan Step 16, rows T16.1-T16.11). Same fixture style as MoveFileTests: a real
-// PersistentWorkspaceManager over a TestSolutionFixture copy of ContosoOrders (two projects: ContosoOrders.Core and ContosoOrders.Tests).
+// Tool-level tests for the multi-file MoveFile set path (plan Step 16, rows T16.1-T16.11). Same fixture style as MoveFileTests: tests that
+// move, undo or record effects use a real PersistentWorkspaceManager over a TestSolutionFixture copy of ContosoOrders (Core and Tests);
+// refusals and dry runs use SeededContosoOrders.
 // Refusals are structured (ErrorCode, StructuredDetail) and leave every file as it was.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
@@ -91,16 +92,20 @@ public sealed class MoveFileSetTests
     private static List<(string Source, string Destination)> WriteClusterFiles(TestSolutionFixture fixture)
     {
         var testsFolder = PathIn(fixture, TestsFolder);
-        File.WriteAllText(Path.Combine(testsFolder, "ClusterLeft.cs"), "namespace ContosoOrders.Tests;\r\n\r\npublic class ClusterLeft\r\n{\r\n    public ClusterRight? Peer { get; set; }\r\n}\r\n");
-        File.WriteAllText(Path.Combine(testsFolder, "ClusterRight.cs"), "namespace ContosoOrders.Tests;\r\n\r\npublic class ClusterRight\r\n{\r\n    public ClusterLeft? Peer { get; set; }\r\n}\r\n\r\npublic partial class ClusterPart\r\n{\r\n    public ClusterLeft? Left { get; set; }\r\n}\r\n");
-        File.WriteAllText(Path.Combine(testsFolder, "ClusterPart.cs"), "namespace ContosoOrders.Tests;\r\n\r\npublic partial class ClusterPart\r\n{\r\n    public int Count { get; set; }\r\n}\r\n");
-        return
-        [
-            (Path.Combine(testsFolder, "ClusterLeft.cs"), PathIn(fixture, CoreFolder, "Cluster", "ClusterLeft.cs")),
-            (Path.Combine(testsFolder, "ClusterRight.cs"), PathIn(fixture, CoreFolder, "Cluster", "ClusterRight.cs")),
-            (Path.Combine(testsFolder, "ClusterPart.cs"), PathIn(fixture, CoreFolder, "Cluster", "ClusterPart.cs")),
-        ];
+        foreach (var (name, text) in ClusterSources)
+        {
+            File.WriteAllText(Path.Combine(testsFolder, name), text);
+        }
+
+        return ClusterSources.Select(file => (Path.Combine(testsFolder, file.Name), PathIn(fixture, CoreFolder, "Cluster", file.Name))).ToList();
     }
+
+    private static readonly (string Name, string Text)[] ClusterSources =
+    [
+        ("ClusterLeft.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic class ClusterLeft\r\n{\r\n    public ClusterRight? Peer { get; set; }\r\n}\r\n"),
+        ("ClusterRight.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic class ClusterRight\r\n{\r\n    public ClusterLeft? Peer { get; set; }\r\n}\r\n\r\npublic partial class ClusterPart\r\n{\r\n    public ClusterLeft? Left { get; set; }\r\n}\r\n"),
+        ("ClusterPart.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic partial class ClusterPart\r\n{\r\n    public int Count { get; set; }\r\n}\r\n"),
+    ];
 
     private static string CamelCaseOf(string propertyName) => char.ToLowerInvariant(propertyName[0]) + propertyName[1..];
 
@@ -131,67 +136,56 @@ public sealed class MoveFileSetTests
     public async Task MoveSameClusterFileByFile_StillRefusedAsync()
     {
         // Regression pin: moving one member of the cluster on its own still breaks the build, so the compile gate refuses it.
-        using var fixture = new TestSolutionFixture();
-        var pairs = WriteClusterFiles(fixture);
-        using var manager = await LoadAsync(fixture);
-        var (source, destination) = pairs[0];
+        using var seeded = SeededContosoOrders.Create(ClusterSources.Select(file => ("ContosoOrders.Tests/" + file.Name, file.Text)).ToArray());
+        var source = seeded.PathOf("ContosoOrders.Tests/ClusterLeft.cs");
+        var destination = seeded.PathOf("ContosoOrders.Core/Cluster/ClusterLeft.cs");
 
-        var result = await MoveSetAsync(BuildTools(manager), [(source, destination)], MoveFileNamespaceHandling.keep);
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep);
 
         AssertRefused(result, ToolErrorCode.ValidationFailed);
-        Assert.That(File.Exists(source), Is.True, "The file is still in Tests.");
-        Assert.That(File.Exists(destination), Is.False, "Nothing reached Core.");
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
     [Test]
     public async Task MoveSet_EligibilityFailure_LeavesEverythingUntouchedAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "Good.txt"), "good\r\n"));
-        var missing = PathIn(fixture, "docs", "Missing.txt");
-        var binary = PathIn(fixture, "docs", "Binary.txt");
-        var nonUtf8 = PathIn(fixture, "docs", "NotUtf8.txt");
-        var good = PathIn(fixture, "docs", "Good.txt");
+        using var seeded = SeededContosoOrders.Create(("docs/Good.txt", "good\r\n"));
+        var missing = seeded.PathOf("docs/Missing.txt");
+        var binary = seeded.PathOf("docs/Binary.txt");
+        var nonUtf8 = seeded.PathOf("docs/NotUtf8.txt");
+        var good = seeded.PathOf("docs/Good.txt");
         File.WriteAllBytes(binary, [0x50, 0x4B, 0x00, 0x00, 0x01, 0x02]);
         File.WriteAllBytes(nonUtf8, [0x80, 0x81, 0xFE, 0xFF]);
-        var goodBytes = File.ReadAllBytes(good);
-        var binaryBytes = File.ReadAllBytes(binary);
-        var nonUtf8Bytes = File.ReadAllBytes(nonUtf8);
         var pairs = new[]
         {
-            (missing, PathIn(fixture, "docs", "archive", "Missing.txt")),
-            (binary, PathIn(fixture, "docs", "archive", "Binary.txt")),
-            (nonUtf8, PathIn(fixture, "docs", "archive", "NotUtf8.txt")),
-            (good, PathIn(fixture, "docs", "archive", "Good.txt")),
+            (missing, seeded.PathOf("docs/archive/Missing.txt")),
+            (binary, seeded.PathOf("docs/archive/Binary.txt")),
+            (nonUtf8, seeded.PathOf("docs/archive/NotUtf8.txt")),
+            (good, seeded.PathOf("docs/archive/Good.txt")),
         };
 
-        var result = await MoveSetAsync(BuildTools(manager), pairs, MoveFileNamespaceHandling.keep);
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep);
 
         // Two distinct reasons among the offenders (not found, not text), so the set reports the shared ineligible code.
         AssertRefused(result, ToolErrorCode.TargetIneligible);
         var offenders = result.ErrorData!.StructuredDetail!.OfType<MoveOffender>().ToList();
         Assert.That(offenders, Has.Count.EqualTo(3), "Every offender is listed, and the good file is not one of them.");
         Assert.That(offenders.Select(offender => Path.GetFileName(offender.Path)), Is.EquivalentTo(new[] { "Missing.txt", "Binary.txt", "NotUtf8.txt" }));
-        Assert.That(File.ReadAllBytes(good), Is.EqualTo(goodBytes), "The good file is unchanged.");
-        Assert.That(File.ReadAllBytes(binary), Is.EqualTo(binaryBytes), "The binary file is unchanged.");
-        Assert.That(File.ReadAllBytes(nonUtf8), Is.EqualTo(nonUtf8Bytes), "The non-UTF-8 file is unchanged.");
-        Assert.That(File.Exists(PathIn(fixture, "docs", "archive", "Good.txt")), Is.False, "Nothing reached the destination.");
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied, the good file included.");
     }
 
     [Test]
     public async Task MoveSet_DestinationInNoLoadedProject_RefusesAsync()
     {
         // The planner's text is a plain string (CheckProjectsAndCollectFactsAsync), so the stable fragment is the tool name it names.
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "Loose.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class Loose\r\n{\r\n}\r\n"));
-        var source = PathIn(fixture, CoreFolder, "Loose.cs");
-        var destination = PathIn(fixture, "loose", "Lost.cs");
+        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/Loose.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class Loose\r\n{\r\n}\r\n"));
+        var source = seeded.PathOf("ContosoOrders.Core/Loose.cs");
+        var destination = seeded.PathOf("loose/Lost.cs");
 
-        var result = await MoveSetAsync(BuildTools(manager), [(source, destination)], MoveFileNamespaceHandling.keep);
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep);
 
         AssertRefused(result, ToolErrorCode.InvalidArgument, "LoadSolution");
-        Assert.That(File.Exists(source), Is.True);
-        Assert.That(File.Exists(destination), Is.False);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
     // Heavy fixture: undoing one change that restored N files is chokepoint behaviour, so the real manager and workspace tools are needed.
@@ -277,13 +271,13 @@ public sealed class MoveFileSetTests
     [Test]
     public async Task MoveFolderPair_DryRun_ReportsFolderRemovalWithoutRemovingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "FolderDry", "One.md"), "# One\r\n"));
-        var source = PathIn(fixture, "docs", "FolderDry");
+        using var seeded = SeededContosoOrders.Create(("docs/FolderDry/One.md", "# One\r\n"));
+        var source = seeded.PathOf("docs/FolderDry");
 
-        var result = await MoveSetAsync(BuildTools(manager), [(source, PathIn(fixture, "docs", "FolderDryMoved"))], MoveFileNamespaceHandling.keep, dryRun: true);
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, seeded.PathOf("docs/FolderDryMoved"))], MoveFileNamespaceHandling.keep, dryRun: true);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
         Assert.That(Directory.Exists(source), Is.True, "A dry run removes nothing.");
         Assert.That(result.Findings!.Select(finding => finding.Message), Has.Some.Contain("would remove the source folder"));
     }
@@ -352,12 +346,11 @@ public sealed class MoveFileSetTests
     [Test]
     public async Task DryRun_ReturnsExpandedPairs_WritesNothingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture, (Path.Combine("docs", "DryFolder", "One.md"), "# One\r\n"), (Path.Combine("docs", "DryFolder", "Nested", "Two.md"), "# Two\r\n"));
-        var source = PathIn(fixture, "docs", "DryFolder");
-        var destination = PathIn(fixture, "docs", "DryDest");
+        using var seeded = SeededContosoOrders.Create(("docs/DryFolder/One.md", "# One\r\n"), ("docs/DryFolder/Nested/Two.md", "# Two\r\n"));
+        var source = seeded.PathOf("docs/DryFolder");
+        var destination = seeded.PathOf("docs/DryDest");
 
-        var result = await MoveSetAsync(BuildTools(manager), [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.DryRun, Is.True);
@@ -365,27 +358,24 @@ public sealed class MoveFileSetTests
         Assert.That(affected, Has.Count.EqualTo(4), "Both paths of each of the two expanded files are listed.");
         Assert.That(affected.Count(path => path.EndsWith("One.md", StringComparison.Ordinal)), Is.EqualTo(2));
         Assert.That(affected.Count(path => path.EndsWith("Two.md", StringComparison.Ordinal)), Is.EqualTo(2));
-        Assert.That(File.Exists(Path.Combine(source, "One.md")), Is.True, "The source is untouched.");
-        Assert.That(File.Exists(Path.Combine(source, "Nested", "Two.md")), Is.True, "The nested source is untouched.");
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
         Assert.That(Directory.Exists(destination), Is.False, "The destination was not created.");
     }
 
     [Test]
     public async Task NamespaceHandling_CopyAndObsoleteWithTwoFiles_IsInvalidArgumentAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture, (Path.Combine(CoreFolder, "TwoA.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class TwoA\r\n{\r\n}\r\n"), (Path.Combine(CoreFolder, "TwoB.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class TwoB\r\n{\r\n}\r\n"));
-        var first = PathIn(fixture, CoreFolder, "TwoA.cs");
-        var second = PathIn(fixture, CoreFolder, "TwoB.cs");
+        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/TwoA.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class TwoA\r\n{\r\n}\r\n"), ("ContosoOrders.Core/TwoB.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class TwoB\r\n{\r\n}\r\n"));
+        var first = seeded.PathOf("ContosoOrders.Core/TwoA.cs");
+        var second = seeded.PathOf("ContosoOrders.Core/TwoB.cs");
 
         var result = await MoveSetAsync(
-            BuildTools(manager),
-            [(first, PathIn(fixture, CoreFolder, "Moved", "TwoA.cs")), (second, PathIn(fixture, CoreFolder, "Moved", "TwoB.cs"))],
+            BuildTools(seeded.Manager),
+            [(first, seeded.PathOf("ContosoOrders.Core/Moved/TwoA.cs")), (second, seeded.PathOf("ContosoOrders.Core/Moved/TwoB.cs"))],
             MoveFileNamespaceHandling.copyAndObsolete);
 
         AssertRefused(result, ToolErrorCode.InvalidArgument);
-        Assert.That(File.Exists(first), Is.True);
-        Assert.That(File.Exists(second), Is.True);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
     [Test]
@@ -438,39 +428,32 @@ public sealed class MoveFileSetTests
     [Test]
     public async Task NamespaceHandling_Update_FilesExpectingDifferentNamespaces_RefusesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "SplitA.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class SplitA\r\n{\r\n}\r\n");
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "SplitB.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class SplitB\r\n{\r\n}\r\n");
-        var first = PathIn(fixture, CoreFolder, "SplitA.cs");
-        var second = PathIn(fixture, CoreFolder, "SplitB.cs");
+        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/SplitA.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SplitA\r\n{\r\n}\r\n"), ("ContosoOrders.Core/SplitB.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class SplitB\r\n{\r\n}\r\n"));
+        var first = seeded.PathOf("ContosoOrders.Core/SplitA.cs");
+        var second = seeded.PathOf("ContosoOrders.Core/SplitB.cs");
 
         var result = await MoveSetAsync(
-            BuildTools(manager),
-            [(first, PathIn(fixture, CoreFolder, "MovedA", "SplitA.cs")), (second, PathIn(fixture, CoreFolder, "MovedB", "SplitB.cs"))],
+            BuildTools(seeded.Manager),
+            [(first, seeded.PathOf("ContosoOrders.Core/MovedA/SplitA.cs")), (second, seeded.PathOf("ContosoOrders.Core/MovedB/SplitB.cs"))],
             MoveFileNamespaceHandling.update);
 
         AssertRefused(result, ToolErrorCode.InvalidArgument, "2 different namespaces", "ContosoOrders.Core.MovedA", "ContosoOrders.Core.MovedB");
-        Assert.That(File.Exists(first), Is.True, "Nothing was moved.");
-        Assert.That(File.Exists(second), Is.True);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was moved.");
     }
 
     [Test]
     public async Task NamespaceHandling_Update_DryRun_PlansWithoutWritingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateDry.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateDry\r\n{\r\n}\r\n");
-        var source = PathIn(fixture, CoreFolder, "UpdateDry.cs");
-        var destination = PathIn(fixture, CoreFolder, "MovedDry", "UpdateDry.cs");
+        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/UpdateDry.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateDry\r\n{\r\n}\r\n"));
+        var source = seeded.PathOf("ContosoOrders.Core/UpdateDry.cs");
+        var destination = seeded.PathOf("ContosoOrders.Core/MovedDry/UpdateDry.cs");
 
-        var result = await MoveSetAsync(BuildTools(manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: true);
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: true);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.DryRun, Is.True);
         Assert.That(result.SuccessData.Description, Does.Contain("ContosoOrders.Core.MovedDry"));
-        Assert.That(File.Exists(source), Is.True, "The source is untouched.");
-        Assert.That(File.Exists(destination), Is.False, "The destination was not created.");
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
     }
 
     // Reflection pin: the constants that name the parameters in findings must match the tool's real parameter and the wire (camelCase) names.

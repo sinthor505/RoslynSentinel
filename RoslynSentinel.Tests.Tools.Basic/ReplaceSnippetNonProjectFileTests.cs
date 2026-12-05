@@ -61,12 +61,12 @@ public class ReplaceSnippetNonProjectFileTests
     [Test]
     public async Task ReplaceSnippet_Validate_OnNonProjectMarkdown_WritesNothingAsync()
     {
-        using var h = await CreateHarnessAsync("alpha\nbeta\ngamma\n");
+        using var seeded = SeededContosoOrders.Create(("notes.md", "alpha\nbeta\ngamma\n"));
 
-        var result = await h.Tools.ReplaceSnippetTool(reason: "validate a non-project md edit", ProposedChangeAction.validate, filePath: h.NotesPath, oldContent: "beta", newContent: "BETA");
+        var result = await TestTools.WorkspaceTools(seeded.Manager).ReplaceSnippetTool(reason: "validate a non-project md edit", ProposedChangeAction.validate, filePath: seeded.PathOf("notes.md"), oldContent: "beta", newContent: "BETA");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(await File.ReadAllTextAsync(h.NotesPath), Is.EqualTo("alpha\nbeta\ngamma\n"));
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "validate applies nothing");
     }
 
     [Test]
@@ -116,27 +116,29 @@ public class ReplaceSnippetNonProjectFileTests
     [Test]
     public async Task ReplaceSnippetAndDeleteFile_ExistingFileOutsideSolutionRoot_BothRefuseAsync()
     {
-        using var h = await CreateHarnessAsync("alpha\n");
+        using var seeded = SeededContosoOrders.Create(("notes.md", "alpha\n"));
+        var tools = TestTools.WorkspaceTools(seeded.Manager);
+        var writer = TestTools.WholeFileWriteTools(seeded.Manager, tools);
         var outsideDir = Directory.CreateTempSubdirectory("rs-outside-root-");
         try
         {
             var outsidePath = Path.Combine(outsideDir.FullName, "outside.md");
             await File.WriteAllTextAsync(outsidePath, "alpha\nbeta\n");
 
-            var edit = await h.Tools.ReplaceSnippetTool(reason: "edit a file outside the root", ProposedChangeAction.apply, filePath: outsidePath, oldContent: "beta", newContent: "BETA");
+            var edit = await tools.ReplaceSnippetTool(reason: "edit a file outside the root", ProposedChangeAction.apply, filePath: outsidePath, oldContent: "beta", newContent: "BETA");
 
             Assert.That(edit.IsError, Is.True);
             Assert.That(edit.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
             Assert.That(edit.ErrorData.Message, Does.Contain("outside the loaded solution"));
-            Assert.That(await File.ReadAllTextAsync(outsidePath), Is.EqualTo("alpha\nbeta\n"));
+            Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero);
 
             // Both tools refuse and agree (owner ruling E1): DeleteFile uses the same NonProjectFile.Classify rule as the text edit tools.
-            var delete = await h.Writer.DeleteFileTool(reason: "delete a file outside the root", outsidePath);
+            var delete = await writer.DeleteFileTool(reason: "delete a file outside the root", outsidePath);
             Assert.That(delete.IsError, Is.True);
             Assert.That(delete.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
             Assert.That(delete.ErrorData.Message, Does.Contain("outside the loaded solution"));
+            Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero);
             Assert.That(File.Exists(outsidePath), Is.True);
-            Assert.That(await File.ReadAllTextAsync(outsidePath), Is.EqualTo("alpha\nbeta\n"));
         }
         finally
         {
@@ -147,13 +149,13 @@ public class ReplaceSnippetNonProjectFileTests
     [Test]
     public async Task ReplaceSnippet_MissingMarkdownUnderRoot_KeepsNotFoundAndCreatesNothingAsync()
     {
-        using var h = await CreateHarnessAsync("alpha\n");
-        var missing = Path.Combine(h.Fixture.SolutionDirectory, "missing.md");
+        using var seeded = SeededContosoOrders.Create(("notes.md", "alpha\n"));
+        var missing = seeded.PathOf("missing.md");
 
-        var result = await h.Tools.ReplaceSnippetTool(reason: "edit a missing md", ProposedChangeAction.apply, filePath: missing, oldContent: "beta", newContent: "BETA");
+        var result = await TestTools.WorkspaceTools(seeded.Manager).ReplaceSnippetTool(reason: "edit a missing md", ProposedChangeAction.apply, filePath: missing, oldContent: "beta", newContent: "BETA");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(File.Exists(missing), Is.False);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "nothing is created");
     }
 }

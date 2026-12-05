@@ -439,7 +439,10 @@ public class UndoChangeTests
         Assert.That(await File.ReadAllBytesAsync(targetFile), Is.EqualTo(originalBytes), "undo must restore the exact BOM-prefixed pre-image bytes");
     }
 
-    private static async Task<string> WriteStampedUndoBlobAsync(TestSolutionFixture fixture, string changeId, DateTime stamp, string filePath, string beforeSource)
+    private static Task<string> WriteStampedUndoBlobAsync(TestSolutionFixture fixture, string changeId, DateTime stamp, string filePath, string beforeSource) =>
+        WriteStampedUndoBlobAsync(fixture.SolutionDirectory, changeId, stamp, filePath, beforeSource);
+
+    private static async Task<string> WriteStampedUndoBlobAsync(string solutionDirectory, string changeId, DateTime stamp, string filePath, string beforeSource)
     {
         // Blob timestamps come from ToolCallContext.LastWriteUtc, so the stamp orders the blobs for the last-only rule.
         var context = new ToolCallContext("test-agent", "implementer", "ApplyDiff", "stamped undo blob", 0) { SessionId = "s1" };
@@ -451,8 +454,8 @@ public class UndoChangeTests
                 "apply_diff",
                 changeId,
                 [new OperationItemRecord { FilePath = filePath, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = beforeSource }],
-                fixture.SolutionDirectory);
-            return Path.Combine(fixture.SolutionDirectory, ".roslynsentinel", "operations", blob.FileName!);
+                solutionDirectory);
+            return Path.Combine(solutionDirectory, ".roslynsentinel", "operations", blob.FileName!);
         }
         finally
         {
@@ -463,28 +466,19 @@ public class UndoChangeTests
     [Test]
     public async Task UndoChange_OlderChangeShadowedByNewerBlobOnSameFile_IsRefusedAndFileUnchangedAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        var originalContent = await File.ReadAllTextAsync(targetFile);
-        var firstModified = originalContent + "\n// first edit for UndoChange test\n";
-        var secondModified = firstModified + "\n// second edit for UndoChange test\n";
-        var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
-        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, secondModified, reloadSolution: false);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
+        // Refused before any write (last-only rule), so the read-only fake serves: an attempted apply would be counted.
+        var targetFile = Path.Combine(_tempDir, "Shadowed.cs");
+        await File.WriteAllTextAsync(targetFile, "// second");
         var stamp = DateTime.UtcNow;
-        await WriteStampedUndoBlobAsync(fixture, "change-older", stamp, targetFile, originalContent);
-        await WriteStampedUndoBlobAsync(fixture, "change-newer", stamp.AddMinutes(1), targetFile, firstModified);
-        workspaceManager.ClearExternalFileChanges();
+        await WriteStampedUndoBlobAsync(_tempDir, "change-older", stamp, targetFile, "// original");
+        await WriteStampedUndoBlobAsync(_tempDir, "change-newer", stamp.AddMinutes(1), targetFile, "// first");
 
-        var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-older");
+        var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId: "change-older");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet));
         Assert.That(result.ErrorData!.Message, Does.Contain("change-newer"));
-        Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(secondModified));
+        Assert.That(_fakeWorkspaceManager.RejectedWriteAttempts, Is.Zero);
     }
 
     [Test]

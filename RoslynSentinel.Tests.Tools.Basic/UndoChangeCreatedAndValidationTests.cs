@@ -30,15 +30,18 @@ public class UndoChangeCreatedAndValidationTests
     }
 
     // Writes a blob of hand-built items; the stamp orders it for the last-only rule (copy of the helper in UndoChangeTests, which keeps its own private).
-    private static async Task<string> WriteBlobAsync(TestSolutionFixture fixture, string changeId, params OperationItemRecord[] items)
+    private static Task<string> WriteBlobAsync(TestSolutionFixture fixture, string changeId, params OperationItemRecord[] items) =>
+        WriteBlobAsync(fixture.SolutionDirectory, changeId, items);
+
+    private static async Task<string> WriteBlobAsync(string solutionDirectory, string changeId, params OperationItemRecord[] items)
     {
         var context = new ToolCallContext("test-agent", "implementer", "ApplyDiff", "hand-built undo blob", 0) { SessionId = "s1" };
         context.MarkWritten(DateTime.UtcNow);
         ToolCallContext.Set(context);
         try
         {
-            var blob = await OperationBlobWriter.WriteAsync("apply_diff", changeId, items.ToList(), fixture.SolutionDirectory);
-            return Path.Combine(fixture.SolutionDirectory, ".roslynsentinel", "operations", blob.FileName!);
+            var blob = await OperationBlobWriter.WriteAsync("apply_diff", changeId, items.ToList(), solutionDirectory);
+            return Path.Combine(solutionDirectory, ".roslynsentinel", "operations", blob.FileName!);
         }
         finally
         {
@@ -117,24 +120,18 @@ public class UndoChangeCreatedAndValidationTests
     [Description("The drift guard still fires for a created item after the last-only check passes: a raw disk edit of the created file refuses the undo and keeps the file")]
     public async Task UndoChange_CreatedFileEditedOnDiskAfterCreation_IsRefusedAndFileKeptAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
-        var created = CoreFile(fixture, "CreatedByTool.cs");
+        // The drift guard refuses before any write, so a hand-built Created blob over a disk file serves on the fake.
+        using var seeded = SeededContosoOrders.Create();
+        var root = seeded.PathOf(".");
+        var created = seeded.PathOf("CreatedByTool.cs");
+        await File.WriteAllTextAsync(created, CreatedTypeSource + "\n// raw edit after creation\n");
+        await WriteBlobAsync(root, "change-created-edited", CreatedItem(created, CreatedTypeSource));
 
-        var create = await workspaceTools.CreateFileTool(reason: "test message", created, content: CreatedTypeSource);
-        Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
-        var changeId = ((ApplyChangesResult)create.SuccessData!).ChangeId!;
-        var edited = CreatedTypeSource + "\n// raw edit after creation\n";
-        await File.WriteAllTextAsync(created, edited);
-        workspaceManager.ClearExternalFileChanges();
-
-        var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
+        var undo = await TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-created-edited");
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
-        Assert.That(File.Exists(created), Is.True);
-        Assert.That(await File.ReadAllTextAsync(created), Is.EqualTo(edited));
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "no delete was applied");
     }
 
     [Test]
@@ -216,18 +213,15 @@ public class UndoChangeCreatedAndValidationTests
     [Description("A created file that is already gone from disk is not drift: the undo succeeds, names it as already absent and marks the blob undone")]
     public async Task UndoChange_CreatedFileAlreadyAbsent_SucceedsAndReportsAlreadyAbsentAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
-        var gone = CoreFile(fixture, "CreatedThenRemoved.cs");
-        var blobPath = await WriteBlobAsync(fixture, "change-created-absent", CreatedItem(gone, CreatedTypeSource));
-        workspaceManager.ClearExternalFileChanges();
+        using var seeded = SeededContosoOrders.Create();
+        var gone = seeded.PathOf("CreatedThenRemoved.cs");
+        var blobPath = await WriteBlobAsync(seeded.PathOf("."), "change-created-absent", CreatedItem(gone, CreatedTypeSource));
 
-        var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-created-absent");
+        var undo = await TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-created-absent");
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That((string)undo.SuccessData!, Does.Contain("already absent"));
-        Assert.That(File.Exists(gone), Is.False);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "there is nothing to apply");
         Assert.That(OperationBlobWriter.IsUndone(blobPath), Is.True);
     }
 
@@ -235,19 +229,16 @@ public class UndoChangeCreatedAndValidationTests
     [Description("A succeeded item with a null BeforeSource that is not marked Created (a failed pre-image read looks the same) is still not reversible")]
     public async Task UndoChange_NullBeforeSourceWithoutCreatedMarker_StillReturnsNoReversibleItemsAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = await LoadAsync(fixture);
-        var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
-        var file = CoreFile(fixture, "Unmarked.cs");
+        using var seeded = SeededContosoOrders.Create();
+        var file = seeded.PathOf("Unmarked.cs");
         await File.WriteAllTextAsync(file, CreatedTypeSource);
-        await WriteBlobAsync(fixture, "change-unmarked", new OperationItemRecord { FilePath = file, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = null, AfterSource = CreatedTypeSource, Created = false });
-        workspaceManager.ClearExternalFileChanges();
+        await WriteBlobAsync(seeded.PathOf("."), "change-unmarked", new OperationItemRecord { FilePath = file, Outcome = ItemRecordOutcome.Succeeded, BeforeSource = null, AfterSource = CreatedTypeSource, Created = false });
 
-        var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-unmarked");
+        var undo = await TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-unmarked");
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo("NoReversibleItems"));
-        Assert.That(File.Exists(file), Is.True, "an unmarked null pre-image must never lead to a delete");
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "an unmarked null pre-image must never lead to a delete");
     }
 
     [Test]

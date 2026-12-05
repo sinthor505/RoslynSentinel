@@ -63,6 +63,15 @@ public class PathCaseLookupRegressionTests
         return new Harness(fixture, workspace, tools, writeTools);
     }
 
+    private const string CoreStatusFile = "ContosoOrders.Core/OrderStatus.cs";
+
+    // The read-only and refused-before-write tests need no MSBuild load: the lookup rules (DocumentLookup) are the same on the fake.
+    // The tests that write, and the two-spellings batch (it succeeds on the fake instead of being rejected), keep the real
+    // manager and a solution loaded through a lowercased path.
+    private static SeededContosoOrders CreateInMemory(params (string Path, string Content)[] extraFiles) =>
+        SeededContosoOrders.Create(
+            [(CoreStatusFile, "namespace ContosoOrders.Core;\r\n\r\npublic enum OrderStatus\r\n{\r\n    Pending = 0,\r\n}\r\n"), .. extraFiles]);
+
     private static string RealPath(Harness h, params string[] relative)
         => Path.Combine([h.Fixture.SolutionDirectory, .. relative]);
 
@@ -170,12 +179,9 @@ public class PathCaseLookupRegressionTests
     [Test]
     public async Task ReplaceSnippet_BareNameMatchingTwoDocuments_IsAmbiguousNotFirstWinsAsync()
     {
-        using var h = await CreateHarnessAsync();
-        await h.Fixture.AddFileToSolution(h.Workspace, Path.Combine("ContosoOrders.Tests", "OrderStatus.cs"), "class DuplicateNameHolder { }");
-        var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
-        var original = await File.ReadAllTextAsync(real);
+        using var h = CreateInMemory(("ContosoOrders.Tests/OrderStatus.cs", "class DuplicateNameHolder { }"));
 
-        var result = await h.Tools.ReplaceSnippetTool(
+        var result = await TestTools.WorkspaceTools(h.Manager).ReplaceSnippetTool(
             reason: "path case regression bare duplicate name",
             ProposedChangeAction.apply,
             filePath: "OrderStatus.cs",
@@ -186,7 +192,7 @@ public class PathCaseLookupRegressionTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("ContosoOrders.Tests").And.Contain("ContosoOrders.Core"),
             "the error must name the candidate files so the caller can retry with a full path");
-        Assert.That(await File.ReadAllTextAsync(real), Is.EqualTo(original));
+        Assert.That(h.Manager.WorkspaceVersion, Is.Zero);
     }
 
     [TestCase(PathSpelling.MixedCaseDirectory)]
@@ -234,10 +240,10 @@ public class PathCaseLookupRegressionTests
     [TestCase(PathSpelling.UpperDriveLetter)]
     public async Task Search_SymbolMode_MisCasedFilePath_ResolvesAsync(PathSpelling spelling)
     {
-        using var h = await CreateHarnessAsync();
-        var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
+        using var h = CreateInMemory();
+        var real = h.PathOf(CoreStatusFile);
 
-        var result = await h.Tools.SearchSolutionTool(
+        var result = await TestTools.WorkspaceTools(h.Manager).SearchSolutionTool(
             reason: "path case regression Search symbol",
             SearchMode.symbol,
             query: "OrderStatus",
@@ -250,10 +256,10 @@ public class PathCaseLookupRegressionTests
     [TestCase(PathSpelling.UpperDriveLetter)]
     public async Task Search_ReferencesMode_MisCasedFilePath_ResolvesAsync(PathSpelling spelling)
     {
-        using var h = await CreateHarnessAsync();
-        var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
+        using var h = CreateInMemory();
+        var real = h.PathOf(CoreStatusFile);
 
-        var result = await h.Tools.SearchSolutionTool(
+        var result = await TestTools.WorkspaceTools(h.Manager).SearchSolutionTool(
             reason: "path case regression Search references",
             SearchMode.callers,
             query: "OrderStatus",
@@ -270,11 +276,11 @@ public class PathCaseLookupRegressionTests
     [Category("SymbolRelationshipImpl")] // sentinel:auto-category
     public async Task FindReferences_MisCasedFilePath_ResolvesAsync(PathSpelling spelling)
     {
-        using var h = await CreateHarnessAsync();
-        var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
+        using var h = CreateInMemory();
+        var real = h.PathOf(CoreStatusFile);
         var impl = TestTools.SymbolRelationshipService(
-            TestEngines.DiscoveryEngine(h.Workspace), TestEngines.SymbolNavigationEngine(h.Workspace, NullLogger<SymbolNavigationEngine>.Instance),
-            h.Workspace, NullLogger<SymbolRelationshipService>.Instance);
+            TestEngines.DiscoveryEngine(h.Manager), TestEngines.SymbolNavigationEngine(h.Manager, NullLogger<SymbolNavigationEngine>.Instance),
+            h.Manager, NullLogger<SymbolRelationshipService>.Instance);
 
         var result = await impl.FindReferences(
             reason: "path case regression FindReferences",
@@ -292,11 +298,11 @@ public class PathCaseLookupRegressionTests
     [Category("SymbolRelationshipImpl")] // sentinel:auto-category
     public async Task FindReferences_FileNotInSolution_ReportsNotFoundNotExceptionAsync()
     {
-        using var h = await CreateHarnessAsync();
-        var missing = RealPath(h, "ContosoOrders.Core", "DoesNotExist.cs");
+        using var h = CreateInMemory();
+        var missing = h.PathOf("ContosoOrders.Core/DoesNotExist.cs");
         var impl = TestTools.SymbolRelationshipService(
-            TestEngines.DiscoveryEngine(h.Workspace), TestEngines.SymbolNavigationEngine(h.Workspace, NullLogger<SymbolNavigationEngine>.Instance),
-            h.Workspace, NullLogger<SymbolRelationshipService>.Instance);
+            TestEngines.DiscoveryEngine(h.Manager), TestEngines.SymbolNavigationEngine(h.Manager, NullLogger<SymbolNavigationEngine>.Instance),
+            h.Manager, NullLogger<SymbolRelationshipService>.Instance);
 
         var result = await impl.FindReferences(
             reason: "path case regression missing file",
@@ -316,14 +322,14 @@ public class PathCaseLookupRegressionTests
     [Category("DiagnosticEngine")] // sentinel:auto-category
     public async Task GetFileDiagnostics_RelativePath_ResolvesOnlyViaResolveFromWireAsync()
     {
-        using var h = await CreateHarnessAsync();
-        var engine = TestEngines.DiagnosticEngine(h.Workspace);
+        using var h = CreateInMemory();
+        var engine = TestEngines.DiagnosticEngine(h.Manager);
         var relative = Path.Combine("ContosoOrders.Core", "OrderStatus.cs");
 
         await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.GetFileDiagnosticsAsync(relative),
             "a relative string converted implicitly stays unrooted and can never match a document path");
 
-        FilePathWrapper resolved = h.Workspace.ResolveFromWire(relative);
+        FilePathWrapper resolved = h.Manager.ResolveFromWire(relative);
         var result = await engine.GetFileDiagnosticsAsync(resolved);
         Assert.That(result, Is.Not.Null);
     }

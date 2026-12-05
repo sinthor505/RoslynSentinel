@@ -6,24 +6,13 @@ using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Tool-level tests for the grouped MoveFile refusal (plan Step 21, rows T21.1-T21.2). Same fixture style as MoveFileSetTests: a real
-// PersistentWorkspaceManager over a TestSolutionFixture copy of ContosoOrders. The grouping runs inside the compile gate's describer
-// (chokepoint behaviour), so a real manager is needed rather than a stub.
+// Tool-level tests for the grouped MoveFile refusal (plan Step 21, rows T21.1-T21.2). The grouping runs inside the compile gate's describer,
+// which is in the service layer and refuses before any write, so these run on SeededContosoOrders (fake manager plus disk copies).
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("WholeFileWriteTools")]
 public sealed class MoveFileSetErrorGroupTests
 {
-    private const string CoreFolder = "ContosoOrders.Core";
-    private const string TestsFolder = "ContosoOrders.Tests";
-
-    private static async Task<PersistentWorkspaceManager> LoadAsync(TestSolutionFixture fixture)
-    {
-        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        return manager;
-    }
-
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
     {
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
@@ -39,9 +28,6 @@ public sealed class MoveFileSetErrorGroupTests
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
         return tools.MoveFileTool(reason: "test message", moves, handling, dryRun);
     }
-
-    private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
-        Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
 
     // The effects are recorded through ToolCallContext.Current, so a call context must be set before the MoveFile call.
     private static void StartMoveCall()
@@ -66,17 +52,15 @@ public sealed class MoveFileSetErrorGroupTests
         return lists[0];
     }
 
-    // Real manager: the gate refusal that carries the grouped errors is chokepoint behaviour, not a unit of the grouper alone.
     [Test]
     public async Task GateRefusal_GroupsErrorsBySetFile_Async()
     {
-        using var fixture = new TestSolutionFixture();
-        var testsFolder = PathIn(fixture, TestsFolder);
-        var aSource = Path.Combine(testsFolder, "GroupA.cs");
-        File.WriteAllText(aSource, "namespace ContosoOrders.Tests;\r\n\r\npublic class GroupA\r\n{\r\n    public GroupB? Peer { get; set; }\r\n}\r\n");
-        File.WriteAllText(Path.Combine(testsFolder, "GroupB.cs"), "namespace ContosoOrders.Tests;\r\n\r\npublic class GroupB\r\n{\r\n}\r\n");
-        var aDestination = PathIn(fixture, CoreFolder, "GroupSet", "GroupA.cs");
-        using var manager = await LoadAsync(fixture);
+        using var seeded = SeededContosoOrders.Create(
+            ("ContosoOrders.Tests/GroupA.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic class GroupA\r\n{\r\n    public GroupB? Peer { get; set; }\r\n}\r\n"),
+            ("ContosoOrders.Tests/GroupB.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic class GroupB\r\n{\r\n}\r\n"));
+        var aSource = seeded.PathOf("ContosoOrders.Tests/GroupA.cs");
+        var aDestination = seeded.PathOf("ContosoOrders.Core/GroupSet/GroupA.cs");
+        var manager = seeded.Manager;
         StartMoveCall();
 
         // Only GroupA moves; Core cannot see GroupB in Tests, so the destination file breaks.
@@ -88,21 +72,18 @@ public sealed class MoveFileSetErrorGroupTests
         Assert.That(destinationGroup, Is.Not.Null, "The errors bind to the destination of GroupA.cs, inside the set.");
         Assert.That(destinationGroup!.Diagnostics, Is.Not.Empty, "The set file's group lists its compile errors.");
         Assert.That(PathComparison.Comparer.Equals(destinationGroup.SourcePath, aSource), Is.True, "The group names the original source path.");
-        Assert.That(File.Exists(aSource), Is.True, "The file is still in Tests.");
-        Assert.That(File.Exists(aDestination), Is.False, "Nothing reached Core.");
+        Assert.That(manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
-    // Real manager: the break is only visible to the compile gate, which runs over the whole workspace after the move.
     [Test]
     public async Task GateRefusal_ErrorOutsideSet_GoesToOutsideGroupAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        var testsFolder = PathIn(fixture, TestsFolder);
-        var hiddenSource = Path.Combine(testsFolder, "GroupHidden.cs");
-        File.WriteAllText(hiddenSource, "namespace ContosoOrders.Tests;\r\n\r\ninternal class GroupHidden\r\n{\r\n    public int Value { get; set; }\r\n}\r\n");
-        File.WriteAllText(Path.Combine(testsFolder, "GroupUser.cs"), "namespace ContosoOrders.Tests;\r\n\r\npublic class GroupUser\r\n{\r\n    public GroupHidden? Item { get; set; }\r\n}\r\n");
-        var hiddenDestination = PathIn(fixture, CoreFolder, "GroupSet", "GroupHidden.cs");
-        using var manager = await LoadAsync(fixture);
+        using var seeded = SeededContosoOrders.Create(
+            ("ContosoOrders.Tests/GroupHidden.cs", "namespace ContosoOrders.Tests;\r\n\r\ninternal class GroupHidden\r\n{\r\n    public int Value { get; set; }\r\n}\r\n"),
+            ("ContosoOrders.Tests/GroupUser.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic class GroupUser\r\n{\r\n    public GroupHidden? Item { get; set; }\r\n}\r\n"));
+        var hiddenSource = seeded.PathOf("ContosoOrders.Tests/GroupHidden.cs");
+        var hiddenDestination = seeded.PathOf("ContosoOrders.Core/GroupSet/GroupHidden.cs");
+        var manager = seeded.Manager;
         StartMoveCall();
 
         // GroupHidden is internal; once it lives in Core, GroupUser (not in the set) cannot see it.

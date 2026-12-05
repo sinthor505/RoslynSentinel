@@ -5,13 +5,14 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // MoveFile with namespaceHandling copyAndObsolete on a .cs file (slice 14-5, MoveFileCopyAndObsolete): the checks and the best-effort caller migration of
 // slices 14-1..14-4 run, then the copy, the [Obsolete]-marked original and the migrated callers are applied as one compile-gated change set (one operation blob,
-// one changeId). Runs on a real PersistentWorkspaceManager over a TestSolutionFixture copy of ContosoOrders (the tests were not run when the slice was written,
-// so the real-disk and compile-state assertions are the likeliest to need a first-run adjustment). Layout used: types in ContosoOrders.Core/Legacy (namespace
+// one changeId). Tests about blobs, undo and BOM/EOL bytes run on a real PersistentWorkspaceManager over a TestSolutionFixture copy of ContosoOrders;
+// refusals, dry runs and description/compile-state tests run on SeededContosoOrders. Layout used: types in ContosoOrders.Core/Legacy (namespace
 // ContosoOrders.Core.Legacy) are copied to ContosoOrders.Core/Modern (ContosoOrders.Core.Modern); callers live in ContosoOrders.Core/Consumers. A generated
 // Gen/Api.g.cs file is never rewritten, so a caller that passes the new type to its Take(Legacy.Widget) cannot move and stays on the old type.
 [TestFixture]
@@ -41,6 +42,8 @@ public sealed class MoveFileCopyAndObsoleteTests
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
+
+    private static string PathIn(SeededContosoOrders seeded, params string[] segments) => seeded.PathOf(Path.Combine(segments));
 
     // Lines joined with the given line ending plus a final one, so the seeded text does not depend on this file's own line endings.
     private static string Join(string eol, params string[] lines) => string.Join(eol, lines) + eol;
@@ -110,17 +113,16 @@ public sealed class MoveFileCopyAndObsoleteTests
     [Test]
     public async Task CopyAndObsolete_TwoCallers_MigratesOneAndListsTheOtherWithItsErrorAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
-        await SeedAsync(fixture, manager,
+        using var seeded = SeededContosoOrders.Create(
             (Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()),
             (Path.Combine(CoreFolder, "Gen", "Api.g.cs"), GeneratedApiText()),
             (Path.Combine(CoreFolder, "Consumers", "Good.cs"), CallerText("Good")),
             (Path.Combine(CoreFolder, "Consumers", "Stuck.cs"), StuckText()));
+        var manager = seeded.Manager;
+        var tools = BuildTools(manager);
         var errorsBefore = ErrorsOf(await CompileCoreAsync(manager)).Count;
-        var source = PathIn(fixture, CoreFolder, "Legacy", "Widget.cs");
-        var destination = PathIn(fixture, CoreFolder, "Modern", "Widget.cs");
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.cs");
 
         var result = await CopyAsync(tools, source, destination);
 
@@ -132,8 +134,8 @@ public sealed class MoveFileCopyAndObsoleteTests
         Assert.That(summary.Description, Does.Contain("Good.cs (Using"), "The migrated caller is listed with its mode.");
         Assert.That(summary.Description, Does.Contain("Stuck.cs:").And.Contain("CS1503"), "The remaining caller is listed with its first reference line and the blocking error id.");
 
-        Assert.That(File.ReadAllText(PathIn(fixture, CoreFolder, "Consumers", "Good.cs")), Does.Contain($"using {NewNamespace};").And.Not.Contain("Legacy"));
-        Assert.That(File.ReadAllText(PathIn(fixture, CoreFolder, "Consumers", "Stuck.cs")), Is.EqualTo(StuckText()), "The remaining caller is unchanged.");
+        Assert.That(await manager.ReadCommittedTextAsync(PathIn(seeded, CoreFolder, "Consumers", "Good.cs")), Does.Contain($"using {NewNamespace};").And.Not.Contain("Legacy"));
+        Assert.That(await manager.ReadCommittedTextAsync(PathIn(seeded, CoreFolder, "Consumers", "Stuck.cs")), Is.EqualTo(StuckText()), "The remaining caller is unchanged.");
 
         // The compile state of the applied solution: no new error, and the remaining caller only warns about the [Obsolete] type.
         var diagnostics = await CompileCoreAsync(manager);
@@ -146,63 +148,49 @@ public sealed class MoveFileCopyAndObsoleteTests
     [Test]
     public async Task CopyAndObsolete_DestinationInTheSameNamespace_IsRefusedAndWritesNothingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
-        await SeedAsync(fixture, manager, (Path.Combine(CoreFolder, "Legacy", "Same.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Same", "{", "}")));
-        var source = PathIn(fixture, CoreFolder, "Legacy", "Same.cs");
-        var destination = PathIn(fixture, CoreFolder, "Legacy", "SameMoved.cs");
-        var before = File.ReadAllText(source);
+        using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Same.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Same", "{", "}")));
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Same.cs");
+        var destination = PathIn(seeded, CoreFolder, "Legacy", "SameMoved.cs");
 
         var result = await CopyAsync(tools, source, destination);
 
         AssertRefused(result, ToolErrorCode.InvalidArgument, OldNamespace, "namespaceHandling keep");
-        Assert.That(File.ReadAllText(source), Is.EqualTo(before));
-        Assert.That(File.Exists(destination), Is.False);
-        Assert.That(OperationBlobCount(fixture), Is.Zero);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
     [Test]
     public async Task CopyAndObsolete_TypePartialAcrossFiles_IsRefusedAndWritesNothingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
         var partOne = Join("\r\n", $"namespace {OldNamespace};", "", "public partial class Split", "{", "    public int One;", "}");
         var partTwo = Join("\r\n", $"namespace {OldNamespace};", "", "public partial class Split", "{", "    public int Two;", "}");
-        await SeedAsync(fixture, manager,
+        using var seeded = SeededContosoOrders.Create(
             (Path.Combine(CoreFolder, "Legacy", "Split.cs"), partOne),
             (Path.Combine(CoreFolder, "Legacy", "Split.Other.cs"), partTwo));
-        var source = PathIn(fixture, CoreFolder, "Legacy", "Split.cs");
-        var destination = PathIn(fixture, CoreFolder, "Modern", "Split.cs");
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Split.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Split.cs");
 
         var result = await CopyAsync(tools, source, destination);
 
         AssertRefused(result, ToolErrorCode.TargetIneligible, "partial", "Split.Other.cs");
-        Assert.That(File.ReadAllText(source), Is.EqualTo(partOne));
-        Assert.That(File.ReadAllText(PathIn(fixture, CoreFolder, "Legacy", "Split.Other.cs")), Is.EqualTo(partTwo));
-        Assert.That(File.Exists(destination), Is.False);
-        Assert.That(OperationBlobCount(fixture), Is.Zero);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
     [Test]
     public async Task CopyAndObsolete_DestinationExists_IsRefusedByTheGenericValidationAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
-        await SeedAsync(fixture, manager,
+        using var seeded = SeededContosoOrders.Create(
             (Path.Combine(CoreFolder, "Legacy", "Taken.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Taken", "{", "}")),
             (Path.Combine(CoreFolder, "Modern", "Taken.cs"), Join("\r\n", $"namespace {NewNamespace};", "", "public class Elsewhere", "{", "}")));
-        var source = PathIn(fixture, CoreFolder, "Legacy", "Taken.cs");
-        var destination = PathIn(fixture, CoreFolder, "Modern", "Taken.cs");
-        var destinationBefore = File.ReadAllText(destination);
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Taken.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Taken.cs");
 
         var result = await CopyAsync(tools, source, destination);
 
         AssertRefused(result, ToolErrorCode.InvalidArgument, "already exists");
-        Assert.That(File.ReadAllText(destination), Is.EqualTo(destinationBefore));
-        Assert.That(OperationBlobCount(fixture), Is.Zero);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
     [Test]
@@ -313,12 +301,10 @@ public sealed class MoveFileCopyAndObsoleteTests
     [Test]
     public async Task CopyAndObsolete_TypeWithStaticFields_IsListedAsHavingStateTwiceAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
-        await SeedAsync(fixture, manager, (Path.Combine(CoreFolder, "Legacy", "Tally.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Tally", "{", "    public static int Count;", "}")));
+        using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Tally.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Tally", "{", "    public static int Count;", "}")));
+        var tools = BuildTools(seeded.Manager);
 
-        var result = await CopyAsync(tools, PathIn(fixture, CoreFolder, "Legacy", "Tally.cs"), PathIn(fixture, CoreFolder, "Modern", "Tally.cs"));
+        var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Tally.cs"), PathIn(seeded, CoreFolder, "Modern", "Tally.cs"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Description, Does.Contain("own static state: Tally"));
@@ -350,30 +336,29 @@ public sealed class MoveFileCopyAndObsoleteTests
     [Test]
     public async Task CopyAndObsolete_Success_AddsNoSecondCompileOnTopOfTheMigrationsAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var spy = new CountingValidationEngine(manager);
-        var tools = BuildToolsWith(manager, spy);
-        await SeedAsync(fixture, manager,
+        using var seeded = SeededContosoOrders.Create(
             (Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()),
             (Path.Combine(CoreFolder, "Consumers", "Good.cs"), CallerText("Good")));
+        var manager = seeded.Manager;
+        var spy = new CountingValidationEngine(manager);
+        var tools = BuildToolsWith(manager, spy);
 
-        var result = await CopyAsync(tools, PathIn(fixture, CoreFolder, "Legacy", "Widget.cs"), PathIn(fixture, CoreFolder, "Modern", "Widget.cs"));
+        var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Widget.cs"), PathIn(seeded, CoreFolder, "Modern", "Widget.cs"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(spy.Compiles, Is.EqualTo(0), "The migration already compiled this exact set; the chokepoint wrapper must not compile it again.");
-        Assert.That(File.ReadAllText(PathIn(fixture, CoreFolder, "Consumers", "Good.cs")), Does.Contain($"using {NewNamespace};"));
-        Assert.That(File.Exists(PathIn(fixture, CoreFolder, "Modern", "Widget.cs")), Is.True);
+        Assert.That(await manager.ReadCommittedTextAsync(PathIn(seeded, CoreFolder, "Consumers", "Good.cs")), Does.Contain($"using {NewNamespace};"));
+        Assert.That(await manager.ReadCommittedTextAsync(PathIn(seeded, CoreFolder, "Modern", "Widget.cs")), Does.Contain($"namespace {NewNamespace};"));
     }
 
     [Test]
     public async Task ValidateAndApply_PreValidatedAgainstTheCommittedSolution_SkipsTheCompileAndAnotherSolutionStillCompilesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
+        using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()));
+        var manager = seeded.Manager;
         var spy = new CountingValidationEngine(manager);
         var committed = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
-        var broken = new DocumentChangeSet { [PathIn(fixture, CoreFolder, "Modern", "Broken.cs")] = Join("\r\n", $"namespace {NewNamespace};", "", "public class Broken", "{", "    public int Value = ;", "}") };
+        var broken = new DocumentChangeSet { [PathIn(seeded, CoreFolder, "Modern", "Broken.cs")] = Join("\r\n", $"namespace {NewNamespace};", "", "public class Broken", "{", "    public int Value = ;", "}") };
 
         var skipped = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: committed);
 
@@ -396,22 +381,18 @@ public sealed class MoveFileCopyAndObsoleteTests
     [Test]
     public async Task CopyAndObsolete_CopyThatBreaksTheBuild_IsRefusedAsValidationFailedAndWritesNothingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadAsync(fixture);
-        var spy = new CountingValidationEngine(manager);
-        var tools = BuildToolsWith(manager, spy);
         // Modern already declares Widget in another file, so the copy duplicates it (CS0101) in the base set.
-        await SeedAsync(fixture, manager,
+        using var seeded = SeededContosoOrders.Create(
             (Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()),
             (Path.Combine(CoreFolder, "Modern", "Existing.cs"), Join("\r\n", $"namespace {NewNamespace};", "", "public class Widget", "{", "}")));
-        var source = PathIn(fixture, CoreFolder, "Legacy", "Widget.cs");
-        var destination = PathIn(fixture, CoreFolder, "Modern", "Widget.cs");
-        var before = File.ReadAllText(source);
+        var spy = new CountingValidationEngine(seeded.Manager);
+        var tools = BuildToolsWith(seeded.Manager, spy);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.cs");
 
         var result = await CopyAsync(tools, source, destination);
 
         AssertRefused(result, ToolErrorCode.ValidationFailed);
-        Assert.That(File.ReadAllText(source), Is.EqualTo(before));
-        Assert.That(File.Exists(destination), Is.False);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 }
