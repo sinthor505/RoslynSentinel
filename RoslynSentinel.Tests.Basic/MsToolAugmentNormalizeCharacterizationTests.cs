@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Basic;
@@ -24,14 +25,14 @@ public class MsToolAugmentNormalizeCharacterizationTests
 {
     private const string UntouchedLine = "    public void  Untouched( )  { }";
 
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
     private MsToolAugmentEngine _engine;
     private string _tempDir;
 
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
         _tempDir = Path.Combine(Path.GetTempPath(), "MsAugmentNormalize_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);

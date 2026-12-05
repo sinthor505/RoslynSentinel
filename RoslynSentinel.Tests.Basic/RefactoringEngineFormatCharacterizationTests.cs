@@ -4,6 +4,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
 
 using static RoslynSentinel.Tests.Support.FormatKit;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -30,7 +31,7 @@ namespace RoslynSentinel.Tests.Engines.Advanced;
 [Category("MemberRefactoringEngine")] // sentinel:auto-category
 public class RefactoringEngineFormatCharacterizationTests
 {
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
     private SignatureEditEngine _signatureEditEngine;
     private MemberEditEngine _memberEditEngine;
     private SemanticRefactoringEngine _semanticEngine;
@@ -38,7 +39,7 @@ public class RefactoringEngineFormatCharacterizationTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var navigation = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
         _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);

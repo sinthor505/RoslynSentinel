@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 
@@ -37,7 +38,7 @@ public class FlagMigrationCandidateTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _tempDir = Path.Combine(Path.GetTempPath(), "FlagMigrationCandidateTests_" + Guid.NewGuid().ToString("N"));
     }

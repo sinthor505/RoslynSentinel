@@ -5,6 +5,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -25,7 +26,7 @@ public class OrderPricingCalculator
 
     private static void LoadCalculator(out IWorkspaceManager workspace)
     {
-        var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var persistent = FakeWorkspaceManager.ReadWrite();
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", CalcSource)]);
         persistent.SetTestSolution(solution);
         workspace = persistent;
@@ -157,7 +158,7 @@ public class Counter
 
     private static void LoadSource(string fileName, string source, out IWorkspaceManager workspace)
     {
-        var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var persistent = FakeWorkspaceManager.ReadWrite();
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(fileName, source)]);
         persistent.SetTestSolution(solution);
         workspace = persistent;
