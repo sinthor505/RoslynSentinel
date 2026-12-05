@@ -4,6 +4,7 @@ using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 
@@ -84,10 +85,17 @@ public class AsyncifyToolsTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
         _tempDir = Path.Combine(Path.GetTempPath(), "AsyncifyToolsTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
+
+        Wire();
+    }
+
+    // Points the current workspace manager at the temp directory and builds the engines and tools over it.
+    private void Wire()
+    {
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
         var diffEngine = Support.Basic.TestEngines.DiffEngine();
@@ -115,6 +123,14 @@ public class AsyncifyToolsTests
             failureRouter,
             new MigrationLedger(),
             NullLogger<AsyncifyTools>.Instance);
+    }
+
+    // For tests that depend on disk bytes, read-only files or operation-blob contents. Call before SetSource.
+    private void UseRealManager()
+    {
+        _workspaceManager.Dispose();
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        Wire();
     }
 
     [TearDown]
@@ -668,6 +684,7 @@ public static class DataHelper
     [Test, CancelAfter(60000)]
     public async Task T22_Asyncify_HandlerConvert_StaleFlagStripWriteRefused_ReasonCarriesCleanupNote()
     {
+        UseRealManager();
         var source = """
             using System;
             using System.Threading.Tasks;
@@ -749,6 +766,7 @@ public static class DataHelper
     [Test, CancelAfter(60000)]
     public async Task T24_Asyncify_HandlerConvert_WriteRefused_IsFailedNotSucceeded()
     {
+        UseRealManager();
         var source = """
             using System;
             using System.Threading.Tasks;
@@ -819,7 +837,8 @@ public static class DataHelper
 
         SetSource(source, "TripService.cs");
         var path = PathOf("TripService.cs");
-        var before = File.ReadAllText(path);
+        var before = await _workspaceManager.ReadCommittedTextAsync(path);
+        Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
 
         var ledger = (IScopedOperationLedger)_workspaceManager;
         var otherFilePath = _workspaceManager.ResolveFromWire(PathOf("Other.cs")).Absolute;
@@ -856,8 +875,8 @@ public static class DataHelper
             $"The FailureDetail Reason must name the cause. Reason was: {reason}");
         Assert.That(reason, Does.Contain("Write refused"),
             $"The Reason must come from the Phase 3a write-refused branch. Reason was: {reason}");
-        Assert.That(File.ReadAllText(path), Is.EqualTo(before),
-            "A refused write must leave the file on disk unchanged.");
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(path)), Is.EqualTo(before),
+            "A refused write must leave the committed text unchanged.");
     }
 
     // Phase 3b: the same convertible handler as T24, but the write is refused by an open scoped operation ledger
@@ -976,7 +995,8 @@ public static class DataHelper
     public async Task T27_FlagAsyncMigrationCandidates_ProjectScope_WriteRefused_IsFailedNotSucceeded()
     {
         SetSource(FlagPhaseSource, "OrderService.cs");
-        var before = File.ReadAllText(PathOf("OrderService.cs"));
+        var before = await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"));
+        Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
         var result = await _asyncifyTools.FlagAsyncMigrationCandidates(scope: "project", projectName: "TestProj");
@@ -990,8 +1010,8 @@ public static class DataHelper
         Assert.That(result.SuccessData.Failures, Has.Count.EqualTo(2));
         Assert.That(result.SuccessData.Failures.Select(f => f.Reason), Has.All.Contain("Write refused"),
             "The Reason must come from the write-refused branch. Reasons: " + string.Join(" | ", result.SuccessData.Failures.Select(f => f.Reason)));
-        Assert.That(File.ReadAllText(PathOf("OrderService.cs")), Is.EqualTo(before),
-            "A refused write must leave the file on disk unchanged.");
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"))), Is.EqualTo(before),
+            "A refused write must leave the committed text unchanged.");
     }
 
     // Standalone FlagAsyncMigrationCandidates, scope=targets (applyResult1223): the item is recorded Succeeded before the
@@ -1000,7 +1020,8 @@ public static class DataHelper
     public async Task T28_FlagAsyncMigrationCandidates_TargetsScope_WriteRefused_IsFailedNotSucceeded()
     {
         SetSource(FlagPhaseSource, "OrderService.cs");
-        var before = File.ReadAllText(PathOf("OrderService.cs"));
+        var before = await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"));
+        Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
         var result = await _asyncifyTools.FlagAsyncMigrationCandidates(
@@ -1015,8 +1036,8 @@ public static class DataHelper
         Assert.That(result.SuccessData.Failures, Has.Count.EqualTo(1));
         Assert.That(result.SuccessData.Failures[0].Reason, Does.Contain("Write refused"),
             "Reason was: " + result.SuccessData.Failures[0].Reason);
-        Assert.That(File.ReadAllText(PathOf("OrderService.cs")), Is.EqualTo(before),
-            "A refused write must leave the file on disk unchanged.");
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"))), Is.EqualTo(before),
+            "A refused write must leave the committed text unchanged.");
     }
 
     // Asyncify macro Phase 1 with discovery (applyResult1317): the flag write is refused, so PhaseBreakdown.Flag must
@@ -1025,7 +1046,8 @@ public static class DataHelper
     public async Task T29_Asyncify_FlagPhaseDiscovery_WriteRefused_IsFailedNotSucceeded()
     {
         SetSource(FlagPhaseSource, "OrderService.cs");
-        var before = File.ReadAllText(PathOf("OrderService.cs"));
+        var before = await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"));
+        Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
         var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
@@ -1038,8 +1060,8 @@ public static class DataHelper
             "A refused write must count both discovered methods as Failed in Phase 1.");
         Assert.That(result.SuccessData.Failures.Select(f => f.Reason), Has.Some.Contain("Write refused"),
             "Reasons: " + string.Join(" | ", result.SuccessData.Failures.Select(f => f.Reason)));
-        Assert.That(File.ReadAllText(PathOf("OrderService.cs")), Is.EqualTo(before),
-            "A refused write must leave the file on disk unchanged.");
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"))), Is.EqualTo(before),
+            "A refused write must leave the committed text unchanged.");
     }
 
     // Asyncify macro Phase 1 with explicit methodTargets (applyResult1421): same expectation as T29 for one target.
@@ -1047,7 +1069,8 @@ public static class DataHelper
     public async Task T30_Asyncify_FlagPhaseExplicitTargets_WriteRefused_IsFailedNotSucceeded()
     {
         SetSource(FlagPhaseSource, "OrderService.cs");
-        var before = File.ReadAllText(PathOf("OrderService.cs"));
+        var before = await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"));
+        Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
         var result = await _asyncifyTools.AsyncifyTool(
@@ -1062,8 +1085,8 @@ public static class DataHelper
             "A refused write must count the explicit target as Failed in Phase 1.");
         Assert.That(result.SuccessData.Failures.Select(f => f.Reason), Has.Some.Contain("Write refused"),
             "Reasons: " + string.Join(" | ", result.SuccessData.Failures.Select(f => f.Reason)));
-        Assert.That(File.ReadAllText(PathOf("OrderService.cs")), Is.EqualTo(before),
-            "A refused write must leave the file on disk unchanged.");
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"))), Is.EqualTo(before),
+            "A refused write must leave the committed text unchanged.");
     }
 
     [Test, CancelAfter(30000)]
@@ -1210,6 +1233,7 @@ public static class DataHelper
     [CancelAfter(30000)]
     public async Task T21_UpliftCallers_ByteExact(string style)
     {
+        UseRealManager();
         SetSource(WithLineEndings(UpliftPinSource, style), "UpliftPin.cs");
 
         var result = await _asyncifyTools.UpliftCallersTool(
@@ -1256,6 +1280,7 @@ public static class DataHelper
     [CancelAfter(30000)]
     public async Task T31_UpliftCallers_BlobAfterSourceEqualsDiskText(string style)
     {
+        UseRealManager();
         SetSource(WithLineEndings(UpliftPinSource, style), "UpliftPin.cs");
 
         var result = await _asyncifyTools.UpliftCallersTool(
@@ -1277,6 +1302,7 @@ public static class DataHelper
     [Test, CancelAfter(60000)]
     public async Task T32_FlagAsyncMigrationCandidates_ProjectScope_BlobAfterSourceEqualsDiskText()
     {
+        UseRealManager();
         SetSource(FlagPhaseSource, "OrderService.cs");
         var before = File.ReadAllText(PathOf("OrderService.cs"));
 
@@ -1296,6 +1322,7 @@ public static class DataHelper
     [Test, CancelAfter(60000)]
     public async Task T33_FlagAsyncMigrationCandidates_TargetsScope_BlobAfterSourceEqualsDiskText()
     {
+        UseRealManager();
         SetSource(FlagPhaseSource, "OrderService.cs");
 
         var result = await _asyncifyTools.FlagAsyncMigrationCandidates(
@@ -1312,6 +1339,7 @@ public static class DataHelper
     [Test, CancelAfter(60000)]
     public async Task T34_FlagAsyncMigrationCandidates_WriteRefused_BlobItemsHaveNoAfterSource()
     {
+        UseRealManager();
         SetSource(FlagPhaseSource, "OrderService.cs");
         OpenLedgerThatRefusesFixtureWrites();
 
@@ -1329,6 +1357,7 @@ public static class DataHelper
     [Test, CancelAfter(60000)]
     public async Task T35_Asyncify_BridgeAndUpliftPhases_BlobAfterSourceEqualsDiskText()
     {
+        UseRealManager();
         SetSource(LoadListHighScoreWithCallerSource);
 
         var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
@@ -1349,6 +1378,7 @@ public static class DataHelper
     [Test, CancelAfter(60000)]
     public async Task T36_Asyncify_BridgeAndUpliftPhases_FirstBlobItemPerFileCarriesThePreOperationBeforeSource()
     {
+        UseRealManager();
         SetSource(LoadListHighScoreWithCallerSource);
         var preOperationRegionForm = File.ReadAllText(PathOf("RegionForm.cs"));
 
