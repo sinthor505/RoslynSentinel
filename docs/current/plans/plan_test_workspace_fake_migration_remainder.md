@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** IN PROGRESS 2026-12-05. Step 1 baseline recorded; swaps 36 test files and 7 mixed files to the fake.
+**Status:** IN PROGRESS 2026-12-05. Steps 1-3b done (d41c4b9d, fe826083, a6f2332f, 421ede9b, ec4b6958).
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -123,6 +123,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
   `PersistentWorkspaceManager.cs:3299-3351` does.
 - Done when: `Build` 0 errors.
 - Defaults: a member that needs more than a forward stays throwing and is reported (RESCOPE).
+- Done: fe826083
 
 ### Step 2b - Fake automatic breaker members
 - Files: `FakeWorkspaceManager.cs`. Depends on: 2a. Effect: as 2a. Lane: implementer. Effort: S
@@ -133,6 +134,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
   breaker's comment (about `:380`, "unlike the two breakers above").
 - Done when: `Build` 0 errors.
 - Defaults: as 2a.
+- Done: a6f2332f
 
 ### Step 3a - Remaining fake members and test helpers
 - Files: `FakeWorkspaceManager.cs`; `Fakes/WorkspaceTestReads.cs` (new); `Fakes/StubEditAttributionLedgerProvider.cs`
@@ -153,6 +155,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
     `public EditAttributionLedger EditAttributions { get; } = new();`.
 - Done when: `Build` 0 errors.
 - Defaults: none needed beyond RESCOPE.
+- Done: 421ede9b
 
 ### Step 3b - Rate-limit opt-in tests
 - Files: `RoslynSentinel.Tests/FakeWorkspaceManagerRateLimitTests.cs` (new). Depends on: 3a. Effect: two new tests.
@@ -163,6 +166,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Verify: RoslynSentinel.Tests, class `FakeWorkspaceManagerRateLimitTests`.
 - Defaults: if the limiter does not refuse the second call at limit 1, raise the call count to the limiter's real
   threshold.
+- Done: ec4b6958
 
 ### Step 4 - Plain swaps
 - Files: Tools.Basic `AdminToolsLedgerTests` (`:24`), `AdminToolsTests` (`:28`); Tools.Advanced
