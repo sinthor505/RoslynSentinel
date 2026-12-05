@@ -1,6 +1,6 @@
 # Plan: Finish the move off PersistentWorkspaceManager in tests (consumers, deferred files, shared fixtures)
 
-**Status:** DRAFT 2026-12-04. plan-design phase 4: D1-D8 settled; stall root cause under investigation; Q4, Q5, Q7-Q11, Q13, Q16 open.
+**Status:** DRAFT 2026-12-04. plan-design phase 4: 9 decisions recorded (D1-D9); open: Q4, Q5, Q8, Q9, Q11, Q13, Q16, Q18.
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (the source doc; Steps 1-9b
@@ -187,7 +187,7 @@ and recorded in the finding. Next: Q16 (project split) and the other open questi
     tests >= 30 s).
   - Fallback if the property does not reach the testhost: `ThreadPool.SetMinThreads` in a `[SetUpFixture]`.
   - Done 2026-12-04 (owner: apply now): property reaches the testhost; two verification runs show no freeze
-    (finding, "FIX APPLIED AND VERIFIED"). Fallback not needed. Commit pending.
+    (finding, "FIX APPLIED AND VERIFIED"). Fallback not needed. Committed `b46a9c7b`.
 
 ## Current design
 - Speed plan: (1) reproduce and find the cause of the stall at HEAD; (2) fix it; (3) D5 and D6; project splits per
@@ -216,24 +216,33 @@ Not yet.
 
 ## Risks and open decisions
 Owner decisions:
-- Q4 heavy fixtures outside Step 12 (explained in chat 2026-12-04, awaiting answer). Q12 which "full suite" run the
-  D1 measure means (Test Explorer all projects at once, nightly or `RunTest` project by project, or a capped
-  concurrent runner).
-- Q13 move the process-spawning (git, build, test-run) fixtures out of `Tools.Basic` into their own project (speed
-  plan; coordinate with roslynsentinel-21 and the git-tests split owner).
-- Q14 how far to apply D4 to the heavy fixtures (after I4: classify each test as already covered below, movable
-  down, or tool-level). I4 started 2026-12-04, owner approved, for CreateFileDeleteFile, SearchMode and
-  SemanticFindReplace* only.
-- Q5 Step 11 shape (after I2). Q6 Step 12 sharing model (after P1, P2). Q7 whether the in-memory-tier rule (undo and
-  drift stay on disk) stands against a file seam (only if Q6 considers the seam). Q8 files shared with
-  roslynsentinel-90's draft. Q9 `RunTestTests` seed-before-load edits. Q10 Step 12 in-class parallelism (after Q6).
-- Q11 baseline and threshold numbers (after Q1, P1).
-Investigations: I1 (done, refuted) container leak. I2 which of the 18 files write to disk. I3 manager factories that
-take no instance and build a real one.
-Probes: P1 load vs. action time per Step 12 test, run alone. P2 shared MSBuild solution into a fresh manager per
-test: apply, undo and version behave. P3 the 7 nightly failures at HEAD. P4 contention profile: the same
-fixtures alone, with their project, and in the full suite, recording CPU, disk, memory and process counts, to find
-what saturates.
+- Q18 whether a speed plan is still wanted after D9, and how large (asked in chat 2026-12-04; decides Q4, Q11).
+- Q4 heavy fixtures not classified by I4 (CreateProjectOwnWrites, PathCaseLookup).
+- Q13 move the process-spawning (git, build, test-run) fixtures out of `Tools.Basic` (coordinate with
+  roslynsentinel-21 and roslynsentinel-5e).
+- Q16 where the split of `Tests.Basic` and `Tests.Tools.Basic` lives and when.
+- Q5 Step 11 shape (options in the I2/I3 result below). Q8 files shared with roslynsentinel-90's draft. Q9 `RunTestTests` seed-before-load
+  edits. Q11 baseline and threshold numbers.
+- Closed without a separate answer: Q6, Q7, Q10 (moot, D5 drops workspace sharing), Q12 (D7), Q14 (D5), Q15 (D6),
+  Q17 (D9).
+Investigations: I1 (done, refuted) container leak. I2, I3 done (below).
+
+I2/I3 result (2026-12-04, explore-tier2 sonnet, HEAD b46a9c7b, traced from source, nothing run):
+- 18 files, 70 sites confirmed. Only 2 write bare names into the working directory, 5 tests each:
+  `Tools.Advanced/BatteryTwentyFourTests.cs` (helpers `:88,:94`; `Order.cs`, `Caller.cs`) and
+  `Tools.Basic/MoveMemberToolCollateralRefusalTests.cs` (`:79`; `Refactor.cs`).
+- Absolute document paths alone do not stop the writes: with no solution root, `ResolveFromWire` keeps the tool's
+  input relative (`PersistentWorkspaceManager.cs:1700-1704`, `:3373`) and the write lands in the working directory.
+  A fix needs a root (`SolutionPath` or solution `FilePath`) as well.
+- Options for Step 11: (a) change the builder default (590 sites, insufficient alone); (b) opt in for the 2 writers
+  using the existing 3-argument overload plus `SolutionPath` (about 7-8 assertion lines); (c) swap to the fake
+  (cheap for Collateral; 3 BatteryTwentyFour tests need disk).
+- I3: no factory hides a writer. DI-resolved managers in `Tests.Server` use absolute temp paths.
+- Guard users: `MoveMemberToolMultiAgentRefusal` is already on the fake (guard vestigial; `[NonParallelizable]` is for
+  a static option). After the 2 writers are fixed the guard calls look removable in all five fixtures.
+  `BatteryEighteen` needs the real manager only for 2 health tests (D3 covers them).
+Probes: P1 load vs. action time per heavy test, run alone (only if Q18 keeps a speed plan). P3 the 7 nightly
+failures at HEAD. P2 (shared solution) and P4 (contention) are no longer needed (D5, D9).
 Implementer defaults: no production logic copied into the fake (file stays on the real manager); delegation to real
 classes only; a vacuous test gets a structured assert before it is swapped or stays; files whose subject is the real
 manager stay (TestFactoryResolve, WorkspaceReload's 5 manager tests, StaleRead*, LoadSolutionPathSanitization);

@@ -229,7 +229,7 @@ public class NearMissDisplayTests
 
     /// <summary>
     /// Drives a real rejected ReplaceSnippet (the ShippingKinds.Oovernight slip, CS0117) through the compile gate and returns
-    /// <c>structuredDetail[0]</c> serialized as the server marshals it (McpJsonUtilities.DefaultOptions).
+    /// <c>structuredDetail[0]</c> serialized as the server marshals it (SentinelToolFactory.NullOmittingSdkOptions).
     /// </summary>
     private static async Task<string> RejectedReplaceSnippetStructuredDetailJsonAsync()
     {
@@ -247,7 +247,7 @@ public class NearMissDisplayTests
         Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
         var first = result.ErrorData?.StructuredDetail?.FirstOrDefault();
         Assert.That(first, Is.Not.Null, "errorData.structuredDetail[0] must be present");
-        return System.Text.Json.JsonSerializer.Serialize(first, ModelContextProtocol.McpJsonUtilities.DefaultOptions);
+        return System.Text.Json.JsonSerializer.Serialize(first, SentinelToolFactory.NullOmittingSdkOptions);
     }
 
     [Test]

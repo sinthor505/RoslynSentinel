@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using NUnit.Framework;
+
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
@@ -30,15 +30,15 @@ public class WhitespaceRatchetTests
         // One sync Formatter.Format in the debug-only divergence diagnostic (its result is only logged, never written).
         ["RoslynSentinel.Common/PersistentWorkspaceManager.cs::ApplyProposedChangesCoreAsync"] = 1,
         // Legitimate format-document tools (whole-document format is their job).
-        ["RoslynSentinel.Engines.Engines.Basic/BasicRefactoringEngine.cs::FormatDocumentAsync"] = 1,
-        ["RoslynSentinel.Engines.Engines.Basic/BasicRefactoringEngine.cs::FormatDocumentPreviewAsync"] = 1,
+        ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::FormatDocumentAsync"] = 1,
+        ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::FormatDocumentPreviewAsync"] = 1,
         // Format-document tool for a file read from disk with no Document: a sync Formatter.Format over the whole root is its
         // job (preview=true returns the text unwritten; preview=false writes through the ApplyProposedChangesAsync chokepoint).
-        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::FormatDocumentSafeAsync"] = 1,
+        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::FormatDocumentSafeAsync"] = 1,
         // Slice C9 (owner-approved): renders caller-supplied attribute text into a TextEdit string, not a document node,
         // so there is no Document for the annotation formatter; every trivia is checked (comments rejected) and stripped
         // first, so NormalizeWhitespace discards no user formatting. Replaced a deleted whole-subtree whitespace helper site there.
-        ["RoslynSentinel.Engines.Engines.Basic/AttributeTextEditBuilder.cs::NormalizeAttributeText"] = 1,
+        ["RoslynSentinel.Engines.Basic/AttributeTextEditBuilder.cs::NormalizeAttributeText"] = 1,
     };
 
     // Test 2 names: the NormalizeWhitespace-family helpers deleted in slice D1 (plus a planned variant that was never

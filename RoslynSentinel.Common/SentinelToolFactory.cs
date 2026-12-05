@@ -66,15 +66,30 @@ public static class SentinelToolFactory
     /// <summary>True when <paramref name="toolName"/> was built by <see cref="Create"/>, so its result went through the marshaller hook.</summary>
     public static bool IsHooked(string? toolName) => toolName is not null && HookedToolNames.ContainsKey(toolName);
 
+    // The SDK's DefaultOptions writes nulls since ModelContextProtocol 2.4.1; every null field would cost the caller
+    // context, so our wire JSON restores the omission. Must stay declared above WireSerializerOptions (init order).
+    /// <summary>The SDK's default serializer options with null properties omitted. Use for any JSON a model reads.</summary>
+    public static readonly JsonSerializerOptions NullOmittingSdkOptions = CreateNullOmittingOptions();
+
     // Serializer for tool results on the wire. The SDK default escapes an apostrophe as ', and models then read
     // escaped quotes in error text, so this copy keeps the SDK's converters and resolver but relaxes the encoder (the
     // same encoder as SharedJsonOptions).
-    /// <summary>The SDK's default tool-result serializer options with a relaxed encoder, so a quote reaches the model literally.</summary>
+    /// <summary><see cref="NullOmittingSdkOptions"/> with a relaxed encoder, so a quote reaches the model literally.</summary>
     public static readonly JsonSerializerOptions WireSerializerOptions = CreateWireOptions();
+
+    private static JsonSerializerOptions CreateNullOmittingOptions()
+    {
+        JsonSerializerOptions options = new(McpJsonUtilities.DefaultOptions)
+        {
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        };
+        options.MakeReadOnly();
+        return options;
+    }
 
     private static JsonSerializerOptions CreateWireOptions()
     {
-        JsonSerializerOptions options = new(McpJsonUtilities.DefaultOptions)
+        JsonSerializerOptions options = new(NullOmittingSdkOptions)
         {
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };

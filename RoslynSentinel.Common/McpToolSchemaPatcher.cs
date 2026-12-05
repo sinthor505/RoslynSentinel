@@ -194,6 +194,9 @@ public static class McpToolSchemaPatcher
         JsonSerializerOptions? serializerOptions,
         bool useReplicatedFactory)
     {
+        // The SDK path has no factory default of its own, and the SDK's default writes nulls.
+        JsonSerializerOptions sdkPathOptions = serializerOptions ?? SentinelToolFactory.NullOmittingSdkOptions;
+
         McpServerTool tool;
         if (useReplicatedFactory)
         {
@@ -201,7 +204,7 @@ public static class McpToolSchemaPatcher
         }
         else if (toolMethod.IsStatic)
         {
-            tool = McpServerTool.Create(toolMethod, target: null, CreateOptions(services, serializerOptions));
+            tool = McpServerTool.Create(toolMethod, target: null, CreateOptions(services, sdkPathOptions));
         }
         else
         {
@@ -213,7 +216,7 @@ public static class McpToolSchemaPatcher
             tool = McpServerTool.Create(
                 toolMethod,
                 createTargetFunc: (RequestContext<CallToolRequestParams> request) => CreateTarget(((MessageContext)request).Services, toolType),
-                CreateOptions(services, serializerOptions));
+                CreateOptions(services, sdkPathOptions));
         }
 
         // An empty or missing registration falls back to the four defaults (same order, so schemas

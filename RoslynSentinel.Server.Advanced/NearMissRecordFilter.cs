@@ -63,7 +63,7 @@ public static class NearMissRecordFilter
         var array = new JsonArray();
         foreach (var record in records)
         {
-            array.Add(JsonSerializer.SerializeToNode(record, McpJsonUtilities.DefaultOptions));
+            array.Add(JsonSerializer.SerializeToNode(record, SentinelToolFactory.NullOmittingSdkOptions));
         }
 
         result.Meta ??= new JsonObject();

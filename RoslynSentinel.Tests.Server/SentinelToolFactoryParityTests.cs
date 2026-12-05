@@ -319,6 +319,9 @@ public class SentinelToolFactoryParityTests
             return SentinelToolFactory.Create(methodInfo, type, options);
         }
 
+        // The SDK's default writes nulls; the replica omits them, so the SDK side gets the same null handling.
+        options.SerializerOptions = SentinelToolFactory.NullOmittingSdkOptions;
+
         return methodInfo.IsStatic
             ? McpServerTool.Create(methodInfo, target: null, options)
             : McpServerTool.Create(

@@ -25,7 +25,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class ReadFilePagingLoopTests
 {
-    private static readonly JsonSerializerOptions Wire = McpJsonUtilities.DefaultOptions;
+    private static readonly JsonSerializerOptions Wire = SentinelToolFactory.NullOmittingSdkOptions;
     private static readonly MethodInfo AnyMethod = typeof(ReadFilePagingLoopTests).GetMethod(nameof(AnyMethodTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     // The configured default page budget minus the page safety margin: a whole page response must never exceed it.

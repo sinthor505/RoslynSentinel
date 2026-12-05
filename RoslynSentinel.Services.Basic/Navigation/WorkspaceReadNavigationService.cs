@@ -1788,7 +1788,7 @@ public class WorkspaceReadNavigationService
         ResultWrapper stored, string? path, int offset, int? limit, string? resultId, string? filePath)
     {
         const int maxAttempts = 6;
-        JsonSerializerOptions wire = ModelContextProtocol.McpJsonUtilities.DefaultOptions;
+        JsonSerializerOptions wire = SentinelToolFactory.NullOmittingSdkOptions;
         var full = (JsonObject)stored.Data!;
         SequenceDescriptor sequence = stored.Sequence!;
         int budget = LargeResultHelper.DefaultBudgetChars - LargeResultHelper.PageSafetyMarginChars;
@@ -1879,7 +1879,7 @@ public class WorkspaceReadNavigationService
     private static SentinelCallToolResult<object> PageEnvelope(
         ResultWrapper stored, string? path, int offset, int? limit, string? resultId, string? filePath)
     {
-        JsonSerializerOptions wire = ModelContextProtocol.McpJsonUtilities.DefaultOptions;
+        JsonSerializerOptions wire = SentinelToolFactory.NullOmittingSdkOptions;
         JsonNode root = stored.Data!;
         IReadOnlyList<string> available = EnvelopePagePaths(stored, root);
         string availableText = available.Count == 0 ? "none" : string.Join(", ", available);

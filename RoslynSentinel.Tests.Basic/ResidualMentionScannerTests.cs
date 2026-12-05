@@ -74,15 +74,15 @@ public class ResidualMentionScannerTests
     [Test]
     public void BuildPattern_Namespace_MatchesDottedTokenBoundaryOnly()
     {
-        var pattern = ResidualMentionScanner.BuildPattern("RoslynSentinel.Engines.Engines.Basic", isNamespace: true);
+        var pattern = ResidualMentionScanner.BuildPattern("RoslynSentinel.Engines.Basic", isNamespace: true);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Engines.Basic"), Is.True);
-            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Engines.Basic.Sub"), Is.True);
-            Assert.That(pattern.IsMatch("using RoslynSentinel.Engines.Engines.Basic;"), Is.True);
+            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Basic"), Is.True);
+            Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Basic.Sub"), Is.True);
+            Assert.That(pattern.IsMatch("using RoslynSentinel.Engines.Basic;"), Is.True);
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.BasicX"), Is.False);
-            Assert.That(pattern.IsMatch("Other.RoslynSentinel.Engines.Engines.Basic"), Is.False);
+            Assert.That(pattern.IsMatch("Other.RoslynSentinel.Engines.Basic"), Is.False);
             Assert.That(pattern.IsMatch("RoslynSentinel.Engines.Advanced"), Is.False);
         }
     }

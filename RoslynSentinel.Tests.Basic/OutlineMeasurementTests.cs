@@ -49,7 +49,7 @@ public class OutlineMeasurementTests
             $"walk time baseline: median {median} ms over {TimedPasses} passes, {texts.Count} files, {declarations} declarations");
 
         // Size part (Step 9b): flat List<OutlineItem> JSON vs nested OutlineGroupResult JSON, same source.
-        ReportSize(root, "RoslynSentinel.Services.Engines.Basic/Navigation/WorkspaceReadNavigationService.cs");
+        ReportSize(root, "RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs");
         ReportSize(root, ResolveEngineFile(root));
 
         Assert.That(texts.Count, Is.GreaterThan(0));
@@ -151,7 +151,7 @@ public class OutlineMeasurementTests
     /// <summary>MemberRefactoringEngine.cs when it exists; otherwise the largest production source (named in the output).</summary>
     private static string ResolveEngineFile(string root)
     {
-        const string preferred = "RoslynSentinel.Engines.Engines.Basic/MemberRefactoringEngine.cs";
+        const string preferred = "RoslynSentinel.Engines.Basic/MemberRefactoringEngine.cs";
         if (File.Exists(Path.Combine(root, preferred)))
         {
             return preferred;

@@ -24,7 +24,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 [NonParallelizable]
 public class EnvelopeLargeResultPagingTests
 {
-    private static readonly JsonSerializerOptions Wire = McpJsonUtilities.DefaultOptions;
+    private static readonly JsonSerializerOptions Wire = SentinelToolFactory.NullOmittingSdkOptions;
     private static readonly MethodInfo AnyMethod = typeof(EnvelopeLargeResultPagingTests).GetMethod(nameof(AnyMethodTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     // The configured default page budget minus the page safety margin: a page must never exceed it.

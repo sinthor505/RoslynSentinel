@@ -215,18 +215,18 @@ namespace Fixtures
     public async Task CollidingSimpleNames_AreQualifiedWithShortestUniqueNamespaceSuffix()
     {
         var targets = @"
-namespace Targets.Engines.Basic { public class Foo { public void Do() { } } }
+namespace Targets.Basic { public class Foo { public void Do() { } } }
 namespace Targets.Advanced { public class Foo { public void Do() { } } }
-namespace Targets.Engines.Basic { public class Bar { public void Do() { } } }";
+namespace Targets.Basic { public class Bar { public void Do() { } } }";
         var tests = @"
 using NUnit.Framework;
 namespace Fixtures
 {
     public class Mixed
     {
-        [Test] public void UsesBasic() { new Targets.Engines.Basic.Foo().Do(); }
+        [Test] public void UsesBasic() { new Targets.Basic.Foo().Do(); }
         [Test] public void UsesAdvanced() { new Targets.Advanced.Foo().Do(); }
-        [Test] public void UsesBar() { new Targets.Engines.Basic.Bar().Do(); }
+        [Test] public void UsesBar() { new Targets.Basic.Bar().Do(); }
         [Test] public void UsesNone() { Assert.Pass(); }
     }
 }";
@@ -236,10 +236,10 @@ namespace Fixtures
 
         Assert.That(plan.CollisionGroups, Has.Count.EqualTo(1));
         Assert.That(plan.CollisionGroups[0].SimpleName, Is.EqualTo("Foo"));
-        Assert.That(plan.CollisionGroups[0].Members.Select(m => m.CategoryName), Is.EquivalentTo(new[] { "Advanced.Foo", "Engines.Basic.Foo" }));
+        Assert.That(plan.CollisionGroups[0].Members.Select(m => m.CategoryName), Is.EquivalentTo(new[] { "Advanced.Foo", "Basic.Foo" }));
         Assert.That(Adds(project, TestCategoryLevel.Method), Is.EqualTo(new[]
         {
-            "UsesAdvanced:Advanced.Foo", "UsesBar:Bar", "UsesBasic:Engines.Basic.Foo",
+            "UsesAdvanced:Advanced.Foo", "UsesBar:Bar", "UsesBasic:Basic.Foo",
         }));
     }
 

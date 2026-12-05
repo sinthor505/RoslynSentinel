@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ratchet for test placement. A test class whose identifier tokens name no type declared in the Advanced subject projects is a
-// core-subject class and belongs in Tests.Engines.Basic (engine subject) or Tests.Tools.Engines.Basic (tool subject). The Advanced test projects
+// core-subject class and belongs in Tests.Engines.Basic (engine subject) or Tests.Tools.Basic (tool subject). The Advanced test projects
 // may keep core-subject classes only when they are listed in docs/known-misplaced-core-tests.txt; that baseline may only shrink.
 [TestFixture]
 [Category("Ratchet")]
@@ -17,7 +17,7 @@ public class TestPlacementRatchetTests
     private const string BaselineRelativePath = "docs/known-misplaced-core-tests.txt";
     private const string UpdateEnvVar = "ROSLYNSENTINEL_UPDATE_PLACEMENT_BASELINE";
     private const string BasicDestination = "RoslynSentinel.Tests.Engines.Basic";
-    private const string ToolsDestination = "RoslynSentinel.Tests.Tools.Engines.Basic";
+    private const string ToolsDestination = "RoslynSentinel.Tests.Tools.Basic";
     private const string FactoryProject = "RoslynSentinel.Tests.Tools.Advanced";
     private const string FactoryFile = "BatteryToolFactory.cs";
 
@@ -64,7 +64,7 @@ public class TestPlacementRatchetTests
         var problems = found.Keys
             .Where(key => !baseline.ContainsKey(key))
             .OrderBy(key => key, StringComparer.Ordinal)
-            .Select(key => $"NEW core-subject test class {key} (suggested destination {found[key]}): place it in Tests.Engines.Basic (engine subject) or Tests.Tools.Engines.Basic (tool subject).")
+            .Select(key => $"NEW core-subject test class {key} (suggested destination {found[key]}): place it in Tests.Engines.Basic (engine subject) or Tests.Tools.Basic (tool subject).")
             .ToList();
         Assert.That(problems, Is.Empty, string.Join(Environment.NewLine, problems));
 

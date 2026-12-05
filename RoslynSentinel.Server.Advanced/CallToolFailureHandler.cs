@@ -88,7 +88,7 @@ public static class CallToolFailureHandler
 
         return new CallToolResult
         {
-            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, McpJsonUtilities.DefaultOptions) }],
+            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.NullOmittingSdkOptions) }],
             IsError = true,
         };
     }

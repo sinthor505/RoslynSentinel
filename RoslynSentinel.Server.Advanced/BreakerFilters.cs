@@ -31,7 +31,7 @@ public static class BreakerFilters
         };
         return new CallToolResult
         {
-            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, McpJsonUtilities.DefaultOptions) }],
+            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.NullOmittingSdkOptions) }],
             IsError = true,
         };
     }

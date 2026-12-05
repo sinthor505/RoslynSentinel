@@ -46,16 +46,16 @@ public class NewlineLiteralRatchetTests
         ["RoslynSentinel.Engines.Advanced/DocumentationEngine.cs::GenerateXmlDocumentationStubsAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs::AddGuardClausesAsync"] = 1,
         ["RoslynSentinel.Engines.Advanced/ModernizationEngine.cs::ConvertToSourceGeneratedLoggingAsync"] = 2,
-        ["RoslynSentinel.Engines.Engines.Basic/BasicRefactoringEngine.cs::AddUsingDirectiveAsync"] = 2,
-        ["RoslynSentinel.Engines.Engines.Basic/ExtractionSolutionOps.cs::AppendImplAssignment"] = 1, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
-        ["RoslynSentinel.Engines.Engines.Basic/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 3, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
-        ["RoslynSentinel.Engines.Engines.Basic/MemberExtractionEngine.cs::AddObsolete"] = 2, // EndOfLine(eol) takes the caller-resolved eol parameter (the engine's ResolveEolAsync result); a pure Solution-in engine has no line-ending resolver
-        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::EncapsulateFieldSafeAsync"] = 3,
-        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::ExtractConstantSafeAsync"] = 1,
-        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync"] = 4,
-        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::KeepTrailingComment"] = 1,
-        ["RoslynSentinel.Engines.Engines.Basic/MsToolAugmentEngine.cs::PreviewAddMissingUsingsAsync"] = 1,
-        ["RoslynSentinel.Engines.Engines.Basic/ProjectStructureEngine.cs::ConvertToBackgroundServiceAsync"] = 3,
+        ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::AddUsingDirectiveAsync"] = 2,
+        ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::AppendImplAssignment"] = 1, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
+        ["RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::ForwardMethodsAsync"] = 3, // EndOfLine(eol) takes the caller-resolved eol parameter (the source document's detected EOL); a pure Solution-in engine has no line-ending resolver
+        ["RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::AddObsolete"] = 2, // EndOfLine(eol) takes the caller-resolved eol parameter (the engine's ResolveEolAsync result); a pure Solution-in engine has no line-ending resolver
+        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::EncapsulateFieldSafeAsync"] = 3,
+        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractConstantSafeAsync"] = 1,
+        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync"] = 4,
+        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::KeepTrailingComment"] = 1,
+        ["RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::PreviewAddMissingUsingsAsync"] = 1,
+        ["RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::ConvertToBackgroundServiceAsync"] = 3,
     };
 
     private static string RepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);

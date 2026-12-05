@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 
@@ -12,7 +11,7 @@ public record DiRegistration(
     string Lifetime,
     string ServiceType,
     string? ImplementationType,
-    FilePathWrapper filePath,
+    FilePathWrapper FilePath,
     int Line,
     string CallSite);
 
@@ -496,7 +495,7 @@ public class DependencyInjectionEngine
         string ConsumerLifetime,
         string DependencyType,
         string DependencyLifetime,
-        FilePathWrapper filePath,
+        FilePathWrapper FilePath,
         int Line
     );
 

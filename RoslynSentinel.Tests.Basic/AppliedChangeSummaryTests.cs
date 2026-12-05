@@ -86,7 +86,7 @@ public class AppliedChangeSummaryTests
             ChangedContent: null,
             Validated: true);
 
-        // The complete call (resultId and path rendered) is asserted in Tests.Tools.Engines.Basic ConvertedToolHintTests (this project sees no tool schemas, so ToolCallHint renders the bare tool name).
+        // The complete call (resultId and path rendered) is asserted in Tests.Tools.Basic ConvertedToolHintTests (this project sees no tool schemas, so ToolCallHint renders the bare tool name).
         Assert.That(summary.Note, Does.Contain("GetLargeResult"));
         Assert.That(summary.Note, Does.Contain("largeResult.resultId"));
         Assert.That(summary.Note, Does.Contain("successData.changedFiles"));
@@ -336,7 +336,7 @@ public class AppliedChangeSummaryTests
             ChangedContent: null,
             Validated: false);
 
-        // The complete call is asserted in Tests.Tools.Engines.Basic ConvertedToolHintTests (this project sees no tool schemas, so ToolCallHint renders the bare tool name).
+        // The complete call is asserted in Tests.Tools.Basic ConvertedToolHintTests (this project sees no tool schemas, so ToolCallHint renders the bare tool name).
         Assert.That(summary.Note, Does.Contain("GetLargeResult"));
         Assert.That(summary.Note, Does.Contain("successData.changedFiles"));
     }
