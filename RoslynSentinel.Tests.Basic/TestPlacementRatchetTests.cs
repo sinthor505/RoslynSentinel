@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
+using static RoslynSentinel.Tests.Engines.Basic.TestSourceScan;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -280,27 +281,6 @@ public class TestPlacementRatchetTests
         return found;
     }
 
-    private static IEnumerable<string> EnumerateCsFiles(string repo, string projectDir)
-    {
-        if (!Directory.Exists(projectDir))
-        {
-            throw new DirectoryNotFoundException("Expected project folder is missing: " + projectDir);
-        }
-
-        foreach (var file in Directory.EnumerateFiles(projectDir, "*.cs", SearchOption.AllDirectories))
-        {
-            var segments = Path.GetRelativePath(repo, file).Split('\\', '/');
-            if (segments.Any(segment => segment is "bin" or "obj" or "Worktree"))
-            {
-                continue;
-            }
-
-            yield return file;
-        }
-    }
-
-    private static SyntaxNode ParseFile(string path) => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path).GetRoot();
-
     private static bool IsTestClass(ClassDeclarationSyntax declaration)
     {
         if (AttributeNames(declaration.AttributeLists).Contains("TestFixture"))
@@ -310,15 +290,6 @@ public class TestPlacementRatchetTests
 
         return declaration.Members.OfType<MethodDeclarationSyntax>()
             .Any(method => AttributeNames(method.AttributeLists).Any(name => TestMethodAttributes.Contains(name)));
-    }
-
-    private static IEnumerable<string> AttributeNames(SyntaxList<AttributeListSyntax> lists) =>
-        lists.SelectMany(list => list.Attributes).Select(attribute => ShortName(attribute.Name.ToString()));
-
-    private static string ShortName(string qualifiedName)
-    {
-        var dot = qualifiedName.LastIndexOf('.');
-        return dot < 0 ? qualifiedName : qualifiedName[(dot + 1)..];
     }
 
     private static HashSet<string> IdentifierNames(SyntaxNode node)
