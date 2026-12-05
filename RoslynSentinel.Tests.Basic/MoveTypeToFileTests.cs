@@ -10,6 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -24,7 +25,7 @@ public class MoveTypeToFileTests
     public void Setup()
     {
         var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(new NullLogger<IWorkspaceManager>());
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, new NullLogger<BasicRefactoringEngine>(), config);
     }
 

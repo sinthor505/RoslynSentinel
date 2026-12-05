@@ -11,6 +11,7 @@ using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 
@@ -56,7 +57,7 @@ public class MigrationScanResultTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         _diffEngine = Support.Basic.TestEngines.DiffEngine();
@@ -439,12 +440,34 @@ public class Svc
     {
         // Provide a minimal solution so the SolutionNotLoaded guard passes,
         // then pass a pre-cancelled token to force an OperationCanceledException inside the engine.
-        SetSource(@"public class Svc { public async System.Threading.Tasks.Task DoWork() {} }");
+        // The fake ignores cancellation, so this test uses a real manager.
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        manager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
+        manager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(DocumentRoot, "TestProj.csproj"), [("Service.cs", @"public class Svc { public async System.Threading.Tasks.Task DoWork() {} }", PathOf("Service.cs"))]));
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(manager);
+        var antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(manager);
+        var asyncifyTools = new AsyncifyTools(
+            antiPatternEngine,
+            asyncOptimizationEngine,
+            Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
+                manager,
+                asyncOptimizationEngine,
+                validationEngine,
+                antiPatternEngine,
+                new MigrationLedger(),
+                NullLogger<AsyncBatchEngine>.Instance),
+            Support.Basic.TestEngines.MsToolAugmentEngine(manager),
+            manager,
+            validationEngine,
+            new FailureRouter(ToolGraph.Empty),
+            new MigrationLedger(),
+            NullLogger<AsyncifyTools>.Instance);
 
         using var cts = new CancellationTokenSource();
         cts.Cancel(); // already cancelled
 
-        var result = await _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message",
+        var result = await asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message",
             cancellationToken: cts.Token);
 
         Assert.That(!result.IsError, Is.False);
