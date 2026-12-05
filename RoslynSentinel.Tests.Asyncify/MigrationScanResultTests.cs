@@ -440,8 +440,7 @@ public class Svc
     {
         // Provide a minimal solution so the SolutionNotLoaded guard passes,
         // then pass a pre-cancelled token to force an OperationCanceledException inside the engine.
-        // The fake ignores cancellation, so this test uses a real manager.
-        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = FakeWorkspaceManager.ReadWrite();
         manager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         manager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(DocumentRoot, "TestProj.csproj"), [("Service.cs", @"public class Svc { public async System.Threading.Tasks.Task DoWork() {} }", PathOf("Service.cs"))]));
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);

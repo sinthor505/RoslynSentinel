@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
@@ -23,14 +24,14 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [TestFixture]
 public class UnrecoverableBreakerTests
 {
-    private PersistentWorkspaceManager _workspaceManager;
+    private FakeWorkspaceManager _workspaceManager;
 
-    // No solution is loaded here. The breaker and mutation-status tests need only the manager's in-memory
-    // state; the two file-write tests load their own disk fixture inline.
+    // The in-memory fake serves the breaker and mutation-status tests. The two file-write tests
+    // build their own real PersistentWorkspaceManager inline, because they need a disk solution.
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
     [TearDown]
@@ -42,9 +43,9 @@ public class UnrecoverableBreakerTests
     private IUnrecoverableBreaker Breaker => _workspaceManager;
 
     // Proves an allowed write reached disk and was recorded as a real success (not a no-op or failure).
-    private async Task AssertAppendLandedAsync(ApplyChangesResult result, string targetFile)
+    private async Task AssertAppendLandedAsync(PersistentWorkspaceManager manager, ApplyChangesResult result, string targetFile)
     {
-        var absolute = _workspaceManager.ResolveFromWire(targetFile).Absolute;
+        var absolute = manager.ResolveFromWire(targetFile).Absolute;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Summary);
@@ -98,8 +99,9 @@ public class UnrecoverableBreakerTests
     public async Task Tripped_RefusesEveryWriteAtTheChokepointAsync()
     {
         // Disk tier: the chokepoint refusal must be proven against a real file in a loaded solution.
+        using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         using var fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         // Enforced in ApplyProposedChangesAsync rather than from a list of mutating tool names:
         // every .cs write routes through there, so no tool -> including one added later -> can slip
@@ -109,15 +111,15 @@ public class UnrecoverableBreakerTests
             .First(f => !f.Contains("obj", StringComparison.OrdinalIgnoreCase));
         var original = await File.ReadAllTextAsync(targetFile);
 
-        Breaker.Trip("Member_add", "aaa11111", "blob write failed");
+        ((IUnrecoverableBreaker)manager).Trip("Member_add", "aaa11111", "blob write failed");
 
         var changes = new Dictionary<FilePathWrapper, string>
         {
-            [_workspaceManager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
+            [manager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
         };
 
         Assert.That(
-            async () => await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false),
+            async () => await manager.ApplyProposedChangesAsync(changes, validateChanges: false),
             Throws.TypeOf<SessionHaltedException>());
 
         Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(original),
@@ -128,8 +130,9 @@ public class UnrecoverableBreakerTests
     public async Task NotTripped_WritesStillSucceedAsync()
     {
         // Disk tier: a healthy write must actually reach a real file in a loaded solution.
+        using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         using var fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
 
         // Guards against the halt being on by default or tripping spuriously -> a false positive
         // here would disable every mutating tool on a healthy server.
@@ -140,12 +143,12 @@ public class UnrecoverableBreakerTests
 
         var changes = new Dictionary<FilePathWrapper, string>
         {
-            [_workspaceManager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
+            [manager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
         };
 
-        var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false);
+        var result = await manager.ApplyProposedChangesAsync(changes, validateChanges: false);
 
-        await AssertAppendLandedAsync(result, targetFile);
+        await AssertAppendLandedAsync(manager, result, targetFile);
     }
 
     [Test]

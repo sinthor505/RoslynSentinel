@@ -1,6 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -15,13 +14,13 @@ public sealed class ExternalFileDriftMissTests
 {
     private const string TrackedPath = "C:\\fake\\OrderService.cs";
 
-    private PersistentWorkspaceManager _manager = null!;
+    private FakeWorkspaceManager _manager = null!;
     private AdminTools _tools = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = FakeWorkspaceManager.ReadWrite();
         _tools = new AdminTools(_manager);
     }
 
@@ -41,7 +40,7 @@ public sealed class ExternalFileDriftMissTests
     [Test]
     public void Acknowledge_MisspeltName_OffersTheNearTrackedNameAndClearsNothing()
     {
-        _manager.AddExternalChangeForTest(TrackedPath);
+        _manager.ExternalFileChanges.Add(TrackedPath);
 
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs");
 
@@ -59,7 +58,7 @@ public sealed class ExternalFileDriftMissTests
     [Test]
     public void Acknowledge_NoSimilarName_StatesTheNoCandidateFactAndKeepsTheListOption()
     {
-        _manager.AddExternalChangeForTest(TrackedPath);
+        _manager.ExternalFileChanges.Add(TrackedPath);
 
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs");
 

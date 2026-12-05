@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
@@ -32,7 +30,7 @@ public class FailureMessageNextStepTests
     [Test]
     public async Task LoadSolution_TimeoutOutOfRange_NextStepNamesLoadSolutionAsync()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.LoadSolutionTool(reason: "test message", "ok.sln", timeoutSeconds: 0);
@@ -45,16 +43,15 @@ public class FailureMessageNextStepTests
     [Test]
     public async Task LoadSolution_MissingFile_NextStepMatchesErrorCodeAsync()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = BuildTools(workspaceManager);
         var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "Missing.sln");
 
         var result = await workspaceTools.LoadSolutionTool(reason: "test message", missing);
 
         Assert.That(result.IsError, Is.True);
-        var expectedHint = result.ErrorData!.ErrorCode == ToolErrorCode.NotFound
-            ? "Next: ListWorkspaceSolutions("
-            : "Next: LoadSolution(";
-        Assert.That(result.ErrorData.Message, Does.Contain(expectedHint));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData.Message, Does.Contain("failed to load"));
+        Assert.That(result.ErrorData.Message, Does.Contain("Next: ListWorkspaceSolutions("));
     }
 }

@@ -1105,10 +1105,6 @@ public class CompilerErrorLookupHelperTests
     [Test]
     public async Task DescribeAsync_CancelledToken_PropagatesOperationCanceledException()
     {
-        // The fake ignores cancellation, so this test builds its own real manager.
-        _workspaceManager.Dispose();
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         var report = await CompileAndGetErrorsAsync(
             ("Broken.cs", """
             namespace TestProj;
