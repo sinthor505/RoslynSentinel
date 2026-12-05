@@ -9,6 +9,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -16,7 +17,9 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // Eval run 113 (Model_AppliesTenChainedRefactors T15): after RenameSymbol renamed class OrderPricingCalculator, the model read the
 // new-stem file, which did not exist. RenameSymbol now moves the declaration file along when it renames a top-level type whose file
 // stem equals the old type name, in the same apply as the symbol rename. Members, nested types and files with another stem stay put;
-// a taken target name leaves the file alone and the response says why. Runs on a real PersistentWorkspaceManager with real files.
+// a taken target name leaves the file alone and the response says why. Runs on FakeWorkspaceManager (a "file" is a document there);
+// the Harness.OnDisk tests use a real PersistentWorkspaceManager with real files: the disk move itself, the stale-read guard and the
+// committed edit effects, which only the real write chokepoint does.
 [TestFixture]
 // Not parallel: the move-record tests below read FileMoveMemory.Shared, which every LoadSolutionAsync in another fixture clears.
 [NonParallelizable]
@@ -29,20 +32,34 @@ public class RenameSymbolRenamesFileTests
     {
         public string Dir { get; }
 
-        public PersistentWorkspaceManager Manager { get; }
+        public IWorkspaceManager Manager { get; }
+
+        // The concrete types' CurrentSolution; the interface's is obsolete.
+        private readonly Func<Solution> _currentSolution;
+
+        // Only for a harness made with OnDisk.
+        public PersistentWorkspaceManager RealManager => (PersistentWorkspaceManager)Manager;
 
         public RefactoringSignatureTools Tools { get; }
 
+        // In memory (FakeWorkspaceManager): no file is written, so a document's presence stands for the file's.
         public Harness(params (string Name, string Text)[] files)
-            : this(true, files)
+            : this(false, true, files)
         {
         }
 
         // projectHasFolder false leaves the project without a .csproj path, so a moved file's new path maps to no project.
         public Harness(bool projectHasFolder, params (string Name, string Text)[] files)
+            : this(false, projectHasFolder, files)
+        {
+        }
+
+        // Real files and a real PersistentWorkspaceManager, for tests about disk moves, the stale-read guard and committed effects.
+        public static Harness OnDisk(params (string Name, string Text)[] files) => new(true, true, files);
+
+        private Harness(bool onDisk, bool projectHasFolder, (string Name, string Text)[] files)
         {
             Dir = Path.Combine(Path.GetTempPath(), "RenameFile", Guid.NewGuid().ToString("n"));
-            Directory.CreateDirectory(Dir);
             var project = new AdhocWorkspace().AddProject(ProjectInfo.Create(
                 ProjectId.CreateNewId(), VersionStamp.Create(), ProjectName, ProjectName, LanguageNames.CSharp,
                 filePath: projectHasFolder ? Path.Combine(Dir, ProjectName + ".csproj") : null));
@@ -51,28 +68,57 @@ public class RenameSymbolRenamesFileTests
             foreach (var (name, text) in files)
             {
                 var path = Path.Combine(Dir, name);
-                File.WriteAllText(path, text);
+                if (onDisk)
+                {
+                    WriteDiskCopy(name, text);
+                }
+
                 solution = solution.GetProject(project.Id)!.AddDocument(name, SourceText.From(text), filePath: path).Project.Solution;
             }
 
-            Manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            Manager.EolModeOverride = EolMode.Crlf;
-            Manager.SetTestSolution(solution);
+            if (onDisk)
+            {
+                var real = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                real.EolModeOverride = EolMode.Crlf;
+                real.SetTestSolution(solution);
+                Manager = real;
+                _currentSolution = () => real.CurrentSolution!;
+            }
+            else
+            {
+                var fake = FakeWorkspaceManager.ReadWrite();
+                fake.SetTestSolution(solution);
+                Manager = fake;
+                _currentSolution = () => fake.CurrentSolution!;
+            }
+
             Tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(Manager));
         }
+
+        public void WriteDiskCopy(string name, string text)
+        {
+            Directory.CreateDirectory(Dir);
+            File.WriteAllText(PathOf(name), text);
+        }
+
+        public async Task<string> TextOfAsync(string name) =>
+            await Manager.ReadCommittedTextAsync(PathOf(name)) ?? throw new AssertionException($"'{name}' is not a document in the workspace.");
 
         public string PathOf(string name) => Path.Combine(Dir, name);
 
         public int WorkspaceDocumentCount(string name) =>
-            Manager.CurrentSolution!.GetDocumentIdsWithFilePath(new FilePathWrapper(PathOf(name))).Length;
+            _currentSolution().GetDocumentIdsWithFilePath(new FilePathWrapper(PathOf(name))).Length;
 
         public Task<SentinelCallToolResult<object>> RenameAsync(string docCommentId, string newName) =>
             Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName);
 
         public void Dispose()
         {
-            Manager.Dispose();
-            Directory.Delete(Dir, recursive: true);
+            (Manager as IDisposable)?.Dispose();
+            if (Directory.Exists(Dir))
+            {
+                Directory.Delete(Dir, recursive: true);
+            }
         }
     }
 
@@ -95,9 +141,9 @@ public class RenameSymbolRenamesFileTests
         var json = Json(result);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True);
-            Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
-            Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Does.Contain("public class StandardCalc"));
+            Assert.That(h.WorkspaceDocumentCount("Calc.cs"), Is.EqualTo(1));
+            Assert.That(h.WorkspaceDocumentCount("StandardCalc.cs"), Is.EqualTo(0));
+            Assert.That(await h.TextOfAsync("Calc.cs"), Does.Contain("public class StandardCalc"));
             Assert.That(json.GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(json.GetProperty("fileRenameNote").GetString(), Does.Contain("not renamed").And.Contain("project"));
         }
@@ -110,9 +156,9 @@ public class RenameSymbolRenamesFileTests
     {
         const string original = "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 1;\r\n}\r\n";
         const string external = "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 3;\r\n}\r\n";
-        using var h = new Harness(("Calc.cs", original));
+        using var h = Harness.OnDisk(("Calc.cs", original));
         ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
-        h.Manager.RecordObserved(new FilePathWrapper(h.PathOf("Calc.cs")), original);
+        h.RealManager.RecordObserved(new FilePathWrapper(h.PathOf("Calc.cs")), original);
         File.WriteAllText(h.PathOf("Calc.cs"), external);
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
@@ -132,7 +178,7 @@ public class RenameSymbolRenamesFileTests
     [Test]
     public async Task RenameSymbol_TypeInSameNamedFile_RenamesTheFileAndUpdatesReferencesAsync()
     {
-        using var h = new Harness(
+        using var h = Harness.OnDisk(
             ("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 1;\r\n}\r\n"),
             ("User.cs", "namespace T;\r\npublic class User\r\n{\r\n    public Calc Make() => new Calc();\r\n}\r\n"));
 
@@ -163,9 +209,9 @@ public class RenameSymbolRenamesFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Misc.cs")), Is.True);
-            Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
-            Assert.That(File.ReadAllText(h.PathOf("Misc.cs")), Does.Contain("public class StandardCalc"));
+            Assert.That(h.WorkspaceDocumentCount("Misc.cs"), Is.EqualTo(1));
+            Assert.That(h.WorkspaceDocumentCount("StandardCalc.cs"), Is.EqualTo(0));
+            Assert.That(await h.TextOfAsync("Misc.cs"), Does.Contain("public class StandardCalc"));
             Assert.That(Json(result).GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
         }
     }
@@ -180,9 +226,9 @@ public class RenameSymbolRenamesFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True);
-            Assert.That(File.Exists(h.PathOf("Calc2.cs")), Is.False);
-            Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Does.Contain("public int Calc2()"));
+            Assert.That(h.WorkspaceDocumentCount("Calc.cs"), Is.EqualTo(1));
+            Assert.That(h.WorkspaceDocumentCount("Calc2.cs"), Is.EqualTo(0));
+            Assert.That(await h.TextOfAsync("Calc.cs"), Does.Contain("public int Calc2()"));
             Assert.That(Json(result).GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
         }
     }
@@ -197,9 +243,9 @@ public class RenameSymbolRenamesFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Inner.cs")), Is.True);
-            Assert.That(File.Exists(h.PathOf("Core.cs")), Is.False);
-            Assert.That(File.ReadAllText(h.PathOf("Inner.cs")), Does.Contain("public class Core"));
+            Assert.That(h.WorkspaceDocumentCount("Inner.cs"), Is.EqualTo(1));
+            Assert.That(h.WorkspaceDocumentCount("Core.cs"), Is.EqualTo(0));
+            Assert.That(await h.TextOfAsync("Inner.cs"), Does.Contain("public class Core"));
         }
     }
 
@@ -209,6 +255,8 @@ public class RenameSymbolRenamesFileTests
         using var h = new Harness(
             ("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"),
             ("StandardCalc.cs", "namespace T;\r\npublic class Other\r\n{\r\n}\r\n"));
+        // The taken-name check looks at the disk, so the target needs a real file there.
+        h.WriteDiskCopy("StandardCalc.cs", "namespace T;\r\npublic class Other\r\n{\r\n}\r\n");
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
@@ -216,9 +264,9 @@ public class RenameSymbolRenamesFileTests
         var json = Json(result);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True, "the file stays");
-            Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Does.Contain("public class StandardCalc"), "the symbol rename still applies");
-            Assert.That(File.ReadAllText(h.PathOf("StandardCalc.cs")), Does.Contain("public class Other"), "the existing file is not overwritten");
+            Assert.That(h.WorkspaceDocumentCount("Calc.cs"), Is.EqualTo(1), "the file stays");
+            Assert.That(await h.TextOfAsync("Calc.cs"), Does.Contain("public class StandardCalc"), "the symbol rename still applies");
+            Assert.That(await h.TextOfAsync("StandardCalc.cs"), Does.Contain("public class Other"), "the existing file is not overwritten");
             Assert.That(json.GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(json.GetProperty("fileRenameNote").GetString(), Does.Contain("already exists").And.Contain("Calc.cs"));
         }
@@ -234,9 +282,9 @@ public class RenameSymbolRenamesFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Box.cs")), Is.False);
-            Assert.That(File.Exists(h.PathOf("Crate.cs")), Is.True, "the new file name carries no arity suffix");
-            Assert.That(File.ReadAllText(h.PathOf("Crate.cs")), Does.Contain("public class Crate<TItem>"));
+            Assert.That(h.WorkspaceDocumentCount("Box.cs"), Is.EqualTo(0));
+            Assert.That(h.WorkspaceDocumentCount("Crate.cs"), Is.EqualTo(1), "the new file name carries no arity suffix");
+            Assert.That(await h.TextOfAsync("Crate.cs"), Does.Contain("public class Crate<TItem>"));
         }
     }
 
@@ -252,10 +300,10 @@ public class RenameSymbolRenamesFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Foo.cs")), Is.False);
-            Assert.That(File.Exists(h.PathOf("Bar.cs")), Is.True);
-            Assert.That(File.Exists(h.PathOf("Foo.Extra.cs")), Is.True, "a file whose stem differs stays");
-            Assert.That(File.ReadAllText(h.PathOf("Foo.Extra.cs")), Does.Contain("partial class Bar"));
+            Assert.That(h.WorkspaceDocumentCount("Foo.cs"), Is.EqualTo(0));
+            Assert.That(h.WorkspaceDocumentCount("Bar.cs"), Is.EqualTo(1));
+            Assert.That(h.WorkspaceDocumentCount("Foo.Extra.cs"), Is.EqualTo(1), "a file whose stem differs stays");
+            Assert.That(await h.TextOfAsync("Foo.Extra.cs"), Does.Contain("partial class Bar"));
         }
     }
 
@@ -269,8 +317,10 @@ public class RenameSymbolRenamesFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.True);
-            Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
+            Assert.That(h.WorkspaceDocumentCount("Calc.cs"), Is.EqualTo(1));
+            Assert.That(h.WorkspaceDocumentCount("StandardCalc.cs"), Is.EqualTo(0));
+            Assert.That(await h.TextOfAsync("Calc.cs"), Does.Contain("public class Calc"), "a dry run leaves the text alone");
+            Assert.That(h.Manager.WorkspaceVersion, Is.EqualTo(0), "a dry run applies nothing");
             Assert.That(Json(result).GetProperty("fileRenamed").GetProperty("to").GetString(), Does.EndWith("StandardCalc.cs"));
         }
     }
@@ -326,7 +376,7 @@ public class RenameSymbolRenamesFileTests
     [Test]
     public async Task RenameSymbol_FileMoved_RecordsAFileMovedEffectAsync()
     {
-        using var h = new Harness(
+        using var h = Harness.OnDisk(
             ("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 1;\r\n}\r\n"),
             ("User.cs", "namespace T;\r\npublic class User\r\n{\r\n    public Calc Make() => new Calc();\r\n}\r\n"));
         ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
@@ -334,7 +384,7 @@ public class RenameSymbolRenamesFileTests
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
-        var moved = h.Manager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved).ToList();
+        var moved = h.RealManager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved).ToList();
         Assert.That(moved, Has.Count.EqualTo(1), "one FileMoved effect for the one moved file");
         using (Assert.EnterMultipleScope())
         {
@@ -346,13 +396,14 @@ public class RenameSymbolRenamesFileTests
     [Test]
     public async Task RenameSymbol_DryRun_RecordsNoFileMovedEffectAsync()
     {
-        using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
+        // Real manager: the fake never commits edit effects, so "none recorded" could not fail there.
+        using var h = Harness.OnDisk(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
         ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
 
         var result = await h.Tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(h.Manager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved), Is.Empty, "a dry run moves nothing, so it records no move");
+        Assert.That(h.RealManager.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved), Is.Empty, "a dry run moves nothing, so it records no move");
     }
 
     [Test]

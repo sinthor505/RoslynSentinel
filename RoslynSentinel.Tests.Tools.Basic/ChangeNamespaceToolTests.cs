@@ -6,8 +6,8 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // ChangeNamespaceTool wiring (plan Step 33, T33.3 and T33.4): the dryRun flag, UndoChange, and the newNamespace/matchFolder
-// either-or check. The apply tests run on a real PersistentWorkspaceManager over a TestSolutionFixture copy, because undo
-// restores files on disk. The either-or test is refused before the solution is read, so it runs in memory.
+// either-or check. The apply/undo test runs on a real PersistentWorkspaceManager over a TestSolutionFixture copy, because undo
+// restores files on disk. The dry-run and either-or tests run in memory.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("ChangeNamespace")]
@@ -35,13 +35,9 @@ public sealed class ChangeNamespaceToolTests
     [Test]
     public async Task DryRun_ReturnsFileCountsAndWritesNothing()
     {
-        using var fixture = new TestSolutionFixture();
-        using var manager = await LoadWithFilesAsync(fixture);
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(manager);
-        var widgetPath = PathIn(fixture, WidgetRelative);
-        var consumerPath = PathIn(fixture, ConsumerRelative);
-        var widgetBefore = await File.ReadAllTextAsync(widgetPath);
-        var consumerBefore = await File.ReadAllTextAsync(consumerPath);
+        using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText));
+        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var widgetPath = workspace.PathOf(WidgetRelative);
 
         var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace, dryRun: true);
 
@@ -49,8 +45,9 @@ public sealed class ChangeNamespaceToolTests
         Assert.That(result.SuccessData?.Status, Is.EqualTo("dry_run_ok"));
         Assert.That(result.SuccessData?.Note, Does.Not.Contain("returnDiff"), "ChangeNamespace declares no returnDiff parameter, so the note must not name it.");
         Assert.That(result.SuccessData?.AffectedFiles, Has.Count.EqualTo(2), "The widget and its consumer both change, so the dry run counts two files.");
-        Assert.That(await File.ReadAllTextAsync(widgetPath), Is.EqualTo(widgetBefore), "A dry run must not write the widget.");
-        Assert.That(await File.ReadAllTextAsync(consumerPath), Is.EqualTo(consumerBefore), "A dry run must not write the consumer.");
+        Assert.That(workspace.ReadText(WidgetRelative), Is.EqualTo(WidgetText), "A dry run must not write the widget.");
+        Assert.That(workspace.ReadText(ConsumerRelative), Is.EqualTo(ConsumerText), "A dry run must not write the consumer.");
+        Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(0), "A dry run applies nothing.");
     }
 
     [Test]

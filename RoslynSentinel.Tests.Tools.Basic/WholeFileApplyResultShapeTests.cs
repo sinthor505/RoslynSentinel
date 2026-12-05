@@ -5,10 +5,8 @@
 // content it just sent (or, for DeleteFile, there is none), so a GetLargeResult pointer to it would be noise. These tests
 // keep a refactor of the apply path from adding one by accident, or from silently changing the payload type.
 //
-// ReplaceSnippet runs on an InMemoryWorkspace (see ReplaceSnippetBatchTests); the others check File.Exists / write to disk,
-// so they use a real TestSolutionFixture (see CreateFileDeleteFileTests).
-
-using Microsoft.Extensions.Logging.Abstractions;
+// All run on an InMemoryWorkspace. WriteFile, DeleteFile and ApplyDiff look at the disk before applying, so the tests of an
+// existing file also write a disk copy; the fake applies in memory only, so the outcome is read from the workspace.
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Snippets;
@@ -32,6 +30,10 @@ public class WholeFileApplyResultShapeTests
     private const string LineSource = "namespace ContosoOrders.Core;\n\npublic record OrderLine(string Sku, int Quantity);\n";
     private const string StatusSource = "namespace ContosoOrders.Core;\n\npublic enum OrderStatus\n{\n    Pending,\n    Shipped,\n}\n";
 
+    // The anchor document gives a new file's tests a loaded solution to add to.
+    private const string AnchorRelativePath = "ShapeAnchor.cs";
+    private const string AnchorSource = "namespace MyApp.Shape;\n\npublic class ShapeAnchor\n{\n}\n";
+
     [TearDown]
     public void ResetContext() => ToolCallContext.Set(null);
 
@@ -40,6 +42,48 @@ public class WholeFileApplyResultShapeTests
 
     private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
         TestTools.WholeFileWriteTools(workspaceManager, BuildTools(workspaceManager));
+
+    // A temp directory holding the solution root, so the tools see the same disk and solution-root shape as a loaded solution.
+    private sealed class DiskShape : IDisposable
+    {
+        private readonly InMemoryWorkspace _workspace;
+
+        private DiskShape(InMemoryWorkspace workspace) => _workspace = workspace;
+
+        public FakeWorkspaceManager Manager => _workspace.Manager;
+
+        public static async Task<DiskShape> CreateAsync(params (string RelativePath, string Content)[] existingFiles)
+        {
+            var workspace = InMemoryWorkspace.Create(existingFiles.Prepend((AnchorRelativePath, AnchorSource)).ToArray());
+            workspace.Manager.SolutionPath = workspace.PathOf("Shape.sln");
+            var shape = new DiskShape(workspace);
+            Directory.CreateDirectory(shape.Root);
+            foreach (var (relativePath, content) in existingFiles)
+            {
+                await File.WriteAllTextAsync(shape.PathOf(relativePath), content);
+            }
+
+            return shape;
+        }
+
+        private string Root => Path.GetDirectoryName(_workspace.PathOf(AnchorRelativePath))!;
+
+        public string PathOf(string relativePath) => _workspace.PathOf(relativePath);
+
+        public Task<string?> CommittedTextAsync(string relativePath) => Manager.ReadCommittedTextAsync(PathOf(relativePath));
+
+        public int DocumentCount(string relativePath) =>
+            Manager.CurrentSolution!.GetDocumentIdsWithFilePath(PathOf(relativePath)).Length;
+
+        public void Dispose()
+        {
+            _workspace.Dispose();
+            if (Directory.Exists(Root))
+            {
+                Directory.Delete(Root, recursive: true);
+            }
+        }
+    }
 
     // ToolCallContext.Current is null in tests unless set; without one a stray DetachCurrent would be a silent no-op and the
     // "nothing was detached" assertions below would pass for the wrong reason.
@@ -79,9 +123,6 @@ public class WholeFileApplyResultShapeTests
             Assert.That(applied.PreImages, Is.Null, "PreImages are stripped from the response; they live in the undo blob");
         }
     }
-
-    private static string ProjectDirectoryOf(TestSolutionFixture fixture) =>
-        Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
 
     [Test]
     public async Task ReplaceSnippet_SingleApply_ReturnsReplacementResultAndNoChangedFilesAsync()
@@ -140,17 +181,15 @@ public class WholeFileApplyResultShapeTests
     [Test]
     public async Task CreateFile_WithContent_ReturnsApplyChangesResultAndNoChangedFilesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = BuildTools(workspaceManager);
+        using var shape = await DiskShape.CreateAsync();
+        var tools = BuildTools(shape.Manager);
         var context = StartToolCall("CreateFile");
-        var newFile = Path.Combine(ProjectDirectoryOf(fixture), "ShapeCreated.cs");
+        var newFile = shape.PathOf("ShapeCreated.cs");
 
         var result = await tools.CreateFileTool(reason: "result shape create", newFile, content: "namespace MyApp.Shape;\n\npublic class ShapeCreated\n{\n}\n");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(File.Exists(newFile), Is.True);
+        Assert.That(await shape.CommittedTextAsync("ShapeCreated.cs"), Does.Contain("public class ShapeCreated"));
         Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
         AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, newFile);
         AssertNoChangedFilesDetached(context, result.Detached);
@@ -159,20 +198,17 @@ public class WholeFileApplyResultShapeTests
     [Test]
     public async Task WriteFile_ReplaceFile_ReturnsApplyChangesResultAndNoChangedFilesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var existingFile = Path.Combine(ProjectDirectoryOf(fixture), "ShapeReplaced.cs");
-        await File.WriteAllTextAsync(existingFile, "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n}\n");
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = BuildWholeFileWriteTools(workspaceManager);
+        using var shape = await DiskShape.CreateAsync(("ShapeReplaced.cs", "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n}\n"));
+        var tools = BuildWholeFileWriteTools(shape.Manager);
         var context = StartToolCall("WriteFile");
+        var existingFile = shape.PathOf("ShapeReplaced.cs");
 
         var result = await tools.WriteFileTool(
             reason: "result shape write", WriteFileOperation.ReplaceFile, existingFile,
             content: "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n    public int Value { get; set; }\n}\n");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(await File.ReadAllTextAsync(existingFile), Does.Contain("public int Value"));
+        Assert.That(await shape.CommittedTextAsync("ShapeReplaced.cs"), Does.Contain("public int Value"));
         Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
         AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, existingFile);
         AssertNoChangedFilesDetached(context, result.Detached);
@@ -181,19 +217,17 @@ public class WholeFileApplyResultShapeTests
     [Test]
     public async Task WriteFile_CreateFile_ReturnsApplyChangesResultAndNoChangedFilesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = BuildWholeFileWriteTools(workspaceManager);
+        using var shape = await DiskShape.CreateAsync();
+        var tools = BuildWholeFileWriteTools(shape.Manager);
         var context = StartToolCall("WriteFile");
-        var newFile = Path.Combine(ProjectDirectoryOf(fixture), "ShapeWritten.cs");
+        var newFile = shape.PathOf("ShapeWritten.cs");
 
         var result = await tools.WriteFileTool(
             reason: "result shape write create", WriteFileOperation.CreateFile, newFile,
             content: "namespace MyApp.Shape;\n\npublic class ShapeWritten\n{\n}\n");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(File.Exists(newFile), Is.True);
+        Assert.That(await shape.CommittedTextAsync("ShapeWritten.cs"), Does.Contain("public class ShapeWritten"));
         Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
         AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, newFile);
         AssertNoChangedFilesDetached(context, result.Detached);
@@ -202,18 +236,16 @@ public class WholeFileApplyResultShapeTests
     [Test]
     public async Task DeleteFile_ExistingFile_ListsTheDeletedPathAndNoChangedFilesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var doomedFile = Path.Combine(ProjectDirectoryOf(fixture), "ShapeDoomed.cs");
-        await File.WriteAllTextAsync(doomedFile, "namespace MyApp.Shape;\n\npublic class ShapeDoomed\n{\n}\n");
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = BuildWholeFileWriteTools(workspaceManager);
+        using var shape = await DiskShape.CreateAsync(("ShapeDoomed.cs", "namespace MyApp.Shape;\n\npublic class ShapeDoomed\n{\n}\n"));
+        var tools = BuildWholeFileWriteTools(shape.Manager);
         var context = StartToolCall("DeleteFile");
+        var doomedFile = shape.PathOf("ShapeDoomed.cs");
+        Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(1), "precondition");
 
         var result = await tools.DeleteFileTool(reason: "result shape delete", doomedFile);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(File.Exists(doomedFile), Is.False);
+        Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(0));
         Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
         AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, doomedFile);
         AssertNoChangedFilesDetached(context, result.Detached);
@@ -222,20 +254,17 @@ public class WholeFileApplyResultShapeTests
     [Test]
     public async Task ApplyDiff_FilesFormat_ReturnsApplyChangesResultAndNoChangedFilesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var targetFile = Path.Combine(ProjectDirectoryOf(fixture), "ShapeFilesFormat.cs");
-        await File.WriteAllTextAsync(targetFile, "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n}\n");
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = BuildWholeFileWriteTools(workspaceManager);
+        using var shape = await DiskShape.CreateAsync(("ShapeFilesFormat.cs", "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n}\n"));
+        var tools = BuildWholeFileWriteTools(shape.Manager);
         var context = StartToolCall("ApplyDiff");
+        var targetFile = shape.PathOf("ShapeFilesFormat.cs");
 
         var result = await tools.ApplyDiffTool(
             reason: "result shape apply diff files", ChangesetFormat.files, ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n    public int Value { get; set; }\n}\n" });
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(await File.ReadAllTextAsync(targetFile), Does.Contain("public int Value"));
+        Assert.That(await shape.CommittedTextAsync("ShapeFilesFormat.cs"), Does.Contain("public int Value"));
         Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>(), "returnDiff is off, so the bare ApplyChangesResult");
         AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, targetFile);
         AssertNoChangedFilesDetached(context, result.Detached);
@@ -244,13 +273,10 @@ public class WholeFileApplyResultShapeTests
     [Test]
     public async Task ApplyDiff_DiffFormat_ReturnsApplyChangesResultAndNoChangedFilesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var targetFile = Path.Combine(ProjectDirectoryOf(fixture), "ShapeDiffFormat.cs");
-        await File.WriteAllTextAsync(targetFile, "namespace MyApp.Shape;\npublic class ShapeDiffFormat\n{\n}\n");
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = BuildWholeFileWriteTools(workspaceManager);
+        using var shape = await DiskShape.CreateAsync(("ShapeDiffFormat.cs", "namespace MyApp.Shape;\npublic class ShapeDiffFormat\n{\n}\n"));
+        var tools = BuildWholeFileWriteTools(shape.Manager);
         var context = StartToolCall("ApplyDiff");
+        var targetFile = shape.PathOf("ShapeDiffFormat.cs");
         var diff = "--- a/ShapeDiffFormat.cs\n+++ b/ShapeDiffFormat.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Shape;\n-public class ShapeDiffFormat\n+public class ShapeDiffFormat2\n {\n }\n";
 
         var result = await tools.ApplyDiffTool(
@@ -258,7 +284,7 @@ public class WholeFileApplyResultShapeTests
             filePath: targetFile, unifiedDiff: diff);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(await File.ReadAllTextAsync(targetFile), Does.Contain("ShapeDiffFormat2"));
+        Assert.That(await shape.CommittedTextAsync("ShapeDiffFormat.cs"), Does.Contain("ShapeDiffFormat2"));
         Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>(), "a clean hunk with returnDiff off is the bare ApplyChangesResult");
         AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, targetFile);
         AssertNoChangedFilesDetached(context, result.Detached);
