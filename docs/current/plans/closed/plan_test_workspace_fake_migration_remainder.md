@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** IMPLEMENTED 2026-12-05. fe826083..cb31b2fb; 0 failures in two full runs of the 10 projects; two tests deferred.
+**Status:** IMPLEMENTED 2026-12-05. fe826083..cb31b2fb; 0 failures in two full runs of the 10 projects; one test deferred (a second resolved afterwards).
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -465,9 +465,9 @@ Counts match the baseline except Tests (+2, Step 3b) and Tests.Tools.Advanced (-
 matches: 257 (317 at `b46a9c7b`).
 
 ## Deferred files
-- `BatteryTwentyFourTests.UsingDirective_Add_ChangedContentReflectsActualDiffNotFabricatedString` (Step 7a, `8672d071`):
-  keeps its own real manager and a temp path with no file. First failure: `Does.Contain("public int OrderId")`. With a
-  real pre-image the diff is only `+using System.Linq;`, so the planned removed-line assert cannot pass.
+- Resolved 2026-12-05 (owner: assert that only the using changes): `BatteryTwentyFourTests`' using-add diff test
+  (Step 7a) is now `UsingDirective_Add_DiffChangesOnlyTheUsingDirective` and runs on the fake. Its old formatting
+  assert had passed only because there was no pre-image.
 - `MoveMemberToolCollateralRefusalTests` (Step 7b): the remaining disk and working-directory asserts can no longer
   fail on the fake; the committed-text asserts carry the check.
 - `BatteryTwentyTests.ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult` (Step 13, `3c27916f`): stays real; it asserts the

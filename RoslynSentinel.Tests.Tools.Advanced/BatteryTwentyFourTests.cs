@@ -95,38 +95,23 @@ public class BatteryTwentyFourTests
     // --- UsingDirectiveTool ---
     [Test]
     [Category("RefactoringExtractionDocsTools")] // sentinel:auto-category
-    public async Task UsingDirective_Add_ChangedContentReflectsActualDiffNotFabricatedString()
+    public async Task UsingDirective_Add_DiffChangesOnlyTheUsingDirective()
     {
-        // The engine's AddUsingDirectiveAsync reformats the whole document (Formatter.FormatAsync)
-        // after inserting the new using, so a file with a pre-existing formatting quirk elsewhere
-        // picks up an unrelated whitespace fix in the same write as the using insertion. A
-        // fabricated "using {namespaceName};" string could never reveal that second, bundled
-        // change; the real diff must.
+        // Adding a using formats only the new directive, so a formatting quirk elsewhere in the file stays as it was.
         const string misindentedSource = "namespace TestProj;\r\n\r\npublic class Order\r\n{\r\n  public int OrderId { get; set; }\r\n}\r\n";
-        var tempDir = Path.Combine(Path.GetTempPath(), "UsingDirectiveDiffTests_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        try
-        {
-            // Own real manager and a temp document path that does not exist on disk, so nothing is written into the working directory.
-            // TODO the "public int OrderId" assert below holds only because there is no pre-image; with an existing file the diff is just the added using, so the bundled formatting change this test claims is not produced.
-            using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-            manager.SolutionPath = Path.Combine(tempDir, "TestProj.sln");
-            var orderPath = Path.Combine(tempDir, "Order.cs");
-            manager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(tempDir, "TestProj.csproj"), [("Order.cs", misindentedSource, orderPath)]));
-            var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(manager);
-            var result = await tools.UsingDirectiveTool(reason: "test message", orderPath, AddRemoveViewAction.add, "System.Linq");
-            Assert.That(!result.IsError, Is.True, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-            var summary = (AppliedChangeSummary)result.SuccessData!;
-            // The added using line must be present in the diff...
-            Assert.That(summary.Diff, Does.Contain("using System.Linq;"));
-            // ...and so must the unrelated formatting change the fabricated string could never show.
-            Assert.That(summary.Diff, Does.Contain("public int OrderId"));
-            Assert.That(summary.Diff, Is.Not.EqualTo("using System.Linq;"));
-        }
-        finally
-        {
-            Directory.Delete(tempDir, recursive: true);
-        }
+        SetSource(misindentedSource, "Order.cs");
+
+        var result = await _refactoringExtractionDocsTools.UsingDirectiveTool(reason: "test message", "Order.cs", AddRemoveViewAction.add, "System.Linq");
+
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var diffLines = ((AppliedChangeSummary)result.SuccessData!).Diff!.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
+        var added = diffLines.Where(line => line.StartsWith('+') && !line.StartsWith("+++") && line.Trim() != "+");
+        var removed = diffLines.Where(line => line.StartsWith('-') && !line.StartsWith("---"));
+        Assert.That(added, Is.EqualTo(new[] { "+using System.Linq;" }));
+        Assert.That(removed, Is.Empty);
+        var committed = await _workspaceManager.ReadCommittedTextAsync("Order.cs");
+        Assert.That(committed, Does.Contain("using System.Linq;"));
+        Assert.That(committed, Does.Contain("\r\n  public int OrderId { get; set; }\r\n"));
     }
 
     private (string Dir, string SourcePath) SetPathAwareSolution(string dirName, params (string Name, string Content)[] files)
