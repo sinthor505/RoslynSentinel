@@ -11,6 +11,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -143,6 +144,7 @@ public class ChainEvalToolSurfaceTests
             services,
             ChainEvalToolSurface.NewModes(),
             hideTools: ChainEvalToolSurface.NewHiddenTools());
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

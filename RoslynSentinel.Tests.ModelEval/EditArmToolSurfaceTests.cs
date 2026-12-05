@@ -9,6 +9,7 @@ using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -296,6 +297,7 @@ public class EditArmToolSurfaceTests
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
         register(mcpBuilder, services);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

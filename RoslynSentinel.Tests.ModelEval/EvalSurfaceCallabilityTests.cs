@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Extensions.Tasks;
 
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -80,6 +81,7 @@ public class EvalSurfaceCallabilityTests
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
         register(mcpBuilder, services);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

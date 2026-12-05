@@ -19,6 +19,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -114,7 +115,7 @@ public class ToolSurfaceEmptyCollectionTests
 
     /// <summary>
     /// Starts an in-process Basic host the way ToolSurfaceGolden.ListToolsAsync does (engines Advanced, stream transport over
-    /// two pipes, ValidateOnBuild, stub ILlmClient), with the argv parsed as ServerStdio.Startup parses it, and keeps it running.
+    /// two pipes, ValidateOnBuild, stub ILlmClient, in-memory fake workspace manager), with the argv parsed as ServerStdio.Startup parses it, and keeps it running.
     /// </summary>
     private static async Task<LiveServer> StartBasicAsync(string argv, CancellationToken cancellationToken)
     {
@@ -133,6 +134,7 @@ public class ToolSurfaceEmptyCollectionTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, includeTools, excludeTools, hideTools);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         ServerStartupHelpers.EnableValidateOnBuild(hostBuilder);

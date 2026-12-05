@@ -8,6 +8,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.SubAgent;
@@ -29,6 +30,7 @@ public class SubAgentRegistrationTests
         services.AddRoslynSentinelEnginesAdvanced();
         services.AddMcpServer().AddRoslynSentinelToolsAdvanced(
             services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase));
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         return services.BuildServiceProvider();
     }
 

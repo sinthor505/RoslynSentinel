@@ -18,6 +18,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 // Same namespace as ModelEvalToolSurfaces (also in this project), so the ModelEval project needs no extra using.
 namespace RoslynSentinel.Tests.ModelEval;
@@ -62,7 +63,7 @@ public static class ToolSurfaceGolden
 
     /// <summary>
     /// Starts an in-process MCP host (engines Advanced, stream transport over two pipes, ValidateOnBuild like the stdio and HTTP
-    /// servers, a stub <see cref="ILlmClient"/> registered first), lets <paramref name="register"/> add the tool registration,
+    /// servers, a stub <see cref="ILlmClient"/> registered first, and an in-memory fake workspace manager), lets <paramref name="register"/> add the tool registration,
     /// lists every page of tools through an <see cref="McpClient"/>, disposes everything and returns the protocol tools in the
     /// order the server served them.
     /// </summary>
@@ -90,6 +91,7 @@ public static class ToolSurfaceGolden
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         register(mcpBuilder, services);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         configureServices?.Invoke(services);
 
         var hostBuilder = Host.CreateApplicationBuilder();
