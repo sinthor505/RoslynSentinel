@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-15 done (d41c4b9d..15840eae); two tests deferred.
+**Status:** IN PROGRESS 2026-12-05. Steps 1-19 done (d41c4b9d..cb31b2fb); two tests deferred; Step 20 left.
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -349,6 +349,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the class twice.
 - Defaults: a test that fails on the fake goes back to the real manager.
+- Done: 97b9c31e
 
 ### Step 17 - SentinelAsyncifyToolsTests
 - Files: `Tests.Asyncify/SentinelAsyncifyToolsTests` (class `AsyncifyToolsTests`, SetUp `:84-118`, 36 tests).
@@ -362,6 +363,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the class twice.
 - Defaults: a test that fails on the fake goes back to the real manager.
+- Done: d2d49922
 
 ### Step 18 - Move the path tests (D17)
 - Files: `RoslynSentinel.Tests/LoadSolutionPathSanitizationTests`, `RoslynSentinel.Tests/SolutionPathResolverTests`.
@@ -373,6 +375,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: both classes (`LoadSolutionPathSanitizationTests` 2 tests, `SolutionPathResolverTests` 6).
 - Defaults: a moved test that cannot fail the same way at resolver level stays where it is.
+- Done: 329c4ee7
 
 ### Step 19 - Remove obsolete guard calls
 - Files: Tools.Basic `BatteryTwentyTests` (`:25-26`, `:44`, `:60`), `BatteryEighteenTests` (`:16-17`, `:30-31`),
@@ -385,6 +388,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: Tests.Tools.Basic (whole project) twice with no leaked-file report.
 - Defaults: a parallel-only failure restores the attribute with a comment naming the failure.
+- Done: cb31b2fb
 
 ### Step 20 - Final verification
 - Files: this plan. Depends on: all. Effect: none. Lane: dispatcher. Effort: S
