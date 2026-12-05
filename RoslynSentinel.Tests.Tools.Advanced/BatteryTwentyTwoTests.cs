@@ -462,18 +462,33 @@ public class Model {
         Assert.That(result, Is.EqualTo(new[] { "ProjB" }));
     }
 
+    // A fake over real .csproj files: the package check reads only each project's name and FilePath.
+    private static FakeWorkspaceManager CreateWorkspaceOverProjectFiles(IEnumerable<string> csprojPaths)
+    {
+        var solution = new AdhocWorkspace().CurrentSolution;
+        foreach (var path in csprojPaths)
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            solution = solution.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(name), VersionStamp.Create(), name, name, LanguageNames.CSharp, filePath: path));
+        }
+
+        var manager = FakeWorkspaceManager.ReadWrite();
+        manager.SetTestSolution(solution);
+        return manager;
+    }
+
     // --- CheckPackageInconsistency (via DependencyEngine) ---
-    // Reads project.FilePathWrapper directly off disk (regexes <PackageReference> out of the raw
-    // .csproj XML -> Roslyn's in-memory Project model has no NuGet-version API), so unlike the
-    // rest of this battery it can't run against TestSolutionBuilder's in-memory fake project
-    // path. Uses a real on-disk solution via TestSolutionFixture instead.
+    // Reads each project.FilePath off disk (regexes <PackageReference> out of the raw .csproj XML ->
+    // Roslyn's in-memory Project model has no NuGet-version API), so unlike the rest of this battery the
+    // projects must point at real .csproj files (a TestSolutionFixture copy); no MSBuild load is needed.
     [Test]
     [Category("DependencyEngine")] // sentinel:auto-category
     public async Task CheckPackageInconsistency_ValidSolution_ReturnsList()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var csprojPaths = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).ToArray();
+        Assert.That(csprojPaths, Has.Length.GreaterThanOrEqualTo(2), "an empty result must come from projects that were really read");
+        using var workspaceManager = CreateWorkspaceOverProjectFiles(csprojPaths);
         var solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Is.Empty);
@@ -491,8 +506,7 @@ public class Model {
         await File.WriteAllTextAsync(csprojPaths[0], firstText.Replace("</Project>", $"  <ItemGroup>\n    <PackageReference Include=\"{packageId}\" Version=\"13.0.1\" />\n  </ItemGroup>\n</Project>"));
         var secondText = await File.ReadAllTextAsync(csprojPaths[1]);
         await File.WriteAllTextAsync(csprojPaths[1], secondText.Replace("</Project>", $"  <ItemGroup>\n    <PackageReference Include=\"{packageId}\" Version=\"12.0.3\" />\n  </ItemGroup>\n</Project>"));
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = CreateWorkspaceOverProjectFiles(csprojPaths);
         var solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Has.Count.EqualTo(1));
