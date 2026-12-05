@@ -15,7 +15,6 @@ In-flight slices.
 Committed, not started.
 
 - [READY] Move tests off PersistentWorkspaceManager onto FakeWorkspaceManager, remainder (2026-12-05) - first round done (plans/plan_test_workspace_fake_migration.md); left: new delegating fake members, 36 whole-file and 7 mixed-file swaps, two working-directory writers, path tests moved down; effort L - [plan](plans/plan_test_workspace_fake_migration_remainder.md)
-- [READY] Static-option NP minimal slice (2026-12-04) - drop `[NonParallelizable]` from McpToolsetControlTests (reader-only, 17 s of Tests.Server serial time), correct the stale validator-cache NP comments, mark the EolResolverTests race; the wider settings overlay is parked in proposals/proposal_scoped_static_options_overlay.md; effort S - [plan](plans/plan_static_option_np_minimal_slice.md)
 - [OPEN] TOOL-GAP: SemanticFindReplace `replaceInvocation` (2026-12-04) - no tool rewrites calls of one static method into another with arguments unchanged (only `replaceConstruction`); measured ~250 `TestEngines.PersistentWorkspaceManager(...)` sites in ~190 test files went through per-file ReplaceSnippet batches; suggested `operation: replaceInvocation, symbol: <method docCommentId>, factory: <target docCommentId>`; effort M - [plan](plans/plan_test_workspace_fake_migration.md)
 - [OPEN] Move service tests into new `*Service` test projects, roadmap Phase 5.2b (2026-12-02) - after Phase 5.2; tests that call a `*Service` directly leave the `*Tools` test projects; effort DS - [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
 

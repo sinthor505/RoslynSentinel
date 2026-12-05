@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Static-option NP minimal slice - resolved (2026-12-05)
+
+Static-option NP minimal slice (2026-12-04) - drop `[NonParallelizable]` from McpToolsetControlTests (reader-only, 17 s of Tests.Server serial time), correct the stale validator-cache NP comments, mark the EolResolverTests race; the wider settings overlay is parked in proposals/proposal_scoped_static_options_overlay.md; effort S - [plan](plans/closed/plan_static_option_np_minimal_slice.md)
+
+Evidence: 0519238a, b8e439b7; three Tests.Server fast runs and a full run at e56ea4e6, 0 failures
+
 ## Render hints in one layer above the tools (roadmap Phase 4.1r) - resolved (2026-12-04)
 
 Render hints in one layer above the tools, roadmap Phase 4.1r (2026-12-03) - new `RoslynSentinel.Rendering` project renders typed facts at the marshaller and the failure handler, success next steps go to the envelope's `hints`, old render machinery deleted; runs before Phase 4.1c; Steps 1a-10 committed 2026-12-04, left: full-suite run and closing the plan; effort S - [plan](plans/plan_render_hints_at_top_layer.md)

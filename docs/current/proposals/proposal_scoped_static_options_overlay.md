@@ -1,7 +1,7 @@
 # Per-async-context settings overlay so static-option test fixtures can drop [NonParallelizable]
 
 **Status:** PROPOSED 2026-12-04. Parked by the owner (plan-design Q23 = A): only the minimal slice
-(plans/plan_static_option_np_minimal_slice.md) is planned; this design waits until the remaining serial time or
+(plans/closed/plan_static_option_np_minimal_slice.md, implemented 2026-12-05) was built; this design waits until the remaining serial time or
 the "mutators stay NP" invariant starts to matter.
 
 ## Motivation
@@ -119,7 +119,7 @@ The 13 "global path" rows in Appendix A: they test `Configure`, `ConfigureAll`, 
 
 ## Related
 
-- plans/plan_static_option_np_minimal_slice.md (the minimal slice; its Decision log has the full Q list).
+- plans/closed/plan_static_option_np_minimal_slice.md (the minimal slice; its Decision log has the full Q list).
 - plans/plan_test_workspace_fake_migration.md, plans/plan_test_workspace_fake_migration_remainder.md.
 - Memory: project_nonparallelizable_reduction.
 

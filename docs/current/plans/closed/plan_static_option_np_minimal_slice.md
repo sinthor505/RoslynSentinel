@@ -1,6 +1,6 @@
 # Plan: free McpToolsetControlTests from [NonParallelizable], correct the stale validator-cache NP comments, and mark the EolResolverTests race
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-2 done (0519238a, b8e439b7); the closing verification runs are left.
+**Status:** IMPLEMENTED 2026-12-05. 0519238a, b8e439b7. Verified at e56ea4e6: three Tests.Server fast runs with 0 failures and serialSec 60.9 / 59.2 / 57.1 (target <= 65, baseline 77.2); full suite 13,158 passed, 0 failed, 179 skipped.
 
 ## Problem
 
