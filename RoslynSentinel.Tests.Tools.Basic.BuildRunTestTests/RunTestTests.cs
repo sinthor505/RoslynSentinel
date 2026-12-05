@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
@@ -150,8 +151,9 @@ public class RunTestTests
     public async Task RunTest_ScopeProjectUnresolvedScopeName_ReturnsNotFoundAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
+        workspaceManager.SolutionPath = fixture.SolutionPath;
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.project, scopeName: "DoesNotExist");
@@ -164,9 +166,8 @@ public class RunTestTests
     [Test]
     public async Task RunTest_ScopeFile_ReturnsInvalidArgumentExplainingUnsupportedAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.file);
@@ -407,7 +408,7 @@ public class RunTestTests
     [Test]
     public async Task RunTest_NoSolutionLoaded_ReturnsInvalidArgumentNotExceptionAsync()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = BuildTools(workspaceManager);
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution);
@@ -419,9 +420,8 @@ public class RunTestTests
     [Test]
     public async Task RunTest_RateLimitExceeded_ReturnsCleanErrorAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.EnforceRateLimits = true;
         var workspaceTools = BuildTools(workspaceManager);
 
         string? rateLimitError = null;

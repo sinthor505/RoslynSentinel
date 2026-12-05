@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
@@ -17,7 +18,7 @@ public class BuildEngineTests
     [Test]
     public async Task RunQuickBuildAsync_ZeroProjectScope_ThrowsNoProjectsAsync()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
         var buildEngine = TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
@@ -29,7 +30,7 @@ public class BuildEngineTests
     [Test]
     public async Task RunFullBuildAsync_ZeroProjectSolution_ThrowsNoProjectsAsync()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
