@@ -1,8 +1,9 @@
 // CreateFileTool/DeleteFileTool -> WorkspaceTools. New tools that route through the same
 // ApplyProposedChangesAsync chokepoint as every other mutating tool (drift-checked, undo-tracked),
-// extended with a deletePaths parameter for DeleteFileTool. Requires a real disk-backed solution
-// (PersistentWorkspaceManager + TestSolutionFixture) since these tools do real File.Exists/
-// File.Delete checks that FakeWorkspaceManager can't satisfy.
+// extended with a deletePaths parameter for DeleteFileTool. Tool-level behaviour runs on FakeWorkspaceManager
+// (TempSolution supplies the disk files the File.Exists checks need). Tests that still build a
+// PersistentWorkspaceManager + TestSolutionFixture need disk writes by the manager, watcher/drift, undo, blobs,
+// EOL bytes or chokepoint findings.
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -12,6 +13,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Advanced;
@@ -25,74 +27,87 @@ public class CreateFileDeleteFileTests
     private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
         Support.Basic.TestTools.WorkspaceTools(workspaceManager);
 
+    // Fake-backed solution rooted in a real temp directory: the tools test File.Exists and create parent folders on disk.
+    // Seed files are both documents and disk files. The fake never writes committed text back to disk, so tests assert on
+    // committed text and WorkspaceVersion.
+    private sealed class TempSolution : IDisposable
+    {
+        private readonly InMemoryWorkspace _workspace;
+
+        public TempSolution(params (string RelativePath, string Content)[] seedFiles)
+        {
+            _workspace = InMemoryWorkspace.Create(seedFiles);
+            Directory.CreateDirectory(Root);
+            Manager.SolutionPath = _workspace.PathOf("InMemory.sln");
+            foreach (var (relativePath, content) in seedFiles)
+            {
+                File.WriteAllText(_workspace.PathOf(relativePath), content);
+            }
+        }
+
+        public FakeWorkspaceManager Manager => _workspace.Manager;
+
+        public string Root => _workspace.PathOf(".");
+
+        public string PathOf(string relativePath) => _workspace.PathOf(relativePath);
+
+        public void Dispose()
+        {
+            _workspace.Dispose();
+            DeleteFixtureDirectory(Root);
+        }
+    }
+
     [Test]
     public async Task CreateFile_NewPath_WritesContentAndReturnsSuccessAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        using var solution = new TempSolution();
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
 
-        var newFile = Path.Combine(fixture.SolutionDirectory, "NewFile.cs");
+        var newFile = solution.PathOf("NewFile.cs");
         var content = "public class NewFile { }";
 
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.CreateFile, newFile, content);
 
-        Assert.That(!result.IsError, Is.True);
-        Assert.That(File.Exists(newFile), Is.True);
-        Assert.That(await File.ReadAllTextAsync(newFile), Is.EqualTo(content));
+        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(content));
     }
 
     [Test]
     public async Task CreateFile_AlreadyExists_FailsWithoutOverwritingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
-
-        var existingFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        var originalContent = await File.ReadAllTextAsync(existingFile);
+        var originalContent = "public class Existing { }";
+        using var solution = new TempSolution(("Existing.cs", originalContent));
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var existingFile = solution.PathOf("Existing.cs");
 
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.CreateFile, existingFile, "replacement content");
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        Assert.That(await File.ReadAllTextAsync(existingFile), Is.EqualTo(originalContent));
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }
 
     [Test]
     public async Task ReplaceFile_ExistingFile_OverwritesContentAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
-
-        var existingFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
+        using var solution = new TempSolution(("Existing.cs", "public class Existing { }"));
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var existingFile = solution.PathOf("Existing.cs");
         var replacementContent = "public class Replaced { }";
 
-        // validateOnApply: false -> the fixture's other files may reference the original type in
-        // existingFile, so a delta-compile of an unrelated replacement would fail; this test only
-        // exercises the ReplaceFile exists-check + overwrite plumbing, not compilation validity.
+        // validateOnApply: false -> this test only exercises the ReplaceFile exists-check + overwrite plumbing, not compilation validity.
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, existingFile, replacementContent, validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True);
-        Assert.That(await File.ReadAllTextAsync(existingFile), Is.EqualTo(replacementContent));
+        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(replacementContent));
     }
 
     [Test]
     public async Task Create_AliasOfCreateFile_NewPathCreatesExistingPathFailsAsync()
     {
+        // Real manager: the second call must see the file the first call wrote to disk.
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
@@ -116,6 +131,7 @@ public class CreateFileDeleteFileTests
     [Test]
     public async Task Replace_AliasOfReplaceFile_OverwritesExistingAndCreatesMissingAsync()
     {
+        // Real manager: the second call must overwrite the file the first call wrote to disk.
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
@@ -138,40 +154,29 @@ public class CreateFileDeleteFileTests
     [Test]
     public async Task ReplaceFile_DoesNotExist_CreatesFileAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
-
-        var missingFile = Path.Combine(fixture.SolutionDirectory, "DoesNotExist.cs");
+        using var solution = new TempSolution();
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var missingFile = solution.PathOf("DoesNotExist.cs");
 
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, missingFile, "public class X { }");
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(File.Exists(missingFile), Is.True);
-        Assert.That(File.ReadAllText(missingFile), Is.EqualTo("public class X { }"));
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(missingFile), Is.EqualTo("public class X { }"));
     }
 
     [Test]
     public async Task CreateFile_ParentDirectoryMissing_CreatesDirectoryAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "NewSubdir", "Nested.cs");
+        using var solution = new TempSolution();
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
+        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
 
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.CreateFile, newFile, "public class Nested { }");
 
-        Assert.That(!result.IsError, Is.True);
-        Assert.That(File.Exists(newFile), Is.True);
+        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.True);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo("public class Nested { }"));
     }
 
     [Test]
@@ -210,110 +215,88 @@ public class CreateFileDeleteFileTests
     {
         // A .txt file placed inside a project folder must not be parsed as C# by the compile gate
         // (ValidationEngine skips non-.cs paths when building the candidate solution).
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Probe.txt");
+        using var solution = new TempSolution();
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var newFile = solution.PathOf("Probe.txt");
         var content = "Probe = 1 +\n";
 
         var createResult = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.CreateFile, newFile, content);
 
         Assert.That(!createResult.IsError, Is.True, createResult.ErrorData?.Message);
-        Assert.That(File.Exists(newFile), Is.True);
-        Assert.That(File.ReadAllText(newFile).Trim(), Is.EqualTo(content.Trim()));
+        Assert.That((await solution.Manager.ReadCommittedTextAsync(newFile))?.Trim(), Is.EqualTo(content.Trim()));
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFile_CsFileWithContent_WritesTheFullBodyInOneCallAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        // The content is written as LF, so the mode is pinned to Lf rather than the platform default.
-        workspaceManager.EolModeOverride = EolMode.Lf;
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Greeter.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("Greeter.cs");
         var content = "namespace MyApp.Content;\n\npublic class Greeter\n{\n    public string Hello() => \"hello\";\n    public string Bye() => \"bye\";\n}\n";
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, content: content);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(File.Exists(newFile), Is.True);
-        Assert.That(await File.ReadAllTextAsync(newFile), Is.EqualTo(content));
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(content));
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFile_ContentTogetherWithTypeKind_FailsInvalidArgumentAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "Mixed.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("Mixed.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, typeKind: NewTypeKind.@class, typeName: "Foo", content: "public class Foo { }\n");
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("pass either 'content'"));
-        Assert.That(File.Exists(newFile), Is.False);
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFile_CsFileWithoutContentOrType_MessageOffersContentAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "NoBody.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("NoBody.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile);
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("Or pass 'content'"));
-        Assert.That(File.Exists(newFile), Is.False);
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFile_ContentExistingFile_FailsWithoutOverwritingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var existingFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        var originalContent = await File.ReadAllTextAsync(existingFile);
+        var originalContent = "public class Existing { }\n";
+        using var solution = new TempSolution(("Existing.cs", originalContent));
+        var workspaceTools = BuildTools(solution.Manager);
+        var existingFile = solution.PathOf("Existing.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", existingFile, content: "public class Replacement { }\n");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(await File.ReadAllTextAsync(existingFile), Is.EqualTo(originalContent));
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFile_CsFileContentWithCompileError_IsRejectedAndNotWrittenAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Broken.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("Broken.cs");
         var content = "public class Broken\n{\n    void M() { UndefinedThing.Call(); }\n}\n";
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, content: content);
@@ -321,27 +304,23 @@ public class CreateFileDeleteFileTests
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("this content would introduce new compiler errors"));
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
-        Assert.That(File.Exists(newFile), Is.False);
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFile_NonCsFileWithContent_WritesItAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        // The content is written as LF, so the mode is pinned to Lf rather than the platform default.
-        workspaceManager.EolModeOverride = EolMode.Lf;
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "Notes.txt");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("Notes.txt");
         var content = "plain text notes\nsecond line\n";
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, content: content);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(await File.ReadAllTextAsync(newFile), Is.EqualTo(content));
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(content));
     }
 
     [Test]
@@ -367,15 +346,9 @@ public class CreateFileDeleteFileTests
     [Test]
     public async Task DeleteFile_NonExistentFile_FailsWithNotFoundAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        WholeFileWriteTools wholeFileWriteTools = Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
-
-        var missingFile = Path.Combine(fixture.SolutionDirectory, "DoesNotExist.cs");
+        using var solution = new TempSolution();
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var missingFile = solution.PathOf("DoesNotExist.cs");
 
         var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", missingFile);
 
@@ -383,6 +356,7 @@ public class CreateFileDeleteFileTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("does not exist"));
         Assert.That(result.ErrorData!.Message, Does.Contain("Search"));
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
     }
 
     [Test]
@@ -795,18 +769,14 @@ public class CreateFileDeleteFileTests
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFileTool_NoNamespaceForCsFile_CreatesGlobalNamespaceTypeAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "GlobalNamespace.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("GlobalNamespace.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, typeKind: NewTypeKind.@class, typeName: "Foo");
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(File.Exists(newFile), Is.True);
-        var content = await File.ReadAllTextAsync(newFile);
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var content = await solution.Manager.ReadCommittedTextAsync(newFile);
         Assert.That(content, Does.Contain("public class Foo"));
         Assert.That(content, Does.Not.Contain("namespace"));
     }
@@ -816,72 +786,63 @@ public class CreateFileDeleteFileTests
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFileTool_MissingTypeKindOrTypeNameForCsFile_FailsAsync(NewTypeKind? typeKind, string? typeName)
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "Bad.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("Bad.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Bad", typeKind: typeKind, typeName: typeName);
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        Assert.That(File.Exists(newFile), Is.False);
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFileTool_AlreadyExists_FailsWithoutOverwritingAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var existingFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        var originalContent = await File.ReadAllTextAsync(existingFile);
+        var originalContent = "public class Existing { }\n";
+        using var solution = new TempSolution(("Existing.cs", originalContent));
+        var workspaceTools = BuildTools(solution.Manager);
+        var existingFile = solution.PathOf("Existing.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", existingFile, namespaceName: "MyApp.Whatever", typeKind: NewTypeKind.@class, typeName: "Whatever");
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        Assert.That(await File.ReadAllTextAsync(existingFile), Is.EqualTo(originalContent));
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFileTool_ParentDirectoryMissing_CreatesDirectoryAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "NewSubdir", "Nested.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
+        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Nested", typeKind: NewTypeKind.@class, typeName: "Nested");
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(File.Exists(newFile), Is.True);
+        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.True);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Does.Contain("public class Nested"));
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFileTool_NonCsFile_SeedsEmptyContentIgnoringNamespaceAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, "Notes.txt");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf("Notes.txt");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(File.Exists(newFile), Is.True);
-        Assert.That(await File.ReadAllTextAsync(newFile), Is.EqualTo(""));
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(""));
     }
 
     [TestCase(NewTypeKind.@class, "public class Foo\n{\n}\n")]
@@ -893,23 +854,17 @@ public class CreateFileDeleteFileTests
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task CreateFileTool_WithTypeKindAndName_SeedsTypeSkeletonAsync(NewTypeKind typeKind, string expectedTypeSource)
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        // Explicit EOL mode for this manager.
-        // The new file is expected as LF, so the mode is pinned to Lf rather than the platform default.
-        workspaceManager.EolModeOverride = EolMode.Lf;
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var newFile = Path.Combine(fixture.SolutionDirectory, $"Foo_{typeKind}.cs");
+        using var solution = new TempSolution();
+        var workspaceTools = BuildTools(solution.Manager);
+        var newFile = solution.PathOf($"Foo_{typeKind}.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Typed", typeKind: typeKind, typeName: "Foo");
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var content = await File.ReadAllTextAsync(newFile);
+        var content = await solution.Manager.ReadCommittedTextAsync(newFile);
         Assert.That(content, Is.EqualTo("namespace MyApp.Typed;\n\n" + expectedTypeSource));
 
-        var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(content);
+        var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(content!);
         Assert.That(tree.GetDiagnostics().Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error), Is.Empty);
     }
 
@@ -1310,19 +1265,15 @@ public class CreateFileDeleteFileTests
     public async Task ApplyDiff_DiffFormat_UnrecognizedHunkLine_HunkWarningReachesToolResponseAsync()
     {
         // ApplyDiff's diff branch builds its envelope Findings from the diff engine report too, so the DiffHunkAnalyzer warning must be merged in explicitly. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        workspaceManager.EolModeOverride = EolMode.Crlf;
-        var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
-        var sourceFile = Path.Combine(existingProjectDir, "EolApplyDiffHunkWarningSource.cs");
-        await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var wholeFileWriteTools = BuildWholeFileWriteTools(workspaceManager);
-        var diff = "--- a/EolApplyDiffHunkWarningSource.cs\n+++ b/EolApplyDiffHunkWarningSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n\\ No newline at end of file\n";
+        using var solution = new TempSolution(("HunkWarningSource.cs", "namespace MyApp.Eol;\npublic class Foo\n{\n}\n"));
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var sourceFile = solution.PathOf("HunkWarningSource.cs");
+        var diff = "--- a/HunkWarningSource.cs\n+++ b/HunkWarningSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n\\ No newline at end of file\n";
 
         var result = await wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(sourceFile), Does.Contain("public class Foo2"));
         Assert.That(result.Findings.Count(f => f.Source == "DiffHunkAnalyzer"), Is.EqualTo(1), "the hunk-analyzer warning must reach the ApplyDiff response");
     }
 
@@ -1391,15 +1342,10 @@ public class CreateFileDeleteFileTests
     [Category("WorkspaceTools")]
     public async Task WriteFile_RenamedFieldStillUsedByOldName_RejectionOmitsTypoHintAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var wholeFileWriteTools = BuildWholeFileWriteTools(workspaceManager);
-
-        var file = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "RateHolder.cs");
-        var created = await workspaceTools.CreateFileTool(reason: "test message", file, content: "public class RateHolder\n{\n    int rate;\n    public int Get() { return rate; }\n}\n");
-        Assert.That(created.IsError, Is.False, created.ErrorData?.Message);
+        var original = "public class RateHolder\n{\n    int rate;\n    public int Get() { return rate; }\n}\n";
+        using var solution = new TempSolution(("RateHolder.cs", original));
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var file = solution.PathOf("RateHolder.cs");
 
         // Field rate is renamed to rate2 while the use of rate stays: CS0103 for rate, and the impact analysis pairs rate -> rate2 as Renamed.
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, file, "public class RateHolder\n{\n    int rate2;\n    public int Get() { return rate; }\n}\n");
@@ -1407,22 +1353,17 @@ public class CreateFileDeleteFileTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("this content would introduce new compiler errors"));
         Assert.That(result.ErrorData!.Message, Does.Not.Contain("likely a typo"), "a name renamed away by this edit must not get a closest-name typo hint");
-        Assert.That(File.ReadAllText(file), Does.Contain("int rate;"));
+        Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
+        Assert.That(await solution.Manager.ReadCommittedTextAsync(file), Is.EqualTo(original));
     }
 
     [Test]
     [Category("WorkspaceTools")]
     public async Task WriteFile_TypoOfExistingMemberWithNoRename_RejectionKeepsTypoHintAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
-        var wholeFileWriteTools = BuildWholeFileWriteTools(workspaceManager);
-
-        var file = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "RateTypo.cs");
-        var created = await workspaceTools.CreateFileTool(reason: "test message", file, content: "public class RateTypo\n{\n    int rate;\n    public int Get() { return rate; }\n}\n");
-        Assert.That(created.IsError, Is.False, created.ErrorData?.Message);
+        using var solution = new TempSolution(("RateTypo.cs", "public class RateTypo\n{\n    int rate;\n    public int Get() { return rate; }\n}\n"));
+        var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
+        var file = solution.PathOf("RateTypo.cs");
 
         // Control: no declaration is renamed, so the CS0103 for rte keeps the closest-name typo hint.
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, file, "public class RateTypo\n{\n    int rate;\n    public int Get() { return rte; }\n}\n");
