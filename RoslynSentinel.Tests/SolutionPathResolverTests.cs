@@ -55,4 +55,80 @@ public class SolutionPathResolverTests
             }
         }
     }
+
+    [Test]
+    public void Resolve_RelativePathWrappedInQuotes_CandidatesHaveNoQuotes()
+    {
+        // Reproduces the reported bug: solutionPath arrives as "'./Samples/Foo/Foo.sln'"
+        // (single quotes baked into the string itself, not a shell artifact).
+        const string quotedPath = "'./Samples/DoesNotExist/DoesNotExist.sln'";
+
+        var ex = Assert.Throws<ToolNotFoundException>(
+            () => SolutionPathResolver.ResolveSolutionPath(quotedPath, null, null));
+
+        var triedCandidates = ex!.Message.Split("Tried: ")[1];
+        Assert.That(triedCandidates, Does.Not.Contain("'"),
+            "Resolved candidate paths must not contain a literal wrapping single quote.");
+        Assert.That(triedCandidates, Does.Not.Contain("\""),
+            "Resolved candidate paths must not contain a literal wrapping double quote.");
+        Assert.That(ex.Message, Does.Contain("DoesNotExist.sln"),
+            "The underlying filename must still appear in the error for diagnosability.");
+    }
+
+    [Test]
+    public void Resolve_PathWithSurroundingWhitespace_IsTrimmedBeforeResolutionAsync()
+    {
+        const string paddedPath = "  ./Samples/DoesNotExist/DoesNotExist.sln  \n";
+
+        var ex = Assert.Throws<ToolNotFoundException>(
+            () => SolutionPathResolver.ResolveSolutionPath(paddedPath, null, null));
+
+        var triedCandidates = ex!.Message.Split("Tried: ")[1];
+        Assert.That(triedCandidates, Does.Not.Contain("  ./").And.Not.Contain(" ./"),
+            "Leading whitespace must be trimmed before the path is combined with base directories.");
+    }
+
+    [Test]
+    public void Resolve_BaseRepoDirWrappedInQuotes_IsSanitizedBeforeCombineAsync()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_" + Guid.NewGuid());
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var quotedBaseRepoDir = $"\"{tempDir}\"";
+
+            var ex = Assert.Throws<ToolNotFoundException>(
+                () => SolutionPathResolver.ResolveSolutionPath("Missing.sln", quotedBaseRepoDir, null));
+
+            Assert.That(ex!.Message, Does.Contain(Path.Combine(tempDir, "Missing.sln")),
+                "A quoted baseRepoDir must still be usable to build the combined candidate path.");
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Test]
+    [Description("Regression (ContosoOrders live agent run, attempt 6): an agent fabricated a "
+                 + "plausible-looking but nonexistent baseRepoDir (a macOS-style "
+                 + "/Users/.../workspaces/... path on a Windows host) instead of omitting the "
+                 + "argument as the tool description recommends for relative paths. The prior "
+                 + "behavior silently dropped that candidate and fell through to the server-wide "
+                 + "BaseRepoDirectory default, which happened to also resolve the same relative "
+                 + "solutionPath - but to an unintended sibling directory, with no error raised to "
+                 + "signal the mismatch. A nonexistent baseRepoDir must fail fast and say so, not "
+                 + "be silently discarded.")]
+    public void Resolve_BaseRepoDirDoesNotExist_ThrowsArgumentExceptionInsteadOfSilentlyFallingThroughAsync()
+    {
+        var nonexistentBaseRepoDir = Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid());
+
+        var ex = Assert.Throws<ArgumentException>(
+            () => SolutionPathResolver.ResolveSolutionPath("Samples/Foo/Foo.sln", nonexistentBaseRepoDir, null));
+
+        Assert.That(ex!.Message, Does.Contain(nonexistentBaseRepoDir),
+            "ErrorData must name the specific nonexistent baseRepoDir that was rejected.");
+        Assert.That(ex.Message, Does.Contain("omit baseRepoDir").IgnoreCase.Or.Contain("do not guess").IgnoreCase,
+            "ErrorData must steer the caller toward omitting baseRepoDir rather than guessing another value.");
+    }
 }
