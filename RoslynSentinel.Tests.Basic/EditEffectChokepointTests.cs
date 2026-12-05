@@ -12,7 +12,7 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Edit effects at the write chokepoint and in the operation blob. Every test uses the real manager, never FakeWorkspaceManager.
+// Edit effects at the write chokepoint and in the operation blob. The chokepoint tests use the real manager, never FakeWorkspaceManager; the blob test needs only an EditEffectIndex.
 [TestFixture]
 public class EditEffectChokepointTests
 {
@@ -292,9 +292,9 @@ public class EditEffectChokepointTests
         try
         {
             var context = StartCall();
-            using var manager = NewManager();
+            var index = new EditEffectIndex();
             RecordRename(context);
-            context.CommitPendingEffects(manager.EditEffects);
+            context.CommitPendingEffects(index);
 
             var blob = await OperationBlobWriter.WriteAsync(
                 "RenameSymbol", "abc12345", [new OperationItemRecord { FilePath = "A.cs", Outcome = ItemRecordOutcome.Succeeded, BeforeSource = "before" }], dir);

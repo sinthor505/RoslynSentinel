@@ -8,6 +8,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -24,8 +25,20 @@ public class EditAttributionRevalidationTests
     private string _dir = null!;
     private string _aPath = null!;
     private string _bPath = null!;
-    private PersistentWorkspaceManager _manager = null!;
-    private EditAttributionLedger _ledger = null!;
+    private Solution _solution = null!;
+    private PersistentWorkspaceManager? _realManager;
+
+    // Built on first use, so tests that only need the fake never create the real manager.
+    private PersistentWorkspaceManager _manager => _realManager ??= BuildRealManager();
+    private EditAttributionLedger _ledger => ((IEditAttributionLedgerProvider)_manager).EditAttributions;
+
+    private PersistentWorkspaceManager BuildRealManager()
+    {
+        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        manager.EolModeOverride = EolMode.Crlf;
+        manager.SetTestSolution(_solution);
+        return manager;
+    }
 
     [SetUp]
     public void SetUp()
@@ -38,23 +51,19 @@ public class EditAttributionRevalidationTests
         File.WriteAllText(_bPath, BOriginal);
 
         var projectId = ProjectId.CreateNewId();
-        var solution = new AdhocWorkspace().CurrentSolution
+        _solution = new AdhocWorkspace().CurrentSolution
             .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "Revalidate", "Revalidate", LanguageNames.CSharp,
                 metadataReferences: new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) }))
             .AddDocument(DocumentId.CreateNewId(projectId), "A.cs", SourceText.From(AOriginal), filePath: _aPath)
             .AddDocument(DocumentId.CreateNewId(projectId), "B.cs", SourceText.From(BOriginal), filePath: _bPath);
-
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        _manager.EolModeOverride = EolMode.Crlf;
-        _manager.SetTestSolution(solution);
-        _ledger = ((IEditAttributionLedgerProvider)_manager).EditAttributions;
     }
 
     [TearDown]
     public void TearDown()
     {
         ToolCallContext.Set(null);
-        _manager.Dispose();
+        _realManager?.Dispose();
+        _realManager = null;
         Directory.Delete(_dir, recursive: true);
     }
 
@@ -164,9 +173,12 @@ public class EditAttributionRevalidationTests
     [Test]
     public async Task GatePassed_IsMarkedByHelper()
     {
-        ToolCallContext.Set(Context("agent-b", false));
-        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
-            Validation(), _manager, NullLogger.Instance,
+        ToolCallContext.Set(new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "race test", 0));
+        using var fake = FakeWorkspaceManager.ReadWrite();
+        fake.EolModeOverride = EolMode.Crlf;
+        fake.SetTestSolution(_solution);
+        var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
+            Support.Basic.TestEngines.ValidationEngine(fake, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Null);
@@ -176,9 +188,12 @@ public class EditAttributionRevalidationTests
     [Test]
     public async Task GateFailure_DoesNotMark()
     {
-        ToolCallContext.Set(Context("agent-b", false));
-        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(_manager).ValidateAndApplyAsync(
-            Validation(), _manager, NullLogger.Instance,
+        ToolCallContext.Set(new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "race test", 0));
+        using var fake = FakeWorkspaceManager.ReadWrite();
+        fake.EolModeOverride = EolMode.Crlf;
+        fake.SetTestSolution(_solution);
+        var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
+            Support.Basic.TestEngines.ValidationEngine(fake, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Not.Null);

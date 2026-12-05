@@ -10,6 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -36,20 +37,21 @@ public class EditAttributionFindingsSurfaceTests
                 .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "Gate", "Gate", LanguageNames.CSharp,
                     metadataReferences: new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) }))
                 .AddDocument(DocumentId.CreateNewId(projectId), "A.cs", SourceText.From(source), filePath: file);
-            using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            var stub = new StubEditAttributionLedgerProvider();
+            using var manager = FakeWorkspaceManager.ReadWrite();
             manager.EolModeOverride = EolMode.Crlf;
             manager.SetTestSolution(solution);
 
             if (foreignAgentId != null)
             {
-                ((IEditAttributionLedgerProvider)manager).EditAttributions.Append(
+                stub.EditAttributions.Append(
                     file, new ToolCallContext(foreignAgentId, "implementer", "ReplaceSnippet", "other agent edit", 0), EditAttributionOp.Write, "hash");
             }
 
             ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
             var validation = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
             var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
-            return await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+            return await new ValidateAndApplyService(stub).ValidateAndApplyAsync(
                 validation, manager, NullLogger.Instance, changes, "EditAttributionFindingsSurfaceTest");
         }
         finally
