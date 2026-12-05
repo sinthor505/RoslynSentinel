@@ -16,7 +16,7 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [TestFixture]
 public class ScopedOperationLedgerBlockingTests
 {
-    private PersistentWorkspaceManager _realManager;
+    private PersistentWorkspaceManager? _realManager;
 
     // Built on first use, so the RecordUndo_* tests (which run on the fake) never build a real manager.
     // No solution is loaded here; the tests that write real files load their own disk fixture inline.
