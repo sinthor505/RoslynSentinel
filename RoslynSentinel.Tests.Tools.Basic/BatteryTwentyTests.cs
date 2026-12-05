@@ -22,8 +22,6 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
-// Not parallel: the [SetUp] fields (_workspaceManager, _workspaceTools, ...) are shared by every test in this fixture instance.
-[NonParallelizable]
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class BatteryTwentyTests
 {
@@ -41,7 +39,6 @@ public class BatteryTwentyTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         Wire();
     }
@@ -70,7 +67,6 @@ public class BatteryTwentyTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetSource(string source, string fileName = "Test.cs")

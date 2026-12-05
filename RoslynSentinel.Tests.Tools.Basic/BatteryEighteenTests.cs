@@ -14,8 +14,6 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
-// Runs exclusively: Setup wipes top-level *.cs in the shared working directory (WorkingDirectoryLeakGuard), which would delete files parallel fixtures are using.
-[NonParallelizable]
 [Category("MsToolAugmentEngine")] // sentinel:auto-category
 public class BatteryEighteenTests
 {
@@ -28,8 +26,6 @@ public class BatteryEighteenTests
     [SetUp]
     public void Setup()
     {
-        // Eight tests read bare names such as Test.cs from the working directory, so a stale file from another fixture would be their input.
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _msEngine = TestEngines.MsToolAugmentEngine(_workspaceManager);
         _workspaceHealthMisc = TestTools.WorkspaceHealthMiscService(_workspaceManager);

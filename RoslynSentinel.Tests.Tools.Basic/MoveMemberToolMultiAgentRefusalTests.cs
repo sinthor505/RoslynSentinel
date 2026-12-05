@@ -44,7 +44,6 @@ public class MoveMemberToolMultiAgentRefusalTests
     public void Setup()
     {
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
@@ -53,7 +52,6 @@ public class MoveMemberToolMultiAgentRefusalTests
     {
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetRefactorSource()
