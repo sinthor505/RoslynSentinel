@@ -1,8 +1,9 @@
 # Per-async-context settings overlay so static-option test fixtures can drop [NonParallelizable]
 
-**Status:** PROPOSED 2026-12-04. Parked by the owner (plan-design Q23 = A): only the minimal slice
-(plans/closed/plan_static_option_np_minimal_slice.md, implemented 2026-12-05) was built; this design waits until the remaining serial time or
-the "mutators stay NP" invariant starts to matter.
+**Status:** APPROVED 2026-12-05. Plan: plans/plan_static_option_test_isolation.md. The plan takes the goal, not
+this design: the overlay is not built; DI or a parameter covers the schema and echo settings, and a ratchet test
+covers the rest (plan D1, D2, D7). Earlier: parked 2026-12-04 after the minimal slice
+(plans/closed/plan_static_option_np_minimal_slice.md).
 
 ## Motivation
 
