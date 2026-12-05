@@ -7,6 +7,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -32,7 +33,7 @@ public class MassiveRefactoringTests
         Directory.CreateDirectory(_tempDir);
 
         var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
         var sr = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config);
         var mapping = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
@@ -212,7 +213,7 @@ namespace MyApp.Services
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewR");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var note = RewrittenLineMemory.Shared.Explain(path, "public void U() { OldR(); }", File.ReadAllText(path));
+        var note = RewrittenLineMemory.Shared.Explain(path, "public void U() { OldR(); }", (await _workspaceManager.ReadCommittedTextAsync(path))!);
         Assert.That(note, Is.EqualTo("Cr.cs:4 was rewritten by RenameSymbol earlier: it now reads 'public void U() { NewR(); }'. Re-read the file or use the new text."));
     }
 }

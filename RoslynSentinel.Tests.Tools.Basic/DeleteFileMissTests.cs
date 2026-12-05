@@ -4,13 +4,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Miss text of DeleteFile (WholeFileWriteTools): with a solution loaded the target is compared with the loaded documents that exist on
 // disk (similar names, each with a prefilled DeleteFile retry, or the no-similar-name fact); with no solution loaded the path is never
 // resolved, which the text says. The Search option is named in both. A refused DeleteFile must leave every file on disk
-// (plan_not_found_error_orientation, Step 5e slice 5). Runs on a real PersistentWorkspaceManager over a temp directory.
+// (plan_not_found_error_orientation, Step 5e slice 5). Runs on the in-memory FakeWorkspaceManager over a temp directory.
 [TestFixture]
 [Category("WholeFileWriteTools")]
 public sealed class DeleteFileMissTests
@@ -30,12 +31,12 @@ public sealed class DeleteFileMissTests
     public void TearDown() => Directory.Delete(_dir, recursive: true);
 
     // A solution whose one document is a real file in the temp directory, so the candidate filter (File.Exists) accepts it.
-    private PersistentWorkspaceManager NewManagerWithDocument(string file)
+    private FakeWorkspaceManager NewManagerWithDocument(string file)
     {
         File.WriteAllText(file, Source);
         var project = new AdhocWorkspace().AddProject("DeleteFileMiss", LanguageNames.CSharp);
         var solution = project.AddDocument(Path.GetFileName(file), SourceText.From(Source), filePath: file).Project.Solution;
-        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = FakeWorkspaceManager.ReadWrite();
         manager.SetTestSolution(solution);
         return manager;
     }
@@ -71,6 +72,8 @@ public sealed class DeleteFileMissTests
         AssertFactsAndOptionsOnly(message);
         Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(Directory.GetFiles(_dir), Is.EqualTo(new[] { file }));
+        Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
+        Assert.That(manager.CurrentSolution!.GetDocumentIdsWithFilePath(file), Is.Not.Empty);
     }
 
     [Test]
@@ -91,6 +94,8 @@ public sealed class DeleteFileMissTests
         Assert.That(message, Does.Contain(SearchOption()));
         AssertFactsAndOptionsOnly(message);
         Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
+        Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
+        Assert.That(manager.CurrentSolution!.GetDocumentIdsWithFilePath(file), Is.Not.Empty);
     }
 
     [Test]
@@ -108,6 +113,8 @@ public sealed class DeleteFileMissTests
         AssertFactsAndOptionsOnly(result.ErrorData.Message);
         Assert.That(Directory.Exists(sub), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(File.Exists(file), Is.True);
+        Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
+        Assert.That(manager.CurrentSolution!.GetDocumentIdsWithFilePath(file), Is.Not.Empty);
     }
 
     // State-only miss: no solution is loaded, so the wire path is never resolved and no file is checked, even one that exists.
@@ -116,7 +123,7 @@ public sealed class DeleteFileMissTests
     {
         var existing = Path.Combine(_dir, "OrderService.cs");
         File.WriteAllText(existing, Source);
-        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = FakeWorkspaceManager.ReadWrite();
 
         var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing);
 
@@ -127,5 +134,6 @@ public sealed class DeleteFileMissTests
         Assert.That(message, Does.Contain(SearchOption()));
         AssertFactsAndOptionsOnly(message);
         Assert.That(File.Exists(existing), Is.True, "A refused DeleteFile must delete nothing.");
+        Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
     }
 }
