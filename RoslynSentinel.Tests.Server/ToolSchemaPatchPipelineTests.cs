@@ -20,40 +20,25 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 [Category("ToolClassRegistry")]
 public class ToolSchemaPatchPipelineTests
 {
-    private const string HiddenOption = "--hide-params=validateOnApply";
     private const string HiddenParameterName = "validateOnApply";
     private const string HiddenParametersPatchName = "HiddenParameters";
     private const string ProbeToolName = "ReplaceSnippet";
     private const string Marker = "[TestMarker]";
     private const string MarkerPatchName = "TestMarker";
 
-    // Outside claude-lean, validateOnApply stays on the top level of the schema unless --hide-params names it.
+    // Outside claude-lean, validateOnApply stays on the top level of the schema unless the host's surface hides it.
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace", "Refactor", "WholeFileWrite" };
 
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
-    {
-        // Process-static: the profile and explicit hidden list, and the hidden-name registry.
-        SchemaOptions.Configure([]);
-    }
-
-    // Builds a host (not started) with the Basic tools registered. startupArgs are applied before tool creation.
+    // Builds a host (not started) with the Basic tools registered. hiddenParameters go into this host's own surface.
     // customize runs after the tool registration, so it can RemoveAll or add IToolSchemaPatch registrations the way a
     // host would. Tools are patched at creation, so every option and registration change must happen here.
-    private static IHost BuildHost(string[]? startupArgs = null, Action<IServiceCollection>? customize = null)
+    private static IHost BuildHost(IReadOnlyCollection<string>? hiddenParameters = null, Action<IServiceCollection>? customize = null)
     {
-        SchemaOptions.Configure(startupArgs ?? Array.Empty<string>());
-
         var services = new ServiceCollection();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, hiddenParameters ?? [])));
         services.AddRoslynSentinelEnginesBasic();
 
         var mcpBuilder = services.AddMcpServer();
@@ -134,14 +119,14 @@ public class ToolSchemaPatchPipelineTests
     [Test]
     public void RemovedDefaultPatch_IsNotApplied()
     {
-        using var defaultHost = BuildHost(new[] { HiddenOption });
+        using var defaultHost = BuildHost([HiddenParameterName]);
         Assert.That(TopLevelProperties(ListedSchema(defaultHost, ProbeToolName)), Does.Not.Contain(HiddenParameterName),
             "With --hide-params and the default pipeline, the parameter should be hidden from the listed schema.");
 
         var withoutHiddenPatch = DefaultToolSchemaPatches.All.Where(p => p.Name != HiddenParametersPatchName).ToList();
         Assert.That(withoutHiddenPatch, Has.Count.EqualTo(DefaultToolSchemaPatches.All.Count - 1));
 
-        using var withoutHiddenHost = BuildHost(new[] { HiddenOption }, services =>
+        using var withoutHiddenHost = BuildHost([HiddenParameterName], services =>
         {
             services.RemoveAll<IToolSchemaPatch>();
             foreach (var patch in withoutHiddenPatch)

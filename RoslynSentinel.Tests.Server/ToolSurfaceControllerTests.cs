@@ -16,24 +16,11 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 [Category("ToolClassRegistry")]
 public class ToolSurfaceControllerTests
 {
     private const string ClaudeLeanMode = "claude-lean";
     private const string DeclarationsSet = "declarations";
-
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
-    {
-        // Process-static: the profile and explicit hidden list, and the hidden-name registry.
-        SchemaOptions.Configure([]);
-    }
 
     private sealed class Harness : IDisposable
     {
@@ -53,11 +40,12 @@ public class ToolSurfaceControllerTests
         public void Dispose() => Host.Dispose();
     }
 
-    // Builds a claude-lean host (not started) and a controller over it. Tools are patched at creation, so any
-    // SchemaOptions change must be made before this runs.
-    private static Harness BuildHarness()
+    // Builds a claude-lean host (not started) and a controller over it. Tools are patched at creation, so the
+    // host's parameter surface is registered before the tools.
+    private static Harness BuildHarness(IReadOnlyCollection<string>? hiddenParameters = null)
     {
         var services = new ServiceCollection();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, hiddenParameters ?? [])));
         services.AddRoslynSentinelEnginesBasic();
 
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ClaudeLeanMode };
@@ -174,9 +162,7 @@ public class ToolSurfaceControllerTests
     [Test]
     public void HiddenParameters_ReportedPerTool()
     {
-        // Set before the host is built: tool schemas are patched at creation.
-        SchemaOptions.Configure(["--hide-params=validateOnApply"]);
-        using var harness = BuildHarness();
+        using var harness = BuildHarness(["validateOnApply"]);
 
         var snapshot = harness.Controller.Refresh("test");
 

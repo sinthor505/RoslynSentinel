@@ -24,37 +24,23 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (profile and hidden list) that every host build reads
 public class ToolSurfaceCacheTests
 {
     private const string ClaudeLeanMode = "claude-lean";
-    private const string HideValidateOnApply = "--hide-params=validateOnApply";
+    private const string HideValidateOnApply = "validateOnApply";
 
     // WholeFileWrite registers WholeFileWriteTools (ApplyDiff). Outside claude-lean it is a plain static class, not a toolset.
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace", "Refactor", "WholeFileWrite" };
 
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
-    {
-        // Process-static: the profile and the explicit hidden list. Hosts built after this read them at build time.
-        SchemaOptions.Configure([]);
-    }
-
     // Runs one in-process host and client for the action, then stops the host. The host is exposed so the action can
-    // reach the live tool collection and the controller. The start-up args are applied when the host is built.
-    private static async Task<T> RunHostAsync<T>(string[] startupArgs, Func<IHost, McpClient, Task<T>> action)
+    // reach the live tool collection and the controller. hiddenParameters go into this host's own surface.
+    private static async Task<T> RunHostAsync<T>(IReadOnlyCollection<string> hiddenParameters, Func<IHost, McpClient, Task<T>> action)
     {
-        SchemaOptions.Configure(startupArgs);
-
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, hiddenParameters)));
         services.AddRoslynSentinelEnginesBasic();
 
         var mcpBuilder = services.AddMcpServer();
@@ -112,6 +98,7 @@ public class ToolSurfaceCacheTests
     private static IHost BuildClaudeLeanHost()
     {
         var services = new ServiceCollection();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, [])));
         services.AddRoslynSentinelEnginesBasic();
 
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ClaudeLeanMode };
@@ -164,7 +151,7 @@ public class ToolSurfaceCacheTests
         Assert.That(hostAText, Does.Contain("validateOnApply:false is not available"),
             $"Host A hides validateOnApply, so the call must be refused. Got: {hostAText}");
 
-        // Host B has no hide args and runs with no reset in between. Its own schema lists validateOnApply, so the
+        // Host B hides nothing and runs in the same process. Its own schema lists validateOnApply, so the
         // cached schema of host A must not be reused for it.
         var hostBText = await RunHostAsync([], (_, client) =>
             CallReplaceSnippetAsync(client, new() { ["validateOnApply"] = false }));
