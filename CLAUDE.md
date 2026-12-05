@@ -105,7 +105,7 @@ non-C# files; shell is fine for files outside the repo. Why: chokepointing surfa
 hides them - the awkwardness is the finding.
 
 Edit-tool traps (batch edits, exact snippet match, enum `values`, parameter order):
-`docs/current/references/reference_edit_tool_gotchas.md`. A top-level `filePath` beside `batchEdits` is only the default for items without their own.
+`docs/current/references/reference_edit_tool_gotchas.md`.
 
 ## Tool failures and hooks
 
@@ -135,8 +135,7 @@ fallback on C# with the reason. Hook-blocked attempts are not logged.
 
 For every model-eval, PlanStepRunner or task failure: the model is a novice and the environment (tools,
 schemas, descriptions, errors, prompts, assertions) is the expert, so ask what environment change
-would have prevented it, never "was the model wrong?". Trace every cause to a `file:line`, quoted error
-or turn number; unverified causes are hypotheses. Load the `failure-analysis` skill first.
+would have prevented it, never "was the model wrong?". Load the `failure-analysis` skill first.
 
 ## Working conventions
 
