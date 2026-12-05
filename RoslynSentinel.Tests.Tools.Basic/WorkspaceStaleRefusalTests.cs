@@ -11,7 +11,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class WorkspaceStaleRefusalTests
 {
     private TestSolutionFixture _fixture = null!;
-    private PersistentWorkspaceManager _manager = null!;
+    private PersistentWorkspaceManager? _realManager;
+    private PersistentWorkspaceManager _manager => _realManager ??= BuildRealManager();
 
     [OneTimeSetUp]
     public void OneTimeSetUp() => _fixture = new TestSolutionFixture();
@@ -19,12 +20,15 @@ public class WorkspaceStaleRefusalTests
     [OneTimeTearDown]
     public void OneTimeTearDown() => _fixture.Dispose();
 
-    [SetUp]
-    public void SetUp() =>
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-
     [TearDown]
-    public void TearDown() => _manager.Dispose();
+    public void TearDown()
+    {
+        _realManager?.Dispose();
+        _realManager = null;
+    }
+
+    private PersistentWorkspaceManager BuildRealManager() =>
+        Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     private string ProjectDirectory() =>
         Path.GetDirectoryName(_manager.CurrentSolution!.Projects

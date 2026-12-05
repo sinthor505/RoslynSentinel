@@ -15,7 +15,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [TestFixture]
 public class EditEffectSolutionSwitchTests
 {
-    private PersistentWorkspaceManager _manager;
+    private PersistentWorkspaceManager? _realManager;
+    private PersistentWorkspaceManager _manager => _realManager ??= BuildRealManager();
     private TestSolutionFixture? _first;
     private TestSolutionFixture? _second;
 
@@ -23,7 +24,6 @@ public class EditEffectSolutionSwitchTests
     public void Setup()
     {
         ToolCallContext.Set(null);
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _first = new TestSolutionFixture();
         _second = new TestSolutionFixture();
     }
@@ -31,12 +31,16 @@ public class EditEffectSolutionSwitchTests
     [TearDown]
     public void TearDown()
     {
-        _manager?.Dispose();
+        _realManager?.Dispose();
+        _realManager = null;
         _first?.Dispose();
         _second?.Dispose();
         _first = null;
         _second = null;
     }
+
+    private PersistentWorkspaceManager BuildRealManager() =>
+        Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     private static EditEffect Effect(string name, DateTime time)
     {
