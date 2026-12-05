@@ -16,8 +16,9 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Tests for SemanticFindReplace operation removeNullForgiving: delete the redundant postfix '!' from every use of one
-/// non-nullable property, as one atomic multi-file change through the compile gate. Sources are seeded to disk with
-/// CRLF (Core project) and LF (Tests project) line endings, which the edit must preserve.
+/// non-nullable property, as one atomic multi-file change through the compile gate. Sources are seeded with
+/// CRLF (Core project) and LF (Tests project) line endings, which the edit must preserve. Tests run on the in-memory
+/// workspace, except the line-ending apply test, which seeds a real solution because the bytes written to disk are its subject.
 /// </summary>
 [TestFixture]
 [Category("SemanticFindReplaceTools")] // sentinel:auto-category
@@ -98,8 +99,9 @@ public class SemanticFindReplaceNullForgivingTests
     private ValidationEngine _validationEngine;
     private SemanticFindReplaceTools _tool;
     private TestSolutionFixture? _fixture;
+    private ContosoOrdersInMemory? _memory;
 
-    // Called per test (not from SetUp) so only the seeding tests build a real manager.
+    // Called per test (not from SetUp) so each test picks its manager.
     private void CreateTool(IWorkspaceManager workspaceManager)
     {
         _workspaceManager = workspaceManager;
@@ -119,9 +121,23 @@ public class SemanticFindReplaceNullForgivingTests
         _workspaceManager = null!;
         _fixture?.Dispose();
         _fixture = null;
+        _memory?.Dispose();
+        _memory = null;
     }
 
-    private async Task SeedAsync()
+    private Task SeedAsync()
+    {
+        _memory = ContosoOrdersInMemory.CreateFromSolutionPaths(
+            nullable: true,
+            (TypesPath, TypesSource),
+            (UsagePath, UsageSource),
+            (TestUsagePath, TestUsageSource));
+        CreateTool(_memory.Manager);
+        return Task.CompletedTask;
+    }
+
+    // Real solution and manager: the line endings and bytes the write chokepoint puts on disk are under test.
+    private async Task SeedOnDiskAsync()
     {
         CreateTool(Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance));
         _fixture = new TestSolutionFixture();
@@ -131,8 +147,11 @@ public class SemanticFindReplaceNullForgivingTests
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
     }
 
+    // Committed in-memory text, or the file on disk for the one test that seeds a real solution.
     private string ReadSeeded(string relativePath) =>
-        File.ReadAllText(Path.Combine(_fixture!.SolutionDirectory, relativePath));
+        _memory is not null
+            ? _memory.ReadText(relativePath)
+            : File.ReadAllText(Path.Combine(_fixture!.SolutionDirectory, relativePath));
 
     private Task<SentinelCallToolResult<object>> RunAsync(
         SemanticReplaceMode mode,
@@ -177,6 +196,15 @@ public class SemanticFindReplaceNullForgivingTests
         Assert.That(ReadSeeded(TypesPath), Is.EqualTo(TypesSource));
         Assert.That(ReadSeeded(UsagePath), Is.EqualTo(UsageSource));
         Assert.That(ReadSeeded(TestUsagePath), Is.EqualTo(TestUsageSource));
+        Assert.That(_memory!.Manager.WorkspaceVersion, Is.Zero, "No apply reached the workspace");
+    }
+
+    // Control for the zero-site and filtered tests: unfiltered, the target really has sites in all three files.
+    private async Task AssertUnfilteredSitesExistAsync()
+    {
+        var unfiltered = Data(await RunAsync(SemanticReplaceMode.preview, PersonName));
+        Assert.That(unfiltered.GetProperty("sites").GetArrayLength(), Is.EqualTo(10));
+        Assert.That(unfiltered.GetProperty("filesChanged").GetInt32(), Is.EqualTo(3));
     }
 
     /// <summary>
@@ -232,7 +260,7 @@ public class SemanticFindReplaceNullForgivingTests
     [Description("Apply across two projects is one atomic change: bangs gone, line endings and everything else untouched, no new compile error")]
     public async Task RemoveNullForgiving_Apply_MultiFile_RemovesBangsKeepsEverythingElseAndStillCompiles()
     {
-        await SeedAsync();
+        await SeedOnDiskAsync();
         var errorsBefore = await CompileErrorsAsync();
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, PersonName));
@@ -265,6 +293,7 @@ public class SemanticFindReplaceNullForgivingTests
     public async Task RemoveNullForgiving_ApplyWithZeroSites_ReportsNothingToChangeWithoutChangeId()
     {
         await SeedAsync();
+        await AssertUnfilteredSitesExistAsync();
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, "P:Nf.Person.Tag"));
 
@@ -281,6 +310,7 @@ public class SemanticFindReplaceNullForgivingTests
     public async Task RemoveNullForgiving_PreviewWithZeroSites_ReturnsEmptySites()
     {
         await SeedAsync();
+        await AssertUnfilteredSitesExistAsync();
 
         var data = Data(await RunAsync(SemanticReplaceMode.preview, "P:Nf.Person.Tag"));
 
@@ -294,6 +324,7 @@ public class SemanticFindReplaceNullForgivingTests
     public async Task RemoveNullForgiving_ProjectFilter_OnlyChangesNamedProject()
     {
         await SeedAsync();
+        await AssertUnfilteredSitesExistAsync();
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, PersonName, projectFilter: TestsProject));
 
@@ -310,6 +341,7 @@ public class SemanticFindReplaceNullForgivingTests
     public async Task RemoveNullForgiving_FileFilter_OnlyChangesMatchingFile(string fileFilter)
     {
         await SeedAsync();
+        await AssertUnfilteredSitesExistAsync();
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, PersonName, fileFilter: fileFilter));
 
@@ -325,6 +357,12 @@ public class SemanticFindReplaceNullForgivingTests
     public async Task RemoveNullForgiving_ProjectAndFileFilter_AreIntersected()
     {
         await SeedAsync();
+
+        // Control: each filter alone matches sites; only their intersection is empty.
+        var byProject = Data(await RunAsync(SemanticReplaceMode.preview, PersonName, projectFilter: CoreProject));
+        Assert.That(byProject.GetProperty("sites").GetArrayLength(), Is.EqualTo(9));
+        var byFile = Data(await RunAsync(SemanticReplaceMode.preview, PersonName, fileFilter: "TestUsage.cs"));
+        Assert.That(byFile.GetProperty("sites").GetArrayLength(), Is.EqualTo(1));
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, PersonName, projectFilter: CoreProject, fileFilter: "TestUsage.cs"));
 

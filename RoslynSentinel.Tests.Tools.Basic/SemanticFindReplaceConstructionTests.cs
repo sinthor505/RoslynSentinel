@@ -131,8 +131,9 @@ public class SemanticFindReplaceConstructionTests
     private ValidationEngine _validationEngine;
     private SemanticFindReplaceTools _tool;
     private TestSolutionFixture? _fixture;
+    private ContosoOrdersInMemory? _memory;
 
-    // Called per test (not from SetUp) so only the seeding tests build a real manager.
+    // Called per test (not from SetUp) so each test picks its manager.
     private void CreateTool(IWorkspaceManager workspaceManager)
     {
         _workspaceManager = workspaceManager;
@@ -152,9 +153,24 @@ public class SemanticFindReplaceConstructionTests
         _workspaceManager = null!;
         _fixture?.Dispose();
         _fixture = null;
+        _memory?.Dispose();
+        _memory = null;
     }
 
-    private async Task SeedAsync()
+    private Task SeedAsync() => SeedInMemoryAsync(
+        (WidgetsPath, WidgetsSource),
+        (ConsumersPath, ConsumersSource),
+        (TestConsumersPath, TestConsumersSource));
+
+    private Task SeedInMemoryAsync(params (string Path, string Content)[] files)
+    {
+        _memory = ContosoOrdersInMemory.CreateFromSolutionPaths(nullable: true, files);
+        CreateTool(_memory.Manager);
+        return Task.CompletedTask;
+    }
+
+    // Only for the undo test: UndoChange compares and restores the files on disk, which the fake never writes.
+    private async Task SeedOnDiskAsync()
     {
         CreateTool(Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance));
         _fixture = new TestSolutionFixture();
@@ -164,8 +180,14 @@ public class SemanticFindReplaceConstructionTests
         await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
     }
 
+    // Committed in-memory text, or the file on disk for the one test that seeds a real solution.
     private string ReadSeeded(string relativePath) =>
-        File.ReadAllText(Path.Combine(_fixture!.SolutionDirectory, relativePath));
+        _memory is not null
+            ? _memory.ReadText(relativePath)
+            : File.ReadAllText(Path.Combine(_fixture!.SolutionDirectory, relativePath));
+
+    private void AssertNothingApplied() =>
+        Assert.That(_memory!.Manager.WorkspaceVersion, Is.Zero, "No apply reached the workspace");
 
     private Task<SentinelCallToolResult<object>> RunAsync(
         SemanticReplaceMode mode, string symbol, string factory, string? projectFilter = null) =>
@@ -203,16 +225,14 @@ public class SemanticFindReplaceConstructionTests
         Assert.That(ReadSeeded(WidgetsPath), Is.EqualTo(WidgetsSource));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
         Assert.That(ReadSeeded(TestConsumersPath), Is.EqualTo(TestConsumersSource));
+        if (_memory is not null)
+        {
+            AssertNothingApplied();
+        }
     }
 
-    private async Task SeedGizmoFixtureAsync(string consumersSource)
-    {
-        CreateTool(Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance));
-        _fixture = new TestSolutionFixture();
-        await _fixture.AddFileToSolution(_workspaceManager, GizmosPath, GizmosSource, reloadSolution: false);
-        await _fixture.AddFileToSolution(_workspaceManager, GizmoConsumersPath, consumersSource, reloadSolution: false);
-        await _workspaceManager.LoadSolutionAsync(_fixture.SolutionPath);
-    }
+    private Task SeedGizmoFixtureAsync(string consumersSource) =>
+        SeedInMemoryAsync((GizmosPath, GizmosSource), (GizmoConsumersPath, consumersSource));
 
     [Test]
     [Description("An object initializer whose members all map to factory parameters is rewritten to named factory arguments")]
@@ -226,6 +246,7 @@ public class SemanticFindReplaceConstructionTests
         Assert.That(site.GetProperty("After").GetString(), Is.EqualTo("GizmoFactory.Create(\"a\", size: 3)"));
         Assert.That(site.GetProperty("UnsupportedReason").ValueKind, Is.EqualTo(JsonValueKind.Null));
         Assert.That(ReadSeeded(GizmoConsumersPath), Is.EqualTo(consumers), "Preview writes nothing");
+        AssertNothingApplied();
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, GizmoType, GizmoCreate));
         Assert.That(data.GetProperty("rewritten").GetInt32(), Is.EqualTo(1));
@@ -251,6 +272,7 @@ public class SemanticFindReplaceConstructionTests
         Assert.That(applied.GetProperty("rewritten").GetInt32(), Is.EqualTo(0));
         Assert.That(applied.TryGetProperty("changeId", out _), Is.False, "Nothing rewritten means no changeId");
         Assert.That(ReadSeeded(GizmoConsumersPath), Is.EqualTo(consumers));
+        AssertNothingApplied();
     }
 
     [Test]
@@ -265,6 +287,7 @@ public class SemanticFindReplaceConstructionTests
         Assert.That(site.GetProperty("UnsupportedReason").GetString(), Does.Contain("collection initializer"));
         Assert.That(data.GetProperty("rewritten").GetInt32(), Is.EqualTo(0));
         Assert.That(ReadSeeded(GizmoConsumersPath), Is.EqualTo(consumers));
+        AssertNothingApplied();
     }
 
     [Test]
@@ -323,6 +346,7 @@ public class SemanticFindReplaceConstructionTests
             .Count(s => (s.GetProperty("UnsupportedReason").GetString() ?? string.Empty).Contains("'Weight'"));
         Assert.That(listedWeightSites, Is.EqualTo(3));
         Assert.That(ReadSeeded(GizmoConsumersPath), Is.EqualTo(consumers));
+        AssertNothingApplied();
     }
 
     [Test]
@@ -395,7 +419,7 @@ public class SemanticFindReplaceConstructionTests
     [Description("Apply returns a changeId that UndoChange reverts")]
     public async Task ReplaceConstruction_ApplyThenUndoChange_RestoresOriginalFiles()
     {
-        await SeedAsync();
+        await SeedOnDiskAsync();
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
@@ -437,6 +461,11 @@ public class SemanticFindReplaceConstructionTests
     public async Task ReplaceConstruction_ProjectFilter_OnlyRewritesNamedProject()
     {
         await SeedAsync();
+
+        // Control: unfiltered, the excluded project has sites that would be rewritten.
+        var unfiltered = Data(await RunAsync(SemanticReplaceMode.preview, WidgetType, CreateFactory));
+        FindSite(unfiltered, "Consumers.cs", "new Widget(1, \"a\")");
+        Assert.That(unfiltered.GetProperty("rewritten").GetInt32(), Is.EqualTo(4));
 
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory, "ContosoOrders.Tests"));
 
@@ -519,6 +548,7 @@ public class SemanticFindReplaceConstructionTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
         Assert.That(result.ErrorData.Message, Does.Contain("neither"));
         Assert.That(ReadSeeded(GizmoConsumersPath), Is.EqualTo(consumers));
+        AssertNothingApplied();
     }
 
     [Test]
