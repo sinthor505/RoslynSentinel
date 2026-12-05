@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -17,7 +18,7 @@ public class BuildDiagnosticsAttributionFindingsTests
     private const string BrokenSource = "namespace T;\r\npublic class C { Missing m; }\r\n";
 
     private string? _dir;
-    private PersistentWorkspaceManager? _manager;
+    private FakeWorkspaceManager? _manager;
 
     [TearDown]
     public void TearDown()
@@ -44,12 +45,13 @@ public class BuildDiagnosticsAttributionFindingsTests
             .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "Broken", "Broken", LanguageNames.CSharp,
                 metadataReferences: new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) }))
             .AddDocument(DocumentId.CreateNewId(projectId), "C.cs", SourceText.From(BrokenSource), filePath: file);
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = FakeWorkspaceManager.ReadWrite();
+        var ledger = new StubEditAttributionLedgerProvider();
         _manager.EolModeOverride = EolMode.Crlf;
         _manager.SetTestSolution(solution);
         if (foreignAgentId != null)
         {
-            ((IEditAttributionLedgerProvider)_manager).EditAttributions.Append(
+            ledger.EditAttributions.Append(
                 file, new ToolCallContext(foreignAgentId, "implementer", "ReplaceSnippet", "other agent edit", 0), EditAttributionOp.Write, "hash");
         }
 
@@ -59,7 +61,7 @@ public class BuildDiagnosticsAttributionFindingsTests
             Support.Basic.TestEngines.BuildEngine(_manager),
             Support.Basic.TestEngines.TestRunEngine(_manager),
             NullLogger<WorkspaceBuildTestService>.Instance,
-            editAttributionLedgerProvider: _manager);
+            editAttributionLedgerProvider: ledger);
     }
 
     [Test]

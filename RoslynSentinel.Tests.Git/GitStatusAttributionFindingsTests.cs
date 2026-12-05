@@ -12,6 +12,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tools.Basic;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -22,7 +23,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class GitStatusAttributionFindingsTests
 {
     private string _repoDir = "";
-    private PersistentWorkspaceManager _manager = null!;
+    private FakeWorkspaceManager _manager = null!;
+    private StubEditAttributionLedgerProvider _ledger = null!;
     private GitTools _gitTools = null!;
 
     [SetUp]
@@ -32,10 +34,11 @@ public class GitStatusAttributionFindingsTests
         Directory.CreateDirectory(_repoDir);
         RunGit(_repoDir, "init");
 
-        // GitTool finds the git root from the manager's solution root, so point the real manager at the temp repo.
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        // GitTool finds the git root from the manager's solution root, so point the manager at the temp repo.
+        _manager = FakeWorkspaceManager.ReadWrite();
         _manager.SolutionPath = Path.Combine(_repoDir, "Fake.sln");
-        _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance, editAttributionLedgerProvider: _manager);
+        _ledger = new StubEditAttributionLedgerProvider();
+        _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance, editAttributionLedgerProvider: _ledger);
     }
 
     [TearDown]
@@ -51,7 +54,7 @@ public class GitStatusAttributionFindingsTests
     {
         var filePath = Path.Combine(_repoDir, "File.cs");
         File.WriteAllText(filePath, "class File { }");
-        ((IEditAttributionLedgerProvider)_manager).EditAttributions.Append(
+        _ledger.EditAttributions.Append(
             filePath,
             new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", 0),
             EditAttributionOp.Write,
@@ -83,7 +86,7 @@ public class GitStatusAttributionFindingsTests
     {
         var filePath = Path.Combine(_repoDir, "File.cs");
         File.WriteAllText(filePath, "class File { }");
-        ((IEditAttributionLedgerProvider)_manager).EditAttributions.Append(
+        _ledger.EditAttributions.Append(
             filePath,
             new ToolCallContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", 0),
             EditAttributionOp.Write,
