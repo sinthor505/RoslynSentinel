@@ -1,6 +1,6 @@
 # Plan: free McpToolsetControlTests from [NonParallelizable], correct the stale validator-cache NP comments, and mark the EolResolverTests race
 
-**Status:** APPROVED 2026-12-04. Two S slices: free McpToolsetControlTests from NP, fix the stale validator-cache comments, and mark the EolResolverTests race.
+**Status:** IN PROGRESS 2026-12-05. Steps 1-2 done (0519238a, b8e439b7); the closing verification runs are left.
 
 ## Problem
 
@@ -108,6 +108,7 @@ Verification (dispatcher, after the last commit):
 - Defaults: touch no other attribute or comment; if a line no longer matches the quoted text, RESCOPE with the
   current text.
 - Effort: S
+- Done: 0519238a
 
 ### Step 2 - Mark the EolResolverTests race
 
@@ -124,6 +125,7 @@ Verification (dispatcher, after the last commit):
 - Effort: S
 - Dispatcher, after the commit: append one INBOX.md line marking the 2026-12-04 00:10 EolResolverTests line resolved
   (commit hash), per the INBOX append-only rule.
+- Done: b8e439b7
 
 ## Tests
 
