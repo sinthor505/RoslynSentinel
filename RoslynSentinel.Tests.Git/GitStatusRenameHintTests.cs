@@ -26,7 +26,7 @@ public class GitStatusRenameHintTests
     private const string Content = "namespace Demo;\n\npublic class Thing\n{\n    public int Value => 42;\n}\n";
 
     private string _repoDir = "";
-    private PersistentWorkspaceManager _manager = null!;
+    private FakeWorkspaceManager _manager = null!;
     private GitTools _gitTools = null!;
 
     [SetUp]
@@ -42,10 +42,10 @@ public class GitStatusRenameHintTests
         // Pin EOL handling per test: the machine's global autocrlf must not decide the outcome.
         RunGit(_repoDir, "config", "core.autocrlf", "false");
 
-        // GitTool finds the git root from the manager's solution root, so point the real manager at the temp repo.
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        // GitTool finds the git root from the manager's solution root, so point the manager at the temp repo.
+        _manager = FakeWorkspaceManager.ReadWrite();
         _manager.SolutionPath = Path.Combine(_repoDir, "Fake.sln");
-        _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance, editAttributionLedgerProvider: _manager);
+        _gitTools = new GitTools(_manager, NullLogger<GitTools>.Instance);
     }
 
     [TearDown]

@@ -243,12 +243,11 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task Build_QuickBuildZeroProjectsNoSurface_NamesListAll()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var impl = new WorkspaceBuildTestService(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager),
             TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager)),
-            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance,
-            editAttributionLedgerProvider: workspaceManager);
+            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance);
 
         var result = await impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 
@@ -261,7 +260,7 @@ public class SurfaceAwareHintsBuildTestingTests
     [Test]
     public async Task Build_QuickBuildZeroProjectsLeanSurface_NamesOnlyCallableListing()
     {
-        var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
 
         var none = new HashSet<string>();
@@ -277,8 +276,7 @@ public class SurfaceAwareHintsBuildTestingTests
         var surface = new ActiveToolSurface("test", none, none, none, activeClasses, classModes: null, allowedToolNames: LeanSurface);
         var impl = new WorkspaceBuildTestService(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager),
             TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager)),
-            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance, surface,
-            editAttributionLedgerProvider: workspaceManager);
+            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance, surface);
 
         var result = await impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 

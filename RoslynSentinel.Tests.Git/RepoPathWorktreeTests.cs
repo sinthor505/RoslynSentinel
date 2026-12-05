@@ -6,6 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.BuildTest;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -28,7 +29,7 @@ public class RepoPathWorktreeTests
     private string _newHead = null!;
     private string _plain = null!;
     private string _other = null!;
-    private PersistentWorkspaceManager? _manager;
+    private FakeWorkspaceManager? _manager;
 
     [SetUp]
     public void SetUp()
@@ -86,14 +87,14 @@ public class RepoPathWorktreeTests
         var solution = new AdhocWorkspace().CurrentSolution
             .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "App", "App", LanguageNames.CSharp,
                 filePath: Path.Combine(_main, "src", "App", "App.csproj")));
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, Path.Combine(_main, "App.sln"));
+        _manager = FakeWorkspaceManager.ReadWrite();
+        _manager.SolutionPath = Path.Combine(_main, "App.sln");
         _manager.SetTestSolution(solution);
         return new WorkspaceBuildTestService(_manager,
             Support.Basic.TestEngines.DiagnosticEngine(_manager),
             Support.Basic.TestEngines.BuildEngine(_manager),
             Support.Basic.TestEngines.TestRunEngine(_manager),
-            NullLogger<WorkspaceBuildTestService>.Instance,
-            editAttributionLedgerProvider: _manager);
+            NullLogger<WorkspaceBuildTestService>.Instance);
     }
 
     [Test]
