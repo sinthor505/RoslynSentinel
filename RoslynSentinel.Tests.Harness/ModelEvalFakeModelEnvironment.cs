@@ -9,6 +9,7 @@ using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -46,7 +47,7 @@ public sealed class ModelEvalFakeModelEnvironment : IAsyncDisposable
     /// <paramref name="configureToolSurface"/> replaces the default registration
     /// (<see cref="ModelEvalToolSurfaces.WorkspaceAndSymbolNavigation"/>) and is called after the transport and tasks store are
     /// wired. <paramref name="withFixture"/> creates a <see cref="RoslynSentinel.Tests.TestSolutionFixture"/> (disposed with
-    /// the world) before the server starts; the solution is not loaded. If any step throws, the partly built world is
+    /// the world) before the server starts; the solution is not loaded. Without a fixture the workspace manager is the in-memory fake. If any step throws, the partly built world is
     /// disposed before the exception propagates.
     /// </summary>
     public static async Task<ModelEvalFakeModelEnvironment> CreateAsync(
@@ -97,6 +98,13 @@ public sealed class ModelEvalFakeModelEnvironment : IAsyncDisposable
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
         (configureToolSurface ?? ModelEvalToolSurfaces.WorkspaceAndSymbolNavigation)(mcpBuilder, services);
+
+        // Without a fixture no solution is ever loaded, so the workspace manager is incidental. With a fixture the test
+        // loads a real solution from disk and needs the real manager.
+        if (!withFixture)
+        {
+            services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        }
 
         var hostBuilder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
