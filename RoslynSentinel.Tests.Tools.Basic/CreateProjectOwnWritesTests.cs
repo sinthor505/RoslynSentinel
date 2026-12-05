@@ -2,12 +2,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Tests.Fakes;
+using Microsoft.CodeAnalysis;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
 // CreateProject registers the files it writes (csproj, solution, template .cs, EOL pass) as its own writes, so the
-// drift guard does not read them as external edits. Uses a real disk-backed temp solution (TestSolutionFixture) and a
-// real watcher, never the RoslynSentinel repo solution. Spawns dotnet new / dotnet sln, hence NonParallelizable.
+// drift guard does not read them as external edits. Uses a real disk-backed temp solution (TestSolutionFixture), never the
+// RoslynSentinel repo solution. The drift tests load it into the real manager with its watcher; the name-passing and
+// restore tests only need the solution path and run on the fake. Spawns dotnet new / dotnet sln.
 // KNOWN FLAKE on full/parallel runs (spawns dotnet new / dotnet sln): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
 // Suspected cause: child-process pipe reads starved under load. Reference fix to copy if confirmed: GitProcess.TryRun dedicated reader threads (docs/current/issues/closed/issue_process_spawn_test_flake.md).
 [TestFixture]
@@ -17,6 +20,16 @@ namespace RoslynSentinel.Tests.Battery.Advanced;
 [Category("OutOfProcess")] // starts git/dotnet/powershell processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class CreateProjectOwnWritesTests
 {
+    // For tests whose subject is not the watcher or own-write registration: the engine only needs the solution path (the
+    // files dotnet writes are on disk either way), so no solution is loaded.
+    private static FakeWorkspaceManager FakeFor(TestSolutionFixture fixture)
+    {
+        var manager = FakeWorkspaceManager.ReadWrite();
+        manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
+        manager.SolutionPath = fixture.SolutionPath;
+        return manager;
+    }
+
     // No positive signal says "no more watcher events are coming", so the settle window is the bound. It is several
     // times the 500 ms debounce; the poll steps keep it from being one fixed sleep.
     private static async Task WaitForWatcherToSettleAsync(TimeSpan window)
@@ -121,8 +134,7 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_NameWithApostropheAndSpace_IsPassedAsDataNotParsedAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = FakeFor(fixture);
 
         await Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("It's Ok", "classlib");
 
@@ -138,8 +150,7 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_NameWithAmpersand_IsPassedAsDataNotParsedAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = FakeFor(fixture);
 
         await Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("A&B Core", "classlib");
 
@@ -155,8 +166,7 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_Restore_FakeDelegateTargetsTheNewCsprojAndMessageCarriesTheRestoreFact()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = FakeFor(fixture);
         var restoredPaths = new List<string>();
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         var impl = new WorkspaceProjectManagementService(
@@ -165,7 +175,7 @@ public class CreateProjectOwnWritesTests
             {
                 restoredPaths.Add(path);
                 return Task.FromResult(new SolutionRestoreResult(true, true, false, 0, "", TimeSpan.FromSeconds(1)));
-            }, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            });
 
         var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
 
@@ -181,12 +191,11 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_Restore_FailedRestoreDoesNotFailCreationAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = FakeFor(fixture);
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         var impl = new WorkspaceProjectManagementService(
             workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
-            (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))));
 
         var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
 
@@ -202,12 +211,11 @@ public class CreateProjectOwnWritesTests
     public async Task CreateProject_Restore_ThrowingRestoreDoesNotFailCreationAsync()
     {
         using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var workspaceManager = FakeFor(fixture);
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         var impl = new WorkspaceProjectManagementService(
             workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
-            (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"));
 
         var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
 

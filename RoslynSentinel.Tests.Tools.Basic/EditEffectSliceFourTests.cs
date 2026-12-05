@@ -21,7 +21,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // (Removed per declared type, then FileDeleted) record an EditEffect just before the write chokepoint, and the index is seeded from
 // recent operation blobs at solution load. The MoveMember and ChangeSignature tests run on an InMemoryWorkspace, whose
 // FakeWorkspaceManager has no real chokepoint, so the effects stay pending on the context (TakePendingEffects shows exactly what the
-// emitter recorded), as in EditEffectEmitterTests. The DeleteFile and seeding tests use a real on-disk workspace.
+// emitter recorded), as in EditEffectEmitterTests. The DeleteFile (except the refused missing-file case) and seeding tests use a
+// real on-disk workspace.
 [TestFixture]
 public class EditEffectMoveSignatureEmitterTests
 {
@@ -236,6 +237,22 @@ public class EditEffectMoveSignatureEmitterTests
         Assert.That(inSolution.Select(t => t.Display), Is.EqualTo(new[] { "Del.Whole" }), "a partial type survives the deletion of one part");
         Assert.That(outside, Is.Empty);
     }
+
+    [Test]
+    [Category("WholeFileWriteTools")]
+    public async Task DeleteFile_MissingFile_RecordsNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource));
+        var tools = Support.Basic.TestTools.WholeFileWriteTools(workspace.Manager, Support.Basic.TestTools.WorkspaceTools(workspace.Manager));
+        var context = StartCall("DeleteFile");
+
+        var result = await tools.DeleteFileTool(reason: "delete a file that is not there", workspace.PathOf("ContosoOrders.Core/Del/NoSuchFile.cs"));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(0), "nothing was applied");
+    }
 }
 
 // DeleteFile calls the chokepoint directly, so a real on-disk workspace: the chokepoint commits the pending effects when the delete
@@ -328,20 +345,6 @@ public class EditEffectDeleteFileEmitterTests
 
         Assert.That(typeNote, Does.Contain("removed `Del.GoneKind` from `").And.Contain("Gone.cs"));
         Assert.That(fileNote, Does.Contain("deleted `" + path + "`"));
-    }
-
-    [Test]
-    [Category("WholeFileWriteTools")]
-    public async Task DeleteFile_MissingFile_RecordsNothing()
-    {
-        var context = StartCall();
-        var path = Path.Combine(_fixture!.SolutionDirectory, "ContosoOrders.Core", "Del", "NoSuchFile.cs");
-
-        var result = await NewTools().DeleteFileTool(reason: "delete a file that is not there", path);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(context.TakePendingEffects(), Is.Empty);
-        Assert.That(_workspaceManager.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]

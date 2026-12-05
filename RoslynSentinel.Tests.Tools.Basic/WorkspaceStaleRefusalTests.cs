@@ -12,7 +12,7 @@ public class WorkspaceStaleRefusalTests
 {
     private TestSolutionFixture _fixture = null!;
     private PersistentWorkspaceManager? _realManager;
-    private PersistentWorkspaceManager _manager => _realManager ??= BuildRealManager();
+    private PersistentWorkspaceManager Manager => _realManager ??= BuildRealManager();
 
     [OneTimeSetUp]
     public void OneTimeSetUp() => _fixture = new TestSolutionFixture();
@@ -31,7 +31,7 @@ public class WorkspaceStaleRefusalTests
         Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     private string ProjectDirectory() =>
-        Path.GetDirectoryName(_manager.CurrentSolution!.Projects
+        Path.GetDirectoryName(Manager.CurrentSolution!.Projects
             .Select(p => p.FilePath)
             .First(f => f is not null && File.Exists(f) && f.StartsWith(_fixture.SolutionDirectory, StringComparison.OrdinalIgnoreCase))!)!;
 
@@ -41,23 +41,23 @@ public class WorkspaceStaleRefusalTests
     [Test]
     public async Task StaleWorkspace_CsWrite_IsRefusedAndNothingWritten()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_Refused.cs");
 
-        var result = await _manager.ApplyProposedChangesAsync(NewFileChange(target));
+        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
 
         Assert.That(result.IsError, Is.True, "a .cs write against a stale workspace must be refused");
         Assert.That(result.Summary, Does.Contain("stale").And.Contain("forceReload: true"));
         Assert.That(File.Exists(target), Is.False, "a refused write must not touch disk");
-        Assert.That(_manager.ReloadFailure, Is.Not.Null, "the latch stays set until a reload succeeds");
+        Assert.That(Manager.ReloadFailure, Is.Not.Null, "the latch stays set until a reload succeeds");
     }
 
     [Test]
     public async Task StaleWorkspace_MixedCsAndCsprojTargets_IsRefused()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var dir = ProjectDirectory();
         var csTarget = Path.Combine(dir, "StaleProbe_Mixed.cs");
         var projTarget = Path.Combine(dir, "StaleProbe_Mixed.csproj");
@@ -67,7 +67,7 @@ public class WorkspaceStaleRefusalTests
             [new FilePathWrapper(projTarget)] = "<Project />\n",
         };
 
-        var result = await _manager.ApplyProposedChangesAsync(changes);
+        var result = await Manager.ApplyProposedChangesAsync(changes);
 
         Assert.That(result.IsError, Is.True, "a batch containing a .cs target must be refused as a whole");
         Assert.That(File.Exists(csTarget), Is.False, "the .cs target must not be written");
@@ -77,16 +77,16 @@ public class WorkspaceStaleRefusalTests
     [Test]
     public async Task StaleWorkspace_AfterSuccessfulReload_WriteIsAllowed()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
-        Assert.That(_manager.ReloadFailure, Is.Not.Null, "precondition: the failure must be recorded");
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        Assert.That(Manager.ReloadFailure, Is.Not.Null, "precondition: the failure must be recorded");
 
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
-        Assert.That(_manager.ReloadFailure, Is.Null, "a successful reload must clear the failure");
+        Assert.That(Manager.ReloadFailure, Is.Null, "a successful reload must clear the failure");
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_Recovered.cs");
 
-        var result = await _manager.ApplyProposedChangesAsync(NewFileChange(target));
+        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
 
         Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(File.Exists(target), Is.True, "the write must land once the workspace is fresh");
@@ -95,11 +95,11 @@ public class WorkspaceStaleRefusalTests
     [Test]
     public async Task NoFailure_CsWrite_IsNotRefused()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        Assert.That(_manager.ReloadFailure, Is.Null, "precondition: no failure recorded");
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        Assert.That(Manager.ReloadFailure, Is.Null, "precondition: no failure recorded");
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_NoFailure.cs");
 
-        var result = await _manager.ApplyProposedChangesAsync(NewFileChange(target));
+        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
 
         Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(File.Exists(target), Is.True, "the write must land when no failure is recorded");
@@ -110,11 +110,11 @@ public class WorkspaceStaleRefusalTests
     [Test]
     public async Task StaleWorkspace_ExactRestoreWrite_IsRefusedWhileExemptionIsOff()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_ExactRestore.cs");
 
-        var result = await _manager.ApplyProposedChangesAsync(NewFileChange(target), exactRestore: true);
+        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target), exactRestore: true);
 
         Assert.That(result.IsError, Is.True, "undo writes are refused while the exemption is off");
         Assert.That(result.Summary, Does.Contain("stale"));

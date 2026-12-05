@@ -21,7 +21,7 @@ public class WorkspaceReloadFailureStatusTests
     private PersistentWorkspaceManager? _realManager;
 
     // Built only by the tests that need the real manager; NUnit reuses the fixture instance, so TearDown resets it.
-    private PersistentWorkspaceManager _manager =>
+    private PersistentWorkspaceManager Manager =>
         _realManager ??= Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     [OneTimeSetUp]
@@ -55,10 +55,10 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public async Task LoadSolutionAsync_MissingAbsolutePath_RecordsExplicitLoadFailureWithoutPaths()
     {
-        var thrown = await Assert.CatchAsync(async () => await _manager.LoadSolutionAsync(MissingSolutionPath()));
+        var thrown = await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath()));
 
         Assert.That(thrown, Is.Not.Null, "a missing solution must surface as a load failure");
-        var failure = _manager.ReloadFailure;
+        var failure = Manager.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the failed explicit load must be recorded");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ExplicitLoad));
         Assert.That(failure.TriggerFile, Is.EqualTo(MissingSolutionFileName));
@@ -68,7 +68,7 @@ public class WorkspaceReloadFailureStatusTests
         Assert.That(failure.Cause, Is.Not.Null.And.Not.Empty);
         Assert.That(failure.Cause, Does.Not.Contain(Path.GetTempPath()), "the cause must not carry the directory path");
 
-        var lastLoadFailure = _manager.LoadState.LastLoadFailure;
+        var lastLoadFailure = Manager.LoadState.LastLoadFailure;
         Assert.That(lastLoadFailure, Is.Not.Null.And.Not.Empty);
         Assert.That(lastLoadFailure, Does.Not.Contain(Path.GetTempPath()), "LastLoadFailure must not carry the directory path");
     }
@@ -76,10 +76,10 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public async Task LoadSolutionAsync_StartupTriggerMissingPath_RecordsStartupLoadFailure()
     {
-        var thrown = await Assert.CatchAsync(async () => await _manager.LoadSolutionAsync(MissingSolutionPath(), null, SolutionLoadWait.DefaultTimeout, WorkspaceReloadTriggerKind.StartupLoad));
+        var thrown = await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath(), null, SolutionLoadWait.DefaultTimeout, WorkspaceReloadTriggerKind.StartupLoad));
 
         Assert.That(thrown, Is.Not.Null, "a missing solution must surface as a load failure");
-        var failure = _manager.ReloadFailure;
+        var failure = Manager.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the failed startup load must be recorded");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.StartupLoad));
         Assert.That(failure.TriggerFile, Is.EqualTo(MissingSolutionFileName));
@@ -88,13 +88,13 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public async Task LoadSolutionAsync_GoodLoadAfterFailedLoad_ClearsReloadFailure()
     {
-        await Assert.CatchAsync(async () => await _manager.LoadSolutionAsync(MissingSolutionPath()));
-        Assert.That(_manager.ReloadFailure, Is.Not.Null, "precondition: the bad load must record a failure");
+        await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath()));
+        Assert.That(Manager.ReloadFailure, Is.Not.Null, "precondition: the bad load must record a failure");
 
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
-        Assert.That(_manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded));
-        Assert.That(_manager.ReloadFailure, Is.Null, "a full successful load clears the sticky failure");
+        Assert.That(Manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded));
+        Assert.That(Manager.ReloadFailure, Is.Null, "a full successful load clears the sticky failure");
     }
 
     [Test]
@@ -127,9 +127,9 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public async Task McpServerStatus_AfterBadPathLoad_ReportsLastLoadFailureWithoutAbsoluteDirectory()
     {
-        await Assert.CatchAsync(async () => await _manager.LoadSolutionAsync(MissingSolutionPath()));
+        await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath()));
 
-        var status = StatusFor(_manager);
+        var status = StatusFor(Manager);
 
         Assert.That(status.LastLoadFailure, Is.Not.Null.And.Not.Empty);
         Assert.That(status.LastLoadFailure, Does.Not.Contain(Path.GetTempPath()), "the status must not expose the absolute directory");
@@ -138,50 +138,50 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public async Task LoadSolutionAsync_ReloadOpenThrows_KeepsPreviousSolutionAndRecordsFailure()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        var before = _manager.CurrentSolution;
-        var versionBefore = _manager.WorkspaceVersion;
-        _manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        var before = Manager.CurrentSolution;
+        var versionBefore = Manager.WorkspaceVersion;
+        Manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _manager.LoadSolutionAsync(_fixture.SolutionPath));
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Manager.LoadSolutionAsync(_fixture.SolutionPath));
 
-        Assert.That(ReferenceEquals(_manager.CurrentSolution, before), Is.True, "a failed reload must keep the previous solution instance");
-        Assert.That(_manager.WorkspaceVersion, Is.EqualTo(versionBefore), "a failed reload must not bump the workspace version");
-        var failure = _manager.ReloadFailure;
+        Assert.That(ReferenceEquals(Manager.CurrentSolution, before), Is.True, "a failed reload must keep the previous solution instance");
+        Assert.That(Manager.WorkspaceVersion, Is.EqualTo(versionBefore), "a failed reload must not bump the workspace version");
+        var failure = Manager.ReloadFailure;
         Assert.That(failure, Is.Not.Null, "the failed reload must be recorded");
         Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ExplicitLoad));
         Assert.That(failure.OldWorkspaceKept, Is.True);
         Assert.That(failure.Cause, Does.Contain("IOException"));
-        Assert.That(_manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded), "the previous solution is still loaded");
+        Assert.That(Manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded), "the previous solution is still loaded");
     }
 
     [Test]
     public async Task LoadSolutionAsync_ReloadSucceedsAfterFailedReload_ClearsFailureAndSwapsSolution()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        var before = _manager.CurrentSolution;
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        var before = Manager.CurrentSolution;
         var projectCountBefore = before!.Projects.Count();
         // Capture the default open seam so it can be restored exactly after the failing override.
-        var defaultOpen = _manager.OpenSolutionOverride;
-        _manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _manager.LoadSolutionAsync(_fixture.SolutionPath));
-        Assert.That(_manager.ReloadFailure, Is.Not.Null, "precondition: the failed reload must be recorded");
+        var defaultOpen = Manager.OpenSolutionOverride;
+        Manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Manager.LoadSolutionAsync(_fixture.SolutionPath));
+        Assert.That(Manager.ReloadFailure, Is.Not.Null, "precondition: the failed reload must be recorded");
 
-        var versionBeforeRetry = _manager.WorkspaceVersion;
-        _manager.OpenSolutionOverride = defaultOpen;
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
+        var versionBeforeRetry = Manager.WorkspaceVersion;
+        Manager.OpenSolutionOverride = defaultOpen;
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
-        Assert.That(_manager.ReloadFailure, Is.Null, "a successful reload clears the sticky failure");
-        Assert.That(_manager.CurrentSolution, Is.Not.SameAs(before), "a successful reload swaps in a new solution instance");
-        Assert.That(_manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectCountBefore));
-        Assert.That(_manager.WorkspaceVersion, Is.GreaterThan(versionBeforeRetry));
+        Assert.That(Manager.ReloadFailure, Is.Null, "a successful reload clears the sticky failure");
+        Assert.That(Manager.CurrentSolution, Is.Not.SameAs(before), "a successful reload swaps in a new solution instance");
+        Assert.That(Manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectCountBefore));
+        Assert.That(Manager.WorkspaceVersion, Is.GreaterThan(versionBeforeRetry));
     }
 
     [Test]
     public async Task GetWorkspaceStatus_FoldOfFileA_DoesNotHideStaleFileB()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        var paths = _manager.CurrentSolution!.Projects.SelectMany(p => p.Documents)
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        var paths = Manager.CurrentSolution!.Projects.SelectMany(p => p.Documents)
             .Select(d => d.FilePath)
             .Where(p => p != null && p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(p))
             .Distinct()
@@ -197,9 +197,9 @@ public class WorkspaceReloadFailureStatusTests
         File.SetLastWriteTimeUtc(fileB, now);
         await Task.Delay(150);
 
-        await _manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { fileA }, CancellationToken.None);
+        await Manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { fileA }, CancellationToken.None);
 
-        var status = _manager.GetWorkspaceStatus();
+        var status = Manager.GetWorkspaceStatus();
         Assert.That(status.StaleDocumentCount, Is.EqualTo(1));
         Assert.That(status.SampleStaleFiles, Does.Contain(fileB));
         Assert.That(status.SampleStaleFiles, Does.Not.Contain(fileA));
@@ -209,18 +209,18 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public async Task GetWorkspaceStatus_AfterSuccessfulReload_ClearsStaleCount()
     {
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
-        var fileB = _manager.CurrentSolution!.Projects.SelectMany(p => p.Documents)
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
+        var fileB = Manager.CurrentSolution!.Projects.SelectMany(p => p.Documents)
             .Select(d => d.FilePath)
             .First(p => p != null && p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(p))!;
 
         await Task.Delay(150);
         File.SetLastWriteTimeUtc(fileB, DateTime.UtcNow);
-        Assert.That(_manager.GetWorkspaceStatus().StaleDocumentCount, Is.GreaterThanOrEqualTo(1));
+        Assert.That(Manager.GetWorkspaceStatus().StaleDocumentCount, Is.GreaterThanOrEqualTo(1));
         await Task.Delay(150);
 
-        await _manager.LoadSolutionAsync(_fixture.SolutionPath);
+        await Manager.LoadSolutionAsync(_fixture.SolutionPath);
 
-        Assert.That(_manager.GetWorkspaceStatus().StaleDocumentCount, Is.EqualTo(0));
+        Assert.That(Manager.GetWorkspaceStatus().StaleDocumentCount, Is.EqualTo(0));
     }
 }

@@ -350,7 +350,10 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         var toClear = new HashSet<string>(paths, PathComparison.Comparer);
         ExternalFileChanges.RemoveAll(entry => toClear.Contains(entry));
     }
-    public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
+    // No-op: the fake has no watcher or drift guard, so there is nothing to register own writes against.
+    public void RegisterOwnWrites(IReadOnlyCollection<string> paths)
+    {
+    }
     public void ClearSessionHalt() => throw new NotImplementedException();
     public void Dispose()
     {
