@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Experimental;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -40,6 +41,7 @@ public class CodeTransformMissFileClassTests
         mcpBuilder.AddRoslynSentinelToolsAdvanced(
             services, new HashSet<string>(["Experimental"], StringComparer.OrdinalIgnoreCase));
 
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         _provider = services.BuildServiceProvider();
         _workspace = _provider.GetRequiredService<IWorkspaceManager>();
         _tools = _provider.GetRequiredService<CodeTransformTools>();

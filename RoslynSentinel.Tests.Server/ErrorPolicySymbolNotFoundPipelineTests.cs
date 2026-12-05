@@ -12,14 +12,15 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// Pipeline check for the error-policy side channel: a real <c>Search(mode: symbol)</c> miss over the
 /// MCP client/server pair gets the <c>SymbolNotFound.Lookup</c> pointer as a trailing text block in
-/// pointer mode, and no trailing block in off mode. Uses the real <c>PersistentWorkspaceManager</c>
-/// load of a temp copy of the sample solution, with no tasks and no LLM client.
+/// pointer mode, and no trailing block in off mode. Uses <c>FakeWorkspaceManager</c>
+/// with an in-memory Probe.cs project, no tasks and no LLM client.
 /// </summary>
 // ErrorPolicyOptions is static process state: Configure() runs in SetUp and resets to off in TearDown,
 // so this fixture must not run in parallel with other tests that depend on it.
@@ -110,6 +111,7 @@ public class ErrorPolicySymbolNotFoundPipelineTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

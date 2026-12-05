@@ -14,6 +14,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -83,6 +84,7 @@ public class ToolCallEchoFilterTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         // A tool that returns a plain string (not a JSON envelope), to exercise the wrap path.
         mcpBuilder.WithTools<CaseCollisionProbeTool>();
 

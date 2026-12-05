@@ -24,6 +24,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -57,6 +58,7 @@ public class OrientationBreakerFilterTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -92,7 +94,7 @@ public class OrientationBreakerFilterTests
         }
     }
 
-    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the real workspace manager and points SolutionPath at the temp directory.
+    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the FakeWorkspaceManager and points SolutionPath at the temp directory.
     // The one document carries the token 'class' so non-zero-match searches have a hit.
     private void SetInMemorySolution(IWorkspaceManager workspace)
     {

@@ -11,6 +11,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -66,6 +67,7 @@ public class GetFileOutlinePagingTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
