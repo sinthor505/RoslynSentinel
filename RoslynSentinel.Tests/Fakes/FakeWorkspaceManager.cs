@@ -27,6 +27,8 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     private readonly OrientationCircuitBreaker _orientationBreaker = new(NullLogger.Instance, OrientationBreakerOptions.TripThreshold);
 
+    private readonly ToolCallRateLimiter _rateLimiter = new();
+
     // Mirrors PersistentWorkspaceManager's observed-content ledger (per-agent key); not the scoped operation ledger.
     private readonly ConcurrentDictionary<(string AgentKey, FilePathWrapper Path), string> _observedHashes = new();
 
@@ -326,8 +328,10 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: $"Applied {succeeded.Count} file(s) in memory.", WorkspaceInSync: true, PreImages: preImages);
     }
     public BatchResultSummary? CheckBreaker() => _mutationBreaker.CheckBreaker();
-    // Always under limit -> tests exercising real rate-limit behavior use their own IRateLimiter (see RunTestTests).
-    public string? CheckRateLimit(string toolName, int defaultLimit) => null;
+    // Under limit unless a test sets EnforceRateLimits; then the real ToolCallRateLimiter decides.
+    public bool EnforceRateLimits { get; set; }
+
+    public string? CheckRateLimit(string toolName, int defaultLimit) => EnforceRateLimits ? _rateLimiter.CheckRateLimit(toolName, defaultLimit) : null;
     public void ClearExternalFileChanges() => throw new NotImplementedException();
     public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
     public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
@@ -341,9 +345,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
     public List<string> GetExternalFileChanges() => [];
-    public HealthComponents GetHealthComponents() => throw new NotImplementedException();
+    public HealthComponents GetHealthComponents() => WorkspaceStatusBuilder.BuildHealthComponents();
     public bool IsSessionHalted() => false;
-    public List<SolutionFolderItem> GetSolutionFolderItems() => throw new NotImplementedException();
+    public List<SolutionFolderItem> GetSolutionFolderItems() => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);
 
     // Mirrors PersistentWorkspaceManager.GetSolutionRoot(): CurrentSolution built via
     // TestSolutionBuilder has no FilePathWrapper (it's an AdhocWorkspace solution), so this falls
@@ -365,11 +369,15 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         ProjectCount: ProjectCount,
         DocumentCount: CurrentSolution?.Projects.SelectMany(p => p.Documents).Count() ?? 0);
 
-    public Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    // Throws like the other overloads: a silent no-op let a test that loads a fixture into the fake pass with nothing loaded.
-    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, CancellationToken cancellationToken = default) =>
+    public Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, null, Timeout.InfiniteTimeSpan, cancellationToken);
+    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, baseRepoDir, Timeout.InfiniteTimeSpan, cancellationToken);
+    // Refuses a bad path the way the real manager does (ResolveSolutionPath throws). A path that resolves still throws,
+    // because the fake has no disk load; a silent no-op would let a test pass with nothing loaded.
+    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory);
         throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");
+    }
     public void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped) => _mutationBreaker.RecordBatchOutcome(succeeded, failed, rolledBack, skipped);
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     bool ICircuitBreaker.IsTripped() => throw new NotImplementedException();
