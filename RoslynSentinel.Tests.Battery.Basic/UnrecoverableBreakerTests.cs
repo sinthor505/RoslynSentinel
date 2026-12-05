@@ -26,8 +26,8 @@ public class UnrecoverableBreakerTests
 {
     private FakeWorkspaceManager _workspaceManager;
 
-    // The in-memory fake serves the breaker and mutation-status tests. The two file-write tests
-    // build their own real PersistentWorkspaceManager inline, because they need a disk solution.
+    // The in-memory fake serves the breaker tests. The disk tests and the three breaker-wiring tests
+    // build their own real PersistentWorkspaceManager inline (disk: needs a solution; wiring: real subject).
     [SetUp]
     public void SetUp()
     {
@@ -154,13 +154,17 @@ public class UnrecoverableBreakerTests
     [Test]
     public void ResetMutationBreaker_DoesNotClearTheUnrecoverableHalt()
     {
+        // Real manager: the subject is PersistentWorkspaceManager's own wiring keeping the breakers separate.
+        using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        IUnrecoverableBreaker breaker = manager;
+
         // The regression that matters most. ResetMutationBreaker is an exposed MCP tool; if it
         // reached this breaker the agent would have a reset button for a server defect.
-        Breaker.Trip("SyncInterface_sync", "bbb22222", "blob write failed");
+        breaker.Trip("SyncInterface_sync", "bbb22222", "blob write failed");
 
-        ((IManualCircuitBreaker)_workspaceManager).Reset();
+        ((IManualCircuitBreaker)manager).Reset();
 
-        Assert.That(Breaker.IsTripped(), Is.True,
+        Assert.That(breaker.IsTripped(), Is.True,
             "the unrecoverable halt must survive a mutation-breaker reset - it is not part of " +
             "IManualCircuitBreaker, so ResetMutationBreaker cannot reach it");
     }
@@ -168,24 +172,32 @@ public class UnrecoverableBreakerTests
     [Test]
     public void OrientationBreakerReset_DoesNotClearTheUnrecoverableHalt()
     {
+        // Real manager: the subject is PersistentWorkspaceManager's own wiring keeping the breakers separate.
+        using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        IUnrecoverableBreaker breaker = manager;
+
         // The orientation breaker auto-resets on any successful allowlisted call, so it resets far
         // more often than the manual one -> an accidental shared slot here would be cleared almost
         // immediately and the halt would look like it simply didn't work.
-        Breaker.Trip("ExtractMembers_interface", "ccc33333", "blob write failed");
+        breaker.Trip("ExtractMembers_interface", "ccc33333", "blob write failed");
 
-        ((IAutomaticCircuitBreaker)_workspaceManager).Reset();
+        ((IAutomaticCircuitBreaker)manager).Reset();
 
-        Assert.That(Breaker.IsTripped(), Is.True);
+        Assert.That(breaker.IsTripped(), Is.True);
     }
 
     [Test]
     public void MutationBreakerStatus_IsUnaffectedByTheUnrecoverableHalt()
     {
+        // Real manager: the subject is PersistentWorkspaceManager's own wiring keeping the breakers separate.
+        using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        IUnrecoverableBreaker breaker = manager;
+
         // GetMutationBreakerStatus describes batch-failure rate. Reporting a server-integrity
         // fault through it would make the tool report a state its own description doesn't cover.
-        Breaker.Trip("Inline_field", "ddd44444", "blob write failed");
+        breaker.Trip("Inline_field", "ddd44444", "blob write failed");
 
-        var status = _workspaceManager.GetBreakerStatus();
+        var status = manager.GetBreakerStatus();
 
         Assert.That(status.Open, Is.False,
             "the batch-failure breaker is a separate breaker and must not appear tripped");

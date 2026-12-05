@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
@@ -15,20 +16,18 @@ namespace RoslynSentinel.Tests.Battery.Basic;
 [TestFixture]
 public class ScopedOperationLedgerBlockingTests
 {
-    private PersistentWorkspaceManager _workspaceManager;
+    private PersistentWorkspaceManager _realManager;
 
-    // No solution is loaded here. The two RecordUndo_* tests use fake paths and touch only the ledger;
-    // the three tests that write real files load their own disk fixture inline.
-    [SetUp]
-    public void SetUp()
-    {
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-    }
+    // Built on first use, so the RecordUndo_* tests (which run on the fake) never build a real manager.
+    // No solution is loaded here; the tests that write real files load their own disk fixture inline.
+    private PersistentWorkspaceManager _workspaceManager =>
+        _realManager ??= TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     [TearDown]
     public void TearDown()
     {
-        _workspaceManager?.Dispose();
+        _realManager?.Dispose();
+        _realManager = null;
     }
 
     private IScopedOperationLedger Ledger => _workspaceManager;
@@ -167,9 +166,13 @@ public class ScopedOperationLedgerBlockingTests
     [Test]
     public void RecordUndo_OfFixChangeId_ReTripsBreakerAfterRelease()
     {
+        // Runs on the fake: this test touches only the ledger, so no disk solution is needed.
+        using var fake = FakeWorkspaceManager.ReadWrite();
+        IScopedOperationLedger ledger = fake;
+
         // Resolve the only entry (breaker releases), then undo that fix's own changeId ->
         // the entry goes back to unresolved and the ledger must be open (blocking) again.
-        var opened = Ledger.TryOpen(
+        var opened = ledger.TryOpen(
             "MoveMember_Test",
             [
                 new CallSiteLedgerEntry
@@ -186,12 +189,12 @@ public class ScopedOperationLedgerBlockingTests
             openingChangeId: "move-change-id");
         Assert.That(opened, Is.True, rejectionReason);
 
-        Ledger.RecordFix(["entry-1"], "fix-change-id");
-        Assert.That(Ledger.TryRelease(), Is.True, "all entries fixed -> release should succeed");
+        ledger.RecordFix(["entry-1"], "fix-change-id");
+        Assert.That(ledger.TryRelease(), Is.True, "all entries fixed -> release should succeed");
 
         // TryRelease cleared the ledger, so there's nothing left to undo against - reopen to
         // exercise the re-trip in a state where the ledger is actually still open.
-        Ledger.TryOpen(
+        ledger.TryOpen(
             "MoveMember_Test",
             [
                 new CallSiteLedgerEntry
@@ -206,23 +209,27 @@ public class ScopedOperationLedgerBlockingTests
             ],
             out _,
             openingChangeId: "move-change-id-2");
-        Ledger.RecordFix(["entry-1"], "fix-change-id-2");
-        Assert.That(Ledger.GetOpenEntries().Single().IsFixed, Is.True);
+        ledger.RecordFix(["entry-1"], "fix-change-id-2");
+        Assert.That(ledger.GetOpenEntries().Single().IsFixed, Is.True);
 
-        Ledger.RecordUndo("fix-change-id-2");
+        ledger.RecordUndo("fix-change-id-2");
 
-        Assert.That(Ledger.GetOpenEntries().Single().IsFixed, Is.False,
+        Assert.That(ledger.GetOpenEntries().Single().IsFixed, Is.False,
             "undoing the fix's own changeId must flip the entry back to unresolved");
-        Assert.That(Ledger.TryRelease(), Is.False, "an unresolved entry must keep the breaker tripped");
+        Assert.That(ledger.TryRelease(), Is.False, "an unresolved entry must keep the breaker tripped");
     }
 
     [Test]
     public void RecordUndo_OfOpeningChangeId_InvalidatesEveryEntryEvenIfAlreadyFixed()
     {
+        // Runs on the fake: this test touches only the ledger, so no disk solution is needed.
+        using var fake = FakeWorkspaceManager.ReadWrite();
+        IScopedOperationLedger ledger = fake;
+
         // Undoing the move that created the ledger (not one of its per-entry fixes) invalidates
         // the whole ledger's worth of tracking: every entry - including ones already individually
         // fixed - goes back to unresolved, since the operation they were tracking no longer exists.
-        var opened = Ledger.TryOpen(
+        var opened = ledger.TryOpen(
             "MoveMember_Test",
             [
                 new CallSiteLedgerEntry
@@ -248,20 +255,20 @@ public class ScopedOperationLedgerBlockingTests
             openingChangeId: "move-change-id");
         Assert.That(opened, Is.True, rejectionReason);
 
-        Ledger.RecordFix(["entry-1"], "fix-change-id");
-        var entries = Ledger.GetOpenEntries();
+        ledger.RecordFix(["entry-1"], "fix-change-id");
+        var entries = ledger.GetOpenEntries();
         Assert.That(entries.Single(e => e.EntryId == "entry-1").IsFixed, Is.True);
         Assert.That(entries.Single(e => e.EntryId == "entry-2").IsFixed, Is.False);
 
-        Ledger.RecordUndo("move-change-id");
+        ledger.RecordUndo("move-change-id");
 
-        var afterUndo = Ledger.GetOpenEntries();
+        var afterUndo = ledger.GetOpenEntries();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(afterUndo.Single(e => e.EntryId == "entry-1").IsFixed, Is.False,
                 "even the already-fixed entry must be invalidated when the opening move is undone");
             Assert.That(afterUndo.Single(e => e.EntryId == "entry-2").IsFixed, Is.False);
         }
-        Assert.That(Ledger.TryRelease(), Is.False, "invalidated entries must keep the breaker tripped");
+        Assert.That(ledger.TryRelease(), Is.False, "invalidated entries must keep the breaker tripped");
     }
 }
