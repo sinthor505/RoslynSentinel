@@ -9,12 +9,13 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Zero-hit text Search (ForZeroHitSearch) adds an EditAttribution note when another agent's recent write removed the
-// term from disk. Each test uses a real PersistentWorkspaceManager rooted in its own temp directory.
+// term from disk. Each test uses a FakeWorkspaceManager whose solution lives in its own temp directory.
 [TestFixture]
 public class ZeroHitSearchHintToolTests
 {
@@ -44,7 +45,7 @@ public class ZeroHitSearchHintToolTests
     private string FileIn(string name) => Path.Combine(_root, name);
 
     // The solution carries a file path under _root: GetSolutionRoot() derives the root (and so the operation blob folder
-    // the tool searches) from the solution's own FilePath; SetTestSolutionRoot only feeds the write lock.
+    // the tool searches) from the solution's own FilePath.
     private Solution SolutionWith(string file, string text)
     {
         var workspace = new AdhocWorkspace();
@@ -54,12 +55,11 @@ public class ZeroHitSearchHintToolTests
     }
 
     // The document holds `documentText` in memory; the test writes whatever disk should hold before calling the tool.
-    private PersistentWorkspaceManager NewManager(string file, string documentText)
+    private FakeWorkspaceManager NewManager(string file, string documentText)
     {
-        var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var manager = FakeWorkspaceManager.ReadWrite();
         manager.EolModeOverride = EolMode.Crlf;
         manager.SetTestSolution(SolutionWith(file, documentText));
-        manager.SetTestSolutionRoot(_root);
         return manager;
     }
 

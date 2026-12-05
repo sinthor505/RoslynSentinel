@@ -17,8 +17,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // Read-navigation tools record the WHOLE-file text hash in the observed-content ledger on their content-returning
 // success paths: GetMethodSource (the file containing the method) and SearchSolutionText (each returned document,
 // once). Failure branches record nothing, ListAll never records, and a document whose hits were
-// cut by maxResults is not recorded. GetMethodSource cases run on the fake; SearchSolutionText cases run on the real
-// PersistentWorkspaceManager because FakeWorkspaceManager throws NotImplementedException on the text-search path.
+// cut by maxResults is not recorded. GetMethodSource and SearchSolutionText cases all run on the fake.
 // Read-back uses TryGetObservedHash, which keys entries per agent.
 [TestFixture]
 public class ReadNavigationRecordsObservedTests
@@ -66,10 +65,10 @@ public class ReadNavigationRecordsObservedTests
         return hash;
     }
 
-    private static bool ObservedIn(PersistentWorkspaceManager pwm, string path, out string hash) =>
+    private static bool ObservedIn(FakeWorkspaceManager pwm, string path, out string hash) =>
         pwm.TryGetObservedHash(new FilePathWrapper(path), out hash);
 
-    private static string ObservedHashIn(PersistentWorkspaceManager pwm, string path)
+    private static string ObservedHashIn(FakeWorkspaceManager pwm, string path)
     {
         Assert.That(ObservedIn(pwm, path, out var hash), Is.True, $"No observed entry was recorded for '{path}'.");
         return hash;
@@ -138,7 +137,8 @@ public class ReadNavigationRecordsObservedTests
         var b = Path.Combine(_dir, "B.cs");
         const string aText = "class A\n{\n    // Needle here\n}\n";
         const string bText = "class B\n{\n    // Needle there\n}\n";
-        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = FakeWorkspaceManager.ReadWrite();
+        pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
         var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
@@ -156,7 +156,8 @@ public class ReadNavigationRecordsObservedTests
         var b = Path.Combine(_dir, "B.cs");
         const string aText = "class A\n{\n    // Needle here\n}\n";
         const string bText = "class B\n{\n    // Needle there\n}\n";
-        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = FakeWorkspaceManager.ReadWrite();
+        pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
         var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
@@ -175,7 +176,8 @@ public class ReadNavigationRecordsObservedTests
         var c = Path.Combine(_dir, "C.cs");
         const string aText = "class A\n{\n    // Needle here\n}\n";
         const string cText = "class C\n{\n    // nothing relevant\n}\n";
-        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = FakeWorkspaceManager.ReadWrite();
+        pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((a, aText), (c, cText)));
         var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
@@ -191,7 +193,8 @@ public class ReadNavigationRecordsObservedTests
     {
         var path = Path.Combine(_dir, "Many.cs");
         const string text = "class Many\n{\n    // Needle one\n    // Needle two\n    // Needle three\n}\n";
-        using var pwm = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: Path.Combine(_dir, "Test.slnx"));
+        using var pwm = FakeWorkspaceManager.ReadWrite();
+        pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((path, text)));
         var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
 
