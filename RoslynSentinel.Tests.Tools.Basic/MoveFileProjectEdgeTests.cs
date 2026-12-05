@@ -1,7 +1,9 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -10,7 +12,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // Fixture: a real PersistentWorkspaceManager over a TestSolutionFixture copy of ContosoOrders (ContosoOrders.Tests -> ContosoOrders.Core) plus a THIRD,
 // hand-written project, ContosoOrders.Extras (SDK-style csproj, no references, no packages), added to the copied .sln before the solution loads (D20, in-process:
 // LoadSolutionAsync loads it like the other two and nothing in this file spawns dotnet). A file moved from Tests to Extras that uses a Core type needs the
-// project edge Extras -> Core; a moved type that stays referenced from Tests needs Tests -> Extras. Every row asserts on disk bytes, error codes and finding text.
+// project edge Extras -> Core; a moved type that stays referenced from Tests needs Tests -> Extras. The real-manager rows assert on disk bytes, error codes and finding text.
+// The three rows that refuse before any write run on InMemoryEdgeSolution (a FakeWorkspaceManager) instead and assert on the manager's version and documents.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("WholeFileWriteTools")]
@@ -165,6 +168,74 @@ public sealed class MoveFileProjectEdgeTests
     private static IEnumerable<string> FindingTexts(SentinelCallToolResult<AppliedChangeSummary> result) =>
         (result.Findings ?? []).Concat(result.ErrorData?.Findings ?? []).Select(finding => finding.Message);
 
+    // The same three-project shape on the fake, for rows that refuse before any write: Tests -> Core, Extras with no reference. MoveFile reads the sources and the
+    // project files from disk (planner, edge writer), so both are written under the temp root; the solution itself is in memory. Applies never reach the disk, so
+    // "nothing written" is asserted on the manager (WorkspaceVersion, documents).
+    private sealed class InMemoryEdgeSolution : IDisposable
+    {
+        private readonly InMemoryWorkspace _workspace;
+
+        public InMemoryEdgeSolution(
+            (string FileName, string Text)[] coreFiles,
+            (string FileName, string Text)[] testFiles,
+            (string FileName, string Text)[] extrasFiles)
+        {
+            var allCoreFiles = coreFiles.Append((FileName: "OrderLine.cs", Text: "namespace ContosoOrders.Core;\r\n\r\npublic class OrderLine\r\n{\r\n}\r\n")).ToArray();
+            _workspace = InMemoryWorkspace.CreateTwoProject(CoreFolder, allCoreFiles, TestsFolder, testFiles);
+
+            var solution = _workspace.Manager.CurrentSolution!;
+            var core = solution.Projects.Single(project => project.Name == CoreFolder);
+            var extrasId = ProjectId.CreateNewId(ExtrasFolder);
+            solution = solution.AddProject(Microsoft.CodeAnalysis.ProjectInfo.Create(
+                extrasId,
+                VersionStamp.Default,
+                ExtrasFolder,
+                ExtrasFolder,
+                LanguageNames.CSharp,
+                filePath: PathOf(ExtrasFolder, ExtrasFolder + ".csproj"),
+                compilationOptions: core.CompilationOptions,
+                parseOptions: core.ParseOptions,
+                metadataReferences: core.MetadataReferences));
+            foreach (var (fileName, text) in extrasFiles)
+            {
+                solution = solution.AddDocument(DocumentId.CreateNewId(extrasId), fileName, Microsoft.CodeAnalysis.Text.SourceText.From(text), filePath: PathOf(ExtrasFolder, fileName));
+            }
+
+            _workspace.Manager.SetTestSolution(solution);
+            _workspace.Manager.SolutionPath = PathOf("ContosoOrders.sln");
+
+            foreach (var project in new[] { CoreFolder, TestsFolder, ExtrasFolder })
+            {
+                Directory.CreateDirectory(PathOf(project));
+                File.WriteAllText(PathOf(project, project + ".csproj"), ExtrasCsproj);
+            }
+
+            foreach (var (project, files) in new[] { (CoreFolder, allCoreFiles), (TestsFolder, testFiles), (ExtrasFolder, extrasFiles) })
+            {
+                foreach (var (fileName, text) in files)
+                {
+                    File.WriteAllText(PathOf(project, fileName), text);
+                }
+            }
+        }
+
+        public FakeWorkspaceManager Manager => _workspace.Manager;
+
+        public string PathOf(params string[] segments) => _workspace.PathOf(Path.Combine(segments));
+
+        public bool HasDocument(string path) => !Manager.CurrentSolution!.GetDocumentIdsWithFilePath(path).IsEmpty;
+
+        public void Dispose()
+        {
+            var root = Path.GetDirectoryName(_workspace.PathOf("ContosoOrders.sln"))!;
+            _workspace.Dispose();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
     // Heavy fixture: the csproj write, the shared ChangeId and UndoChange are chokepoint behaviour, so the real manager and a loaded third project are needed.
     [Test]
     public async Task AddProjectReferences_On_WritesCsprojUnderSameChangeId_UndoRevertsItAsync()
@@ -210,24 +281,30 @@ public sealed class MoveFileProjectEdgeTests
     [Test]
     public async Task AddProjectReferences_Off_ReportsFactNamingParameterAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        var scenario = BuildEdgeScenario(fixture);
-        using var manager = await LoadWithExtrasAsync(fixture);
-        var tools = BuildTools(manager);
-        var csprojBefore = File.ReadAllBytes(scenario.ExtrasCsprojPath);
-        var sourceBefore = File.ReadAllBytes(scenario.Source);
+        using var workspace = new InMemoryEdgeSolution([], [("EdgeHelper.cs", UsesCoreText)], []);
+        var tools = BuildTools(workspace.Manager);
+        var source = workspace.PathOf(TestsFolder, "EdgeHelper.cs");
+        var destination = workspace.PathOf(ExtrasFolder, "Moved", "EdgeHelper.cs");
+        var extrasCsproj = workspace.PathOf(ExtrasFolder, ExtrasFolder + ".csproj");
 
-        var result = await MoveAsync(tools, scenario.Source, scenario.Destination, addProjectReferences: false);
+        var result = await MoveAsync(tools, source, destination, addProjectReferences: false);
 
         var surfaced = AllText(result);
         Assert.That(surfaced, Does.Contain(MoveFileParameterNames.AddProjectReferences), "The needed edge is reported as a fact that names the parameter (MissingProjectReference).");
         Assert.That(surfaced, Does.Contain("needs a ProjectReference to 'ContosoOrders.Core'"), "The fact names the edge.");
-        Assert.That(File.ReadAllBytes(scenario.ExtrasCsprojPath), Is.EqualTo(csprojBefore), "A toggle that is off never edits the project file.");
-        if (result.IsError)
-        {
-            Assert.That(File.ReadAllBytes(scenario.Source), Is.EqualTo(sourceBefore), "A refused move leaves the source.");
-            Assert.That(File.Exists(scenario.Destination), Is.False, "A refused move writes no destination.");
-        }
+        Assert.That(result.IsError, Is.True, "Without the edge the moved file does not compile.");
+        Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "A refused move applies nothing.");
+        Assert.That(workspace.HasDocument(source), Is.True, "A refused move leaves the source.");
+        Assert.That(workspace.HasDocument(destination), Is.False, "A refused move writes no destination.");
+        Assert.That(workspace.HasDocument(extrasCsproj), Is.False, "A toggle that is off never edits the project file.");
+
+        var control = await MoveAsync(tools, source, destination, addProjectReferences: true);
+
+        Assert.That(control.IsError, Is.False, control.ErrorData?.Message);
+        Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(1), "Control: with the edge the same move applies.");
+        Assert.That(workspace.HasDocument(source), Is.False, "Control: the source is gone.");
+        Assert.That(workspace.HasDocument(destination), Is.True, "Control: the destination exists.");
+        Assert.That(workspace.HasDocument(extrasCsproj), Is.True, "Control: the project file is part of the applied change.");
     }
 
     // Heavy fixture: a refusal for a reason that is NOT the edge. EdgeClash.cs needs the edge Extras -> Core (so the gate runs with the toggle on) AND declares a type the Extras
@@ -235,15 +312,14 @@ public sealed class MoveFileProjectEdgeTests
     [Test]
     public async Task GateRefusal_CsprojNotWrittenAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        AddExtrasProject(fixture, ("Clash.cs", "namespace ContosoOrders.Shared;\r\n\r\npublic class Clash\r\n{\r\n}\r\n"));
-        var source = WriteInTests(fixture, "EdgeClash.cs", "namespace ContosoOrders.Shared;\r\n\r\npublic class Clash\r\n{\r\n    public ContosoOrders.Core.OrderLine? Line { get; set; }\r\n}\r\n");
-        var destination = PathIn(fixture, ExtrasFolder, "Moved", "EdgeClash.cs");
-        var extrasCsproj = PathIn(fixture, ExtrasFolder, ExtrasFolder + ".csproj");
-        using var manager = await LoadWithExtrasAsync(fixture);
-        var tools = BuildTools(manager);
-        var csprojBefore = File.ReadAllBytes(extrasCsproj);
-        var sourceBefore = File.ReadAllBytes(source);
+        using var workspace = new InMemoryEdgeSolution(
+            [],
+            [("EdgeClash.cs", "namespace ContosoOrders.Shared;\r\n\r\npublic class Clash\r\n{\r\n    public ContosoOrders.Core.OrderLine? Line { get; set; }\r\n}\r\n")],
+            [("Clash.cs", "namespace ContosoOrders.Shared;\r\n\r\npublic class Clash\r\n{\r\n}\r\n")]);
+        var tools = BuildTools(workspace.Manager);
+        var source = workspace.PathOf(TestsFolder, "EdgeClash.cs");
+        var destination = workspace.PathOf(ExtrasFolder, "Moved", "EdgeClash.cs");
+        var extrasCsproj = workspace.PathOf(ExtrasFolder, ExtrasFolder + ".csproj");
 
         var result = await MoveAsync(tools, source, destination, addProjectReferences: true);
 
@@ -251,9 +327,10 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
         Assert.That(DetailText(result), Does.Contain("CS0101"), "The refusal names the duplicate definition.");
         Assert.That(DetailText(result), Does.Not.Contain("CS0246"), "OrderLine resolved, so the compile ran with the edge added.");
-        Assert.That(File.ReadAllBytes(extrasCsproj), Is.EqualTo(csprojBefore), "The csproj is written only when the gate passes.");
-        Assert.That(File.ReadAllBytes(source), Is.EqualTo(sourceBefore), "The source is untouched.");
-        Assert.That(File.Exists(destination), Is.False, "Nothing reached the destination.");
+        Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
+        Assert.That(workspace.HasDocument(extrasCsproj), Is.False, "The csproj is written only when the gate passes.");
+        Assert.That(workspace.HasDocument(source), Is.True, "The source is untouched.");
+        Assert.That(workspace.HasDocument(destination), Is.False, "Nothing reached the destination.");
     }
 
     // Heavy fixture: Dup is declared in Core and in Extras. EdgeMover moves into Extras and EdgeUser (stays in Tests) uses it, so the gate adds Tests -> Extras; Tests then
@@ -261,31 +338,29 @@ public sealed class MoveFileProjectEdgeTests
     [Test]
     public async Task EdgeInducedError_IsRefusedAndNothingWrittenAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        AddExtrasProject(fixture, ("Dup.cs", "namespace ContosoOrders.Shared;\r\n\r\npublic class Dup\r\n{\r\n}\r\n"));
-        File.WriteAllText(PathIn(fixture, CoreFolder, "Dup.cs"), "namespace ContosoOrders.Shared;\r\n\r\npublic class Dup\r\n{\r\n}\r\n");
-        var source = WriteInTests(fixture, "EdgeMover.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic class EdgeMover\r\n{\r\n}\r\n");
-        var user = WriteInTests(fixture, "EdgeUser.cs", "using ContosoOrders.Shared;\r\n\r\nnamespace ContosoOrders.Tests;\r\n\r\npublic class EdgeUser\r\n{\r\n    public EdgeMover? Mover { get; set; }\r\n\r\n    public Dup? Duplicate { get; set; }\r\n}\r\n");
-        var destination = PathIn(fixture, ExtrasFolder, "Moved", "EdgeMover.cs");
-        var testsCsproj = PathIn(fixture, TestsFolder, TestsFolder + ".csproj");
-        var extrasCsproj = PathIn(fixture, ExtrasFolder, ExtrasFolder + ".csproj");
-        using var manager = await LoadWithExtrasAsync(fixture);
-        var tools = BuildTools(manager);
-        var testsCsprojBefore = File.ReadAllBytes(testsCsproj);
-        var extrasCsprojBefore = File.ReadAllBytes(extrasCsproj);
-        var sourceBefore = File.ReadAllBytes(source);
-        var userBefore = File.ReadAllBytes(user);
+        const string dupText = "namespace ContosoOrders.Shared;\r\n\r\npublic class Dup\r\n{\r\n}\r\n";
+        const string moverText = "namespace ContosoOrders.Tests;\r\n\r\npublic class EdgeMover\r\n{\r\n}\r\n";
+        const string userText = "using ContosoOrders.Shared;\r\n\r\nnamespace ContosoOrders.Tests;\r\n\r\npublic class EdgeUser\r\n{\r\n    public EdgeMover? Mover { get; set; }\r\n\r\n    public Dup? Duplicate { get; set; }\r\n}\r\n";
+        using var workspace = new InMemoryEdgeSolution(
+            [("Dup.cs", dupText)],
+            [("EdgeMover.cs", moverText), ("EdgeUser.cs", userText)],
+            [("Dup.cs", dupText)]);
+        var tools = BuildTools(workspace.Manager);
+        var source = workspace.PathOf(TestsFolder, "EdgeMover.cs");
+        var user = workspace.PathOf(TestsFolder, "EdgeUser.cs");
+        var destination = workspace.PathOf(ExtrasFolder, "Moved", "EdgeMover.cs");
 
         var result = await MoveAsync(tools, source, destination, addProjectReferences: true);
 
         Assert.That(result.IsError, Is.True, "The new reference makes Dup ambiguous in Tests.");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
         Assert.That(DetailText(result), Does.Contain("CS0433"), "The refusal names the ambiguity the edge causes.");
-        Assert.That(File.ReadAllBytes(testsCsproj), Is.EqualTo(testsCsprojBefore), "The Tests project file is unchanged.");
-        Assert.That(File.ReadAllBytes(extrasCsproj), Is.EqualTo(extrasCsprojBefore), "The Extras project file is unchanged.");
-        Assert.That(File.ReadAllBytes(source), Is.EqualTo(sourceBefore), "The source is untouched.");
-        Assert.That(File.ReadAllBytes(user), Is.EqualTo(userBefore), "The remaining file is untouched.");
-        Assert.That(File.Exists(destination), Is.False, "Nothing reached the destination.");
+        Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
+        Assert.That(workspace.HasDocument(workspace.PathOf(TestsFolder, TestsFolder + ".csproj")), Is.False, "The Tests project file is unchanged.");
+        Assert.That(workspace.HasDocument(workspace.PathOf(ExtrasFolder, ExtrasFolder + ".csproj")), Is.False, "The Extras project file is unchanged.");
+        Assert.That(await workspace.Manager.GetDocumentTextAsync(source, ReadSource.Committed, CancellationToken.None), Is.EqualTo(moverText), "The source is untouched.");
+        Assert.That(await workspace.Manager.GetDocumentTextAsync(user, ReadSource.Committed, CancellationToken.None), Is.EqualTo(userText), "The remaining file is untouched.");
+        Assert.That(workspace.HasDocument(destination), Is.False, "Nothing reached the destination.");
     }
 
     // Heavy fixture: the retry exists to cover a workspace change between the gate's compile and its apply, so the real chokepoint, the lease and the seam are needed.
