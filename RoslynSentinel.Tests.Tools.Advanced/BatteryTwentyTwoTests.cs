@@ -12,6 +12,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -60,7 +61,7 @@ public class BatteryTwentyTwoTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
         _impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance);
         _semanticSearchEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);

@@ -5,18 +5,16 @@ namespace RoslynSentinel.Tests;
 [TestFixture]
 public class WorkspaceReloadFailureTests
 {
-    private PersistentWorkspaceManager _manager = null!;
+    private PersistentWorkspaceManager? _lazyManager;
 
-    [SetUp]
-    public void Setup()
-    {
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-    }
+    // Built on first use: the Sanitize cases need no manager.
+    private PersistentWorkspaceManager _manager => _lazyManager ??= Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     [TearDown]
     public void TearDown()
     {
-        _manager.Dispose();
+        _lazyManager?.Dispose();
+        _lazyManager = null;
     }
 
     [TestCase(@"C:\Users\x\proj\Foo.csproj", "Foo.csproj")]

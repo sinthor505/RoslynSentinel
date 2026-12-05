@@ -1,7 +1,3 @@
-// Coverage for the no-type-left guard on ReplaceSnippet: an edit that leaves a .cs file with no type declaration
-// (when it had one) is refused before any write, for the single-edit and batchEdits paths.
-// Runs on InMemoryWorkspace (real compile gate, no disk writes).
-using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
@@ -179,41 +175,65 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     [Test]
     public async Task CreateFile_ExistingEmptyFile_WritesContentAndSaysSo()
     {
-        using var fixture = new TestSolutionFixture();
-        var emptyPath = Path.Combine(fixture.SolutionDirectory, "EmptyHolder.cs");
-        await File.WriteAllTextAsync(emptyPath, "");
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = TestTools.WorkspaceTools(workspaceManager);
-        var content = "public class EmptyHolder { }";
-
-        var result = await tools.CreateFileTool(reason: "restore the emptied file with new content", filePath: emptyPath, content: content);
-
-        using (Assert.EnterMultipleScope())
+        var directory = Directory.CreateTempSubdirectory("ReplaceSnippetNoTypeLeft_").FullName;
+        try
         {
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-            Assert.That(result.StatusMessage, Does.Contain("already existed but was empty"));
+            var emptyPath = Path.Combine(directory, "EmptyHolder.cs");
+            await File.WriteAllTextAsync(emptyPath, "");
+            using var workspaceManager = CreateFakeOver(directory);
+            var tools = TestTools.WorkspaceTools(workspaceManager);
+            var content = "public class EmptyHolder { }";
+
+            var result = await tools.CreateFileTool(reason: "restore the emptied file with new content", filePath: emptyPath, content: content);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+                Assert.That(result.StatusMessage, Does.Contain("already existed but was empty"));
+            }
+            Assert.That(await workspaceManager.ReadCommittedTextAsync(emptyPath), Is.EqualTo(content));
         }
-        Assert.That(await File.ReadAllTextAsync(emptyPath), Is.EqualTo(content));
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    // A fake with one empty project rooted at the directory; the files under test stay real files on disk.
+    private static FakeWorkspaceManager CreateFakeOver(string directory)
+    {
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.SolutionPath = Path.Combine(directory, "Test.sln");
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(directory, "TestProj.csproj"), []));
+        return workspaceManager;
     }
 
     [Test]
     public async Task CreateFile_ExistingNonEmptyFile_StillRefused()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var tools = TestTools.WorkspaceTools(workspaceManager);
-        var existingPath = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        var originalContent = await File.ReadAllTextAsync(existingPath);
-
-        var result = await tools.CreateFileTool(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "replacement content");
-
-        using (Assert.EnterMultipleScope())
+        var directory = Directory.CreateTempSubdirectory("ReplaceSnippetNoTypeLeft_").FullName;
+        try
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.Message, Does.Contain("already exists"));
+            var existingPath = Path.Combine(directory, "Populated.cs");
+            var originalContent = "public class Populated { }";
+            await File.WriteAllTextAsync(existingPath, originalContent);
+            using var workspaceManager = CreateFakeOver(directory);
+            var tools = TestTools.WorkspaceTools(workspaceManager);
+
+            var result = await tools.CreateFileTool(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.IsError, Is.True);
+                Assert.That(result.ErrorData?.Message, Does.Contain("already exists"));
+                Assert.That(workspaceManager.WorkspaceVersion, Is.Zero, "a refused CreateFile must not apply anything");
+                Assert.That(await workspaceManager.ReadCommittedTextAsync(existingPath), Is.Null, "a refused CreateFile must not add the document");
+            }
+            Assert.That(await File.ReadAllTextAsync(existingPath), Is.EqualTo(originalContent));
         }
-        Assert.That(await File.ReadAllTextAsync(existingPath), Is.EqualTo(originalContent));
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 }
