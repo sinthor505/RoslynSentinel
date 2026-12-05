@@ -7,6 +7,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -330,7 +331,7 @@ public class LoopLatchTests
     [Test]
     public void McpServerStatus_LoopLatch_IsPresentOnlyWhileTheFlagIsOn()
     {
-        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = FakeWorkspaceManager.ReadWrite();
         var latch = new ToolLoopLatch();
         latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
         latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");

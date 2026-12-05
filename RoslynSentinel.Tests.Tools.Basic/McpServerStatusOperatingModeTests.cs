@@ -2,6 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -10,13 +11,12 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [NonParallelizable]
 public class McpServerStatusOperatingModeTests
 {
-    private PersistentWorkspaceManager _manager = null!;
+    private FakeWorkspaceManager _manager = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<IWorkspaceManager>.Instance);
+        _manager = FakeWorkspaceManager.ReadWrite();
         AgentOperatingModeOptions.Configure(Array.Empty<string>());
         ToolCallContext.Set(null);
     }

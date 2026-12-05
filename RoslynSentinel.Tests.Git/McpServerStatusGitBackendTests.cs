@@ -4,6 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -19,11 +20,10 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [NonParallelizable]
 public class McpServerStatusGitBackendTests
 {
-    private PersistentWorkspaceManager _manager = null!;
+    private FakeWorkspaceManager _manager = null!;
 
     [SetUp]
-    public void SetUp() => _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(
-        Microsoft.Extensions.Logging.Abstractions.NullLogger<IWorkspaceManager>.Instance);
+    public void SetUp() => _manager = FakeWorkspaceManager.ReadWrite();
 
     [TearDown]
     public void TearDown() => _manager.Dispose();

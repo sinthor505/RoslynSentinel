@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -172,7 +173,7 @@ public class ToolTelemetryTests
     [Test]
     public void McpServerStatus_ToolTelemetry_IsNullWithoutCallsAndListsToolAfterACall()
     {
-        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var manager = FakeWorkspaceManager.ReadWrite();
         var telemetry = NewTelemetry();
 
         Assert.That(StatusFor(manager, telemetry).ToolTelemetry, Is.Null);

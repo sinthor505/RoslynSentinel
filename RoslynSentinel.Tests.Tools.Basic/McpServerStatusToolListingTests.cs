@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -16,12 +17,11 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("McpServerStatusToolListing")] // sentinel:auto-category
 public class McpServerStatusToolListingTests
 {
-    private PersistentWorkspaceManager _manager = null!;
+    private FakeWorkspaceManager _manager = null!;
 
     [SetUp]
     public void SetUp() =>
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<IWorkspaceManager>.Instance);
+        _manager = FakeWorkspaceManager.ReadWrite();
 
     [TearDown]
     public void TearDown() => _manager.Dispose();

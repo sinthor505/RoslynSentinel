@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -15,12 +16,12 @@ namespace RoslynSentinel.Tests.Server;
 [NonParallelizable]
 public class McpServerStatusWireSizeTests
 {
-    private PersistentWorkspaceManager _manager = null!;
+    private FakeWorkspaceManager _manager = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _manager = FakeWorkspaceManager.ReadWrite();
 
         // Same call as the host (ServerHttp.Startup): ConfigureAll(args, <Server.Advanced assembly>, Server).
         // ToolClassRegistry is public and lives in that assembly, so its assembly is ServerHttp's.
