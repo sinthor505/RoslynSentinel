@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-6 and 8 done (d41c4b9d, fe826083, a6f2332f, 421ede9b, ec4b6958, 2fbb5054, 67988a19, a5a10722, b74407ca).
+**Status:** IN PROGRESS 2026-12-05. Steps 1-10 done (d41c4b9d..8ebee721); one test deferred.
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -224,6 +224,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Defaults: a test of these three that fails on the fake builds its own real manager with a temp `SolutionPath` and
   temp document paths (nothing written into the working directory), keeps its old asserts, and is listed under
   Deferred files.
+- Done: 8672d071
 
 ### Step 7b - MoveMemberToolCollateralRefusalTests (D12)
 - Files: `Tests.Tools.Basic/MoveMemberToolCollateralRefusalTests`. Depends on: 1. Effect: no writes into the working
@@ -234,6 +235,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the class twice; no leaked file.
 - Defaults: revert-on-failure.
+- Done: 0dd36720
 
 ### Step 8 - Status fixtures (breaker members)
 - Files: Server `LoopLatchTests` (`:333`), `McpServerStatusWireSizeTests` (`:23`, retype `:18`),
@@ -258,6 +260,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the four classes.
 - Defaults: revert-on-failure.
+- Done: 6228f74f
 
 ### Step 10 - Health and rate-limit swaps
 - Files (all Tools.Basic): `BatteryEighteenTests` (`:32`), `RealProjectPatternTests` (`:685`), `RegressionTests`
@@ -268,6 +271,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the four classes.
 - Defaults: revert-on-failure.
+- Done: 8ebee721
 
 ### Step 11 - Load-miss and extract-method swaps
 - Files: `Tests.Tools.Basic/SolutionPathMissTests` (`:18`), `Tests.Tools.Advanced/ComprehensiveToolTests` (`:70`),
@@ -433,7 +437,11 @@ The one failure, `SolutionWideFunctionalTests.GetComprehensiveHealthReport_Timeo
 run alone (timing flake, not fixed here).
 
 ## Deferred files
-None yet.
+- `BatteryTwentyFourTests.UsingDirective_Add_ChangedContentReflectsActualDiffNotFabricatedString` (Step 7a, `8672d071`):
+  keeps its own real manager and a temp path with no file. First failure: `Does.Contain("public int OrderId")`. With a
+  real pre-image the diff is only `+using System.Linq;`, so the planned removed-line assert cannot pass.
+- `MoveMemberToolCollateralRefusalTests` (Step 7b): the remaining disk and working-directory asserts can no longer
+  fail on the fake; the committed-text asserts carry the check.
 
 ## Risks and open decisions
 - No swap has been tried: every verdict is from reading source. Revert-on-failure bounds it.
