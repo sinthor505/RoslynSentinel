@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
@@ -55,35 +53,38 @@ public class SearchModeTests
         "[TestOnlyMarker]" + "\n" +
         "public class TestOnlyUsage { }" + "\n";
 
-    private sealed record Harness(TestSolutionFixture Fixture, PersistentWorkspaceManager Workspace, WorkspaceTools Tools) : IDisposable
+    private sealed record Harness(ContosoOrdersInMemory Solution, WorkspaceTools Tools) : IDisposable
     {
-        public void Dispose()
-        {
-            Workspace.Dispose();
-            Fixture.Dispose();
-        }
+        public IWorkspaceManager Workspace => Solution.Manager;
+
+        public void Dispose() => Solution.Dispose();
     }
 
-    /// <summary>Seeds the probe files into a fresh sample solution copy, then loads it.</summary>
-    private static async Task<Harness> CreateHarnessAsync()
+    /// <summary>An in-memory ContosoOrders-shaped solution holding the two probe files.</summary>
+    private static Task<Harness> CreateHarnessAsync()
     {
-        var fixture = new TestSolutionFixture();
+        var solution = ContosoOrdersInMemory.Create(
+            [(Path.GetFileName(ProbeFile), ProbeSource)],
+            [(Path.GetFileName(TestProjectFile), TestProjectSource)]);
 
-        using (var seedWorkspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, solutionPath: fixture.SolutionPath))
-        {
-            await fixture.AddFileToSolution(seedWorkspaceManager, ProbeFile, ProbeSource, reloadSolution: false);
-            await fixture.AddFileToSolution(seedWorkspaceManager, TestProjectFile, TestProjectSource, reloadSolution: false);
-        }
-
-        var workspace = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspace.LoadSolutionAsync(fixture.SolutionPath);
-
-        var tools = TestTools.WorkspaceTools(workspace);
-
-        return new Harness(fixture, workspace, tools);
+        return Task.FromResult(new Harness(solution, TestTools.WorkspaceTools(solution.Manager)));
     }
 
-    private static string ProbeFilePath(Harness h) => Path.Combine(h.Fixture.SolutionDirectory, ProbeFile);
+    private static string ProbeFilePath(Harness h) => h.Solution.PathOf(ProbeFile);
+
+    // Positive control for "excluded" and "accepted" asserts: the declaration really is in the solution being searched.
+    private static async Task AssertSearchFindsAsync(Harness h, SearchMode mode, string query, string expected, bool exactMatch = true)
+    {
+        var control = await h.Tools.SearchSolutionTool(
+            reason: "search positive control for a negative assert",
+            mode,
+            query: query,
+            exactMatch: exactMatch);
+
+        Assert.That(control.IsError, Is.Not.True, control.ErrorData?.Message);
+        Assert.That(Serialize(control.SuccessData), Does.Contain(expected),
+            $"Positive control: {mode} search for '{query}' must report '{expected}'.");
+    }
 
     private static string Serialize(object? value) => System.Text.Json.JsonSerializer.Serialize(value);
 
@@ -268,6 +269,16 @@ public class SearchModeTests
 
         Assert.That(result.IsError, Is.True, "A snippet resolving to a differently named symbol must return an error.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+
+        // Control: the same file and snippet do resolve when the query matches, so NotFound is the name mismatch.
+        var control = await h.Tools.SearchSolutionTool(
+            reason: "search callers snippet name match control",
+            SearchMode.callers,
+            query: "Invoke",
+            filePath: ProbeFilePath(h),
+            contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }");
+
+        Assert.That(control.IsError, Is.Not.True, control.ErrorData?.Message);
     }
 
     [Test]
@@ -316,6 +327,7 @@ public class SearchModeTests
     public async Task Search_AttributeMode_HasAttribute_KeepsOnlyOwnersCarryingBothAttributes()
     {
         using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoFooOnly");
 
         var result = await h.Tools.SearchSolutionTool(
             reason: "search attribute hasAttribute co-attribute filter regression",
@@ -336,6 +348,7 @@ public class SearchModeTests
     public async Task Search_AttributeMode_HasAttribute_MatchesSpellingVariants(string hasAttribute)
     {
         using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoFooOnly");
 
         var result = await h.Tools.SearchSolutionTool(
             reason: "search attribute hasAttribute spelling variants regression",
@@ -353,6 +366,8 @@ public class SearchModeTests
     public async Task Search_AttributeMode_HasAttributeNoMatch_ReturnsEmptySuccessAndSkipsBroadening()
     {
         using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoBothMarked");
+        await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoFooOnly");
 
         var result = await h.Tools.SearchSolutionTool(
             reason: "search attribute hasAttribute no match regression",
@@ -450,6 +465,7 @@ public class SearchModeTests
     public async Task Search_ReferencesMode_WithMaxResults_IsIgnoredNotRejected()
     {
         using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.method, "Target", "SearchModeProbeImpl");
 
         var result = await h.Tools.SearchSolutionTool(
             reason: "search references maxResults is ignored outside text mode",
@@ -482,6 +498,7 @@ public class SearchModeTests
     public async Task Search_MethodMode_WithContainingType_KeepsOnlyDeclarationsInThatContainer()
     {
         using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.method, "Target", "ISearchModeProbe");
 
         var result = await h.Tools.SearchSolutionTool(
             reason: "search method containingType container filter regression",
@@ -552,6 +569,8 @@ public class SearchModeTests
     public async Task Search_ClassMode_QueryWithoutPipe_IsOneExactName()
     {
         using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeCaller", "SearchModeProbeCaller");
+        await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeImp", "SearchModeProbeImpl", exactMatch: false);
 
         var single = await h.Tools.SearchSolutionTool(
             reason: "search class single name without pipe regression",
@@ -578,6 +597,7 @@ public class SearchModeTests
     public async Task Search_DeclarationKindMode_WithContainingTypeMatchingNothing_ReportsNoDeclarationInContainer()
     {
         using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.method, "Target", "SearchModeProbeImpl");
 
         var result = await h.Tools.SearchSolutionTool(
             reason: "search declaration-kind containingType no-match status regression",
@@ -724,6 +744,7 @@ public class SearchModeTests
             fileGlob: "");
 
         Assert.That(result.IsError, Is.Not.True, "Default or blank values of mode-irrelevant parameters must not be rejected.");
+        Assert.That(((TextSearchResult)result.SuccessData!).LiteralResults, Is.Not.Empty, "The accepted call must have searched the solution.");
     }
 
     [Test]
@@ -739,6 +760,7 @@ public class SearchModeTests
             contextLines: 0);
 
         Assert.That(result.IsError, Is.Not.True, "Default values of text-only parameters must not be rejected in mode symbol.");
+        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbe"), "The accepted call must have searched the solution.");
     }
 
     [Test]
@@ -754,5 +776,6 @@ public class SearchModeTests
             contextLines: 1);
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
+        Assert.That(((TextSearchResult)result.SuccessData!).LiteralResults, Is.Not.Empty, "The fileGlob must match documents of the solution.");
     }
 }
