@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-3b done (d41c4b9d, fe826083, a6f2332f, 421ede9b, ec4b6958).
+**Status:** IN PROGRESS 2026-12-05. Steps 1-6 and 8 done (d41c4b9d, fe826083, a6f2332f, 421ede9b, ec4b6958, 2fbb5054, 67988a19, a5a10722, b74407ca).
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -178,6 +178,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: those classes in Tests.Tools.Basic, Tests.Tools.Advanced, Tests.Asyncify, Tests.Engines.Basic.
 - Defaults: revert-on-failure. `RefactoringEngineFormat` failed on the fake once for an unexplained reason.
+- Done: 2fbb5054
 
 ### Step 5 - Git and surface-hint swaps
 - Files: `Tests.Git/GitStatusRenameHintTests`, `Tests.Git/RepoPathWorktreeTests`,
@@ -190,6 +191,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the three classes (Tests.Git, Tests.Tools.Basic).
 - Defaults: revert-on-failure.
+- Done: 67988a19
 
 ### Step 6 - Swaps with new asserts
 - Files: `Tests.Tools.Basic/DeleteFileMissTests`, `Tests.Advanced/MassiveRefactoringTests`.
@@ -201,6 +203,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: both classes (Tests.Tools.Basic, Tests.Engines.Advanced).
 - Defaults: revert-on-failure.
+- Done: a5a10722
 
 ### Step 7a - BatteryTwentyFourTests (D12)
 - Files: `Tests.Tools.Advanced/BatteryTwentyFourTests`. Depends on: 1. Effect: no writes into the working directory;
@@ -243,6 +246,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the nine classes (Tests.Server, Tests.Tools.Basic, Tests.Git).
 - Defaults: revert-on-failure.
+- Done: b74407ca
 
 ### Step 9 - Search-outcome swaps
 - Files (all Tools.Basic): `ReadNavigationRecordsObservedTests` (`:141,159,178,194`, retype `:69,72`),
