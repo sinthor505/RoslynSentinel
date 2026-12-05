@@ -1,6 +1,6 @@
 # Plan: let schema and echo test fixtures run in parallel, and fail the build's tests on an unguarded process-wide write
 
-**Status:** APPROVED 2026-12-05. 15 steps, Batched mode; run with /implement-plan in a fresh chat.
+**Status:** IN PROGRESS 2026-12-05. Steps 1-7 done (2adb7438, e5e189c4, 1189b2bc, 13fd4fb2, ff86f4a3, 822ad21e).
 
 ## Problem
 
@@ -109,6 +109,7 @@ Pairs (disjoint files; the dispatcher builds once): 3+4, 5+7, 8+9, 11+12.
 
 ### Step 1 - Baseline
 
+- Done: no commit; baseline at afacedad: median serial 64.0 s, wall 84.4 s
 - Files: none. Depends on: none. Effect: none. Lane: dispatcher. Effort: S
 - Change: three runs at HEAD of
   `pwsh -NoProfile -File scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref <HEAD hash at run start> -Suite fast -Projects RoslynSentinel.Tests.Server`;
@@ -120,6 +121,7 @@ Pairs (disjoint files; the dispatcher builds once): 3+4, 5+7, 8+9, 11+12.
 
 ### Step 2 - Find test projects whose csproj name differs from the folder (D14)
 
+- Done: 2adb7438
 - Files: scripts/Invoke-WorktreeTests.ps1, scripts/Get-TestRunTimings.ps1. Depends on: none. Lane: implementer.
   Effort: S
 - Effect: behaviour-changing: the worktree runner and nightly start running Tests.Engines.Basic, Tests.Engines.Advanced
@@ -134,6 +136,7 @@ Pairs (disjoint files; the dispatcher builds once): 3+4, 5+7, 8+9, 11+12.
 
 ### Step 3 - Shared source-scan helper
 
+- Done: e5e189c4
 - Files: RoslynSentinel.Tests.Basic/TestSourceScan.cs (new), RoslynSentinel.Tests.Basic/TestPlacementRatchetTests.cs.
 - Depends on: none. Effect: text-neutral. Lane: implementer. Effort: S
 - Change: `CreateFile` an `internal static class TestSourceScan` (namespace `RoslynSentinel.Tests.Engines.Basic`) with
@@ -146,6 +149,7 @@ Pairs (disjoint files; the dispatcher builds once): 3+4, 5+7, 8+9, 11+12.
 
 ### Step 4 - Resolve the existing unguarded writes
 
+- Done: 1189b2bc
 - Files and edits (line numbers are the write sites):
   - RoslynSentinel.Tests.Battery.Basic/OrientationBreakerTests.cs (:34): class `[NonParallelizable]`.
   - RoslynSentinel.Tests.Tools.Basic/LaunchBuildMarkerTests.cs (:9,12): class `[NonParallelizable]`.
@@ -164,6 +168,7 @@ Pairs (disjoint files; the dispatcher builds once): 3+4, 5+7, 8+9, 11+12.
 
 ### Step 5 - Orientation threshold without a static write
 
+- Done: 13fd4fb2
 - Files: RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs, RoslynSentinel.Tests.Server/OrientationBreakerFilterTests.cs.
 - Depends on: none. Effect: text-neutral. Lane: implementer. Effort: S
 - Change: `public FakeWorkspaceManager(WorkspaceAccess access)` gains `int? orientationBreakerThreshold = null`
@@ -176,6 +181,7 @@ Pairs (disjoint files; the dispatcher builds once): 3+4, 5+7, 8+9, 11+12.
 
 ### Step 6 - The guard
 
+- Done: ff86f4a3
 - Files: RoslynSentinel.Tests.Basic/ProcessStateWriteRatchetTests.cs (new),
   docs/current/references/reference_nunit5_test_conventions.md (a short "process-wide writes" paragraph).
 - Depends on: 3, 4, 5. Effect: a new failing test on an unguarded write. Lane: implementer-senior. Effort: M
@@ -213,6 +219,7 @@ Pairs (disjoint files; the dispatcher builds once): 3+4, 5+7, 8+9, 11+12.
 
 ### Step 7 - Static-free surface factory
 
+- Done: 822ad21e
 - Files: RoslynSentinel.Common/ToolSurface/ParameterRules.cs, RoslynSentinel.Tests/ParameterSurfaceTests.cs.
 - Depends on: 4 (same test file). Effect: text-neutral. Lane: implementer. Effort: S
 - Change: on `ToolParameterSurfaceOptions` add
