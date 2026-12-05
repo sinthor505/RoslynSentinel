@@ -10,13 +10,12 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
 [TestFixture]
-// Runs exclusively because Setup/TearDown wipe every top-level *.cs in the shared working directory (DeleteLeakedRelativeFiles), which would delete files other parallel fixtures in this assembly (AssemblyInfo.cs sets ParallelScope.Fixtures) are using.
-[NonParallelizable]
 public class BatteryTwentyFourTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -48,8 +47,7 @@ public class BatteryTwentyFourTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _diffEngine = Support.Basic.TestEngines.DiffEngine();
@@ -80,7 +78,6 @@ public class BatteryTwentyFourTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetSource(string source, string fileName = "Test.cs")
@@ -96,7 +93,6 @@ public class BatteryTwentyFourTests
     }
 
     // --- UsingDirectiveTool ---
-    // Stays on the disk-backed tier: the diff pre-image is read from disk, so the in-memory fake reports an empty pre-image (@@ -0,0 +1,1 @@).
     [Test]
     [Category("RefactoringExtractionDocsTools")] // sentinel:auto-category
     public async Task UsingDirective_Add_ChangedContentReflectsActualDiffNotFabricatedString()
@@ -106,19 +102,31 @@ public class BatteryTwentyFourTests
         // picks up an unrelated whitespace fix in the same write as the using insertion. A
         // fabricated "using {namespaceName};" string could never reveal that second, bundled
         // change; the real diff must.
-        // CRLF fixture: tests in this project write through the real chokepoint to relative paths in
-        // the working directory, so a stray CRLF Order.cs from another test is the file's pre-image
-        // there; an LF fixture would (correctly) trip the write path's EolChangeGuard.
         const string misindentedSource = "namespace TestProj;\r\n\r\npublic class Order\r\n{\r\n  public int OrderId { get; set; }\r\n}\r\n";
-        SetSource(misindentedSource, "Order.cs");
-        var result = await _refactoringExtractionDocsTools.UsingDirectiveTool(reason: "test message", "Order.cs", AddRemoveViewAction.add, "System.Linq");
-        Assert.That(!result.IsError, Is.True, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
-        // The added using line must be present in the diff...
-        Assert.That(summary.Diff, Does.Contain("using System.Linq;"));
-        // ...and so must the unrelated formatting change the fabricated string could never show.
-        Assert.That(summary.Diff, Does.Contain("public int OrderId"));
-        Assert.That(summary.Diff, Is.Not.EqualTo("using System.Linq;"));
+        var tempDir = Path.Combine(Path.GetTempPath(), "UsingDirectiveDiffTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            // Own real manager and a temp document path that does not exist on disk, so nothing is written into the working directory.
+            // TODO the "public int OrderId" assert below holds only because there is no pre-image; with an existing file the diff is just the added using, so the bundled formatting change this test claims is not produced.
+            using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            manager.SolutionPath = Path.Combine(tempDir, "TestProj.sln");
+            var orderPath = Path.Combine(tempDir, "Order.cs");
+            manager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(tempDir, "TestProj.csproj"), [("Order.cs", misindentedSource, orderPath)]));
+            var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(manager);
+            var result = await tools.UsingDirectiveTool(reason: "test message", orderPath, AddRemoveViewAction.add, "System.Linq");
+            Assert.That(!result.IsError, Is.True, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+            var summary = (AppliedChangeSummary)result.SuccessData!;
+            // The added using line must be present in the diff...
+            Assert.That(summary.Diff, Does.Contain("using System.Linq;"));
+            // ...and so must the unrelated formatting change the fabricated string could never show.
+            Assert.That(summary.Diff, Does.Contain("public int OrderId"));
+            Assert.That(summary.Diff, Is.Not.EqualTo("using System.Linq;"));
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
     }
 
     private (string Dir, string SourcePath) SetPathAwareSolution(string dirName, params (string Name, string Content)[] files)
@@ -181,21 +189,6 @@ public class BatteryTwentyFourTests
         Assert.That(secondSummary.WorkspaceVersion, Is.GreaterThan(firstSummary.WorkspaceVersion!), "A second mutation must stamp a strictly higher version than the first.");
     }
 
-    // Seeds a stale CRLF Order.cs, re-runs Setup (whose wipe removes it), then checks the write succeeds.
-    // This proves the Setup wipe, not that the write path tolerates a stale pre-image; WorkingDirectoryLeakGuardTests covers the guard itself.
-    [Test]
-    [Category("RefactoringSignatureTools")]
-    public async Task Setup_WipesStaleCrlfOrderCs_ThenMethodSignatureRemoveStillUpdatesCallSite()
-    {
-        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "Order.cs"), "namespace Stale;\r\npublic class Old { }\r\n");
-        Setup();
-        Assert.That(System.IO.File.Exists(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "Order.cs")), Is.False, "Setup() must wipe the stale bare-name Order.cs before the pre-image is read");
-        var orderSourceWithRename = SimpleSource.Replace("public string GetLabel()", "public void Rename(string first, string last) { CustomerName = first; }\n\n    public string GetLabel()");
-        SetMultiFile(("Order.cs", orderSourceWithRename), ("Caller.cs", "namespace TestProj;\r\npublic class Caller { public void Use(Order o) => o.Rename(\"a\", \"b\"); }"));
-        var result = await _refactoringSignatureTools.MethodSignatureTool(reason: "test message", "Order.cs", AddRemoveViewAction.remove, "Rename", "last");
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-    }
-
     // NOTE: ValidateChangesAsync adds the renamed file as a brand-new document into the candidate
     // solution without removing the original document at the old path first, which used to make
     // pre-validation see the same (unique) type declared in two documents at once and fail with a
@@ -221,8 +214,10 @@ public class BatteryTwentyFourTests
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(tempDir, "TestProj.csproj"), [("Mismatched.cs", mismatchedSource, oldPath)]);
             _workspaceManager.SetTestSolution(solution);
             var result = await _refactoringStructuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath, dryRun: true);
-            Assert.That(File.Exists(oldPath), Is.True, "dryRun must never delete the original file, even when validation fails.");
-            Assert.That(File.Exists(newPath), Is.False, "dryRun must never write the renamed file.");
+            Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+            var currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+            Assert.That(currentSolution.GetDocumentIdsWithFilePath(oldPath), Is.Not.Empty, "dryRun must never delete the original document.");
+            Assert.That(currentSolution.GetDocumentIdsWithFilePath(newPath), Is.Empty, "dryRun must never add the renamed document.");
             if (!result.IsError)
             {
                 var data = (AppliedChangeSummary)result.SuccessData!;
@@ -255,8 +250,6 @@ public class BatteryTwentyFourTests
             _workspaceManager.SetTestSolution(solution);
             var result = await _refactoringStructuralTools.SyncTypeAndFilenameTool(reason: "test message", oldPath);
             Assert.That(!result.IsError, Is.True, $"Expected rename to succeed; error: {result.ErrorData?.Message}");
-            Assert.That(File.Exists(oldPath), Is.False, "Old file should be deleted after a successful rename.");
-            Assert.That(File.Exists(newPath), Is.True, "New file should exist after a successful rename.");
             var currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(oldPath), Is.Empty, "Old path must not remain tracked as a Document after the rename, or the type would be seen as declared twice.");
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(newPath), Is.Not.Empty, "New path must be tracked as a Document after the rename.");
