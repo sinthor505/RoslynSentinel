@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-10 done (d41c4b9d..8ebee721); one test deferred.
+**Status:** IN PROGRESS 2026-12-05. Steps 1-15 done (d41c4b9d..15840eae); two tests deferred.
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -283,6 +283,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the three classes (Tests.Tools.Basic, Tests.Tools.Advanced, Tests.Asyncify).
 - Defaults: revert-on-failure.
+- Done: 6a98d081
 
 ### Step 12 - Attribution findings swaps
 - Files: `Tests.Git/GitStatusAttributionFindingsTests`,
@@ -295,6 +296,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: both classes (Tests.Git, Tests.Tools.Basic.BuildRunTest).
 - Defaults: revert-on-failure.
+- Done: 9d10cbc7
 
 ### Step 13 - BatteryTwentyTests
 - Files: `Tests.Tools.Basic/BatteryTwentyTests` (92 cases per the classification pass; SetUp `:41-54`).
@@ -308,6 +310,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the class twice.
 - Defaults: a test that fails on the fake calls `UseRealManager()` and is listed under Deferred files.
+- Done: 3c27916f
 
 ### Step 14 - BugFixTests
 - Files: `Tests.Advanced/BugFixTests` (19 identical lines: `:41,835,1108,1232,2145,2429,2635,2799,2854,2909,2976,3055,
@@ -318,6 +321,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: Tests.Engines.Advanced (whole project).
 - Defaults: a fixture class whose test fails keeps the real manager.
+- Done: c3e522b3
 
 ### Step 15 - Three small mixed files
 - Files: `Tests.Asyncify/MigrationScanResultTests`, `Tests/CompilerErrorLookupHelperTests`,
@@ -331,6 +335,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
 - Done when: `Build` 0 errors.
 - Verify: the three classes (Tests.Asyncify, RoslynSentinel.Tests, Tests.Engines.Basic).
 - Defaults: revert-on-failure.
+- Done: 15840eae
 
 ### Step 16 - AsyncBatchEngineFlagOutcomeTests
 - Files: `Tests.Asyncify/AsyncBatchEngineFlagOutcomeTests` (SetUp `:45-62`, `SetSource` `:76-83`).
@@ -442,6 +447,9 @@ run alone (timing flake, not fixed here).
   real pre-image the diff is only `+using System.Linq;`, so the planned removed-line assert cannot pass.
 - `MoveMemberToolCollateralRefusalTests` (Step 7b): the remaining disk and working-directory asserts can no longer
   fail on the fake; the committed-text asserts carry the check.
+- `BatteryTwentyTests.ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult` (Step 13, `3c27916f`): stays real; it asserts the
+  real apply summary text ("Applied changes to 0 file(s) successfully ..."), the fake returns "Applied 0 file(s) in
+  memory."
 
 ## Risks and open decisions
 - No swap has been tried: every verdict is from reading source. Revert-on-failure bounds it.
