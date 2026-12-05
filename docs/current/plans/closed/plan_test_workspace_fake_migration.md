@@ -1,6 +1,6 @@
 # Plan: Move tests off PersistentWorkspaceManager onto FakeWorkspaceManager, and cut redundant disk loads
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-10 applied; remaining work is in [plan_test_workspace_fake_migration_remainder](plan_test_workspace_fake_migration_remainder.md), which also replaces Step 11 and drops Step 12.
+**Status:** IMPLEMENTED 2026-12-05. Steps 1-10 applied here; [plan_test_workspace_fake_migration_remainder](plan_test_workspace_fake_migration_remainder.md) did the rest, replaced Step 11 and dropped Step 12.
 
 ## Problem
 609 test sites build a real `PersistentWorkspaceManager` (PWM) through `TestEngines.PersistentWorkspaceManager`

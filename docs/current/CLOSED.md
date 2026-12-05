@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Move tests onto FakeWorkspaceManager (remainder) - resolved (2026-12-05)
+
+Move tests off PersistentWorkspaceManager onto FakeWorkspaceManager, remainder (2026-12-05) - first round done (plans/plan_test_workspace_fake_migration.md); left: new delegating fake members, 36 whole-file and 7 mixed-file swaps, two working-directory writers, path tests moved down; effort L - [plan](plans/closed/plan_test_workspace_fake_migration_remainder.md)
+
+Evidence: fe826083..cb31b2fb; two full runs of 10 test projects with 0 failures; plans/closed/plan_test_workspace_fake_migration_remainder.md
+
 ## Static-option NP minimal slice - resolved (2026-12-05)
 
 Static-option NP minimal slice (2026-12-04) - drop `[NonParallelizable]` from McpToolsetControlTests (reader-only, 17 s of Tests.Server serial time), correct the stale validator-cache NP comments, mark the EolResolverTests race; the wider settings overlay is parked in proposals/proposal_scoped_static_options_overlay.md; effort S - [plan](plans/closed/plan_static_option_np_minimal_slice.md)

@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-19 done (d41c4b9d..cb31b2fb); two tests deferred; Step 20 left.
+**Status:** IMPLEMENTED 2026-12-05. fe826083..cb31b2fb; 0 failures in two full runs of the 10 projects; two tests deferred.
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -12,7 +12,7 @@ reported, no threshold. A vacuous pass is a failure; keeping a test on the real 
 
 ## Decision
 Measurements and the stall investigation:
-[finding_test_suite_degradation_under_load](../findings/finding_test_suite_degradation_under_load.md).
+[finding_test_suite_degradation_under_load](../../findings/finding_test_suite_degradation_under_load.md).
 - 2026-12-04 Owner: design the whole remainder (implement-plan gate override refused; design first).
 - D1: judge speed work on full-suite runs against isolated runs (superseded for this plan by D15).
 - D2: separate cleanup and speed plans (D10 leaves only this one).
@@ -399,6 +399,7 @@ Pairs allowed (disjoint files; the dispatcher builds once): 5+6, 9+10, 11+12, 16
   (one fewer, Step 7a) and RoslynSentinel.Tests (two more, Step 3b).
 - Defaults: a count change explained by a commit from outside this plan (`Git` log since the Step 1 HEAD) is recorded
   with the hash; any other count change is a failure.
+- Done: two runs, 2026-12-05, HEAD `7b3f185a` plus docs-only commits.
 
 ## Tests
 New tests: the two of Step 3b. Otherwise existing tests, with their asserts unchanged except where a step adds one. All
@@ -444,6 +445,24 @@ Step 1 baseline, 2026-12-05, HEAD `19227cc1`, `suite: "full"`:
 
 The one failure, `SolutionWideFunctionalTests.GetComprehensiveHealthReport_Timeout_ShouldReturnPartial`, passed when
 run alone (timing flake, not fixed here).
+
+Step 20, 2026-12-05 (same counts in both runs, 0 failures):
+
+| Project (`RoslynSentinel.`) | Passed | Skipped | Run 1 | Run 2 |
+|---|---|---|---|---|
+| Tests | 1086 | 2 | 27s | 20s |
+| Tests.Engines.Basic | 2741 | 2 | 48s | 46s |
+| Tests.Engines.Advanced | 1406 | 0 | 19s | 17s |
+| Tests.Asyncify | 151 | 0 | 15s | 15s |
+| Tests.Battery.Basic | 237 | 0 | 31s | 31s |
+| Tests.Git | 1182 | 83 | 5m19s | 5m23s |
+| Tests.Server | 1210 | 34 | 1m44s | 1m41s |
+| Tests.Tools.Advanced | 547 | 0 | 32s | 30s |
+| Tests.Tools.Basic | 2613 | 2 | 2m24s | 2m20s |
+| Tests.Tools.Basic.BuildRunTest | 122 | 0 | 3m04s | 3m01s |
+
+Counts match the baseline except Tests (+2, Step 3b) and Tests.Tools.Advanced (-1, Step 7a). Real-manager text
+matches: 257 (317 at `b46a9c7b`).
 
 ## Deferred files
 - `BatteryTwentyFourTests.UsingDirective_Add_ChangedContentReflectsActualDiffNotFabricatedString` (Step 7a, `8672d071`):

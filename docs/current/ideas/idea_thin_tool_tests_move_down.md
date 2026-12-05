@@ -19,5 +19,5 @@ Tool-level fixtures carry engine-level coverage, so each case pays for a workspa
 - Leave it to roadmap Phase 5.2b (move `*Service` tests into their own projects), which has no plan yet.
 
 ## Related
-[plan_test_workspace_fake_migration_remainder](../plans/plan_test_workspace_fake_migration_remainder.md),
+[plan_test_workspace_fake_migration_remainder](../plans/closed/plan_test_workspace_fake_migration_remainder.md),
 [plan_roadmap_layering_and_project_splits](../plans/plan_roadmap_layering_and_project_splits.md).
