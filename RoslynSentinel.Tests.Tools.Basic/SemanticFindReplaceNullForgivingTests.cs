@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
@@ -98,10 +99,10 @@ public class SemanticFindReplaceNullForgivingTests
     private SemanticFindReplaceTools _tool;
     private TestSolutionFixture? _fixture;
 
-    [SetUp]
-    public void Setup()
+    // Called per test (not from SetUp) so only the seeding tests build a real manager.
+    private void CreateTool(IWorkspaceManager workspaceManager)
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = workspaceManager;
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _tool = new SemanticFindReplaceTools(
             new SemanticReplaceEngine(_workspaceManager),
@@ -115,12 +116,14 @@ public class SemanticFindReplaceNullForgivingTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
+        _workspaceManager = null!;
         _fixture?.Dispose();
         _fixture = null;
     }
 
     private async Task SeedAsync()
     {
+        CreateTool(Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance));
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, TypesPath, TypesSource, reloadSolution: false);
         await _fixture.AddFileToSolution(_workspaceManager, UsagePath, UsageSource, reloadSolution: false);
@@ -391,6 +394,8 @@ public class SemanticFindReplaceNullForgivingTests
     [Description("newName, factory and an empty symbol are rejected for removeNullForgiving, naming the parameter")]
     public async Task RemoveNullForgiving_ParameterValidation_RejectsForeignAndMissingParameters()
     {
+        CreateTool(FakeWorkspaceManager.ReadWrite());
+
         var withNewName = await RunAsync(SemanticReplaceMode.preview, PersonName, newName: "Other");
         Assert.That(withNewName.IsError, Is.True);
         Assert.That(withNewName.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));

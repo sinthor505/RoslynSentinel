@@ -19,6 +19,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -69,7 +70,7 @@ public class LoadSolutionWaitTests
     [TestCase(3601)]
     public async Task LoadSolution_TimeoutSecondsOutOfRange_ReturnsInvalidArgumentNamingTheRange(int timeoutSeconds)
     {
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var tool = CreateService(workspaceManager);
 
         var result = await tool.LoadSolution(new ToolCallReason("checks timeoutSeconds range"), "fake.sln", timeoutSeconds: timeoutSeconds);
@@ -80,10 +81,10 @@ public class LoadSolutionWaitTests
         Assert.That(result.ErrorData.Message, Does.Contain("timeoutSeconds").And.Contain("1 and 3600"));
     }
 
-    private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager)
+    private static WorkspaceProjectManagementService CreateService(IWorkspaceManager workspaceManager)
     {
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         return new WorkspaceProjectManagementService(
-            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), backgroundReloadSource: workspaceManager as IBackgroundReloadSource, editAttributionLedgerProvider: workspaceManager as IEditAttributionLedgerProvider);
     }
 }

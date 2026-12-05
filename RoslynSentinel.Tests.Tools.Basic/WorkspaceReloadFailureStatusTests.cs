@@ -1,11 +1,13 @@
 // Covers the sticky workspace reload failure record and its exposure on McpServerStatus (workspaceStale,
-// reloadFailure, lastLoadFailure). The debounce and apply failure paths have no fault seam yet, so they are
-// exercised only through RecordReloadFailure here.
+// reloadFailure, lastLoadFailure). Tests of the manager's own load/reload recording use the real manager; the
+// pure McpServerStatus projection tests use the fake's settable ReloadFailure (RecordReloadFailure itself is
+// covered by RoslynSentinel.Tests/WorkspaceReloadFailureTests).
 
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -16,7 +18,11 @@ public class WorkspaceReloadFailureStatusTests
     private const string MissingSolutionFileName = "Missing.sln";
 
     private TestSolutionFixture _fixture = null!;
-    private PersistentWorkspaceManager _manager = null!;
+    private PersistentWorkspaceManager? _realManager;
+
+    // Built only by the tests that need the real manager; NUnit reuses the fixture instance, so TearDown resets it.
+    private PersistentWorkspaceManager _manager =>
+        _realManager ??= Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     [OneTimeSetUp]
     public void OneTimeSetUp() => _fixture = new TestSolutionFixture();
@@ -24,23 +30,23 @@ public class WorkspaceReloadFailureStatusTests
     [OneTimeTearDown]
     public void OneTimeTearDown() => _fixture.Dispose();
 
-    [SetUp]
-    public void SetUp() =>
-        _manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-
     [TearDown]
-    public void TearDown() => _manager.Dispose();
+    public void TearDown()
+    {
+        _realManager?.Dispose();
+        _realManager = null;
+    }
 
     private static string MissingSolutionPath() =>
         Path.Combine(Path.GetTempPath(), "does-not-exist", MissingSolutionFileName);
 
-    private static McpServerStatusResult StatusFor(PersistentWorkspaceManager manager)
+    private static McpServerStatusResult StatusFor(IWorkspaceManager manager)
     {
         var tools = new ServerStatusTools(
             manager,
             new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
             new StoppedByScriptMarker(WasFound: false, Details: null),
-            reloadFailureProvider: manager);
+            reloadFailureProvider: (IWorkspaceReloadFailureProvider)manager);
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason");
         return result.SuccessData!;
@@ -94,7 +100,9 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public void McpServerStatus_NoFailure_ReportsNotStaleAndNoReloadFailure()
     {
-        var status = StatusFor(_manager);
+        using var manager = FakeWorkspaceManager.ReadWrite();
+
+        var status = StatusFor(manager);
 
         Assert.That(status.WorkspaceStale, Is.False);
         Assert.That(status.ReloadFailure, Is.Null);
@@ -103,14 +111,14 @@ public class WorkspaceReloadFailureStatusTests
     [Test]
     public void McpServerStatus_AfterRecordedReloadFailure_ReportsStaleAndTheManagerRecord()
     {
-        // Debounce and apply failure paths have no fault seam yet, so the failure is recorded directly.
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, "X.sln", new InvalidOperationException("boom"), true);
-        Assert.That(_manager.ReloadFailure, Is.Not.Null, "precondition: the recorded failure must be visible on the manager");
+        using var manager = FakeWorkspaceManager.ReadWrite();
+        manager.ReloadFailure = new WorkspaceReloadFailure(
+            WorkspaceReloadTriggerKind.PostWriteReload, "X.sln", DateTime.UtcNow, 1, true, "InvalidOperationException: boom");
 
-        var status = StatusFor(_manager);
+        var status = StatusFor(manager);
 
         Assert.That(status.WorkspaceStale, Is.True);
-        Assert.That(status.ReloadFailure, Is.EqualTo(_manager.ReloadFailure));
+        Assert.That(status.ReloadFailure, Is.EqualTo(manager.ReloadFailure));
         Assert.That(status.ReloadFailure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
         Assert.That(status.ReloadFailure.TriggerFile, Is.EqualTo("X.sln"));
         Assert.That(status.ReloadFailure.Cause, Is.EqualTo("InvalidOperationException: boom"));

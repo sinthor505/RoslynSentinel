@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
@@ -131,10 +132,10 @@ public class SemanticFindReplaceConstructionTests
     private SemanticFindReplaceTools _tool;
     private TestSolutionFixture? _fixture;
 
-    [SetUp]
-    public void Setup()
+    // Called per test (not from SetUp) so only the seeding tests build a real manager.
+    private void CreateTool(IWorkspaceManager workspaceManager)
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = workspaceManager;
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _tool = new SemanticFindReplaceTools(
             new SemanticReplaceEngine(_workspaceManager),
@@ -148,12 +149,14 @@ public class SemanticFindReplaceConstructionTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
+        _workspaceManager = null!;
         _fixture?.Dispose();
         _fixture = null;
     }
 
     private async Task SeedAsync()
     {
+        CreateTool(Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance));
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: false);
         await _fixture.AddFileToSolution(_workspaceManager, ConsumersPath, ConsumersSource, reloadSolution: false);
@@ -204,6 +207,7 @@ public class SemanticFindReplaceConstructionTests
 
     private async Task SeedGizmoFixtureAsync(string consumersSource)
     {
+        CreateTool(Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance));
         _fixture = new TestSolutionFixture();
         await _fixture.AddFileToSolution(_workspaceManager, GizmosPath, GizmosSource, reloadSolution: false);
         await _fixture.AddFileToSolution(_workspaceManager, GizmoConsumersPath, consumersSource, reloadSolution: false);
@@ -549,6 +553,8 @@ public class SemanticFindReplaceConstructionTests
     [Description("Missing per-operation parameters return InvalidArgument naming the parameter")]
     public async Task SemanticFindReplace_MissingOperationParameter_ReturnsInvalidArgument()
     {
+        CreateTool(FakeWorkspaceManager.ReadWrite());
+
         var noFactory = await _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing missing factory"),
             SemanticReplaceOperation.replaceConstruction,

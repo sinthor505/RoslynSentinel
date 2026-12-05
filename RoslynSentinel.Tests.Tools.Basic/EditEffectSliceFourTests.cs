@@ -222,6 +222,20 @@ public class EditEffectMoveSignatureEmitterTests
         Assert.That(result.IsError, Is.True);
         Assert.That(context.TakePendingEffects(), Is.Empty);
     }
+
+    [Test]
+    public async Task DescribeDeclaredTypes_SkipsPartialTypes_AndAFileOutsideTheSolution()
+    {
+        const string partialPath = "ContosoOrders.Core/Del/Parts.cs";
+        using var workspace = InMemoryWorkspace.Create((partialPath, "namespace Del;\r\n\r\npublic partial class Parts\r\n{\r\n}\r\n\r\npublic struct Whole\r\n{\r\n}\r\n"));
+        var committed = await ((IWorkspaceReader)workspace.Manager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+
+        var inSolution = await DeleteFileEditEffectFacts.DescribeDeclaredTypesAsync(committed, new FilePathWrapper(workspace.PathOf(partialPath)), CancellationToken.None);
+        var outside = await DeleteFileEditEffectFacts.DescribeDeclaredTypesAsync(committed, new FilePathWrapper(workspace.PathOf("NotInTheSolution.cs")), CancellationToken.None);
+
+        Assert.That(inSolution.Select(t => t.Display), Is.EqualTo(new[] { "Del.Whole" }), "a partial type survives the deletion of one part");
+        Assert.That(outside, Is.Empty);
+    }
 }
 
 // DeleteFile calls the chokepoint directly, so a real on-disk workspace: the chokepoint commits the pending effects when the delete
@@ -342,20 +356,6 @@ public class EditEffectDeleteFileEmitterTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(File.Exists(path), Is.False);
         Assert.That(_workspaceManager.EditEffects.Count, Is.EqualTo(0));
-    }
-
-    [Test]
-    public async Task DescribeDeclaredTypes_SkipsPartialTypes_AndAFileOutsideTheSolution()
-    {
-        const string partialPath = "ContosoOrders.Core/Del/Parts.cs";
-        await _fixture!.AddFileToSolution(_workspaceManager, partialPath, "namespace Del;\r\n\r\npublic partial class Parts\r\n{\r\n}\r\n\r\npublic struct Whole\r\n{\r\n}\r\n", reloadSolution: true);
-        var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
-
-        var inSolution = await DeleteFileEditEffectFacts.DescribeDeclaredTypesAsync(committed, new FilePathWrapper(Path.Combine(_fixture.SolutionDirectory, "ContosoOrders.Core", "Del", "Parts.cs")), CancellationToken.None);
-        var outside = await DeleteFileEditEffectFacts.DescribeDeclaredTypesAsync(committed, new FilePathWrapper(Path.Combine(_fixture.SolutionDirectory, "NotInTheSolution.cs")), CancellationToken.None);
-
-        Assert.That(inSolution.Select(t => t.Display), Is.EqualTo(new[] { "Del.Whole" }), "a partial type survives the deletion of one part");
-        Assert.That(outside, Is.Empty);
     }
 }
 

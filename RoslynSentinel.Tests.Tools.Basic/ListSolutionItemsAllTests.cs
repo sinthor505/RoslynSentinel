@@ -5,8 +5,6 @@
 // one call, without requiring projectName. kind=files/dependencies without projectName return every
 // project's files or dependencies, grouped by project (the same ProjectFilesAndDependencies group).
 
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -21,6 +19,12 @@ public class ListSolutionItemsAllTests
     private static WorkspaceTools BuildTools(IWorkspaceManager workspaceManager) =>
         TestTools.WorkspaceTools(workspaceManager);
 
+    private static InMemoryWorkspace CreateContosoOrders() => InMemoryWorkspace.CreateTwoProject(
+        "ContosoOrders.Core",
+        [("Helper.cs", "namespace TestProj;\n\npublic static class Helper\n{\n}\n")],
+        "ContosoOrders.Tests",
+        [("HelperTests.cs", "namespace TestProj.Tests;\n\npublic class HelperTests\n{\n}\n")]);
+
     [Test]
     public async Task ListSolutionItems_KindAll_DoesNotRequireProjectNameAsync()
     {
@@ -32,21 +36,18 @@ public class ListSolutionItemsAllTests
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
     }
 
-    // Stays on disk: InMemoryWorkspace holds one project, and this test asserts the two-project ContosoOrders layout.
     [Test]
     public async Task ListSolutionItems_KindAll_ReturnsEveryProjectWithFilesAndDependenciesAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
+        using var workspace = CreateContosoOrders();
+        var workspaceTools = BuildTools(workspace.Manager);
 
         var result = await workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.all);
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
 
         var combined = (SolutionItemsAllResult)result.SuccessData!;
 
-        // ContosoOrders sample solution has exactly 2 projects (ContosoOrders.Core, ContosoOrders.Tests).
+        // Two projects, as in the ContosoOrders sample solution (ContosoOrders.Core, ContosoOrders.Tests).
         Assert.That(combined.Projects, Has.Count.EqualTo(2));
         Assert.That(combined.Projects.Select(p => p.Name), Is.EquivalentTo(new[] { "ContosoOrders.Core", "ContosoOrders.Tests" }));
 
@@ -63,10 +64,8 @@ public class ListSolutionItemsAllTests
     [Test]
     public async Task ListSolutionItems_KindFilesWithoutProjectName_ReturnsEveryProjectsFilesGroupedByProjectAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
+        using var workspace = CreateContosoOrders();
+        var workspaceTools = BuildTools(workspace.Manager);
 
         var result = await workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files);
 
@@ -87,10 +86,8 @@ public class ListSolutionItemsAllTests
     [Test]
     public async Task ListSolutionItems_KindDependenciesWithoutProjectName_ReturnsEveryProjectsDependenciesGroupedByProjectAsync()
     {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var workspaceTools = BuildTools(workspaceManager);
+        using var workspace = CreateContosoOrders();
+        var workspaceTools = BuildTools(workspace.Manager);
 
         var result = await workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.dependencies);
 

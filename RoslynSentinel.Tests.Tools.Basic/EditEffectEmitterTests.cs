@@ -281,6 +281,22 @@ public class EditEffectEmitterTests
     {
         Assert.That(EditEffectNames.SimpleName(input), Is.EqualTo(expected));
     }
+
+    [Test]
+    public void EffectsCommittedWithNoBlob_HaveNoChangeId_SoAnUndoCannotRevertThem()
+    {
+        // Documents the no-blob path: a write that produces no blob never stamps a change id, and UndoChange needs a blob to
+        // run at all, so such an effect stays active. Slice 3's lookup treats it like any other active effect.
+        var context = StartCall("RenameSymbol");
+        var index = new EditEffectIndex();
+        context.RecordEffect(EditEffectKind.Renamed, "Cf.WidgetFactory.Create", "M:Cf.WidgetFactory.Create(System.Int32,System.String)", "Create", "Build", null, "Widgets.cs");
+        context.CommitPendingEffects(index);
+
+        var effect = index.Find("Create").Single();
+        Assert.That(effect.ChangeId, Is.Null);
+        Assert.That(index.MarkReverted("abc12345"), Is.EqualTo(0));
+        Assert.That(index.Find("Create"), Has.Count.EqualTo(1));
+    }
 }
 
 // UndoChange marks the effects of the undone change reverted. A real on-disk workspace and the real chokepoint: the apply writes a
@@ -382,21 +398,5 @@ public class EditEffectUndoTests
 
         Assert.That(undo.IsError, Is.True, "no blob exists for that id");
         Assert.That(((IEditEffectIndexProvider)_workspaceManager).EditEffects.Find("Create"), Has.Count.EqualTo(1));
-    }
-
-    [Test]
-    public void EffectsCommittedWithNoBlob_HaveNoChangeId_SoAnUndoCannotRevertThem()
-    {
-        // Documents the no-blob path: a write that produces no blob never stamps a change id, and UndoChange needs a blob to
-        // run at all, so such an effect stays active. Slice 3's lookup treats it like any other active effect.
-        var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename", 0) { SessionId = "session-1" };
-        ToolCallContext.Set(context);
-        context.RecordEffect(EditEffectKind.Renamed, "Cf.WidgetFactory.Create", CreateFactory, "Create", "Build", null, "Widgets.cs");
-        context.CommitPendingEffects(_workspaceManager.EditEffects);
-
-        var effect = _workspaceManager.EditEffects.Find("Create").Single();
-        Assert.That(effect.ChangeId, Is.Null);
-        Assert.That(_workspaceManager.EditEffects.MarkReverted("abc12345"), Is.EqualTo(0));
-        Assert.That(_workspaceManager.EditEffects.Find("Create"), Has.Count.EqualTo(1));
     }
 }
