@@ -14,6 +14,7 @@ using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;
 
+// TODO the header says this covers the real manager's ledger store, but the fixture builds a FakeWorkspaceManager (tests the fake's copy)
 [TestFixture]
 public class ObservedContentLedgerStoreTests
 {
