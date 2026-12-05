@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -67,7 +68,7 @@ public class ComprehensiveToolTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
         _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
@@ -133,6 +134,7 @@ public class ComprehensiveToolTests
         var result = await _workspaceTools.LoadSolutionTool(reason: "test message", "fake.sln");
         Assert.That(result.IsError, Is.True, "fake.sln does not exist");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
     [Test]

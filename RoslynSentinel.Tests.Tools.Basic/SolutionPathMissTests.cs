@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -15,7 +16,7 @@ public class SolutionPathMissTests
     [Test]
     public async Task LoadSolution_RelativePathUnderNoCandidateDirectory_ListsTriedPathsAndNamesOptionsAsync()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
 
         var result = await workspaceTools.LoadSolutionTool(reason: "relative path miss", "NoSuchFolder/Missing.sln");

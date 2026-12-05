@@ -4,6 +4,7 @@ using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Asyncify;
@@ -39,7 +40,7 @@ public class MsToolAugmentExtractMethodMissTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
         _tempDir = Path.Combine(Path.GetTempPath(), "ExtractMissTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
@@ -111,7 +112,7 @@ public class MsToolAugmentExtractMethodMissTests
 
         Assert.That(result.SuccessData, Is.Not.Null, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Failed, Is.EqualTo(1));
-        Assert.That(File.ReadAllText(path), Is.EqualTo(Source), "A refused lookup must not write the file.");
+        Assert.That(await _workspaceManager.ReadCommittedTextAsync(path), Is.EqualTo(Source), "A refused lookup must not write the file.");
         return result.SuccessData.Failures[0].Reason;
     }
 
