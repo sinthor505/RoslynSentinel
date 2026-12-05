@@ -1,12 +1,13 @@
 # Plan: Roadmap for the layering fix and the project splits (Common, engines, tool layer)
 
-**Status:** DRAFT 2026-11-27, updated 2026-12-02. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
+**Status:** DRAFT 2026-11-27, updated 2026-12-04. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
 - Next: Phase 4.1c (git hints), in design 2026-12-03; Phase 4.2. Phase 5.2 closed 2026-12-03.
-- Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below.
+- Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below. Phase 4.1e
+  (result envelope ownership and flat wire) added 2026-12-04; its proposal is not written.
 - Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
 
 ## Problem
@@ -75,6 +76,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-12-03, identical text is not a goal in itself (owner).** No design is complicated to keep identical wire text. Each phase plan
   states whether it needs identical text (pins unchanged) or the same information (same error code, diagnosis facts and next steps;
   wording free; new text pinned; old versus new compared once). Phase 4.1c uses "same information" (Git is not a model-eval subject).
+- **2026-12-04, result envelope (owner).** `SentinelCallToolResult` predates most of the server's current design. Engine/service
+  (domain) fields and tool/wire (transport) fields have become mixed: payload DTOs repeat envelope fields and the two can disagree.
+  Decide which layer owns each field, then the marshaller branches on `isError` and emits one flat object (no `successData` /
+  `errorData` nesting). Build and RunTest get DTOs that carry their own failure data instead of filling both envelope slots. Union
+  types are not used for success versus error. Phase 4.1e designs it; the "Out of scope" DTO line makes an exception for it.
 - **2026-11-27, order boundary (planner, proposed, not yet confirmed):** the Build/RunTest move is gated only by work that touches its files (its own
   extraction, the plans that edit `TestInstanceLauncher`); the repo-wide rollout (Phase 5) does not gate it.
 
@@ -173,7 +179,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 4.0b - Common family namespace sweep (layering proposal, D-Q91)
 - Status 2026-12-01: DONE for the easy and medium families (18 families moved, 312 -> 155 files still in the root namespace, listed in `docs/known-common-root-namespace-files.txt`); the remaining sweep is the hub plan (to be written after Phase 4.1 and PWM P1) and Phase 6. Appendix B counts are superseded by the map's totals.
-- Doc: [plan_common_family_namespace_sweep.md](closed/plan_common_family_namespace_sweep.md) (APPROVED 2026-12-01, readiness review clean at dc2b9343; 16 steps) sweeps the easy and medium families with the map [reference_common_family_map.md](../references/reference_common_family_map.md). The hub families (Workspace manager and contracts, result envelope, edit application, operation ledger, not-found, plus error vocabulary, lookup, call context) go to a second plan after Phase 4.1 and PWM P1 (D-Q3, D-Q19); the tool-layer families (65 files) wait for Phase 6 (D-Q18). The `ChangeNamespace` extension-call-site fix this needed is commit dc2b9343.
+- Doc: [plan_common_family_namespace_sweep.md](closed/plan_common_family_namespace_sweep.md) (APPROVED 2026-12-01, readiness review clean at dc2b9343; 16 steps) sweeps the easy and medium families with the map [reference_common_family_map.md](../references/reference_common_family_map.md). The hub families (Workspace manager and contracts, result envelope, edit application, operation ledger, not-found, plus error vocabulary, lookup, call context) go to a second plan after Phase 4.1 and PWM P1 (D-Q3, D-Q19); the result envelope family also waits for the Phase 4.1e proposal, which reshapes those files; the tool-layer families (65 files) wait for Phase 6 (D-Q18). The `ChangeNamespace` extension-call-site fix this needed is commit dc2b9343.
 - Depends on: Phase 4.0 (proves the namespace-first route)
 - Effect: text-neutral.
 - Change: first a family map (each `Common` file to its family, from Appendix B) as a reference doc; then one slice per family, easiest first
@@ -238,6 +244,35 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   the same information, shown in a before/after table; goldens updated.
 - Effort: M
 
+### Phase 4.1e - Result envelope: field ownership and a flat wire (owner, 2026-12-04)
+- Doc: a proposal, to be written (`plan-design`). It takes over the envelope parts of
+  `proposal_result_status_and_code_on_the_wire.md`, `proposal_envelope_field_promotion.md`,
+  `proposal_csharp15_union_types_for_tool_payloads.md` (multi-shape payloads only) and the result side of
+  `proposal_throw_typed_exceptions_not_failure_results.md`.
+- Depends on: Phase 4.1r (met 2026-12-04): the decorating `IToolResultMarshaller` in `RoslynSentinel.Rendering` and
+  `CallToolFailureHandler` are the two points where every result and every exception reaches the wire.
+- Effect: behaviour-changing (wire shape) at the flip slice only; earlier slices are text-neutral. Policy: same information.
+  The flip touches every model-eval subject, so it needs an eval comparison and must not land while another phase has wire
+  pins in flight.
+- Change (sketch, not decided):
+  - An ownership table for every envelope field. Domain fields belong to the engine or service result (`IOperationResult`):
+    outcome, expected-failure code and message, counts, records, findings, caveats. Transport fields are computed centrally
+    and set by no tool: `isError`, paging (`hasMoreData`, `nextOffset`, page total, `largeResult`), `workspaceVersion`,
+    staleness, halt and launch warnings, `hints`, `listSummary`.
+  - Settle what `isError` means (for example, a completed build or test run that failed versus a call that could not
+    produce what was asked).
+  - A reserved-name rule so payload DTOs cannot serialize under an envelope name, with a test sweep plus a runtime guard
+    for the `<object>` returns.
+  - Flattening as the last serialization step, so the pagers, `Detach` and `GetLargeResult` keep navigating the nested
+    form internally.
+  - Migration first: the marshaller accepts the old envelope and a bare domain result; tools move in slices; the flat
+    output sits behind a server option until the AgentLoop, script and golden readers accept both shapes.
+- Inventory (2026-12-04, text search): 955 non-test `new SentinelCallToolResult` sites (Services.Basic 487, Tools.Advanced
+  327, Tools.Experimental 116, Tools.Basic 14, Engines.Basic 9, Server.Advanced 2), 689 of them `<object>`; about 20
+  overlaps between payload fields and envelope fields, 7 of which can disagree (Appendix D).
+- Done when: to be set by the proposal.
+- Effort: DS, then L
+
 ### Phase 4.2 - Build/RunTest extraction
 - Doc: to be written from the on-hold draft (its S1-S24 inventory, Q33-Q38).
 - Depends on: Phase 4.1b (met 2026-12-02); ordered against `plan_stateless_http_toolset_enablement.md` Step 5 (edits `TestInstanceLauncher`; the JSON toolsets
@@ -249,6 +284,19 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   surface may switch or drop a sentence naming an uncallable tool (D-Q92).
 - Done when: pins unchanged; `Search` for `ToolCallHint` and `isCallable` in the ten Build/RunTest files returns nothing.
 - Effort: L
+
+### Phase 4.2b - Build/RunTest DTOs without the two envelope slots (Phase 4.1e pilot)
+- Doc: to be written after the Phase 4.1e proposal is approved.
+- Depends on: Phase 4.1e (proposal approved), Phase 4.2. Preferred before Phase 4.3, so the moved project carries its final
+  DTOs; not a gate on 4.3.
+- Effect: same information (wire shape of Build and RunTest changes; new goldens pin it).
+- Change: `BuildResult` and `TestRunResult` carry their own failure data (outcome, code, message, partial errors or results),
+  so the envelope no longer has `SuccessData` and `ErrorData` both set (`WorkspaceBuildTestService.cs:481`, `:557`). The
+  status follows the rule 4.1e sets for `isError`, the same for both tools (today a failed build is `isError:true` and a
+  failed test run is `isError:false`, `:577`). The text that Build repeats in `errorData.message`, `statusMessage` and
+  `detail` appears once.
+- Done when: no Build or RunTest path sets both slots; goldens updated.
+- Effort: M
 
 ### Phase 4.3 - Build/RunTest move
 - Doc: to be rewritten from the on-hold draft (its decisions Q3, Q5, Q7, Q8, Q9, Q29, Q31, Q32 stand).
@@ -324,7 +372,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Doc: several plans and one proposal (the workspace manager), written after Phase 5 shows which inbound uses are gone.
 - Depends on: Phase 3 for the homes; Phase 5 for `ToolCallHint`.
 - Effect: text-neutral per plan.
-- Change: tool-layer code moves up (result delivery 17 files, tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);
+- Change: tool-layer code moves up (result delivery 17 files, in the shape Phase 4.1e sets; tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);
   hosting pieces, migration support, line-ending policy, single-consumer DTOs and the telemetry slice move to their users; `PersistentWorkspaceManager`
   (3,957 lines, 18 interfaces) is taken apart last, under its own proposal. Option to weigh in that proposal (layering proposal D-Q106): a
   kernel project below `Common` (exception base, `IEngineHint`, result contract), so `Common` dissolves instead of shrinking to a kernel.
@@ -342,7 +390,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 - Splitting the Advanced engines and tools into vertical clusters (`proposal_usage_based_core_split.md`); it is tracked on its own and only ordered
   against Phase 4.2 where it edits `BuildEngine`.
-- Any change to DTO properties or tool schemas. Wire text: see the 2026-12-03 Decision entry (identical text is not a goal in itself);
+- Any change to DTO properties or tool schemas, except the result envelope and the Build/RunTest DTOs (Phases 4.1e and 4.2b,
+  owner 2026-12-04). Wire text: see the 2026-12-03 Decision entry (identical text is not a goal in itself);
   Phase 4.1c changes Git wording under "same information".
 - Numeric error codes (`proposal_tool_error_code_taxonomy.md` recommends against them).
 
@@ -444,6 +493,10 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | proposals/proposal_runtest_tests_for_members.md | PROPOSED, gated | ordered against 4.3 (`TestRunEngine`) | none |
 | proposals/closed/proposal_tool_error_code_taxonomy.md | SUPERSEDED 2026-12-04 | 0.3 | done: folded into plan_render_hints_at_top_layer (Q24, D24, D25) |
 | findings/finding_core_change_cost_causes_and_non_split_remedies.md | OPEN | 3 | its "one owner per idiom" remedies need a layer |
+| proposals/proposal_result_status_and_code_on_the_wire.md | PROPOSED 2026-10-24 | 4.1e | fold in: status and cause key on the wire |
+| proposals/proposal_envelope_field_promotion.md | partly built (field renames, `isError`); old field names | 4.1e | fold in; background for the flat wire |
+| proposals/proposal_csharp15_union_types_for_tool_payloads.md | PROPOSED 2026-11-26, needs .NET 11 / C# 15 | 4.1e | keep for multi-shape success payloads only; no success-versus-error union |
+| proposals/closed/proposal_structuredcontent_rollout.md | closed 2026-09-22 (no `outputSchema`, typed DTOs kept) | 4.1e | background: the declared result type does not reach the wire |
 
 ## Appendix D - Coverage ledger (findings of the design session and their owners)
 
@@ -469,3 +522,9 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | `ChangeNamespace` limits (cref case, single pass), `MoveType` cannot move into an existing file, `MoveFile` namespace update unbuilt | INBOX and TODO.md lines | tool follow-ups; 0.1 reports what it meets |
 | Unowned INBOX lines in these themes (Git blob reads in Tools.Basic, rejected-filter hint and test, `RestoreState` text, runtime-toolset callability, hint goldens pinning git version, `suite: fast` hiding an `[Explicit]` test, closest-window score as text) | INBOX | 0.3 triage |
 | Lesson for the splitting reference: expect masked coupling; record each instance as a finding with its own step or proposal | Decision, 2026-11-26 | 4.3 closing step |
+| Build and RunTest set both `SuccessData` and `ErrorData`; the doc comments say exactly one is set | `WorkspaceBuildTestService.cs:481, 557`; `SentinelCallToolResult.cs:275, 391` | 4.2b; doc comments 4.1e |
+| A failed test run is `isError:false` with `outcome: TestsFailed`; a failed build is `isError:true` | `WorkspaceBuildTestService.cs:577`, `:481` | 4.2b |
+| Payload and envelope disagree: health report `hasMoreData`; read `isComplete` after a marshaller cut; `GenerateToStringSafe` payload `isError` returned as success; unmapped write refusals give `isError:false`; ScanTools failure text in `successData`; ReadFile `hasMoreData` false while the rest is stored | `IntelligenceTools.cs:55-59`; `ToolResultMarshaller.cs:266`; `CodeTransformTools.cs:1372-1377`; `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`; `ScanTools.cs:694, 798, 842, 905`; `WorkspaceFileEditService.cs:1043, 1084` | 4.1e |
+| Transport fields set by hand per tool: `workspaceVersion` (about 24 stamps), `hasMoreData` (13), `totalRecords` meaning page total or a domain count | 2026-12-04 inventory | 4.1e |
+| One fact repeated in several envelope fields (Search: `totalRecords`, `listSummary.totalCount`, `statusMessage`, `warningDetails`) | `WorkspaceReadNavigationService.cs:1309-1328` | 4.1e |
+| `TakeEnvelopeWarning()` is one-shot and runs in a property initializer, so the first envelope constructed takes the launch warning, sent or not (hypothesis) | `SentinelCallToolResult.cs:298` | 4.1e |
