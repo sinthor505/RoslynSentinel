@@ -1,6 +1,6 @@
 # Plan: Continue the move from PersistentWorkspaceManager to FakeWorkspaceManager in tests
 
-**Status:** APPROVED 2026-12-05. Swaps 36 test files and 7 mixed files to the fake; ready for `/implement-plan`.
+**Status:** IN PROGRESS 2026-12-05. Step 1 baseline recorded; swaps 36 test files and 7 mixed files to the fake.
 
 ## Problem
 Remainder of [plan_test_workspace_fake_migration](plan_test_workspace_fake_migration.md) (source doc). At HEAD
@@ -406,7 +406,23 @@ behaviour, 72 stay real, 13 load from disk, 10 mixed, 1 commented out only. Corr
 swappable AsyncBatch tests read from disk; the fake never sets `PostImages`.
 
 ## Progress
-Not started.
+Step 1 baseline, 2026-12-05, HEAD `19227cc1`, `suite: "full"`:
+
+| Project (`RoslynSentinel.`) | Passed | Failed | Skipped | Duration |
+|---|---|---|---|---|
+| Tests | 1084 | 0 | 2 | 0m44s |
+| Tests.Engines.Basic | 2741 | 0 | 2 | 0m51s |
+| Tests.Engines.Advanced | 1405 | 1 | 0 | 0m22s |
+| Tests.Asyncify | 151 | 0 | 0 | 0m18s |
+| Tests.Battery.Basic | 237 | 0 | 0 | 0m35s |
+| Tests.Git | 1182 | 0 | 83 | 5m54s |
+| Tests.Server | 1210 | 0 | 34 | 1m55s |
+| Tests.Tools.Advanced | 548 | 0 | 0 | 0m38s |
+| Tests.Tools.Basic | 2613 | 0 | 2 | 2m33s |
+| Tests.Tools.Basic.BuildRunTest | 122 | 0 | 0 | 3m15s |
+
+The one failure, `SolutionWideFunctionalTests.GetComprehensiveHealthReport_Timeout_ShouldReturnPartial`, passed when
+run alone (timing flake, not fixed here).
 
 ## Deferred files
 None yet.
