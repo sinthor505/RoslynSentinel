@@ -13,7 +13,8 @@ namespace RoslynSentinel.Tests.Fakes;
 // In-memory IWorkspaceManager test double. Prefer FakeWorkspaceManager.ReadOnly() / ReadWrite(); or pass the WorkspaceAccess explicitly: ReadOnly refuses
 // ApplyProposedChangesAsync (it throws and counts RejectedWriteAttempts) and suits a test that never applies edits;
 // ReadWrite applies edits to the in-memory solution and suits a test that does.
-// Apply, the scoped-operation ledger and pre-apply validation are implemented. Breakers, symbol resolution (except ResolveFromWireAsync, which uses SymbolResolver), load and
+// Apply, the scoped-operation ledger, pre-apply validation, and the manual and automatic breakers (forwarded to the real breaker classes) are implemented.
+// The bare ICircuitBreaker view, symbol resolution (except ResolveFromWireAsync, which uses SymbolResolver), load and
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
@@ -23,6 +24,8 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     private readonly ScopedOperationLedgerEngine _ledger = new();
 
     private readonly MutationCircuitBreaker _mutationBreaker = new(NullLogger.Instance);
+
+    private readonly OrientationCircuitBreaker _orientationBreaker = new(NullLogger.Instance, OrientationBreakerOptions.TripThreshold);
 
     // Mirrors PersistentWorkspaceManager's observed-content ledger (per-agent key); not the scoped operation ledger.
     private readonly ConcurrentDictionary<(string AgentKey, FilePathWrapper Path), string> _observedHashes = new();
@@ -374,13 +377,13 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     void IManualCircuitBreaker.Reset() => _mutationBreaker.Reset();
     bool IManualCircuitBreaker.IsTripped() => _mutationBreaker.IsTripped();
     string? IManualCircuitBreaker.StateMessage() => _mutationBreaker.StateMessage();
-    bool IAutomaticCircuitBreaker.RecordSearchOutcome(int matchCount) => throw new NotImplementedException();
-    bool IAutomaticCircuitBreaker.IsTripped() => throw new NotImplementedException();
-    string? IAutomaticCircuitBreaker.StateMessage() => throw new NotImplementedException();
-    string? IAutomaticCircuitBreaker.StateMessage(Func<string, bool>? isCallable) => throw new NotImplementedException();
-    void IAutomaticCircuitBreaker.Reset() => throw new NotImplementedException();
+    bool IAutomaticCircuitBreaker.RecordSearchOutcome(int matchCount) => _orientationBreaker.RecordSearchOutcome(matchCount);
+    bool IAutomaticCircuitBreaker.IsTripped() => _orientationBreaker.IsTripped();
+    string? IAutomaticCircuitBreaker.StateMessage() => _orientationBreaker.StateMessage();
+    string? IAutomaticCircuitBreaker.StateMessage(Func<string, bool>? isCallable) => _orientationBreaker.StateMessage(isCallable);
+    void IAutomaticCircuitBreaker.Reset() => _orientationBreaker.Reset();
 
-    // Really implemented rather than a throw-stub, unlike the two breakers above: apply paths
+    // Local stand-in, not the real unrecoverable breaker (the two breakers above forward to the real classes): apply paths
     // running against this fake trip it on a blob-write failure, and the fake has no solution root
     // so blob writes legitimately don't happen. Throwing here would turn "no blob owed" into a
     // NotImplementedException from inside every fake-backed apply test. State is exposed so a test
