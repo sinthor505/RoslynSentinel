@@ -3,7 +3,7 @@
 // harness-registered surface wins over the startup default; a stale hidden-name registry entry does not hide or accept
 // anything once a controller is registered; and a toolset tool added at runtime is stripped by the same surface. Same
 // in-process host shape as ToolSurfaceControllerTests (claude-lean, controller over the host), plus a stream client for
-// the call-time checks. Tools are patched at creation, so SchemaOptions must be set before a host is built.
+// the call-time checks. Each harness registers its own ParameterSurface, so no test writes SchemaOptions.
 using System.IO.Pipelines;
 using System.Text.Json;
 
@@ -24,24 +24,11 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 [Category("ToolClassRegistry")]
 public class ToolSurfaceParameterTests
 {
     private const string ClaudeLeanMode = "claude-lean";
     private const string LeanValidateOnApply = "validateOnApply";
-
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
-    {
-        // Process-static: the profile and explicit hidden list, and the hidden-name registry.
-        SchemaOptions.Configure([]);
-    }
 
     private sealed class Harness : IDisposable
     {
@@ -61,16 +48,13 @@ public class ToolSurfaceParameterTests
         public void Dispose() => Host.Dispose();
     }
 
-    // Builds a claude-lean host (not started). A harness surface, when given, is registered before the tool registration
-    // so its TryAdd keeps it; without one the tool registration builds the startup default on first resolve.
+    // Builds a claude-lean host (not started). The harness surface (Full with no hidden names when none is given) is
+    // registered before the tool registration so its TryAdd keeps it.
     private static Harness BuildHarness(ParameterSurface? harnessSurface = null)
     {
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
-        if (harnessSurface is not null)
-        {
-            services.AddSingleton(harnessSurface);
-        }
+        services.AddSingleton(harnessSurface ?? Surface(SchemaProfile.Full));
 
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ClaudeLeanMode };
         var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -90,6 +74,9 @@ public class ToolSurfaceParameterTests
 
         return new Harness(hostBuilder.Build(), clientToServer, serverToClient);
     }
+
+    private static ParameterSurface Surface(SchemaProfile profile, params string[] hiddenParameters) =>
+        new(ToolParameterSurfaceOptions.From(profile, hiddenParameters));
 
     private static async Task<T> WithClientAsync<T>(Harness harness, Func<McpClient, Task<T>> action)
     {
@@ -162,23 +149,21 @@ public class ToolSurfaceParameterTests
     [Test]
     public void Snapshot_HiddenParameterGroups_NameTheWinningRule()
     {
-        SchemaOptions.Configure(["--schema-profile=lean"]);
-        using var harness = BuildHarness();
+        using var harness = BuildHarness(Surface(SchemaProfile.Lean));
 
         var current = harness.Host.Services.GetRequiredService<ToolSurfaceController>().Current;
 
         var group = current.HiddenParameterGroups?.FirstOrDefault(g => g.Parameter == LeanValidateOnApply);
         Assert.That(group, Is.Not.Null, "The lean profile should produce a hidden group for validateOnApply.");
         Assert.That(group!.Source, Is.EqualTo(ParameterRuleSource.Profile));
-        Assert.That(group.Origin, Is.EqualTo("--schema-profile=lean"));
+        Assert.That(group.Origin, Is.EqualTo(ToolParameterSurfaceOptions.LeanProfileOrigin));
         Assert.That(group.Tools, Does.Contain("ReplaceSnippet"));
     }
 
     [Test]
     public void Snapshot_UnmatchedHideRules_ListsMisspeltHideParam()
     {
-        SchemaOptions.Configure(["--hide-params=validateOnAply"]);
-        using var harness = BuildHarness();
+        using var harness = BuildHarness(Surface(SchemaProfile.Full, "validateOnAply"));
 
         var current = harness.Host.Services.GetRequiredService<ToolSurfaceController>().Current;
 
@@ -189,18 +174,16 @@ public class ToolSurfaceParameterTests
     [Test]
     public void TwoHostsInOneProcess_SnapshotRowsArePerHost()
     {
-        // Host A is fully resolved (tools built, snapshot read) before host B's options are configured: tool build is lazy.
-        SchemaOptions.Configure(["--hide-params=validateOnApply"]);
-        using var hostA = BuildHarness();
+        // Host A is fully resolved (tools built, snapshot read) before host B is built: tool build is lazy.
+        using var hostA = BuildHarness(Surface(SchemaProfile.Full, "validateOnApply"));
         var controllerA = hostA.Host.Services.GetRequiredService<ToolSurfaceController>();
         Assert.That(hostA.Host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection, Is.Not.Empty);
         var rowA = controllerA.Current.Find("ReplaceSnippet");
         Assert.That(rowA, Is.Not.Null);
         Assert.That(rowA!.HiddenParameters, Does.Contain("validateOnApply"));
 
-        // There is no reset between the hosts: the per-host snapshot alone must decide host B's row.
-        SchemaOptions.Configure([]);
-        using var hostB = BuildHarness();
+        // Host B has its own surface in the same process: the per-host snapshot alone must decide host B's row.
+        using var hostB = BuildHarness(Surface(SchemaProfile.Full));
         var rowB = hostB.Host.Services.GetRequiredService<ToolSurfaceController>().Current.Find("ReplaceSnippet");
 
         Assert.That(rowB, Is.Not.Null);

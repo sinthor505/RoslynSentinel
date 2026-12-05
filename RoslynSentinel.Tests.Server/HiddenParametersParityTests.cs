@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
@@ -21,23 +22,10 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 [Category("ToolClassRegistry")]
 public class HiddenParametersParityTests
 {
     private const string HiddenParametersPatchName = "HiddenParameters";
-
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
-    {
-        // Same reset as ToolSchemaPatchPipelineTests: profile and explicit hidden list, hidden-name registry.
-        SchemaOptions.Configure(Array.Empty<string>());
-    }
 
     // Startup configs x host flavor x mode set. The last config's "validateOnAply" is kept verbatim from the stage D brief.
     private static IEnumerable<TestCaseData> ParityCases()
@@ -69,10 +57,11 @@ public class HiddenParametersParityTests
         }
     }
 
-    // Builds a host (not started). Unlike the pipeline fixture this does not touch SchemaOptions; Capture configures once per case.
-    private static IHost BuildParityHost(bool advanced, string[] modes, Action<IServiceCollection>? customize)
+    // Builds a host (not started). The case's surface is registered before the tool registration so its TryAdd keeps it.
+    private static IHost BuildParityHost(bool advanced, string[] modes, ParameterSurface surface, Action<IServiceCollection>? customize)
     {
         var services = new ServiceCollection();
+        services.AddSingleton(surface);
         if (advanced)
         {
             services.AddRoslynSentinelEnginesAdvanced();
@@ -108,23 +97,28 @@ public class HiddenParametersParityTests
     }
 
     // Builds host A (default registration) and host B (HiddenParameters patch removed) for one case and captures the data both tests
-    // compare. Tool build is lazy and reads SchemaOptions, so A's collection and controller Current are read before B is built, and
-    // the hidden list is read right after Configure. Nothing reconfigures between the two hosts.
+    // compare. The case's args are parsed here without configuring SchemaOptions; each host gets its own surface from them.
     private static (Dictionary<string, string> Listed, Dictionary<string, (string Expected, List<string> Removed)> Oracle, ToolSurfaceSnapshot Snapshot) Capture(
         string[] startupArgs, bool advanced, string[] modes)
     {
-        SchemaOptions.Configure(startupArgs);
-#pragma warning disable CS0618 // obsolete from stage D Step 7; this oracle keeps reading it
-        IReadOnlyList<string> hidden = SchemaOptions.EffectiveHiddenParameters();
-#pragma warning restore CS0618
+        StartupArgs parsedArgs = StartupArgs.Parse(startupArgs);
+        SchemaProfile profile = SchemaOptions.ProfileSetting.Read(parsedArgs, _ => null).Value;
+        IReadOnlySet<string> hiddenParameters = SchemaOptions.HiddenParametersSetting.Read(parsedArgs, _ => null).Value;
 
-        using var hostA = BuildParityHost(advanced, modes, customize: null);
+        // The expected set: the lean list when Lean, then the explicit names not already in it.
+        IReadOnlyList<string> leanHidden = profile == SchemaProfile.Lean ? SchemaOptions.LeanHiddenParameters : [];
+        IReadOnlyList<string> hidden = leanHidden
+            .Concat(hiddenParameters.OrderBy(n => n, StringComparer.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        using var hostA = BuildParityHost(advanced, modes, new ParameterSurface(ToolParameterSurfaceOptions.From(profile, hiddenParameters)), customize: null);
         var listed = hostA.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!
             .ToDictionary(tool => tool.ProtocolTool.Name, tool => tool.ProtocolTool.InputSchema.GetRawText(), StringComparer.Ordinal);
         ToolSurfaceSnapshot snapshot = hostA.Services.GetRequiredService<ToolSurfaceController>().Current;
 
         var withoutHiddenPatch = DefaultToolSchemaPatches.All.Where(p => p.Name != HiddenParametersPatchName).ToList();
-        using var hostB = BuildParityHost(advanced, modes, services =>
+        using var hostB = BuildParityHost(advanced, modes, new ParameterSurface(ToolParameterSurfaceOptions.From(profile, hiddenParameters)), services =>
         {
             services.RemoveAll<IToolSchemaPatch>();
             foreach (var patch in withoutHiddenPatch)
