@@ -1,5 +1,6 @@
 namespace RoslynSentinel.Tests;
 
+// TODO Only WorkingDirectoryLeakGuardTests still calls this class; delete both (and fix the detector's message).
 public static class WorkingDirectoryLeakGuard
 {
     /// <summary>
