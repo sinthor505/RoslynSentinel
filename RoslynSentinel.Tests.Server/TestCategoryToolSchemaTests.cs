@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
@@ -19,15 +20,12 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // SchemaOptions is process-wide static state
 public class TestCategoryToolSchemaTests
 {
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "TestCategories" };
 
     private static async Task<T> WithClientAsync<T>(Func<McpClient, Task<T>> body)
     {
-        SchemaOptions.Configure([]);
-
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
@@ -36,6 +34,7 @@ public class TestCategoryToolSchemaTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, [])));
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());

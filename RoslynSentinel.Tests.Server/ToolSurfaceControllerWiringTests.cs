@@ -16,7 +16,6 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 [Category("ToolClassRegistry")]
 public class ToolSurfaceControllerWiringTests
 {
@@ -24,18 +23,6 @@ public class ToolSurfaceControllerWiringTests
     private const string ClaudeMode = "claude";
     private const string GitSet = "git";
     private const string GitRemoteTool = "GitRemote";
-
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
-    {
-        // Process-static: the profile and explicit hidden list, and the hidden-name registry.
-        SchemaOptions.Configure([]);
-    }
 
     // Builds a host for the given mode (not started), the same way ToolSurfaceControllerTests.BuildHarness does.
     private static IHost BuildHost(string mode)
@@ -46,6 +33,7 @@ public class ToolSurfaceControllerWiringTests
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { mode };
         var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, [])));
         mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());

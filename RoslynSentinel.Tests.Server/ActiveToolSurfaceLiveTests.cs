@@ -13,7 +13,6 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 [Category("ToolClassRegistry")]
 public class ActiveToolSurfaceLiveTests
 {
@@ -21,18 +20,6 @@ public class ActiveToolSurfaceLiveTests
 
     // ListSolutionItems is in the on-demand projectAdmin set; claude-lean does not serve it at startup.
     private const string ListSolutionItemsTool = "ListSolutionItems";
-
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
-    {
-        // Process-static: the profile and explicit hidden list, and the hidden-name registry.
-        SchemaOptions.Configure([]);
-    }
 
     // Builds a claude-lean host (not started), the same way ToolSurfaceControllerTests.BuildHarness does.
     private static IHost BuildHost()
@@ -43,6 +30,7 @@ public class ActiveToolSurfaceLiveTests
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ClaudeLeanMode };
         var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, [])));
         mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
