@@ -4,6 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -15,8 +16,6 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 /// nothing. Control: the plain engine passes the same call, so the refusal is the normalizer's doing.
 /// </summary>
 [TestFixture]
-// Runs exclusively: the leak guard wipes top-level *.cs in the shared working directory, which would delete files parallel fixtures in this assembly are using (AssemblyInfo.cs sets ParallelScope.Fixtures).
-[NonParallelizable]
 public class MoveMemberToolCollateralRefusalTests
 {
     private const string Eol = "\r\n";
@@ -58,8 +57,7 @@ public class MoveMemberToolCollateralRefusalTests
     [SetUp]
     public void Setup()
     {
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
     }
 
     [TearDown]
@@ -71,7 +69,6 @@ public class MoveMemberToolCollateralRefusalTests
             System.IO.Directory.Delete(_projectDir, recursive: true);
         }
         _projectDir = null;
-        WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
     }
 
     private void SetRefactorSource()
@@ -279,7 +276,7 @@ public class MoveMemberToolCollateralRefusalTests
         var result = await tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", callSiteFixups: fixups, oldMember: MoveMemberOldMember.remove);
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
-        var callerText = System.IO.File.ReadAllText(System.IO.Path.Combine(_projectDir, CallerFileName));
+        var callerText = await ReadCommittedText(CallerFileName);
         Assert.That(callerText, Does.Contain("new Counter().Count(\"test\", true)"), "The caller must call the moved member through a new zero-argument receiver");
         Assert.That(callerText, Does.Not.Contain("a.Count("), "The local-receiver call must no longer go through the source instance");
     }
@@ -303,6 +300,7 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(_projectDir, FileName)), Is.EqualTo(InstanceSourceText), "A refused move must not change Refactor.cs on disk");
         Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(_projectDir, CallerFileName)), Is.EqualTo(CallerText), "A refused move must not change Caller.cs on disk");
         Assert.That(await ReadCommittedText(FileName), Is.EqualTo(InstanceSourceText), "A refused move must not change the committed source text");
+        Assert.That(await ReadCommittedText(CallerFileName), Is.EqualTo(CallerText), "A refused move must not change the committed caller text");
     }
 
     [Test]
