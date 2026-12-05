@@ -19,6 +19,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
@@ -77,6 +79,8 @@ public class ToolSurfaceParameterTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes, include);
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

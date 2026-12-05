@@ -10,6 +10,8 @@ using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -27,6 +29,8 @@ public class ToolTelemetryFilterOrderTests
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsBasic(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" });
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -55,6 +59,8 @@ public class ToolTelemetryFilterOrderTests
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsBasic(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" });
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

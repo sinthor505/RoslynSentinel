@@ -13,6 +13,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -44,6 +46,8 @@ public class SurfaceAwareHintsArgumentValidatorTests
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
         mcpBuilder.WithTools<HintSurfaceProbeTool>();
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

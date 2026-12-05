@@ -15,6 +15,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
 
+using RoslynSentinel.Tests.Fakes;
+
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
@@ -56,6 +58,8 @@ public class ToolSchemaPatchPipelineTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         customize?.Invoke(services);
 
