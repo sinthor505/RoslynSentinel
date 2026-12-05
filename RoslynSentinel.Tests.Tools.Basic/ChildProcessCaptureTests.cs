@@ -302,6 +302,7 @@ public class ChildProcessCaptureTests
     }
 
     [Test]
+    [NonParallelizable] // writes Environment.SetEnvironmentVariable
     public async Task RunAsync_Request_Environment_SetsAndRemovesVariables()
     {
         Environment.SetEnvironmentVariable("RS_CPC_REMOVE", "present");

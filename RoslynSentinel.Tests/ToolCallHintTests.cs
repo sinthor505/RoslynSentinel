@@ -5,6 +5,7 @@ using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Tests;
 
 [TestFixture]
+[NonParallelizable] // writes ToolCallHint.Current
 public class ToolCallHintTests
 {
     private const string SearchSchema = """{"type":"object","properties":{"reason":{"type":"string"},"mode":{"type":"string","enum":["symbol","text","references"]},"query":{"type":"string"},"maxResults":{"type":"integer"}},"required":["reason","mode"]}""";

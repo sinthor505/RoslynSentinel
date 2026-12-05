@@ -80,6 +80,7 @@ public class FakeWorkspaceManagerAccessTests
     }
 
     [Test]
+    [NonParallelizable] // writes Environment.SetEnvironmentVariable
     public async Task ReadOnly_WithAuditEnvironmentVariable_AppendsTestNameToAuditFile()
     {
         // The audit env var is process-wide, so it is restored in finally. Other parallel tests that refuse

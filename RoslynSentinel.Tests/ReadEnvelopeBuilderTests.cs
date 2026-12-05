@@ -6,26 +6,6 @@ namespace RoslynSentinel.Tests;
 [TestFixture]
 public class ReadEnvelopeBuilderTests
 {
-    private int _originalReadWholeMaxLines;
-    private int _originalOutlineAvailableMinLines;
-    private int _originalMaxReturnedLines;
-
-    [SetUp]
-    public void Setup()
-    {
-        _originalReadWholeMaxLines = ReadEnvelopeThresholds.ReadWholeMaxLines;
-        _originalOutlineAvailableMinLines = ReadEnvelopeThresholds.OutlineAvailableMinLines;
-        _originalMaxReturnedLines = ReadEnvelopeThresholds.MaxReturnedLines;
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        ReadEnvelopeThresholds.ReadWholeMaxLines = _originalReadWholeMaxLines;
-        ReadEnvelopeThresholds.OutlineAvailableMinLines = _originalOutlineAvailableMinLines;
-        ReadEnvelopeThresholds.MaxReturnedLines = _originalMaxReturnedLines;
-    }
-
     [Test]
     public void BuildForWholeFile_FileAtOrBelowReadWholeMax_IsCompleteWithFullRange()
     {

@@ -2,6 +2,7 @@ namespace RoslynSentinel.Tests;
 
 [TestFixture]
 [Category("ParameterSurface")]
+[NonParallelizable] // writes SchemaOptions.Configure
 public class ParameterSurfaceTests
 {
     [TearDown]

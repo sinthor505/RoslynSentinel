@@ -3,6 +3,7 @@ using RoslynSentinel.Common.Lifecycle;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
+[NonParallelizable] // writes LaunchBuildMarker.ResetEnvelopeWarningForTests
 public class LaunchBuildMarkerTests
 {
     [SetUp]

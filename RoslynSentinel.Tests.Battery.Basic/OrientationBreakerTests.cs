@@ -24,6 +24,7 @@ using RoslynSentinel.Tests.Support.Basic;
 namespace RoslynSentinel.Tests.Battery.Basic;
 
 [TestFixture]
+[NonParallelizable] // writes OrientationBreakerOptions.Configure
 public class OrientationBreakerTests
 {
     // These tests assert exact trip-at-3 behavior; pin the threshold explicitly rather than
