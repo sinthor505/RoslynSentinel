@@ -6,6 +6,7 @@ using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace RoslynSentinel.Tests.Fakes;
 
@@ -20,6 +21,8 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
+
+    private readonly MutationCircuitBreaker _mutationBreaker = new(NullLogger.Instance);
 
     // Mirrors PersistentWorkspaceManager's observed-content ledger (per-agent key); not the scoped operation ledger.
     private readonly ConcurrentDictionary<(string AgentKey, FilePathWrapper Path), string> _observedHashes = new();
@@ -319,7 +322,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         Interlocked.Increment(ref _workspaceVersion);
         return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: $"Applied {succeeded.Count} file(s) in memory.", WorkspaceInSync: true, PreImages: preImages);
     }
-    public BatchResultSummary? CheckBreaker() => throw new NotImplementedException();
+    public BatchResultSummary? CheckBreaker() => _mutationBreaker.CheckBreaker();
     // Always under limit -> tests exercising real rate-limit behavior use their own IRateLimiter (see RunTestTests).
     public string? CheckRateLimit(string toolName, int defaultLimit) => null;
     public void ClearExternalFileChanges() => throw new NotImplementedException();
@@ -329,9 +332,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public void Dispose()
     {
     }
-    public string GetBreakerDirective() => throw new NotImplementedException();
-    public string GetBreakerSeverity() => throw new NotImplementedException();
-    public BreakerStatusReport GetBreakerStatus() => throw new NotImplementedException();
+    public string GetBreakerDirective() => _mutationBreaker.GetBreakerDirective();
+    public string GetBreakerSeverity() => _mutationBreaker.GetBreakerSeverity();
+    public BreakerStatusReport GetBreakerStatus() => _mutationBreaker.GetBreakerStatus();
     public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
     public List<string> GetExternalFileChanges() => [];
@@ -364,13 +367,13 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     // Throws like the other overloads: a silent no-op let a test that loads a fixture into the fake pass with nothing loaded.
     public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, CancellationToken cancellationToken = default) =>
         throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");
-    public void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped) => throw new NotImplementedException();
+    public void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped) => _mutationBreaker.RecordBatchOutcome(succeeded, failed, rolledBack, skipped);
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     bool ICircuitBreaker.IsTripped() => throw new NotImplementedException();
     string? ICircuitBreaker.StateMessage() => throw new NotImplementedException();
-    void IManualCircuitBreaker.Reset() => throw new NotImplementedException();
-    bool IManualCircuitBreaker.IsTripped() => throw new NotImplementedException();
-    string? IManualCircuitBreaker.StateMessage() => throw new NotImplementedException();
+    void IManualCircuitBreaker.Reset() => _mutationBreaker.Reset();
+    bool IManualCircuitBreaker.IsTripped() => _mutationBreaker.IsTripped();
+    string? IManualCircuitBreaker.StateMessage() => _mutationBreaker.StateMessage();
     bool IAutomaticCircuitBreaker.RecordSearchOutcome(int matchCount) => throw new NotImplementedException();
     bool IAutomaticCircuitBreaker.IsTripped() => throw new NotImplementedException();
     string? IAutomaticCircuitBreaker.StateMessage() => throw new NotImplementedException();
