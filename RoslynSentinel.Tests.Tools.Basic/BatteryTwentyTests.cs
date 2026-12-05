@@ -42,7 +42,12 @@ public class BatteryTwentyTests
     public void Setup()
     {
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
+        Wire();
+    }
+
+    private void Wire()
+    {
         _config = TestEngines.SentinelConfiguration();
         _diffEngine = TestEngines.DiffEngine();
         _validationEngine = TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
@@ -51,6 +56,14 @@ public class BatteryTwentyTests
         _workspaceTools = TestTools.WorkspaceTools(
             _workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), WriteToolAdviceHelper.WithAllToolsExposed());
         _wholeFileWriteTools = TestTools.WholeFileWriteTools(_workspaceManager, _workspaceTools, _validationEngine, _diffEngine, NullLogger<WholeFileWriteTools>.Instance, TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+    }
+
+    // For tests whose behaviour the fake does not implement (RetryFailedChangesAsync, the real apply summary text).
+    private void UseRealManager()
+    {
+        _workspaceManager.Dispose();
+        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        Wire();
     }
 
     [TearDown]
@@ -519,6 +532,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containingType: "Nope");
 
         Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("ignores:"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.Exception));
     }
 
 
@@ -732,7 +746,7 @@ public class BatteryTwentyTests
             Path.Combine(root, "TestProj", "TestProj.csproj"),
             files.Select(f => (f.relativePath, f.source, Path.Combine(root, f.relativePath))).ToArray());
         _workspaceManager.SetTestSolution(solution);
-        ((PersistentWorkspaceManager)_workspaceManager).SolutionPath = Path.Combine(root, "Test.slnx");
+        _workspaceManager.SolutionPath = Path.Combine(root, "Test.slnx");
     }
 
 
@@ -897,6 +911,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.LoadSolutionTool(reason: "test message", "fake_path.sln");
         Assert.That(!result.IsError, Is.False, "nonexistent solution path should not succeed");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty, "should carry an error message");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
     // --- ListWorkspaceSolutionsTool ---
@@ -1052,6 +1067,7 @@ public class BatteryTwentyTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult()
     {
+        UseRealManager();
         SetSource(SimpleSource, "Test.cs");
         var result = await _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply, changes: new Dictionary<string, string>());
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"Summary\":\"Applied changes to 0 file(s) successfully (0 delete(s)). 0 failures.\""));
@@ -1062,6 +1078,7 @@ public class BatteryTwentyTests
     [Test]
     public async Task RetryFailedChanges_NoFailedChanges_ReturnsResult()
     {
+        UseRealManager();
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.RetryFailedChangesTool(reason: "test message");
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("No matching failed changes found in cache to retry.")); // TODO engine: nothing is retried; this passes on the no-op summary alone
