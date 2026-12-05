@@ -22,7 +22,6 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
@@ -41,11 +40,6 @@ public class OrientationBreakerFilterTests
     [SetUp]
     public async Task SetUp()
     {
-        // This fixture asserts exact trip-at-3 behavior against a real server; pin the threshold
-        // explicitly rather than relying on OrientationBreakerOptions' own default (10), which is
-        // tuned for interactive use.
-        OrientationBreakerOptions.Configure(["--orientation-breaker-threshold", "3"]);
-
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "OrientationBreakerFilterTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_solutionDirectory);
 
@@ -58,7 +52,8 @@ public class OrientationBreakerFilterTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
-        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        // This fixture asserts trip-at-3 behaviour; the fake pins the threshold to 3.
+        services.AddWorkspaceRoles(new FakeWorkspaceManager(WorkspaceAccess.ReadWrite, orientationBreakerThreshold: 3));
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)

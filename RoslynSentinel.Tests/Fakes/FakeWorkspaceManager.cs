@@ -30,16 +30,17 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     // Forwarded to the real class, like the other two breakers.
     private readonly UnrecoverableCircuitBreaker _unrecoverableBreaker = new(NullLogger.Instance);
 
-    private readonly OrientationCircuitBreaker _orientationBreaker = new(NullLogger.Instance, OrientationBreakerOptions.TripThreshold);
+    private readonly OrientationCircuitBreaker _orientationBreaker;
 
     private readonly ToolCallRateLimiter _rateLimiter = new();
 
     // Mirrors PersistentWorkspaceManager's observed-content ledger (per-agent key); not the scoped operation ledger.
     private readonly ConcurrentDictionary<(string AgentKey, FilePathWrapper Path), string> _observedHashes = new();
 
-    public FakeWorkspaceManager(WorkspaceAccess access)
+    public FakeWorkspaceManager(WorkspaceAccess access, int? orientationBreakerThreshold = null)
     {
         Access = access;
+        _orientationBreaker = new(NullLogger.Instance, orientationBreakerThreshold ?? OrientationBreakerOptions.TripThreshold);
     }
 
     public void RecordObserved(FilePathWrapper path, string text) => _observedHashes[(ToolCallContext.Current?.AgentId ?? "", path)] = ContentFingerprint.Compute(text);
