@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 
@@ -45,9 +46,14 @@ public class AsyncBatchEngineFlagOutcomeTests
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _tempDir = Path.Combine(Path.GetTempPath(), "AsyncBatchEngineFlagOutcomeTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
+        Wire();
+    }
+
+    private void Wire()
+    {
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(
@@ -59,6 +65,14 @@ public class AsyncBatchEngineFlagOutcomeTests
             Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager),
             new MigrationLedger(),
             NullLogger<AsyncBatchEngine>.Instance);
+    }
+
+    // The write-refused tests need the real disk write (a read-only target) and its rollback, which the fake does not do.
+    private void UseRealManager()
+    {
+        _workspaceManager.Dispose();
+        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        Wire();
     }
 
     [TearDown]
@@ -85,6 +99,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     [Test, CancelAfter(60000)]
     public async Task RunBridgeBatch_ValidationFails_FlagWriteRefused_MessageDoesNotClaimFlag()
     {
+        UseRealManager();
         var lf = BrokenBridgeSource.Replace("\r\n", "\n");
         SetSource(workspaceText: lf.Replace("\n", "\r\n"), diskText: lf);
 
@@ -124,7 +139,7 @@ public class AsyncBatchEngineFlagOutcomeTests
         var message = result.Skipped[0].Reason;
         Assert.That(message, Does.StartWith("Validation produced"));
         Assert.That(message, Does.EndWith("; flagged NeedsManualReview"));
-        Assert.That(File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")), Does.Contain("NeedsManualReview"),
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!, Does.Contain("NeedsManualReview"),
             "The flag write succeeded, so the file on disk must carry the NeedsManualReview flag.");
     }
 
@@ -171,7 +186,7 @@ public class AsyncBatchEngineFlagOutcomeTests
         Assert.That(message, Does.StartWith("CT-add validation failed"));
         Assert.That(message, Does.EndWith("; flagged NeedsManualReview"),
             "The flag write succeeded, so the skip message must report it.");
-        Assert.That(File.ReadAllText(path), Does.Contain("NeedsManualReview"),
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(path))!, Does.Contain("NeedsManualReview"),
             "The message claims the flag was written, so the file on disk must carry NeedsManualReview.");
     }
 
@@ -180,6 +195,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     [Test, CancelAfter(60000)]
     public async Task RunBridgeBatch_CtAddValidationFails_FlagWriteRefused_MessageDoesNotClaimFlagged()
     {
+        UseRealManager();
         var source = """
             using System.Threading.Tasks;
 
@@ -279,7 +295,7 @@ public class AsyncBatchEngineFlagOutcomeTests
         Assert.That(message, Does.StartWith("Body-rewrite validation failed"));
         Assert.That(message, Does.EndWith("; flagged NeedsManualReview"),
             "The flag write succeeded, so the skip message must report it.");
-        Assert.That(File.ReadAllText(path), Does.Contain("NeedsManualReview"),
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(path))!, Does.Contain("NeedsManualReview"),
             "The message claims the flag was written, so the file on disk must carry NeedsManualReview.");
     }
 
@@ -288,6 +304,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     [Test, CancelAfter(60000)]
     public async Task RunBridgeBatch_BodyRewriteValidationFails_FlagWriteRefused_MessageDoesNotClaimFlagged()
     {
+        UseRealManager();
         var source = """
             using System.Threading;
             using System.Threading.Tasks;
@@ -348,6 +365,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     [Test, CancelAfter(60000)]
     public async Task PropagateCtBatch_WriteRefused_FileReportedFailedNotApplied()
     {
+        UseRealManager();
         var source = """
             using System.Threading;
             using System.Threading.Tasks;
@@ -395,6 +413,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     [Test, CancelAfter(60000)]
     public async Task RunUpliftBatch_WriteRefused_CallerSkippedNotUplifted()
     {
+        UseRealManager();
         var source = """
             using System.Threading;
             using System.Threading.Tasks;
@@ -467,6 +486,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     [Test, CancelAfter(60000)]
     public async Task PropagateCtBatch_ValidationFails_FlagWriteRefused_MethodNotListedAsFlagged()
     {
+        UseRealManager();
         var source = """
             using System.Threading;
             using System.Threading.Tasks;
@@ -528,6 +548,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     [Test, CancelAfter(60000)]
     public async Task RunUpliftBatch_ValidationFails_FlagWriteRefused_MessageDoesNotClaimFlagged()
     {
+        UseRealManager();
         var source = """
             public class TripService
             {
@@ -598,7 +619,7 @@ public class AsyncBatchEngineFlagOutcomeTests
         var message = result.Skipped[0].Reason;
         Assert.That(message, Does.StartWith("Validation produced"));
         Assert.That(message, Does.EndWith("; flagged NeedsManualReview"));
-        Assert.That(File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")), Does.Contain("NeedsManualReview"),
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!, Does.Contain("NeedsManualReview"),
             "The flag write succeeded, so the file on disk must carry the NeedsManualReview flag.");
     }
 
@@ -617,7 +638,8 @@ public class AsyncBatchEngineFlagOutcomeTests
         Assert.That(reason, Does.Contain("matches 2 declarations"), reason);
         Assert.That(reason, Does.Contain(reasonMustName), reason);
         Assert.That(reason, Does.Not.Contain("contextSnippet"), "The batch has no contextSnippet parameter to suggest.");
-        Assert.That(File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")), Is.EqualTo(lf), "The file must stay untouched.");
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!, Is.EqualTo(lf), "The file must stay untouched.");
+        Assert.That(_workspaceManager.WorkspaceVersion, Is.EqualTo(0), "Nothing may be applied.");
     }
 
     // TryTransformCallerAsync caller pick: class A and class B both declare Run() and both call the bridge. The batch
@@ -670,7 +692,7 @@ public class AsyncBatchEngineFlagOutcomeTests
         Assert.That(result.Uplifted.Select(u => u.CallerType), Is.EquivalentTo(new[] { "FirstCaller", "SecondCaller" }));
         Assert.That(result.Uplifted.Select(u => u.CallerAsyncMethod), Is.All.EqualTo("RunAsync"));
 
-        var onDisk = File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")).Replace("\r\n", "\n");
+        var onDisk = (await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!.Replace("\r\n", "\n");
         Assert.That(System.Text.RegularExpressions.Regex.Count(onDisk, @"async Task<int> RunAsync\("), Is.EqualTo(2),
             "Each caller class must gain its own RunAsync overload.");
         Assert.That(onDisk, Does.Contain("await service.LoadTripsAsync(1, cancellationToken)"));
@@ -732,7 +754,8 @@ public class AsyncBatchEngineFlagOutcomeTests
         Assert.That(result.Skipped[0].Reason, Does.Contain("already uplifted"), result.Skipped[0].Reason);
         Assert.That(result.Skipped[0].Reason, Does.Not.Contain("matches 2 declarations"), result.Skipped[0].Reason);
         Assert.That(result.Skipped[0].CallerType, Is.EqualTo("Caller"));
-        Assert.That(File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")), Is.EqualTo(lf), "The file must stay untouched.");
+        Assert.That((await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!, Is.EqualTo(lf), "The file must stay untouched.");
+        Assert.That(_workspaceManager.WorkspaceVersion, Is.EqualTo(0), "Nothing may be applied.");
     }
 
     // RewriteCallerAsyncBodyAsync pick: the caller's class has no RunAsync, so the bridge adds one, but another class
@@ -784,7 +807,7 @@ public class AsyncBatchEngineFlagOutcomeTests
         Assert.That(result.Uplifted, Has.Count.EqualTo(1));
         Assert.That(result.Uplifted[0].CallerType, Is.EqualTo("Caller"));
 
-        var onDisk = File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")).Replace("\r\n", "\n");
+        var onDisk = (await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!.Replace("\r\n", "\n");
         Assert.That(onDisk, Does.Contain("""
             public class OtherService
             {
@@ -872,7 +895,7 @@ public class AsyncBatchEngineFlagOutcomeTests
 
         Assert.That(result.Skipped, Is.Empty, string.Join("; ", result.Skipped.Select(s => s.Reason)));
         Assert.That(result.Applied, Has.Count.EqualTo(1));
-        var onDisk = File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")).Replace("\r\n", "\n");
+        var onDisk = (await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!.Replace("\r\n", "\n");
         Assert.That(onDisk, Does.Contain("""
             public class OtherService
             {
@@ -922,7 +945,7 @@ public class AsyncBatchEngineFlagOutcomeTests
 
         Assert.That(result.Skipped, Is.Empty, string.Join("; ", result.Skipped.Select(s => s.Reason)));
         Assert.That(result.Applied, Has.Count.EqualTo(2));
-        var onDisk = File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")).Replace("\r\n", "\n");
+        var onDisk = (await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!.Replace("\r\n", "\n");
         Assert.That(System.Text.RegularExpressions.Regex.Count(onDisk, @"async Task<int> GetTripsAsync\("), Is.EqualTo(2),
             "Each class must gain its own GetTripsAsync overload.");
     }
@@ -975,7 +998,7 @@ public class AsyncBatchEngineFlagOutcomeTests
 
         Assert.That(result.Skipped, Is.Empty, string.Join("; ", result.Skipped.Select(s => s.Reason)));
         Assert.That(result.Applied, Has.Count.EqualTo(2));
-        var onDisk = File.ReadAllText(Path.Combine(_tempDir, "TripService.cs")).Replace("\r\n", "\n");
+        var onDisk = (await _workspaceManager.ReadCommittedTextAsync(Path.Combine(_tempDir, "TripService.cs")))!.Replace("\r\n", "\n");
         Assert.That(System.Text.RegularExpressions.Regex.Count(onDisk, @"GetTripsAsync\(int companyId, CancellationToken cancellationToken = default\)"), Is.EqualTo(2),
             "Both classes' GetTripsAsync must gain a CancellationToken parameter.");
     }
