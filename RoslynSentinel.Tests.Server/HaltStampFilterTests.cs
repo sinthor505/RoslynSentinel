@@ -12,6 +12,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -88,6 +89,7 @@ public class HaltStampFilterTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         if (registerResetMutationBreakerProbe)
         {
             mcpBuilder.WithTools<ResetMutationBreakerProbeTool>();
@@ -128,7 +130,9 @@ public class HaltStampFilterTests
 
     private static JsonObject ParseBody(string text) => JsonNode.Parse(text)!.AsObject();
 
-    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the real workspace manager and points SolutionPath at the temp directory.
+    private static FakeWorkspaceManager ManagerOf(IHost host) => (FakeWorkspaceManager)host.Services.GetRequiredService<IWorkspaceManager>();
+
+    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the fake workspace manager and points SolutionPath at the temp directory.
     private void SetInMemorySolution(IWorkspaceManager workspace)
     {
         var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
@@ -159,7 +163,7 @@ public class HaltStampFilterTests
         Assert.That(body["sessionHaltRecovery"]?.GetValue<string>(), Is.Not.Null.And.Not.Empty);
     }
 
-    private static void TripMutationBreaker(PersistentWorkspaceManager manager)
+    private static void TripMutationBreaker(FakeWorkspaceManager manager)
     {
         for (var i = 0; i < 8; i++)
         {
@@ -184,7 +188,7 @@ public class HaltStampFilterTests
     [Test]
     public async Task UnrecoverableTripped_AllowedCall_IsStampedWithUnrecoverableKind()
     {
-        var manager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
+        var manager = ManagerOf(_host);
         ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
 
         var (result, text) = await CallHealthAsync(_client);
@@ -205,7 +209,7 @@ public class HaltStampFilterTests
     [Test]
     public async Task UnrecoverableTripped_RefusedCall_IsStampedWrapper_WithOriginalRefusalAsMessage()
     {
-        var manager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
+        var manager = ManagerOf(_host);
         ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
         var refusal = ((IUnrecoverableBreaker)manager).StateMessage();
 
@@ -226,7 +230,7 @@ public class HaltStampFilterTests
     [Test]
     public async Task UnrecoverableTripped_ExternalFileDriftCall_IsStamped_BecauseSkipAppliesOnlyToDriftKind()
     {
-        var manager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
+        var manager = ManagerOf(_host);
         ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
 
         var (result, text) = await CallAsync(_client, "ExternalFileDrift", new() { ["reason"] = "test message", ["operation"] = "Status" });
@@ -240,7 +244,7 @@ public class HaltStampFilterTests
     [Test]
     public async Task MutationBreakerTripped_WithoutResetTool_RecoverySaysStopAndReport()
     {
-        var manager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
+        var manager = ManagerOf(_host);
         TripMutationBreaker(manager);
 
         var (result, text) = await CallHealthAsync(_client);
@@ -257,7 +261,7 @@ public class HaltStampFilterTests
     public async Task MutationBreakerTripped_WithResetToolRegistered_RecoveryNamesResetMutationBreaker()
     {
         (_probeHost, _probeClient) = await StartHostAsync(registerResetMutationBreakerProbe: true);
-        var manager = _probeHost.Services.GetRequiredService<PersistentWorkspaceManager>();
+        var manager = ManagerOf(_probeHost);
         TripMutationBreaker(manager);
 
         var (result, text) = await CallHealthAsync(_probeClient);
@@ -271,11 +275,11 @@ public class HaltStampFilterTests
     [Test]
     public async Task OrientationBreakerTripped_RefusedCall_RecoveryIsTheBreakersStateMessage()
     {
-        var manager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
+        var manager = ManagerOf(_host);
         var tripped = false;
         for (var i = 0; i < 50 && !tripped; i++)
         {
-            tripped = manager.RecordSearchOutcome(0);
+            tripped = ((IAutomaticCircuitBreaker)manager).RecordSearchOutcome(0);
         }
 
         Assert.That(tripped, Is.True, "Zero-match searches should have tripped the orientation breaker.");

@@ -11,6 +11,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -18,8 +19,8 @@ namespace RoslynSentinel.Tests.Server;
 /// Coverage for the stale-workspace call-tool filter (<c>AddWorkspaceStaleStampFilter</c>): while a workspace reload
 /// failure is latched it stamps <c>workspaceStale</c>, <c>workspaceStaleReason</c> and <c>workspaceStaleRecovery</c> onto
 /// the response, and stamps nothing otherwise. Modelled on <see cref="HaltStampFilterTests"/> (real in-process
-/// <see cref="McpClient"/>/<see cref="McpServer"/> pair); the failure is latched through the internal
-/// <c>RecordReloadFailure</c> seam (InternalsVisibleTo from Common). See
+/// <see cref="McpClient"/>/<see cref="McpServer"/> pair); the failure is latched by setting
+/// <see cref="FakeWorkspaceManager.ReloadFailure"/> (the manager's own recording is covered elsewhere). See
 /// docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md (slice 3).
 /// </summary>
 [TestFixture]
@@ -48,6 +49,7 @@ public class WorkspaceStaleStampFilterTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -83,7 +85,7 @@ public class WorkspaceStaleStampFilterTests
         }
     }
 
-    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the real workspace manager and points SolutionPath at the temp directory.
+    // Installs an in-memory ContosoOrders.Core project (no MSBuild load) on the fake workspace manager and points SolutionPath at the temp directory.
     private void SetInMemorySolution(IWorkspaceManager workspace)
     {
         var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
@@ -95,6 +97,8 @@ public class WorkspaceStaleStampFilterTests
         workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject(
             "ContosoOrders.Core", Path.Combine(projectDirectory, "ContosoOrders.Core.csproj"), docs));
     }
+
+    private FakeWorkspaceManager ManagerOfHost() => (FakeWorkspaceManager)_host.Services.GetRequiredService<IWorkspaceManager>();
 
     private async Task<(CallToolResult Result, string Text)> CallHealthAsync()
     {
@@ -118,27 +122,30 @@ public class WorkspaceStaleStampFilterTests
     [Test]
     public async Task LatchedReloadFailure_Response_IsStampedWithReasonAndRecovery()
     {
-        var manager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
-        var failure = new InvalidOperationException("project file is not well-formed");
-        manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Broken.csproj", failure, oldWorkspaceKept: true);
-        var latched = manager.ReloadFailure;
-        Assert.That(latched, Is.Not.Null, "precondition: the failure must be latched");
+        var latched = new WorkspaceReloadFailure(
+            WorkspaceReloadTriggerKind.ProjectFileChange, "Broken.csproj", DateTime.UtcNow, 1, true, "InvalidOperationException: project file is not well-formed");
+        ManagerOfHost().ReloadFailure = latched;
 
         var (result, text) = await CallHealthAsync();
 
         Assert.That(result.IsError, Is.Not.True, $"Got: {text}");
         var body = JsonNode.Parse(text)!.AsObject();
         Assert.That(body["workspaceStale"]?.GetValue<bool>(), Is.True, $"workspaceStale missing in: {text}");
-        Assert.That(body["workspaceStaleReason"]?.GetValue<string>(), Is.EqualTo(WorkspaceStaleText.Reason(latched!)));
+        Assert.That(body["workspaceStaleReason"]?.GetValue<string>(), Is.EqualTo(WorkspaceStaleText.Reason(latched)));
         Assert.That(body["workspaceStaleRecovery"]?.GetValue<string>(), Is.EqualTo(WorkspaceStaleText.Recovery));
     }
 
     [Test]
     public async Task FailureClearedBeforeTheCall_Response_IsNotStamped()
     {
-        var manager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
-        manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Broken.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
-        manager.ClearReloadFailure();
+        var manager = ManagerOfHost();
+        manager.ReloadFailure = new WorkspaceReloadFailure(
+            WorkspaceReloadTriggerKind.ProjectFileChange, "Broken.csproj", DateTime.UtcNow, 1, true, "InvalidOperationException: boom");
+
+        // Precondition: while latched the response is stamped, so the absence asserted below is caused by the clear.
+        var (_, latchedText) = await CallHealthAsync();
+        Assert.That(latchedText, Does.Contain("workspaceStale"));
+        manager.ReloadFailure = null;
 
         var (result, text) = await CallHealthAsync();
 

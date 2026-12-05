@@ -1,7 +1,7 @@
 // Real MCP client/server round-trip coverage for the orientation breaker request filter
 // registered in ServiceRegistrationExtensionsBasic.AddRoslynSentinelToolsBasic (see
 // docs/current/plan-orientation-breaker.md). Unlike OrientationBreakerTests.cs (which calls
-// PersistentWorkspaceManager's breaker interfaces directly), this drives genuine JSON-RPC
+// a workspace manager's breaker interfaces directly, with no server), this drives genuine JSON-RPC
 // tool calls through the full filter chain, so it also proves the filter itself -> not just
 // the breaker state machine -> behaves correctly: short-circuiting non-allowlisted tools while
 // tripped, letting allowlisted tools through, and auto-resetting on success.

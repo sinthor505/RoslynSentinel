@@ -95,6 +95,10 @@ public class ErrorPolicySymbolNotFoundPipelineTests
 
         Assert.That(result.IsError, Is.True, "A missing method must come back as an error result.");
         Assert.That(result.Content.Count, Is.EqualTo(1), "Off mode must not add a trailing text block.");
+
+        // The error must be the real symbol miss, not some other failure that also yields one block.
+        using var body = JsonDocument.Parse(result.Content.OfType<TextContentBlock>().Single().Text);
+        Assert.That(body.RootElement.GetProperty("errorData").GetProperty("errorCode").GetString(), Is.EqualTo("NotFound"));
     }
 
     private async Task StartHostAsync(string errorPolicyMode)

@@ -13,6 +13,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -51,6 +52,9 @@ public class AgentIdentityFilterTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        // The fake has no edit attribution ledger; the identity filter reads its current sequence through this role.
+        services.AddSingleton<IEditAttributionLedgerProvider>(new StubEditAttributionLedgerProvider());
         mcpBuilder.WithTools<AgentIdentityProbeTool>();
 
         var hostBuilder = Host.CreateApplicationBuilder();
@@ -130,9 +134,9 @@ public class AgentIdentityFilterTests
     [Test]
     public async Task StartSeq_IsTheEditAttributionSeqAtCallStart()
     {
-        var workspaceManager = _host.Services.GetRequiredService<PersistentWorkspaceManager>();
-        workspaceManager.EditAttributions.Append("x.cs", null, EditAttributionOp.Write, null);
-        workspaceManager.EditAttributions.Append("x.cs", null, EditAttributionOp.Write, null);
+        var ledgers = _host.Services.GetRequiredService<IEditAttributionLedgerProvider>();
+        ledgers.EditAttributions.Append("x.cs", null, EditAttributionOp.Write, null);
+        ledgers.EditAttributions.Append("x.cs", null, EditAttributionOp.Write, null);
 
         var result = await CallProbeAsync(Args());
 

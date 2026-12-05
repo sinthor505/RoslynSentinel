@@ -10,6 +10,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -82,6 +83,7 @@ public class ToolArgumentCaseNormalizationTests
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         // Registered purely to give the schema-level-collision case a real tool to call - no
         // shipped RoslynSentinel tool declares two parameters that collide case-insensitively, so
         // that scenario can only be exercised against a purpose-built one.
@@ -305,7 +307,7 @@ public class ToolArgumentCaseNormalizationTests
             $"The repair must be reported as 'treated as apply'. Got: {text}");
         Assert.That(text, Does.Contain("Use 'apply' in future calls"),
             $"The repair note must tell the caller the canonical spelling. Got: {text}");
-        Assert.That(File.ReadAllText(_seededFilePath), Does.Contain("// invoked"),
+        Assert.That(await _workspace.ReadCommittedTextAsync(_seededFilePath), Does.Contain("// invoked"),
             "The edit must actually have been written under the repaired action.");
     }
 
