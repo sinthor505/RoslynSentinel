@@ -67,6 +67,8 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
     /// several worlds can be built in turn over the same on-disk solution.
     /// <paramref name="fullToolSchema"/> false (default) hides validateOnApply from every tool schema the world lists and refuses validateOnApply:false;
     /// true offers the full schema. <c>SchemaOptions.Profile</c> is deliberately untouched.
+    /// <paramref name="loadSolution"/> false is for tests that only list tools or exercise request filters: the in-memory fake
+    /// manager replaces the real one and no solution is loaded (<paramref name="afterLoad"/> must then be null).
     /// If any step throws, the partly built world is disposed before the exception propagates.
     /// </summary>
     public static async Task<ModelEvalMcpEnvironment> CreateAsync(
@@ -77,12 +79,18 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
         CancellationToken cancellationToken,
         Action<IMcpServerBuilder, IServiceCollection>? configureToolSurface = null,
         RoslynSentinel.Tests.TestSolutionFixture? borrowedFixture = null,
-        bool fullToolSchema = false)
+        bool fullToolSchema = false,
+        bool loadSolution = true)
     {
+        if (!loadSolution && afterLoad is not null)
+        {
+            throw new ArgumentException("afterLoad needs a loaded solution (loadSolution: true).", nameof(afterLoad));
+        }
+
         var environment = new ModelEvalMcpEnvironment();
         try
         {
-            await environment.InitializeAsync(sampleDirectory, restorePackages, beforeLoad, afterLoad, configureToolSurface, borrowedFixture, fullToolSchema, cancellationToken);
+            await environment.InitializeAsync(sampleDirectory, restorePackages, beforeLoad, afterLoad, configureToolSurface, borrowedFixture, fullToolSchema, loadSolution, cancellationToken);
             return environment;
         }
         catch
@@ -100,6 +108,7 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
         Action<IMcpServerBuilder, IServiceCollection>? configureToolSurface,
         RoslynSentinel.Tests.TestSolutionFixture? borrowedFixture,
         bool fullToolSchema,
+        bool loadSolution,
         CancellationToken cancellationToken)
     {
         // restorePackages: ContosoOrders.Tests needs restore assets or a solution-scope build reports CS0246 for every Xunit file
@@ -139,6 +148,12 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
             configureToolSurface(mcpBuilder, services);
         }
 
+        if (!loadSolution)
+        {
+            // Registered after the tool surface: the last registration wins.
+            services.AddWorkspaceRoles(RoslynSentinel.Tests.Fakes.FakeWorkspaceManager.ReadWrite());
+        }
+
         var hostBuilder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         hostBuilder.Services.AddLmStudioAgentClient(client =>
         {
@@ -161,7 +176,11 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
             await beforeLoad(_fixture, workspaceManager, cancellationToken);
         }
 
-        await workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, cancellationToken);
+        if (loadSolution)
+        {
+            await workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, cancellationToken);
+        }
+
         if (afterLoad is not null)
         {
             await afterLoad(_fixture, workspaceManager, cancellationToken);

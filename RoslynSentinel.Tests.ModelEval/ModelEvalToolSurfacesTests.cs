@@ -28,7 +28,8 @@ public class ModelEvalToolSurfacesTests
             beforeLoad: null,
             afterLoad: null,
             TestContext.CurrentContext.CancellationToken,
-            configureToolSurface: ModelEvalToolSurfaces.Basic);
+            configureToolSurface: ModelEvalToolSurfaces.Basic,
+            loadSolution: false);
 
         var tools = await environment.Client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -77,7 +78,8 @@ public class ModelEvalToolSurfacesTests
                 afterLoad: null,
                 TestContext.CurrentContext.CancellationToken,
                 configureToolSurface: ModelEvalToolSurfaces.Basic,
-                borrowedFixture: fixture);
+                borrowedFixture: fixture,
+                loadSolution: false);
 
             try
             {

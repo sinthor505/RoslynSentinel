@@ -11,6 +11,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -19,8 +20,7 @@ namespace RoslynSentinel.Tests.Engines.Advanced;
 /// Extends the harness proven in <see cref="McpTasksHarnessTests"/> (see
 /// [[project_mcp_tasks_test_harness_plan]]) to <c>BulkCommentTool</c> -> a task-eligible tool that does
 /// real work (LLM-generated doc comments applied to real files), rather than <c>McpServerFeaturesControlTool</c>' pure
-/// delay. Uses <see cref="RoslynSentinel.Tests.TestSolutionFixture"/> (a temp-directory copy of
-/// Samples/ContosoOrders) loaded through a real <c>PersistentWorkspaceManager.LoadSolutionAsync</c>,
+/// delay. Uses an <see cref="InMemoryWorkspace"/> with a small ContosoOrders.Core project
 /// and a <see cref="FakeLlmClient"/> DI override so no real LM Studio process is required and the
 /// cancellation test has a controllable delay to cancel mid-flight.
 /// </summary>
@@ -29,15 +29,26 @@ public class McpTasksHarnessBulkCommentTests
 {
     private IHost _host = null!;
     private McpClient _client = null!;
-    private RoslynSentinel.Tests.TestSolutionFixture _fixture = null!;
+    private InMemoryWorkspace _workspace = null!;
     private FakeLlmClient _fakeLlmClient = null!;
+
+    private const string CoreProjectName = "ContosoOrders.Core";
+
+    private const string CoreSource =
+        "namespace ContosoOrders.Core;\n\npublic class OrderCalculator\n{\n    public int Add(int left, int right) => left + right;\n\n    public int Double(int value) => value * 2;\n}\n";
 
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Generation" };
 
     [SetUp]
     public async Task SetUp()
     {
-        _fixture = new RoslynSentinel.Tests.TestSolutionFixture();
+        // The subject is the tasks protocol over a real tool, not the workspace manager: sources live in an in-memory
+        // solution and the tool's applies go back into it.
+        _workspace = InMemoryWorkspace.CreateTwoProject(
+            CoreProjectName,
+            [("OrderCalculator.cs", CoreSource)],
+            "ContosoOrders.Tests",
+            []);
         _fakeLlmClient = new FakeLlmClient();
 
         var clientToServer = new Pipe();
@@ -55,6 +66,7 @@ public class McpTasksHarnessBulkCommentTests
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
         mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ActiveModes);
+        services.AddWorkspaceRoles(_workspace.Manager);
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -64,9 +76,6 @@ public class McpTasksHarnessBulkCommentTests
 
         _host = hostBuilder.Build();
         _ = _host.RunAsync();
-
-        var workspaceManager = _host.Services.GetRequiredService<IWorkspaceManager>();
-        await workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, TestContext.CurrentContext.CancellationToken);
 
         var clientTransport = new StreamClientTransport(
             serverInput: clientToServer.Writer.AsStream(),
@@ -82,7 +91,7 @@ public class McpTasksHarnessBulkCommentTests
         await _client.DisposeAsync();
         await _host.StopAsync();
         _host.Dispose();
-        _fixture.Dispose();
+        _workspace.Dispose();
     }
 
     [Test]
@@ -132,15 +141,6 @@ public class McpTasksHarnessBulkCommentTests
     [Test]
     public async Task RealRun_CommentsStaleMembers_UsingFakeLlmClient()
     {
-        // Scoped to ContosoOrders.Core only: ContosoOrders.Tests references xunit via NuGet, and
-        // TestSolutionFixture copies only .sln/.csproj/.cs/.md files (no restore), so that project
-        // always has pre-existing unresolved-reference errors. BulkCommentTool's line-shifting edits
-        // (inserting [ContentHash] attributes/doc comments) then make ValidationEngine's diagnostic
-        // delta miscount those pre-existing errors as newly introduced (its dedup key includes line
-        // number, which every edit above a diagnostic shifts) -> a real latent bug in the delta
-        // comparison, but orthogonal to this harness. A real (non-dryRun) BulkCommentTool run scoped to
-        // a project that already compiles cleanly is what a realistic caller would do, and sidesteps
-        // it entirely.
         var requestParams = new CallToolRequestParams
         {
             Name = "BulkComment",
@@ -167,12 +167,12 @@ public class McpTasksHarnessBulkCommentTests
         // in InjectAttributeClassIfMissing was fooled by this and skipped real injection, so every
         // seeded [ContentHash] attribute failed to compile (CS0246) and the whole seed-phase batch ->
         // then every Phase 2 per-file apply -> was rejected by validation, producing zero comments.
-        var workspaceManager = _host.Services.GetRequiredService<IWorkspaceManager>();
-        await _fixture.AddFileToSolution(
-            workspaceManager,
-            Path.Combine("ContosoOrders.Core", "ContentHashAttribute.cs"),
+        var project = _workspace.Manager.CurrentSolution!.Projects.Single(p => p.Name == CoreProjectName);
+        var decoy = project.AddDocument(
+            "ContentHashAttribute.cs",
             "namespace ContosoOrders.Core;\n\npublic static class NotTheRealAttribute\n{\n    public static string Unrelated() => \"decoy\";\n}\n",
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
+            filePath: _workspace.PathOf(Path.Combine(CoreProjectName, "ContentHashAttribute.cs")));
+        _workspace.Manager.SetTestSolution(decoy.Project.Solution);
 
         var requestParams = new CallToolRequestParams
         {

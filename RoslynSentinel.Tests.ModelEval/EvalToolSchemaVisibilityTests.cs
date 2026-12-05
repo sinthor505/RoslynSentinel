@@ -178,7 +178,8 @@ public class EvalToolSchemaVisibilityTests
             beforeLoad: null,
             afterLoad: null,
             TestContext.CurrentContext.CancellationToken,
-            fullToolSchema: fullToolSchema);
+            fullToolSchema: fullToolSchema,
+            loadSolution: false);
 
     private static async Task<IList<McpClientTool>> ListToolsAsync(ModelEvalMcpEnvironment environment) =>
         await environment.Client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
