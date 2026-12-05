@@ -39,7 +39,7 @@ public abstract class WorkingDirectoryLeakDetector
             Assert.Fail(
                 "A test wrote a source file with a bare relative path into the working directory: "
                 + string.Join(", ", leaked)
-                + ". Use a unique temp dir and PathOf instead (see WorkingDirectoryLeakGuard).");
+                + ". Use a unique temp dir and PathOf instead.");
         }
     }
 

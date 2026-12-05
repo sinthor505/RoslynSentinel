@@ -154,6 +154,7 @@ or turn number; unverified causes are hypotheses. Load the `failure-analysis` sk
 - Writing a blocker, finding, proposal, issue, design, plan, idea or reference doc: follow
   `docs/current/templates/README.md` (folder, filename, template); never read existing docs for style.
 - ASCII-only punctuation in comments, docs, commit messages and prompts; non-ASCII becomes mojibake.
+- Deleting reusable code: log it in `docs/current/references/reference_removed_code.md`, same commit.
 - Exclude `*/Worktree/` folders (PlanStepRunner harness clones) from diffs, searches and reviews.
 - Test, eval, run, log and scratch output goes under the scratch root (`ROSLYNSENTINEL_SCRATCH_ROOT`, default
   `..\RoslynSentinel-ScratchDir`; resolvers `ScratchRoot`, `scripts\roslynsentinel-scratch.ps1`), never in the repo.

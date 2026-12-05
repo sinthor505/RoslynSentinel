@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## WorkingDirectoryLeakGuard had no callers - resolved (2026-12-05)
+
+INBOX 2026-12-05 09:25: the guard had no caller left but its own tests, and the leak detector's message still pointed to it. Guard and tests deleted, message fixed - [removed code](references/reference_removed_code.md)
+
+Evidence: last commit containing it ac862f41; no remaining text match for WorkingDirectoryLeakGuard in .cs files
+
 ## Move tests onto FakeWorkspaceManager (remainder) - resolved (2026-12-05)
 
 Move tests off PersistentWorkspaceManager onto FakeWorkspaceManager, remainder (2026-12-05) - first round done (plans/plan_test_workspace_fake_migration.md); left: new delegating fake members, 36 whole-file and 7 mixed-file swaps, two working-directory writers, path tests moved down; effort L - [plan](plans/closed/plan_test_workspace_fake_migration_remainder.md)

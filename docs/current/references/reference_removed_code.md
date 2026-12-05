@@ -1,0 +1,43 @@
+# Reference: removed code that someone might want back
+
+**Status:** CURRENT 2026-12-05. Verified against the first entry's deletion.
+
+## Purpose
+Consult before writing a helper, tool or script that may have existed before. Add an entry when deleting a class,
+tool, script or feature that someone might want back, in the same commit as the deletion. Routine refactoring
+does not get an entry.
+
+## How it works
+One `###` entry per removal under Entries, newest first:
+
+```
+### <Name>
+- Removed: <yyyy-MM-dd>
+- Was: <file paths>
+- Did: <one or two sentences>
+- Why removed: <reason>
+- Bring back if: <the condition that would make it useful again>
+- Last commit containing it: <hash>
+```
+
+Record the last commit that still had the code, not the removing commit: it is known before the deletion, so the
+entry and the deletion go in one commit.
+
+## Usage
+To read removed code: `Git(operation: log, paths: "<file>")` gives the removing commit (the newest entry), and
+`Git(operation: show, ref: "<removing commit>", paths: "<file>")` shows the whole removed file as `-` lines.
+
+## Gotchas
+`Git(operation: show)` does not accept the `<hash>:<path>` form.
+
+## Entries
+
+### WorkingDirectoryLeakGuard
+- Removed: 2026-12-05
+- Was: `RoslynSentinel.Tests/WorkingDirectoryLeakGuard.cs`, `RoslynSentinel.Tests/WorkingDirectoryLeakGuardTests.cs`
+- Did: `DeleteLeakedSourceFiles()` deleted every top-level `.cs` file in the process working directory, so a later
+  test would not read a stale file left by a disk-writing tool. Callers had to be `[NonParallelizable]`.
+- Why removed: no callers outside its own tests after the move to `FakeWorkspaceManager`;
+  `WorkingDirectoryLeakDetector` fails a fixture that leaks instead.
+- Bring back if: a test cannot redirect where a tool writes bare relative paths.
+- Last commit containing it: ac862f41
