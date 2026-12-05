@@ -223,6 +223,12 @@ function Get-TestProjectDirs([string]$SourceRoot, [string]$Project) {
         $dirs = @(Get-ChildItem -LiteralPath $SourceRoot -Directory -Recurse -Depth 2 -ErrorAction SilentlyContinue |
                 Where-Object { $_.Name -eq $Project -and $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })
     }
+    if ($dirs.Count -eq 0) {
+        # Folder name differs from the csproj name: take the folder(s) holding "<Project>.csproj".
+        $dirs = @(Get-ChildItem -LiteralPath $SourceRoot -File -Recurse -Depth 2 -Filter "$Project.csproj" -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } |
+                ForEach-Object { $_.Directory })
+    }
     return $dirs
 }
 
