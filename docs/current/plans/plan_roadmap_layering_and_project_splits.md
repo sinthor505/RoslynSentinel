@@ -5,7 +5,7 @@ commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
-- Next: Phase 4.1c (git hints), in design 2026-12-03; Phase 4.2. Phase 5.2 closed 2026-12-03.
+- Next: Phase 4.1c (git hints), plan APPROVED 2026-12-05; Phase 4.2. Phase 5.2 closed 2026-12-03.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below. Phase 4.1e
   (result envelope ownership and flat wire) added 2026-12-04; its proposal is not written.
 - Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
@@ -233,7 +233,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: M to L
 
 ### Phase 4.1c - Git hints converge onto the fact channel (layering proposal, D-Q101)
-- Doc: [plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md) (DRAFT, in design 2026-12-03).
+- Doc: [plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md) (APPROVED 2026-12-05).
 - Depends on: Phase 4.1r; must finish before Phase 5 ends.
 - Effect: same information, not identical text (owner, 2026-12-03); new Git goldens pin the new text.
 - Change: `GitHint` implements `IEngineHint` and becomes public; keys name situations; the inline `[[hint:Key]]` tokens and the slot map
@@ -484,7 +484,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_services_docs_engine_pilot.md | IMPLEMENTED 2026-12-02 | 4.1 | done; the first user of the Services layer |
 | plans/closed/plan_services_exception_channel_pilot.md | IMPLEMENTED 2026-12-02 (close e608373b) | 4.1b | done; 4.1c and 4.2 unblocked |
 | plans/plan_render_hints_at_top_layer.md | built 2026-12-04 (3760249e) | 4.1r | done |
-| plans/plan_git_hints_onto_fact_channel.md | DRAFT 2026-12-03 | 4.1c | design |
+| plans/plan_git_hints_onto_fact_channel.md | APPROVED 2026-12-05 | 4.1c | implement |
 | plans/plan_stateless_http_toolset_enablement.md | APPROVED, not started | ordered against 4.2 | run before or after, not during |
 | references/reference_tool_error_text_facts_options_policy.md | CURRENT | 3 | rule 2 states which layer holds the callable check |
 | findings/finding_engine_layer_anonymous_and_untyped_returns.md | OPEN | 3, then 5 | `RefactoringToolHelpers` returns the tool envelope from Engines.Basic |
