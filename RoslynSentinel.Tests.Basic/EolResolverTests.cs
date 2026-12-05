@@ -2,7 +2,7 @@ using RoslynSentinel.Common.LineEndings;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// TODO Mutates static EolPolicyOptions via Configure in a parallel (non-NP) fixture; races any concurrent reader of EolPolicyOptions.Mode. Fix with a scoped override or [NonParallelizable].
+[NonParallelizable] // mutates the process-wide EolPolicyOptions via Configure (readers: EolFileWriter, EolPrePass, ServerStatusTools); a scoped override is proposed in proposals/proposal_scoped_static_options_overlay.md
 public class EolResolverTests
 {
     [TearDown]
