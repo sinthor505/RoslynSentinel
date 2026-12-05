@@ -37,28 +37,44 @@ public sealed record ToolParameterSurfaceOptions(IReadOnlyList<ParameterVisibili
     /// <summary>Options with no rules.</summary>
     public static ToolParameterSurfaceOptions Empty { get; } = new([]);
 
+    /// <summary>Origin recorded on rules that come from the lean schema profile.</summary>
+    public const string LeanProfileOrigin = "--schema-profile=lean";
+
+    /// <summary>Origin recorded on rules that come from the hide list (flag or environment variable).</summary>
+    public const string HideListOrigin = "--hide-params / ROSLYNSENTINEL_HIDE_PARAMS";
+
+    /// <summary>
+    /// Builds options from an explicit profile and hidden-name list: the lean list as Profile rules when profile is Lean,
+    /// then each hidden name through ParseHideList as EnvOrFlag rules (ordinal order): a "Tool.param" entry is
+    /// tool-scoped, any other entry is an unscoped literal. Reads no startup statics for profile or hidden names.
+    /// </summary>
+    /// <param name="profile">The schema profile to apply.</param>
+    /// <param name="hiddenParameters">The hidden parameter entries, as supplied by the caller.</param>
+    /// <returns>The parameter surface options for the given inputs.</returns>
+    public static ToolParameterSurfaceOptions From(SchemaProfile profile, IReadOnlyCollection<string> hiddenParameters)
+    {
+        var rules = new List<ParameterVisibilityRule>();
+        if (profile == SchemaProfile.Lean)
+        {
+            foreach (var name in SchemaOptions.LeanHiddenParameters)
+            {
+                rules.Add(new ParameterVisibilityRule(null, name, ParameterVisibility.Hide, ParameterRuleSource.Profile, LeanProfileOrigin));
+            }
+        }
+
+        // A dotted "Tool.param" entry scopes to that tool; any other entry is an unscoped literal (ParseHideList).
+        rules.AddRange(ParseHideList(string.Join(",", hiddenParameters.OrderBy(n => n, StringComparer.Ordinal)), ParameterRuleSource.EnvOrFlag, HideListOrigin));
+
+        return new ToolParameterSurfaceOptions(rules);
+    }
+
     /// <summary>
     /// Builds options from startup state: the lean list as Profile rules when SchemaOptions.Profile is Lean, then each
     /// SchemaOptions.HiddenParameters entries through ParseHideList as EnvOrFlag rules (ordinal order): a "Tool.param"
     /// entry is tool-scoped, any other entry is an unscoped literal. Reads the statics when called.
     /// </summary>
     /// <returns>The startup parameter surface options.</returns>
-    public static ToolParameterSurfaceOptions FromStartup()
-    {
-        var rules = new List<ParameterVisibilityRule>();
-        if (SchemaOptions.Profile == SchemaProfile.Lean)
-        {
-            foreach (var name in SchemaOptions.LeanHiddenParameters)
-            {
-                rules.Add(new ParameterVisibilityRule(null, name, ParameterVisibility.Hide, ParameterRuleSource.Profile, "--schema-profile=lean"));
-            }
-        }
-
-        // A dotted "Tool.param" entry scopes to that tool; any other entry is an unscoped literal (ParseHideList).
-        rules.AddRange(ParseHideList(string.Join(",", SchemaOptions.HiddenParameters.OrderBy(n => n, StringComparer.Ordinal)), ParameterRuleSource.EnvOrFlag, "--hide-params / ROSLYNSENTINEL_HIDE_PARAMS"));
-
-        return new ToolParameterSurfaceOptions(rules);
-    }
+    public static ToolParameterSurfaceOptions FromStartup() => From(SchemaOptions.Profile, SchemaOptions.HiddenParameters);
 
     /// <summary>
     /// Parses a hide list. Splits on ',' and ';', trims, and drops empties. "Tool.param" (exactly one '.', both sides

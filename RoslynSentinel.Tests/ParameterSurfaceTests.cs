@@ -153,6 +153,21 @@ public class ParameterSurfaceTests
     }
 
     [Test]
+    public void From_LeanAndHidden_BuildsBothRuleLayers()
+    {
+        var options = ToolParameterSurfaceOptions.From(SchemaProfile.Lean, new[] { "custom", "ReplaceSnippet.validateOnApply" });
+        var rules = options.Visibility;
+
+        foreach (var name in SchemaOptions.LeanHiddenParameters)
+        {
+            Assert.That(rules, Has.Some.EqualTo(new ParameterVisibilityRule(null, name, ParameterVisibility.Hide, ParameterRuleSource.Profile, ToolParameterSurfaceOptions.LeanProfileOrigin)));
+        }
+
+        Assert.That(rules, Has.Some.EqualTo(new ParameterVisibilityRule(null, "custom", ParameterVisibility.Hide, ParameterRuleSource.EnvOrFlag, ToolParameterSurfaceOptions.HideListOrigin)));
+        Assert.That(rules, Has.Some.EqualTo(new ParameterVisibilityRule("ReplaceSnippet", "validateOnApply", ParameterVisibility.Hide, ParameterRuleSource.EnvOrFlag, ToolParameterSurfaceOptions.HideListOrigin)));
+    }
+
+    [Test]
     public void AttributeHidden_GroupsToolsByWinningRule()
     {
         var pRule = HideRule(null, "p", ParameterRuleSource.Profile, "origin-p");
