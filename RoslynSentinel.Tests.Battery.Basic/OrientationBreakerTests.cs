@@ -4,8 +4,12 @@
 // manual reset only) and IAutomaticCircuitBreaker (new; trips after repeated zero-match
 // Search(mode: text) calls, auto-resets via RecordSearchOutcome/Reset()). Each interface
 // redeclares IsTripped()/StateMessage()/Reset() with its own explicit-interface-implementation
-// body on PersistentWorkspaceManager, so these tests also confirm the two breakers' state is
+// body on PersistentWorkspaceManager, so the last two tests also confirm the two breakers' state is
 // genuinely independent rather than accidentally sharing one implementation.
+//
+// The four RecordSearchOutcome_* and Reset_* tests run on FakeWorkspaceManager, which forwards
+// IAutomaticCircuitBreaker to the real OrientationCircuitBreaker. The last two tests check
+// PersistentWorkspaceManager's own breaker wiring, so they stay on the real manager.
 //
 // End-to-end coverage of the request filter that enforces the breaker (short-circuiting
 // non-allowlisted tools, calling RecordSearchOutcome/Reset()) lives in
@@ -14,6 +18,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
@@ -32,7 +37,7 @@ public class OrientationBreakerTests
     [Test]
     public void RecordSearchOutcome_BelowThreshold_DoesNotTrip()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
 
         automaticBreaker.RecordSearchOutcome(0);
@@ -45,7 +50,7 @@ public class OrientationBreakerTests
     [Test]
     public void RecordSearchOutcome_ThreeConsecutiveZeroMatches_Trips()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
 
         automaticBreaker.RecordSearchOutcome(0);
@@ -59,7 +64,7 @@ public class OrientationBreakerTests
     [Test]
     public void RecordSearchOutcome_NonZeroMatchMidStreak_ResetsStreakAndDoesNotTrip()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
 
         automaticBreaker.RecordSearchOutcome(0);
@@ -74,7 +79,7 @@ public class OrientationBreakerTests
     [Test]
     public void Reset_ClearsTrippedStateAndStreak()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var automaticBreaker = (IAutomaticCircuitBreaker)workspaceManager;
 
         automaticBreaker.RecordSearchOutcome(0);
@@ -94,6 +99,7 @@ public class OrientationBreakerTests
         Assert.That(automaticBreaker.IsTripped(), Is.False);
     }
 
+    // Real manager: the subject is PersistentWorkspaceManager's own breaker wiring.
     [Test]
     public void ManualBreaker_RenameFromResetBreakerToReset_BehavesIdenticallyToBefore()
     {
@@ -115,6 +121,7 @@ public class OrientationBreakerTests
         Assert.That(manualBreaker.GetBreakerStatus().Open, Is.False);
     }
 
+    // Real manager: the subject is PersistentWorkspaceManager's own breaker wiring.
     [Test]
     public void TwoBreakers_AreIndependent_TrippingOneDoesNotAffectTheOther()
     {
