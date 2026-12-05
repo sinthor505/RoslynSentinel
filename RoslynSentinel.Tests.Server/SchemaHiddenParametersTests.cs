@@ -21,36 +21,20 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 public class SchemaHiddenParametersTests
 {
-    private const string HideParamsEnvVar = "ROSLYNSENTINEL_HIDE_PARAMS";
-
     // WholeFileWrite registers WholeFileWriteTools (ApplyDiff). Outside claude-lean it is a plain static class, not a toolset.
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace", "Refactor", "WholeFileWrite" };
 
     private static readonly string[] LeanHidden = ["autoStage", "returnDiff", "validateOnApply", "lineBefore", "lineAfter"];
 
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
+    private static async Task<T> WithClientAsync<T>(SchemaProfile profile, string[] hiddenParameters, Func<McpClient, Task<T>> action)
     {
-        // The profile and explicit hidden list are process-static, so reset them between tests.
-        SchemaOptions.Configure([]);
-    }
-
-    private static async Task<T> WithClientAsync<T>(string[] startupArgs, Func<McpClient, Task<T>> action)
-    {
-        SchemaOptions.Configure(startupArgs);
-
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(profile, hiddenParameters)));
         services.AddRoslynSentinelEnginesBasic();
 
         var mcpBuilder = services.AddMcpServer();
@@ -80,8 +64,8 @@ public class SchemaHiddenParametersTests
         return result;
     }
 
-    private static Task<List<(string Name, JsonElement InputSchema)>> ListInputSchemasAsync(params string[] startupArgs) =>
-        WithClientAsync(startupArgs, async client =>
+    private static Task<List<(string Name, JsonElement InputSchema)>> ListInputSchemasAsync(SchemaProfile profile, params string[] hiddenParameters) =>
+        WithClientAsync(profile, hiddenParameters, async client =>
         {
             var tools = await client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
 
@@ -91,14 +75,13 @@ public class SchemaHiddenParametersTests
 
     // Same host as ListInputSchemasAsync, but also returns the host's ToolSurfaceController snapshot. The controller's
     // first read forces the snapshot build, so it is read after the client has listed tools and before the host is disposed.
-    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Common.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(params string[] startupArgs)
+    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Common.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(SchemaProfile profile, params string[] hiddenParameters)
     {
-        SchemaOptions.Configure(startupArgs);
-
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
+        services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(profile, hiddenParameters)));
         services.AddRoslynSentinelEnginesBasic();
 
         var mcpBuilder = services.AddMcpServer();
@@ -152,8 +135,8 @@ public class SchemaHiddenParametersTests
 
     // Calls ReplaceSnippet with action validate (no solution is loaded, so the tool may report its own error; the
     // assertions only look at whether the validator refused or rejected a parameter).
-    private static Task<string> CallReplaceSnippetAsync(string[] startupArgs, string reason, Dictionary<string, object?> extra) =>
-        WithClientAsync(startupArgs, async client =>
+    private static Task<string> CallReplaceSnippetAsync(SchemaProfile profile, string[] hiddenParameters, string reason, Dictionary<string, object?> extra) =>
+        WithClientAsync(profile, hiddenParameters, async client =>
         {
             var arguments = new Dictionary<string, object?>
             {
@@ -178,8 +161,8 @@ public class SchemaHiddenParametersTests
     [TestCase("ApplyDiff")]
     public async Task HideParams_ValidateOnApply_TopLevelSchemaLacksExactlyThatName(string toolName)
     {
-        var full = await ListInputSchemasAsync();
-        var hidden = await ListInputSchemasAsync("--hide-params=validateOnApply");
+        var full = await ListInputSchemasAsync(SchemaProfile.Full);
+        var hidden = await ListInputSchemasAsync(SchemaProfile.Full, "validateOnApply");
 
         var fullProperties = TopLevelProperties(SchemasFor(full, toolName).Single());
         var hiddenProperties = TopLevelProperties(SchemasFor(hidden, toolName).Single());
@@ -193,8 +176,8 @@ public class SchemaHiddenParametersTests
     [TestCase("ApplyDiff")]
     public async Task HideParams_ValidateOnApply_RequiredNoLongerListsIt(string toolName)
     {
-        var full = await ListInputSchemasAsync();
-        var hidden = await ListInputSchemasAsync("--hide-params=validateOnApply");
+        var full = await ListInputSchemasAsync(SchemaProfile.Full);
+        var hidden = await ListInputSchemasAsync(SchemaProfile.Full, "validateOnApply");
 
         var fullRequired = RequiredNames(SchemasFor(full, toolName).Single());
         var hiddenRequired = RequiredNames(SchemasFor(hidden, toolName).Single());
@@ -206,8 +189,8 @@ public class SchemaHiddenParametersTests
     [Test]
     public async Task HideParams_DoesNotTouchNestedBatchEditItemSchemas()
     {
-        var full = await ListInputSchemasAsync();
-        var hidden = await ListInputSchemasAsync("--hide-params=validateOnApply");
+        var full = await ListInputSchemasAsync(SchemaProfile.Full);
+        var hidden = await ListInputSchemasAsync(SchemaProfile.Full, "validateOnApply");
 
         var fullBatchEdits = SchemasFor(full, "ReplaceSnippet").Single().GetProperty("properties").GetProperty("batchEdits").GetRawText();
         var hiddenBatchEdits = SchemasFor(hidden, "ReplaceSnippet").Single().GetProperty("properties").GetProperty("batchEdits").GetRawText();
@@ -218,7 +201,7 @@ public class SchemaHiddenParametersTests
     [Test]
     public async Task HideParams_RegistersExactlyValidateOnApply()
     {
-        var (_, snapshot) = await ListInputSchemasWithSnapshotAsync("--hide-params=validateOnApply");
+        var (_, snapshot) = await ListInputSchemasWithSnapshotAsync(SchemaProfile.Full, "validateOnApply");
 
         var hidden = snapshot.Find("ReplaceSnippet")!.HiddenParameters;
         Assert.That(hidden, Does.Contain("validateOnApply"));
@@ -231,7 +214,8 @@ public class SchemaHiddenParametersTests
     public async Task HideParams_CallPassingValidateOnApplyFalse_IsRefused()
     {
         var text = await CallReplaceSnippetAsync(
-            ["--hide-params=validateOnApply"],
+            SchemaProfile.Full,
+            ["validateOnApply"],
             "Verify validateOnApply false is refused when hidden",
             new Dictionary<string, object?> { ["validateOnApply"] = false });
 
@@ -245,7 +229,8 @@ public class SchemaHiddenParametersTests
     public async Task HideParams_CallPassingValidateOnApplyTrue_IsNotRefused()
     {
         var text = await CallReplaceSnippetAsync(
-            ["--hide-params=validateOnApply"],
+            SchemaProfile.Full,
+            ["validateOnApply"],
             "Verify hidden validateOnApply true is accepted",
             new Dictionary<string, object?> { ["validateOnApply"] = true });
 
@@ -256,7 +241,8 @@ public class SchemaHiddenParametersTests
     public async Task HideParams_CallPassingStillVisibleReturnDiff_IsAccepted()
     {
         var text = await CallReplaceSnippetAsync(
-            ["--hide-params=validateOnApply"],
+            SchemaProfile.Full,
+            ["validateOnApply"],
             "Verify still-visible returnDiff is accepted",
             new Dictionary<string, object?> { ["returnDiff"] = true });
 
@@ -267,8 +253,8 @@ public class SchemaHiddenParametersTests
     [Test]
     public async Task HideParams_ToolScoped_HidesOnlyOnThatTool()
     {
-        var full = await ListInputSchemasAsync();
-        var scoped = await ListInputSchemasAsync("--hide-params=ReplaceSnippet.validateOnApply");
+        var full = await ListInputSchemasAsync(SchemaProfile.Full);
+        var scoped = await ListInputSchemasAsync(SchemaProfile.Full, "ReplaceSnippet.validateOnApply");
 
         var replaceFull = TopLevelProperties(SchemasFor(full, "ReplaceSnippet").Single());
         var replaceScoped = TopLevelProperties(SchemasFor(scoped, "ReplaceSnippet").Single());
@@ -285,7 +271,8 @@ public class SchemaHiddenParametersTests
     public async Task HideParams_ToolScoped_HiddenArgumentStillAccepted()
     {
         var text = await CallReplaceSnippetAsync(
-            ["--hide-params=ReplaceSnippet.validateOnApply"],
+            SchemaProfile.Full,
+            ["ReplaceSnippet.validateOnApply"],
             "Verify tool-scoped hidden validateOnApply true is accepted",
             new Dictionary<string, object?> { ["validateOnApply"] = true });
 
@@ -297,11 +284,11 @@ public class SchemaHiddenParametersTests
     public async Task NoHideParams_ValidateOnApplyFalse_IsNotRefused()
     {
         var text = await CallReplaceSnippetAsync(
+            SchemaProfile.Full,
             [],
             "Verify validateOnApply false stays accepted with nothing hidden",
             new Dictionary<string, object?> { ["validateOnApply"] = false });
 
-        Assert.That(SchemaOptions.HiddenParameters, Is.Empty);
         Assert.That(text, Does.Not.Contain("is not available for tool"), text);
     }
 
@@ -310,11 +297,11 @@ public class SchemaHiddenParametersTests
     [Test]
     public async Task LeanProfileWithHideParams_HidesTheUnion_WithoutDuplicates()
     {
-        var full = await ListInputSchemasAsync();
-        var union = await ListInputSchemasAsync("--schema-profile=lean", "--hide-params=validateOnApply,dryRun");
+        var full = await ListInputSchemasAsync(SchemaProfile.Full);
+        var union = await ListInputSchemasAsync(SchemaProfile.Lean, "validateOnApply", "dryRun");
 
         Assert.That(
-            ParameterSurface.FromStartup().Options.Visibility
+            ToolParameterSurfaceOptions.From(SchemaProfile.Lean, ["validateOnApply", "dryRun"]).Visibility
                 .Where(r => r.Action == ParameterVisibility.Hide)
                 .Select(r => r.Parameter)
                 .Distinct()
@@ -329,7 +316,7 @@ public class SchemaHiddenParametersTests
         Assert.That(TopLevelProperties(SchemasFor(union, "ReplaceSnippet").Single()), Is.EquivalentTo(expected));
     }
 
-    // ---- SchemaOptions parsing and Configure ----
+    // ---- SchemaOptions parsing (the Configure cases are in SchemaHiddenParametersConfigureTests) ----
 
     [TestCase(null, "")]
     [TestCase("", "")]
@@ -343,53 +330,5 @@ public class SchemaHiddenParametersTests
         var names = SchemaOptions.ParseHiddenParameters(raw);
 
         Assert.That(string.Join("|", names.OrderBy(n => n, StringComparer.Ordinal)), Is.EqualTo(expected));
-    }
-
-    [Test]
-    public void Configure_HideParamsFlag_SetsTheSet()
-    {
-        SchemaOptions.Configure(["--hide-params=validateOnApply,returnDiff"]);
-
-        Assert.That(SchemaOptions.HiddenParameters, Is.EquivalentTo(new[] { "validateOnApply", "returnDiff" }));
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full), "--hide-params does not select a profile.");
-    }
-
-    [Test]
-    public void Configure_Absent_LeavesNoneHidden()
-    {
-        var previous = Environment.GetEnvironmentVariable(HideParamsEnvVar);
-        try
-        {
-            Environment.SetEnvironmentVariable(HideParamsEnvVar, null);
-
-            SchemaOptions.Configure([]);
-
-            Assert.That(SchemaOptions.HiddenParameters, Is.Empty);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(HideParamsEnvVar, previous);
-        }
-    }
-
-    [Test]
-    public void Configure_EnvironmentVariable_IsUsedWhenNoFlag_AndFlagWins()
-    {
-        var previous = Environment.GetEnvironmentVariable(HideParamsEnvVar);
-        try
-        {
-            Environment.SetEnvironmentVariable(HideParamsEnvVar, "validateOnApply");
-
-            SchemaOptions.Configure([]);
-            Assert.That(SchemaOptions.HiddenParameters, Is.EquivalentTo(new[] { "validateOnApply" }));
-
-            SchemaOptions.Configure(["--hide-params=returnDiff"]);
-            Assert.That(SchemaOptions.HiddenParameters, Is.EquivalentTo(new[] { "returnDiff" }), "The flag takes precedence over the environment variable.");
-            Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(HideParamsEnvVar, previous);
-        }
     }
 }
