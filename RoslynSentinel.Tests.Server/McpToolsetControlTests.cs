@@ -4,8 +4,6 @@
 //   2. Schema parity: a tool the service builds is identical to the same tool registered at startup.
 //   3. In-process MCP host (same shape as ClaudeLeanModeTests): list_changed really reaches a client,
 //      an enabled tool is callable, dependencies of on-demand classes resolve, other modes lack the tool.
-// [NonParallelizable]: the e2e cases share process-wide statics (ToolArgumentValidator.SchemaCacheBySnapshot,
-// SchemaOptions), and one case reads them while another host is starting.
 using System.IO.Pipelines;
 using System.Text.Json;
 
@@ -26,7 +24,6 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable]
 public class McpToolsetControlTests
 {
     private const string Reason = "toolset control test call";

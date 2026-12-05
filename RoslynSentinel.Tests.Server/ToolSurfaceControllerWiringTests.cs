@@ -14,7 +14,7 @@ using RoslynSentinel.Server.Advanced;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters) and the validator schema cache (ToolArgumentValidator.SchemaCacheBySnapshot)
+[NonParallelizable] // mutates the process-wide SchemaOptions (HiddenParameters)
 [Category("ToolClassRegistry")]
 public class ToolSurfaceControllerWiringTests
 {
@@ -31,7 +31,7 @@ public class ToolSurfaceControllerWiringTests
 
     private static void ResetStatics()
     {
-        // Process-static: the profile and explicit hidden list, the hidden-name registry, and the validator's schema cache.
+        // Process-static: the profile and explicit hidden list, and the hidden-name registry.
         SchemaOptions.Configure([]);
     }
 
