@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -38,7 +39,7 @@ public class BugFixTests
     [SetUp]
     public void Setup()
     {
-        _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
         _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
@@ -74,7 +75,8 @@ public class BugFixTests
     public void GetHealthComponents_WhenMsBuildLocatorIsRegistered_ReturnsMsBuildFoundTrue()
     {
         // The test process itself has MSBuildLocator registered (tests use Roslyn workspace)
-        var components = _workspaceManager.GetHealthComponents();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var components = manager.GetHealthComponents();
         // On any system running .NET SDK (as is the case in CI and developer machines),
         // IsRegistered will be true so MsBuildFound must be true.
         Assert.That(components.MsBuildFound, Is.True, "MsBuildFound should be true when MSBuildLocator.IsRegistered is true");
@@ -832,7 +834,7 @@ public class Service
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var config = Support.Basic.TestEngines.SentinelConfiguration();
             _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
             _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
@@ -1105,7 +1107,7 @@ public class Product
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var config = Support.Basic.TestEngines.SentinelConfiguration();
             _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
         }
@@ -1229,7 +1231,7 @@ public class MyTests
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
             _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
@@ -2142,7 +2144,7 @@ public record Person(string Name) : IHasName;", "Person.cs");
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
             _asyncEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         }
@@ -2426,7 +2428,7 @@ public class TargetDto
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var config = Support.Basic.TestEngines.SentinelConfiguration();
             _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
             _performanceEngine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
@@ -2632,7 +2634,7 @@ public class OtherClass
             [SetUp]
             public void Setup()
             {
-                _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 _config = Support.Basic.TestEngines.SentinelConfiguration();
                 _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
                 _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
@@ -2796,7 +2798,7 @@ public class MyService
                 [SetUp]
                 public void Setup()
                 {
-                    _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                    _workspaceManager = FakeWorkspaceManager.ReadWrite();
                     _codeFlowEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
                 }
 
@@ -2851,7 +2853,7 @@ public class Processor
                 [SetUp]
                 public void Setup()
                 {
-                    _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                    _workspaceManager = FakeWorkspaceManager.ReadWrite();
                     _asyncOptEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
                 }
 
@@ -2906,7 +2908,7 @@ public class ItemProvider
                 [SetUp]
                 public void Setup()
                 {
-                    _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                    _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 }
 
                 [TearDown]
@@ -2973,7 +2975,7 @@ public class Math
                 [SetUp]
                 public void Setup()
                 {
-                    _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                    _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 }
 
                 [TearDown]
@@ -3052,7 +3054,7 @@ public class Processor
             [SetUp]
             public void Setup()
             {
-                _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 _config = Support.Basic.TestEngines.SentinelConfiguration();
                 _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
                 _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
@@ -3249,7 +3251,7 @@ public class Processor
             [SetUp]
             public void Setup()
             {
-                _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 var config = Support.Basic.TestEngines.SentinelConfiguration();
                 _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
                 _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
@@ -3491,7 +3493,7 @@ public class Processor
             [SetUp]
             public void Setup()
             {
-                _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 _config = Support.Basic.TestEngines.SentinelConfiguration();
                 _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
                 _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
@@ -4056,7 +4058,7 @@ public class User { public int F = Util.Double(3); }";
             [SetUp]
             public void Setup()
             {
-                _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+                _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
             }
 
@@ -4132,7 +4134,7 @@ namespace MyApp
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _engine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             // Load a minimal solution so engines can reach their "file not found" branch
@@ -4195,7 +4197,7 @@ namespace MyApp
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _engine = Battery.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", "public class Calc { public int Add(int a, int b) => a + b; }")]);
@@ -4253,7 +4255,7 @@ namespace MyApp
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Foo.cs", "public class Foo { public string Name { get; set; } }")]);
             _workspaceManager.SetTestSolution(solution);
@@ -4311,7 +4313,7 @@ namespace MyApp
         [SetUp]
         public void Setup()
         {
-            _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             _engine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, _config);
             // Load a minimal solution so the engine reaches the "file/class not found" return path
