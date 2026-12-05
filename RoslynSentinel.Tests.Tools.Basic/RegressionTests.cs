@@ -1170,8 +1170,7 @@ public class RegressionTests
     public async Task GetWorkspaceHealth_NoSolutionLoaded_IsOperationalTrue_HasLoadedSolutionFalse()
     {
         // Create a fresh workspace manager with NO solution loaded
-        // Real manager: the fake throws on GetHealthComponents, which the health service calls.
-        using var freshManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var freshManager = FakeWorkspaceManager.ReadWrite();
         var engine =Support.Basic.TestTools.WorkspaceHealthMiscService(freshManager);
 
         var report = await engine.GetWorkspaceHealthAsync();

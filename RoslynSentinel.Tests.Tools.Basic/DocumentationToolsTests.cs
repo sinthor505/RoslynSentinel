@@ -455,11 +455,12 @@ public class DocumentationToolsTests
         Assert.That(result.ErrorData.Message, Does.Contain("LoadSolution"));
     }
 
-    // ProjectDoc refusal from a real rate limiter: the fake's CheckRateLimit never refuses.
+    // ProjectDoc refusal from the real ToolCallRateLimiter: the fake uses it only when EnforceRateLimits is set.
     [Test]
     public void ProjectDoc_RateLimited_IsRateLimited()
     {
-        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.EnforceRateLimits = true;
         var tools = new DocumentationTools(
             workspaceManager,
             new SentinelHostOptions { OperatingMode = OperatingMode.Production },

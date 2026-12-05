@@ -681,8 +681,7 @@ public class InventoryRepository { }";
     {
         // Fresh workspace manager with no solution set -> workspace itself is operational,
         // but no solution is loaded yet. The health check correctly distinguishes these.
-        // Real manager: the fake throws on GetHealthComponents, which the health service calls.
-        using var fresh = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        using var fresh = FakeWorkspaceManager.ReadWrite();
         var freshEngine =Support.Basic.TestTools.WorkspaceHealthMiscService(fresh, Support.Basic.TestEngines.SentinelConfiguration());
 
         var report = await freshEngine.GetWorkspaceHealthAsync();

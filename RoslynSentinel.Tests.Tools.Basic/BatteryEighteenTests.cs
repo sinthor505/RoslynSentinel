@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -29,7 +30,7 @@ public class BatteryEighteenTests
     {
         // Eight tests read bare names such as Test.cs from the working directory, so a stale file from another fixture would be their input.
         WorkingDirectoryLeakGuard.DeleteLeakedSourceFiles();
-        _workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _msEngine = TestEngines.MsToolAugmentEngine(_workspaceManager);
         _workspaceHealthMisc = TestTools.WorkspaceHealthMiscService(_workspaceManager);
     }
