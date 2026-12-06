@@ -1,14 +1,15 @@
 # Plan: Git hints converge onto the fact channel (roadmap Phase 4.1c)
 
-**Status:** IN PROGRESS 2026-12-05. Steps 0-11 done (4d3bd010, c9762039, 81eb53c2, f9ca2edd, 784f2f96, ab699c55, 562acdaa, a7dee22c, 6e1f0413, 2d4c1f68, 9bd59977).
+**Status:** IMPLEMENTED 2026-12-05. 4d3bd010, c9762039, 81eb53c2, f9ca2edd, 784f2f96, ab699c55, 562acdaa, a7dee22c, 6e1f0413, 2d4c1f68,
+9bd59977, e2d1a8af, 4ed02259, 751170d5. One owner decision deferred (tag delete of a tree or blob, see "Risks and open decisions").
 
 ## Problem
 
 Git has its own hint mechanism (`GitHint`, `GitHintKey`, `GitHintText`, `GitHintApplyingOperations`) beside the fact channel built in
 Phases 4.1, 4.1b and 4.1r. It renders with static `ToolCallHint.Call` and has no callable check, so it can name a tool the caller
 cannot call, and `Git` still holds bare tool names in text. Source: roadmap
-[Phase 4.1c](plan_roadmap_layering_and_project_splits.md); layering proposal
-[D-Q101, D-Q112](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md), with D-Q92 and Q98.
+[Phase 4.1c](../plan_roadmap_layering_and_project_splits.md); layering proposal
+[D-Q101, D-Q112](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md), with D-Q92 and Q98.
 
 Goal: `GitHint` implements `IEngineHint`; keys name situations; renderers in `RoslynSentinel.Rendering` write the next steps through
 typed `<Tool>CallArgs` and the built callable check.
@@ -41,7 +42,7 @@ is superseded (render plan), so removing `GitHintApplyingOperations` is no longe
 - **2026-12-03, Q12 (owner): no pins are added before the change;** the "old" column of the table comes from current source.
 - **2026-12-03, Q16-Q20 (owner).** D16: hints render in a new project between `Tools.*` and `Server.*`; services, engines and `Git`
   return facts only. D17: each layer builds only on the one below (now in CLAUDE.md). D18: mode `off` shows no hint sentences. D19: the
-  render point is its own plan, run first ([plan_render_hints_at_top_layer.md](closed/plan_render_hints_at_top_layer.md), built).
+  render point is its own plan, run first ([plan_render_hints_at_top_layer.md](plan_render_hints_at_top_layer.md), built).
   D20: typed call-argument types live beside their tools in `Tools.*`.
 - **2026-12-05, settled by the built render plan.** Q4: no roles; typed `GitCallArgs`, `GitRemoteCallArgs`, `LoadSolutionCallArgs`
   (D20, roadmap 4.1c). Q5: an uncallable tool's call is omitted (D24; `Rendering/CallBuilder.cs:19-22`). Q6: `GitResult` declares
@@ -379,6 +380,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
 - Done when: Build 0 errors; text search finds no `GitTextHint`, `GitHintText`, `GitHintSlot`, `[[hint:` in `.cs` files; `Tests.Git`
   matches the baseline minus the deleted tests.
 - Defaults: a deleted test whose case `GitHintRendererTests` does not cover is added there first.
+- Done: e2d1a8af (added `Render_NoneOrUndefinedKey_Throws`; the other old cases were covered or tested only deleted code)
 
 ### Step 13 - Decode warning and tool-name ratchet
 - Files: `Git/GitEngine.cs` (`DetectDecodeCorruption`), `RoslynSentinel.Tests.Server/GitToolNameRatchetTests.cs` (new).
@@ -392,6 +394,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
   `Scanner_LiteralNamingATool_IsReported`, feeds the scanner a source string that names a tool and asserts one hit.
 - Done when: Build 0 errors; both tests pass.
 - Defaults: no baseline file; the allowed count is zero.
+- Done: 4ed02259
 
 ### Step 14 - Seam test and close-out
 - Files: `RoslynSentinel.Tests.Server/GitHintRenderSeamTests.cs` (new); this plan; `docs/current/TODO.md`. The `test-writer` lane writes
@@ -402,6 +405,10 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
   (line 65, also mentioned at line 83) if met.
 - Done when: the test passes; `Tests.Git` and `Tests.Server` (suite `full`) match the baseline; no `NotImplementedException` in the plan's files.
 - Defaults: a mismatch between table and code that changes meaning is reported, not edited away.
+- Done: 751170d5 (seam test). Table comparison (explore-tier2, 2026-12-05): all 47 keys and 87 site rows read against the built
+  code; no meaning change. A.2 line numbers are pre-migration and stale; 10.7 drops a duplicate `stage` call (same meaning); 8.1 writes
+  `operation.ToString()` where the table says "unchanged" (same output). The table is left as written. Closing run at 751170d5:
+  suite full, 14 projects, 0 failures; build warnings 134, same as the baseline run.
 
 ## Test table
 

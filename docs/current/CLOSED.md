@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Git hints onto the fact channel (roadmap Phase 4.1c) - resolved (2026-12-05)
+
+Git hints onto the fact channel, roadmap Phase 4.1c (2026-12-05) - APPROVED, 15 steps, run with /implement-plan; effort M - [plan](plans/plan_git_hints_onto_fact_channel.md)
+
+Evidence: plan_git_hints_onto_fact_channel IMPLEMENTED, last code 751170d5; full run 0 failures
+
 ## Schema and echo test fixtures run in parallel; process-wide write ratchet - resolved (2026-12-05)
 
 Free the schema and echo test fixtures from [NonParallelizable] and add a process-wide write ratchet (2026-12-05) - 15 steps; effort M - [plan](plans/closed/plan_static_option_test_isolation.md)

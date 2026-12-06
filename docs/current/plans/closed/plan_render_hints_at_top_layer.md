@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED 2026-12-04. d3a36706, 0b817235, 610bb39c, cf65302a, 8a659e3d, 04b50398, bec36d55, 18045ee9, c710c264,
 d51a2535, edbb42a9, 331db51f, 15c298b0, 9899f012, 8be9d42e, 3760249e, 3b3b3b11. Hints render in `RoslynSentinel.Rendering` from typed
-facts; [plan_git_hints_onto_fact_channel.md](../plan_git_hints_onto_fact_channel.md) runs next. Review items from the run: see
+facts; [plan_git_hints_onto_fact_channel.md](plan_git_hints_onto_fact_channel.md) runs next. Review items from the run: see
 "Risks and open decisions".
 
 ## Problem

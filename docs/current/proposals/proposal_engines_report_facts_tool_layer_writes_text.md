@@ -1,6 +1,6 @@
 # Engines report typed facts; the tool layer names tools and writes the text
 
-**Amended 2026-12-03** (render point, architecture rule, Git text; see the last Decision entry). The render-point, architecture-rule and `<Tool>CallArgs` amendments are built (2026-12-04, roadmap Phase 4.1r, 3760249e; the Git text amendment is Phase 4.1c); body text below that describes `Services.*` rendering is history. **Status:** APPROVED 2026-11-29; Phase 4.1 (the docs-engine pilot) implemented 2026-12-02 ([plan](../plans/closed/plan_services_docs_engine_pilot.md)), Phase 4.1b (the exception channel) implemented 2026-12-02 ([plan](../plans/closed/plan_services_exception_channel_pilot.md)), Phase 5.2 (the Basic services move) implemented 2026-12-03 ([plan](../plans/closed/plan_move_basic_services_into_services_basic.md)). The layering design is settled (82 questions; Q89 moved to the tool-list review session, Q93-Q96 deferred
+**Amended 2026-12-03** (render point, architecture rule, Git text; see the last Decision entry). The render-point, architecture-rule and `<Tool>CallArgs` amendments are built (2026-12-04, roadmap Phase 4.1r, 3760249e; the Git text amendment is Phase 4.1c); body text below that describes `Services.*` rendering is history. **Status:** APPROVED 2026-11-29; Phase 4.1 (the docs-engine pilot) implemented 2026-12-02 ([plan](../plans/closed/plan_services_docs_engine_pilot.md)), Phase 4.1b (the exception channel) implemented 2026-12-02 ([plan](../plans/closed/plan_services_exception_channel_pilot.md)), Phase 5.2 (the Basic services move) implemented 2026-12-03 ([plan](../plans/closed/plan_move_basic_services_into_services_basic.md)), Phase 4.1c (Git hints) implemented 2026-12-05 ([plan](../plans/closed/plan_git_hints_onto_fact_channel.md)). The layering design is settled (82 questions; Q89 moved to the tool-list review session, Q93-Q96 deferred
 to before Phase 5 ends) and readiness-reviewed clean at df2b36b7; the Phase 4.0 and 4.1 plans are written from it. Phase 3 of
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md); design only, no implementation steps.
 
@@ -642,7 +642,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   "ready", no blocking or should-fix finding. Its one plan-level nit (runtime-type dispatch for `object` results) is folded into Q126 above;
   the other (body text under correction notes in D-Q117 and D-Q125) follows the file's note-after-body pattern and stays.
 - **2026-12-03, amendments from the Phase 4.1c design session (owner).** Full entries and evidence:
-  [plan_git_hints_onto_fact_channel.md](../plans/plan_git_hints_onto_fact_channel.md) (labels D16-D20 there) and
+  [plan_git_hints_onto_fact_channel.md](../plans/closed/plan_git_hints_onto_fact_channel.md) (labels D16-D20 there) and
   [plan_render_hints_at_top_layer.md](../plans/closed/plan_render_hints_at_top_layer.md).
   - **Architecture rule (D17).** Inputs flow down, results and typed facts flow up; no layer reads state from above at run time; call
     identity for logging, telemetry and attribution (`ToolCallContext`) is the one ambient exception. Now in CLAUDE.md "Architecture".
