@@ -1,6 +1,6 @@
 # Plan: Git hints converge onto the fact channel (roadmap Phase 4.1c)
 
-**Status:** IN PROGRESS 2026-12-05. Steps 0-4 done (4d3bd010, c9762039, 81eb53c2, f9ca2edd).
+**Status:** IN PROGRESS 2026-12-05. Steps 0-7 done (4d3bd010, c9762039, 81eb53c2, f9ca2edd, 784f2f96, ab699c55, 562acdaa).
 
 ## Problem
 
@@ -296,6 +296,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
 - Done when: Build 0 errors; `GitHintRendererTests`, `FactRendererCoverageTests`, `OperationResultFactsTests` and
   `CallArgsCatalogTests` pass.
 - Defaults: an unknown key throws `ArgumentOutOfRangeException`, as `GitHintText.Render` does.
+- Done: 784f2f96
 
 ### Step 6 - Carry facts
 - Files: `Git/GitEngine.cs`, `GitOps/GitService.cs`, `GitOps/GitRemoteService.cs`, `GitOps/GitResultErrors.cs` (new).
@@ -307,6 +308,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
   from `FileDiffLoad` and `SelectHunks` gain facts in Step 10; `AppendInProgressAsync` mutates its argument and copies nothing.
 - Done when: Build 0 errors; `Tests.Git` matches the Step 0 baseline.
 - Defaults: none beyond the above.
+- Done: ab699c55
 
 ### Step 7 - Calls written in the services
 - Files: `GitOps/GitService.cs`, `GitRemoteService.cs`, `GitHintText.cs`, `GitResultErrors.cs`; `Tests.Git/GitHintApplyTests.cs`,
@@ -323,6 +325,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
 - Done when: Build 0 errors; `GitResultErrorsTests`, `GitToolsSmokeTests`, `GitHintApplyTests`, `GitHintRenderLiteralTests` pass.
 - Defaults: no producer test for `NoRepositoryFound` (the lookup walks up from the test directory, which is inside a repository) or
   for the commit-hash case (needs a concurrent commit).
+- Done: 562acdaa
 
 ### Steps 8-11 - Move engine sites, one operation group per step
 - Files: `Git/GitEngine.cs`, `Git/GitMessages.cs` (new in Step 8: sentences used at 2+ sites), and the test files in the table below.
