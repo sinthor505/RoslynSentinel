@@ -2556,13 +2556,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 }
             }
 
-            var summary = rolledBack.Count > 0
-                ? $"Partial write failure - {rolledBack.Count} already-written/deleted file(s) rolled back to keep the change atomic. {failed.Count} file(s) failed: {string.Join(", ", failed.Keys.Select(f => Path.GetFileName(f)))}."
-                : $"Applied changes to {succeeded.Count} file(s) successfully ({deletePaths.Count} delete(s)). {failed.Count} failures.";
-            if (noOp.Count > 0)
-            {
-                summary += $" The operation was successful. The old and new content of {noOp.Count} file(s) were semantically identical: {string.Join(", ", noOp.Select(Path.GetFileName))}.";
-            }
+            var summary = ApplyChangesResult.BuildSummary(
+                succeeded.Count, deletePaths.Count, failed.Count, rolledBack.Count,
+                failed.Keys.Select(f => Path.GetFileName(f)), noOp.Select(Path.GetFileName).ToList());
 
             // Merge EOL findings with the unobserved-target finding; the list stays empty (null on the result) when neither applies.
             var resultFindings = new List<Finding>(eolFindings);

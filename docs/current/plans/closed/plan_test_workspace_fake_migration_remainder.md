@@ -470,9 +470,9 @@ matches: 257 (317 at `b46a9c7b`).
   assert had passed only because there was no pre-image.
 - `MoveMemberToolCollateralRefusalTests` (Step 7b): the remaining disk and working-directory asserts can no longer
   fail on the fake; the committed-text asserts carry the check.
-- `BatteryTwentyTests.ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult` (Step 13, `3c27916f`): stays real; it asserts the
-  real apply summary text ("Applied changes to 0 file(s) successfully ..."), the fake returns "Applied 0 file(s) in
-  memory."
+- Resolved 2026-12-06: `BatteryTwentyTests.ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult` (Step 13, `3c27916f`) now
+  runs on the fake. The summary wording moved to `ApplyChangesResult.BuildSummary`, which the real manager and the
+  fake both call, so the real text assert holds on either.
 
 ## Risks and open decisions
 - No swap has been tried: every verdict is from reading source. Revert-on-failure bounds it.

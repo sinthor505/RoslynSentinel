@@ -334,7 +334,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
         CurrentSolution = solution;
         Interlocked.Increment(ref _workspaceVersion);
-        return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: $"Applied {succeeded.Count} file(s) in memory.", WorkspaceInSync: true, PreImages: preImages);
+        return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages);
     }
     public BatchResultSummary? CheckBreaker() => _mutationBreaker.CheckBreaker();
     // Under limit unless a test sets EnforceRateLimits; then the real ToolCallRateLimiter decides.

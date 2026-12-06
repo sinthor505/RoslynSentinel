@@ -1063,7 +1063,6 @@ public class BatteryTwentyTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult()
     {
-        UseRealManager();
         SetSource(SimpleSource, "Test.cs");
         var result = await _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.apply, changes: new Dictionary<string, string>());
         Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"Summary\":\"Applied changes to 0 file(s) successfully (0 delete(s)). 0 failures.\""));

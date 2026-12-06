@@ -60,6 +60,24 @@ public record ApplyChangesResult(
     public string? Message => IsError ? Summary : null;
 
     /// <summary>
+    /// The <see cref="Summary"/> text for an apply, shared by the real workspace manager and the test fake so the wording
+    /// lives in one place. <paramref name="rolledBackCount"/> above zero gives the partial-failure text; otherwise the
+    /// normal text. File names (not paths) are expected in <paramref name="failedFileNames"/> and <paramref name="noOpFileNames"/>.
+    /// </summary>
+    public static string BuildSummary(int succeededCount, int deleteCount, int failedCount, int rolledBackCount, IEnumerable<string> failedFileNames, IReadOnlyCollection<string> noOpFileNames)
+    {
+        var summary = rolledBackCount > 0
+            ? $"Partial write failure - {rolledBackCount} already-written/deleted file(s) rolled back to keep the change atomic. {failedCount} file(s) failed: {string.Join(", ", failedFileNames)}."
+            : $"Applied changes to {succeededCount} file(s) successfully ({deleteCount} delete(s)). {failedCount} failures.";
+        if (noOpFileNames.Count > 0)
+        {
+            summary += $" The operation was successful. The old and new content of {noOpFileNames.Count} file(s) were semantically identical: {string.Join(", ", noOpFileNames)}.";
+        }
+
+        return summary;
+    }
+
+    /// <summary>
     /// The exact text the chokepoint wrote for <paramref name="filePath"/> (<see cref="PostImages"/>); null when nothing was
     /// written for it (refusal, no-op write, delete, rollback). Self-building blob sites use it for
     /// <see cref="OperationItemRecord.AfterSource"/>, never the proposed or attempted text.
