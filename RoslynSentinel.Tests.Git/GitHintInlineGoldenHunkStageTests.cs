@@ -63,8 +63,9 @@ public class GitHintInlineGoldenHunkStageTests
         AssertGolden(
             result,
             GitErrorCodes.NoChanges,
-            "No unstaged changes in 'README.md'. Already staged? Git(reason: \"<why you call this>\", operation: diff, paths: \"...\", ref: \"staged\"). Nothing was changed.",
-            "Nothing to act on. Call Git(reason: \"<why you call this>\", operation: status) to see what changed, then retry with the paths that have changes.");
+            "No unstaged changes in 'README.md'; the change may already be staged. Nothing to act on; retry with the paths that have changes. Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.NoUnstagedChanges));
     }
 
     [Test]
@@ -80,8 +81,9 @@ public class GitHintInlineGoldenHunkStageTests
         AssertGolden(
             result,
             GitErrorCodes.HunkUnsupported,
-            "'new.txt' is untracked: untracked files have no hunks to choose from; stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"...\"). Nothing was changed.",
-            "Stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"<path>\") instead, or use a file kind that has text hunks.");
+            "'new.txt' is untracked: untracked files have no hunks to choose from. Nothing was changed. Only a file kind with text hunks can be staged by hunk.",
+            null,
+            new GitHint(GitHintKey.HunkUnsupported));
     }
 
     [Test]
@@ -98,8 +100,9 @@ public class GitHintInlineGoldenHunkStageTests
         AssertGolden(
             result,
             GitErrorCodes.HunkSelection,
-            "hunks works on one file at a time; got 2. Nothing was changed.",
-            "Call Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pass hunkIds or lineRange exactly as it lists them.");
+            "hunks works on one file at a time; got 2. Nothing was changed. Pass hunkIds or lineRange exactly as operation=hunks lists them.",
+            null,
+            new GitHint(GitHintKey.HunkSelectionInvalid));
     }
 
     [Test]
@@ -118,8 +121,9 @@ public class GitHintInlineGoldenHunkStageTests
         AssertGolden(
             result,
             GitErrorCodes.HunkSelection,
-            "hunkIds needs the hunkFingerprint returned by Git(reason: \"<why you call this>\", operation: hunks). Nothing was staged.",
-            "Call Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pass hunkIds or lineRange exactly as it lists them.");
+            "hunkIds needs the hunkFingerprint that operation=hunks returns. Nothing was staged. Pass hunkIds or lineRange exactly as operation=hunks lists them.",
+            null,
+            new GitHint(GitHintKey.HunkSelectionInvalid));
     }
 
     [Test]
@@ -139,8 +143,9 @@ public class GitHintInlineGoldenHunkStageTests
         AssertGolden(
             result,
             GitErrorCodes.HunkStale,
-            "'a.txt' changed since the hunks were listed (fingerprint not-the-fingerprint vs 82a8e5e4cb0c). Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"a.txt\") and pick again. Nothing was staged.",
-            "Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pick again with the new hunkFingerprint. Nothing was staged.");
+            "'a.txt' changed since the hunks were listed (fingerprint not-the-fingerprint vs 82a8e5e4cb0c). Pick again with the new hunkFingerprint. Nothing was staged.",
+            null,
+            new GitHint(GitHintKey.HunkStale) { Path = "a.txt" });
     }
 
     [Test]
@@ -160,8 +165,9 @@ public class GitHintInlineGoldenHunkStageTests
         AssertGolden(
             result,
             GitErrorCodes.HunkSelection,
-            "Hunk id 9 is out of range. Valid hunk ids are 1 to 1. Hunks (id: new-file lines): 1: 1. Nothing was staged.",
-            "Call Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pass hunkIds or lineRange exactly as it lists them.");
+            "Hunk id 9 is out of range. Valid hunk ids are 1 to 1. Hunks (id: new-file lines): 1: 1. Nothing was staged. Pass hunkIds or lineRange exactly as operation=hunks lists them.",
+            null,
+            new GitHint(GitHintKey.HunkSelectionInvalid));
     }
 
     [Test]
@@ -180,13 +186,14 @@ public class GitHintInlineGoldenHunkStageTests
         AssertGolden(
             result,
             GitErrorCodes.HunkSelection,
-            "'abc' is not a valid line range. Use a single new-file line number like \"52\" or a range like \"40-80\". Hunks (id: new-file lines): 1: 1. Nothing was staged.",
-            "Call Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pass hunkIds or lineRange exactly as it lists them.");
+            "'abc' is not a valid line range. Use a single new-file line number like \"52\" or a range like \"40-80\". Hunks (id: new-file lines): 1: 1. Nothing was staged. Pass hunkIds or lineRange exactly as operation=hunks lists them.",
+            null,
+            new GitHint(GitHintKey.HunkSelectionInvalid));
     }
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
-    // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string detail)
+    // rendered Detail (ErrorData.Detail), then the facts. Assert.Multiple reports every mismatch in one run.
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
@@ -194,6 +201,7 @@ public class GitHintInlineGoldenHunkStageTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 }

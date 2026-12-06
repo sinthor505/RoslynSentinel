@@ -285,7 +285,7 @@ public class GitStageLineRangeTests
         Assert.That(result.Error, Does.Contain("Widen the range to 9-11"));
         Assert.That(result.Error, Does.Contain("hunkIds").And.Contain("stage the whole file"));
         Assert.That(result.Error, Does.Not.Contain("must").And.Not.Contain("do not").IgnoreCase, "error text carries facts and options, not policy.");
-        Assert.That(result.Hints, Has.Some.Matches<GitTextHint>(hint => hint.Key == GitTextHintKey.HunkSelection), "the engine attaches the HunkSelection hint; the tool side renders it into ErrorDetail.");
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunkCutUnsupported) { Path = Rel } }), "the engine attaches the cut fact; the tool side renders the next calls.");
         Assert.That(RunGit(_dir, "diff", "--cached", "--name-only"), Is.Empty, "a refused selection stages nothing.");
     }
 
@@ -311,7 +311,7 @@ public class GitStageLineRangeTests
         Assert.That(result.Error, Does.Contain("changed between reading the diff and applying it"));
         Assert.That(result.Error, Does.Contain("(was ").And.Contain(", now "));
         Assert.That(result.Error, Does.Contain("Nothing was staged"));
-        Assert.That(result.ErrorDetail, Is.Not.Empty);
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunkIndexChanged) { Path = Rel } }));
         Assert.That(IndexText(), Is.EqualTo(working), "the index is exactly what the other session staged; no patch was applied on top.");
     }
 

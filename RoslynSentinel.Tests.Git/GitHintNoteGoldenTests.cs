@@ -177,7 +177,8 @@ public class GitHintNoteGoldenTests
         var data = (GitHunksResult)result.SuccessData!;
         Assert.That(data.TotalHunks, Is.EqualTo(1));
         Assert.That(data.Note, Is.EqualTo(
-            "Pass hunkIds with this hunkFingerprint to Git(reason: \"<why you call this>\", operation: stage, paths: \"README.md\"), or lineRange. "
+            "To stage by hunk, pass hunkIds with this hunkFingerprint, or lineRange. "
             + "Hunks are zero-context: adjacent edits are separate hunks."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunksListed) { Path = "README.md" } }));
     }
 }

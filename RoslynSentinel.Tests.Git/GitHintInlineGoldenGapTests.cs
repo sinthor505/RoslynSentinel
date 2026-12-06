@@ -108,8 +108,9 @@ public class GitHintInlineGoldenGapTests
         AssertGolden(
             result,
             GitErrorCodes.HunkSelection,
-            "Hunk 1 spans lines 9-11 but only partly lies in 10-11. The body of hunk 1 is not a run of removed lines followed by a run of added lines (or its cut would join text onto a final line without a newline), so it cannot be cut at that range. Widen the range to 9-11 to take the whole hunk, pass hunkIds from Git(reason: \"<why you call this>\", operation: hunks, paths: \"f.txt\"), or stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"f.txt\"). Hunks (id: new-file lines): 1: 9-11. Nothing was staged.",
-            "Call Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pass hunkIds or lineRange exactly as it lists them.");
+            "Hunk 1 spans lines 9-11 but only partly lies in 10-11. The body of hunk 1 is not a run of removed lines followed by a run of added lines (or its cut would join text onto a final line without a newline), so it cannot be cut at that range. Widen the range to 9-11 to take the whole hunk, pass hunkIds, or stage the whole file. Hunks (id: new-file lines): 1: 9-11. Nothing was staged. Pass hunkIds or lineRange exactly as operation=hunks lists them.",
+            null,
+            new GitHint(GitHintKey.HunkCutUnsupported) { Path = "f.txt" });
     }
 
     [Test]

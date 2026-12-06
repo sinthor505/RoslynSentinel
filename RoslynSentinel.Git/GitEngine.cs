@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Git;
@@ -96,13 +97,6 @@ public class GitEngine : IGitOperations
             Facts = [new GitHint(GitHintKey.ActionMissing) { Operation = operation }],
             Error = $"operation={operation.ToString()} needs action to be one of: {validList} (got {got}). Nothing was changed."
         };
-    }
-
-    /// <summary>Appends one more hint to the hints a failure helper already set (for example an Inline token hint beside the ErrorDetail key) and returns the same result.</summary>
-    private static T WithHint<T>(T result, GitTextHint hint) where T : GitResult
-    {
-        result.Hints = [.. result.Hints ?? Array.Empty<GitTextHint>(), hint];
-        return result;
     }
 
     /// <summary>Appends one more fact to the facts already on the result and returns the same result.</summary>
@@ -1542,14 +1536,20 @@ public class GitEngine : IGitOperations
     }
 
     private static FileDiffLoad NoUnstagedChangesLoad(string path) => new(path, null, GitErrorCodes.NoChanges,
-    $"No unstaged changes in '{path}'. Already staged? {GitHintTokens.Inline(GitTextHintKey.GitDiffStagedAnyPathsCall)}. Nothing was changed.",
-    null, [new GitTextHint(GitTextHintKey.NoChanges), new GitTextHint(GitTextHintKey.GitDiffStagedAnyPathsCall)]);
+        $"No unstaged changes in '{path}'; the change may already be staged. {GitMessages.RetryWithChangedPaths} Nothing was changed.",
+        null, [new GitHint(GitHintKey.NoUnstagedChanges)]);
 
     /// <summary>Outcome of loading one file's unstaged diff: Diff is set on success; otherwise ErrorKind, Error and
     /// ErrorDetail describe the classified failure. Shared by operation=hunks and the hunk stage.</summary>
     private sealed record FileDiffLoad(
         string Path, GitFileDiff? Diff, string? ErrorKind = null, string? Error = null, string? ErrorDetail = null,
-        IReadOnlyList<GitTextHint>? Hints = null);
+        IReadOnlyList<IEngineHint>? Facts = null);
+
+    /// <summary>SelectHunks' classified refusal of a hunk selection.</summary>
+    private sealed record GitHunkRefusal(string Kind, string Error, string? Detail, IReadOnlyList<IEngineHint>? Facts);
+
+    private static GitHunkRefusal InvalidHunkSelection(string error) =>
+        new(GitErrorCodes.HunkSelection, error, null, [new GitHint(GitHintKey.HunkSelectionInvalid)]);
 
     // Runs the zero-context unstaged diff of one already-classified tracked path through the byte-exact runner,
     // parses it and applies the kind refusals. Success carries the parsed diff; every failure is classified.
@@ -1562,7 +1562,7 @@ public class GitEngine : IGitOperations
         if (raw.ExitCode != 0)
         {
             return new FileDiffLoad(path, null, GitErrorCodes.Fallback,
-                $"git diff failed: {CleanGitStderr(raw.Stderr)}. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.GitDiffFailedRetry)]);
+                $"git diff failed: {CleanGitStderr(raw.Stderr)}. Nothing was changed.", null, [new GitHint(GitHintKey.DiffFailed)]);
         }
         if (raw.Stdout.Length == 0)
             return NoUnstagedChangesLoad(path);
@@ -1580,7 +1580,7 @@ public class GitEngine : IGitOperations
         if (unsupported is not null)
         {
             return new FileDiffLoad(path, null, GitErrorCodes.HunkUnsupported,
-                $"'{path}' {unsupported}, so it has no text hunks to choose from. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.HunkUnsupported)]);
+                $"'{path}' {unsupported}, so it has no text hunks to choose from. Nothing was changed. {GitMessages.NoTextHunks}", null, [new GitHint(GitHintKey.HunkUnsupported)]);
         }
         if (diff.Hunks.Count == 0)
             return NoUnstagedChangesLoad(path);
@@ -1594,7 +1594,7 @@ public class GitEngine : IGitOperations
     {
         var list = DelimitedListParser.ParseStringOrJsonArrayToList(paths, out var listError);
         if (list is null)
-            return new FileDiffLoad("", null, GitErrorCodes.HunkSelection, $"{listError} Nothing was changed.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
+            return new FileDiffLoad("", null, GitErrorCodes.HunkSelection, $"{listError} Nothing was changed. {GitMessages.HunkSelectionForm}", null, [new GitHint(GitHintKey.HunkSelectionInvalid)]);
         if (list.Length == 0)
         {
             return new FileDiffLoad("", null, GitErrorCodes.RefRequired,
@@ -1604,12 +1604,12 @@ public class GitEngine : IGitOperations
         if (list.Length > 1)
         {
             return new FileDiffLoad("", null, GitErrorCodes.HunkSelection,
-                $"hunks works on one file at a time; got {list.Length}. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
+                $"hunks works on one file at a time; got {list.Length}. Nothing was changed. {GitMessages.HunkSelectionForm}", null, [new GitHint(GitHintKey.HunkSelectionInvalid)]);
         }
 
         var pathError = ValidateRepoRoot(gitRoot, list[0]);
         if (pathError is not null)
-            return new FileDiffLoad(list[0], null, GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.PathNotFound)]);
+            return new FileDiffLoad(list[0], null, GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed. {GitMessages.RepoRelativePaths}", null, [new GitHint(GitHintKey.PathNotFound)]);
 
         var classified = (await ClassifyPathsAsync(gitRoot, [list[0]], cancellationToken))[0];
         var path = classified.Path;
@@ -1618,19 +1618,18 @@ public class GitEngine : IGitOperations
             case PathClassification.Untracked:
                 var isDirectory = Directory.Exists(Path.Combine(gitRoot, path));
                 return new FileDiffLoad(path, null, GitErrorCodes.HunkUnsupported,
-                    isDirectory
+                    (isDirectory
                         ? $"'{path}' is a directory; hunks works on one tracked file at a time. Nothing was changed."
-                        : $"'{path}' is untracked: untracked files have no hunks to choose from; stage the whole file with {GitHintTokens.Inline(GitTextHintKey.GitStageAnyPathsCall)}. Nothing was changed.",
-                    null, isDirectory
-                        ? [new GitTextHint(GitTextHintKey.HunkUnsupported)]
-                        : [new GitTextHint(GitTextHintKey.HunkUnsupported), new GitTextHint(GitTextHintKey.GitStageAnyPathsCall)]);
+                        : $"'{path}' is untracked: untracked files have no hunks to choose from. Nothing was changed.")
+                    + " " + GitMessages.NoTextHunks,
+                    null, [new GitHint(GitHintKey.HunkUnsupported)]);
             case PathClassification.Missing:
                 return new FileDiffLoad(path, null, GitErrorCodes.PathNotFound,
-                    $"'{path}' is not tracked and does not exist on disk. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.PathNotFound)]);
+                    $"'{path}' is not tracked and does not exist on disk. Nothing was changed. {GitMessages.RepoRelativePaths}", null, [new GitHint(GitHintKey.PathNotFound)]);
             case PathClassification.HeadOnly:
                 return new FileDiffLoad(path, null, GitErrorCodes.HunkUnsupported,
-                    $"'{path}' is deleted (tracked in HEAD, gone from the index), so it has no hunks to choose from. Nothing was changed.",
-                    null, [new GitTextHint(GitTextHintKey.HunkUnsupported)]);
+                    $"'{path}' is deleted (tracked in HEAD, gone from the index), so it has no hunks to choose from. Nothing was changed. {GitMessages.NoTextHunks}",
+                    null, [new GitHint(GitHintKey.HunkUnsupported)]);
         }
 
         return await LoadDiffForPathAsync(gitRoot, path, cancellationToken);
@@ -1658,9 +1657,9 @@ public class GitEngine : IGitOperations
             Fingerprint = diff.Fingerprint,
             TotalHunks = diff.Hunks.Count,
             Hunks = diff.Hunks.Take(limit).Select(ToHunkEntry).ToList(),
-            Note = $"Pass hunkIds with this hunkFingerprint to {GitHintTokens.Inline(GitTextHintKey.GitStagePathCall)}, or lineRange. " +
+            Note = "To stage by hunk, pass hunkIds with this hunkFingerprint, or lineRange. " +
                    "Hunks are zero-context: adjacent edits are separate hunks.",
-            Hints = [new GitTextHint(GitTextHintKey.GitStagePathCall, new GitHintFacts { Path = path })]
+            Facts = [new GitHint(GitHintKey.HunksListed) { Path = path }]
         };
     }
 
@@ -1683,7 +1682,7 @@ public class GitEngine : IGitOperations
     // Resolves hunkIds (guarded by the fingerprint) or lineRange to the selection to stage. Returns null on success with
     // the selection in `selection`; otherwise the classified refusal. Exactly one of the two is non-blank. A lineRange may cut
     // a hunk (a sub-hunk) whose body is a run of removed lines followed by a run of added lines; a partly covered hunk of any other shape is refused.
-    private static (string Kind, string Error, string? Detail, IReadOnlyList<GitTextHint>? Hints)? SelectHunks(
+    private static GitHunkRefusal? SelectHunks(
         GitFileDiff diff, string path, string? hunkIds, string? hunkFingerprint, string? lineRange, out GitLineSelectionResult selection)
     {
         selection = new GitLineSelectionResult([], [], []);
@@ -1691,26 +1690,25 @@ public class GitEngine : IGitOperations
         {
             if (string.IsNullOrWhiteSpace(hunkFingerprint))
             {
-                return (GitErrorCodes.HunkSelection,
-                    $"hunkIds needs the hunkFingerprint returned by {GitHintTokens.Inline(GitTextHintKey.GitHunksCall)}. Nothing was staged.", null,
-                    [new GitTextHint(GitTextHintKey.HunkSelection), new GitTextHint(GitTextHintKey.GitHunksCall)]);
+                return InvalidHunkSelection(
+                    $"hunkIds needs the hunkFingerprint that operation=hunks returns. Nothing was staged. {GitMessages.HunkSelectionForm}");
             }
             var given = hunkFingerprint.Trim();
             if (!string.Equals(given, diff.Fingerprint, StringComparison.OrdinalIgnoreCase))
             {
-                return (GitErrorCodes.HunkStale,
+                return new GitHunkRefusal(GitErrorCodes.HunkStale,
                     $"'{path}' changed since the hunks were listed (fingerprint {given} vs {diff.Fingerprint}). " +
-                    $"Re-run {GitHintTokens.Inline(GitTextHintKey.GitHunksPathCall)} and pick again. Nothing was staged.", null,
-                    [new GitTextHint(GitTextHintKey.HunkStale), new GitTextHint(GitTextHintKey.GitHunksPathCall, new GitHintFacts { Path = path })]);
+                    "Pick again with the new hunkFingerprint. Nothing was staged.", null,
+                    [new GitHint(GitHintKey.HunkStale) { Path = path }]);
             }
             if (!GitHunkParser.TryParseHunkIds(hunkIds, diff.Hunks.Count, out var ids, out var idError))
-                return (GitErrorCodes.HunkSelection, $"{idError} {DescribeHunkSpans(diff)} Nothing was staged.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
+                return InvalidHunkSelection($"{idError} {DescribeHunkSpans(diff)} Nothing was staged. {GitMessages.HunkSelectionForm}");
             selection = new GitLineSelectionResult(ids, [], []);
             return null;
         }
 
         if (!GitHunkParser.TryParseLineRange(lineRange, out var from, out var to, out var rangeError))
-            return (GitErrorCodes.HunkSelection, $"{rangeError} {DescribeHunkSpans(diff)} Nothing was staged.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
+            return InvalidHunkSelection($"{rangeError} {DescribeHunkSpans(diff)} Nothing was staged. {GitMessages.HunkSelectionForm}");
 
         var picked = GitHunkParser.SelectLines(diff, from, to);
         if (picked.Unsupported.Count > 0)
@@ -1724,18 +1722,16 @@ public class GitEngine : IGitOperations
                 return $"Hunk {h.Index} spans lines {SpanText(start, end)} but only partly lies in {SpanText(from, to)}.";
             });
             var unsupportedIds = string.Join(", ", picked.Unsupported.Select(h => h.Index));
-            return (GitErrorCodes.HunkSelection,
+            return new GitHunkRefusal(GitErrorCodes.HunkSelection,
                 $"{string.Join(' ', parts)} The body of hunk {unsupportedIds} is not a run of removed lines followed by a run of added lines (or its cut would join text onto a final line without a newline), so it cannot be cut at that range. " +
-                $"Widen the range to {SpanText(lo, hi)} to take the whole hunk, pass hunkIds from {GitHintTokens.Inline(GitTextHintKey.GitHunksPathCall)}, " +
-                $"or stage the whole file with {GitHintTokens.Inline(GitTextHintKey.GitStagePathCall)}. {DescribeHunkSpans(diff)} Nothing was staged.",
+                $"Widen the range to {SpanText(lo, hi)} to take the whole hunk, pass hunkIds, or stage the whole file. {DescribeHunkSpans(diff)} Nothing was staged. {GitMessages.HunkSelectionForm}",
                 null,
-                [new GitTextHint(GitTextHintKey.HunkSelection), new GitTextHint(GitTextHintKey.GitHunksPathCall, new GitHintFacts { Path = path }), new GitTextHint(GitTextHintKey.GitStagePathCall, new GitHintFacts { Path = path })]);
+                [new GitHint(GitHintKey.HunkCutUnsupported) { Path = path }]);
         }
         if (picked.WholeHunks.Count == 0 && picked.SubHunks.Count == 0)
         {
-            return (GitErrorCodes.HunkSelection,
-                $"No hunk overlaps lines {SpanText(from, to)}. {DescribeHunkSpans(diff)} Nothing was staged.",
-                null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
+            return InvalidHunkSelection(
+                $"No hunk overlaps lines {SpanText(from, to)}. {DescribeHunkSpans(diff)} Nothing was staged. {GitMessages.HunkSelectionForm}");
         }
         selection = picked;
         return null;
@@ -1825,30 +1821,20 @@ public class GitEngine : IGitOperations
         if (now is null || now.StartsWith(expected, StringComparison.OrdinalIgnoreCase))
             return null;
         return $"The index entry for '{path}' changed between reading the diff and applying it (was {ShortBlob(expected)}, now {ShortBlob(now)}): " +
-               $"another session changed what is staged for this file. Re-run {GitHintTokens.Inline(GitTextHintKey.GitHunksPathCall)} " +
-               $"for the current hunks and select again, or stage the whole file with {GitHintTokens.Inline(GitTextHintKey.GitStagePathCall)}. Nothing was staged.";
+               "another session changed what is staged for this file. Select again from the current hunks with the new hunkFingerprint, " +
+               "or stage the whole file. Nothing was staged.";
     }
 
-    private static GitStageHunksResult StageHunksFailure(string path, string kind, string error, string detail,
-        IReadOnlyList<GitTextHint>? hints = null) => new()
+    private static GitStageHunksResult StageHunksFailure(string path, string kind, string error, string? detail = null,
+        IReadOnlyList<IEngineHint>? facts = null) => new()
         {
             Path = path,
             IsError = true,
             ErrorKind = kind,
             Error = error,
             ErrorDetail = detail,
-            Hints = hints
+            Facts = facts ?? []
         };
-
-    /// <summary>Stage-hunks failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitStageHunksResult StageHunksFailure(string path, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
-    {
-        Path = path,
-        IsError = true,
-        ErrorKind = kind,
-        Error = error,
-        Hints = [new GitTextHint(key, facts)]
-    };
 
     // Runs after git apply succeeded: re-reads the unstaged diff to count what is left, and copies the repository
     // status (from StatusAsync) into the inherited GitStatusResult members. Never turns a successful stage into an error.
@@ -1865,7 +1851,7 @@ public class GitEngine : IGitOperations
         if (remaining != expected)
         {
             warnings.Add($"Staged {selection.WholeHunks.Count + selection.SubHunks.Count} hunk(s) but the remaining count is {remaining?.ToString() ?? "unknown"} " +
-                         $"(expected {expected}); verify with {GitHintTokens.Inline(GitTextHintKey.GitDiffStagedCall)}.");
+                         $"(expected {expected}); the staged content is unverified.");
         }
 
         var status = await StatusAsync(gitRoot, DefaultStatusMaxEntries, cancellationToken);
@@ -1879,7 +1865,7 @@ public class GitEngine : IGitOperations
             RemainingUnstagedHunks = remaining ?? expected,
             Note = notes.Count == 0 ? null : string.Join(' ', notes),
             Warning = warnings.Count == 0 ? null : string.Join(' ', warnings),
-            Hints = remaining != expected ? new[] { new GitTextHint(GitTextHintKey.GitDiffStagedCall) } : null,
+            Facts = remaining != expected ? [new GitHint(GitHintKey.StagedCountMismatch)] : [],
             Branch = status.Branch,
             IsClean = status.IsClean,
             Staged = status.Staged,
@@ -1910,16 +1896,17 @@ public class GitEngine : IGitOperations
             if (string.IsNullOrWhiteSpace(hunkIds) == string.IsNullOrWhiteSpace(lineRange))
             {
                 return StageHunksFailure("", GitErrorCodes.HunkSelection,
-                    "Pass hunkIds (with hunkFingerprint) or lineRange, not both. Nothing was staged.", GitTextHintKey.HunkSelection);
+                    $"Pass hunkIds (with hunkFingerprint) or lineRange, not both. Nothing was staged. {GitMessages.HunkSelectionForm}",
+                    facts: [new GitHint(GitHintKey.HunkSelectionInvalid)]);
             }
 
             var load = await LoadFileDiffAsync(gitRoot, paths, cancellationToken);
             if (load.Diff is null)
-                return StageHunksFailure(load.Path, load.ErrorKind ?? GitErrorCodes.Fallback, load.Error ?? "", load.ErrorDetail ?? "", load.Hints);
+                return StageHunksFailure(load.Path, load.ErrorKind ?? GitErrorCodes.Fallback, load.Error ?? "", load.ErrorDetail, load.Facts);
 
             var rejection = SelectHunks(load.Diff, load.Path, hunkIds, hunkFingerprint, lineRange, out var selection);
             if (rejection is { } refused)
-                return StageHunksFailure(load.Path, refused.Kind, refused.Error, refused.Detail ?? "", refused.Hints);
+                return StageHunksFailure(load.Path, refused.Kind, refused.Error, refused.Detail, refused.Facts);
 
             // Outside the repo, so the workspace file watcher never sees it. Latin-1 keeps every byte of the
             // patch (including CR) exactly as git printed it.
@@ -1929,10 +1916,8 @@ public class GitEngine : IGitOperations
             _afterHunkDiffLoaded?.Invoke(gitRoot);
             if (await IndexEntryChangedMessageAsync(gitRoot, load.Path, load.Diff, cancellationToken) is { } indexChanged)
             {
-                // indexChanged carries the Inline tokens of the hunks and stage calls for this path.
-                var staleFailure = StageHunksFailure(load.Path, GitErrorCodes.HunkStale, indexChanged, GitTextHintKey.HunkStale);
-                var pathFacts = new GitHintFacts { Path = load.Path };
-                return WithHint(WithHint(staleFailure, new GitTextHint(GitTextHintKey.GitHunksPathCall, pathFacts)), new GitTextHint(GitTextHintKey.GitStagePathCall, pathFacts));
+                return StageHunksFailure(load.Path, GitErrorCodes.HunkStale, indexChanged,
+                    facts: [new GitHint(GitHintKey.HunkIndexChanged) { Path = load.Path }]);
             }
 
             var apply = await RunGitAsync(gitRoot,
@@ -1941,7 +1926,7 @@ public class GitEngine : IGitOperations
             {
                 return StageHunksFailure(load.Path, GitErrorCodes.Fallback,
                     $"git apply rejected the selected hunks: {CleanGitStderr(apply.Stderr)}. Nothing was staged.",
-                    GitTextHintKey.HunkApplyRejectedNextStep);
+                    facts: [new GitHint(GitHintKey.HunkApplyRejected)]);
             }
 
             return await BuildStageHunksResultAsync(gitRoot, paths, load.Path, load.Diff, selection, cancellationToken);
@@ -2631,15 +2616,15 @@ public class GitEngine : IGitOperations
         }
     }
 
-    private static GitHunksResult HunksFailure(string path, string kind, string error, string detail,
-        IReadOnlyList<GitTextHint>? hints = null) => new()
+    private static GitHunksResult HunksFailure(string path, string kind, string error, string? detail = null,
+        IReadOnlyList<IEngineHint>? facts = null) => new()
         {
             Path = path,
             IsError = true,
             ErrorKind = kind,
             Error = error,
             ErrorDetail = detail,
-            Hints = hints
+            Facts = facts ?? []
         };
 
     /// <summary>Keeps only the hints whose slot lives in Error. The CommitAsync copy of a stage failure drops ErrorDetail
@@ -2661,7 +2646,7 @@ public class GitEngine : IGitOperations
         {
             var load = await LoadFileDiffAsync(gitRoot, paths, cancellationToken);
             if (load.Diff is null)
-                return HunksFailure(load.Path, load.ErrorKind ?? GitErrorCodes.Fallback, load.Error ?? "", load.ErrorDetail ?? "", load.Hints);
+                return HunksFailure(load.Path, load.ErrorKind ?? GitErrorCodes.Fallback, load.Error ?? "", load.ErrorDetail, load.Facts);
 
             return BuildHunksResult(load.Path, load.Diff, count);
         }

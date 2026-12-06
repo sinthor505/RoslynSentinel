@@ -15,6 +15,10 @@ internal static class GitMessages
 
     public const string NeverOverwritten = "An existing tag, branch or worktree is never overwritten; a different name or path avoids the clash.";
 
+    public const string NoTextHunks = "Only a file kind with text hunks can be staged by hunk.";
+
+    public const string HunkSelectionForm = "Pass hunkIds or lineRange exactly as operation=hunks lists them.";
+
     public static string IgnoredPaths(string names, string verb, string closing) =>
         $"The following paths are ignored by .gitignore: {names}. git add -f is not offered, so ignored files are never force-added. " +
         $"Remove them from the list or un-ignore them in .gitignore to {verb} them, then retry. {closing}";

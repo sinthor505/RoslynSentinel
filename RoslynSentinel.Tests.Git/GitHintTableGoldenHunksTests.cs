@@ -191,8 +191,9 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.HunkUnsupported,
-            "'new.txt' is untracked: untracked files have no hunks to choose from; stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"...\"). Nothing was changed.",
-            "Stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"<path>\") instead, or use a file kind that has text hunks.");
+            "'new.txt' is untracked: untracked files have no hunks to choose from. Nothing was changed. Only a file kind with text hunks can be staged by hunk.",
+            null,
+            new GitHint(GitHintKey.HunkUnsupported));
     }
 
     [Test]
@@ -209,8 +210,9 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.HunkSelection,
-            "hunks works on one file at a time; got 2. Nothing was changed.",
-            "Call Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pass hunkIds or lineRange exactly as it lists them.");
+            "hunks works on one file at a time; got 2. Nothing was changed. Pass hunkIds or lineRange exactly as operation=hunks lists them.",
+            null,
+            new GitHint(GitHintKey.HunkSelectionInvalid));
     }
 
     [Test]
@@ -283,8 +285,9 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.HunkStale,
-            "'a.txt' changed since the hunks were listed (fingerprint not-the-fingerprint vs 82a8e5e4cb0c). Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"a.txt\") and pick again. Nothing was staged.",
-            "Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pick again with the new hunkFingerprint. Nothing was staged.");
+            "'a.txt' changed since the hunks were listed (fingerprint not-the-fingerprint vs 82a8e5e4cb0c). Pick again with the new hunkFingerprint. Nothing was staged.",
+            null,
+            new GitHint(GitHintKey.HunkStale) { Path = "a.txt" });
     }
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the

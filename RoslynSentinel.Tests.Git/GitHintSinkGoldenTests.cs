@@ -164,8 +164,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.HunkUnsupported,
-            "'new.txt' is untracked: untracked files have no hunks to choose from; stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"...\"). Nothing was changed.",
-            "Stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"<path>\") instead, or use a file kind that has text hunks.");
+            "'new.txt' is untracked: untracked files have no hunks to choose from. Nothing was changed. Only a file kind with text hunks can be staged by hunk.",
+            null,
+            new GitHint(GitHintKey.HunkUnsupported));
     }
 
     // Sink 2, StageHunksAsync SelectHunks copy: hunkIds without a fingerprint is refused by SelectHunks and copied as is.
@@ -185,8 +186,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.HunkSelection,
-            "hunkIds needs the hunkFingerprint returned by Git(reason: \"<why you call this>\", operation: hunks). Nothing was staged.",
-            "Call Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pass hunkIds or lineRange exactly as it lists them.");
+            "hunkIds needs the hunkFingerprint that operation=hunks returns. Nothing was staged. Pass hunkIds or lineRange exactly as operation=hunks lists them.",
+            null,
+            new GitHint(GitHintKey.HunkSelectionInvalid));
     }
 
     // Sink 2, StageHunksAsync SelectHunks copy: a fingerprint that does not match the file is refused by SelectHunks.
@@ -207,8 +209,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.HunkStale,
-            "'a.txt' changed since the hunks were listed (fingerprint not-the-fingerprint vs 82a8e5e4cb0c). Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"a.txt\") and pick again. Nothing was staged.",
-            "Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pick again with the new hunkFingerprint. Nothing was staged.");
+            "'a.txt' changed since the hunks were listed (fingerprint not-the-fingerprint vs 82a8e5e4cb0c). Pick again with the new hunkFingerprint. Nothing was staged.",
+            null,
+            new GitHint(GitHintKey.HunkStale) { Path = "a.txt" });
     }
 
     // Sink 3, HunksAsync load copy: hunks of an untracked file fail in LoadFileDiffAsync and are copied into the GitHunksResult.
@@ -225,8 +228,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.HunkUnsupported,
-            "'new.txt' is untracked: untracked files have no hunks to choose from; stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"...\"). Nothing was changed.",
-            "Stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"<path>\") instead, or use a file kind that has text hunks.");
+            "'new.txt' is untracked: untracked files have no hunks to choose from. Nothing was changed. Only a file kind with text hunks can be staged by hunk.",
+            null,
+            new GitHint(GitHintKey.HunkUnsupported));
     }
 
     // Sink 4, CommitAsync stageResult.Error copy: scope=tracked with paths is refused by StageAsync, which sets only Error.
@@ -303,9 +307,9 @@ public class GitHintSinkGoldenTests
         {
             Assert.That(result.ErrorKind, Is.EqualTo(GitErrorCodes.HunkStale));
             Assert.That(result.Error, Is.EqualTo(
-                "The index entry for 'a.txt' changed between reading the diff and applying it (was " + wasShort + ", now " + nowShort + "): another session changed what is staged for this file. Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"a.txt\") for the current hunks and select again, or stage the whole file with Git(reason: \"<why you call this>\", operation: stage, paths: \"a.txt\"). Nothing was staged."));
-            Assert.That(result.ErrorDetail, Is.EqualTo(
-                "Re-run Git(reason: \"<why you call this>\", operation: hunks, paths: \"<path>\") and pick again with the new hunkFingerprint. Nothing was staged."));
+                "The index entry for 'a.txt' changed between reading the diff and applying it (was " + wasShort + ", now " + nowShort + "): another session changed what is staged for this file. Select again from the current hunks with the new hunkFingerprint, or stage the whole file. Nothing was staged."));
+            Assert.That(result.ErrorDetail, Is.Null);
+            Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunkIndexChanged) { Path = "a.txt" } }));
         }
     }
 
