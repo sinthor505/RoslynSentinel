@@ -9,21 +9,21 @@ public sealed class ThreadSafetyHintRenderer : FactRenderer<ThreadSafetyHint>
     /// <summary>Purpose text for the hint that shows the method as declared.</summary>
     public const string Purpose = "to see the method as declared.";
 
-    /// <summary>Renders the thread-safety hint for its key, or returns null when no hint applies.</summary>
+    /// <summary>Renders the thread-safety hint for its key; empty when no hint applies.</summary>
     /// <param name="fact">The thread-safety fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>
-    protected override ResponseHint? Render(ThreadSafetyHint fact, RenderContext context)
+    protected override IReadOnlyList<ResponseHint> Render(ThreadSafetyHint fact, RenderContext context)
     {
-        switch (fact.Key)
+        var hint = fact.Key switch
         {
-            case ThreadSafetyHintKey.MethodHasNoBlockBody:
-                return CallBuilder.Call(
-                    context,
-                    Purpose,
-                    GetMethodSourceCallArgs.FilePath(fact.FilePath),
-                    GetMethodSourceCallArgs.MethodName(fact.MethodName));
-            default:
-                return null;
-        }
+            ThreadSafetyHintKey.MethodHasNoBlockBody => CallBuilder.Call(
+                context,
+                Purpose,
+                GetMethodSourceCallArgs.FilePath(fact.FilePath),
+                GetMethodSourceCallArgs.MethodName(fact.MethodName)),
+            _ => null,
+        };
+
+        return hint is null ? [] : [hint];
     }
 }

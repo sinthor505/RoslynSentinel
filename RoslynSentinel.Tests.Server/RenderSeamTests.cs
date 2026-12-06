@@ -157,7 +157,7 @@ public sealed class RenderSeamTests
 
     // The hint a renderer produces for one fact, with every tool callable.
     private static ResponseHint RenderedHint(IFactRenderer renderer, IEngineHint fact, string toolName) =>
-        renderer.Render(fact, new RenderContext(toolName, _ => true)) ?? throw new InvalidOperationException("the renderer returned no hint");
+        renderer.Render(fact, new RenderContext(toolName, _ => true)).Single();
 
     private static SentinelCallToolResult<object> SuccessEnvelope() => new()
     {

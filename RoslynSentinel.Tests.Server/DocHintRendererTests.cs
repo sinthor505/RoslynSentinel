@@ -17,23 +17,24 @@ public class DocHintRendererTests
     {
         IFactRenderer renderer = new DocHintRenderer();
 
-        var hint = renderer.Render(new DocHint(key), CallableContext);
+        var hints = renderer.Render(new DocHint(key), CallableContext);
 
-        Assert.That(hint, Is.Not.Null);
-        Assert.That(hint!.Kind, Is.EqualTo(ResponseHintKind.NextCall));
+        Assert.That(hints, Has.Count.EqualTo(1));
+        var hint = hints[0];
+        Assert.That(hint.Kind, Is.EqualTo(ResponseHintKind.NextCall));
         Assert.That(hint.Tool, Is.EqualTo(ProjectDocCallArgs.ToolName));
         Assert.That(hint.Arguments, Is.EqualTo(new Dictionary<string, string> { ["action"] = "trailers" }));
         Assert.That(hint.Text, Is.EqualTo(purpose));
     }
 
     [Test]
-    public void Render_ToolNotCallable_ReturnsNull()
+    public void Render_ToolNotCallable_ReturnsEmpty()
     {
         IFactRenderer renderer = new DocHintRenderer();
         var context = new RenderContext(ProjectDocCallArgs.ToolName, _ => false);
 
-        var hint = renderer.Render(new DocHint(DocHintKey.IdNotFound), context);
+        var hints = renderer.Render(new DocHint(DocHintKey.IdNotFound), context);
 
-        Assert.That(hint, Is.Null);
+        Assert.That(hints, Is.Empty);
     }
 }

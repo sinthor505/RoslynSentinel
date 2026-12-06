@@ -49,11 +49,7 @@ public sealed class FactRenderDispatcher
                 continue;
             }
 
-            var hint = renderer.Render(fact, context);
-            if (hint is not null)
-            {
-                hints.Add(hint);
-            }
+            hints.AddRange(renderer.Render(fact, context));
         }
 
         return hints;

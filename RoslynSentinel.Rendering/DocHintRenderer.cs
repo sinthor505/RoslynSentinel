@@ -13,20 +13,20 @@ public sealed class DocHintRenderer : FactRenderer<DocHint>
     /// <summary>Purpose text for hints that point at the docs.</summary>
     public const string DocsPurpose = "to list the docs.";
 
-    /// <summary>Renders the doc hint for its key, or returns null when no hint applies.</summary>
+    /// <summary>Renders the doc hint for its key; empty when no hint applies.</summary>
     /// <param name="fact">The doc hint fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>
-    protected override ResponseHint? Render(DocHint fact, RenderContext context)
+    protected override IReadOnlyList<ResponseHint> Render(DocHint fact, RenderContext context)
     {
-        switch (fact.Key)
+        var hint = fact.Key switch
         {
-            case DocHintKey.IdNotFound:
-            case DocHintKey.InvalidDocId:
-                return CallBuilder.Call(context, TrailersPurpose, ProjectDocCallArgs.Action(DocAction.trailers));
-            case DocHintKey.CloseIdNotFound:
-                return CallBuilder.Call(context, DocsPurpose, ProjectDocCallArgs.Action(DocAction.trailers));
-            default:
-                return null;
-        }
+            DocHintKey.IdNotFound or DocHintKey.InvalidDocId =>
+                CallBuilder.Call(context, TrailersPurpose, ProjectDocCallArgs.Action(DocAction.trailers)),
+            DocHintKey.CloseIdNotFound =>
+                CallBuilder.Call(context, DocsPurpose, ProjectDocCallArgs.Action(DocAction.trailers)),
+            _ => null,
+        };
+
+        return hint is null ? [] : [hint];
     }
 }

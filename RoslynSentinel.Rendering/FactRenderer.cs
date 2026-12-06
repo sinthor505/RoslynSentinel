@@ -8,10 +8,10 @@ public interface IFactRenderer
     /// <summary>The fact type this renderer handles.</summary>
     Type FactType { get; }
 
-    /// <summary>Renders the fact for the given call context, or returns null when no hint applies.</summary>
+    /// <summary>Renders the fact for the given call context into zero or more hints; empty, never null, when no hint applies.</summary>
     /// <param name="fact">The fact to render; must be of <see cref="FactType"/>.</param>
     /// <param name="context">Per-call render inputs.</param>
-    ResponseHint? Render(IEngineHint fact, RenderContext context);
+    IReadOnlyList<ResponseHint> Render(IEngineHint fact, RenderContext context);
 }
 
 // The base class and IFactRenderer share this file on purpose: the explicit interface implementation is the only bridge between them.
@@ -24,10 +24,10 @@ public abstract class FactRenderer<TFact> : IFactRenderer
     public Type FactType => typeof(TFact);
 
     /// <inheritdoc />
-    ResponseHint? IFactRenderer.Render(IEngineHint fact, RenderContext context) => Render((TFact)fact, context);
+    IReadOnlyList<ResponseHint> IFactRenderer.Render(IEngineHint fact, RenderContext context) => Render((TFact)fact, context);
 
     /// <summary>Renders a fact of the handled type for the given call context.</summary>
     /// <param name="fact">The typed fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>
-    protected abstract ResponseHint? Render(TFact fact, RenderContext context);
+    protected abstract IReadOnlyList<ResponseHint> Render(TFact fact, RenderContext context);
 }

@@ -21,17 +21,35 @@ public class FactRenderDispatcherTests
 
     private sealed class FakeFactRenderer : FactRenderer<FakeFact>
     {
-        protected override ResponseHint? Render(FakeFact fact, RenderContext context)
+        protected override IReadOnlyList<ResponseHint> Render(FakeFact fact, RenderContext context)
         {
-            return new ResponseHint(ResponseHintKind.Caveat, "fake caveat");
+            return [new ResponseHint(ResponseHintKind.Caveat, "fake caveat")];
         }
     }
 
     private sealed class SecondFakeFactRenderer : FactRenderer<FakeFact>
     {
-        protected override ResponseHint? Render(FakeFact fact, RenderContext context)
+        protected override IReadOnlyList<ResponseHint> Render(FakeFact fact, RenderContext context)
         {
-            return new ResponseHint(ResponseHintKind.Caveat, "second fake caveat");
+            return [new ResponseHint(ResponseHintKind.Caveat, "second fake caveat")];
+        }
+    }
+
+    private sealed class NamedFact(string name) : IEngineHint
+    {
+        public string Name { get; } = name;
+    }
+
+    private sealed class SeveralHintsRenderer : FactRenderer<NamedFact>
+    {
+        protected override IReadOnlyList<ResponseHint> Render(NamedFact fact, RenderContext context)
+        {
+            return
+            [
+                new ResponseHint(ResponseHintKind.Caveat, fact.Name + " one"),
+                new ResponseHint(ResponseHintKind.Caveat, fact.Name + " two"),
+                new ResponseHint(ResponseHintKind.Caveat, fact.Name + " three"),
+            ];
         }
     }
 
@@ -78,6 +96,19 @@ public class FactRenderDispatcherTests
         var hints = dispatcher.Render(facts, CallableContext);
 
         Assert.That(hints.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Render_RendererReturnsSeveralHints_AllInFactOrder()
+    {
+        var dispatcher = new FactRenderDispatcher(new IFactRenderer[] { new SeveralHintsRenderer() });
+        IEngineHint[] facts = { new NamedFact("first"), new NamedFact("second") };
+
+        var hints = dispatcher.Render(facts, CallableContext);
+
+        Assert.That(
+            hints.Select(hint => hint.Text),
+            Is.EqualTo(new[] { "first one", "first two", "first three", "second one", "second two", "second three" }));
     }
 
     [Test]

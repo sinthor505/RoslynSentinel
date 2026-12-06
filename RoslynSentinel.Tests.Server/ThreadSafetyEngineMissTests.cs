@@ -47,7 +47,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     private static string Sentence(string path, string methodName) => CallBuilder.Format(
         ((IFactRenderer)new ThreadSafetyHintRenderer()).Render(
             new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, path, methodName),
-            new RenderContext("ApplyMethodCodeTransform", _ => true))!);
+            new RenderContext("ApplyMethodCodeTransform", _ => true)).Single());
 
     private static int Occurrences(string text, string value) => text.Split(value, StringSplitOptions.None).Length - 1;
 
