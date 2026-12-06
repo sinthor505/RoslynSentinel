@@ -1,6 +1,6 @@
 # Plan: Git hints converge onto the fact channel (roadmap Phase 4.1c)
 
-**Status:** IN PROGRESS 2026-12-05. Steps 0-7 done (4d3bd010, c9762039, 81eb53c2, f9ca2edd, 784f2f96, ab699c55, 562acdaa).
+**Status:** IN PROGRESS 2026-12-05. Steps 0-11 done (4d3bd010, c9762039, 81eb53c2, f9ca2edd, 784f2f96, ab699c55, 562acdaa, a7dee22c, 6e1f0413, 2d4c1f68, 9bd59977).
 
 ## Problem
 
@@ -363,6 +363,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
 - Done when: Build 0 errors; `Tests.Git` matches the baseline; no row of the group still produces a `GitTextHint`.
 - Defaults: a `detail` that would be `""` is null; a site found that Appendix A.2 does not list is a RESCOPE. The golden-file mapping
   was made from test names; a test of the group found in another golden file is updated there.
+- Done: Step 8 a7dee22c, Step 9 6e1f0413, Step 10 2d4c1f68, Step 11 9bd59977 (no A.2 departures)
 
 ### Step 12 - Delete the old mechanism
 - Files: delete `Git/GitHintTypes.cs`, `GitOps/GitHintText.cs`, `GitOps/GitHintApplyingOperations.cs`,
@@ -1046,7 +1047,9 @@ See non-goals above.
 
 ## Risks and open decisions
 
-Owner decisions: none open.
+Owner decisions: one, found during Step 8 and deferred (owner away). Deleting a tag that points at a tree or blob leaves the old
+hash empty, so the `TagDeleted` undo call carries an empty `ref` (from reading the code, not run; `TagDeleteAsync` has a TODO).
+Recommendation: set no `TagDeleted` fact when the hash is empty; `tag create` needs a commit, so it could not undo the delete.
 
 Probes: none open; I2 is recorded under "Tool probes".
 
