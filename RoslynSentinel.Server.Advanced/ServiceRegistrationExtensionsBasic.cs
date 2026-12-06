@@ -1074,7 +1074,9 @@ public static class RoslynSentinelServiceExtensionsBasic
                     Debug.WriteLine($"Tool call id assignment failed: {ex}");
                 }
 
-                if (!RoslynSentinel.Common.ToolCallEchoOptions.Enabled || toolCallId is null)
+                var echoEnabled = context.Server.Services?.GetService<ToolCallEchoSettings>()?.Enabled
+                    ?? RoslynSentinel.Common.ToolCallEchoOptions.Enabled;
+                if (!echoEnabled || toolCallId is null)
                 {
                     return await next(context, cancellationToken);
                 }
