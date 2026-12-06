@@ -56,42 +56,42 @@ public class GitRemoteService
             || (operation == GitRemoteOperation.config && action == GitAction.get);
         if (!string.IsNullOrWhiteSpace(repoPath) && !isReadOnlyOperation)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"repoPath is only supported for list actions (tag/stash/worktree) and config get - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or use action: list.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"repoPath is only supported for list actions (tag/stash/worktree) and config get - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or use action: list.", Detail: null) };
         }
 
         var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
         if (gitRoot is null)
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "GitRootNotFound", Message: GitHintText.JoinRootFailure(rootError, rootFailure), Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: GitErrorCodes.RootNotFound, Message: GitHintText.JoinRootFailure(rootError, rootFailure), Detail: null) };
 
         string? resolvedRef = string.IsNullOrWhiteSpace(@ref) ? null : @ref.Trim();
         if (resolvedRef is not null && operation != GitRemoteOperation.tag)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"ref is only supported for tag create - operation '{operation}' takes its ref from another parameter (branch/checkout: startPoint). Omit ref.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"ref is only supported for tag create - operation '{operation}' takes its ref from another parameter (branch/checkout: startPoint). Omit ref.", Detail: null) };
         }
 
         if (action is not null && operation is not (GitRemoteOperation.tag or GitRemoteOperation.stash or GitRemoteOperation.worktree or GitRemoteOperation.config))
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"action is only supported for tag/stash/worktree/config - operation '{operation}' does not use it. Omit action.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"action is only supported for tag/stash/worktree/config - operation '{operation}' does not use it. Omit action.", Detail: null) };
         }
 
         if (!string.IsNullOrWhiteSpace(worktreePath) && operation != GitRemoteOperation.worktree)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"worktreePath is only supported for worktree (action: add or remove) - operation '{operation}' does not use it. Omit worktreePath.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"worktreePath is only supported for worktree (action: add or remove) - operation '{operation}' does not use it. Omit worktreePath.", Detail: null) };
         }
 
         if (discardUncommittedChanges && !(operation == GitRemoteOperation.worktree && action == GitAction.remove))
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: "discardUncommittedChanges is only supported for operation=worktree with action=remove. Omit it.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: "discardUncommittedChanges is only supported for operation=worktree with action=remove. Omit it.", Detail: null) };
         }
 
         if (stashIndex is not null && operation != GitRemoteOperation.stash)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"stashIndex is only supported for stash - operation '{operation}' does not use it. Omit stashIndex.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"stashIndex is only supported for stash - operation '{operation}' does not use it. Omit stashIndex.", Detail: null) };
         }
 
         if (includeUntracked && operation != GitRemoteOperation.stash)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: "InvalidArguments", Message: $"includeUntracked is only supported for stash (action: push) - operation '{operation}' does not use it. Omit includeUntracked.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"includeUntracked is only supported for stash (action: push) - operation '{operation}' does not use it. Omit includeUntracked.", Detail: null) };
         }
 
         GitResult result = operation switch

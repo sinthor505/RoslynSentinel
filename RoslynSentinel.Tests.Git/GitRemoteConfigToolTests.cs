@@ -200,7 +200,7 @@ public class GitRemoteConfigToolTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("repoPath"));
             Assert.That(after, Is.EqualTo(before), ".git/config bytes are unchanged");
         }
@@ -229,7 +229,7 @@ public class GitRemoteConfigToolTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("action"));
         }
     }

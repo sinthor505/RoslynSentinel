@@ -270,7 +270,7 @@ public class GitToolsSmokeTests
         foreach (var result in new[] { pickaxeOnShow, followOnDiff })
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         }
     }
 
@@ -280,7 +280,7 @@ public class GitToolsSmokeTests
         var result = await _gitTools.GitTool(reason: "pickaxeRegex without pickaxe", GitOperation.log, pickaxeRegex: true);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 
     [Test]
@@ -1269,7 +1269,7 @@ public class GitToolsSmokeTests
         var result = await _gitTools.GitTool(reason: "ref on status", GitOperation.status, @ref: "HEAD");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ref").And.Contain("log/show/diff/reset"));
     }
 
@@ -2126,7 +2126,7 @@ public class GitToolsSmokeTests
         var result = await _gitRemote.GitRemoteTool(reason: "create tag with repoPath", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", repoPath: _repoDir);
 
         Assert.That(result.IsError, Is.True, "repoPath is only accepted for read-only operations and list actions.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("repoPath"));
         Assert.That(TagNames(), Is.Empty);
     }
@@ -2333,7 +2333,7 @@ public class GitToolsSmokeTests
         var result = await _gitRemote.GitRemoteTool(reason: "stash with repoPath", GitRemoteOperation.stash, action: GitAction.push, repoPath: _repoDir);
 
         Assert.That(result.IsError, Is.True, "repoPath is only accepted for read-only operations and list actions.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("repoPath"));
         Assert.That(StashEntryCount(), Is.EqualTo(0));
         Assert.That(ReadRepoFile("README.md"), Is.EqualTo("changed"), "the refused push must not touch the tree.");
@@ -2346,10 +2346,10 @@ public class GitToolsSmokeTests
         var withUntracked = await _gitRemote.GitRemoteTool(reason: "includeUntracked on branch", GitRemoteOperation.branch, includeUntracked: true);
 
         Assert.That(withIndex.IsError, Is.True);
-        Assert.That(withIndex.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(withIndex.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(withIndex.ErrorData?.Message, Does.Contain("stashIndex"));
         Assert.That(withUntracked.IsError, Is.True);
-        Assert.That(withUntracked.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(withUntracked.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(withUntracked.ErrorData?.Message, Does.Contain("includeUntracked"));
     }
 
@@ -2645,7 +2645,7 @@ public class GitToolsSmokeTests
         foreach (var result in new[] { onStatus, onWorktreeList })
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("discardUncommittedChanges"));
         }
     }
@@ -2656,7 +2656,7 @@ public class GitToolsSmokeTests
         var result = await _gitRemote.GitRemoteTool(reason: "worktreePath on branch", GitRemoteOperation.branch, worktreePath: WorktreeDir);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("worktreePath"));
     }
 
@@ -2666,7 +2666,7 @@ public class GitToolsSmokeTests
         var result = await _gitRemote.GitRemoteTool(reason: "action on branch", GitRemoteOperation.branch, action: GitAction.list);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("action"));
     }
 
@@ -3065,7 +3065,7 @@ public class GitToolsSmokeTests
         var result = await _gitTools.GitTool(reason: "hunks with scope all", GitOperation.stage, scope: GitStageScope.all, paths: "a.txt", lineRange: "1-5");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("lineRange").And.Contain("scope"));
         Assert.That(StagedPaths(), Is.Empty);
     }
@@ -3076,7 +3076,7 @@ public class GitToolsSmokeTests
         var result = await StageHunksAsync("README.md", hunkFingerprint: "000000000000", lineRange: "1");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("hunkIds"));
     }
 
@@ -3086,7 +3086,7 @@ public class GitToolsSmokeTests
         var result = await _gitTools.GitTool(reason: "lineRange on status", GitOperation.status, lineRange: "1-5");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArguments"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("only supported for stage"));
     }
 

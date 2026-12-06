@@ -41,6 +41,8 @@ public static class GitErrorCodes
     public const string HookRejected = "GitHookRejected";
     /// <summary>git commit failed because another process holds the repository's index.lock; the error text carries git's own message.</summary>
     public const string IndexLocked = "GitIndexLocked";
+    /// <summary>No git repository root was found for the call.</summary>
+    public const string RootNotFound = "GitRootNotFound";
 
     /// <summary>The missing-target kind (<see cref="MissingTargetKinds"/>) a not-found failure code names for the error-policy classifier, or null for every other code.</summary>
     public static string? MissingTargetKind(string? code) => code switch

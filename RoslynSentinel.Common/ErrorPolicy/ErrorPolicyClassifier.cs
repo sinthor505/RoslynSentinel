@@ -17,8 +17,8 @@ public enum ErrorPolicyTargetKind
 /// </summary>
 public static class ErrorPolicyClassifier
 {
-    // Mirror GitErrorCodes.PathNotFound and GitErrorCodes.TargetNotFound in RoslynSentinel.Tools.Basic.
-    // Common cannot reference Tools.Basic, so these strings are kept in step by hand.
+    // Mirror GitErrorCodes.PathNotFound and GitErrorCodes.TargetNotFound in RoslynSentinel.Git.
+    // Common cannot reference RoslynSentinel.Git, so these strings are kept in step by hand.
     private const string GitPathNotFoundCode = "GitPathNotFound";
     private const string GitTargetNotFoundCode = "GitTargetNotFound";
 
