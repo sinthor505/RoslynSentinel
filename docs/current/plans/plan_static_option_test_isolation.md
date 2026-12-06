@@ -1,6 +1,6 @@
 # Plan: let schema and echo test fixtures run in parallel, and fail the build's tests on an unguarded process-wide write
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-7 done (2adb7438, e5e189c4, 1189b2bc, 13fd4fb2, ff86f4a3, 822ad21e).
+**Status:** IN PROGRESS 2026-12-05. Steps 1-12 done (2adb7438, e5e189c4, 1189b2bc, 13fd4fb2, ff86f4a3, 822ad21e, 65adc94c, 4c83e86f, 88de7e76, bda94f35, af851b71).
 
 ## Problem
 
@@ -256,18 +256,21 @@ turns out to test `Configure` or env resolution is a RESCOPE.
 
 ### Step 8 - Reset-only fixtures
 
+- Done: 65adc94c
 - Files: RoslynSentinel.Tests.Server/ActiveToolSurfaceLiveTests.cs (register at :46),
   TestCategoryToolSchemaTests.cs (:39), ToolSurfaceControllerWiringTests.cs (:49).
 - Depends on: 6, 7. Lane: implementer. Effort: S
 
 ### Step 9 - Pipeline, cache and controller fixtures
 
+- Done: 4c83e86f
 - Files: RoslynSentinel.Tests.Server/ToolSchemaPatchPipelineTests.cs (:60), ToolSurfaceCacheTests.cs (:62, :120; a
   different surface per host), ToolSurfaceControllerTests.cs (:66; the :178 write becomes a per-harness surface).
 - Depends on: 6, 7. Lane: implementer-senior. Effort: S
 
 ### Step 10 - Parameter and parity fixtures
 
+- Done: 88de7e76
 - Files: RoslynSentinel.Tests.Server/ToolSurfaceParameterTests.cs (:81), HiddenParametersParityTests.cs (:90/:94, both
   flavors).
 - Depends on: 6, 7. Lane: implementer-senior. Effort: M
@@ -282,6 +285,7 @@ turns out to test `Configure` or env resolution is a RESCOPE.
 
 ### Step 11 - Split SchemaHiddenParametersTests
 
+- Done: bda94f35
 - Files: RoslynSentinel.Tests.Server/SchemaHiddenParametersTests.cs, SchemaHiddenParametersConfigureTests.cs (new).
 - Depends on: 6, 7. Effect: text-neutral. Lane: implementer-senior. Effort: M
 - Change: `CreateFile` a `[NonParallelizable]` class with the 3 `Configure_*` tests, the `HideParamsEnvVar` constant
@@ -298,6 +302,7 @@ turns out to test `Configure` or env resolution is a RESCOPE.
 
 ### Step 12 - Split SchemaLeanProfileTests
 
+- Done: af851b71
 - Files: RoslynSentinel.Tests.Server/SchemaLeanProfileTests.cs, SchemaLeanProfileConfigureTests.cs (new).
 - Depends on: 6, 7. Effect: text-neutral plus one new test. Lane: implementer-senior. Effort: M
 - Change:
