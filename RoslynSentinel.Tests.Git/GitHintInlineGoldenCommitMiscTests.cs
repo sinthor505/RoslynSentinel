@@ -146,9 +146,9 @@ public class GitHintInlineGoldenCommitMiscTests
             new GitHint(GitHintKey.OperationInProgress));
     }
 
-    // GitService.CheckoutAsync: branchName missing, so the Error text carries the Git call for checkout in its middle.
+    // GitService.CheckoutAsync: branchName missing; the next calls travel as a fact.
     [Test]
-    public async Task RefRequiredCheckout_NoBranchName_InlineCallAsync()
+    public async Task RefRequiredCheckout_NoBranchName_CarriesFactAsync()
     {
         var result = await _gitRemote.GitRemoteTool(
             reason: "golden checkout no branch",
@@ -157,8 +157,9 @@ public class GitHintInlineGoldenCommitMiscTests
         AssertGolden(
             result,
             GitErrorCodes.RefRequired,
-            "branchName is required for GitRemote(reason: \"<why you call this>\", operation: checkout). Pass the branch to switch to, and createBranch=true if it doesn't exist yet.",
-            "Pass branchName, with createBranch=true if it does not exist yet. GitRemote(reason: \"<why you call this>\", operation: branch) lists existing branches.");
+            "branchName is required for operation=checkout. Pass the branch to switch to, and createBranch=true if it doesn't exist yet.",
+            null,
+            new GitHint(GitHintKey.CheckoutBranchMissing));
     }
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the

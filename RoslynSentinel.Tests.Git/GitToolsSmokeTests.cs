@@ -1222,7 +1222,7 @@ public class GitToolsSmokeTests
         var message = result.ErrorData?.Message;
         Assert.That(message, Does.Contain("ref"), "error must name the ref parameter");
         Assert.That(message, Does.Contain("HEAD~1"), "error must show a concrete example value");
-        Assert.That(message, Does.Contain("unstage"), "error must point at the no-move alternative");
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.ResetRefMissing) }), "the fact carries the no-move alternative");
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(headBefore), "HEAD must not move");
         Assert.That(File.ReadAllText(Path.Combine(_repoDir, "README.md")), Is.EqualTo("second commit content"));
     }
@@ -1844,7 +1844,10 @@ public class GitToolsSmokeTests
         AssertCoded(reset, "GitRefRequired");
         AssertCoded(revert, "GitRefRequired");
         AssertCoded(checkout, "GitRefRequired");
-        Assert.That(reset.ErrorData?.Detail, Does.Contain("HEAD~1"));
+        Assert.That(reset.ErrorData?.Message, Does.Contain("HEAD~1"));
+        Assert.That(reset.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.ResetRefMissing) }));
+        Assert.That(revert.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.RevertRefMissing) }));
+        Assert.That(checkout.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.CheckoutBranchMissing) }));
     }
 
     [Test]

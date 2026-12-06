@@ -151,8 +151,9 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.RefRequired,
-            "reset needs an explicit ref, e.g. ref: \"HEAD~1\" to undo the last commit (working tree kept). To unstage without moving HEAD use operation=unstage. Nothing was reset.",
-            "Pass ref, e.g. ref: \"HEAD~1\" to undo the last commit with the working tree kept, or call Git(reason: \"<why you call this>\", operation: unstage) to unstage without moving HEAD.");
+            "reset needs an explicit ref, e.g. ref: \"HEAD~1\" to undo the last commit (working tree kept). Nothing was reset.",
+            null,
+            new GitHint(GitHintKey.ResetRefMissing));
     }
 
     [Test]
@@ -165,8 +166,9 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.RefRequired,
-            "ref is required for operation=revert.",
-            "Pass ref, e.g. a hash taken from Git(reason: \"<why you call this>\", operation: log).");
+            "ref is required for operation=revert: pass ref, e.g. a commit hash.",
+            null,
+            new GitHint(GitHintKey.RevertRefMissing));
     }
 
     [Test]
@@ -179,8 +181,9 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.RefRequired,
-            "branchName is required for GitRemote(reason: \"<why you call this>\", operation: checkout). Pass the branch to switch to, and createBranch=true if it doesn't exist yet.",
-            "Pass branchName, with createBranch=true if it does not exist yet. GitRemote(reason: \"<why you call this>\", operation: branch) lists existing branches.");
+            "branchName is required for operation=checkout. Pass the branch to switch to, and createBranch=true if it doesn't exist yet.",
+            null,
+            new GitHint(GitHintKey.CheckoutBranchMissing));
     }
 
     [Test]

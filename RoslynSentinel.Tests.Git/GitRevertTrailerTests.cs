@@ -432,7 +432,8 @@ public class GitRevertTrailerTests
         var revert = (GitRevertResult)result.SuccessData!;
         Assert.That(revert.PendingCommit, Is.True);
         Assert.That(revert.CommitHash, Is.Empty);
-        Assert.That(revert.Message, Is.EqualTo("Revert staged - call commit to finalise."));
+        Assert.That(revert.Message, Is.EqualTo("Revert staged."));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.RevertStaged) }));
         Assert.That(Git("rev-parse", "HEAD"), Is.EqualTo(sha), "nothing was committed.");
         Assert.That(Git("diff", "--cached", "--name-only"), Is.EqualTo("b.txt"));
         Assert.That(HooksThatRan(), Is.Empty);

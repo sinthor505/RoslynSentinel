@@ -3550,7 +3550,7 @@ public class GitEngine : IGitOperations
         string gitRoot, string? commitHash, bool noCommit, int? mainline, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(commitHash))
-            return new GitRevertResult { IsError = true, ErrorKind = GitErrorCodes.RefRequired, Hints = [new GitTextHint(GitTextHintKey.RefRequiredRevert)], Error = "ref is required for operation=revert." };
+            return new GitRevertResult { IsError = true, ErrorKind = GitErrorCodes.RefRequired, Facts = [new GitHint(GitHintKey.RevertRefMissing)], Error = "ref is required for operation=revert: pass ref, e.g. a commit hash." };
 
         if (mainline is < 1)
             return new GitRevertResult { IsError = true, Error = $"mainline must be 1 or greater (got {mainline}); 1 is the parent that was merged into. Nothing was reverted." };
@@ -3628,8 +3628,9 @@ public class GitEngine : IGitOperations
             {
                 IsError = false,
                 CommitHash = newHash,
-                Message = noCommit ? "Revert staged - call commit to finalise." : revertRaw.Stdout.Trim(),
+                Message = noCommit ? "Revert staged." : revertRaw.Stdout.Trim(),
                 PendingCommit = noCommit,
+                Facts = noCommit ? [new GitHint(GitHintKey.RevertStaged)] : [],
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -3871,9 +3872,8 @@ public class GitEngine : IGitOperations
             {
                 IsError = true,
                 ErrorKind = GitErrorCodes.RefRequired,
-                Hints = [new GitTextHint(GitTextHintKey.RefRequiredReset)],
-                Error = "reset needs an explicit ref, e.g. ref: \"HEAD~1\" to undo the last commit (working tree kept). " +
-                        "To unstage without moving HEAD use operation=unstage. Nothing was reset."
+                Facts = [new GitHint(GitHintKey.ResetRefMissing)],
+                Error = "reset needs an explicit ref, e.g. ref: \"HEAD~1\" to undo the last commit (working tree kept). Nothing was reset."
             };
         }
 
@@ -3925,7 +3925,7 @@ public class GitEngine : IGitOperations
                     return new GitBranchResult
                     {
                         IsError = true,
-                        Error = $"git branch -d failed: {CleanGitStderr(delRaw.Stderr)}. If the branch truly should be discarded unmerged, this tool deliberately does not expose -D; use the shell as a documented exception."
+                        Error = $"git branch -d failed: {CleanGitStderr(delRaw.Stderr)}. git branch -D is deliberately not offered; if the branch truly should be discarded unmerged, use the shell as a documented exception."
                     };
 
                 return new GitBranchResult { IsError = false, Deleted = branchName };
@@ -3978,8 +3978,8 @@ public class GitEngine : IGitOperations
             {
                 IsError = true,
                 ErrorKind = GitErrorCodes.RefRequired,
-                Hints = [new GitTextHint(GitTextHintKey.RefRequiredCheckout), new GitTextHint(GitTextHintKey.GitRemoteCheckoutCall)],
-                Error = $"branchName is required for {GitHintTokens.Inline(GitTextHintKey.GitRemoteCheckoutCall)}. Pass the branch to switch to, and createBranch=true if it doesn't exist yet."
+                Facts = [new GitHint(GitHintKey.CheckoutBranchMissing)],
+                Error = "branchName is required for operation=checkout. Pass the branch to switch to, and createBranch=true if it doesn't exist yet."
             };
         }
 
