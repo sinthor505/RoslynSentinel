@@ -860,6 +860,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                             modeArg.ValueKind == System.Text.Json.JsonValueKind.String &&
                             modeArg.GetString() == "text";
 
+                        // TODO a returned failure (body isError:true) still lifts the breaker: ToolError, which sets result.IsError from the body, runs outside this filter.
                         // An empty ListAllTool (nothing listed) is not orientation: it must not lift the breaker.
                         if (!isTextSearch && automaticBreaker.IsTripped() && result.IsError != true && !IsEmptyListAllResult(toolName, result))
                         {

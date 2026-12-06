@@ -1,6 +1,6 @@
 # Typed response pipeline: the envelope travels to the end, one swappable wire writer
 
-**Status:** APPROVED 2026-12-06. The envelope travels typed through one stage chain to one swappable wire writer; split
+**Status:** PARKED 2026-12-06 (design APPROVED the same day). The layering cleanup goes first; this is decided again at step 8 of [proposal_result_envelope_ownership_and_flat_wire.md](proposal_result_envelope_ownership_and_flat_wire.md) (D60), and the "Order" section below is not the current order. The envelope travels typed through one stage chain to one swappable wire writer; split
 out of the result envelope proposal by its D47, ordered by its D50; readiness review clean (decision log of the result
 envelope proposal). Roadmap Phase 4.1e.
 
@@ -209,7 +209,9 @@ step-1 plan.
 ## Alternatives considered, not pursued
 
 - **Outermost JSON rename filter** (result envelope D13/D44 mechanism): one filter renames `successData`/`errorData` to
-  `data`. Lost: every other stage stays key-aware, so the next shape change again touches all of them.
+  `data`. Rejected at the time because "every other stage stays key-aware"; corrected 2026-12-06: if inner filters always
+  see one fixed internal form, the next shape change touches only that filter. Considered again as option B of result
+  envelope Q72 and not chosen (D60); a candidate again if step 8 changes the wire shape.
 - **Runtime shape option with dual-shape readers** (result envelope D22, Q58): lost to D46; nothing uses intermediate shapes.
 - **`StructuredContent` or `Meta` as the internal carrier:** both are JSON DOMs serialized to the client unless cleared,
   `Meta` is used by `NearMissRecordFilter.cs:69-70`, `structuredContent` was trialled and dropped

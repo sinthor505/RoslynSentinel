@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06. Field ownership, one `isError` rule and the single-`data`-slot end shape (D1-D59), built in seven steps together with [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D50); each step gets its own plan-design session. Roadmap Phase 4.1e.
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Next: plan for steps 0 and 1. Roadmap Phase 4.1e.
 
 ## Motivation
 
@@ -25,7 +25,7 @@ domain DTO, and the envelope should be agnostic of it.
 
 Goal: decide which layer owns every envelope field, a single rule for `isError`, and the end wire shape (D44: one `data`
 slot; the file name keeps the earlier "flat wire" working title). How the wire is produced (typed stages and one swappable
-writer) is the typed response pipeline proposal (D47); both proposals run in one merged step order (D50). Non-goals:
+writer) is the typed response pipeline proposal (D47). The end shape and that proposal are parked until step 8 (D60). Non-goals:
 success-versus-error union types; numeric error codes; the Build/RunTest DTO rework itself (Phase 4.2b, which follows the
 rule set here); moving the envelope family out of `Common` (hub sweep, Phase 6); hint rendering (Phase 4.1r, done); Git
 error-code renames (agreed with the 4.1c session). Output of this session: this proposal, APPROVED; the plan(s) are written
@@ -298,6 +298,33 @@ Dated entries; later entries do not override earlier ones unless they say so.
 - **2026-12-06, D59 (Q71 A): proposals carry principles plus stated defaults (owner).** Each step's plan-design session
   refines the defaults without returning to the owner unless a default fails, and runs its own readiness gate. Proposal
   readiness checks contradictions, wrong facts and gaps that need an owner decision only.
+- **2026-12-06, D60 (Q72 A, amended; replaces the order of D50, parks D44 and D47): layering fix in small steps (owner).**
+  Services return domain results or throw typed exceptions; they do not build envelopes. The envelope is built in the tool
+  method by one shared wrapper that calls the service, wraps its DTO and maps an exception through `ToolErrorMapper`.
+  The steps are in section 5: each fixes one issue, has one wire change or none, and can be the last one built. The
+  finding's version built the envelope in the marshaller and moved the stamps, the echo and relativizing there; amended
+  because:
+  - With the wrapper the tool signatures stay, so one service converts at a time and tests that call the tool method
+    mostly stay as they are.
+  - An exception that leaves the tool method skips the marshaller (`CallToolFailureHandler` maps it in an outer filter), so
+    its body gets no relativizing and no offload. The wrapper catches it inside the tool method.
+  - Thrown errors and breaker refusals never reach the marshaller, so stamps written there would be missing from them.
+    The stamp, echo and relativize filters stay as they are until step 8.
+  `Tools.Advanced` and `Tools.Experimental` tools without a service can use the same wrapper later; they block no step.
+- **2026-12-06, D61 (owner): converting a service keeps today's error text exactly.** `ToolErrorDetail.ToCodeAndMessage`
+  prefixes a `ToolException` message with "{context} failed: ", which a returned `ResultError` does not have. The wrapper
+  therefore needs a way to map an exception without the prefix; the mechanism is an implementer default of the step-3 plan.
+  Sites that use the prefix today keep it.
+- **2026-12-06, D62 (owner; reopens D19): a tool, its service and its engine know nothing about paging or other transport
+  concerns.** They return the whole domain result; what is cut, and where, is decided from the shape of that result by the
+  marshaller and its pager. `GetFileOutline` is the example: the service sets `Paging`
+  (`WorkspaceReadNavigationService.cs:512-513, 534`), and the engine builds the paths from a wire key
+  (`OutlineGrouper.TypesMembersPathTemplate`, `"successData.types[{0}].members"`, and `PagingPaths`). It is the only
+  ordinary tool that sets paging hints; the other two sites are `GetLargeResult`, whose job is paging. The hint exists because
+  the default rule of `SequencePager.ResolveSequence` sees only lists directly under `successData`, so one type with many
+  members is a single unit. Giving the hint another carrier, such as an interface on the DTO, only moves the knowledge and is
+  rejected. Default for the step-6 plan: the pager pages a nested list itself when one row is larger than a page; then
+  `Paging`, `PagingPaths` and the template are deleted.
 - **2026-12-06, readiness round 5 corrections (no owner decision; recorded in "Proposal" and the pipeline proposal).**
   Per-step wire diffs listed (steps 1-4 are not byte-neutral: D52 refusal bodies, D21, the step-3 status changes and the
   step-4 removals; the byte-equality gate covers only the pipeline refactor share). The D28 getters and payload-wins both
@@ -354,7 +381,7 @@ Dated entries; later entries do not override earlier ones unless they say so.
 
 ## Current design
 
-- Built: see "Proposal" (all decided, D1-D55); how the wire is produced is the pipeline proposal (D47).
+- Built: see "Proposal" (D1-D62); the typed pipeline (D47) and the `data` slot (D44) are parked until step 8 (D60).
 - Left out: loop-latch and breaker behaviour changes (D8; D52 changes only the refusal body); `ErrorClass` (D36, moves to
   the latch redesign); success-versus-error unions (D2); pre-existing versus new test failures (D9); the workspace-changed
   flag (D24); named DTOs for list and string payloads (D53).
@@ -440,9 +467,13 @@ Counts are `Search(mode: text)` line counts, non-test unless noted.
 
 ## Proposal
 
-All of this section is decided (D1-D59); each line names its decision. Items marked "implementer default" are design
+All of this section is decided (D1-D62) except where an open item under "Risks and open decisions" is named; each line names its decision. Items marked "implementer default" are design
 defaults that the owning step's plan-design session may refine (D59). Site lists are built in each step's plan from the
 rules below (D54).
+
+Step numbers in sections 1-4, 6 and 7 and in Decision entries before D60 are the old D50 numbers. Section 5 has the current
+steps and the mapping. Text there about stages, the writer, the `data` slot and the `Data`/`Error` rename applies only if
+step 8 picks it up.
 
 ### 1. The envelope model (C#)
 
@@ -518,7 +549,7 @@ Rules for sites (D54):
 | `message`, `detail`, `structuredDetail`, `findings` (error body) | domain, error-only | `ResultError` (service or `CallToolFailureHandler`); `findings` typed (source, message, severity) | D10, D16, D40 |
 | payload properties | domain | the tool's DTO (any JSON value; the 8 anonymous objects become named DTOs; no `ResultError` member) | D2, D37, D53 |
 | `hints` | transport | Rendering from facts (success side; error side from step 6); also not-found and zero-hit evidence, caveats, cut and offload warnings | D15, D16, D17, D20, D35 |
-| `hasMoreData`, `nextOffset` | transport | a stage, from `IPagedResult`, or the marshaller's cut (cut wins); omitted when there is no more | D19 |
+| `hasMoreData`, `nextOffset` | transport | the marshaller's cut and `GetLargeResult`; whether any tool still feeds them is open (item 74); omitted when there is no more | D19, D62 |
 | `largeResult` | transport | marshaller and offload (node phase; also carries the cut's own counts) | D16, D18, D48 |
 | `workspaceVersion` | transport | a stage, `IWorkspaceManager.WorkspaceVersion` after the call, on every response | D21 |
 | `isServerBinaryStale`, `launchWarning` | transport | a stage, taken at send time | D16 |
@@ -573,20 +604,48 @@ list body:   {"isError":false,"data":[{"symbolName":"Foo"}],"workspaceVersion":5
 | Every response | `workspaceVersion` on 24 code paths | on every response | D21 |
 | Every response | `hasMoreData:false` always written | omitted unless true | D19 |
 
-### 5. Steps (D50) and this proposal's share
+### 5. Steps (D60; replaces the D50 order)
 
-The pipeline proposal's share of each step is in its "Order" section. Each step keeps the build green and the test
-baseline at 0 failures (D51). Each step gets its own `plan-design` session.
+Rules for every step:
 
-| Step | This proposal's share | Wire diff (`NestedWriter` until step 6) | Depends on |
-| --- | --- | --- | --- |
-| 1 | Q19 collapse; D10 factories beside the `[Obsolete]` constructor, invariant ratchet (Build/RunTest excepted); D23 rename to `Data`/`Error`; Q29/D31 key constants and a uniqueness test; D36 and D45 constants, `ToolTelemetry.UnknownErrorCode` references `UnknownError`; D43 `Code` default member; D6/D37 sweep ratchet (extending `ToolReturnShapeRatchetTests`); D29/D52 refusals as `Fail`; doc-comment fixes | the three refusals become envelope bodies (their text moves from a halt- or echo-wrapped top-level `message` to the error body; `LoopLatchFilter.ReadFailure` reads the typed error) | none |
-| 2 | D21 central `workspaceVersion` stage; hand stamps and payload copies removed (`AppliedChangeSummary.workspaceVersion`, `McpServerStatus` payload, `ApplyChangesResult.WorkspaceVersion`; D32, D41); D16 `isServerBinaryStale`/`launchWarning` at send time and the `TakeEnvelopeWarning` fix; stages read the envelope's `Code` member (payload codes appear with step 3); `CodeSource` telemetry field | `workspaceVersion` on every response; payload `workspaceVersion` keys gone | step 1 |
-| 3 | D28 getters and payload-wins (D51) with the disagreement fixes (the seven Appendix D sites, write refusals, MsAugment, ScanTools, the `FlagOverPlain` sites); D4 (`PartialSuccess`, the 8 `FromFailureCount` types, `BatchResultSummary`, `OperationSummary`); D30; D15 evidence notes to hints and D27; D29 batch codes; D32 `[property: JsonIgnore]` on the positional `IsError` of `MsAugmentResult`, `ApplyChangesResult`, `DiagnosticReport`, `OutParamConversionResult`; D41 `[JsonIgnore]` on `MsAugmentResult.ErrorCode` | `isError` on those tools; payload `isError`/`errorCode` keys gone; evidence notes move from `findings` to `hints` | step 2 (shared files) |
-| 4 | D19 `IPagedResult` (hand-set paging moved, `hasMoreData:false` omitted, `EnvelopePageResult` and health-report duplicates `[JsonIgnore]`, D32); D18 counts into the shared DTO; D17/D20 caveats to hints; D34/D40 findings, then `Findings` leaves the stage contract (D5); D53 named DTOs for the 8 anonymous objects; D37 `ToolOptionsResult`; attribute batch per-item list typed; D14 `readScope` | `statusMessage`, `totalRecords`, `listSummary`, `warningDetails`, top-level `findings`, `hasMoreData:false` gone; `readScope`; D57 relativized and offloaded exception bodies | step 3 |
-| 5 | Phase 4.2b: Build/RunTest DTOs carry their own failure data; D9 | Build and RunTest | step 3 (getters), Phase 4.2 |
-| 6 | D35 error facts to hints; top-level `errorCode` and the `data` slot through `SingleSlotWriter`; eval (D55). Precondition: the D10 both-set ratchet is at 0 | the swap | steps 1-5 |
-| 7 | Migration of the 955 construction sites to `Ok`/`Fail` (a playbook through the tools); the constructor turns private | none | step 6 |
+- One wire change or none; a mechanical edit and a behaviour change are never in the same change.
+- The central owner is added first, then the hand-set sites are deleted file by file.
+- A ratchet test lets the count of the old pattern only fall.
+- The build is green and no test fails after each change (D51), and the work can stop after any step.
+
+Counts are text searches of 2026-12-06; each plan re-measures its own.
+
+| Step | One issue | Sites | Wire change | Decisions |
+| --- | --- | --- | --- | --- |
+| 0 | Golden tests of today's responses through the real filters and marshaller | tests only, about 120 lines of harness plus goldens | none | design in the superseded step-1 plan draft (its Q8, Q9) |
+| 1 | Failures reported as success: three unmapped write refusals and `GenerateToStringSafe` | `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`, `CodeTransformTools.cs:1375` | `isError` on those paths | D1, D6 |
+| 2 | `workspaceVersion` has one owner, with `launchWarning` and `isServerBinaryStale` read at send time | set by the marshaller and `CallToolFailureHandler`, then 24 hand stamps in 7 `Services.Basic` files deleted; one test asserts it | on every tool result and thrown error; on the three refusals from step 4 | D16, D21 |
+| 3 | Layering pilot: the wrapper, and `TypePlacementService` returns DTOs | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads | none (D61) | D10, D60, D61 |
+| 4 | Three plain-text refusals become envelopes with a code | `BreakerFilters.cs:102`, the orientation breaker and argument validation in `ServiceRegistrationExtensionsBasic.cs` | those three bodies | D29, D52 |
+| 5 | One `isError` rule, one tool family per change: `ScanTools`; Asyncify and the batch tools; `Search` symbol mode and `LocateSymbol` with zero hits; Build and RunTest with Phase 4.2b | per family | `isError` of that family | D1, D2, D4, D6, D9, D15, D27, D30 |
+| 6 | Transport fields out of services, one per change: `Paging` hints (`GetFileOutline`, `OutlineGrouper`, `SequencePager`; no key, page cuts may move), `hasMoreData` (13 setters), `warningDetails` (18), top-level `findings` (about 30), `totalRecords` with `listSummary` (31 or more), `statusMessage` (56; about 183 test lines) | per field | that key | D5, D17-D20, D34, D40, D62 |
+| 7 | The other services return DTOs, smallest first, one per change | 2 to 98 sites per service, 487 in `Services.Basic` in all | none | D10, D53, D60, D61 |
+| 8 | Decide again: stamp filters, the typed pipeline (D47), the single `data` slot (D44) | not planned | - | D44, D47 |
+
+- Step 6 comes before step 7 because a service that sets no transport field converts almost mechanically.
+- Step 5, batch tools: `QualifyCrefsSummary.IsError` (`QualifyCrefsReport.cs:92`) and the same pattern at
+  `TestCategoryApplyReport.cs:94` can be true while the envelope says success. They belong to the disagreements of
+  Appendix D, which does not list them.
+- Step 7 order by envelope sites: `DocumentationService` 2 (has a second, bare-DTO path, so not first despite its size),
+  `QualifyCrefsService` 4, `TestCategoryTaggingService` 5, `NamedArgumentsService` 6, up to `WholeFileWriteService` 50,
+  `WorkspaceFileEditService` 67 and `RefactoringStructuralService` 98.
+
+Where the content of the old D50 steps goes (defaults; a step plan may refine them, D59):
+
+| Old step | Now |
+| --- | --- |
+| 1 | `Ok`/`Fail` factories: 3. Refusals: 4. `Code` on `IOperationResult`, code constants, D6/D37 sweep ratchet: 5. Generic collapse (Q19), `Data`/`Error` rename (D23), stage contract, writer: 8 |
+| 2 | Central `workspaceVersion`, launch warning: 2. Payload copies of `workspaceVersion`: 6. Typed stages, `CodeSource`: 8 |
+| 3 | `GenerateToStringSafe` and the write refusals: 1. The other status rules: 5. Not-found evidence notes to hints: 6, with `findings` |
+| 4 | Field moves and `readScope` (D14): 6. `ToolOptionsResult` (D37): 5. Named DTOs (D53): 7. Node phase, D56-D58: 8 |
+| 5 | 5, together with Phase 4.2b |
+| 6 | 8 |
+| 7 | 7, replaced by the conversion to DTOs; `Ok`/`Fail` is used inside the wrapper |
 
 ### 6. Key tests per decision
 
@@ -638,7 +697,8 @@ equivalence, neutral paths and budget, reader, single-slot writer) are in the pi
 
 ## Alternatives considered, not pursued
 
-- **Simplest version: keep the nested wire, do only steps 1-4.** One `isError` rule and central transport fields fix every
+- **Simplest version: keep the nested wire, do only steps 1-4 (old numbers).** In effect chosen by D60, with the conversion of
+  the services added. One `isError` rule and central transport fields fix every
   inconsistency in "Motivation". It is the order of work anyway: if step 6 parks on its eval (section 7), this is what
   remains, with `NestedWriter` as the writer.
 - **Flat wire (payload members spread to the top level; D13 and D33 before D44).** Saves one nesting level, but payload
@@ -656,7 +716,17 @@ equivalence, neutral paths and budget, reader, single-slot writer) are in the pi
 
 ## Risks and open decisions
 
-No open questions. Q1-Q67 are settled in the Decision log (Q53, Q56, Q58, Q60 and Q62 moved to the pipeline proposal by
+72. SETTLED 2026-12-06 (D60, D61): option A, amended. Considered: (B) edge transform, a fixed internal form plus one swappable
+    outermost shape filter; (C) the typed pipeline as approved. Both only pay off when the wire shape changes, which is step 8.
+73. OPEN, for the Phase 4.2b plan (step 5). When a red Build or RunTest sets only the payload, `errorData.errorCode` is gone,
+    and telemetry, the loop latch and `AgentTranscript` read it from there. Recommendation: that change adds a top-level
+    `errorCode` and moves those readers with it. This amends D44, which keeps the key for the single slot.
+74. OPEN, for the step-6 plan (D62 against D19). D19 has paging payloads implement `IPagedResult`; do not build it before this
+    is settled. The setters outside `GetLargeResult` are ReadFile (5), ListAll and Search text mode (a cap),
+    `GetOperationDetail` and `ScanAsyncMigrationCandidates` (own offset). Recommendation: these report domain facts (the range
+    returned, the total, the cap), and only the marshaller and `GetLargeResult` write `hasMoreData` and `nextOffset`. The
+    same plan checks whether the `[ResultRecords]` markers on DTOs are still needed.
+Before Q72 these were settled: Q1-Q67 are settled in the Decision log (Q53, Q56, Q58, Q60 and Q62 moved to the pipeline proposal by
 D47; Q49 and Q51 void by D44). Implementer defaults and investigation records:
 
 - Q19 DEF (step 1): collapse `<TSuccess,TError>` to `<T>` and delete `MigrationEnvelope<T>`.

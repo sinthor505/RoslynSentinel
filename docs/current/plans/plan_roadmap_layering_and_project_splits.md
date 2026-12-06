@@ -7,7 +7,7 @@ commits are in each phase under "Steps".
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
 - Next: Phase 4.2. Phase 4.1c (git hints) implemented 2026-12-05 (751170d5). Phase 5.2 closed 2026-12-03.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below. Phase 4.1e
-  (result envelope ownership and flat wire) added 2026-12-04; its proposal is not written.
+  (result envelope) has its direction and step order (owner, 2026-12-06); next is the plan for its steps 0 and 1.
 - Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
 
 ## Problem
@@ -244,28 +244,26 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   the same information, shown in a before/after table; goldens updated.
 - Effort: M
 
-### Phase 4.1e - Result envelope: field ownership, typed response pipeline, one data slot (owner, 2026-12-04)
+### Phase 4.1e - Result envelope: services return domain results, one owner per field (owner, 2026-12-04, reordered 2026-12-06)
 - Doc: [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
-  (APPROVED 2026-12-06; field ownership, one `isError` rule, end shape with one `data` slot; D1-D59) and
-  [proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md)
-  (APPROVED 2026-12-06; the envelope travels typed to one swappable wire writer). They take over the envelope parts of
-  `proposal_result_status_and_code_on_the_wire.md` and `proposal_envelope_field_promotion.md` (both closed),
-  `proposal_csharp15_union_types_for_tool_payloads.md` (multi-shape payloads only), the result side of
+  (APPROVED 2026-12-06; D1-D62, order in its section 5). Why this order:
+  [finding_result_pipeline_accreted_wire_concerns.md](../findings/finding_result_pipeline_accreted_wire_concerns.md).
+  Parked until step 8: [proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md).
+  They take over the envelope parts of `proposal_result_status_and_code_on_the_wire.md` and `proposal_envelope_field_promotion.md`
+  (both closed), `proposal_csharp15_union_types_for_tool_payloads.md` (multi-shape payloads only), the result side of
   `proposal_throw_typed_exceptions_not_failure_results.md` and `proposal_marshaller_owns_echo_and_stamps.md` (closed).
 - Depends on: Phase 4.1r (met 2026-12-04), Phase 4.1c (met 2026-12-05).
-- Effect: per-step wire diffs listed in both proposals; `NestedWriter` keeps today's shape until step 6, which swaps to
-  the single slot after an eval A/B by pinned commits.
-- Change: seven steps in one merged order (ownership D50): (1) envelope contract and pipeline core plus factories and
-  constants; (2) filters become typed stages, central `workspaceVersion`; (3) status rules (`isError` from the payload,
-  `PartialSuccess`, queries); (4) node phase (neutral paths, budget) plus the remaining field moves; (5) Phase 4.2b;
-  (6) `SingleSlotWriter` swap, paired readers, eval; (7) construction-site sweep to `Ok`/`Fail`. Each step gets its own
-  `plan-design` session.
+- Effect: one wire change or none per step; the wire keeps `successData`/`errorData`.
+- Change: one issue per step (D60): (0) golden tests of today's responses; (1) failures reported as success; (2) central
+  `workspaceVersion`; (3) layering pilot, `TypePlacementService` returns DTOs and the tool method builds the envelope through
+  one wrapper; (4) plain-text refusals become envelopes; (5) one `isError` rule, per tool family, Build and RunTest with
+  Phase 4.2b; (6) paging hints and the other transport fields leave the services, one per change; (7) the other services
+  return DTOs, smallest first; (8) decide again on the stamp filters, the typed pipeline and the single `data` slot.
 - Inventory (2026-12-04, text search): 955 non-test `new SentinelCallToolResult` sites (Services.Basic 487, Tools.Advanced
   327, Tools.Experimental 116, Tools.Basic 14, Engines.Basic 9, Server.Advanced 2), 689 of them `<object>`; about 20
-  overlaps between payload fields and envelope fields, 7 of which can disagree (Appendix D).
-- Done when: step 6 swapped or parked on its eval, and step 7 removed the public envelope constructor.
-- Effort: DS done (design); then L per step 1 and 4, M-S for the others
-
+  overlaps between payload fields and envelope fields, 7 of which can disagree (Appendix D; D60 adds two more).
+- Done when: no `Services.Basic` service builds an envelope or sets a transport field, and step 8 is decided.
+- Effort: S for steps 0-4 each, M for 5, L in total for 6 and 7 (many small changes)
 ### Phase 4.2 - Build/RunTest extraction
 - Doc: to be written from the on-hold draft (its S1-S24 inventory, Q33-Q38).
 - Depends on: Phase 4.1b (met 2026-12-02); ordered against `plan_stateless_http_toolset_enablement.md` Step 5 (edits `TestInstanceLauncher`; the JSON toolsets
@@ -278,8 +276,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Done when: pins unchanged; `Search` for `ToolCallHint` and `isCallable` in the ten Build/RunTest files returns nothing.
 - Effort: L
 
-### Phase 4.2b - Build/RunTest DTOs without the two envelope slots (Phase 4.1e pilot)
-- Doc: to be written after the Phase 4.1e proposal is approved.
+### Phase 4.2b - Build/RunTest DTOs without the two envelope slots (Phase 4.1e step 5)
+- Doc: to be written; it is the Build/RunTest part of Phase 4.1e step 5 and settles open item 73 of that proposal (top-level `errorCode`).
 - Depends on: Phase 4.1e (proposal approved), Phase 4.2. Preferred before Phase 4.3, so the moved project carries its final
   DTOs; not a gate on 4.3.
 - Effect: same information (wire shape of Build and RunTest changes; new goldens pin it).

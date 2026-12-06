@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Plan: Result envelope step 1 - envelope contract, pipeline core and ownership prep (roadmap Phase 4.1e) - resolved (2026-12-06)
+
+Plan: Result envelope step 1 - envelope contract, pipeline core and ownership prep (roadmap Phase 4.1e) - [doc](plans/closed/plan_result_envelope_step1_contract_and_pipeline_core.md)
+
+Evidence: SUPERSEDED 2026-12-06. Never finished, nothing built: the step order it belongs to (D50) was replaced by D60 of the result envelope proposal. Still used: the golden capture design (Q8, Q9) for step 0 there, and the Q2, Q7, Q10, Q14 and Q19 results if step 8 takes up the typed pipeline.
+
 ## Git hints onto the fact channel (roadmap Phase 4.1c) - resolved (2026-12-05)
 
 Git hints onto the fact channel, roadmap Phase 4.1c (2026-12-05) - APPROVED, 15 steps, run with /implement-plan; effort M - [plan](plans/plan_git_hints_onto_fact_channel.md)

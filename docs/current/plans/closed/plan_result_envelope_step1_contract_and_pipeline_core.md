@@ -1,11 +1,11 @@
 # Plan: Result envelope step 1 - envelope contract, pipeline core and ownership prep (roadmap Phase 4.1e)
 
-**Status:** DRAFT 2026-12-06. plan-design phase 1: 8 of 21 questions open (Groups A and B settled; Group C asked: Q11, Q12, Q13, Q21; defaults Q15-Q18, Q20).
+**Status:** SUPERSEDED 2026-12-06. Never finished, nothing built: the step order it belongs to (D50) was replaced by D60 of the result envelope proposal. Still used: the golden capture design (Q8, Q9) for step 0 there, and the Q2, Q7, Q10, Q14 and Q19 results if step 8 takes up the typed pipeline.
 
 ## Problem
 
-Step 1 of the seven-step order D50 shared by [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
-(ownership, D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md)
+Step 1 of the seven-step order D50 shared by [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
+(ownership, D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../../proposals/proposal_typed_response_pipeline_wire_writer.md)
 (typed pipeline and writer). The envelope has two slots and set-by-hand transport fields; filters and body producers
 serialize and re-parse JSON; the three plain-text refusals have no code. Step 1 builds the envelope contract and the
 pipeline core with `NestedWriter` reproducing today's bytes, plus the ownership prep (factories, constants, collapse,
