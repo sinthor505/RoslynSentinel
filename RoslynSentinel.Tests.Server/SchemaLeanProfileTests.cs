@@ -19,38 +19,28 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
-[NonParallelizable] // mutates the process-wide SchemaOptions
 public class SchemaLeanProfileTests
 {
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace", "Refactor" };
 
-    private static readonly string[] LeanHidden = ["returnDiff", "validateOnApply", "lineBefore", "lineAfter"];
+    internal static readonly string[] LeanHidden = ["returnDiff", "validateOnApply", "lineBefore", "lineAfter"];
 
-    [SetUp]
-    public void SetUp() => ResetStatics();
-
-    [TearDown]
-    public void TearDown() => ResetStatics();
-
-    private static void ResetStatics()
+    private static async Task<T> WithClientAsync<T>(SchemaProfile? profile, Func<McpClient, Task<T>> action)
     {
-        // The profile is process-static; reset it so each test starts from Full.
-        SchemaOptions.Configure([]);
-    }
-
-    private static async Task<T> WithClientAsync<T>(string[] startupArgs, Func<McpClient, Task<T>> action)
-    {
-        SchemaOptions.Configure(startupArgs);
-
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
+        if (profile is { } hostProfile)
+        {
+            services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(hostProfile, [])));
+        }
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
@@ -79,8 +69,8 @@ public class SchemaLeanProfileTests
         return result;
     }
 
-    private static Task<List<(string Name, JsonElement InputSchema)>> ListInputSchemasAsync(params string[] startupArgs) =>
-        WithClientAsync(startupArgs, async client =>
+    internal static Task<List<(string Name, JsonElement InputSchema)>> ListInputSchemasAsync(SchemaProfile? profile) =>
+        WithClientAsync(profile, async client =>
         {
             var tools = await client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
 
@@ -90,15 +80,17 @@ public class SchemaLeanProfileTests
 
     // Same host as ListInputSchemasAsync, but also returns the host's ToolSurfaceController snapshot. The controller's
     // first read forces the snapshot build, so it is read after the client has listed tools and before the host is disposed.
-    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Common.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(params string[] startupArgs)
+    private static async Task<(List<(string Name, JsonElement InputSchema)> Schemas, RoslynSentinel.Common.ToolSurfaceSnapshot Snapshot)> ListInputSchemasWithSnapshotAsync(SchemaProfile? profile)
     {
-        SchemaOptions.Configure(startupArgs);
-
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
+        if (profile is { } hostProfile)
+        {
+            services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(hostProfile, [])));
+        }
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
@@ -131,14 +123,14 @@ public class SchemaLeanProfileTests
         return (schemas, snapshot);
     }
 
-    private static List<JsonElement> SchemasFor(List<(string Name, JsonElement InputSchema)> schemas, string toolName)
+    internal static List<JsonElement> SchemasFor(List<(string Name, JsonElement InputSchema)> schemas, string toolName)
     {
         var found = schemas.Where(s => s.Name == toolName).Select(s => s.InputSchema).ToList();
         Assert.That(found, Is.Not.Empty, $"{toolName} should be listed in modes {string.Join("/", ActiveModes)}.");
         return found;
     }
 
-    private static HashSet<string> TopLevelProperties(JsonElement schema) =>
+    internal static HashSet<string> TopLevelProperties(JsonElement schema) =>
         schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
 
     private static HashSet<string> RequiredNames(JsonElement schema) =>
@@ -156,9 +148,8 @@ public class SchemaLeanProfileTests
     [TestCase("MethodSignature")]
     public async Task Lean_TopLevelProperties_LackTheFourBoilerplateNames(string toolName)
     {
-        var schemas = await ListInputSchemasAsync("--schema-profile=lean");
+        var schemas = await ListInputSchemasAsync(SchemaProfile.Lean);
 
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Lean));
         foreach (var schema in SchemasFor(schemas, toolName))
         {
             var properties = TopLevelProperties(schema);
@@ -174,7 +165,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Lean_LeavesDryRunContextSnippetAndReasonUntouched()
     {
-        var schemas = await ListInputSchemasAsync("--schema-profile=lean");
+        var schemas = await ListInputSchemasAsync(SchemaProfile.Lean);
 
         foreach (var schema in SchemasFor(schemas, "Member"))
         {
@@ -188,7 +179,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Lean_DoesNotTouchNestedBatchEditItemSchemas()
     {
-        var schemas = await ListInputSchemasAsync("--schema-profile=lean");
+        var schemas = await ListInputSchemasAsync(SchemaProfile.Lean);
 
         foreach (var schema in SchemasFor(schemas, "ReplaceSnippet"))
         {
@@ -200,9 +191,8 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Full_ReplaceSnippetAndMember_KeepTheBoilerplateNames()
     {
-        var schemas = await ListInputSchemasAsync("--schema-profile=full");
+        var schemas = await ListInputSchemasAsync(SchemaProfile.Full);
 
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full));
         foreach (var schema in SchemasFor(schemas, "ReplaceSnippet"))
         {
             Assert.That(TopLevelProperties(schema), Is.SupersetOf(new[] { "returnDiff", "validateOnApply" }));
@@ -219,24 +209,12 @@ public class SchemaLeanProfileTests
         }
     }
 
-    [Test]
-    public async Task Default_WithoutFlag_IsFull()
-    {
-        var schemas = await ListInputSchemasAsync();
-
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full));
-        foreach (var schema in SchemasFor(schemas, "ReplaceSnippet"))
-        {
-            Assert.That(TopLevelProperties(schema), Does.Contain("returnDiff"));
-        }
-    }
-
     // ---- snapshot HiddenParameters + call-time acceptance ----
 
     [Test]
     public async Task Full_RegistersNoHiddenParams()
     {
-        var (_, snapshot) = await ListInputSchemasWithSnapshotAsync("--schema-profile=full");
+        var (_, snapshot) = await ListInputSchemasWithSnapshotAsync(SchemaProfile.Full);
 
         foreach (var row in snapshot.Tools)
         {
@@ -247,7 +225,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Lean_RegistersExactlyTheStrippedNames()
     {
-        var (_, snapshot) = await ListInputSchemasWithSnapshotAsync("--schema-profile=lean");
+        var (_, snapshot) = await ListInputSchemasWithSnapshotAsync(SchemaProfile.Lean);
 
         // Snapshot and validator match tool names ordinally, so no case-insensitive lookup is pinned here.
         var replaceSnippetHidden = snapshot.Find("ReplaceSnippet")!.HiddenParameters;
@@ -264,7 +242,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Lean_CallPassingHiddenReturnDiff_IsNotRejectedAsUnknown()
     {
-        var text = await WithClientAsync(["--schema-profile=lean"], async client =>
+        var text = await WithClientAsync(SchemaProfile.Lean, async client =>
         {
             var result = await client.CallToolAsync(
                 "ReplaceSnippet",
@@ -287,7 +265,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task ToolsList_ReadTools_CarryReadOnlyHint_AndGitDoesNot()
     {
-        var tools = await WithClientAsync(Array.Empty<string>(), async client =>
+        var tools = await WithClientAsync(SchemaProfile.Full, async client =>
         {
             var listed = await client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
 
@@ -327,7 +305,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Lean_CallPassingValidateOnApplyFalse_IsRefused()
     {
-        var text = await WithClientAsync(["--schema-profile=lean"], async client =>
+        var text = await WithClientAsync(SchemaProfile.Lean, async client =>
         {
             var result = await client.CallToolAsync(
                 "ReplaceSnippet",
@@ -348,7 +326,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Lean_CallPassingValidateOnApplyTrue_IsNotRefused()
     {
-        var text = await WithClientAsync(["--schema-profile=lean"], async client =>
+        var text = await WithClientAsync(SchemaProfile.Lean, async client =>
         {
             var result = await client.CallToolAsync(
                 "ReplaceSnippet",
@@ -368,7 +346,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Full_CallPassingValidateOnApplyFalse_IsNotRefused()
     {
-        var text = await WithClientAsync(["--schema-profile=full"], async client =>
+        var text = await WithClientAsync(SchemaProfile.Full, async client =>
         {
             var result = await client.CallToolAsync(
                 "ReplaceSnippet",
@@ -388,7 +366,7 @@ public class SchemaLeanProfileTests
     [Test]
     public async Task Lean_GenuinelyUnknownParam_IsStillRejected_AndHiddenNamesAreNotAdvertised()
     {
-        var text = await WithClientAsync(["--schema-profile=lean"], async client =>
+        var text = await WithClientAsync(SchemaProfile.Lean, async client =>
         {
             var result = await client.CallToolAsync(
                 "ReplaceSnippet",
@@ -412,86 +390,6 @@ public class SchemaLeanProfileTests
         foreach (var hidden in LeanHidden)
         {
             Assert.That(acceptsOnly, Does.Not.Contain(hidden), $"'{hidden}' must not be advertised in the accepts-only list.");
-        }
-    }
-
-    // ---- SchemaOptions parsing ----
-
-    [Test]
-    public void Configure_Absent_LeavesProfileFull()
-    {
-        SchemaOptions.Configure([]);
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full));
-    }
-
-    [TestCase("--schema-profile=lean")]
-    [TestCase("--schema-profile=LEAN")]
-    [TestCase("--schema-profile= lean ")]
-    public void Configure_InlineLean_SelectsLean(string arg)
-    {
-        SchemaOptions.Configure([arg]);
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Lean));
-    }
-
-    [Test]
-    public void Configure_SeparateValueForm_SelectsLean()
-    {
-        SchemaOptions.Configure(["--schema-profile", "lean"]);
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Lean));
-    }
-
-    [TestCase("--schema-profile=full")]
-    [TestCase("--schema-profile=bogus")]
-    [TestCase("--schema-profile=")]
-    [TestCase("--schema-profile")]
-    public void Configure_FullInvalidOrBare_KeepsFull_WithoutThrowing(string arg)
-    {
-        Assert.DoesNotThrow(() => SchemaOptions.Configure([arg]));
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full));
-    }
-
-    [Test]
-    public void Configure_BogusProfile_KeepsFullAndReportsOneInvalidValueProblem()
-    {
-        var problems = StartupSettings.ConfigureGroup(typeof(SchemaOptions), ["--schema-profile=bogus"]);
-
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full));
-        Assert.That(problems, Has.Count.EqualTo(1));
-        Assert.That(problems[0].Kind, Is.EqualTo(ConfigurationProblemKind.InvalidValue));
-        Assert.That(problems[0].Flag, Is.EqualTo("--schema-profile"));
-        Assert.That(problems[0].RawValue, Is.EqualTo("bogus"));
-    }
-
-    [Test]
-    public void Configure_BareProfileFlagFollowedByAnotherFlag_DoesNotConsumeItAsValue()
-    {
-        SchemaOptions.Configure(["--schema-profile", "--emit-datatags"]);
-        Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full));
-        Assert.That(SchemaOptions.EmitDataTags, Is.True);
-    }
-
-    [Test]
-    public void Configure_EnvironmentVariable_IsUsedWhenNoFlag_AndFlagWins()
-    {
-        const string envName = "ROSLYNSENTINEL_SCHEMA_PROFILE";
-        var previous = Environment.GetEnvironmentVariable(envName);
-        try
-        {
-            Environment.SetEnvironmentVariable(envName, "lean");
-
-            SchemaOptions.Configure([]);
-            Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Lean));
-
-            SchemaOptions.Configure(["--schema-profile=full"]);
-            Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full), "The flag takes precedence over the environment variable.");
-
-            Environment.SetEnvironmentVariable(envName, "nonsense");
-            SchemaOptions.Configure([]);
-            Assert.That(SchemaOptions.Profile, Is.EqualTo(SchemaProfile.Full), "An invalid environment value keeps Full.");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(envName, previous);
         }
     }
 
