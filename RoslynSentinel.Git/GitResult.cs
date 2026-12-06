@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Git;
 
@@ -47,4 +48,8 @@ public record GitResult : IOperationResult
     {
         get; set;
     }
+
+    /// <summary>Typed facts the engine reported; a renderer turns them into next-call hints. Never serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; set; } = [];
 }
