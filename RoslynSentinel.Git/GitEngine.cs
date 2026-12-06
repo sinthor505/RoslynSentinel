@@ -3234,7 +3234,7 @@ public class GitEngine : IGitOperations
                 // For scope=all or scope=tracked, pre-stage as requested
                 var stageResult = await StageAsync(gitRoot, explicitScope, paths, cancellationToken);
                 if (stageResult.IsError)
-                    return new GitCommitResult { IsError = true, Error = stageResult.Error, Hints = HintsForErrorOnlyCopy(stageResult.Hints) };
+                    return new GitCommitResult { IsError = true, Error = stageResult.Error, Hints = HintsForErrorOnlyCopy(stageResult.Hints), Facts = stageResult.Facts };
             }
 
             // Default on (git config roslynsentinel.inProcessCommit=false turns it off): a plain new commit made in process through the compare-and-swap primitive, with no git process.

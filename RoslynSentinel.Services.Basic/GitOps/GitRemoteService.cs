@@ -114,7 +114,7 @@ public class GitRemoteService
         }
         else
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: result.ErrorKind ?? GitErrorCodes.Fallback, Message: result.Error ?? "Unknown Git error", Detail: result.ErrorDetail) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = GitResultErrors.From(result) };
         }
     }
 }
