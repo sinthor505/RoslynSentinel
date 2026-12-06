@@ -1971,8 +1971,7 @@ public class GitEngine : IGitOperations
         {
             return "Output contains U+FFFD (Unicode replacement character), meaning some bytes " +
                    "from git could not be decoded as UTF-8 and were lost. Non-ASCII content in this " +
-                   "result may be corrupted or missing - re-check the source file directly (ReadFile/" +
-                   "GetFileOutline) rather than trusting this text for anything non-ASCII.";
+                   "result may be corrupted or missing - check the source file directly rather than trusting this text for anything non-ASCII.";
         }
 
         var suspiciousRunLength = 0;
@@ -1986,8 +1985,8 @@ public class GitEngine : IGitOperations
                     return "Output contains a run of C1 control characters (U+0080-U+009F), the " +
                            "signature of a UTF-8 multi-byte sequence mis-decoded one byte at a time " +
                            "through a legacy codepage (e.g. an em dash showing up as ΓÇö-style " +
-                           "mojibake). Non-ASCII content in this result is likely corrupted - re-check " +
-                           "the source file directly (ReadFile/GetFileOutline) rather than trusting this text.";
+                           "mojibake). Non-ASCII content in this result is likely corrupted - check " +
+                           "the source file directly rather than trusting this text.";
                 }
             }
             else
