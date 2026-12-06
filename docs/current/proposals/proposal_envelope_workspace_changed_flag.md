@@ -1,6 +1,6 @@
 # Stamp a top-level editResult field on every response from a tool that can write
 
-**Status:** PROPOSED 2026-11-09. Field shape decided with the owner on 2026-11-09 (`editResult`, replacing the first draft's `workspaceChanged` boolean). Build after the other session releases `SentinelCallToolResult.cs` and finishes its stale-read follow-up work.
+**Status:** PROPOSED 2026-11-09. 2026-12-06 note: stays separate from the result envelope work, but its "isError + something written = partial" row must be re-derived against [proposal_result_envelope_ownership_and_flat_wire.md](proposal_result_envelope_ownership_and_flat_wire.md) D1/D4, and D21 gives it a central stamping point (D24). Field shape decided with the owner on 2026-11-09 (`editResult`, replacing the first draft's `workspaceChanged` boolean). Build after the other session releases `SentinelCallToolResult.cs` and finishes its stale-read follow-up work.
 
 ## Motivation
 

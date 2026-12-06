@@ -1,6 +1,6 @@
 # Use C# 15 union types for tool success payloads that have several shapes
 
-**Status:** PROPOSED 2026-11-26. Awaiting owner review; depends on a .NET 11 / C# 15 upgrade.
+**Status:** PROPOSED 2026-11-26. Awaiting owner review; depends on a .NET 11 / C# 15 upgrade. 2026-12-06: scope narrowed to multi-shape success payloads; no success-versus-error union ([proposal_result_envelope_ownership_and_flat_wire.md](proposal_result_envelope_ownership_and_flat_wire.md) D2, D24).
 
 ## Motivation
 

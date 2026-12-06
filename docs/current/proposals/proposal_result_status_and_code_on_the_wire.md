@@ -1,6 +1,6 @@
 # Put the result status (and a single cause key) on the MCP wire
 
-**Status:** PROPOSED 2026-10-24. Awaiting review; nothing built. Follow-on to the DONE `IResultStatus` work.
+**Status:** CLOSED 2026-12-06. Superseded by [proposal_result_envelope_ownership_and_flat_wire.md](proposal_result_envelope_ownership_and_flat_wire.md) D7/D24 (top-level `errorCode` instead of a status on the wire); was PROPOSED 2026-10-24, nothing built. Follow-on to the DONE `IResultStatus` work.
 
 ## Motivation
 `IResultStatus` (Status, Code, Message, IsError) is implemented across the result types

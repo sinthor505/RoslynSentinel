@@ -1,6 +1,6 @@
 # The marshaller writes the echo and stamps itself, so EchoReserveChars can go
 
-**Status:** PROPOSED 2026-11-07. Awaiting review; nothing built. 2026-11-26: the reserve part is superseded by
+**Status:** CLOSED 2026-12-06. Its remaining part (the finalizer merge of HaltStamp, WorkspaceStaleStamp and ToolError) is superseded by [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) steps 1-2 (stamps become typed fields, ToolError is removed). Was PROPOSED 2026-11-07, nothing built. 2026-11-26: the reserve part is superseded by
 [plan_inline_budget_classes](../plans/closed/plan_inline_budget_classes.md) Q13 (the budget covers the body only; echo and stamps are
 added on top, and `EchoReserveChars` is deleted). Only the optional finalizer merge below remains relevant. Replaces the "merge the stamping filters" idea in
 plan_wire_result_marshaller "Out of scope", which a survey on 2026-11-07 showed cannot remove the reserve by itself.

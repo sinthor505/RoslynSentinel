@@ -1,5 +1,7 @@
 # Envelope field promotion: flatten SentinelCallToolResult<T> for weak-model discoverability
 
+**Status:** CLOSED 2026-12-06. Phases 1-2 built earlier (field names since changed); the rest is superseded by [proposal_result_envelope_ownership_and_flat_wire.md](proposal_result_envelope_ownership_and_flat_wire.md) D24 (field ownership, one `data` slot).
+
 ## Motivation
 
 Every RoslynSentinel MCP tool returns `RoslynSentinel.Common.SentinelCallToolResult<T>`

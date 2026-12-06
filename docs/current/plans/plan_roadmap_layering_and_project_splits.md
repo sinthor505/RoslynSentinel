@@ -244,34 +244,27 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   the same information, shown in a before/after table; goldens updated.
 - Effort: M
 
-### Phase 4.1e - Result envelope: field ownership and a flat wire (owner, 2026-12-04)
-- Doc: a proposal, to be written (`plan-design`). It takes over the envelope parts of
-  `proposal_result_status_and_code_on_the_wire.md`, `proposal_envelope_field_promotion.md`,
-  `proposal_csharp15_union_types_for_tool_payloads.md` (multi-shape payloads only) and the result side of
-  `proposal_throw_typed_exceptions_not_failure_results.md`.
-- Depends on: Phase 4.1r (met 2026-12-04): the decorating `IToolResultMarshaller` in `RoslynSentinel.Rendering` and
-  `CallToolFailureHandler` are the two points where every result and every exception reaches the wire.
-- Effect: behaviour-changing (wire shape) at the flip slice only; earlier slices are text-neutral. Policy: same information.
-  The flip touches every model-eval subject, so it needs an eval comparison and must not land while another phase has wire
-  pins in flight.
-- Change (sketch, not decided):
-  - An ownership table for every envelope field. Domain fields belong to the engine or service result (`IOperationResult`):
-    outcome, expected-failure code and message, counts, records, findings, caveats. Transport fields are computed centrally
-    and set by no tool: `isError`, paging (`hasMoreData`, `nextOffset`, page total, `largeResult`), `workspaceVersion`,
-    staleness, halt and launch warnings, `hints`, `listSummary`.
-  - Settle what `isError` means (for example, a completed build or test run that failed versus a call that could not
-    produce what was asked).
-  - A reserved-name rule so payload DTOs cannot serialize under an envelope name, with a test sweep plus a runtime guard
-    for the `<object>` returns.
-  - Flattening as the last serialization step, so the pagers, `Detach` and `GetLargeResult` keep navigating the nested
-    form internally.
-  - Migration first: the marshaller accepts the old envelope and a bare domain result; tools move in slices; the flat
-    output sits behind a server option until the AgentLoop, script and golden readers accept both shapes.
+### Phase 4.1e - Result envelope: field ownership, typed response pipeline, one data slot (owner, 2026-12-04)
+- Doc: [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
+  (APPROVED 2026-12-06; field ownership, one `isError` rule, end shape with one `data` slot; D1-D59) and
+  [proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md)
+  (APPROVED 2026-12-06; the envelope travels typed to one swappable wire writer). They take over the envelope parts of
+  `proposal_result_status_and_code_on_the_wire.md` and `proposal_envelope_field_promotion.md` (both closed),
+  `proposal_csharp15_union_types_for_tool_payloads.md` (multi-shape payloads only), the result side of
+  `proposal_throw_typed_exceptions_not_failure_results.md` and `proposal_marshaller_owns_echo_and_stamps.md` (closed).
+- Depends on: Phase 4.1r (met 2026-12-04), Phase 4.1c (met 2026-12-05).
+- Effect: per-step wire diffs listed in both proposals; `NestedWriter` keeps today's shape until step 6, which swaps to
+  the single slot after an eval A/B by pinned commits.
+- Change: seven steps in one merged order (ownership D50): (1) envelope contract and pipeline core plus factories and
+  constants; (2) filters become typed stages, central `workspaceVersion`; (3) status rules (`isError` from the payload,
+  `PartialSuccess`, queries); (4) node phase (neutral paths, budget) plus the remaining field moves; (5) Phase 4.2b;
+  (6) `SingleSlotWriter` swap, paired readers, eval; (7) construction-site sweep to `Ok`/`Fail`. Each step gets its own
+  `plan-design` session.
 - Inventory (2026-12-04, text search): 955 non-test `new SentinelCallToolResult` sites (Services.Basic 487, Tools.Advanced
   327, Tools.Experimental 116, Tools.Basic 14, Engines.Basic 9, Server.Advanced 2), 689 of them `<object>`; about 20
   overlaps between payload fields and envelope fields, 7 of which can disagree (Appendix D).
-- Done when: to be set by the proposal.
-- Effort: DS, then L
+- Done when: step 6 swapped or parked on its eval, and step 7 removed the public envelope constructor.
+- Effort: DS done (design); then L per step 1 and 4, M-S for the others
 
 ### Phase 4.2 - Build/RunTest extraction
 - Doc: to be written from the on-hold draft (its S1-S24 inventory, Q33-Q38).
@@ -493,8 +486,8 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | proposals/proposal_runtest_tests_for_members.md | PROPOSED, gated | ordered against 4.3 (`TestRunEngine`) | none |
 | proposals/closed/proposal_tool_error_code_taxonomy.md | SUPERSEDED 2026-12-04 | 0.3 | done: folded into plan_render_hints_at_top_layer (Q24, D24, D25) |
 | findings/finding_core_change_cost_causes_and_non_split_remedies.md | OPEN | 3 | its "one owner per idiom" remedies need a layer |
-| proposals/proposal_result_status_and_code_on_the_wire.md | PROPOSED 2026-10-24 | 4.1e | fold in: status and cause key on the wire |
-| proposals/proposal_envelope_field_promotion.md | partly built (field renames, `isError`); old field names | 4.1e | fold in; background for the flat wire |
+| proposals/proposal_result_status_and_code_on_the_wire.md | CLOSED 2026-12-06 (superseded by 4.1e D7) | 4.1e | folded in |
+| proposals/proposal_envelope_field_promotion.md | CLOSED 2026-12-06 (phases 1-2 built; rest superseded) | 4.1e | folded in |
 | proposals/proposal_csharp15_union_types_for_tool_payloads.md | PROPOSED 2026-11-26, needs .NET 11 / C# 15 | 4.1e | keep for multi-shape success payloads only; no success-versus-error union |
 | proposals/closed/proposal_structuredcontent_rollout.md | closed 2026-09-22 (no `outputSchema`, typed DTOs kept) | 4.1e | background: the declared result type does not reach the wire |
 
