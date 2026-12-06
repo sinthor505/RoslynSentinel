@@ -468,8 +468,8 @@ matches: 257 (317 at `b46a9c7b`).
 - Resolved 2026-12-05 (owner: assert that only the using changes): `BatteryTwentyFourTests`' using-add diff test
   (Step 7a) is now `UsingDirective_Add_DiffChangesOnlyTheUsingDirective` and runs on the fake. Its old formatting
   assert had passed only because there was no pre-image.
-- `MoveMemberToolCollateralRefusalTests` (Step 7b): the remaining disk and working-directory asserts can no longer
-  fail on the fake; the committed-text asserts carry the check.
+- Resolved 2026-12-06: `MoveMemberToolCollateralRefusalTests` (Step 7b) lost its disk and working-directory asserts and
+  the temp-directory writes; the committed-text asserts carry the check. The leak guard was removed in `8535f3d8`.
 - Resolved 2026-12-06: `BatteryTwentyTests.ApplyDiff_Files_Apply_EmptyChanges_ReturnsResult` (Step 13, `3c27916f`) now
   runs on the fake. The summary wording moved to `ApplyChangesResult.BuildSummary`, which the real manager and the
   fake both call, so the real text assert holds on either.

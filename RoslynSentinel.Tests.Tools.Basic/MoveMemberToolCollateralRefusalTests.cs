@@ -64,10 +64,6 @@ public class MoveMemberToolCollateralRefusalTests
     public void TearDown()
     {
         _workspaceManager?.Dispose();
-        if (_projectDir != null && System.IO.Directory.Exists(_projectDir))
-        {
-            System.IO.Directory.Delete(_projectDir, recursive: true);
-        }
         _projectDir = null;
     }
 
@@ -80,13 +76,10 @@ public class MoveMemberToolCollateralRefusalTests
     private void SetInstanceSolution()
     {
         // Absolute document paths under the project directory, so the engine derives Counter.cs's path under
-        // the project and FindContainingProject can place it. The files are written to disk for the on-disk pre-image.
+        // the project and FindContainingProject can place it. Nothing is written there: the fake keeps the files in memory.
         _projectDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "RoslynSentinelMoveMember", System.Guid.NewGuid().ToString("N"));
-        System.IO.Directory.CreateDirectory(_projectDir);
         var refactorPath = System.IO.Path.Combine(_projectDir, FileName);
         var callerPath = System.IO.Path.Combine(_projectDir, CallerFileName);
-        System.IO.File.WriteAllText(refactorPath, InstanceSourceText);
-        System.IO.File.WriteAllText(callerPath, CallerText);
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj",
             System.IO.Path.Combine(_projectDir, "TestProj.csproj"),
@@ -137,8 +130,6 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(result.IsError, Is.True, "The guard must refuse the normalized source text");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.CollateralChangeRefused), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain(FileName), "The refusal must name the file it refused");
-        Assert.That(System.IO.File.Exists(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), FileName)), Is.False,
-            "A refused move must not write Refactor.cs to disk");
         Assert.That(await ReadCommittedRefactorText(), Is.EqualTo(OriginalText), "A refused move must not change the committed text");
     }
 
@@ -194,8 +185,6 @@ public class MoveMemberToolCollateralRefusalTests
             replayed = replayed.Remove(span.Start, span.Length).Insert(span.Start, span.NewText);
         }
 
-        Assert.That(System.IO.File.Exists(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), FileName)), Is.False,
-            "A dry run must not write Refactor.cs to disk");
         Assert.That(await ReadCommittedRefactorText(), Is.EqualTo(OriginalText), "A dry run must not change the committed text");
 
         // The dry run no longer carries the proposed content, so the replayed spans are checked against what the same move
@@ -257,8 +246,6 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.UnresolvedCallSites),
             $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain("callSiteFixups"), "The refusal must tell the caller to retry with callSiteFixups");
-        Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(_projectDir, FileName)), Is.EqualTo(InstanceSourceText), "A refused move must not change Refactor.cs on disk");
-        Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(_projectDir, CallerFileName)), Is.EqualTo(CallerText), "A refused move must not change Caller.cs on disk");
         Assert.That(await ReadCommittedText(FileName), Is.EqualTo(InstanceSourceText), "A refused move must not change the committed source text");
         Assert.That(await ReadCommittedText(CallerFileName), Is.EqualTo(CallerText), "A refused move must not change the committed caller text");
     }
@@ -297,8 +284,6 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.CollateralChangeRefused),
             $"A collateral refusal must not be replaced by UnresolvedCallSites: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain(FileName), "The refusal must name the file it refused");
-        Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(_projectDir, FileName)), Is.EqualTo(InstanceSourceText), "A refused move must not change Refactor.cs on disk");
-        Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(_projectDir, CallerFileName)), Is.EqualTo(CallerText), "A refused move must not change Caller.cs on disk");
         Assert.That(await ReadCommittedText(FileName), Is.EqualTo(InstanceSourceText), "A refused move must not change the committed source text");
         Assert.That(await ReadCommittedText(CallerFileName), Is.EqualTo(CallerText), "A refused move must not change the committed caller text");
     }
