@@ -31,8 +31,6 @@ namespace RoslynSentinel.Tests.Server;
 /// </para>
 /// </summary>
 [TestFixture]
-[NonParallelizable]
-// [NonParallelizable]: the tests need the process-wide ToolCallEchoOptions enabled (the toolCall echo wrapper); SetUp enables it, TearDown restores the default (off).
 public class ToolArgumentCaseNormalizationTests
 {
     private IHost _host = null!;
@@ -58,7 +56,6 @@ public class ToolArgumentCaseNormalizationTests
     [SetUp]
     public async Task SetUp()
     {
-        ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "ToolArgumentCaseNormalizationTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_solutionDirectory);
 
@@ -84,6 +81,7 @@ public class ToolArgumentCaseNormalizationTests
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        services.AddSingleton(new ToolCallEchoSettings(true));
         // Registered purely to give the schema-level-collision case a real tool to call - no
         // shipped RoslynSentinel tool declares two parameters that collide case-insensitively, so
         // that scenario can only be exercised against a purpose-built one.
@@ -128,7 +126,6 @@ public class ToolArgumentCaseNormalizationTests
         {
             // Best-effort temp cleanup; a lingering handle must not fail the test.
         }
-        ToolCallEchoOptions.Configure(["--echo-tool-args=false"]); // static state: restore the default (off) for whatever test runs next
     }
 
     [Test]

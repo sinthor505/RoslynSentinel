@@ -25,8 +25,6 @@ namespace RoslynSentinel.Tests.Server;
 /// this step (out of scope).
 /// </summary>
 [TestFixture]
-[NonParallelizable]
-// [NonParallelizable]: the tests need the process-wide ToolCallEchoOptions enabled (the toolCall echo wrapper); SetUp enables it, TearDown restores the default (off).
 public class RelativePathInputAuditTests
 {
     private IHost _host = null!;
@@ -41,7 +39,6 @@ public class RelativePathInputAuditTests
     [SetUp]
     public async Task SetUp()
     {
-        ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "RelativePathInputAuditTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_solutionDirectory);
 
@@ -73,6 +70,7 @@ public class RelativePathInputAuditTests
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        services.AddSingleton(new ToolCallEchoSettings(true));
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -111,7 +109,6 @@ public class RelativePathInputAuditTests
         {
             // Best-effort temp cleanup; a lingering handle must not fail the test.
         }
-        ToolCallEchoOptions.Configure(["--echo-tool-args=false"]); // static state: restore the default (off) for whatever test runs next
     }
 
     private async Task<(CallToolResult Result, string Text)> CallAsync(string tool, Dictionary<string, object?> args)

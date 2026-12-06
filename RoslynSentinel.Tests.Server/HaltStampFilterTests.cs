@@ -27,8 +27,6 @@ namespace RoslynSentinel.Tests.Server;
 /// cannot be seeded cheaply here.
 /// </summary>
 [TestFixture]
-[NonParallelizable]
-// [NonParallelizable]: the tests need the process-wide ToolCallEchoOptions enabled (the toolCall echo wrapper); SetUp enables it, TearDown restores the default (off).
 public class HaltStampFilterTests
 {
     private IHost _host = null!;
@@ -44,7 +42,6 @@ public class HaltStampFilterTests
     [SetUp]
     public async Task SetUp()
     {
-        ToolCallEchoOptions.Configure(["--echo-tool-args=true"]);
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "HaltStampFilterTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_solutionDirectory);
         (_host, _client) = await StartHostAsync(registerResetMutationBreakerProbe: false);
@@ -75,7 +72,6 @@ public class HaltStampFilterTests
         {
             // Best-effort temp cleanup; a lingering handle must not fail the test.
         }
-        ToolCallEchoOptions.Configure(["--echo-tool-args=false"]); // static state: restore the default (off) for whatever test runs next
     }
 
     private async Task<(IHost Host, McpClient Client)> StartHostAsync(bool registerResetMutationBreakerProbe)
@@ -90,6 +86,7 @@ public class HaltStampFilterTests
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        services.AddSingleton(new ToolCallEchoSettings(true));
         if (registerResetMutationBreakerProbe)
         {
             mcpBuilder.WithTools<ResetMutationBreakerProbeTool>();
@@ -189,6 +186,8 @@ public class HaltStampFilterTests
     public async Task UnrecoverableTripped_AllowedCall_IsStampedWithUnrecoverableKind()
     {
         var manager = ManagerOf(_host);
+        // The first echo-stamped response in a process carries an extra key, so consume it here (plan decision D15).
+        await CallHealthAsync(_client);
         ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
 
         var (result, text) = await CallHealthAsync(_client);
