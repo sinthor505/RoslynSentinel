@@ -59,8 +59,9 @@ public class GitHintInlineGoldenGapTests
         AssertGolden(
             result,
             GitErrorCodes.ActionRequired,
-            "action=set needs configValue (got none). Nothing was changed.",
-            "Pass configValue with action=set; an empty string is a valid value. For example GitRemote(reason: \"<why you call this>\", operation: config, action: set, configKey: \"user.name\", configValue: \"Ada\").");
+            "action=set needs configValue (got none); an empty string is a valid value. Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.ConfigValueMissing));
     }
 
     [Test]
@@ -83,8 +84,9 @@ public class GitHintInlineGoldenGapTests
         AssertGolden(
             result,
             GitErrorCodes.Refused,
-            "Worktree '" + path + "' is the worktree this Git tool is operating in (the loaded solution's repository); removing it would delete the directory the server is working in. Nothing was removed.",
-            "Call LoadSolution(reason: \"<why you call this>\", solutionPath: \"<path to .slnx>\") on a solution in a different worktree, then remove this one from there.");
+            "Worktree '" + path + "' is the worktree git operations run in (the loaded solution's repository); removing it would delete the directory the server is working in. Nothing was removed.",
+            null,
+            new GitHint(GitHintKey.WorktreeRemoveCurrent));
     }
 
     [Test]
@@ -127,7 +129,8 @@ public class GitHintInlineGoldenGapTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo(
             "Removed '" + path + "' and discarded uncommitted changes in 1 path(s). They are not recoverable. "
-            + "The branch 'golden-discard' was kept; delete it with GitRemote(reason: \"<why you call this>\", operation: branch, deleteBranch: true) once merged."));
+            + "The branch 'golden-discard' was kept."));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
     }
 
     private async Task AddWorktreeAsync(string path, string branch)
@@ -160,7 +163,7 @@ public class GitHintInlineGoldenGapTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail)
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
@@ -169,6 +172,7 @@ public class GitHintInlineGoldenGapTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 }

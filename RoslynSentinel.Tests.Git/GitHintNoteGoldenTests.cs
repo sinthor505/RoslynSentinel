@@ -70,8 +70,8 @@ public class GitHintNoteGoldenTests
         var data = (GitTagResult)result.SuccessData!;
         Assert.That(data.Action, Is.EqualTo("delete"));
         Assert.That(data.Deleted, Is.EqualTo("v1"));
-        Assert.That(data.Note, Is.EqualTo(
-            "Deleted locally only. To undo: GitRemote(reason: \"<why you call this>\", operation: tag, action: create, tagName: \"v1\", ref: \"" + shortHead + "\")."));
+        Assert.That(data.Note, Is.EqualTo("Deleted locally only."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.TagDeleted) { Name = "v1", Hash = shortHead } }));
     }
 
     [Test]
@@ -90,8 +90,8 @@ public class GitHintNoteGoldenTests
         var data = (GitTagResult)result.SuccessData!;
         Assert.That(data.Deleted, Is.EqualTo("v2"));
         Assert.That(data.Note, Is.EqualTo(
-            "Deleted locally only. To undo: GitRemote(reason: \"<why you call this>\", operation: tag, action: create, tagName: \"v2\", ref: \"" + shortHead + "\")."
-            + " The tag was annotated; its message and tagger are not restored by that call (pass message to make the recreated tag annotated)."));
+            "Deleted locally only. The tag was annotated; recreating it does not restore its message and tagger (pass message to make the recreated tag annotated)."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.TagDeleted) { Name = "v2", Hash = shortHead } }));
     }
 
     [Test]
@@ -109,8 +109,8 @@ public class GitHintNoteGoldenTests
         Assert.That(data.Action, Is.EqualTo("push"));
         Assert.That(data.Created, Is.True);
         Assert.That(data.Note, Is.EqualTo(
-            "Tracked files changed on disk; call LoadSolution(reason: \"<why you call this>\", solutionPath: \"<solutionPath>\", forceReload: true) before editing C#."
-            + " Staged changes come back unstaged on pop/apply (--index is not used)."));
+            "Tracked files changed on disk. Staged changes come back unstaged on pop/apply (--index is not used)."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
     }
 
     [Test]
@@ -133,9 +133,9 @@ public class GitHintNoteGoldenTests
         var data = (GitStashResult)result.SuccessData!;
         Assert.That(data.Action, Is.EqualTo("apply"));
         Assert.That(data.Note, Is.EqualTo(
-            "Tracked files changed on disk; call LoadSolution(reason: \"<why you call this>\", solutionPath: \"<solutionPath>\", forceReload: true) before editing C#."
-            + " Staged state is not restored (--index is not used)."
+            "Tracked files changed on disk. Staged state is not restored (--index is not used)."
             + " stash@{0} was applied and kept; 1 stash entry total."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
     }
 
     [Test]
@@ -158,9 +158,9 @@ public class GitHintNoteGoldenTests
         var data = (GitStashResult)result.SuccessData!;
         Assert.That(data.Action, Is.EqualTo("pop"));
         Assert.That(data.Note, Is.EqualTo(
-            "Tracked files changed on disk; call LoadSolution(reason: \"<why you call this>\", solutionPath: \"<solutionPath>\", forceReload: true) before editing C#."
-            + " Staged state is not restored (--index is not used)."
+            "Tracked files changed on disk. Staged state is not restored (--index is not used)."
             + " stash@{0} was applied and dropped; 0 stash entries left."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
     }
 
     [Test]

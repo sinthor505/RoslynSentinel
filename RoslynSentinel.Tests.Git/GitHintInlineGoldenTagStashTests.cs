@@ -61,7 +61,8 @@ public class GitHintInlineGoldenTagStashTests
             reason: "golden tag no action",
             GitRemoteOperation.tag);
 
-        AssertGolden(result, GitErrorCodes.ActionRequired, "operation=tag needs action to be one of: list, create, delete (got none). Nothing was changed.", "Pass action, e.g. GitRemote(reason: \"<why you call this>\", operation: tag, action: list).");
+        AssertGolden(result, GitErrorCodes.ActionRequired, "operation=tag needs action to be one of: list, create, delete (got none). Nothing was changed.", null,
+            new GitHint(GitHintKey.ActionMissing) { Operation = GitRemoteOperation.tag });
     }
 
     [Test]
@@ -72,7 +73,8 @@ public class GitHintInlineGoldenTagStashTests
             GitRemoteOperation.config,
             action: GitAction.push);
 
-        AssertGolden(result, GitErrorCodes.ActionRequired, "operation=config needs action to be one of: get, set, unset (got push). Nothing was changed.", "Valid actions are get, set and unset; get takes configKey, set takes configKey and configValue, unset takes configKey. For example GitRemote(reason: \"<why you call this>\", operation: config, action: get, configKey: \"user.name\").");
+        AssertGolden(result, GitErrorCodes.ActionRequired, "operation=config needs action to be one of: get, set, unset (got push). get takes configKey, set takes configKey and configValue, unset takes configKey. Nothing was changed.", null,
+            new GitHint(GitHintKey.ConfigActionMissing));
     }
 
     [Test]
@@ -85,7 +87,24 @@ public class GitHintInlineGoldenTagStashTests
             configKey: "core.bare",
             configValue: "true");
 
-        AssertGolden(result, GitErrorCodes.Refused, "Config key 'core.bare' is not one this operation writes. Nothing was changed.", "Writable keys: roslynsentinel.*, user.name, user.email, core.autocrlf, core.eol, core.safecrlf, core.longpaths, pull.rebase, push.default, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, branch.<name>.rebase. The value of any other key can be read with action=get.");
+        AssertGolden(result, GitErrorCodes.Refused, "Config key 'core.bare' is not one this operation writes. Nothing was changed.", "Writable keys: roslynsentinel.*, user.name, user.email, core.autocrlf, core.eol, core.safecrlf, core.longpaths, pull.rebase, push.default, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, branch.<name>.rebase.",
+            new GitHint(GitHintKey.ConfigValueReadable) { Name = "core.bare" });
+    }
+
+    [Test]
+    public async Task Refused_ConfigSetOfDeniedKey_CarriesNoFactAsync()
+    {
+        // Not writable, and get refuses it too, so no read is suggested.
+        var result = await _gitRemote.GitRemoteTool(
+            reason: "golden config set denied key",
+            GitRemoteOperation.config,
+            action: GitAction.set,
+            configKey: "http.token",
+            configValue: "x");
+
+        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
+        Assert.That(result.Facts, Is.Empty);
     }
 
     [Test]
@@ -103,8 +122,9 @@ public class GitHintInlineGoldenTagStashTests
         AssertGolden(
             result,
             GitErrorCodes.AlreadyExists,
-            "Tag 'v1' already exists (points at " + shortHead + "). This tool never overwrites or moves a tag. Use a new name, or delete it first (GitRemote(reason: \"<why you call this>\", operation: tag, action: delete, tagName: \"v1\")) and recreate. Nothing was changed.",
-            "Use a different name or path, or inspect the existing entry first with GitRemote(reason: \"<why you call this>\", operation: tag, action: list), GitRemote(reason: \"<why you call this>\", operation: worktree, action: list) or GitRemote(reason: \"<why you call this>\", operation: branch). This tool never overwrites an existing tag, branch or worktree.");
+            "Tag 'v1' already exists (points at " + shortHead + "). An existing tag is never overwritten or moved. Use a new name, or delete it first and recreate. Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.TagAlreadyExists) { Name = "v1" });
     }
 
     [Test]
@@ -129,8 +149,9 @@ public class GitHintInlineGoldenTagStashTests
         AssertGolden(
             result,
             GitErrorCodes.WorkingTreeDirty,
-            "Cannot apply stash@{0}: the tracked tree has uncommitted changes in: a.txt. Nothing was changed.",
-            "Commit them (Git(reason: \"<why you call this>\", operation: commit)) or stash them (GitRemote(reason: \"<why you call this>\", operation: stash, action: push)) first; applying onto a dirty tree can mix the two sets of changes. Git(reason: \"<why you call this>\", operation: status) lists the changed paths.");
+            "Cannot apply stash@{0}: the tracked tree has uncommitted changes in: a.txt. Commit or stash them first; applying onto a dirty tree can mix the two sets of changes. Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.WorkingTreeDirty));
     }
 
     [Test]
@@ -182,13 +203,14 @@ public class GitHintInlineGoldenTagStashTests
         AssertGolden(
             result,
             GitErrorCodes.StashConflict,
-            "Applying stash@{0} conflicts with the current tree in: a.txt. The attempt was rolled back (git reset --merge): the tracked tree is clean again and stash@{0} was kept. Nothing was changed.",
-            "Check out the commit or branch the stash was created on (GitRemote(reason: \"<why you call this>\", operation: checkout)), then apply again; GitRemote(reason: \"<why you call this>\", operation: stash, action: list) shows where each entry was made.");
+            "Applying stash@{0} conflicts with the current tree in: a.txt. The attempt was rolled back (git reset --merge): the tracked tree is clean again and stash@{0} was kept. Nothing was changed. Apply it again from the commit or branch it was created on.",
+            null,
+            new GitHint(GitHintKey.StashConflict));
     }
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail)
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
@@ -196,6 +218,7 @@ public class GitHintInlineGoldenTagStashTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 }

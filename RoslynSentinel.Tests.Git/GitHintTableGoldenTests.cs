@@ -191,8 +191,9 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.RefRequired,
-            "Git stash apply needs stashIndex (0 = newest). Nothing was changed.",
-            "Pass stashIndex (0 = newest). GitRemote(reason: \"<why you call this>\", operation: stash, action: list) shows every entry.");
+            "git stash apply needs stashIndex (0 = newest). Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.StashIndexMissing));
     }
 
     [Test]
@@ -206,8 +207,9 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.RefRequired,
-            "Git tag create needs tagName. Nothing was changed.",
-            "Pass tagName, e.g. GitRemote(reason: \"<why you call this>\", operation: tag, action: create, tagName: \"v1.0.0\").");
+            "git tag create needs tagName. Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.TagNameMissing));
     }
 
     [Test]
@@ -222,8 +224,8 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.RefRequired,
-            "Git worktree add needs worktreePath. Nothing was changed.",
-            "Pass worktreePath (absolute, outside the repo) and, for add, branchName.");
+            "git worktree add needs worktreePath. worktreePath is an absolute path outside the repository. add also takes branchName. Nothing was changed.",
+            null);
     }
 
     [Test]
@@ -241,13 +243,14 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.AlreadyExists,
-            "Tag 'v1.0.0' already exists (points at " + headShort + "). This tool never overwrites or moves a tag. Use a new name, or delete it first (GitRemote(reason: \"<why you call this>\", operation: tag, action: delete, tagName: \"v1.0.0\")) and recreate. Nothing was changed.",
-            "Use a different name or path, or inspect the existing entry first with GitRemote(reason: \"<why you call this>\", operation: tag, action: list), GitRemote(reason: \"<why you call this>\", operation: worktree, action: list) or GitRemote(reason: \"<why you call this>\", operation: branch). This tool never overwrites an existing tag, branch or worktree.");
+            "Tag 'v1.0.0' already exists (points at " + headShort + "). An existing tag is never overwritten or moved. Use a new name, or delete it first and recreate. Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.TagAlreadyExists) { Name = "v1.0.0" });
     }
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string detail)
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
@@ -255,6 +258,7 @@ public class GitHintTableGoldenTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 }

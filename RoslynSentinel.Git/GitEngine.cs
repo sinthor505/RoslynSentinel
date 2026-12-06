@@ -86,15 +86,15 @@ public class GitEngine : IGitOperations
     /// Refusal for a tag, stash or worktree call whose action is missing or not valid for that
     /// operation. Runs nothing, so the message says nothing was changed.
     /// </summary>
-    internal static T ActionRefused<T>(string operation, GitAction? action, string validList) where T : GitResult, new()
+    internal static T ActionRefused<T>(GitRemoteOperation operation, GitAction? action, string validList) where T : GitResult, new()
     {
         var got = action is null ? "none" : action.Value.ToString();
         return new T
         {
             IsError = true,
             ErrorKind = GitErrorCodes.ActionRequired,
-            Hints = [new GitTextHint(GitTextHintKey.PassActionExample, new GitHintFacts { Operation = operation })],
-            Error = $"operation={operation} needs action to be one of: {validList} (got {got}). Nothing was changed."
+            Facts = [new GitHint(GitHintKey.ActionMissing) { Operation = operation }],
+            Error = $"operation={operation.ToString()} needs action to be one of: {validList} (got {got}). Nothing was changed."
         };
     }
 
@@ -102,6 +102,13 @@ public class GitEngine : IGitOperations
     private static T WithHint<T>(T result, GitTextHint hint) where T : GitResult
     {
         result.Hints = [.. result.Hints ?? Array.Empty<GitTextHint>(), hint];
+        return result;
+    }
+
+    /// <summary>Appends one more fact to the facts already on the result and returns the same result.</summary>
+    private static T WithFact<T>(T result, GitHint fact) where T : GitResult
+    {
+        result.Facts = [.. result.Facts, fact];
         return result;
     }
 
@@ -119,14 +126,14 @@ public class GitEngine : IGitOperations
         };
     }
 
-    /// <summary>Tag failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitTagResult TagFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
+    /// <summary>Tag failure carrying at most one fact for the next call; ErrorDetail stays null.</summary>
+    private static GitTagResult TagFailure(string action, string kind, string error, GitHint? fact = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitTextHint(key, facts)]
+        Facts = fact is null ? [] : [fact]
     };
 
     /// <summary>
@@ -147,7 +154,7 @@ public class GitEngine : IGitOperations
                 case GitAction.delete:
                     return await TagDeleteAsync(gitRoot, tagName, cancellationToken);
                 default:
-                    return ActionRefused<GitTagResult>("tag", action, "list, create, delete");
+                    return ActionRefused<GitTagResult>(GitRemoteOperation.tag, action, "list, create, delete");
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -176,8 +183,8 @@ public class GitEngine : IGitOperations
                     return await ConfigWriteAsync(gitRoot, action == GitAction.set ? "set" : "unset", key, value, cancellationToken);
                 default:
                     return ConfigFailure(action?.ToString() ?? "", GitErrorCodes.ActionRequired,
-                        $"operation=config needs action to be one of: get, set, unset (got {action?.ToString() ?? "none"}). Nothing was changed.",
-                        GitTextHintKey.ConfigActionUsage);
+                        $"operation=config needs action to be one of: get, set, unset (got {action?.ToString() ?? "none"}). get takes configKey, set takes configKey and configValue, unset takes configKey. Nothing was changed.",
+                        new GitHint(GitHintKey.ConfigActionMissing));
             }
 
             var keyError = ValidateConfigKey(key);
@@ -241,13 +248,14 @@ public class GitEngine : IGitOperations
         if (!IsWritableConfigKey(writeKey))
             return ConfigFailureText(action, GitErrorCodes.Refused,
                 $"Config key '{writeKey}' is not one this operation writes. Nothing was changed.",
-                "Writable keys: roslynsentinel.*, user.name, user.email, core.autocrlf, core.eol, core.safecrlf, core.longpaths, pull.rebase, push.default, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, branch.<name>.rebase. The value of any other key can be read with action=get.");
+                "Writable keys: roslynsentinel.*, user.name, user.email, core.autocrlf, core.eol, core.safecrlf, core.longpaths, pull.rebase, push.default, init.defaultBranch, branch.<name>.remote, branch.<name>.merge, branch.<name>.rebase.",
+                IsDeniedConfigKey(writeKey) ? null : new GitHint(GitHintKey.ConfigValueReadable) { Name = writeKey });
 
         if (action == "set")
         {
             if (value is null)
-                return ConfigFailure(action, GitErrorCodes.ActionRequired, "action=set needs configValue (got none). Nothing was changed.",
-                    GitTextHintKey.ConfigValueRequired);
+                return ConfigFailure(action, GitErrorCodes.ActionRequired, "action=set needs configValue (got none); an empty string is a valid value. Nothing was changed.",
+                    new GitHint(GitHintKey.ConfigValueMissing));
             if (value.Contains('\0'))
                 return ConfigFailureText(action, GitErrorCodes.InvalidName,
                     "The config value contains a NUL character, which git cannot store. Nothing was changed.",
@@ -284,7 +292,8 @@ public class GitEngine : IGitOperations
             if (unset.ExitCode != 0)
                 return ConfigFailureText(action, GitErrorCodes.Fallback,
                     $"git config exited with code {unset.ExitCode}. Nothing further was changed.",
-                    "The key and its current value can be read with action=get.");
+                    null,
+                    IsDeniedConfigKey(writeKey) ? null : new GitHint(GitHintKey.ConfigValueReadable) { Name = writeKey });
         }
         else
         {
@@ -293,7 +302,8 @@ public class GitEngine : IGitOperations
             if (set.ExitCode != 0)
                 return ConfigFailureText(action, GitErrorCodes.Fallback,
                     $"git config exited with code {set.ExitCode}. Nothing further was changed.",
-                    "The key and its current value can be read with action=get.");
+                    null,
+                    IsDeniedConfigKey(writeKey) ? null : new GitHint(GitHintKey.ConfigValueReadable) { Name = writeKey });
         }
 
         var after = await Task.Run(() => _gitReader.GetConfigValue(gitRoot, writeKey, GitProcessTimeout), cancellationToken);
@@ -335,24 +345,25 @@ public class GitEngine : IGitOperations
         return writable.Contains($"{section}.{name}", StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Config failure whose next-step text names no tool, so it stays plain engine text in ErrorDetail.</summary>
-    private static GitConfigResult ConfigFailureText(string action, string kind, string error, string detail) => new()
+    /// <summary>Config failure with plain engine text in ErrorDetail, which names no tool, and at most one fact.</summary>
+    private static GitConfigResult ConfigFailureText(string action, string kind, string error, string? detail, GitHint? fact = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        ErrorDetail = detail
+        ErrorDetail = detail,
+        Facts = fact is null ? [] : [fact]
     };
 
-    /// <summary>Config failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitConfigResult ConfigFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
+    /// <summary>Config failure carrying at most one fact for the next call; ErrorDetail stays null.</summary>
+    private static GitConfigResult ConfigFailure(string action, string kind, string error, GitHint? fact = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitTextHint(key, facts)]
+        Facts = fact is null ? [] : [fact]
     };
 
     /// <summary>Returns the fact-only error for a key that is not section.name or section.subsection.name, or null when the shape is valid.</summary>
@@ -434,7 +445,7 @@ public class GitEngine : IGitOperations
     {
         if (string.IsNullOrWhiteSpace(tagName))
             return TagFailure("create", GitErrorCodes.RefRequired,
-                "Git tag create needs tagName. Nothing was changed.", GitTextHintKey.RefRequiredTag);
+                "git tag create needs tagName. Nothing was changed.", new GitHint(GitHintKey.TagNameMissing));
         var name = tagName.Trim();
 
         // A leading '-' passes check-ref-format but would be read as an option by git tag.
@@ -446,17 +457,16 @@ public class GitEngine : IGitOperations
         }
         if (!formatOk)
             return TagFailure("create", GitErrorCodes.InvalidName,
-                $"'{name}' is not a valid tag name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed.",
-                GitTextHintKey.InvalidName);
+                $"'{name}' is not a valid tag name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed." + " " + GitMessages.InvalidName);
 
         var existing = await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"refs/tags/{name}"], cancellationToken);
         if (existing.ExitCode == 0)
         {
             var existingShort = await RunGitAsync(gitRoot, ["rev-parse", "--short", "--verify", "--quiet", $"refs/tags/{name}^{{commit}}"], cancellationToken);
             var existingHash = existingShort.ExitCode == 0 ? existingShort.Stdout.Trim() : existing.Stdout.Trim();
-            return WithHint(TagFailure("create", GitErrorCodes.AlreadyExists,
-                $"Tag '{name}' already exists (points at {existingHash}). This tool never overwrites or moves a tag. Use a new name, or delete it first ({GitHintTokens.Inline(GitTextHintKey.TagDeleteCall)}) and recreate. Nothing was changed.",
-                GitTextHintKey.AlreadyExists), new GitTextHint(GitTextHintKey.TagDeleteCall, new GitHintFacts { Name = name }));
+            return TagFailure("create", GitErrorCodes.AlreadyExists,
+                $"Tag '{name}' already exists (points at {existingHash}). An existing tag is never overwritten or moved. Use a new name, or delete it first and recreate. Nothing was changed.",
+                new GitHint(GitHintKey.TagAlreadyExists) { Name = name });
         }
 
         var target = string.IsNullOrWhiteSpace(refName) ? "HEAD" : refName.Trim();
@@ -468,7 +478,7 @@ public class GitEngine : IGitOperations
         if (resolved.ExitCode != 0 || targetHash.Length == 0)
             return TagFailure("create", GitErrorCodes.TargetNotFound,
                 $"Ref '{target}' does not resolve to a commit. Nothing was changed.",
-                GitTextHintKey.TargetNotFound);
+                new GitHint(GitHintKey.TargetNotFound));
 
         var annotated = !string.IsNullOrWhiteSpace(message);
         string[] createArgs = annotated
@@ -497,7 +507,7 @@ public class GitEngine : IGitOperations
     {
         if (string.IsNullOrWhiteSpace(tagName))
             return TagFailure("delete", GitErrorCodes.RefRequired,
-                "Git tag delete needs tagName. Nothing was changed.", GitTextHintKey.RefRequiredTag);
+                "git tag delete needs tagName. Nothing was changed.", new GitHint(GitHintKey.TagNameMissing));
         var name = tagName.Trim();
 
         var existing = await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"refs/tags/{name}"], cancellationToken);
@@ -512,12 +522,13 @@ public class GitEngine : IGitOperations
                 : $"Existing tags: {string.Join(", ", known.Take(10))}{(known.Count > 10 ? $" and {known.Count - 10} more" : "")}.";
             return TagFailure("delete", GitErrorCodes.TargetNotFound,
                 $"Tag '{name}' does not exist. {listed} Nothing was changed.",
-                GitTextHintKey.TargetNotFound);
+                new GitHint(GitHintKey.TargetNotFound));
         }
 
         var kindRaw = await RunGitAsync(gitRoot, ["for-each-ref", "--format=%(objecttype)", $"refs/tags/{name}"], cancellationToken);
         var wasAnnotated = kindRaw.ExitCode == 0 && kindRaw.Stdout.Trim() == "tag";
         var prevRaw = await RunGitAsync(gitRoot, ["rev-parse", "--short", "--verify", "--quiet", $"refs/tags/{name}^{{commit}}"], cancellationToken);
+        // TODO a tag on a tree or blob leaves previous empty, so the TagDeleted undo call gets an empty ref
         var previous = prevRaw.ExitCode == 0 ? prevRaw.Stdout.Trim() : "";
 
         // Exactly one literal name: never -f and never a pattern.
@@ -530,9 +541,9 @@ public class GitEngine : IGitOperations
                 Error = $"git tag -d failed: {CleanGitStderr(deleted.Stderr)}. Nothing was changed."
             };
 
-        var note = $"Deleted locally only. To undo: {GitHintTokens.Inline(GitTextHintKey.TagCreateUndoCall)}.";
+        var note = "Deleted locally only.";
         if (wasAnnotated)
-            note += " The tag was annotated; its message and tagger are not restored by that call (pass message to make the recreated tag annotated).";
+            note += " The tag was annotated; recreating it does not restore its message and tagger (pass message to make the recreated tag annotated).";
         return new GitTagResult
         {
             Action = "delete",
@@ -540,7 +551,7 @@ public class GitEngine : IGitOperations
             Deleted = name,
             PreviousTargetHash = previous,
             Note = note,
-            Hints = [new GitTextHint(GitTextHintKey.TagCreateUndoCall, new GitHintFacts { Name = name, Hash = previous })],
+            Facts = [new GitHint(GitHintKey.TagDeleted) { Name = name, Hash = previous }],
         };
     }
 
@@ -564,7 +575,7 @@ public class GitEngine : IGitOperations
                 case GitAction.pop:
                     return await StashRestoreAsync(gitRoot, true, stashIndex, cancellationToken);
                 default:
-                    return ActionRefused<GitStashResult>("stash", action, "list, push, apply, pop");
+                    return ActionRefused<GitStashResult>(GitRemoteOperation.stash, action, "list, push, apply, pop");
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -573,14 +584,14 @@ public class GitEngine : IGitOperations
         }
     }
 
-    /// <summary>Stash failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitStashResult StashFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
+    /// <summary>Stash failure carrying at most one fact for the next call; ErrorDetail stays null.</summary>
+    private static GitStashResult StashFailure(string action, string kind, string error, GitHint? fact = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitTextHint(key, facts)]
+        Facts = fact is null ? [] : [fact]
     };
 
     private async Task<GitStashResult> StashRestoreAsync(
@@ -589,7 +600,7 @@ public class GitEngine : IGitOperations
         var action = pop ? "pop" : "apply";
         if (stashIndex is null)
             return StashFailure(action, GitErrorCodes.RefRequired,
-                $"Git stash {action} needs stashIndex (0 = newest). Nothing was changed.", GitTextHintKey.RefRequiredStash);
+                $"git stash {action} needs stashIndex (0 = newest). Nothing was changed.", new GitHint(GitHintKey.StashIndexMissing));
         var index = stashIndex.Value;
 
         var entriesBefore = await StashCountAsync(gitRoot, cancellationToken);
@@ -598,7 +609,7 @@ public class GitEngine : IGitOperations
         if (index < 0 || index >= entriesBefore)
             return StashFailure(action, GitErrorCodes.TargetNotFound,
                 $"stash@{{{index}}} does not exist: the stash has {entriesBefore} {(entriesBefore == 1 ? "entry" : "entries")}. Nothing was changed.",
-                GitTextHintKey.TargetNotFound);
+                new GitHint(GitHintKey.TargetNotFound));
 
         // Precondition: no tracked changes, staged or unstaged. The D-18 rollback below relies on it.
         var dirty = await TrackedChangePathsAsync(gitRoot, cancellationToken);
@@ -606,8 +617,8 @@ public class GitEngine : IGitOperations
             return new GitStashResult { Action = action, IsError = true, Error = "Could not read the working tree status. Nothing was changed." };
         if (dirty.Count > 0)
             return StashFailure(action, GitErrorCodes.WorkingTreeDirty,
-                $"Cannot {action} stash@{{{index}}}: the tracked tree has uncommitted changes in: {FormatPathSample(dirty)}. Nothing was changed.",
-                GitTextHintKey.WorkingTreeDirty);
+                $"Cannot {action} stash@{{{index}}}: the tracked tree has uncommitted changes in: {FormatPathSample(dirty)}. Commit or stash them first; applying onto a dirty tree can mix the two sets of changes. Nothing was changed.",
+                new GitHint(GitHintKey.WorkingTreeDirty));
 
         // Deliberately no --index: staged state is not restored.
         var raw = await RunGitAsync(gitRoot, ["stash", action, $"stash@{{{index}}}"], cancellationToken);
@@ -615,20 +626,18 @@ public class GitEngine : IGitOperations
         {
             var entriesAfter = await StashCountAsync(gitRoot, cancellationToken);
             var expected = pop ? entriesBefore - 1 : entriesBefore;
-            var note = "Staged state is not restored (--index is not used).";
+            var note = GitMessages.TrackedFilesChangedOnDisk + " Staged state is not restored (--index is not used).";
             note += entriesAfter == expected
                 ? (pop ? $" stash@{{{index}}} was applied and dropped; {entriesAfter} stash {(entriesAfter == 1 ? "entry" : "entries")} left."
                        : $" stash@{{{index}}} was applied and kept; {entriesAfter} stash {(entriesAfter == 1 ? "entry" : "entries")} total.")
-                : $" Expected {expected} stash entries afterwards but found {entriesAfter}; check {GitHintTokens.Inline(GitTextHintKey.StashListCall)}.";
+                : $" Expected {expected} stash entries afterwards but found {entriesAfter}.";
             return new GitStashResult
             {
                 Action = action,
                 IsError = false,
                 AppliedIndex = index,
                 Note = note,
-                Hints = entriesAfter == expected
-                    ? new[] { new GitTextHint(GitTextHintKey.StashDiskNote) }
-                    : new[] { new GitTextHint(GitTextHintKey.StashDiskNote), new GitTextHint(GitTextHintKey.StashListCall) },
+                Facts = [new GitHint(entriesAfter == expected ? GitHintKey.StashChangedDisk : GitHintKey.StashCountMismatch)],
                 Status = await StatusAsync(gitRoot, DefaultStatusMaxEntries, cancellationToken),
             };
         }
@@ -657,8 +666,8 @@ public class GitEngine : IGitOperations
                 IsError = true,
                 Error = $"git stash {action} failed: {stderr}. The tree could not be verified clean afterwards" +
                         (trackedNow is { Count: > 0 } ? $" (tracked changes in: {FormatPathSample(trackedNow)})" : "") +
-                        $"; stash entries: {entriesNow} (was {entriesBefore}). The stash entry was kept. Run {GitHintTokens.Inline(GitTextHintKey.GitStatusCall)} before editing.",
-                Hints = [new GitTextHint(GitTextHintKey.GitStatusCall)]
+                        $"; stash entries: {entriesNow} (was {entriesBefore}). The stash entry was kept. Check the tree before editing.",
+                Facts = [new GitHint(GitHintKey.StashRestoreUnverified)]
             };
         return await AppendInProgressAsync(failure, gitRoot, cancellationToken);
     }
@@ -696,13 +705,13 @@ public class GitEngine : IGitOperations
         if (failed.Count == 0)
             return StashFailure(action, GitErrorCodes.StashConflict,
                 $"Applying stash@{{{stashIndex}}} conflicts with the current tree in: {FormatPathSample(conflicted)}. " +
-                $"The attempt was rolled back (git reset --merge): the tracked tree is clean again and stash@{{{stashIndex}}} was kept. Nothing was changed.",
-                GitTextHintKey.StashConflict);
+                $"The attempt was rolled back (git reset --merge): the tracked tree is clean again and stash@{{{stashIndex}}} was kept. Nothing was changed. Apply it again from the commit or branch it was created on.",
+                new GitHint(GitHintKey.StashConflict));
 
-        return WithHint(StashFailure(action, GitErrorCodes.StashConflict,
+        return StashFailure(action, GitErrorCodes.StashConflict,
             $"Applying stash@{{{stashIndex}}} conflicts, and the rollback could not be verified ({string.Join("; ", failed)}). " +
-            $"The stash entry was kept. Run {GitHintTokens.Inline(GitTextHintKey.GitStatusCall)} before editing.",
-            GitTextHintKey.StashRollbackUnverified), new GitTextHint(GitTextHintKey.GitStatusCall));
+            "The stash entry was kept. Check the tree before editing.",
+            new GitHint(GitHintKey.StashRollbackUnverified));
     }
 
     private async Task<GitStashResult> StashPushAsync(
@@ -718,7 +727,7 @@ public class GitEngine : IGitOperations
             {
                 var pathError = ValidateRepoRoot(gitRoot, p);
                 if (pathError != null)
-                    return StashFailure("push", GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed.", GitTextHintKey.PathNotFound);
+                    return StashFailure("push", GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed." + " " + GitMessages.RepoRelativePaths, new GitHint(GitHintKey.PathNotFound));
                 pathList.Add(p);
             }
         }
@@ -740,8 +749,8 @@ public class GitEngine : IGitOperations
             }, gitRoot, cancellationToken);
         if (statusRaw.Stdout.Trim().Length == 0)
             return StashFailure("push", GitErrorCodes.NoChanges,
-                $"Nothing to stash: no modified tracked files{(includeUntracked ? ", and no untracked files" : "")}{(pathList.Count > 0 ? " among the named paths" : "")}. Nothing was changed.",
-                GitTextHintKey.NoChanges);
+                $"Nothing to stash: no modified tracked files{(includeUntracked ? ", and no untracked files" : "")}{(pathList.Count > 0 ? " among the named paths" : "")}. Nothing was changed." + " " + GitMessages.RetryWithChangedPaths,
+                new GitHint(GitHintKey.NothingToStash));
 
         var before = (await RunGitAsync(gitRoot, ["rev-parse", "-q", "--verify", "refs/stash"], cancellationToken)).Stdout.Trim();
 
@@ -759,7 +768,7 @@ public class GitEngine : IGitOperations
         {
             if (pushed.Stderr.Contains("did not match any file(s)"))
                 return StashFailure("push", GitErrorCodes.PathNotFound,
-                    $"{CleanGitStderr(pushed.Stderr)}. Nothing was changed.", GitTextHintKey.PathNotFound);
+                    $"{CleanGitStderr(pushed.Stderr)}. Nothing was changed." + " " + GitMessages.RepoRelativePaths, new GitHint(GitHintKey.PathNotFound));
             return await AppendInProgressAsync(new GitStashResult
             {
                 Action = "push",
@@ -771,8 +780,8 @@ public class GitEngine : IGitOperations
         var after = (await RunGitAsync(gitRoot, ["rev-parse", "-q", "--verify", "refs/stash"], cancellationToken)).Stdout.Trim();
         if (after.Length == 0 || after == before)
             return StashFailure("push", GitErrorCodes.NoChanges,
-                "Nothing was stashed: git reported success but no stash entry was created. Nothing was changed.",
-                GitTextHintKey.NoChanges);
+                "Nothing was stashed: git reported success but no stash entry was created. Nothing was changed." + " " + GitMessages.RetryWithChangedPaths,
+                new GitHint(GitHintKey.NothingToStash));
 
         var top = await StashListAsync(gitRoot, 1, cancellationToken);
         return new GitStashResult
@@ -781,8 +790,8 @@ public class GitEngine : IGitOperations
             IsError = false,
             Created = true,
             Message = top.Entries.FirstOrDefault()?.Message ?? message,
-            Note = "Staged changes come back unstaged on pop/apply (--index is not used).",
-            Hints = [new GitTextHint(GitTextHintKey.StashDiskNote)],
+            Note = GitMessages.TrackedFilesChangedOnDisk + " Staged changes come back unstaged on pop/apply (--index is not used).",
+            Facts = [new GitHint(GitHintKey.StashChangedDisk)],
             Status = await StatusAsync(gitRoot, DefaultStatusMaxEntries, cancellationToken),
         };
     }
@@ -903,7 +912,7 @@ public class GitEngine : IGitOperations
                 case GitAction.remove:
                     return await WorktreeRemoveAsync(gitRoot, worktreePath, discardUncommittedChanges, cancellationToken);
                 default:
-                    return ActionRefused<GitWorktreeResult>("worktree", action, "list, add, remove");
+                    return ActionRefused<GitWorktreeResult>(GitRemoteOperation.worktree, action, "list, add, remove");
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -922,14 +931,14 @@ public class GitEngine : IGitOperations
         ErrorDetail = detail
     };
 
-    /// <summary>Worktree failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitWorktreeResult WorktreeFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
+    /// <summary>Worktree failure carrying at most one fact for the next call; ErrorDetail stays null.</summary>
+    private static GitWorktreeResult WorktreeFailure(string action, string kind, string error, GitHint? fact = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitTextHint(key, facts)]
+        Facts = fact is null ? [] : [fact]
     };
 
     private static class WorktreeNativePaths
@@ -1059,7 +1068,7 @@ public class GitEngine : IGitOperations
             var missing = string.IsNullOrWhiteSpace(worktreePath) && string.IsNullOrWhiteSpace(branchName) ? "worktreePath and branchName"
                 : string.IsNullOrWhiteSpace(worktreePath) ? "worktreePath" : "branchName";
             return WorktreeFailure("add", GitErrorCodes.RefRequired,
-                $"Git worktree add needs {missing}. Nothing was changed.", GitTextHintKey.RefRequiredWorktree);
+                $"git worktree add needs {missing}. " + GitMessages.WorktreePathForm + " add also takes branchName. Nothing was changed.");
         }
         var path = worktreePath.Trim();
         var branch = branchName.Trim();
@@ -1082,8 +1091,7 @@ public class GitEngine : IGitOperations
                 : $" e.g. '{Path.Combine(parent, $"{Path.GetFileName(repoRoot)}-{branch.Replace('/', '-')}")}'";
             return WorktreeFailure("add", GitErrorCodes.Refused,
                 "A worktree inside the repository would be compiled into the loaded solution and shows up in this repo's diffs (the Worktree/ trap). " +
-                $"Use a sibling directory,{(example.Length > 0 ? example : " outside the repository root")}. Nothing was changed.",
-                GitTextHintKey.Refused);
+                $"Use a sibling directory,{(example.Length > 0 ? example : " outside the repository root")}. Nothing was changed.");
         }
 
         // startPoint only means something when a branch is being created; dropping it silently would
@@ -1091,8 +1099,7 @@ public class GitEngine : IGitOperations
         if (!createBranch && !string.IsNullOrWhiteSpace(startPoint))
             return WorktreeFailure("add", GitErrorCodes.Refused,
                 $"startPoint '{startPoint}' was supplied without createBranch=true, so it would be ignored. " +
-                "Pass createBranch=true to create the branch from it, or omit startPoint to add a worktree for the existing branch. Nothing was changed.",
-                GitTextHintKey.Refused);
+                "Pass createBranch=true to create the branch from it, or omit startPoint to add a worktree for the existing branch. Nothing was changed.");
 
         // A leading '-' would be read by git as an option.
         var nameOk = !branch.StartsWith('-');
@@ -1103,25 +1110,24 @@ public class GitEngine : IGitOperations
         }
         if (!nameOk)
             return WorktreeFailure("add", GitErrorCodes.InvalidName,
-                $"'{branch}' is not a valid branch name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed.",
-                GitTextHintKey.InvalidName);
+                $"'{branch}' is not a valid branch name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed." + " " + GitMessages.InvalidName);
 
         // (c) the target path must be free: absent, or an existing empty directory.
         if (File.Exists(target) || (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any()))
             return WorktreeFailure("add", GitErrorCodes.AlreadyExists,
-                $"Path '{path}' already exists and is not empty; a worktree cannot be added there. Nothing was changed.",
-                GitTextHintKey.AlreadyExists);
+                $"Path '{path}' already exists and is not empty; a worktree cannot be added there. Nothing was changed." + " " + GitMessages.NeverOverwritten,
+                new GitHint(GitHintKey.AlreadyExists));
 
         var exists = (await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"refs/heads/{branch}"], cancellationToken)).ExitCode == 0;
         if (!createBranch && !exists)
             return WorktreeFailure("add", GitErrorCodes.TargetNotFound,
-                $"Branch '{branch}' does not exist. Nothing was changed.",
-                GitTextHintKey.WorktreeBranchNotFoundOptions);
+                $"Branch '{branch}' does not exist. Pass createBranch=true to create it (optionally with startPoint). Nothing was changed.",
+                new GitHint(GitHintKey.WorktreeBranchMissing));
         if (createBranch && exists)
             return WorktreeFailure("add", GitErrorCodes.AlreadyExists,
-                $"Branch '{branch}' already exists, and this tool does not silently reuse it for a new worktree. " +
-                "Pass createBranch=false to check the existing branch out in the new worktree, or choose a new branch name. Nothing was changed.",
-                GitTextHintKey.AlreadyExists);
+                $"Branch '{branch}' already exists and is not silently reused for a new worktree. " +
+                "Pass createBranch=false to check the existing branch out in the new worktree, or choose a new branch name. Nothing was changed." + " " + GitMessages.NeverOverwritten,
+                new GitHint(GitHintKey.AlreadyExists));
 
         string? baseRef = null;
         if (createBranch)
@@ -1133,7 +1139,7 @@ public class GitEngine : IGitOperations
                 : await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"{baseRef}^{{commit}}"], cancellationToken);
             if (resolved.ExitCode != 0)
                 return WorktreeFailure("add", GitErrorCodes.TargetNotFound,
-                    $"startPoint '{baseRef}' does not resolve to a commit. Nothing was changed.", GitTextHintKey.TargetNotFound);
+                    $"startPoint '{baseRef}' does not resolve to a commit. Nothing was changed.", new GitHint(GitHintKey.TargetNotFound));
         }
 
         var (entries, listError) = await ListWorktreesAsync(gitRoot, cancellationToken);
@@ -1146,8 +1152,8 @@ public class GitEngine : IGitOperations
             var holder = entries.FirstOrDefault(e => string.Equals(e.Branch, branch, StringComparison.Ordinal));
             if (holder is not null)
                 return WorktreeFailure("add", GitErrorCodes.AlreadyExists,
-                    $"Branch '{branch}' is already checked out in the worktree at '{holder.Path}'; a branch can be checked out in only one worktree. Nothing was changed.",
-                    GitTextHintKey.AlreadyExists);
+                    $"Branch '{branch}' is already checked out in the worktree at '{holder.Path}'; a branch can be checked out in only one worktree. Nothing was changed." + " " + GitMessages.NeverOverwritten,
+                    new GitHint(GitHintKey.AlreadyExists));
         }
 
         string[] args = createBranch
@@ -1164,8 +1170,8 @@ public class GitEngine : IGitOperations
                 Action = "add",
                 IsError = true,
                 Error = $"git worktree add failed: {CleanGitStderr(added.Stderr)}. " +
-                        (registered ? $"The worktree may have been partly created; check {GitHintTokens.Inline(GitTextHintKey.WorktreeListCall)}." : "Nothing was changed."),
-                Hints = registered ? new[] { new GitTextHint(GitTextHintKey.WorktreeListCall) } : null
+                        (registered ? "The worktree may have been partly created." : "Nothing was changed."),
+                Facts = registered ? [new GitHint(GitHintKey.WorktreeStateUnknown)] : []
             };
         }
 
@@ -1175,7 +1181,8 @@ public class GitEngine : IGitOperations
             IsError = false,
             Added = path,
             Branch = branch,
-            Hints = [new GitTextHint(GitTextHintKey.WorktreeAddNote, new GitHintFacts { Path = path })],
+            Note = $"Working in the new worktree needs a .slnx inside {path} to be the loaded solution; mutating git operations always target the loaded solution's repo.",
+            Facts = [new GitHint(GitHintKey.WorktreeAdded)],
         };
     }
 
@@ -1197,7 +1204,7 @@ public class GitEngine : IGitOperations
     {
         if (string.IsNullOrWhiteSpace(worktreePath))
             return WorktreeFailure("remove", GitErrorCodes.RefRequired,
-                "Git worktree remove needs worktreePath. Nothing was removed.", GitTextHintKey.RefRequiredWorktree);
+                "git worktree remove needs worktreePath. " + GitMessages.WorktreePathForm + " Nothing was removed.");
         var path = worktreePath.Trim();
 
         var (entries, listError) = await ListWorktreesAsync(gitRoot, cancellationToken);
@@ -1211,20 +1218,20 @@ public class GitEngine : IGitOperations
         if (entry is null)
             return WorktreeFailure("remove", GitErrorCodes.TargetNotFound,
                 $"No worktree at '{path}'. Known worktrees: {FormatWorktreePaths(entries.Select(e => e.Path).ToList())}. Nothing was removed.",
-                GitTextHintKey.TargetNotFound);
+                new GitHint(GitHintKey.TargetNotFound));
 
         if (entry.IsMain)
             return WorktreeFailure("remove", GitErrorCodes.Refused,
-                $"Worktree '{path}' is the main worktree; this tool never removes it. Nothing was removed.",
-                GitTextHintKey.WorktreeOnlyLinkedRemovable);
+                $"Worktree '{path}' is the main worktree; it is never removed. Only linked worktrees can be removed. Nothing was removed.",
+                new GitHint(GitHintKey.WorktreeRemoveMain));
         if (entry.IsCurrent)
             return WorktreeFailure("remove", GitErrorCodes.Refused,
-                $"Worktree '{path}' is the worktree this Git tool is operating in (the loaded solution's repository); removing it would delete the directory the server is working in. Nothing was removed.",
-                GitTextHintKey.WorktreeRemoveCurrentSwitch);
+                $"Worktree '{path}' is the worktree git operations run in (the loaded solution's repository); removing it would delete the directory the server is working in. Nothing was removed.",
+                new GitHint(GitHintKey.WorktreeRemoveCurrent));
         if (entry.IsLocked)
             return WorktreeFailureText("remove", GitErrorCodes.Refused,
                 $"Worktree '{path}' is locked. Nothing was removed.",
-                "unlock it first with git worktree unlock in a shell; this tool does not unlock");
+                "unlock it first with git worktree unlock in a shell; unlocking is not offered here");
 
         // Dirty check, run inside that worktree. A missing directory (prunable entry) has nothing to lose.
         var changed = new List<string>();
@@ -1247,12 +1254,11 @@ public class GitEngine : IGitOperations
         }
 
         if (changed.Count > 0 && !discardUncommittedChanges)
-            return WithHint(WorktreeFailureText("remove", GitErrorCodes.WorkingTreeDirty,
+            return WithFact(WorktreeFailureText("remove", GitErrorCodes.WorkingTreeDirty,
                 $"Worktree '{path}' has uncommitted changes ({changed.Count} path(s): {FormatWorktreePaths(changed)}). Nothing was removed. " +
-                $"To delete it anyway and permanently lose those changes, call {GitHintTokens.Inline(GitTextHintKey.WorktreeRemoveDiscardCall)}. " +
                 "To keep them, commit or stash inside that worktree first.",
                 "discardUncommittedChanges: true deletes modified and untracked files in that worktree; they cannot be recovered. Committed work and the branch are not affected."),
-                new GitTextHint(GitTextHintKey.WorktreeRemoveDiscardCall, new GitHintFacts { Path = path }));
+                new GitHint(GitHintKey.WorktreeRemoveDirty) { Path = path });
 
         // --force only for a worktree verified dirty above; a clean worktree never gets it.
         var force = changed.Count > 0;
@@ -1270,14 +1276,14 @@ public class GitEngine : IGitOperations
                 Action = "remove",
                 IsError = true,
                 Error = $"git worktree remove failed: {CleanGitStderr(removed.Stderr)}. " +
-                        (stillThere ? "The worktree was not removed." : $"Check its state with {GitHintTokens.Inline(GitTextHintKey.WorktreeListCall)}."),
-                Hints = stillThere ? null : new[] { new GitTextHint(GitTextHintKey.WorktreeListCall) }
+                        (stillThere ? "The worktree was not removed." : "The worktree's state is uncertain."),
+                Facts = stillThere ? [] : [new GitHint(GitHintKey.WorktreeStateUnknown)]
             };
         }
 
         var kept = entry.Branch is null
             ? "The worktree was on a detached HEAD, so there is no branch to delete."
-            : $"The branch '{entry.Branch}' was kept; delete it with {GitHintTokens.Inline(GitTextHintKey.GitRemoteBranchDeleteCall)} once merged.";
+            : $"The branch '{entry.Branch}' was kept.";
         return new GitWorktreeResult
         {
             Action = "remove",
@@ -1288,7 +1294,7 @@ public class GitEngine : IGitOperations
             Note = force
                 ? $"Removed '{path}' and discarded uncommitted changes in {changed.Count} path(s). They are not recoverable. {kept}"
                 : kept,
-            Hints = entry.Branch is null ? null : [new GitTextHint(GitTextHintKey.GitRemoteBranchDeleteCall)],
+            Facts = entry.Branch is null ? [] : [new GitHint(GitHintKey.WorktreeBranchKept)],
         };
     }
 

@@ -69,7 +69,8 @@ public class GitHintTableGoldenHunksTests
             result,
             GitErrorCodes.TargetNotFound,
             "Tag 'no-such-tag' does not exist. The repository has no tags. Nothing was changed.",
-            "Check the exact name with GitRemote(reason: \"<why you call this>\", operation: tag, action: list), GitRemote(reason: \"<why you call this>\", operation: stash, action: list), GitRemote(reason: \"<why you call this>\", operation: worktree, action: list) or GitRemote(reason: \"<why you call this>\", operation: branch), then retry.");
+            null,
+            new GitHint(GitHintKey.TargetNotFound));
     }
 
     [Test]
@@ -84,8 +85,8 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.InvalidName,
-            "'bad name' is not a valid tag name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed.",
-            "Use a name that git accepts: no spaces, no '..', '~', '^', ':' or trailing '.lock'. Then retry.");
+            "'bad name' is not a valid tag name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed. Use a name that git accepts, then retry.",
+            null);
     }
 
     [Test]
@@ -110,8 +111,9 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.WorkingTreeDirty,
-            "Cannot apply stash@{0}: the tracked tree has uncommitted changes in: a.txt. Nothing was changed.",
-            "Commit them (Git(reason: \"<why you call this>\", operation: commit)) or stash them (GitRemote(reason: \"<why you call this>\", operation: stash, action: push)) first; applying onto a dirty tree can mix the two sets of changes. Git(reason: \"<why you call this>\", operation: status) lists the changed paths.");
+            "Cannot apply stash@{0}: the tracked tree has uncommitted changes in: a.txt. Commit or stash them first; applying onto a dirty tree can mix the two sets of changes. Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.WorkingTreeDirty));
     }
 
     [Test]
@@ -125,8 +127,9 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.NoChanges,
-            "Nothing to stash: no modified tracked files. Nothing was changed.",
-            "Nothing to act on. Call Git(reason: \"<why you call this>\", operation: status) to see what changed, then retry with the paths that have changes.");
+            "Nothing to stash: no modified tracked files. Nothing was changed. Nothing to act on; retry with the paths that have changes.",
+            null,
+            new GitHint(GitHintKey.NothingToStash));
     }
 
     [Test]
@@ -153,8 +156,9 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.StashConflict,
-            "Applying stash@{0} conflicts with the current tree in: a.txt. The attempt was rolled back (git reset --merge): the tracked tree is clean again and stash@{0} was kept. Nothing was changed.",
-            "Check out the commit or branch the stash was created on (GitRemote(reason: \"<why you call this>\", operation: checkout)), then apply again; GitRemote(reason: \"<why you call this>\", operation: stash, action: list) shows where each entry was made.");
+            "Applying stash@{0} conflicts with the current tree in: a.txt. The attempt was rolled back (git reset --merge): the tracked tree is clean again and stash@{0} was kept. Nothing was changed. Apply it again from the commit or branch it was created on.",
+            null,
+            new GitHint(GitHintKey.StashConflict));
     }
 
     [Test]
@@ -171,7 +175,7 @@ public class GitHintTableGoldenHunksTests
             result,
             GitErrorCodes.Refused,
             "A worktree inside the repository would be compiled into the loaded solution and shows up in this repo's diffs (the Worktree/ trap). Use a sibling directory, e.g. '" + _repoDir + "-golden-wt'. Nothing was changed.",
-            "Take the safe alternative the message names, then retry. Nothing was changed.");
+            null);
     }
 
     [Test]
@@ -284,7 +288,7 @@ public class GitHintTableGoldenHunksTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string detail)
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
@@ -292,6 +296,7 @@ public class GitHintTableGoldenHunksTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 }

@@ -1697,8 +1697,7 @@ public class GitToolsSmokeTests
     {
         Assert.That(!result.IsError, Is.False, "the call must fail");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(expectedCode), result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.Message, Is.Not.Empty);
-        Assert.That(result.ErrorData?.Detail, Is.Not.Null.And.Not.Empty, "a classified failure must carry an actionable Detail");
+        Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
     }
 
     [Test]
@@ -2020,7 +2019,7 @@ public class GitToolsSmokeTests
         var again = await _gitRemote.GitRemoteTool(reason: "create same tag again", GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0");
 
         AssertCoded(again, "GitAlreadyExists");
-        Assert.That(again.ErrorData?.Message, Does.Contain("never overwrites"));
+        Assert.That(again.ErrorData?.Message, Does.Contain("never overwritten or moved"));
         Assert.That(ShortHead("v1.0.0^{commit}"), Is.EqualTo(firstHash), "the existing tag must not move.");
     }
 
@@ -2320,8 +2319,8 @@ public class GitToolsSmokeTests
         var result = await _gitRemote.GitRemoteTool(reason: "stash and read the note", GitRemoteOperation.stash, action: GitAction.push);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitStashResult)result.SuccessData!).Note, Does.Contain("LoadSolution("));
-        Assert.That(((GitStashResult)result.SuccessData!).Note, Does.Contain("forceReload: true"));
+        Assert.That(((GitStashResult)result.SuccessData!).Note, Does.StartWith("Tracked files changed on disk."));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.StashChangedDisk) }));
     }
 
     [Test]
@@ -2453,7 +2452,8 @@ public class GitToolsSmokeTests
         var added = (GitWorktreeResult)result.SuccessData!;
         Assert.That(added.Added, Is.Not.Null.And.Not.Empty);
         Assert.That(added.Branch, Is.EqualTo("wt-feature"));
-        Assert.That(added.Note, Does.Contain("LoadSolution"));
+        Assert.That(added.Note, Does.StartWith("Working in the new worktree"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeAdded) }));
         Assert.That(File.Exists(Path.Combine(WorktreeDir, "README.md")), Is.True, "the worktree must be checked out on disk.");
         Assert.That(GitOutStrict("branch", "--list", "wt-feature"), Does.Contain("wt-feature"));
 
@@ -2484,6 +2484,7 @@ public class GitToolsSmokeTests
 
         AssertCoded(result, "GitRefused");
         Assert.That(result.ErrorData?.Message, Does.Contain("absolute"));
+        Assert.That(result.ErrorData?.Detail, Is.Not.Null.And.Not.Empty);
     }
 
     [Test]
@@ -2516,7 +2517,8 @@ public class GitToolsSmokeTests
         var result = await AddWorktreeAsync("no-such-branch", createBranch: false);
 
         AssertCoded(result, "GitTargetNotFound");
-        Assert.That(result.ErrorData?.Detail, Does.Contain("createBranch"));
+        Assert.That(result.ErrorData?.Message, Does.Contain("createBranch"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchMissing) }));
         Assert.That(Directory.Exists(WorktreeDir), Is.False);
     }
 
@@ -2585,7 +2587,8 @@ public class GitToolsSmokeTests
         AssertCoded(result, "GitWorkingTreeDirty");
         Assert.That(result.ErrorData?.Message, Does.Contain("uncommitted changes"));
         Assert.That(result.ErrorData?.Message, Does.Contain("Nothing was removed"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("discardUncommittedChanges: true"));
+        Assert.That(result.Facts.OfType<GitHint>().Select(f => f.Key), Is.EqualTo(new[] { GitHintKey.WorktreeRemoveDirty }));
+        Assert.That(result.ErrorData?.Detail, Does.Contain("discardUncommittedChanges: true"));
         Assert.That(Directory.Exists(WorktreeDir), Is.True, "the directory must be left in place.");
         Assert.That(File.ReadAllText(Path.Combine(WorktreeDir, "README.md")), Is.EqualTo("edited in the worktree"));
         Assert.That(File.ReadAllText(Path.Combine(WorktreeDir, "scratch.txt")), Is.EqualTo("untracked"));
@@ -2632,6 +2635,7 @@ public class GitToolsSmokeTests
         var result = await RemoveWorktreeAsync(discard: true);
 
         AssertCoded(result, "GitRefused");
+        Assert.That(result.ErrorData?.Detail, Does.Contain("git worktree unlock"));
         Assert.That(Directory.Exists(WorktreeDir), Is.True, "a locked worktree must be left in place.");
     }
 

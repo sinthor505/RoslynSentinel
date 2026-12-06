@@ -58,8 +58,9 @@ public class GitHintInlineGoldenWorktreeTests
         AssertGolden(
             result,
             GitErrorCodes.TargetNotFound,
-            "Branch 'golden-missing' does not exist. Nothing was changed.",
-            "Pass createBranch=true to create it (optionally with startPoint), or list the existing branches with GitRemote(reason: \"<why you call this>\", operation: branch).");
+            "Branch 'golden-missing' does not exist. Pass createBranch=true to create it (optionally with startPoint). Nothing was changed.",
+            null,
+            new GitHint(GitHintKey.WorktreeBranchMissing));
     }
 
     [Test]
@@ -85,8 +86,9 @@ public class GitHintInlineGoldenWorktreeTests
         AssertGolden(
             result,
             "GitError",
-            "git worktree add failed: Preparing worktree (new branch 'golden-hook')\nthe hook says no. The worktree may have been partly created; check GitRemote(reason: \"<why you call this>\", operation: worktree, action: list).",
-            null);
+            "git worktree add failed: Preparing worktree (new branch 'golden-hook')\nthe hook says no. The worktree may have been partly created.",
+            null,
+            new GitHint(GitHintKey.WorktreeStateUnknown));
     }
 
     [Test]
@@ -104,8 +106,9 @@ public class GitHintInlineGoldenWorktreeTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo(
-            "Use LoadSolution(reason: \"<why you call this>\", solutionPath: \"<path to .slnx>\") on a .slnx inside " + path
-            + " to work in it; mutating Git operations always target the loaded solution's repo."));
+            "Working in the new worktree needs a .slnx inside " + path
+            + " to be the loaded solution; mutating git operations always target the loaded solution's repo."));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeAdded) }));
     }
 
     [Test]
@@ -123,7 +126,8 @@ public class GitHintInlineGoldenWorktreeTests
             result,
             GitErrorCodes.TargetNotFound,
             "No worktree at '" + path + "'. Known worktrees: " + _repoDir + ". Nothing was removed.",
-            "Check the exact name with GitRemote(reason: \"<why you call this>\", operation: tag, action: list), GitRemote(reason: \"<why you call this>\", operation: stash, action: list), GitRemote(reason: \"<why you call this>\", operation: worktree, action: list) or GitRemote(reason: \"<why you call this>\", operation: branch), then retry.");
+            null,
+            new GitHint(GitHintKey.TargetNotFound));
     }
 
     [Test]
@@ -138,8 +142,9 @@ public class GitHintInlineGoldenWorktreeTests
         AssertGolden(
             result,
             GitErrorCodes.Refused,
-            "Worktree '" + _repoDir + "' is the main worktree; this tool never removes it. Nothing was removed.",
-            "Only linked worktrees can be removed; GitRemote(reason: \"<why you call this>\", operation: worktree, action: list) shows which entry has IsMain false.");
+            "Worktree '" + _repoDir + "' is the main worktree; it is never removed. Only linked worktrees can be removed. Nothing was removed.",
+            null,
+            new GitHint(GitHintKey.WorktreeRemoveMain));
     }
 
     [Test]
@@ -155,12 +160,12 @@ public class GitHintInlineGoldenWorktreeTests
             action: GitAction.remove,
             worktreePath: path);
 
-        // The tool call inside the message embeds the path with backslashes doubled (ToolCallHint value escaping).
         AssertGolden(
             result,
             GitErrorCodes.WorkingTreeDirty,
-            "Worktree '" + path + "' has uncommitted changes (1 path(s): dirty.txt). Nothing was removed. To delete it anyway and permanently lose those changes, call GitRemote(reason: \"<why you call this>\", operation: worktree, action: remove, worktreePath: \"" + path.Replace("\\", "\\\\") + "\", discardUncommittedChanges: true). To keep them, commit or stash inside that worktree first.",
-            "discardUncommittedChanges: true deletes modified and untracked files in that worktree; they cannot be recovered. Committed work and the branch are not affected.");
+            "Worktree '" + path + "' has uncommitted changes (1 path(s): dirty.txt). Nothing was removed. To keep them, commit or stash inside that worktree first.",
+            "discardUncommittedChanges: true deletes modified and untracked files in that worktree; they cannot be recovered. Committed work and the branch are not affected.",
+            new GitHint(GitHintKey.WorktreeRemoveDirty) { Path = path });
     }
 
     [Test]
@@ -176,8 +181,8 @@ public class GitHintInlineGoldenWorktreeTests
             worktreePath: path);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo(
-            "The branch 'golden-clean' was kept; delete it with GitRemote(reason: \"<why you call this>\", operation: branch, deleteBranch: true) once merged."));
+        Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo("The branch 'golden-clean' was kept."));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
     }
 
     private async Task AddWorktreeAsync(string path, string branch)
@@ -210,7 +215,7 @@ public class GitHintInlineGoldenWorktreeTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail)
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
@@ -218,6 +223,7 @@ public class GitHintInlineGoldenWorktreeTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 }
