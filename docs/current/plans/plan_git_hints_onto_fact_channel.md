@@ -1,6 +1,6 @@
 # Plan: Git hints converge onto the fact channel (roadmap Phase 4.1c)
 
-**Status:** APPROVED 2026-12-05. Ready for /implement-plan; 15 steps, no open questions.
+**Status:** IN PROGRESS 2026-12-05. Steps 0-4 done (4d3bd010, c9762039, 81eb53c2, f9ca2edd).
 
 ## Problem
 
@@ -233,6 +233,8 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
   and failing test names in this plan.
 - Done when: the entry is written. Later steps compare against it; an extra failure is new.
 - Defaults: a failure already listed in the roadmap Status or `reference_known_failing_tests.md` is recorded, not fixed.
+- Done: baseline at c9c3649a (suite full, 2026-12-05), 0 failures. `Tests.Git` 1265 (1182 passed, 83 skipped); `Tests.Server` 1246
+  (1212, 34); `Tests.Git.ProcessState` 145 (128, 17). The last project is run too: its config tests assert Git notes.
 
 ### Step 1 - Renderers return a list
 - Files: `Rendering/FactRenderer.cs`, `FactRenderDispatcher.cs`, `DocHintRenderer.cs`, `ThreadSafetyHintRenderer.cs`;
@@ -246,6 +248,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
 - Done when: Build 0 errors; `DocHintRendererTests`, `ThreadSafetyHintRendererTests`, `RenderSeamTests`, `FactRenderDispatcherTests`
   and `ThreadSafetyEngineMissTests` pass.
 - Defaults: `RenderingResultMarshaller` and `CallToolFailureHandler` need no change; if they do, RESCOPE.
+- Done: 4d3bd010
 
 ### Step 2 - Error codes
 - Files: `GitOps/GitService.cs`, `GitOps/GitRemoteService.cs`, `Git/GitErrorCodes.cs`,
@@ -257,6 +260,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
 - Done when: Build 0 errors; the two test files pass; text search finds no `"InvalidArguments"`.
 - Defaults: `GitErrorCodes.ToResultStatus` is unchanged. In `ErrorPolicyClassifier.cs` only the stale project name in the comment at
   line 20 is fixed.
+- Done: 81eb53c2
 
 ### Step 3 - Call argument types
 - Files (new): `Basic/GitCallArgs.cs`, `GitRemoteCallArgs.cs`, `LoadSolutionCallArgs.cs`, copying `Basic/ProjectDocCallArgs.cs`.
@@ -267,6 +271,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
   ("LoadSolution"): `SolutionPath(string)`, `ForceReload()` (fixed "true").
 - Done when: Build 0 errors; `CallArgsCatalogTests` passes.
 - Defaults: only factories Appendix A uses; one it needs beyond this list is added with the same pattern in Step 5.
+- Done: c9762039
 
 ### Step 4 - Rename the old hint types
 - Files (the 7 `RenameSymbol` changes): `Git/GitEngine.cs`, `GitHintTypes.cs`, `GitResult.cs`, `GitOps/GitHintText.cs`,
@@ -275,6 +280,7 @@ ties go to the lower-risk option; behaviour not specified here or in Appendix A 
 - Change: `RenameSymbol` `T:RoslynSentinel.Git.GitHint` -> `GitTextHint`, then `T:RoslynSentinel.Git.GitHintKey` -> `GitTextHintKey`.
 - Done when: Build 0 errors; `GitHintApplyTests` and `GitHintRenderLiteralTests` pass.
 - Defaults: file names, `GitHintFacts`, `GitHintSlot`, `GitHintTokens` and `[Category("GitHint")]` stay.
+- Done: f9ca2edd
 
 ### Step 5 - New fact, renderer and renderer tests
 - Files: `Git/GitHint.cs` (new), `Git/GitResult.cs`, `Rendering/GitHintRenderer.cs` (new),
