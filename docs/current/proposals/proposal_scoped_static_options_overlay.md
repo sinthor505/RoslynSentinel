@@ -1,6 +1,6 @@
 # Per-async-context settings overlay so static-option test fixtures can drop [NonParallelizable]
 
-**Status:** APPROVED 2026-12-05. Plan: plans/plan_static_option_test_isolation.md. The plan takes the goal, not
+**Status:** IMPLEMENTED (goal only) 2026-12-05. Plan: plans/closed/plan_static_option_test_isolation.md. The plan took the goal, not
 this design: the overlay is not built; DI or a parameter covers the schema and echo settings, and a ratchet test
 covers the rest (plan D1, D2, D7). Earlier: parked 2026-12-04 after the minimal slice
 (plans/closed/plan_static_option_np_minimal_slice.md).

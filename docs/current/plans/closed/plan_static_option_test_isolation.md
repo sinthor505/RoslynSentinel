@@ -1,12 +1,12 @@
 # Plan: let schema and echo test fixtures run in parallel, and fail the build's tests on an unguarded process-wide write
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-14 done (2adb7438, e5e189c4, 1189b2bc, 13fd4fb2, ff86f4a3, 822ad21e, 65adc94c, 4c83e86f, 88de7e76, bda94f35, af851b71, df8e5aa0, 4171ba29).
+**Status:** IMPLEMENTED 2026-12-05. 2adb7438, e5e189c4, 1189b2bc, 13fd4fb2, ff86f4a3, 822ad21e, 65adc94c, 4c83e86f, 88de7e76, bda94f35, af851b71, df8e5aa0, 4171ba29. Target met.
 
 ## Problem
 
 Tests.Server runs about 63 s of its fast run one test at a time. Much of that is fixtures marked
 `[NonParallelizable]` only because they change process-wide settings, and nothing stops a new write without the
-attribute. Source: [proposal_scoped_static_options_overlay.md](../proposals/proposal_scoped_static_options_overlay.md)
+attribute. Source: [proposal_scoped_static_options_overlay.md](../../proposals/proposal_scoped_static_options_overlay.md)
 (its overlay mechanism is not built; see D1).
 
 ## Decision
@@ -353,6 +353,10 @@ turns out to test `Configure` or env resolution is a RESCOPE.
 
 ### Step 15 - Verify and measure
 
+- Done: met. Median of 3 Tests.Server fast runs, afacedad -> 8d50cfb7: serial 64.0 -> 22.3 s (22.4, 22.3, 21.3), wall
+  84.4 -> 57.1 s; summed test time rose from about 340 to about 570 s. Tests 1244 -> 1246 (plus 2, no foreign commits),
+  0 failures. RunTest on Tests, Tools.Basic, Battery.Basic, Engines.Basic: 0 failures. Full suite at ff86f4a3: 0 failures.
+  The guard finds 12 parallel assemblies (the extra one is Tests.Integration, not in the solution build).
 - Files: this plan's status, docs/current/INBOX.md. Depends on: 2-14. Effect: none. Lane: dispatcher. Effort: S
 - Change: the Step 1 command three times at the last commit; `RunTest(scope: "project")` on
   RoslynSentinel.Tests, Tests.Tools.Basic, Tests.Battery.Basic and Tests.Engines.Basic;

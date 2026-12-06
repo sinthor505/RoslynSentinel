@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Schema and echo test fixtures run in parallel; process-wide write ratchet - resolved (2026-12-05)
+
+Free the schema and echo test fixtures from [NonParallelizable] and add a process-wide write ratchet (2026-12-05) - 15 steps; effort M - [plan](plans/closed/plan_static_option_test_isolation.md)
+
+Evidence: 2adb7438..4171ba29; Tests.Server median serial 64.0 s -> 22.3 s (3 runs each), 0 failures; also closes INBOX 2026-12-05 01:02 (OrientationBreakerOptions writes), 03:13 (more process-wide writes) and 12:55 (HaltStamp test order)
+
 ## WorkingDirectoryLeakGuard had no callers - resolved (2026-12-05)
 
 INBOX 2026-12-05 09:25: the guard had no caller left but its own tests, and the leak detector's message still pointed to it. Guard and tests deleted, message fixed - [removed code](references/reference_removed_code.md)
