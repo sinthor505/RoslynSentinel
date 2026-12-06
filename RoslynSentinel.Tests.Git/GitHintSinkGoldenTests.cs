@@ -13,9 +13,9 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // Golden pins for the text that passes through each pass-through sink of GitService: the methods that copy Error and
 // ErrorDetail from one result into another. A sink that stops carrying a hint would change one of these literals.
 // Sinks 1-4 are pinned through the tool classes (GitTools / GitRemoteTools). Sink 5 (the index-changed HunkStale) is
-// reachable only through the afterHunkDiffLoaded constructor argument, so it is pinned on the engine behind
-// GitHintApplyingOperations. Literals were captured by running this fixture; git's own stderr is embedded in some of
-// them and depends on the git version, and commit hashes are interpolated.
+// reachable only through the afterHunkDiffLoaded constructor argument, so it is pinned on the engine directly.
+// Literals were captured by running this fixture; git's own stderr is embedded in some of them and depends on the git
+// version, and commit hashes are interpolated.
 // Sibling of GitHintInlineGoldenCommitMiscTests, GitHintInlineGoldenHunkStageTests and GitHintTableGoldenTests.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
@@ -274,8 +274,7 @@ public class GitHintSinkGoldenTests
     }
 
     // Sink 5, StageHunksAsync HunkStale from IndexEntryChangedMessageAsync: the index changes after the hunk diff is loaded.
-    // Reachable only through the engine's afterHunkDiffLoaded hook (GitTools never sets it), so the engine is built directly
-    // and wrapped in the decorator the tools use.
+    // Reachable only through the engine's afterHunkDiffLoaded hook (GitTools never sets it), so the engine is built directly.
     [Test]
     public async Task Stage_IndexChangedUnderTheCall_EngineHunkStaleSinkAsync()
     {
@@ -288,11 +287,11 @@ public class GitHintSinkGoldenTests
             File.WriteAllText(Path.Combine(root, "a.txt"), "three");
             GitTestRepo.RunGit(root, "add", "a.txt");
         };
-        var ops = new GitHintApplyingOperations(new GitEngine(
+        var ops = new GitEngine(
             new FakeWorkspaceManager(WorkspaceAccess.ReadOnly),
             NullLogger<GitEngine>.Instance,
             GitReaders.Default,
-            afterHunkDiffLoaded: changeIndexUnderTheCall));
+            afterHunkDiffLoaded: changeIndexUnderTheCall);
 
         var hunks = await ops.HunksAsync(_repoDir, "a.txt", 20, CancellationToken.None);
         Assert.That(hunks.IsError, Is.False, "setup: hunks must list the unstaged change");

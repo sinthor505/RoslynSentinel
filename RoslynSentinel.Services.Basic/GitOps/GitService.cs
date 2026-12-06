@@ -15,7 +15,7 @@ public class GitService
         ILogger logger,
         IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
-        _gitOperations = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
+        _gitOperations = new GitEngine(workspaceManager, new NullLogger<GitEngine>());
         _workspaceManager = workspaceManager;
         _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
@@ -184,7 +184,7 @@ public class GitService
                 statusFindings.AddRange(StatusRenameHintFindings(gitRoot, statusResult, includeMoveRecords: ownRepo));
                 if (statusFindings.Count > 0)
                 {
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, Findings = statusFindings, WarningDetails = GitHintText.TruncationWarning(result) };
+                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, Findings = statusFindings, WarningDetails = GitTruncationWarnings.TruncationWarning(result) };
                 }
             }
 
@@ -206,8 +206,8 @@ public class GitService
             }
 
             return successFindings.Count > 0
-                ? new SentinelCallToolResult<object> { IsError = false, SuccessData = result, Findings = successFindings, WarningDetails = GitHintText.TruncationWarning(result) }
-                : new SentinelCallToolResult<object> { IsError = false, SuccessData = result, WarningDetails = GitHintText.TruncationWarning(result) };
+                ? new SentinelCallToolResult<object> { IsError = false, SuccessData = result, Findings = successFindings, WarningDetails = GitTruncationWarnings.TruncationWarning(result) }
+                : new SentinelCallToolResult<object> { IsError = false, SuccessData = result, WarningDetails = GitTruncationWarnings.TruncationWarning(result) };
         }
         else
         {

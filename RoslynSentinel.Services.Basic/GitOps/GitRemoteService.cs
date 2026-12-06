@@ -17,7 +17,7 @@ public class GitRemoteService
     public GitRemoteService(IWorkspaceManager workspaceManager,
         ILogger logger)
     {
-        _gitOperations = new GitHintApplyingOperations(new GitEngine(workspaceManager, new NullLogger<GitEngine>()));
+        _gitOperations = new GitEngine(workspaceManager, new NullLogger<GitEngine>());
     }
 
     public async Task<SentinelCallToolResult<object>> GitRemoteTool(
@@ -110,7 +110,7 @@ public class GitRemoteService
 
         if (!((GitResult)result).IsError)
         {
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, WarningDetails = GitHintText.TruncationWarning(result) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, WarningDetails = GitTruncationWarnings.TruncationWarning(result) };
         }
         else
         {

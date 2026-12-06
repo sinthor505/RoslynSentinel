@@ -12,7 +12,7 @@ public record GitStatusResult : GitResult
     public List<string> Untracked { get; set; } = [];
     // When the total entry count exceeds the caller's maxEntries (default 50) the lists above are capped
     // to a sample of the first 10 entries each and the Total*/*ByStatus counts below (set only then) carry
-    // the full picture; the envelope warningDetails (GitHintText.TruncationWarning) is computed from them.
+    // the full picture; the envelope warningDetails (GitTruncationWarnings.TruncationWarning) is computed from them.
     // Re-call status with a larger maxEntries (max 5000) to get every entry.
     public int? TotalStagedCount
     {

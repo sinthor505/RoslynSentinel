@@ -167,6 +167,13 @@ public class GitHintRendererTests
         Assert.That(Cases.Keys, Is.EquivalentTo(keys));
     }
 
+    [TestCase(GitHintKey.None)]
+    [TestCase((GitHintKey)9999)]
+    public void Render_NoneOrUndefinedKey_Throws(GitHintKey key)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Render(key, _ => true));
+    }
+
     private static IReadOnlyList<ResponseHint> Render(GitHintKey key, Func<string, bool> isCallable)
     {
         IFactRenderer renderer = new GitHintRenderer();

@@ -1294,7 +1294,7 @@ public class GitEngine : IGitOperations
 
     /// <summary>
     /// Finds the git repository root and reports why it could not, as a <see cref="GitRootFailure"/>; <paramref name="error"/>
-    /// carries only the facts, and the tool appends the advice (<c>GitHintText.RenderRootFailure</c>). Resolution order: explicit
+    /// carries only the facts; the next step travels as a <see cref="GitHint"/> fact set by the caller. Resolution order: explicit
     /// repoPath, then the loaded solution's directory (authoritative when loaded), then the server's base directory, then its
     /// working directory.
     /// GitTool operations read the working tree, not the Roslyn
@@ -2626,14 +2626,6 @@ public class GitEngine : IGitOperations
             ErrorDetail = detail,
             Facts = facts ?? []
         };
-
-    /// <summary>Keeps only the hints whose slot lives in Error. The CommitAsync copy of a stage failure drops ErrorDetail
-    /// today, so an ErrorDetail-slot hint must not travel there (it would add a Detail that is null now).</summary>
-    private static IReadOnlyList<GitTextHint>? HintsForErrorOnlyCopy(IReadOnlyList<GitTextHint>? hints)
-    {
-        var kept = hints?.Where(h => GitHintKeySlots.Of(h.Key) is GitHintSlot.Inline or GitHintSlot.ErrorReplace).ToList();
-        return kept is { Count: > 0 } ? kept : null;
-    }
 
     /// <summary>
     /// Lists the unstaged hunks of exactly one tracked text file (zero-context diff), each with a 1-based id, line

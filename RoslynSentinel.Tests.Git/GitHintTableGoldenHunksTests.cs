@@ -8,10 +8,10 @@ using RoslynSentinel.Tools.Basic;
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Golden pins for the full-sentence text that the remaining GitErrorDetails members render (ErrorData.Message and
-// ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitService. Literals were captured
-// from the pre-extraction source; a changed literal is a wording change and needs a decision, not a quiet update.
-// Sibling of GitHintTableGoldenTests (the other 12 members).
+// Golden pins for the error code, message (ErrorData.Message and ErrorData.Detail) and facts of further Git refusals,
+// pinned through the tool classes (GitTools / GitRemoteTools), not GitService.
+// A changed literal is a wording change and needs a decision, not a quiet update.
+// Sibling of GitHintTableGoldenTests.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
