@@ -61,7 +61,7 @@ public class GitRemoteService
 
         var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
         if (gitRoot is null)
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: GitErrorCodes.RootNotFound, Message: GitHintText.JoinRootFailure(rootError, rootFailure), Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = GitResultErrors.RootNotFound(rootError, rootFailure) };
 
         string? resolvedRef = string.IsNullOrWhiteSpace(@ref) ? null : @ref.Trim();
         if (resolvedRef is not null && operation != GitRemoteOperation.tag)

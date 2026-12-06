@@ -428,8 +428,7 @@ public class GitToolsSmokeTests
             using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(outsideDir, "Fake.sln") };
             var gitImpl = new GitEngine(workspaceManager, NullLogger<GitEngine>.Instance);
 
-            var root = gitImpl.TryGetGitRoot(out var factError, out var failure);
-            var error = GitHintText.JoinRootFailure(factError, failure);
+            var root = gitImpl.TryGetGitRoot(out var error, out _);
 
             Assert.That(root, Is.Null);
             Assert.That(error, Does.Contain("not inside a git repository"));
@@ -2887,6 +2886,18 @@ public class GitToolsSmokeTests
 
     // The staged (index) content of a file, byte-faithful for ASCII content including CR.
     private string IndexContent(string relPath) => RunGitCapture("show", ":" + relPath);
+
+    [Test]
+    public async Task Git_Stage_FingerprintWithoutHunkIds_ReportsFactAsync()
+    {
+        var result = await StageHunksAsync("README.md", hunkFingerprint: "abc");
+
+        // Not AssertCoded: this site carries a fact instead of a Detail.
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.Message, Is.EqualTo("hunkFingerprint only goes with hunkIds. Pass hunkIds with it, or use lineRange without a fingerprint."));
+        Assert.That(result.ErrorData?.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunkFingerprintWithoutIds) }));
+    }
 
     [Test]
     public async Task Git_Stage_HunkIds_StagesOnlyThoseHunksAsync()

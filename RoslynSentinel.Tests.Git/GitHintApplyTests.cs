@@ -235,29 +235,4 @@ public class GitHintApplyTests
             }
         }
     }
-
-    [Test]
-    public void RenderRootFailure_NoRepositoryFound_NamesLoadSolution()
-    {
-        var text = GitHintText.RenderRootFailure(GitRootFailure.NoRepositoryFound);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(text, Does.StartWith("If the repository is elsewhere, call "));
-            Assert.That(text, Does.Contain("LoadSolution"));
-            Assert.That(text, Does.EndWith(" with a solution inside it first."));
-        }
-    }
-
-    [Test]
-    public void RenderRootFailure_EveryOtherFailure_IsEmpty()
-    {
-        using (Assert.EnterMultipleScope())
-        {
-            foreach (var failure in Enum.GetValues<GitRootFailure>().Where(f => f != GitRootFailure.NoRepositoryFound))
-            {
-                Assert.That(GitHintText.RenderRootFailure(failure), Is.Empty, $"{failure}");
-            }
-        }
-    }
 }

@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.GitOps;
 
@@ -91,7 +90,7 @@ public class GitService
 
         var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
         if (gitRoot is null)
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: GitErrorCodes.RootNotFound, Message: GitHintText.JoinRootFailure(rootError, rootFailure), Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = GitResultErrors.RootNotFound(rootError, rootFailure) };
 
         // `ref` is the single spelling for "a git ref" (target/commitHash/branchName/files are renamed to
         // ref/paths by ToolArgumentValidator.ParameterAliases before binding).
@@ -128,7 +127,7 @@ public class GitService
 
         if (!string.IsNullOrWhiteSpace(hunkFingerprint) && string.IsNullOrWhiteSpace(hunkIds))
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"hunkFingerprint only goes with hunkIds. Pass hunkIds (from {ToolCallHint.Call("Git", ("operation", "hunks"))}) with it, or use lineRange without a fingerprint.", Detail: null) };
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: "hunkFingerprint only goes with hunkIds. Pass hunkIds with it, or use lineRange without a fingerprint.", Detail: null) { Facts = [new GitHint(GitHintKey.HunkFingerprintWithoutIds)] } };
         }
 
         if (hasHunkParams && scope != null && scope != GitStageScope.listed)
@@ -202,7 +201,8 @@ public class GitService
             if ((result is GitCommitResult { CommitHash.Length: 0 })
                 || (result is GitRevertResult { CommitHash.Length: 0, PendingCommit: false }))
             {
-                successFindings.Add(new Finding("Git", $"The {operation} succeeded but its CommitHash could not be established (another session probably committed in the same moment). CommitHash is empty rather than a guess; find the commit with {ToolCallHint.Call("Git", ("operation", "log"))}.", FindingSeverity.Warning));
+                successFindings.Add(new Finding("Git", $"The {operation} succeeded but its CommitHash could not be established (another session probably committed in the same moment). CommitHash is empty rather than a guess.", FindingSeverity.Warning));
+                result.Facts = [.. result.Facts, new GitHint(GitHintKey.CommitHashUnknown)];
             }
 
             return successFindings.Count > 0

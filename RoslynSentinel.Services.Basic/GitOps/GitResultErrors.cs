@@ -10,4 +10,11 @@ internal static class GitResultErrors
         {
             Facts = result.Facts,
         };
+
+    /// <summary>The tool error for a failed repository root lookup: the engine's text, plus a fact when no repository was found.</summary>
+    public static ResultError RootNotFound(string rootError, GitRootFailure failure) =>
+        new(ErrorCode: GitErrorCodes.RootNotFound, Message: rootError, Detail: null)
+        {
+            Facts = failure == GitRootFailure.NoRepositoryFound ? [new GitHint(GitHintKey.RepositoryNotFound)] : [],
+        };
 }
