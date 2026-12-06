@@ -93,15 +93,15 @@ public class GitEngine : IGitOperations
         {
             IsError = true,
             ErrorKind = GitErrorCodes.ActionRequired,
-            Hints = [new GitHint(GitHintKey.PassActionExample, new GitHintFacts { Operation = operation })],
+            Hints = [new GitTextHint(GitTextHintKey.PassActionExample, new GitHintFacts { Operation = operation })],
             Error = $"operation={operation} needs action to be one of: {validList} (got {got}). Nothing was changed."
         };
     }
 
     /// <summary>Appends one more hint to the hints a failure helper already set (for example an Inline token hint beside the ErrorDetail key) and returns the same result.</summary>
-    private static T WithHint<T>(T result, GitHint hint) where T : GitResult
+    private static T WithHint<T>(T result, GitTextHint hint) where T : GitResult
     {
-        result.Hints = [.. result.Hints ?? Array.Empty<GitHint>(), hint];
+        result.Hints = [.. result.Hints ?? Array.Empty<GitTextHint>(), hint];
         return result;
     }
 
@@ -120,13 +120,13 @@ public class GitEngine : IGitOperations
     }
 
     /// <summary>Tag failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitTagResult TagFailure(string action, string kind, string error, GitHintKey key, GitHintFacts? facts = null) => new()
+    private static GitTagResult TagFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitHint(key, facts)]
+        Hints = [new GitTextHint(key, facts)]
     };
 
     /// <summary>
@@ -177,7 +177,7 @@ public class GitEngine : IGitOperations
                 default:
                     return ConfigFailure(action?.ToString() ?? "", GitErrorCodes.ActionRequired,
                         $"operation=config needs action to be one of: get, set, unset (got {action?.ToString() ?? "none"}). Nothing was changed.",
-                        GitHintKey.ConfigActionUsage);
+                        GitTextHintKey.ConfigActionUsage);
             }
 
             var keyError = ValidateConfigKey(key);
@@ -247,7 +247,7 @@ public class GitEngine : IGitOperations
         {
             if (value is null)
                 return ConfigFailure(action, GitErrorCodes.ActionRequired, "action=set needs configValue (got none). Nothing was changed.",
-                    GitHintKey.ConfigValueRequired);
+                    GitTextHintKey.ConfigValueRequired);
             if (value.Contains('\0'))
                 return ConfigFailureText(action, GitErrorCodes.InvalidName,
                     "The config value contains a NUL character, which git cannot store. Nothing was changed.",
@@ -346,13 +346,13 @@ public class GitEngine : IGitOperations
     };
 
     /// <summary>Config failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitConfigResult ConfigFailure(string action, string kind, string error, GitHintKey key, GitHintFacts? facts = null) => new()
+    private static GitConfigResult ConfigFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitHint(key, facts)]
+        Hints = [new GitTextHint(key, facts)]
     };
 
     /// <summary>Returns the fact-only error for a key that is not section.name or section.subsection.name, or null when the shape is valid.</summary>
@@ -434,7 +434,7 @@ public class GitEngine : IGitOperations
     {
         if (string.IsNullOrWhiteSpace(tagName))
             return TagFailure("create", GitErrorCodes.RefRequired,
-                "Git tag create needs tagName. Nothing was changed.", GitHintKey.RefRequiredTag);
+                "Git tag create needs tagName. Nothing was changed.", GitTextHintKey.RefRequiredTag);
         var name = tagName.Trim();
 
         // A leading '-' passes check-ref-format but would be read as an option by git tag.
@@ -447,7 +447,7 @@ public class GitEngine : IGitOperations
         if (!formatOk)
             return TagFailure("create", GitErrorCodes.InvalidName,
                 $"'{name}' is not a valid tag name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed.",
-                GitHintKey.InvalidName);
+                GitTextHintKey.InvalidName);
 
         var existing = await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"refs/tags/{name}"], cancellationToken);
         if (existing.ExitCode == 0)
@@ -455,8 +455,8 @@ public class GitEngine : IGitOperations
             var existingShort = await RunGitAsync(gitRoot, ["rev-parse", "--short", "--verify", "--quiet", $"refs/tags/{name}^{{commit}}"], cancellationToken);
             var existingHash = existingShort.ExitCode == 0 ? existingShort.Stdout.Trim() : existing.Stdout.Trim();
             return WithHint(TagFailure("create", GitErrorCodes.AlreadyExists,
-                $"Tag '{name}' already exists (points at {existingHash}). This tool never overwrites or moves a tag. Use a new name, or delete it first ({GitHintTokens.Inline(GitHintKey.TagDeleteCall)}) and recreate. Nothing was changed.",
-                GitHintKey.AlreadyExists), new GitHint(GitHintKey.TagDeleteCall, new GitHintFacts { Name = name }));
+                $"Tag '{name}' already exists (points at {existingHash}). This tool never overwrites or moves a tag. Use a new name, or delete it first ({GitHintTokens.Inline(GitTextHintKey.TagDeleteCall)}) and recreate. Nothing was changed.",
+                GitTextHintKey.AlreadyExists), new GitTextHint(GitTextHintKey.TagDeleteCall, new GitHintFacts { Name = name }));
         }
 
         var target = string.IsNullOrWhiteSpace(refName) ? "HEAD" : refName.Trim();
@@ -468,7 +468,7 @@ public class GitEngine : IGitOperations
         if (resolved.ExitCode != 0 || targetHash.Length == 0)
             return TagFailure("create", GitErrorCodes.TargetNotFound,
                 $"Ref '{target}' does not resolve to a commit. Nothing was changed.",
-                GitHintKey.TargetNotFound);
+                GitTextHintKey.TargetNotFound);
 
         var annotated = !string.IsNullOrWhiteSpace(message);
         string[] createArgs = annotated
@@ -497,7 +497,7 @@ public class GitEngine : IGitOperations
     {
         if (string.IsNullOrWhiteSpace(tagName))
             return TagFailure("delete", GitErrorCodes.RefRequired,
-                "Git tag delete needs tagName. Nothing was changed.", GitHintKey.RefRequiredTag);
+                "Git tag delete needs tagName. Nothing was changed.", GitTextHintKey.RefRequiredTag);
         var name = tagName.Trim();
 
         var existing = await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"refs/tags/{name}"], cancellationToken);
@@ -512,7 +512,7 @@ public class GitEngine : IGitOperations
                 : $"Existing tags: {string.Join(", ", known.Take(10))}{(known.Count > 10 ? $" and {known.Count - 10} more" : "")}.";
             return TagFailure("delete", GitErrorCodes.TargetNotFound,
                 $"Tag '{name}' does not exist. {listed} Nothing was changed.",
-                GitHintKey.TargetNotFound);
+                GitTextHintKey.TargetNotFound);
         }
 
         var kindRaw = await RunGitAsync(gitRoot, ["for-each-ref", "--format=%(objecttype)", $"refs/tags/{name}"], cancellationToken);
@@ -530,7 +530,7 @@ public class GitEngine : IGitOperations
                 Error = $"git tag -d failed: {CleanGitStderr(deleted.Stderr)}. Nothing was changed."
             };
 
-        var note = $"Deleted locally only. To undo: {GitHintTokens.Inline(GitHintKey.TagCreateUndoCall)}.";
+        var note = $"Deleted locally only. To undo: {GitHintTokens.Inline(GitTextHintKey.TagCreateUndoCall)}.";
         if (wasAnnotated)
             note += " The tag was annotated; its message and tagger are not restored by that call (pass message to make the recreated tag annotated).";
         return new GitTagResult
@@ -540,7 +540,7 @@ public class GitEngine : IGitOperations
             Deleted = name,
             PreviousTargetHash = previous,
             Note = note,
-            Hints = [new GitHint(GitHintKey.TagCreateUndoCall, new GitHintFacts { Name = name, Hash = previous })],
+            Hints = [new GitTextHint(GitTextHintKey.TagCreateUndoCall, new GitHintFacts { Name = name, Hash = previous })],
         };
     }
 
@@ -574,13 +574,13 @@ public class GitEngine : IGitOperations
     }
 
     /// <summary>Stash failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitStashResult StashFailure(string action, string kind, string error, GitHintKey key, GitHintFacts? facts = null) => new()
+    private static GitStashResult StashFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitHint(key, facts)]
+        Hints = [new GitTextHint(key, facts)]
     };
 
     private async Task<GitStashResult> StashRestoreAsync(
@@ -589,7 +589,7 @@ public class GitEngine : IGitOperations
         var action = pop ? "pop" : "apply";
         if (stashIndex is null)
             return StashFailure(action, GitErrorCodes.RefRequired,
-                $"Git stash {action} needs stashIndex (0 = newest). Nothing was changed.", GitHintKey.RefRequiredStash);
+                $"Git stash {action} needs stashIndex (0 = newest). Nothing was changed.", GitTextHintKey.RefRequiredStash);
         var index = stashIndex.Value;
 
         var entriesBefore = await StashCountAsync(gitRoot, cancellationToken);
@@ -598,7 +598,7 @@ public class GitEngine : IGitOperations
         if (index < 0 || index >= entriesBefore)
             return StashFailure(action, GitErrorCodes.TargetNotFound,
                 $"stash@{{{index}}} does not exist: the stash has {entriesBefore} {(entriesBefore == 1 ? "entry" : "entries")}. Nothing was changed.",
-                GitHintKey.TargetNotFound);
+                GitTextHintKey.TargetNotFound);
 
         // Precondition: no tracked changes, staged or unstaged. The D-18 rollback below relies on it.
         var dirty = await TrackedChangePathsAsync(gitRoot, cancellationToken);
@@ -607,7 +607,7 @@ public class GitEngine : IGitOperations
         if (dirty.Count > 0)
             return StashFailure(action, GitErrorCodes.WorkingTreeDirty,
                 $"Cannot {action} stash@{{{index}}}: the tracked tree has uncommitted changes in: {FormatPathSample(dirty)}. Nothing was changed.",
-                GitHintKey.WorkingTreeDirty);
+                GitTextHintKey.WorkingTreeDirty);
 
         // Deliberately no --index: staged state is not restored.
         var raw = await RunGitAsync(gitRoot, ["stash", action, $"stash@{{{index}}}"], cancellationToken);
@@ -619,7 +619,7 @@ public class GitEngine : IGitOperations
             note += entriesAfter == expected
                 ? (pop ? $" stash@{{{index}}} was applied and dropped; {entriesAfter} stash {(entriesAfter == 1 ? "entry" : "entries")} left."
                        : $" stash@{{{index}}} was applied and kept; {entriesAfter} stash {(entriesAfter == 1 ? "entry" : "entries")} total.")
-                : $" Expected {expected} stash entries afterwards but found {entriesAfter}; check {GitHintTokens.Inline(GitHintKey.StashListCall)}.";
+                : $" Expected {expected} stash entries afterwards but found {entriesAfter}; check {GitHintTokens.Inline(GitTextHintKey.StashListCall)}.";
             return new GitStashResult
             {
                 Action = action,
@@ -627,8 +627,8 @@ public class GitEngine : IGitOperations
                 AppliedIndex = index,
                 Note = note,
                 Hints = entriesAfter == expected
-                    ? new[] { new GitHint(GitHintKey.StashDiskNote) }
-                    : new[] { new GitHint(GitHintKey.StashDiskNote), new GitHint(GitHintKey.StashListCall) },
+                    ? new[] { new GitTextHint(GitTextHintKey.StashDiskNote) }
+                    : new[] { new GitTextHint(GitTextHintKey.StashDiskNote), new GitTextHint(GitTextHintKey.StashListCall) },
                 Status = await StatusAsync(gitRoot, DefaultStatusMaxEntries, cancellationToken),
             };
         }
@@ -657,8 +657,8 @@ public class GitEngine : IGitOperations
                 IsError = true,
                 Error = $"git stash {action} failed: {stderr}. The tree could not be verified clean afterwards" +
                         (trackedNow is { Count: > 0 } ? $" (tracked changes in: {FormatPathSample(trackedNow)})" : "") +
-                        $"; stash entries: {entriesNow} (was {entriesBefore}). The stash entry was kept. Run {GitHintTokens.Inline(GitHintKey.GitStatusCall)} before editing.",
-                Hints = [new GitHint(GitHintKey.GitStatusCall)]
+                        $"; stash entries: {entriesNow} (was {entriesBefore}). The stash entry was kept. Run {GitHintTokens.Inline(GitTextHintKey.GitStatusCall)} before editing.",
+                Hints = [new GitTextHint(GitTextHintKey.GitStatusCall)]
             };
         return await AppendInProgressAsync(failure, gitRoot, cancellationToken);
     }
@@ -697,12 +697,12 @@ public class GitEngine : IGitOperations
             return StashFailure(action, GitErrorCodes.StashConflict,
                 $"Applying stash@{{{stashIndex}}} conflicts with the current tree in: {FormatPathSample(conflicted)}. " +
                 $"The attempt was rolled back (git reset --merge): the tracked tree is clean again and stash@{{{stashIndex}}} was kept. Nothing was changed.",
-                GitHintKey.StashConflict);
+                GitTextHintKey.StashConflict);
 
         return WithHint(StashFailure(action, GitErrorCodes.StashConflict,
             $"Applying stash@{{{stashIndex}}} conflicts, and the rollback could not be verified ({string.Join("; ", failed)}). " +
-            $"The stash entry was kept. Run {GitHintTokens.Inline(GitHintKey.GitStatusCall)} before editing.",
-            GitHintKey.StashRollbackUnverified), new GitHint(GitHintKey.GitStatusCall));
+            $"The stash entry was kept. Run {GitHintTokens.Inline(GitTextHintKey.GitStatusCall)} before editing.",
+            GitTextHintKey.StashRollbackUnverified), new GitTextHint(GitTextHintKey.GitStatusCall));
     }
 
     private async Task<GitStashResult> StashPushAsync(
@@ -718,7 +718,7 @@ public class GitEngine : IGitOperations
             {
                 var pathError = ValidateRepoRoot(gitRoot, p);
                 if (pathError != null)
-                    return StashFailure("push", GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed.", GitHintKey.PathNotFound);
+                    return StashFailure("push", GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed.", GitTextHintKey.PathNotFound);
                 pathList.Add(p);
             }
         }
@@ -741,7 +741,7 @@ public class GitEngine : IGitOperations
         if (statusRaw.Stdout.Trim().Length == 0)
             return StashFailure("push", GitErrorCodes.NoChanges,
                 $"Nothing to stash: no modified tracked files{(includeUntracked ? ", and no untracked files" : "")}{(pathList.Count > 0 ? " among the named paths" : "")}. Nothing was changed.",
-                GitHintKey.NoChanges);
+                GitTextHintKey.NoChanges);
 
         var before = (await RunGitAsync(gitRoot, ["rev-parse", "-q", "--verify", "refs/stash"], cancellationToken)).Stdout.Trim();
 
@@ -759,7 +759,7 @@ public class GitEngine : IGitOperations
         {
             if (pushed.Stderr.Contains("did not match any file(s)"))
                 return StashFailure("push", GitErrorCodes.PathNotFound,
-                    $"{CleanGitStderr(pushed.Stderr)}. Nothing was changed.", GitHintKey.PathNotFound);
+                    $"{CleanGitStderr(pushed.Stderr)}. Nothing was changed.", GitTextHintKey.PathNotFound);
             return await AppendInProgressAsync(new GitStashResult
             {
                 Action = "push",
@@ -772,7 +772,7 @@ public class GitEngine : IGitOperations
         if (after.Length == 0 || after == before)
             return StashFailure("push", GitErrorCodes.NoChanges,
                 "Nothing was stashed: git reported success but no stash entry was created. Nothing was changed.",
-                GitHintKey.NoChanges);
+                GitTextHintKey.NoChanges);
 
         var top = await StashListAsync(gitRoot, 1, cancellationToken);
         return new GitStashResult
@@ -782,7 +782,7 @@ public class GitEngine : IGitOperations
             Created = true,
             Message = top.Entries.FirstOrDefault()?.Message ?? message,
             Note = "Staged changes come back unstaged on pop/apply (--index is not used).",
-            Hints = [new GitHint(GitHintKey.StashDiskNote)],
+            Hints = [new GitTextHint(GitTextHintKey.StashDiskNote)],
             Status = await StatusAsync(gitRoot, DefaultStatusMaxEntries, cancellationToken),
         };
     }
@@ -923,13 +923,13 @@ public class GitEngine : IGitOperations
     };
 
     /// <summary>Worktree failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitWorktreeResult WorktreeFailure(string action, string kind, string error, GitHintKey key, GitHintFacts? facts = null) => new()
+    private static GitWorktreeResult WorktreeFailure(string action, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
     {
         Action = action,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitHint(key, facts)]
+        Hints = [new GitTextHint(key, facts)]
     };
 
     private static class WorktreeNativePaths
@@ -1059,7 +1059,7 @@ public class GitEngine : IGitOperations
             var missing = string.IsNullOrWhiteSpace(worktreePath) && string.IsNullOrWhiteSpace(branchName) ? "worktreePath and branchName"
                 : string.IsNullOrWhiteSpace(worktreePath) ? "worktreePath" : "branchName";
             return WorktreeFailure("add", GitErrorCodes.RefRequired,
-                $"Git worktree add needs {missing}. Nothing was changed.", GitHintKey.RefRequiredWorktree);
+                $"Git worktree add needs {missing}. Nothing was changed.", GitTextHintKey.RefRequiredWorktree);
         }
         var path = worktreePath.Trim();
         var branch = branchName.Trim();
@@ -1083,7 +1083,7 @@ public class GitEngine : IGitOperations
             return WorktreeFailure("add", GitErrorCodes.Refused,
                 "A worktree inside the repository would be compiled into the loaded solution and shows up in this repo's diffs (the Worktree/ trap). " +
                 $"Use a sibling directory,{(example.Length > 0 ? example : " outside the repository root")}. Nothing was changed.",
-                GitHintKey.Refused);
+                GitTextHintKey.Refused);
         }
 
         // startPoint only means something when a branch is being created; dropping it silently would
@@ -1092,7 +1092,7 @@ public class GitEngine : IGitOperations
             return WorktreeFailure("add", GitErrorCodes.Refused,
                 $"startPoint '{startPoint}' was supplied without createBranch=true, so it would be ignored. " +
                 "Pass createBranch=true to create the branch from it, or omit startPoint to add a worktree for the existing branch. Nothing was changed.",
-                GitHintKey.Refused);
+                GitTextHintKey.Refused);
 
         // A leading '-' would be read by git as an option.
         var nameOk = !branch.StartsWith('-');
@@ -1104,24 +1104,24 @@ public class GitEngine : IGitOperations
         if (!nameOk)
             return WorktreeFailure("add", GitErrorCodes.InvalidName,
                 $"'{branch}' is not a valid branch name (no spaces, '..', '~', '^', ':', leading '-' or trailing '.lock'). Nothing was changed.",
-                GitHintKey.InvalidName);
+                GitTextHintKey.InvalidName);
 
         // (c) the target path must be free: absent, or an existing empty directory.
         if (File.Exists(target) || (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any()))
             return WorktreeFailure("add", GitErrorCodes.AlreadyExists,
                 $"Path '{path}' already exists and is not empty; a worktree cannot be added there. Nothing was changed.",
-                GitHintKey.AlreadyExists);
+                GitTextHintKey.AlreadyExists);
 
         var exists = (await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"refs/heads/{branch}"], cancellationToken)).ExitCode == 0;
         if (!createBranch && !exists)
             return WorktreeFailure("add", GitErrorCodes.TargetNotFound,
                 $"Branch '{branch}' does not exist. Nothing was changed.",
-                GitHintKey.WorktreeBranchNotFoundOptions);
+                GitTextHintKey.WorktreeBranchNotFoundOptions);
         if (createBranch && exists)
             return WorktreeFailure("add", GitErrorCodes.AlreadyExists,
                 $"Branch '{branch}' already exists, and this tool does not silently reuse it for a new worktree. " +
                 "Pass createBranch=false to check the existing branch out in the new worktree, or choose a new branch name. Nothing was changed.",
-                GitHintKey.AlreadyExists);
+                GitTextHintKey.AlreadyExists);
 
         string? baseRef = null;
         if (createBranch)
@@ -1133,7 +1133,7 @@ public class GitEngine : IGitOperations
                 : await RunGitAsync(gitRoot, ["rev-parse", "--verify", "--quiet", $"{baseRef}^{{commit}}"], cancellationToken);
             if (resolved.ExitCode != 0)
                 return WorktreeFailure("add", GitErrorCodes.TargetNotFound,
-                    $"startPoint '{baseRef}' does not resolve to a commit. Nothing was changed.", GitHintKey.TargetNotFound);
+                    $"startPoint '{baseRef}' does not resolve to a commit. Nothing was changed.", GitTextHintKey.TargetNotFound);
         }
 
         var (entries, listError) = await ListWorktreesAsync(gitRoot, cancellationToken);
@@ -1147,7 +1147,7 @@ public class GitEngine : IGitOperations
             if (holder is not null)
                 return WorktreeFailure("add", GitErrorCodes.AlreadyExists,
                     $"Branch '{branch}' is already checked out in the worktree at '{holder.Path}'; a branch can be checked out in only one worktree. Nothing was changed.",
-                    GitHintKey.AlreadyExists);
+                    GitTextHintKey.AlreadyExists);
         }
 
         string[] args = createBranch
@@ -1164,8 +1164,8 @@ public class GitEngine : IGitOperations
                 Action = "add",
                 IsError = true,
                 Error = $"git worktree add failed: {CleanGitStderr(added.Stderr)}. " +
-                        (registered ? $"The worktree may have been partly created; check {GitHintTokens.Inline(GitHintKey.WorktreeListCall)}." : "Nothing was changed."),
-                Hints = registered ? new[] { new GitHint(GitHintKey.WorktreeListCall) } : null
+                        (registered ? $"The worktree may have been partly created; check {GitHintTokens.Inline(GitTextHintKey.WorktreeListCall)}." : "Nothing was changed."),
+                Hints = registered ? new[] { new GitTextHint(GitTextHintKey.WorktreeListCall) } : null
             };
         }
 
@@ -1175,7 +1175,7 @@ public class GitEngine : IGitOperations
             IsError = false,
             Added = path,
             Branch = branch,
-            Hints = [new GitHint(GitHintKey.WorktreeAddNote, new GitHintFacts { Path = path })],
+            Hints = [new GitTextHint(GitTextHintKey.WorktreeAddNote, new GitHintFacts { Path = path })],
         };
     }
 
@@ -1197,7 +1197,7 @@ public class GitEngine : IGitOperations
     {
         if (string.IsNullOrWhiteSpace(worktreePath))
             return WorktreeFailure("remove", GitErrorCodes.RefRequired,
-                "Git worktree remove needs worktreePath. Nothing was removed.", GitHintKey.RefRequiredWorktree);
+                "Git worktree remove needs worktreePath. Nothing was removed.", GitTextHintKey.RefRequiredWorktree);
         var path = worktreePath.Trim();
 
         var (entries, listError) = await ListWorktreesAsync(gitRoot, cancellationToken);
@@ -1211,16 +1211,16 @@ public class GitEngine : IGitOperations
         if (entry is null)
             return WorktreeFailure("remove", GitErrorCodes.TargetNotFound,
                 $"No worktree at '{path}'. Known worktrees: {FormatWorktreePaths(entries.Select(e => e.Path).ToList())}. Nothing was removed.",
-                GitHintKey.TargetNotFound);
+                GitTextHintKey.TargetNotFound);
 
         if (entry.IsMain)
             return WorktreeFailure("remove", GitErrorCodes.Refused,
                 $"Worktree '{path}' is the main worktree; this tool never removes it. Nothing was removed.",
-                GitHintKey.WorktreeOnlyLinkedRemovable);
+                GitTextHintKey.WorktreeOnlyLinkedRemovable);
         if (entry.IsCurrent)
             return WorktreeFailure("remove", GitErrorCodes.Refused,
                 $"Worktree '{path}' is the worktree this Git tool is operating in (the loaded solution's repository); removing it would delete the directory the server is working in. Nothing was removed.",
-                GitHintKey.WorktreeRemoveCurrentSwitch);
+                GitTextHintKey.WorktreeRemoveCurrentSwitch);
         if (entry.IsLocked)
             return WorktreeFailureText("remove", GitErrorCodes.Refused,
                 $"Worktree '{path}' is locked. Nothing was removed.",
@@ -1249,10 +1249,10 @@ public class GitEngine : IGitOperations
         if (changed.Count > 0 && !discardUncommittedChanges)
             return WithHint(WorktreeFailureText("remove", GitErrorCodes.WorkingTreeDirty,
                 $"Worktree '{path}' has uncommitted changes ({changed.Count} path(s): {FormatWorktreePaths(changed)}). Nothing was removed. " +
-                $"To delete it anyway and permanently lose those changes, call {GitHintTokens.Inline(GitHintKey.WorktreeRemoveDiscardCall)}. " +
+                $"To delete it anyway and permanently lose those changes, call {GitHintTokens.Inline(GitTextHintKey.WorktreeRemoveDiscardCall)}. " +
                 "To keep them, commit or stash inside that worktree first.",
                 "discardUncommittedChanges: true deletes modified and untracked files in that worktree; they cannot be recovered. Committed work and the branch are not affected."),
-                new GitHint(GitHintKey.WorktreeRemoveDiscardCall, new GitHintFacts { Path = path }));
+                new GitTextHint(GitTextHintKey.WorktreeRemoveDiscardCall, new GitHintFacts { Path = path }));
 
         // --force only for a worktree verified dirty above; a clean worktree never gets it.
         var force = changed.Count > 0;
@@ -1270,14 +1270,14 @@ public class GitEngine : IGitOperations
                 Action = "remove",
                 IsError = true,
                 Error = $"git worktree remove failed: {CleanGitStderr(removed.Stderr)}. " +
-                        (stillThere ? "The worktree was not removed." : $"Check its state with {GitHintTokens.Inline(GitHintKey.WorktreeListCall)}."),
-                Hints = stillThere ? null : new[] { new GitHint(GitHintKey.WorktreeListCall) }
+                        (stillThere ? "The worktree was not removed." : $"Check its state with {GitHintTokens.Inline(GitTextHintKey.WorktreeListCall)}."),
+                Hints = stillThere ? null : new[] { new GitTextHint(GitTextHintKey.WorktreeListCall) }
             };
         }
 
         var kept = entry.Branch is null
             ? "The worktree was on a detached HEAD, so there is no branch to delete."
-            : $"The branch '{entry.Branch}' was kept; delete it with {GitHintTokens.Inline(GitHintKey.GitRemoteBranchDeleteCall)} once merged.";
+            : $"The branch '{entry.Branch}' was kept; delete it with {GitHintTokens.Inline(GitTextHintKey.GitRemoteBranchDeleteCall)} once merged.";
         return new GitWorktreeResult
         {
             Action = "remove",
@@ -1288,7 +1288,7 @@ public class GitEngine : IGitOperations
             Note = force
                 ? $"Removed '{path}' and discarded uncommitted changes in {changed.Count} path(s). They are not recoverable. {kept}"
                 : kept,
-            Hints = entry.Branch is null ? null : [new GitHint(GitHintKey.GitRemoteBranchDeleteCall)],
+            Hints = entry.Branch is null ? null : [new GitTextHint(GitTextHintKey.GitRemoteBranchDeleteCall)],
         };
     }
 
@@ -1536,14 +1536,14 @@ public class GitEngine : IGitOperations
     }
 
     private static FileDiffLoad NoUnstagedChangesLoad(string path) => new(path, null, GitErrorCodes.NoChanges,
-    $"No unstaged changes in '{path}'. Already staged? {GitHintTokens.Inline(GitHintKey.GitDiffStagedAnyPathsCall)}. Nothing was changed.",
-    null, [new GitHint(GitHintKey.NoChanges), new GitHint(GitHintKey.GitDiffStagedAnyPathsCall)]);
+    $"No unstaged changes in '{path}'. Already staged? {GitHintTokens.Inline(GitTextHintKey.GitDiffStagedAnyPathsCall)}. Nothing was changed.",
+    null, [new GitTextHint(GitTextHintKey.NoChanges), new GitTextHint(GitTextHintKey.GitDiffStagedAnyPathsCall)]);
 
     /// <summary>Outcome of loading one file's unstaged diff: Diff is set on success; otherwise ErrorKind, Error and
     /// ErrorDetail describe the classified failure. Shared by operation=hunks and the hunk stage.</summary>
     private sealed record FileDiffLoad(
         string Path, GitFileDiff? Diff, string? ErrorKind = null, string? Error = null, string? ErrorDetail = null,
-        IReadOnlyList<GitHint>? Hints = null);
+        IReadOnlyList<GitTextHint>? Hints = null);
 
     // Runs the zero-context unstaged diff of one already-classified tracked path through the byte-exact runner,
     // parses it and applies the kind refusals. Success carries the parsed diff; every failure is classified.
@@ -1556,7 +1556,7 @@ public class GitEngine : IGitOperations
         if (raw.ExitCode != 0)
         {
             return new FileDiffLoad(path, null, GitErrorCodes.Fallback,
-                $"git diff failed: {CleanGitStderr(raw.Stderr)}. Nothing was changed.", null, [new GitHint(GitHintKey.GitDiffFailedRetry)]);
+                $"git diff failed: {CleanGitStderr(raw.Stderr)}. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.GitDiffFailedRetry)]);
         }
         if (raw.Stdout.Length == 0)
             return NoUnstagedChangesLoad(path);
@@ -1574,7 +1574,7 @@ public class GitEngine : IGitOperations
         if (unsupported is not null)
         {
             return new FileDiffLoad(path, null, GitErrorCodes.HunkUnsupported,
-                $"'{path}' {unsupported}, so it has no text hunks to choose from. Nothing was changed.", null, [new GitHint(GitHintKey.HunkUnsupported)]);
+                $"'{path}' {unsupported}, so it has no text hunks to choose from. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.HunkUnsupported)]);
         }
         if (diff.Hunks.Count == 0)
             return NoUnstagedChangesLoad(path);
@@ -1588,7 +1588,7 @@ public class GitEngine : IGitOperations
     {
         var list = DelimitedListParser.ParseStringOrJsonArrayToList(paths, out var listError);
         if (list is null)
-            return new FileDiffLoad("", null, GitErrorCodes.HunkSelection, $"{listError} Nothing was changed.", null, [new GitHint(GitHintKey.HunkSelection)]);
+            return new FileDiffLoad("", null, GitErrorCodes.HunkSelection, $"{listError} Nothing was changed.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
         if (list.Length == 0)
         {
             return new FileDiffLoad("", null, GitErrorCodes.RefRequired,
@@ -1598,12 +1598,12 @@ public class GitEngine : IGitOperations
         if (list.Length > 1)
         {
             return new FileDiffLoad("", null, GitErrorCodes.HunkSelection,
-                $"hunks works on one file at a time; got {list.Length}. Nothing was changed.", null, [new GitHint(GitHintKey.HunkSelection)]);
+                $"hunks works on one file at a time; got {list.Length}. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
         }
 
         var pathError = ValidateRepoRoot(gitRoot, list[0]);
         if (pathError is not null)
-            return new FileDiffLoad(list[0], null, GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed.", null, [new GitHint(GitHintKey.PathNotFound)]);
+            return new FileDiffLoad(list[0], null, GitErrorCodes.PathNotFound, $"{pathError}. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.PathNotFound)]);
 
         var classified = (await ClassifyPathsAsync(gitRoot, [list[0]], cancellationToken))[0];
         var path = classified.Path;
@@ -1614,17 +1614,17 @@ public class GitEngine : IGitOperations
                 return new FileDiffLoad(path, null, GitErrorCodes.HunkUnsupported,
                     isDirectory
                         ? $"'{path}' is a directory; hunks works on one tracked file at a time. Nothing was changed."
-                        : $"'{path}' is untracked: untracked files have no hunks to choose from; stage the whole file with {GitHintTokens.Inline(GitHintKey.GitStageAnyPathsCall)}. Nothing was changed.",
+                        : $"'{path}' is untracked: untracked files have no hunks to choose from; stage the whole file with {GitHintTokens.Inline(GitTextHintKey.GitStageAnyPathsCall)}. Nothing was changed.",
                     null, isDirectory
-                        ? [new GitHint(GitHintKey.HunkUnsupported)]
-                        : [new GitHint(GitHintKey.HunkUnsupported), new GitHint(GitHintKey.GitStageAnyPathsCall)]);
+                        ? [new GitTextHint(GitTextHintKey.HunkUnsupported)]
+                        : [new GitTextHint(GitTextHintKey.HunkUnsupported), new GitTextHint(GitTextHintKey.GitStageAnyPathsCall)]);
             case PathClassification.Missing:
                 return new FileDiffLoad(path, null, GitErrorCodes.PathNotFound,
-                    $"'{path}' is not tracked and does not exist on disk. Nothing was changed.", null, [new GitHint(GitHintKey.PathNotFound)]);
+                    $"'{path}' is not tracked and does not exist on disk. Nothing was changed.", null, [new GitTextHint(GitTextHintKey.PathNotFound)]);
             case PathClassification.HeadOnly:
                 return new FileDiffLoad(path, null, GitErrorCodes.HunkUnsupported,
                     $"'{path}' is deleted (tracked in HEAD, gone from the index), so it has no hunks to choose from. Nothing was changed.",
-                    null, [new GitHint(GitHintKey.HunkUnsupported)]);
+                    null, [new GitTextHint(GitTextHintKey.HunkUnsupported)]);
         }
 
         return await LoadDiffForPathAsync(gitRoot, path, cancellationToken);
@@ -1652,9 +1652,9 @@ public class GitEngine : IGitOperations
             Fingerprint = diff.Fingerprint,
             TotalHunks = diff.Hunks.Count,
             Hunks = diff.Hunks.Take(limit).Select(ToHunkEntry).ToList(),
-            Note = $"Pass hunkIds with this hunkFingerprint to {GitHintTokens.Inline(GitHintKey.GitStagePathCall)}, or lineRange. " +
+            Note = $"Pass hunkIds with this hunkFingerprint to {GitHintTokens.Inline(GitTextHintKey.GitStagePathCall)}, or lineRange. " +
                    "Hunks are zero-context: adjacent edits are separate hunks.",
-            Hints = [new GitHint(GitHintKey.GitStagePathCall, new GitHintFacts { Path = path })]
+            Hints = [new GitTextHint(GitTextHintKey.GitStagePathCall, new GitHintFacts { Path = path })]
         };
     }
 
@@ -1677,7 +1677,7 @@ public class GitEngine : IGitOperations
     // Resolves hunkIds (guarded by the fingerprint) or lineRange to the selection to stage. Returns null on success with
     // the selection in `selection`; otherwise the classified refusal. Exactly one of the two is non-blank. A lineRange may cut
     // a hunk (a sub-hunk) whose body is a run of removed lines followed by a run of added lines; a partly covered hunk of any other shape is refused.
-    private static (string Kind, string Error, string? Detail, IReadOnlyList<GitHint>? Hints)? SelectHunks(
+    private static (string Kind, string Error, string? Detail, IReadOnlyList<GitTextHint>? Hints)? SelectHunks(
         GitFileDiff diff, string path, string? hunkIds, string? hunkFingerprint, string? lineRange, out GitLineSelectionResult selection)
     {
         selection = new GitLineSelectionResult([], [], []);
@@ -1686,25 +1686,25 @@ public class GitEngine : IGitOperations
             if (string.IsNullOrWhiteSpace(hunkFingerprint))
             {
                 return (GitErrorCodes.HunkSelection,
-                    $"hunkIds needs the hunkFingerprint returned by {GitHintTokens.Inline(GitHintKey.GitHunksCall)}. Nothing was staged.", null,
-                    [new GitHint(GitHintKey.HunkSelection), new GitHint(GitHintKey.GitHunksCall)]);
+                    $"hunkIds needs the hunkFingerprint returned by {GitHintTokens.Inline(GitTextHintKey.GitHunksCall)}. Nothing was staged.", null,
+                    [new GitTextHint(GitTextHintKey.HunkSelection), new GitTextHint(GitTextHintKey.GitHunksCall)]);
             }
             var given = hunkFingerprint.Trim();
             if (!string.Equals(given, diff.Fingerprint, StringComparison.OrdinalIgnoreCase))
             {
                 return (GitErrorCodes.HunkStale,
                     $"'{path}' changed since the hunks were listed (fingerprint {given} vs {diff.Fingerprint}). " +
-                    $"Re-run {GitHintTokens.Inline(GitHintKey.GitHunksPathCall)} and pick again. Nothing was staged.", null,
-                    [new GitHint(GitHintKey.HunkStale), new GitHint(GitHintKey.GitHunksPathCall, new GitHintFacts { Path = path })]);
+                    $"Re-run {GitHintTokens.Inline(GitTextHintKey.GitHunksPathCall)} and pick again. Nothing was staged.", null,
+                    [new GitTextHint(GitTextHintKey.HunkStale), new GitTextHint(GitTextHintKey.GitHunksPathCall, new GitHintFacts { Path = path })]);
             }
             if (!GitHunkParser.TryParseHunkIds(hunkIds, diff.Hunks.Count, out var ids, out var idError))
-                return (GitErrorCodes.HunkSelection, $"{idError} {DescribeHunkSpans(diff)} Nothing was staged.", null, [new GitHint(GitHintKey.HunkSelection)]);
+                return (GitErrorCodes.HunkSelection, $"{idError} {DescribeHunkSpans(diff)} Nothing was staged.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
             selection = new GitLineSelectionResult(ids, [], []);
             return null;
         }
 
         if (!GitHunkParser.TryParseLineRange(lineRange, out var from, out var to, out var rangeError))
-            return (GitErrorCodes.HunkSelection, $"{rangeError} {DescribeHunkSpans(diff)} Nothing was staged.", null, [new GitHint(GitHintKey.HunkSelection)]);
+            return (GitErrorCodes.HunkSelection, $"{rangeError} {DescribeHunkSpans(diff)} Nothing was staged.", null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
 
         var picked = GitHunkParser.SelectLines(diff, from, to);
         if (picked.Unsupported.Count > 0)
@@ -1720,16 +1720,16 @@ public class GitEngine : IGitOperations
             var unsupportedIds = string.Join(", ", picked.Unsupported.Select(h => h.Index));
             return (GitErrorCodes.HunkSelection,
                 $"{string.Join(' ', parts)} The body of hunk {unsupportedIds} is not a run of removed lines followed by a run of added lines (or its cut would join text onto a final line without a newline), so it cannot be cut at that range. " +
-                $"Widen the range to {SpanText(lo, hi)} to take the whole hunk, pass hunkIds from {GitHintTokens.Inline(GitHintKey.GitHunksPathCall)}, " +
-                $"or stage the whole file with {GitHintTokens.Inline(GitHintKey.GitStagePathCall)}. {DescribeHunkSpans(diff)} Nothing was staged.",
+                $"Widen the range to {SpanText(lo, hi)} to take the whole hunk, pass hunkIds from {GitHintTokens.Inline(GitTextHintKey.GitHunksPathCall)}, " +
+                $"or stage the whole file with {GitHintTokens.Inline(GitTextHintKey.GitStagePathCall)}. {DescribeHunkSpans(diff)} Nothing was staged.",
                 null,
-                [new GitHint(GitHintKey.HunkSelection), new GitHint(GitHintKey.GitHunksPathCall, new GitHintFacts { Path = path }), new GitHint(GitHintKey.GitStagePathCall, new GitHintFacts { Path = path })]);
+                [new GitTextHint(GitTextHintKey.HunkSelection), new GitTextHint(GitTextHintKey.GitHunksPathCall, new GitHintFacts { Path = path }), new GitTextHint(GitTextHintKey.GitStagePathCall, new GitHintFacts { Path = path })]);
         }
         if (picked.WholeHunks.Count == 0 && picked.SubHunks.Count == 0)
         {
             return (GitErrorCodes.HunkSelection,
                 $"No hunk overlaps lines {SpanText(from, to)}. {DescribeHunkSpans(diff)} Nothing was staged.",
-                null, [new GitHint(GitHintKey.HunkSelection)]);
+                null, [new GitTextHint(GitTextHintKey.HunkSelection)]);
         }
         selection = picked;
         return null;
@@ -1819,12 +1819,12 @@ public class GitEngine : IGitOperations
         if (now is null || now.StartsWith(expected, StringComparison.OrdinalIgnoreCase))
             return null;
         return $"The index entry for '{path}' changed between reading the diff and applying it (was {ShortBlob(expected)}, now {ShortBlob(now)}): " +
-               $"another session changed what is staged for this file. Re-run {GitHintTokens.Inline(GitHintKey.GitHunksPathCall)} " +
-               $"for the current hunks and select again, or stage the whole file with {GitHintTokens.Inline(GitHintKey.GitStagePathCall)}. Nothing was staged.";
+               $"another session changed what is staged for this file. Re-run {GitHintTokens.Inline(GitTextHintKey.GitHunksPathCall)} " +
+               $"for the current hunks and select again, or stage the whole file with {GitHintTokens.Inline(GitTextHintKey.GitStagePathCall)}. Nothing was staged.";
     }
 
     private static GitStageHunksResult StageHunksFailure(string path, string kind, string error, string detail,
-        IReadOnlyList<GitHint>? hints = null) => new()
+        IReadOnlyList<GitTextHint>? hints = null) => new()
         {
             Path = path,
             IsError = true,
@@ -1835,13 +1835,13 @@ public class GitEngine : IGitOperations
         };
 
     /// <summary>Stage-hunks failure whose next-step text is a hint key rendered at the tool boundary; ErrorDetail stays null.</summary>
-    private static GitStageHunksResult StageHunksFailure(string path, string kind, string error, GitHintKey key, GitHintFacts? facts = null) => new()
+    private static GitStageHunksResult StageHunksFailure(string path, string kind, string error, GitTextHintKey key, GitHintFacts? facts = null) => new()
     {
         Path = path,
         IsError = true,
         ErrorKind = kind,
         Error = error,
-        Hints = [new GitHint(key, facts)]
+        Hints = [new GitTextHint(key, facts)]
     };
 
     // Runs after git apply succeeded: re-reads the unstaged diff to count what is left, and copies the repository
@@ -1859,7 +1859,7 @@ public class GitEngine : IGitOperations
         if (remaining != expected)
         {
             warnings.Add($"Staged {selection.WholeHunks.Count + selection.SubHunks.Count} hunk(s) but the remaining count is {remaining?.ToString() ?? "unknown"} " +
-                         $"(expected {expected}); verify with {GitHintTokens.Inline(GitHintKey.GitDiffStagedCall)}.");
+                         $"(expected {expected}); verify with {GitHintTokens.Inline(GitTextHintKey.GitDiffStagedCall)}.");
         }
 
         var status = await StatusAsync(gitRoot, DefaultStatusMaxEntries, cancellationToken);
@@ -1873,7 +1873,7 @@ public class GitEngine : IGitOperations
             RemainingUnstagedHunks = remaining ?? expected,
             Note = notes.Count == 0 ? null : string.Join(' ', notes),
             Warning = warnings.Count == 0 ? null : string.Join(' ', warnings),
-            Hints = remaining != expected ? new[] { new GitHint(GitHintKey.GitDiffStagedCall) } : null,
+            Hints = remaining != expected ? new[] { new GitTextHint(GitTextHintKey.GitDiffStagedCall) } : null,
             Branch = status.Branch,
             IsClean = status.IsClean,
             Staged = status.Staged,
@@ -1904,7 +1904,7 @@ public class GitEngine : IGitOperations
             if (string.IsNullOrWhiteSpace(hunkIds) == string.IsNullOrWhiteSpace(lineRange))
             {
                 return StageHunksFailure("", GitErrorCodes.HunkSelection,
-                    "Pass hunkIds (with hunkFingerprint) or lineRange, not both. Nothing was staged.", GitHintKey.HunkSelection);
+                    "Pass hunkIds (with hunkFingerprint) or lineRange, not both. Nothing was staged.", GitTextHintKey.HunkSelection);
             }
 
             var load = await LoadFileDiffAsync(gitRoot, paths, cancellationToken);
@@ -1924,9 +1924,9 @@ public class GitEngine : IGitOperations
             if (await IndexEntryChangedMessageAsync(gitRoot, load.Path, load.Diff, cancellationToken) is { } indexChanged)
             {
                 // indexChanged carries the Inline tokens of the hunks and stage calls for this path.
-                var staleFailure = StageHunksFailure(load.Path, GitErrorCodes.HunkStale, indexChanged, GitHintKey.HunkStale);
+                var staleFailure = StageHunksFailure(load.Path, GitErrorCodes.HunkStale, indexChanged, GitTextHintKey.HunkStale);
                 var pathFacts = new GitHintFacts { Path = load.Path };
-                return WithHint(WithHint(staleFailure, new GitHint(GitHintKey.GitHunksPathCall, pathFacts)), new GitHint(GitHintKey.GitStagePathCall, pathFacts));
+                return WithHint(WithHint(staleFailure, new GitTextHint(GitTextHintKey.GitHunksPathCall, pathFacts)), new GitTextHint(GitTextHintKey.GitStagePathCall, pathFacts));
             }
 
             var apply = await RunGitAsync(gitRoot,
@@ -1935,7 +1935,7 @@ public class GitEngine : IGitOperations
             {
                 return StageHunksFailure(load.Path, GitErrorCodes.Fallback,
                     $"git apply rejected the selected hunks: {CleanGitStderr(apply.Stderr)}. Nothing was staged.",
-                    GitHintKey.HunkApplyRejectedNextStep);
+                    GitTextHintKey.HunkApplyRejectedNextStep);
             }
 
             return await BuildStageHunksResultAsync(gitRoot, paths, load.Path, load.Diff, selection, cancellationToken);
@@ -2068,8 +2068,8 @@ public class GitEngine : IGitOperations
         return op switch
         {
             null => "",
-            "rebase" or "am" => $" Repository is mid-{op}. This tool cannot continue it; call {GitHintTokens.Inline(GitHintKey.GitAbortCall)} to back out (the branch returns to its pre-{op} state), or finish it in the shell.",
-            _ => $" Repository is mid-{op}. Resolve the conflicts and commit, or call {GitHintTokens.Inline(GitHintKey.GitAbortCall)} to back out.",
+            "rebase" or "am" => $" Repository is mid-{op}. This tool cannot continue it; call {GitHintTokens.Inline(GitTextHintKey.GitAbortCall)} to back out (the branch returns to its pre-{op} state), or finish it in the shell.",
+            _ => $" Repository is mid-{op}. Resolve the conflicts and commit, or call {GitHintTokens.Inline(GitTextHintKey.GitAbortCall)} to back out.",
         };
     }
 
@@ -2087,11 +2087,11 @@ public class GitEngine : IGitOperations
         result.Error += advice;
         result.ErrorKind ??= GitErrorCodes.OperationInProgress;
         // A hint whose slot is ErrorDetail renders into ErrorDetail at the tool boundary, so it counts as "already set" exactly as a text did.
-        var hints = result.Hints is null ? new List<GitHint>() : new List<GitHint>(result.Hints);
+        var hints = result.Hints is null ? new List<GitTextHint>() : new List<GitTextHint>(result.Hints);
         if (result.ErrorDetail is null && !hints.Any(h => GitHintKeySlots.Of(h.Key) == GitHintSlot.ErrorDetail))
-            hints.Add(new GitHint(GitHintKey.OperationInProgress));
+            hints.Add(new GitTextHint(GitTextHintKey.OperationInProgress));
         // The advice carries the abort call as an Inline token; the hint (slot Inline, never ErrorDetail) renders it at the tool boundary.
-        hints.Add(new GitHint(GitHintKey.GitAbortCall));
+        hints.Add(new GitTextHint(GitTextHintKey.GitAbortCall));
         result.Hints = hints;
         return result;
     }
@@ -2632,7 +2632,7 @@ public class GitEngine : IGitOperations
     }
 
     private static GitHunksResult HunksFailure(string path, string kind, string error, string detail,
-        IReadOnlyList<GitHint>? hints = null) => new()
+        IReadOnlyList<GitTextHint>? hints = null) => new()
         {
             Path = path,
             IsError = true,
@@ -2644,7 +2644,7 @@ public class GitEngine : IGitOperations
 
     /// <summary>Keeps only the hints whose slot lives in Error. The CommitAsync copy of a stage failure drops ErrorDetail
     /// today, so an ErrorDetail-slot hint must not travel there (it would add a Detail that is null now).</summary>
-    private static IReadOnlyList<GitHint>? HintsForErrorOnlyCopy(IReadOnlyList<GitHint>? hints)
+    private static IReadOnlyList<GitTextHint>? HintsForErrorOnlyCopy(IReadOnlyList<GitTextHint>? hints)
     {
         var kept = hints?.Where(h => GitHintKeySlots.Of(h.Key) is GitHintSlot.Inline or GitHintSlot.ErrorReplace).ToList();
         return kept is { Count: > 0 } ? kept : null;
@@ -2930,7 +2930,7 @@ public class GitEngine : IGitOperations
                             {
                                 IsError = true,
                                 ErrorKind = GitErrorCodes.PathNotFound,
-                                Hints = [new GitHint(GitHintKey.PathNotFound)],
+                                Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
                                 Error = $"{error}. Nothing was staged."
                             };
                         }
@@ -2948,7 +2948,7 @@ public class GitEngine : IGitOperations
                         {
                             IsError = true,
                             ErrorKind = GitErrorCodes.PathNotFound,
-                            Hints = [new GitHint(GitHintKey.PathNotFound)],
+                            Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
                             Error = $"The following paths are not tracked and do not exist on disk: {missingList}. Nothing was staged."
                         };
                     }
@@ -2989,7 +2989,7 @@ public class GitEngine : IGitOperations
                             {
                                 IsError = true,
                                 ErrorKind = GitErrorCodes.IgnoredPath,
-                                Hints = [new GitHint(GitHintKey.IgnoredPath)],
+                                Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
                                 Error = $"The following paths are ignored by .gitignore: {ignoredNames}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to stage them. Nothing was staged."
                             };
                         }
@@ -3007,7 +3007,7 @@ public class GitEngine : IGitOperations
                                 {
                                     IsError = true,
                                     ErrorKind = GitErrorCodes.IgnoredPath,
-                                    Hints = [new GitHint(GitHintKey.IgnoredPath)],
+                                    Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
                                     Error = $"The following paths are ignored by .gitignore: {ignoredList}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to stage them. Nothing was staged."
                                 };
                             }
@@ -3145,7 +3145,7 @@ public class GitEngine : IGitOperations
                         {
                             IsError = true,
                             ErrorKind = GitErrorCodes.PathNotFound,
-                            Hints = [new GitHint(GitHintKey.PathNotFound)],
+                            Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
                             Error = $"{error}. Nothing was committed."
                         };
                     }
@@ -3165,7 +3165,7 @@ public class GitEngine : IGitOperations
                     {
                         IsError = true,
                         ErrorKind = GitErrorCodes.PathNotFound,
-                        Hints = [new GitHint(GitHintKey.PathNotFound)],
+                        Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
                         Error = $"The following paths are not tracked and do not exist on disk: {missingList}. Nothing was committed."
                     };
                 }
@@ -3184,7 +3184,7 @@ public class GitEngine : IGitOperations
                         {
                             IsError = true,
                             ErrorKind = GitErrorCodes.IgnoredPath,
-                            Hints = [new GitHint(GitHintKey.IgnoredPath)],
+                            Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
                             Error = $"The following paths are ignored by .gitignore: {ignoredNames}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to commit them. Nothing was committed."
                         };
                     }
@@ -3204,7 +3204,7 @@ public class GitEngine : IGitOperations
                             {
                                 IsError = true,
                                 ErrorKind = GitErrorCodes.IgnoredPath,
-                                Hints = [new GitHint(GitHintKey.IgnoredPath)],
+                                Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
                                 Error = $"The following paths are ignored by .gitignore: {ignoredList}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to commit them. Nothing was committed."
                             };
                         }
@@ -3221,7 +3221,7 @@ public class GitEngine : IGitOperations
                         if (addLockPath is not null)
                         {
                             addFailed.ErrorKind = GitErrorCodes.IndexLocked;
-                            addFailed.Hints = [new GitHint(GitHintKey.IndexLocked, new GitHintFacts { LockPath = addLockPath })];
+                            addFailed.Hints = [new GitTextHint(GitTextHintKey.IndexLocked, new GitHintFacts { LockPath = addLockPath })];
                         }
                         return addFailed;
                     }
@@ -3301,7 +3301,7 @@ public class GitEngine : IGitOperations
                 {
                     // The staged file list through the seam (one entry per path, as the old `diff --cached --name-only` printed); a failed read counts 0, as before.
                     var stagedCount = (await Task.Run(() => _gitReader.GetNameStatus(gitRoot, "staged", null, GitProcessTimeout), cancellationToken))?.Count ?? 0;
-                    failureNote = $" Staging already ran; the index now holds {stagedCount} staged paths. Call {GitHintTokens.Inline(GitHintKey.GitUnstageCall)} to undo.";
+                    failureNote = $" Staging already ran; the index now holds {stagedCount} staged paths. Call {GitHintTokens.Inline(GitTextHintKey.GitUnstageCall)} to undo.";
                 }
 
                 var failed = new GitCommitResult { IsError = true, Error = $"git commit failed: {errorText}{failureNote}" };
@@ -3317,7 +3317,7 @@ public class GitEngine : IGitOperations
                 if (indexLockPath is not null)
                 {
                     failed.ErrorKind = GitErrorCodes.IndexLocked;
-                    failed.Hints = [new GitHint(GitHintKey.IndexLocked, new GitHintFacts { LockPath = indexLockPath })];
+                    failed.Hints = [new GitTextHint(GitTextHintKey.IndexLocked, new GitHintFacts { LockPath = indexLockPath })];
                 }
                 // Hook rejection, tested before the NothingToCommit fallback (an empty index plus a rejecting pre-commit hook would
                 // otherwise send the caller to stage). git prints nothing of its own when a hook declines, so the signal is structural
@@ -3332,17 +3332,17 @@ public class GitEngine : IGitOperations
                     && !(nothingStaged && IsGitNothingToCommitText(commitRaw.Stdout, commitRaw.Stderr)))
                 {
                     failed.ErrorKind = GitErrorCodes.HookRejected;
-                    failed.Hints = [new GitHint(GitHintKey.HookRejected)];
+                    failed.Hints = [new GitTextHint(GitTextHintKey.HookRejected)];
                 }
                 else if (nothingStaged)
                 {
                     failed.ErrorKind = GitErrorCodes.NothingToCommit;
-                    failed.Hints = [new GitHint(GitHintKey.NothingToCommit)];
+                    failed.Hints = [new GitTextHint(GitTextHintKey.NothingToCommit)];
                 }
 
                 // failureNote (set only when stagedUntrackedFiles) carries the unstage call as an Inline token.
                 if (stagedUntrackedFiles)
-                    failed = WithHint(failed, new GitHint(GitHintKey.GitUnstageCall));
+                    failed = WithHint(failed, new GitTextHint(GitTextHintKey.GitUnstageCall));
 
                 return await AppendInProgressAsync(failed, gitRoot, cancellationToken);
             }
@@ -3567,7 +3567,7 @@ public class GitEngine : IGitOperations
         string gitRoot, string? commitHash, bool noCommit, int? mainline, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(commitHash))
-            return new GitRevertResult { IsError = true, ErrorKind = GitErrorCodes.RefRequired, Hints = [new GitHint(GitHintKey.RefRequiredRevert)], Error = "ref is required for operation=revert." };
+            return new GitRevertResult { IsError = true, ErrorKind = GitErrorCodes.RefRequired, Hints = [new GitTextHint(GitTextHintKey.RefRequiredRevert)], Error = "ref is required for operation=revert." };
 
         if (mainline is < 1)
             return new GitRevertResult { IsError = true, Error = $"mainline must be 1 or greater (got {mainline}); 1 is the parent that was merged into. Nothing was reverted." };
@@ -3888,7 +3888,7 @@ public class GitEngine : IGitOperations
             {
                 IsError = true,
                 ErrorKind = GitErrorCodes.RefRequired,
-                Hints = [new GitHint(GitHintKey.RefRequiredReset)],
+                Hints = [new GitTextHint(GitTextHintKey.RefRequiredReset)],
                 Error = "reset needs an explicit ref, e.g. ref: \"HEAD~1\" to undo the last commit (working tree kept). " +
                         "To unstage without moving HEAD use operation=unstage. Nothing was reset."
             };
@@ -3995,8 +3995,8 @@ public class GitEngine : IGitOperations
             {
                 IsError = true,
                 ErrorKind = GitErrorCodes.RefRequired,
-                Hints = [new GitHint(GitHintKey.RefRequiredCheckout), new GitHint(GitHintKey.GitRemoteCheckoutCall)],
-                Error = $"branchName is required for {GitHintTokens.Inline(GitHintKey.GitRemoteCheckoutCall)}. Pass the branch to switch to, and createBranch=true if it doesn't exist yet."
+                Hints = [new GitTextHint(GitTextHintKey.RefRequiredCheckout), new GitTextHint(GitTextHintKey.GitRemoteCheckoutCall)],
+                Error = $"branchName is required for {GitHintTokens.Inline(GitTextHintKey.GitRemoteCheckoutCall)}. Pass the branch to switch to, and createBranch=true if it doesn't exist yet."
             };
         }
 

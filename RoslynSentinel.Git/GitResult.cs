@@ -43,7 +43,7 @@ public record GitResult : IOperationResult
     /// <summary>Hints the engine attached to this result: keys plus call facts. The engine sets the keys and the tool
     /// boundary renders them into the text slots; never serialized. Null when the engine attached none.</summary>
     [JsonIgnore]
-    internal IReadOnlyList<GitHint>? Hints
+    internal IReadOnlyList<GitTextHint>? Hints
     {
         get; set;
     }

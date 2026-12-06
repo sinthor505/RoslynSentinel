@@ -5,7 +5,7 @@ namespace RoslynSentinel.Git;
 /// keys on a result; the tool boundary renders them. Members mirror the entries of the Git error-detail table; the
 /// slice that moves a further hint site onto a key adds that site's member.
 /// </summary>
-internal enum GitHintKey
+internal enum GitTextHintKey
 {
     None = 0,
     PathNotFound,
@@ -116,7 +116,7 @@ internal enum GitHintKey
     GitRemoteBranchDeleteCall
 }
 
-/// <summary>Where the rendered text of a <see cref="GitHintKey"/> goes on a result.</summary>
+/// <summary>Where the rendered text of a <see cref="GitTextHintKey"/> goes on a result.</summary>
 internal enum GitHintSlot
 {
     None = 0,
@@ -153,7 +153,7 @@ internal sealed record GitHintFacts
 }
 
 /// <summary>A hint the engine attached to a result: which text to render and the facts it needs.</summary>
-internal sealed record GitHint(GitHintKey Key, GitHintFacts? Facts = null);
+internal sealed record GitTextHint(GitTextHintKey Key, GitHintFacts? Facts = null);
 
 /// <summary>Builds and scans the inline placeholder token <c>[[hint:Key]]</c> that an engine text carries for an <see cref="GitHintSlot.Inline"/> hint.</summary>
 internal static class GitHintTokens
@@ -162,15 +162,15 @@ internal static class GitHintTokens
     private const string Suffix = "]]";
 
     /// <summary>The placeholder token for <paramref name="key"/>.</summary>
-    public static string Inline(GitHintKey key) => Prefix + key + Suffix;
+    public static string Inline(GitTextHintKey key) => Prefix + key + Suffix;
 
     /// <summary>
     /// Reads a token that begins exactly at <paramref name="start"/> in <paramref name="text"/>. Returns false (key None,
     /// length 0) when there is no well-formed token with a known, non-None key at that position.
     /// </summary>
-    public static bool TryRead(string text, int start, out GitHintKey key, out int length)
+    public static bool TryRead(string text, int start, out GitTextHintKey key, out int length)
     {
-        key = GitHintKey.None;
+        key = GitTextHintKey.None;
         length = 0;
         if (start < 0 || start >= text.Length || string.CompareOrdinal(text, start, Prefix, 0, Prefix.Length) != 0)
         {
@@ -186,8 +186,8 @@ internal static class GitHintTokens
 
         var name = text.Substring(nameStart, end - nameStart);
         if (name.Length == 0 || !char.IsLetter(name[0])
-            || !Enum.TryParse(name, ignoreCase: false, out GitHintKey parsed)
-            || parsed == GitHintKey.None
+            || !Enum.TryParse(name, ignoreCase: false, out GitTextHintKey parsed)
+            || parsed == GitTextHintKey.None
             || !Enum.IsDefined(parsed))
         {
             return false;
@@ -203,60 +203,60 @@ internal static class GitHintTokens
 internal static class GitHintKeySlots
 {
     /// <summary>The slot a key's rendered text goes into.</summary>
-    internal static GitHintSlot Of(GitHintKey key)
+    internal static GitHintSlot Of(GitTextHintKey key)
     {
         return key switch
         {
-            GitHintKey.None => GitHintSlot.None,
-            GitHintKey.PathNotFound
-                or GitHintKey.IgnoredPath
-                or GitHintKey.NothingToCommit
-                or GitHintKey.OperationInProgress
-                or GitHintKey.RefRequiredReset
-                or GitHintKey.RefRequiredRevert
-                or GitHintKey.RefRequiredCheckout
-                or GitHintKey.RefRequiredStash
-                or GitHintKey.RefRequiredTag
-                or GitHintKey.RefRequiredWorktree
-                or GitHintKey.AlreadyExists
-                or GitHintKey.TargetNotFound
-                or GitHintKey.InvalidName
-                or GitHintKey.WorkingTreeDirty
-                or GitHintKey.NoChanges
-                or GitHintKey.StashConflict
-                or GitHintKey.Refused
-                or GitHintKey.HunkUnsupported
-                or GitHintKey.HunkSelection
-                or GitHintKey.IndexLocked
-                or GitHintKey.HookRejected
-                or GitHintKey.HunkStale
-                or GitHintKey.PassActionExample
-                or GitHintKey.ConfigActionUsage
-                or GitHintKey.ConfigValueRequired
-                or GitHintKey.StashRollbackUnverified
-                or GitHintKey.WorktreeBranchNotFoundOptions
-                or GitHintKey.WorktreeOnlyLinkedRemovable
-                or GitHintKey.WorktreeRemoveCurrentSwitch
-                or GitHintKey.GitDiffFailedRetry
-                or GitHintKey.HunkApplyRejectedNextStep => GitHintSlot.ErrorDetail,
-            GitHintKey.TagDeleteCall
-                or GitHintKey.StashListCall
-                or GitHintKey.GitStatusCall
-                or GitHintKey.WorktreeListCall
-                or GitHintKey.WorktreeRemoveDiscardCall
-                or GitHintKey.GitDiffStagedAnyPathsCall
-                or GitHintKey.GitStageAnyPathsCall
-                or GitHintKey.GitHunksCall
-                or GitHintKey.GitHunksPathCall
-                or GitHintKey.GitStagePathCall
-                or GitHintKey.GitAbortCall
-                or GitHintKey.GitUnstageCall
-                or GitHintKey.GitRemoteCheckoutCall
-                or GitHintKey.GitDiffStagedCall
-                or GitHintKey.TagCreateUndoCall
-                or GitHintKey.GitRemoteBranchDeleteCall => GitHintSlot.Inline,
-            GitHintKey.StashDiskNote
-                or GitHintKey.WorktreeAddNote => GitHintSlot.NotePrefix,
+            GitTextHintKey.None => GitHintSlot.None,
+            GitTextHintKey.PathNotFound
+                or GitTextHintKey.IgnoredPath
+                or GitTextHintKey.NothingToCommit
+                or GitTextHintKey.OperationInProgress
+                or GitTextHintKey.RefRequiredReset
+                or GitTextHintKey.RefRequiredRevert
+                or GitTextHintKey.RefRequiredCheckout
+                or GitTextHintKey.RefRequiredStash
+                or GitTextHintKey.RefRequiredTag
+                or GitTextHintKey.RefRequiredWorktree
+                or GitTextHintKey.AlreadyExists
+                or GitTextHintKey.TargetNotFound
+                or GitTextHintKey.InvalidName
+                or GitTextHintKey.WorkingTreeDirty
+                or GitTextHintKey.NoChanges
+                or GitTextHintKey.StashConflict
+                or GitTextHintKey.Refused
+                or GitTextHintKey.HunkUnsupported
+                or GitTextHintKey.HunkSelection
+                or GitTextHintKey.IndexLocked
+                or GitTextHintKey.HookRejected
+                or GitTextHintKey.HunkStale
+                or GitTextHintKey.PassActionExample
+                or GitTextHintKey.ConfigActionUsage
+                or GitTextHintKey.ConfigValueRequired
+                or GitTextHintKey.StashRollbackUnverified
+                or GitTextHintKey.WorktreeBranchNotFoundOptions
+                or GitTextHintKey.WorktreeOnlyLinkedRemovable
+                or GitTextHintKey.WorktreeRemoveCurrentSwitch
+                or GitTextHintKey.GitDiffFailedRetry
+                or GitTextHintKey.HunkApplyRejectedNextStep => GitHintSlot.ErrorDetail,
+            GitTextHintKey.TagDeleteCall
+                or GitTextHintKey.StashListCall
+                or GitTextHintKey.GitStatusCall
+                or GitTextHintKey.WorktreeListCall
+                or GitTextHintKey.WorktreeRemoveDiscardCall
+                or GitTextHintKey.GitDiffStagedAnyPathsCall
+                or GitTextHintKey.GitStageAnyPathsCall
+                or GitTextHintKey.GitHunksCall
+                or GitTextHintKey.GitHunksPathCall
+                or GitTextHintKey.GitStagePathCall
+                or GitTextHintKey.GitAbortCall
+                or GitTextHintKey.GitUnstageCall
+                or GitTextHintKey.GitRemoteCheckoutCall
+                or GitTextHintKey.GitDiffStagedCall
+                or GitTextHintKey.TagCreateUndoCall
+                or GitTextHintKey.GitRemoteBranchDeleteCall => GitHintSlot.Inline,
+            GitTextHintKey.StashDiskNote
+                or GitTextHintKey.WorktreeAddNote => GitHintSlot.NotePrefix,
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "No slot is defined for this hint key.")
         };
     }

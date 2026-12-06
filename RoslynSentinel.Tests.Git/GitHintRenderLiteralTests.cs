@@ -24,8 +24,8 @@ public class GitHintRenderLiteralTests
         var result = new GitStashResult
         {
             Action = "pop",
-            Note = $" Expected {expected} stash entries afterwards but found {entriesAfter}; check {GitHintTokens.Inline(GitHintKey.StashListCall)}.",
-            Hints = [new GitHint(GitHintKey.StashListCall)]
+            Note = $" Expected {expected} stash entries afterwards but found {entriesAfter}; check {GitHintTokens.Inline(GitTextHintKey.StashListCall)}.",
+            Hints = [new GitTextHint(GitTextHintKey.StashListCall)]
         };
 
         var applied = GitHintText.Apply(result);
@@ -51,8 +51,8 @@ public class GitHintRenderLiteralTests
             IsError = true,
             Error = $"git stash {action} failed: {stderr}. The tree could not be verified clean afterwards" +
                     "" +
-                    $"; stash entries: {entriesNow} (was {entriesBefore}). The stash entry was kept. Run {GitHintTokens.Inline(GitHintKey.GitStatusCall)} before editing.",
-            Hints = [new GitHint(GitHintKey.GitStatusCall)]
+                    $"; stash entries: {entriesNow} (was {entriesBefore}). The stash entry was kept. Run {GitHintTokens.Inline(GitTextHintKey.GitStatusCall)} before editing.",
+            Hints = [new GitTextHint(GitTextHintKey.GitStatusCall)]
         };
 
         var applied = GitHintText.Apply(result);
@@ -76,8 +76,8 @@ public class GitHintRenderLiteralTests
             Action = "apply",
             IsError = true,
             Error = $"Applying stash@{{{stashIndex}}} conflicts, and the rollback could not be verified ({string.Join("; ", failed)}). " +
-                    $"The stash entry was kept. Run {GitHintTokens.Inline(GitHintKey.GitStatusCall)} before editing.",
-            Hints = [new GitHint(GitHintKey.StashRollbackUnverified), new GitHint(GitHintKey.GitStatusCall)]
+                    $"The stash entry was kept. Run {GitHintTokens.Inline(GitTextHintKey.GitStatusCall)} before editing.",
+            Hints = [new GitTextHint(GitTextHintKey.StashRollbackUnverified), new GitTextHint(GitTextHintKey.GitStatusCall)]
         };
 
         var applied = GitHintText.Apply(result);
@@ -86,7 +86,7 @@ public class GitHintRenderLiteralTests
         {
             Assert.That(applied.Error, Is.EqualTo(originalError));
             Assert.That(applied.ErrorDetail, Is.EqualTo(originalDetail));
-            Assert.That(GitHintText.Render(GitHintKey.StashRollbackUnverified, null), Is.EqualTo(originalDetail));
+            Assert.That(GitHintText.Render(GitTextHintKey.StashRollbackUnverified, null), Is.EqualTo(originalDetail));
         }
     }
 
@@ -101,8 +101,8 @@ public class GitHintRenderLiteralTests
         {
             Action = "remove",
             IsError = true,
-            Error = $"git worktree remove failed: {stderr}. " + $"Check its state with {GitHintTokens.Inline(GitHintKey.WorktreeListCall)}.",
-            Hints = [new GitHint(GitHintKey.WorktreeListCall)]
+            Error = $"git worktree remove failed: {stderr}. " + $"Check its state with {GitHintTokens.Inline(GitTextHintKey.WorktreeListCall)}.",
+            Hints = [new GitTextHint(GitTextHintKey.WorktreeListCall)]
         };
 
         var applied = GitHintText.Apply(result);
@@ -122,7 +122,7 @@ public class GitHintRenderLiteralTests
             Path = "a.txt",
             IsError = true,
             Error = "git diff failed: boom. Nothing was changed.",
-            Hints = [new GitHint(GitHintKey.GitDiffFailedRetry)]
+            Hints = [new GitTextHint(GitTextHintKey.GitDiffFailedRetry)]
         };
 
         var applied = GitHintText.Apply(result);
@@ -130,7 +130,7 @@ public class GitHintRenderLiteralTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(applied.ErrorDetail, Is.EqualTo(original));
-            Assert.That(GitHintText.Render(GitHintKey.GitDiffFailedRetry, null), Is.EqualTo(original));
+            Assert.That(GitHintText.Render(GitTextHintKey.GitDiffFailedRetry, null), Is.EqualTo(original));
         }
     }
 
@@ -145,7 +145,7 @@ public class GitHintRenderLiteralTests
             Path = "a.txt",
             IsError = true,
             Error = "git apply rejected the selected hunks: boom. Nothing was staged.",
-            Hints = [new GitHint(GitHintKey.HunkApplyRejectedNextStep)]
+            Hints = [new GitTextHint(GitTextHintKey.HunkApplyRejectedNextStep)]
         };
 
         var applied = GitHintText.Apply(result);
@@ -153,7 +153,7 @@ public class GitHintRenderLiteralTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(applied.ErrorDetail, Is.EqualTo(original));
-            Assert.That(GitHintText.Render(GitHintKey.HunkApplyRejectedNextStep, null), Is.EqualTo(original));
+            Assert.That(GitHintText.Render(GitTextHintKey.HunkApplyRejectedNextStep, null), Is.EqualTo(original));
         }
     }
 
@@ -200,8 +200,8 @@ public class GitHintRenderLiteralTests
         {
             Path = "a.txt",
             Warning = $"Staged {staged} hunk(s) but the remaining count is {remaining} " +
-                      $"(expected {expected}); verify with {GitHintTokens.Inline(GitHintKey.GitDiffStagedCall)}.",
-            Hints = [new GitHint(GitHintKey.GitDiffStagedCall)]
+                      $"(expected {expected}); verify with {GitHintTokens.Inline(GitTextHintKey.GitDiffStagedCall)}.",
+            Hints = [new GitTextHint(GitTextHintKey.GitDiffStagedCall)]
         };
 
         var applied = GitHintText.Apply(result);

@@ -10,62 +10,62 @@ namespace RoslynSentinel.Services.Basic.GitOps;
 internal static class GitHintText
 {
     /// <summary>The slot a key's rendered text goes into.</summary>
-    internal static GitHintSlot SlotOf(GitHintKey key) => GitHintKeySlots.Of(key);
+    internal static GitHintSlot SlotOf(GitTextHintKey key) => GitHintKeySlots.Of(key);
 
     /// <summary>The rendered tool-side text for a key and its call facts.</summary>
-    internal static string Render(GitHintKey key, GitHintFacts? facts)
+    internal static string Render(GitTextHintKey key, GitHintFacts? facts)
     {
         return key switch
         {
-            GitHintKey.PathNotFound => GitErrorDetails.PathNotFound,
-            GitHintKey.IgnoredPath => GitErrorDetails.IgnoredPath,
-            GitHintKey.NothingToCommit => GitErrorDetails.NothingToCommit,
-            GitHintKey.OperationInProgress => GitErrorDetails.OperationInProgress,
-            GitHintKey.RefRequiredReset => GitErrorDetails.RefRequiredReset,
-            GitHintKey.RefRequiredRevert => GitErrorDetails.RefRequiredRevert,
-            GitHintKey.RefRequiredCheckout => GitErrorDetails.RefRequiredCheckout,
-            GitHintKey.RefRequiredStash => GitErrorDetails.RefRequiredStash,
-            GitHintKey.RefRequiredTag => GitErrorDetails.RefRequiredTag,
-            GitHintKey.RefRequiredWorktree => GitErrorDetails.RefRequiredWorktree,
-            GitHintKey.AlreadyExists => GitErrorDetails.AlreadyExists,
-            GitHintKey.TargetNotFound => GitErrorDetails.TargetNotFound,
-            GitHintKey.InvalidName => GitErrorDetails.InvalidName,
-            GitHintKey.WorkingTreeDirty => GitErrorDetails.WorkingTreeDirty,
-            GitHintKey.NoChanges => GitErrorDetails.NoChanges,
-            GitHintKey.StashConflict => GitErrorDetails.StashConflict,
-            GitHintKey.Refused => GitErrorDetails.Refused,
-            GitHintKey.HunkUnsupported => GitErrorDetails.HunkUnsupported,
-            GitHintKey.HunkSelection => GitErrorDetails.HunkSelection,
-            GitHintKey.IndexLocked => GitErrorDetails.IndexLocked(facts?.LockPath ?? string.Empty),
-            GitHintKey.HookRejected => GitErrorDetails.HookRejected,
-            GitHintKey.HunkStale => GitErrorDetails.HunkStale,
-            GitHintKey.PassActionExample => $"Pass action, e.g. {ToolCallHint.Call("GitRemote", ("operation", facts?.Operation ?? string.Empty), ("action", "list"))}.",
-            GitHintKey.ConfigActionUsage => $"Valid actions are get, set and unset; get takes configKey, set takes configKey and configValue, unset takes configKey. For example {ToolCallHint.Call("GitRemote", ("operation", "config"), ("action", "get"), ("configKey", "user.name"))}.",
-            GitHintKey.ConfigValueRequired => $"Pass configValue with action=set; an empty string is a valid value. For example {ToolCallHint.Call("GitRemote", ("operation", "config"), ("action", "set"), ("configKey", "user.name"), ("configValue", "Ada"))}.",
-            GitHintKey.TagDeleteCall => ToolCallHint.Call("GitRemote", ("operation", "tag"), ("action", "delete"), ("tagName", facts?.Name ?? string.Empty)),
-            GitHintKey.StashListCall => ToolCallHint.Call("GitRemote", ("operation", "stash"), ("action", "list")),
-            GitHintKey.GitStatusCall => ToolCallHint.Call("Git", ("operation", "status")),
-            GitHintKey.StashRollbackUnverified => $"Call {ToolCallHint.Call("Git", ("operation", "status"))} to see the tree; {ToolCallHint.Call("GitRemote", ("operation", "stash"), ("action", "list"))} shows the stash entries.",
-            GitHintKey.WorktreeBranchNotFoundOptions => $"Pass createBranch=true to create it (optionally with startPoint), or list the existing branches with {ToolCallHint.Call("GitRemote", ("operation", "branch"))}.",
-            GitHintKey.WorktreeListCall => ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list")),
-            GitHintKey.WorktreeOnlyLinkedRemovable => $"Only linked worktrees can be removed; {ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list"))} shows which entry has IsMain false.",
-            GitHintKey.WorktreeRemoveCurrentSwitch => $"Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to .slnx>"))} on a solution in a different worktree, then remove this one from there.",
-            GitHintKey.WorktreeRemoveDiscardCall => ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "remove"), ("worktreePath", facts?.Path ?? string.Empty), ("discardUncommittedChanges", "true")),
-            GitHintKey.GitDiffStagedAnyPathsCall => ToolCallHint.Call("Git", ("operation", "diff"), ("ref", "staged"), ("paths", "...")),
-            GitHintKey.GitDiffFailedRetry => $"Call {ToolCallHint.Call("Git", ("operation", "status"))} to check the repository state, then retry.",
-            GitHintKey.GitStageAnyPathsCall => ToolCallHint.Call("Git", ("operation", "stage"), ("paths", "...")),
-            GitHintKey.GitHunksCall => ToolCallHint.Call("Git", ("operation", "hunks")),
-            GitHintKey.GitHunksPathCall => ToolCallHint.Call("Git", ("operation", "hunks"), ("paths", facts?.Path ?? string.Empty)),
-            GitHintKey.GitStagePathCall => ToolCallHint.Call("Git", ("operation", "stage"), ("paths", facts?.Path ?? string.Empty)),
-            GitHintKey.HunkApplyRejectedNextStep => $"Re-run {ToolCallHint.Call("Git", ("operation", "hunks"), ("paths", "<path>"))} and pick again, or stage the whole file with {ToolCallHint.Call("Git", ("operation", "stage"), ("paths", "<path>"))}.",
-            GitHintKey.GitAbortCall => ToolCallHint.Call("Git", ("operation", "abort")),
-            GitHintKey.GitUnstageCall => ToolCallHint.Call("Git", ("operation", "unstage")),
-            GitHintKey.GitRemoteCheckoutCall => ToolCallHint.Call("GitRemote", ("operation", "checkout")),
-            GitHintKey.GitDiffStagedCall => ToolCallHint.Call("Git", ("operation", "diff"), ("ref", "staged")),
-            GitHintKey.TagCreateUndoCall => ToolCallHint.Call("GitRemote", ("operation", "tag"), ("action", "create"), ("tagName", facts?.Name ?? string.Empty), ("ref", facts?.Hash ?? string.Empty)),
-            GitHintKey.StashDiskNote => $"Tracked files changed on disk; call {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} before editing C#.",
-            GitHintKey.WorktreeAddNote => $"Use {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to .slnx>"))} on a .slnx inside {facts?.Path ?? string.Empty} to work in it; mutating Git operations always target the loaded solution's repo.",
-            GitHintKey.GitRemoteBranchDeleteCall => ToolCallHint.Call("GitRemote", ("operation", "branch"), ("deleteBranch", "true")),
+            GitTextHintKey.PathNotFound => GitErrorDetails.PathNotFound,
+            GitTextHintKey.IgnoredPath => GitErrorDetails.IgnoredPath,
+            GitTextHintKey.NothingToCommit => GitErrorDetails.NothingToCommit,
+            GitTextHintKey.OperationInProgress => GitErrorDetails.OperationInProgress,
+            GitTextHintKey.RefRequiredReset => GitErrorDetails.RefRequiredReset,
+            GitTextHintKey.RefRequiredRevert => GitErrorDetails.RefRequiredRevert,
+            GitTextHintKey.RefRequiredCheckout => GitErrorDetails.RefRequiredCheckout,
+            GitTextHintKey.RefRequiredStash => GitErrorDetails.RefRequiredStash,
+            GitTextHintKey.RefRequiredTag => GitErrorDetails.RefRequiredTag,
+            GitTextHintKey.RefRequiredWorktree => GitErrorDetails.RefRequiredWorktree,
+            GitTextHintKey.AlreadyExists => GitErrorDetails.AlreadyExists,
+            GitTextHintKey.TargetNotFound => GitErrorDetails.TargetNotFound,
+            GitTextHintKey.InvalidName => GitErrorDetails.InvalidName,
+            GitTextHintKey.WorkingTreeDirty => GitErrorDetails.WorkingTreeDirty,
+            GitTextHintKey.NoChanges => GitErrorDetails.NoChanges,
+            GitTextHintKey.StashConflict => GitErrorDetails.StashConflict,
+            GitTextHintKey.Refused => GitErrorDetails.Refused,
+            GitTextHintKey.HunkUnsupported => GitErrorDetails.HunkUnsupported,
+            GitTextHintKey.HunkSelection => GitErrorDetails.HunkSelection,
+            GitTextHintKey.IndexLocked => GitErrorDetails.IndexLocked(facts?.LockPath ?? string.Empty),
+            GitTextHintKey.HookRejected => GitErrorDetails.HookRejected,
+            GitTextHintKey.HunkStale => GitErrorDetails.HunkStale,
+            GitTextHintKey.PassActionExample => $"Pass action, e.g. {ToolCallHint.Call("GitRemote", ("operation", facts?.Operation ?? string.Empty), ("action", "list"))}.",
+            GitTextHintKey.ConfigActionUsage => $"Valid actions are get, set and unset; get takes configKey, set takes configKey and configValue, unset takes configKey. For example {ToolCallHint.Call("GitRemote", ("operation", "config"), ("action", "get"), ("configKey", "user.name"))}.",
+            GitTextHintKey.ConfigValueRequired => $"Pass configValue with action=set; an empty string is a valid value. For example {ToolCallHint.Call("GitRemote", ("operation", "config"), ("action", "set"), ("configKey", "user.name"), ("configValue", "Ada"))}.",
+            GitTextHintKey.TagDeleteCall => ToolCallHint.Call("GitRemote", ("operation", "tag"), ("action", "delete"), ("tagName", facts?.Name ?? string.Empty)),
+            GitTextHintKey.StashListCall => ToolCallHint.Call("GitRemote", ("operation", "stash"), ("action", "list")),
+            GitTextHintKey.GitStatusCall => ToolCallHint.Call("Git", ("operation", "status")),
+            GitTextHintKey.StashRollbackUnverified => $"Call {ToolCallHint.Call("Git", ("operation", "status"))} to see the tree; {ToolCallHint.Call("GitRemote", ("operation", "stash"), ("action", "list"))} shows the stash entries.",
+            GitTextHintKey.WorktreeBranchNotFoundOptions => $"Pass createBranch=true to create it (optionally with startPoint), or list the existing branches with {ToolCallHint.Call("GitRemote", ("operation", "branch"))}.",
+            GitTextHintKey.WorktreeListCall => ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list")),
+            GitTextHintKey.WorktreeOnlyLinkedRemovable => $"Only linked worktrees can be removed; {ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list"))} shows which entry has IsMain false.",
+            GitTextHintKey.WorktreeRemoveCurrentSwitch => $"Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to .slnx>"))} on a solution in a different worktree, then remove this one from there.",
+            GitTextHintKey.WorktreeRemoveDiscardCall => ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "remove"), ("worktreePath", facts?.Path ?? string.Empty), ("discardUncommittedChanges", "true")),
+            GitTextHintKey.GitDiffStagedAnyPathsCall => ToolCallHint.Call("Git", ("operation", "diff"), ("ref", "staged"), ("paths", "...")),
+            GitTextHintKey.GitDiffFailedRetry => $"Call {ToolCallHint.Call("Git", ("operation", "status"))} to check the repository state, then retry.",
+            GitTextHintKey.GitStageAnyPathsCall => ToolCallHint.Call("Git", ("operation", "stage"), ("paths", "...")),
+            GitTextHintKey.GitHunksCall => ToolCallHint.Call("Git", ("operation", "hunks")),
+            GitTextHintKey.GitHunksPathCall => ToolCallHint.Call("Git", ("operation", "hunks"), ("paths", facts?.Path ?? string.Empty)),
+            GitTextHintKey.GitStagePathCall => ToolCallHint.Call("Git", ("operation", "stage"), ("paths", facts?.Path ?? string.Empty)),
+            GitTextHintKey.HunkApplyRejectedNextStep => $"Re-run {ToolCallHint.Call("Git", ("operation", "hunks"), ("paths", "<path>"))} and pick again, or stage the whole file with {ToolCallHint.Call("Git", ("operation", "stage"), ("paths", "<path>"))}.",
+            GitTextHintKey.GitAbortCall => ToolCallHint.Call("Git", ("operation", "abort")),
+            GitTextHintKey.GitUnstageCall => ToolCallHint.Call("Git", ("operation", "unstage")),
+            GitTextHintKey.GitRemoteCheckoutCall => ToolCallHint.Call("GitRemote", ("operation", "checkout")),
+            GitTextHintKey.GitDiffStagedCall => ToolCallHint.Call("Git", ("operation", "diff"), ("ref", "staged")),
+            GitTextHintKey.TagCreateUndoCall => ToolCallHint.Call("GitRemote", ("operation", "tag"), ("action", "create"), ("tagName", facts?.Name ?? string.Empty), ("ref", facts?.Hash ?? string.Empty)),
+            GitTextHintKey.StashDiskNote => $"Tracked files changed on disk; call {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} before editing C#.",
+            GitTextHintKey.WorktreeAddNote => $"Use {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to .slnx>"))} on a .slnx inside {facts?.Path ?? string.Empty} to work in it; mutating Git operations always target the loaded solution's repo.",
+            GitTextHintKey.GitRemoteBranchDeleteCall => ToolCallHint.Call("GitRemote", ("operation", "branch"), ("deleteBranch", "true")),
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "No text is defined for this hint key.")
         };
     }
@@ -79,7 +79,7 @@ internal static class GitHintText
             return result;
         }
 
-        Dictionary<GitHintKey, GitHintFacts?>? inlineFacts = null;
+        Dictionary<GitTextHintKey, GitHintFacts?>? inlineFacts = null;
         foreach (var hint in hints)
         {
             switch (SlotOf(hint.Key))
@@ -106,7 +106,7 @@ internal static class GitHintText
                     }
                     break;
                 case GitHintSlot.Inline:
-                    inlineFacts ??= new Dictionary<GitHintKey, GitHintFacts?>();
+                    inlineFacts ??= new Dictionary<GitTextHintKey, GitHintFacts?>();
                     inlineFacts.TryAdd(hint.Key, hint.Facts); // the first hint with a key supplies its facts
                     break;
                 default:
@@ -134,7 +134,7 @@ internal static class GitHintText
     }
 
     /// <summary>Replaces every well-formed token whose key has an entry in <paramref name="facts"/>; any other text, including a token with no matching hint, stays as is.</summary>
-    private static string? ReplaceTokens(string? text, Dictionary<GitHintKey, GitHintFacts?> facts)
+    private static string? ReplaceTokens(string? text, Dictionary<GitTextHintKey, GitHintFacts?> facts)
     {
         if (string.IsNullOrEmpty(text))
         {

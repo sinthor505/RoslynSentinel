@@ -16,10 +16,10 @@ public class GitHintApplyTests
 {
     private const string LockPath = "C:/repo/.git/index.lock";
 
-    private static IEnumerable<GitHintKey> DefinedKeys() => Enum.GetValues<GitHintKey>().Where(k => k != GitHintKey.None);
+    private static IEnumerable<GitTextHintKey> DefinedKeys() => Enum.GetValues<GitTextHintKey>().Where(k => k != GitTextHintKey.None);
 
     // The 22 keys that mirror GitErrorDetails (Step 1); keys added by Steps 6-7 are not table keys.
-    private static IEnumerable<GitHintKey> TableKeys() => DefinedKeys().Where(k => k <= GitHintKey.HunkStale);
+    private static IEnumerable<GitTextHintKey> TableKeys() => DefinedKeys().Where(k => k <= GitTextHintKey.HunkStale);
 
     private static GitHintFacts SomeFacts() => new() { LockPath = LockPath, Name = "n", Path = "p" };
 
@@ -28,7 +28,7 @@ public class GitHintApplyTests
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(GitHintText.SlotOf(GitHintKey.None), Is.EqualTo(GitHintSlot.None));
+            Assert.That(GitHintText.SlotOf(GitTextHintKey.None), Is.EqualTo(GitHintSlot.None));
             foreach (var key in DefinedKeys())
             {
                 Assert.That(GitHintText.SlotOf(key), Is.Not.EqualTo(GitHintSlot.None), $"{key} must map to a slot");
@@ -51,7 +51,7 @@ public class GitHintApplyTests
     [Test]
     public void SlotOf_UndefinedKey_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.SlotOf((GitHintKey)9999));
+        Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.SlotOf((GitTextHintKey)9999));
     }
 
     [Test]
@@ -59,8 +59,8 @@ public class GitHintApplyTests
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.Render(GitHintKey.None, null));
-            Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.Render((GitHintKey)9999, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.Render(GitTextHintKey.None, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GitHintText.Render((GitTextHintKey)9999, null));
         }
     }
 
@@ -79,30 +79,30 @@ public class GitHintApplyTests
     [Test]
     public void Render_TableKeys_EqualTheMatchingGitErrorDetailsText()
     {
-        var expected = new Dictionary<GitHintKey, string>
+        var expected = new Dictionary<GitTextHintKey, string>
         {
-            [GitHintKey.PathNotFound] = GitErrorDetails.PathNotFound,
-            [GitHintKey.IgnoredPath] = GitErrorDetails.IgnoredPath,
-            [GitHintKey.NothingToCommit] = GitErrorDetails.NothingToCommit,
-            [GitHintKey.OperationInProgress] = GitErrorDetails.OperationInProgress,
-            [GitHintKey.RefRequiredReset] = GitErrorDetails.RefRequiredReset,
-            [GitHintKey.RefRequiredRevert] = GitErrorDetails.RefRequiredRevert,
-            [GitHintKey.RefRequiredCheckout] = GitErrorDetails.RefRequiredCheckout,
-            [GitHintKey.RefRequiredStash] = GitErrorDetails.RefRequiredStash,
-            [GitHintKey.RefRequiredTag] = GitErrorDetails.RefRequiredTag,
-            [GitHintKey.RefRequiredWorktree] = GitErrorDetails.RefRequiredWorktree,
-            [GitHintKey.AlreadyExists] = GitErrorDetails.AlreadyExists,
-            [GitHintKey.TargetNotFound] = GitErrorDetails.TargetNotFound,
-            [GitHintKey.InvalidName] = GitErrorDetails.InvalidName,
-            [GitHintKey.WorkingTreeDirty] = GitErrorDetails.WorkingTreeDirty,
-            [GitHintKey.NoChanges] = GitErrorDetails.NoChanges,
-            [GitHintKey.StashConflict] = GitErrorDetails.StashConflict,
-            [GitHintKey.Refused] = GitErrorDetails.Refused,
-            [GitHintKey.HunkUnsupported] = GitErrorDetails.HunkUnsupported,
-            [GitHintKey.HunkSelection] = GitErrorDetails.HunkSelection,
-            [GitHintKey.IndexLocked] = GitErrorDetails.IndexLocked(LockPath),
-            [GitHintKey.HookRejected] = GitErrorDetails.HookRejected,
-            [GitHintKey.HunkStale] = GitErrorDetails.HunkStale
+            [GitTextHintKey.PathNotFound] = GitErrorDetails.PathNotFound,
+            [GitTextHintKey.IgnoredPath] = GitErrorDetails.IgnoredPath,
+            [GitTextHintKey.NothingToCommit] = GitErrorDetails.NothingToCommit,
+            [GitTextHintKey.OperationInProgress] = GitErrorDetails.OperationInProgress,
+            [GitTextHintKey.RefRequiredReset] = GitErrorDetails.RefRequiredReset,
+            [GitTextHintKey.RefRequiredRevert] = GitErrorDetails.RefRequiredRevert,
+            [GitTextHintKey.RefRequiredCheckout] = GitErrorDetails.RefRequiredCheckout,
+            [GitTextHintKey.RefRequiredStash] = GitErrorDetails.RefRequiredStash,
+            [GitTextHintKey.RefRequiredTag] = GitErrorDetails.RefRequiredTag,
+            [GitTextHintKey.RefRequiredWorktree] = GitErrorDetails.RefRequiredWorktree,
+            [GitTextHintKey.AlreadyExists] = GitErrorDetails.AlreadyExists,
+            [GitTextHintKey.TargetNotFound] = GitErrorDetails.TargetNotFound,
+            [GitTextHintKey.InvalidName] = GitErrorDetails.InvalidName,
+            [GitTextHintKey.WorkingTreeDirty] = GitErrorDetails.WorkingTreeDirty,
+            [GitTextHintKey.NoChanges] = GitErrorDetails.NoChanges,
+            [GitTextHintKey.StashConflict] = GitErrorDetails.StashConflict,
+            [GitTextHintKey.Refused] = GitErrorDetails.Refused,
+            [GitTextHintKey.HunkUnsupported] = GitErrorDetails.HunkUnsupported,
+            [GitTextHintKey.HunkSelection] = GitErrorDetails.HunkSelection,
+            [GitTextHintKey.IndexLocked] = GitErrorDetails.IndexLocked(LockPath),
+            [GitTextHintKey.HookRejected] = GitErrorDetails.HookRejected,
+            [GitTextHintKey.HunkStale] = GitErrorDetails.HunkStale
         };
 
         using (Assert.EnterMultipleScope())
@@ -118,7 +118,7 @@ public class GitHintApplyTests
     [Test]
     public void Render_IndexLocked_WithoutFacts_UsesEmptyLockPath()
     {
-        Assert.That(GitHintText.Render(GitHintKey.IndexLocked, null), Is.EqualTo(GitErrorDetails.IndexLocked(string.Empty)));
+        Assert.That(GitHintText.Render(GitTextHintKey.IndexLocked, null), Is.EqualTo(GitErrorDetails.IndexLocked(string.Empty)));
     }
 
     [Test]
@@ -140,7 +140,7 @@ public class GitHintApplyTests
     [Test]
     public void Apply_EmptyHints_ReturnsSameInstanceUnchanged()
     {
-        var result = new GitResult { IsError = true, Error = "engine error", Hints = new List<GitHint>() };
+        var result = new GitResult { IsError = true, Error = "engine error", Hints = new List<GitTextHint>() };
 
         var applied = GitHintText.Apply(result);
 
@@ -156,7 +156,7 @@ public class GitHintApplyTests
     public void Apply_ErrorDetailSlot_SetsErrorDetailOnly()
     {
         var result = new GitTagResult { IsError = true, Error = "engine error", Note = "engine note" };
-        result.Hints = new[] { new GitHint(GitHintKey.NothingToCommit) };
+        result.Hints = new[] { new GitTextHint(GitTextHintKey.NothingToCommit) };
 
         var applied = GitHintText.Apply(result);
 
@@ -173,7 +173,7 @@ public class GitHintApplyTests
     public void Apply_IndexLocked_RendersLockPathFromFacts()
     {
         var result = new GitCommitResult { IsError = true, Error = "engine error" };
-        result.Hints = new[] { new GitHint(GitHintKey.IndexLocked, new GitHintFacts { LockPath = LockPath }) };
+        result.Hints = new[] { new GitTextHint(GitTextHintKey.IndexLocked, new GitHintFacts { LockPath = LockPath }) };
 
         var applied = GitHintText.Apply(result);
 
@@ -184,7 +184,7 @@ public class GitHintApplyTests
     public void Apply_SeveralErrorDetailHints_LastInListOrderWins()
     {
         var result = new GitResult { IsError = true, Error = "engine error" };
-        result.Hints = new[] { new GitHint(GitHintKey.NoChanges), new GitHint(GitHintKey.PathNotFound) };
+        result.Hints = new[] { new GitTextHint(GitTextHintKey.NoChanges), new GitTextHint(GitTextHintKey.PathNotFound) };
 
         var applied = GitHintText.Apply(result);
 
@@ -200,7 +200,7 @@ public class GitHintApplyTests
             {
                 var token = GitHintTokens.Inline(key);
                 var result = new GitResult { IsError = true, Error = "before " + token + " after" };
-                result.Hints = new[] { new GitHint(key, SomeFacts()) };
+                result.Hints = new[] { new GitTextHint(key, SomeFacts()) };
 
                 var applied = GitHintText.Apply(result);
 
@@ -226,7 +226,7 @@ public class GitHintApplyTests
             {
                 var token = GitHintTokens.Inline(key);
                 var result = new GitStageHunksResult { Warning = "before " + token + " after" };
-                result.Hints = new[] { new GitHint(key, SomeFacts()) };
+                result.Hints = new[] { new GitTextHint(key, SomeFacts()) };
 
                 var applied = GitHintText.Apply(result);
 
