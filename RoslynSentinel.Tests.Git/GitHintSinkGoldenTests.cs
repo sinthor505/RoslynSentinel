@@ -78,8 +78,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.OperationInProgress,
-            "git commit failed: U\ta.txt\nerror: Committing is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: Exiting because of an unresolved conflict. Repository is mid-rebase. This tool cannot continue it; call Git(reason: \"<why you call this>\", operation: abort) to back out (the branch returns to its pre-rebase state), or finish it in the shell.",
-            "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
+            "git commit failed: U\ta.txt\nerror: Committing is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: Exiting because of an unresolved conflict. Repository is mid-rebase. Continuing it is not offered here; finish it in the shell, or back out (the branch returns to its pre-rebase state).",
+            null,
+            new GitHint(GitHintKey.OperationInProgress));
     }
 
     // Sink 1, AppendInProgressAsync: a conflicting revert leaves the repo mid-revert.
@@ -103,8 +104,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.OperationInProgress,
-            "error: could not revert " + twoShort + "... change a to two\nhint: After resolving the conflicts, mark them with\nhint: \"git add/rm <pathspec>\", then run\nhint: \"git revert --continue\".\nhint: You can instead skip this commit with \"git revert --skip\".\nhint: To abort and get back to the state before \"git revert\",\nhint: run \"git revert --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\" Repository is mid-revert. Resolve the conflicts and commit, or call Git(reason: \"<why you call this>\", operation: abort) to back out.",
-            "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
+            "error: could not revert " + twoShort + "... change a to two\nhint: After resolving the conflicts, mark them with\nhint: \"git add/rm <pathspec>\", then run\nhint: \"git revert --continue\".\nhint: You can instead skip this commit with \"git revert --skip\".\nhint: To abort and get back to the state before \"git revert\",\nhint: run \"git revert --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\" Repository is mid-revert. Resolve the conflicts in the working tree and commit, or back out.",
+            null,
+            new GitHint(GitHintKey.OperationInProgress));
     }
 
     // Sink 1, AppendInProgressAsync via the GitRemote pull route: a pull whose merge conflicts leaves MERGE_HEAD behind.
@@ -141,8 +143,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.OperationInProgress,
-            "Auto-merging a.txt\r\nCONFLICT (content): Merge conflict in a.txt\r\nAutomatic merge failed; fix conflicts and then commit the result.\nFrom " + Path.Combine(_pullRoot, "remote") + "\n   " + baseShort + ".." + remoteShort + "  master     -> origin/master Repository is mid-merge. Resolve the conflicts and commit, or call Git(reason: \"<why you call this>\", operation: abort) to back out.",
-            "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
+            "Auto-merging a.txt\r\nCONFLICT (content): Merge conflict in a.txt\r\nAutomatic merge failed; fix conflicts and then commit the result.\nFrom " + Path.Combine(_pullRoot, "remote") + "\n   " + baseShort + ".." + remoteShort + "  master     -> origin/master Repository is mid-merge. Resolve the conflicts in the working tree and commit, or back out.",
+            null,
+            new GitHint(GitHintKey.OperationInProgress));
     }
 
     // Sink 2, StageHunksAsync load copy: hunkIds on an untracked file fail in LoadFileDiffAsync and are copied as is.
@@ -261,8 +264,9 @@ public class GitHintSinkGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.PathNotFound,
-            "The following paths are not tracked and do not exist on disk: \"nope.txt\". Nothing was committed.",
-            "Paths must be repo-relative and inside the repository root. Call Git(reason: \"<why you call this>\", operation: status) to list changed and untracked paths, then retry with exact names.");
+            "The following paths are not tracked and do not exist on disk: \"nope.txt\". Nothing was committed. Paths must be repo-relative and inside the repository root; retry with exact names.",
+            null,
+            new GitHint(GitHintKey.PathNotFound));
     }
 
     // Sink 5, StageHunksAsync HunkStale from IndexEntryChangedMessageAsync: the index changes after the hunk diff is loaded.
@@ -307,7 +311,7 @@ public class GitHintSinkGoldenTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail)
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "setup: the call must be refused");
         using (Assert.EnterMultipleScope())
@@ -315,6 +319,7 @@ public class GitHintSinkGoldenTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 

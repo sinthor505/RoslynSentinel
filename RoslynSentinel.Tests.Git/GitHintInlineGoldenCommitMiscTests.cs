@@ -76,8 +76,9 @@ public class GitHintInlineGoldenCommitMiscTests
         AssertGolden(
             result,
             GitErrorCodes.HookRejected,
-            "git commit failed: the hook says no Staging already ran; the index now holds 1 staged paths. Call Git(reason: \"<why you call this>\", operation: unstage) to undo.",
-            "The text above ends with the hook's own output. Fix what the hook reports and commit again; the hooks live in .git/hooks, or in the directory named by core.hooksPath.");
+            "git commit failed: the hook says no Staging already ran; the index now holds 1 staged paths.\nFix what the hook reports (its output is in this message) and commit again; the hooks live in .git/hooks, or in the directory named by core.hooksPath.",
+            null,
+            new GitHint(GitHintKey.CommitLeftStaged));
     }
 
     // GitService.InProgressAdviceAsync rebase/am branch: a commit attempted while a conflicting rebase is in progress.
@@ -107,8 +108,9 @@ public class GitHintInlineGoldenCommitMiscTests
         AssertGolden(
             result,
             GitErrorCodes.OperationInProgress,
-            "git commit failed: U\ta.txt\nerror: Committing is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: Exiting because of an unresolved conflict. Repository is mid-rebase. This tool cannot continue it; call Git(reason: \"<why you call this>\", operation: abort) to back out (the branch returns to its pre-rebase state), or finish it in the shell.",
-            "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
+            "git commit failed: U\ta.txt\nerror: Committing is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: Exiting because of an unresolved conflict. Repository is mid-rebase. Continuing it is not offered here; finish it in the shell, or back out (the branch returns to its pre-rebase state).",
+            null,
+            new GitHint(GitHintKey.OperationInProgress));
     }
 
     // GitService.InProgressAdviceAsync default branch (revert, merge, cherry-pick): a conflicting revert leaves the repo mid-revert.
@@ -139,8 +141,9 @@ public class GitHintInlineGoldenCommitMiscTests
             + "hint: You can instead skip this commit with \"git revert --skip\".\n"
             + "hint: To abort and get back to the state before \"git revert\",\n"
             + "hint: run \"git revert --abort\".\n"
-            + "hint: Disable this message with \"git config set advice.mergeConflict false\" Repository is mid-revert. Resolve the conflicts and commit, or call Git(reason: \"<why you call this>\", operation: abort) to back out.",
-            "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
+            + "hint: Disable this message with \"git config set advice.mergeConflict false\" Repository is mid-revert. Resolve the conflicts in the working tree and commit, or back out.",
+            null,
+            new GitHint(GitHintKey.OperationInProgress));
     }
 
     // GitService.CheckoutAsync: branchName missing, so the Error text carries the Git call for checkout in its middle.
@@ -160,7 +163,7 @@ public class GitHintInlineGoldenCommitMiscTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail)
+    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
         Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
@@ -168,6 +171,7 @@ public class GitHintInlineGoldenCommitMiscTests
             Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
             Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
             Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }
 }

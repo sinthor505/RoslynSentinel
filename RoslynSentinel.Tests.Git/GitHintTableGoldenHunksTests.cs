@@ -231,8 +231,9 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.IndexLocked,
-            "git commit failed: fatal: Unable to create '" + indexLockPath.Replace('\\', '/') + "': File exists.\n\nAnother git process seems to be running in this repository, or the lock file may be stale",
-            "Another git process holds " + _repoDir.Replace('\\', '/') + "/.git\\index.lock. Wait for it to finish and retry the commit; if no git process is running, the lock is stale and deleting that file clears it.");
+            "git commit failed: fatal: Unable to create '" + indexLockPath.Replace('\\', '/') + "': File exists.\n\nAnother git process seems to be running in this repository, or the lock file may be stale"
+            + "\nAnother git process holds " + _repoDir.Replace('\\', '/') + "/.git\\index.lock. Wait for it to finish and retry the commit; if no git process is running, the lock is stale and deleting that file clears it.",
+            null);
     }
 
     [Test]
@@ -261,8 +262,8 @@ public class GitHintTableGoldenHunksTests
         AssertGolden(
             result,
             GitErrorCodes.HookRejected,
-            "git commit failed: the hook says no",
-            "The text above ends with the hook's own output. Fix what the hook reports and commit again; the hooks live in .git/hooks, or in the directory named by core.hooksPath.");
+            "git commit failed: the hook says no\nFix what the hook reports (its output is in this message) and commit again; the hooks live in .git/hooks, or in the directory named by core.hooksPath.",
+            null);
     }
 
     [Test]

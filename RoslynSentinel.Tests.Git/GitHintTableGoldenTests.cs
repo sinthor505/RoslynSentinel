@@ -65,8 +65,9 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.PathNotFound,
-            "The following paths are not tracked and do not exist on disk: \"missing.txt\". Nothing was staged.",
-            "Paths must be repo-relative and inside the repository root. Call Git(reason: \"<why you call this>\", operation: status) to list changed and untracked paths, then retry with exact names.");
+            "The following paths are not tracked and do not exist on disk: \"missing.txt\". Nothing was staged. Paths must be repo-relative and inside the repository root; retry with exact names.",
+            null,
+            new GitHint(GitHintKey.PathNotFound));
     }
 
     [Test]
@@ -85,8 +86,8 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.IgnoredPath,
-            "The following paths are ignored by .gitignore: \"ignored/file.txt\". The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to stage them. Nothing was staged.",
-            "Remove the ignored entries from paths, or un-ignore them in .gitignore, then retry. This tool never force-adds ignored files.");
+            "The following paths are ignored by .gitignore: \"ignored/file.txt\". git add -f is not offered, so ignored files are never force-added. Remove them from the list or un-ignore them in .gitignore to stage them, then retry. Nothing was staged.",
+            null);
     }
 
     [Test]
@@ -102,8 +103,9 @@ public class GitHintTableGoldenTests
         AssertGolden(
             result,
             GitErrorCodes.NothingToCommit,
-            "git commit failed: On branch " + branch + "\r\nnothing to commit, working tree clean",
-            "Stage changes first with Git(reason: \"<why you call this>\", operation: stage, paths: \"...\"), or pass paths/scope on the commit call. Call Git(reason: \"<why you call this>\", operation: status) to see what changed.");
+            "git commit failed: On branch " + branch + "\r\nnothing to commit, working tree clean\nNothing is staged; paths or scope on the commit call also select what to commit.",
+            null,
+            new GitHint(GitHintKey.NothingToCommit));
     }
 
     [Test]
@@ -133,8 +135,9 @@ public class GitHintTableGoldenTests
             + "hint: You can instead skip this commit with \"git revert --skip\".\n"
             + "hint: To abort and get back to the state before \"git revert\",\n"
             + "hint: run \"git revert --abort\".\n"
-            + "hint: Disable this message with \"git config set advice.mergeConflict false\" Repository is mid-revert. Resolve the conflicts and commit, or call Git(reason: \"<why you call this>\", operation: abort) to back out.",
-            "Call Git(reason: \"<why you call this>\", operation: abort) to back out of the in-progress operation, or resolve the conflicts in the working tree and commit.");
+            + "hint: Disable this message with \"git config set advice.mergeConflict false\" Repository is mid-revert. Resolve the conflicts in the working tree and commit, or back out.",
+            null,
+            new GitHint(GitHintKey.OperationInProgress));
     }
 
     [Test]

@@ -2074,15 +2074,16 @@ public class GitEngine : IGitOperations
         return op switch
         {
             null => "",
-            "rebase" or "am" => $" Repository is mid-{op}. This tool cannot continue it; call {GitHintTokens.Inline(GitTextHintKey.GitAbortCall)} to back out (the branch returns to its pre-{op} state), or finish it in the shell.",
-            _ => $" Repository is mid-{op}. Resolve the conflicts and commit, or call {GitHintTokens.Inline(GitTextHintKey.GitAbortCall)} to back out.",
+            "rebase" or "am" => $" Repository is mid-{op}. Continuing it is not offered here; finish it in the shell, or back out (the branch returns to its pre-{op} state).",
+            _ => $" Repository is mid-{op}. Resolve the conflicts in the working tree and commit, or back out.",
         };
     }
 
     /// <summary>
     /// Appends the mid-operation advice to a failed <paramref name="result"/> and, when the repository
     /// really is mid-operation, classifies it as <see cref="GitErrorCodes.OperationInProgress"/> unless a
-    /// more specific kind was already set. No-op when nothing is in progress.
+    /// more specific kind was already set, and appends the in-progress fact after the result's other facts.
+    /// No-op when nothing is in progress.
     /// </summary>
     private async Task<T> AppendInProgressAsync<T>(T result, string gitRoot, CancellationToken cancellationToken) where T : GitResult
     {
@@ -2092,14 +2093,7 @@ public class GitEngine : IGitOperations
 
         result.Error += advice;
         result.ErrorKind ??= GitErrorCodes.OperationInProgress;
-        // A hint whose slot is ErrorDetail renders into ErrorDetail at the tool boundary, so it counts as "already set" exactly as a text did.
-        var hints = result.Hints is null ? new List<GitTextHint>() : new List<GitTextHint>(result.Hints);
-        if (result.ErrorDetail is null && !hints.Any(h => GitHintKeySlots.Of(h.Key) == GitHintSlot.ErrorDetail))
-            hints.Add(new GitTextHint(GitTextHintKey.OperationInProgress));
-        // The advice carries the abort call as an Inline token; the hint (slot Inline, never ErrorDetail) renders it at the tool boundary.
-        hints.Add(new GitTextHint(GitTextHintKey.GitAbortCall));
-        result.Hints = hints;
-        return result;
+        return WithFact(result, new GitHint(GitHintKey.OperationInProgress));
     }
 
     /// <summary>
@@ -2936,8 +2930,8 @@ public class GitEngine : IGitOperations
                             {
                                 IsError = true,
                                 ErrorKind = GitErrorCodes.PathNotFound,
-                                Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
-                                Error = $"{error}. Nothing was staged."
+                                Facts = [new GitHint(GitHintKey.PathNotFound)],
+                                Error = $"{error}. Nothing was staged. {GitMessages.RepoRelativePaths}"
                             };
                         }
                     }
@@ -2954,8 +2948,8 @@ public class GitEngine : IGitOperations
                         {
                             IsError = true,
                             ErrorKind = GitErrorCodes.PathNotFound,
-                            Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
-                            Error = $"The following paths are not tracked and do not exist on disk: {missingList}. Nothing was staged."
+                            Facts = [new GitHint(GitHintKey.PathNotFound)],
+                            Error = $"The following paths are not tracked and do not exist on disk: {missingList}. Nothing was staged. {GitMessages.RepoRelativePaths}"
                         };
                     }
 
@@ -2995,8 +2989,7 @@ public class GitEngine : IGitOperations
                             {
                                 IsError = true,
                                 ErrorKind = GitErrorCodes.IgnoredPath,
-                                Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
-                                Error = $"The following paths are ignored by .gitignore: {ignoredNames}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to stage them. Nothing was staged."
+                                Error = GitMessages.IgnoredPaths(ignoredNames, "stage", "Nothing was staged.")
                             };
                         }
 
@@ -3013,8 +3006,7 @@ public class GitEngine : IGitOperations
                                 {
                                     IsError = true,
                                     ErrorKind = GitErrorCodes.IgnoredPath,
-                                    Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
-                                    Error = $"The following paths are ignored by .gitignore: {ignoredList}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to stage them. Nothing was staged."
+                                    Error = GitMessages.IgnoredPaths(ignoredList, "stage", "Nothing was staged.")
                                 };
                             }
                         }
@@ -3122,9 +3114,10 @@ public class GitEngine : IGitOperations
                     return new GitCommitResult
                     {
                         IsError = true,
+                        Facts = [new GitHint(GitHintKey.AmendPublished)],
                         Error = $"HEAD is already contained in its upstream '{containingUpstream}', so amending it would rewrite published history, " +
-                                "and this tool does not expose force-push (the branch would diverge from the remote). " +
-                                "Make a new commit instead, or use operation=revert to undo the pushed commit. Nothing was amended."
+                                "and force-push is not offered (the branch would diverge from the remote). " +
+                                "Make a new commit instead. Nothing was amended."
                     };
                 }
             }
@@ -3151,8 +3144,8 @@ public class GitEngine : IGitOperations
                         {
                             IsError = true,
                             ErrorKind = GitErrorCodes.PathNotFound,
-                            Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
-                            Error = $"{error}. Nothing was committed."
+                            Facts = [new GitHint(GitHintKey.PathNotFound)],
+                            Error = $"{error}. Nothing was committed. {GitMessages.RepoRelativePaths}"
                         };
                     }
                 }
@@ -3171,8 +3164,8 @@ public class GitEngine : IGitOperations
                     {
                         IsError = true,
                         ErrorKind = GitErrorCodes.PathNotFound,
-                        Hints = [new GitTextHint(GitTextHintKey.PathNotFound)],
-                        Error = $"The following paths are not tracked and do not exist on disk: {missingList}. Nothing was committed."
+                        Facts = [new GitHint(GitHintKey.PathNotFound)],
+                        Error = $"The following paths are not tracked and do not exist on disk: {missingList}. Nothing was committed. {GitMessages.RepoRelativePaths}"
                     };
                 }
 
@@ -3190,8 +3183,7 @@ public class GitEngine : IGitOperations
                         {
                             IsError = true,
                             ErrorKind = GitErrorCodes.IgnoredPath,
-                            Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
-                            Error = $"The following paths are ignored by .gitignore: {ignoredNames}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to commit them. Nothing was committed."
+                            Error = GitMessages.IgnoredPaths(ignoredNames, "commit", "Nothing was committed.")
                         };
                     }
 
@@ -3210,8 +3202,7 @@ public class GitEngine : IGitOperations
                             {
                                 IsError = true,
                                 ErrorKind = GitErrorCodes.IgnoredPath,
-                                Hints = [new GitTextHint(GitTextHintKey.IgnoredPath)],
-                                Error = $"The following paths are ignored by .gitignore: {ignoredList}. The tool has no -f flag to force-add them. Remove them from the list or un-ignore them in .gitignore to commit them. Nothing was committed."
+                                Error = GitMessages.IgnoredPaths(ignoredList, "commit", "Nothing was committed.")
                             };
                         }
                     }
@@ -3227,7 +3218,7 @@ public class GitEngine : IGitOperations
                         if (addLockPath is not null)
                         {
                             addFailed.ErrorKind = GitErrorCodes.IndexLocked;
-                            addFailed.Hints = [new GitTextHint(GitTextHintKey.IndexLocked, new GitHintFacts { LockPath = addLockPath })];
+                            addFailed.Error += "\n" + GitMessages.IndexLocked(addLockPath);
                         }
                         return addFailed;
                     }
@@ -3240,7 +3231,7 @@ public class GitEngine : IGitOperations
                 // For scope=all or scope=tracked, pre-stage as requested
                 var stageResult = await StageAsync(gitRoot, explicitScope, paths, cancellationToken);
                 if (stageResult.IsError)
-                    return new GitCommitResult { IsError = true, Error = stageResult.Error, Hints = HintsForErrorOnlyCopy(stageResult.Hints), Facts = stageResult.Facts };
+                    return new GitCommitResult { IsError = true, Error = stageResult.Error, Facts = stageResult.Facts };
             }
 
             // Default on (git config roslynsentinel.inProcessCommit=false turns it off): a plain new commit made in process through the compare-and-swap primitive, with no git process.
@@ -3307,7 +3298,7 @@ public class GitEngine : IGitOperations
                 {
                     // The staged file list through the seam (one entry per path, as the old `diff --cached --name-only` printed); a failed read counts 0, as before.
                     var stagedCount = (await Task.Run(() => _gitReader.GetNameStatus(gitRoot, "staged", null, GitProcessTimeout), cancellationToken))?.Count ?? 0;
-                    failureNote = $" Staging already ran; the index now holds {stagedCount} staged paths. Call {GitHintTokens.Inline(GitTextHintKey.GitUnstageCall)} to undo.";
+                    failureNote = $" Staging already ran; the index now holds {stagedCount} staged paths.";
                 }
 
                 var failed = new GitCommitResult { IsError = true, Error = $"git commit failed: {errorText}{failureNote}" };
@@ -3323,7 +3314,7 @@ public class GitEngine : IGitOperations
                 if (indexLockPath is not null)
                 {
                     failed.ErrorKind = GitErrorCodes.IndexLocked;
-                    failed.Hints = [new GitTextHint(GitTextHintKey.IndexLocked, new GitHintFacts { LockPath = indexLockPath })];
+                    failed.Error += "\n" + GitMessages.IndexLocked(indexLockPath);
                 }
                 // Hook rejection, tested before the NothingToCommit fallback (an empty index plus a rejecting pre-commit hook would
                 // otherwise send the caller to stage). git prints nothing of its own when a hook declines, so the signal is structural
@@ -3338,17 +3329,17 @@ public class GitEngine : IGitOperations
                     && !(nothingStaged && IsGitNothingToCommitText(commitRaw.Stdout, commitRaw.Stderr)))
                 {
                     failed.ErrorKind = GitErrorCodes.HookRejected;
-                    failed.Hints = [new GitTextHint(GitTextHintKey.HookRejected)];
+                    failed.Error += "\nFix what the hook reports (its output is in this message) and commit again; the hooks live in .git/hooks, or in the directory named by core.hooksPath.";
                 }
                 else if (nothingStaged)
                 {
                     failed.ErrorKind = GitErrorCodes.NothingToCommit;
-                    failed.Hints = [new GitTextHint(GitTextHintKey.NothingToCommit)];
+                    failed.Error += "\nNothing is staged; paths or scope on the commit call also select what to commit.";
+                    failed = WithFact(failed, new GitHint(GitHintKey.NothingToCommit));
                 }
 
-                // failureNote (set only when stagedUntrackedFiles) carries the unstage call as an Inline token.
                 if (stagedUntrackedFiles)
-                    failed = WithHint(failed, new GitTextHint(GitTextHintKey.GitUnstageCall));
+                    failed = WithFact(failed, new GitHint(GitHintKey.CommitLeftStaged));
 
                 return await AppendInProgressAsync(failed, gitRoot, cancellationToken);
             }
@@ -3548,7 +3539,8 @@ public class GitEngine : IGitOperations
                 return new GitStatusResult
                 {
                     IsError = true,
-                    Error = "Nothing to abort: no merge, rebase, cherry-pick, revert or am is in progress. Call status to see the current state. Nothing was changed."
+                    Facts = [new GitHint(GitHintKey.NothingToAbort)],
+                    Error = "Nothing to abort: no merge, rebase, cherry-pick, revert or am is in progress. Nothing was changed."
                 };
             }
 

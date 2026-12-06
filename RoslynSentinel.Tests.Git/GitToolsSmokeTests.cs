@@ -1434,6 +1434,7 @@ public class GitToolsSmokeTests
         Assert.That(!result.IsError, Is.False, "amending a commit already contained in its upstream must be refused");
         Assert.That(result.ErrorData?.Message, Does.Contain("upstream"), "error must explain the upstream reason");
         Assert.That(result.ErrorData?.Message, Does.Contain("Nothing was amended"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.AmendPublished) }));
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(headBefore), "HEAD must not be rewritten");
     }
 
@@ -1494,6 +1495,7 @@ public class GitToolsSmokeTests
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.Message, Does.Contain("Nothing to abort"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.NothingToAbort) }));
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(headBefore));
     }
 
@@ -1538,7 +1540,8 @@ public class GitToolsSmokeTests
         var pull = await _gitRemote.GitRemoteTool(reason: "conflicting pull", GitRemoteOperation.pull, rebase: rebase);
 
         Assert.That(!pull.IsError, Is.False, "fixture must produce a conflict");
-        Assert.That(pull.ErrorData?.Message, Does.Contain("mid-" + expectedState).And.Contain("operation: abort"));
+        Assert.That(pull.ErrorData?.Message, Does.Contain("mid-" + expectedState).And.Contain("back out"));
+        Assert.That(pull.Facts, Does.Contain(new GitHint(GitHintKey.OperationInProgress)));
         var during = (GitStatusResult)(await _gitTools.GitTool(reason: "status mid-pull", GitOperation.status)).SuccessData!;
         Assert.That(during.InProgress, Is.EqualTo(expectedState));
 
@@ -1565,7 +1568,8 @@ public class GitToolsSmokeTests
         var revert = await _gitTools.GitTool(reason: "conflicting revert", GitOperation.revert, @ref: v2);
 
         Assert.That(!revert.IsError, Is.False, "reverting v2 under v3 must conflict");
-        Assert.That(revert.ErrorData?.Message, Does.Contain("mid-revert").And.Contain("operation: abort"));
+        Assert.That(revert.ErrorData?.Message, Does.Contain("mid-revert").And.Contain("back out"));
+        Assert.That(revert.Facts, Does.Contain(new GitHint(GitHintKey.OperationInProgress)));
         var abort = await _gitTools.GitTool(reason: "abort conflicting revert", GitOperation.abort);
 
         Assert.That(!abort.IsError, Is.True, abort.ErrorData?.Message);
@@ -1707,8 +1711,8 @@ public class GitToolsSmokeTests
 
         AssertCoded(result, "GitPathNotFound");
         Assert.That(result.ErrorData?.Message, Does.Contain("missing.txt"));
-        Assert.That(result.ErrorData?.Detail, Does.Contain("Git("));
-        Assert.That(result.ErrorData?.Detail, Does.Contain("operation: status"));
+        Assert.That(result.ErrorData?.Message, Does.Contain("retry with exact names"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.PathNotFound) }));
     }
 
     [Test]
@@ -1766,7 +1770,7 @@ public class GitToolsSmokeTests
 
         AssertCoded(stage, "GitIgnoredPath");
         AssertCoded(commit, "GitIgnoredPath");
-        Assert.That(stage.ErrorData?.Detail, Does.Contain(".gitignore"));
+        Assert.That(stage.ErrorData?.Message, Does.Contain(".gitignore"));
         Assert.That(StagedPaths(), Is.Empty);
     }
 
@@ -1778,8 +1782,7 @@ public class GitToolsSmokeTests
         var result = await _gitTools.GitTool(reason: "commit with empty index", GitOperation.commit, message: "empty");
 
         AssertCoded(result, "GitNothingToCommit");
-        Assert.That(result.ErrorData?.Detail, Does.Contain("Git("));
-        Assert.That(result.ErrorData?.Detail, Does.Contain("operation: stage"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.NothingToCommit) }));
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(headBefore));
     }
 
@@ -1806,7 +1809,7 @@ public class GitToolsSmokeTests
 
         AssertCoded(result, "GitOperationInProgress");
         Assert.That(result.ErrorData?.Message, Does.Contain("mid-revert"));
-        Assert.That(result.ErrorData?.Detail, Does.Contain("operation: abort"));
+        Assert.That(result.Facts, Does.Contain(new GitHint(GitHintKey.OperationInProgress)));
     }
 
     [Test]
