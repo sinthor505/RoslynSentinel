@@ -1,6 +1,6 @@
 # Plan: let schema and echo test fixtures run in parallel, and fail the build's tests on an unguarded process-wide write
 
-**Status:** IN PROGRESS 2026-12-05. Steps 1-12 done (2adb7438, e5e189c4, 1189b2bc, 13fd4fb2, ff86f4a3, 822ad21e, 65adc94c, 4c83e86f, 88de7e76, bda94f35, af851b71).
+**Status:** IN PROGRESS 2026-12-05. Steps 1-14 done (2adb7438, e5e189c4, 1189b2bc, 13fd4fb2, ff86f4a3, 822ad21e, 65adc94c, 4c83e86f, 88de7e76, bda94f35, af851b71, df8e5aa0, 4171ba29).
 
 ## Problem
 
@@ -324,6 +324,7 @@ turns out to test `Configure` or env resolution is a RESCOPE.
 
 ### Step 13 - Echo settings from DI
 
+- Done: df8e5aa0
 - Files: RoslynSentinel.Server.Advanced/ToolCallEchoSettings.cs (new),
   RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs,
   RoslynSentinel.Tests.Server/ToolCallEchoSettingsTests.cs (new).
@@ -339,6 +340,7 @@ turns out to test `Configure` or env resolution is a RESCOPE.
 
 ### Step 14 - Free the three echo fixtures
 
+- Done: 4171ba29
 - Files: RoslynSentinel.Tests.Server/HaltStampFilterTests.cs (register at :91), RelativePathInputAuditTests.cs (:74),
   ToolArgumentCaseNormalizationTests.cs (:85).
 - Depends on: 13. Effect: text-neutral. Lane: implementer. Effort: S
