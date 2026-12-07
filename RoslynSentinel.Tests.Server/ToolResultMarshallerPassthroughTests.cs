@@ -160,7 +160,6 @@ public class ToolResultMarshallerPassthroughTests
                 TotalRecords = 300,
                 HasMoreData = true,
                 NextOffset = 50,
-                WorkspaceVersion = 7,
                 StatusMessage = "300 matches across 300 files.",
                 WarningDetails = "caf\u00e9 <warn> & 'q'",
             });
@@ -189,7 +188,6 @@ public class ToolResultMarshallerPassthroughTests
             {
                 IsError = false,
                 SuccessData = new DocumentEditResult(EditOutcome.Modified, "RoslynSentinel.Common/Foo.cs", "change-abc123", isCommitted: true),
-                WorkspaceVersion = 9,
             });
 
         [McpServerTool(Name = "FixtureBuild")]

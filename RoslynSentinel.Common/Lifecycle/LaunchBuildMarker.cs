@@ -130,7 +130,8 @@ public static class LaunchBuildMarker
     }
 
     /// <summary>
-    /// Value for the response envelope's <c>LaunchWarning</c>: the hint once per process, only when the current
+    /// Value the server stamps onto a response body under "launchWarning" (done by TransportStamp in
+    /// RoslynSentinel.Server.Advanced; plain text because Common cannot reference it): the hint once per process, only when the current
     /// launch's build failed or its source pull failed, and this is a server process. Null otherwise (the flag is not
     /// consumed in those cases).
     /// </summary>

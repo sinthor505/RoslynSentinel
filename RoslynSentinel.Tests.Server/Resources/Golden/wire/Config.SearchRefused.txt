@@ -1,2 +1,2 @@
 isError=true
-{"isError":true,"errorData":{"errorCode":"ConfigurationInvalid","message":"The server\u0027s startup configuration has 1 problem(s). McpServerStatus lists them.","structuredDetail":[{"kind":"UnknownFlag","flag":"--golden-probe-unknown-flag"}]},"findings":[],"hasMoreData":false}
+{"isError":true,"errorData":{"errorCode":"ConfigurationInvalid","message":"The server\u0027s startup configuration has 1 problem(s). McpServerStatus lists them.","structuredDetail":[{"kind":"UnknownFlag","flag":"--golden-probe-unknown-flag"}]},"findings":[],"hasMoreData":false,"workspaceVersion":0}

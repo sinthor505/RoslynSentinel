@@ -467,7 +467,7 @@ public class WorkspaceBuildTestService
                 buildResult, new BuildProjection(maxDetails, includeOutput, includeWarnings), transitiveDependencies);
 
             // includeOutput=true asks for the tails even from a clean build, so only strip them otherwise.
-            var buildToolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = includeOutput ? projected : WithoutTailsWhenClean(projected), WorkspaceVersion = _workspaceManager.WorkspaceVersion };
+            var buildToolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = includeOutput ? projected : WithoutTailsWhenClean(projected) };
             var buildSummary = SummarizeBuild(buildResult);
             if (buildResult.Outcome == BuildOutcome.Failed)
             {
@@ -554,7 +554,7 @@ public class WorkspaceBuildTestService
             if (!testRunResult.RanToCompletion)
             {
                 var incompleteMessage = IncompleteRunMessage(testRunResult.Detail);
-                return new SentinelCallToolResult<object>() { IsError = true, SuccessData = projected, ErrorData = new ResultError(ToolErrorCode.TestRunIncomplete, incompleteMessage), StatusMessage = incompleteMessage, WorkspaceVersion = _workspaceManager.WorkspaceVersion };
+                return new SentinelCallToolResult<object>() { IsError = true, SuccessData = projected, ErrorData = new ResultError(ToolErrorCode.TestRunIncomplete, incompleteMessage), StatusMessage = incompleteMessage };
             }
 
             var failedRows = testRunResult.Results.Where(r => r.Outcome == TestOutcome.Failed).ToList();
@@ -574,7 +574,7 @@ public class WorkspaceBuildTestService
                 statusMessage += " " + FullTestMarkerStore.Describe(stale, now);
             }
 
-            var toolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = WithoutTailsWhenClean(projected), TotalRecords = testRunResult.FailedCount, WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = statusMessage, ListSummary = SummarizeListResult.Build(failedRows, TestClassOf) };
+            var toolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = WithoutTailsWhenClean(projected), TotalRecords = testRunResult.FailedCount, StatusMessage = statusMessage, ListSummary = SummarizeListResult.Build(failedRows, TestClassOf) };
             var finalResult = toolResult with { StatusMessage = statusMessage };
 
             // The unprojected rows (full messages, stack traces, Output) are stored by the marshaller under

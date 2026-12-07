@@ -385,7 +385,6 @@ public class WorkspaceReadNavigationService
                             {
                                 new Finding("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
                             },
-                            WorkspaceVersion = _workspaceManager.WorkspaceVersion,
                         };
                     }
 
@@ -445,7 +444,6 @@ public class WorkspaceReadNavigationService
                     Source = methodSource,
                     Attributes = attributes
                 },
-                WorkspaceVersion = _workspaceManager.WorkspaceVersion,
             };
         }
         catch (Exception ex)
@@ -532,7 +530,6 @@ public class WorkspaceReadNavigationService
                 },
                 Findings = readFindings,
                 Paging = paging,
-                WorkspaceVersion = _workspaceManager.WorkspaceVersion
             };
         }
         catch (Exception ex)
@@ -1306,7 +1303,7 @@ public class WorkspaceReadNavigationService
                     warnings.Add(recoveryHint);
                 }
                 var justTripped = _workspaceManager.RecordSearchOutcome(0); // TODO: ForZeroHitSearch takes one isRegex flag, so a query that is both a valid regex and a literal (e.g. a+b) gets only the regex match; add a literal-and-regex overload.
-                var emptyResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(literalResults, regexResults, regexOverlapCount, regexPatternValid), TotalRecords = 0, WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = string.Join(" ", warnings) };
+                var emptyResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(literalResults, regexResults, regexOverlapCount, regexPatternValid), TotalRecords = 0, StatusMessage = string.Join(" ", warnings) };
                 return emptyResult with { IsError = false, WarningDetails = null, Findings = [.. (justTripped ? new[] { new Finding("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning) } : Array.Empty<Finding>()), .. NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!))] };
             }
             else if (totalMatchCount > returnedMatchCount)
@@ -1324,7 +1321,7 @@ public class WorkspaceReadNavigationService
             var summaryMessage = totalMatchCount > returnedMatchCount
                 ? $"{returnedMatchCount} of {totalMatchCount} matches returned across {matchSummary.FileCount} file{(matchSummary.FileCount == 1 ? "" : "s")}."
                 : matchSummary.ToSummaryMessage("match");
-            var searchResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = payload, TotalRecords = totalMatchCount, HasMoreData = totalMatchCount > returnedMatchCount, WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = summaryMessage + (hiddenHint.Length > 0 ? " " + hiddenHint : string.Empty), ListSummary = matchSummary };
+            var searchResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = payload, TotalRecords = totalMatchCount, HasMoreData = totalMatchCount > returnedMatchCount, StatusMessage = summaryMessage + (hiddenHint.Length > 0 ? " " + hiddenHint : string.Empty), ListSummary = matchSummary };
             return searchResult with { WarningDetails = warning };
         }
         catch (Exception ex)

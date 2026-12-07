@@ -720,7 +720,7 @@ public class RefactoringStructuralService
             var enumReplaceApply = await ValidateAndApplyAsync(enumReplaceChanges, $"Replaced '{memberName}' in enum '{replaceEnumName}'.", "Member", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken);
             if (enumReplaceApply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = enumReplaceApply.Error };
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(enumReplaceApply, [filePathResolved], $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}."), WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}." };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(enumReplaceApply, [filePathResolved], $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}."), StatusMessage = $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}." };
         }
 
         var result = await _memberEditEngine.ReplaceMemberWithAdditionsAsync(filePathResolved, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
@@ -731,7 +731,7 @@ public class RefactoringStructuralService
         if (apply.Error is not null)
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
         var replaceAddedClause = AddedMembersClause(result.Message);
-        var replaceEnvelope = new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}."), WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}." };
+        var replaceEnvelope = new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}."), StatusMessage = $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}." };
         return replaceEnvelope with { WarningDetails = result.Warnings is { Count: > 0 } ? string.Join(" ", result.Warnings) : null };
     }
 
@@ -904,7 +904,7 @@ public class RefactoringStructuralService
             recordEffects: RecordAddedEffect(MemberEditEffectFacts.DescribeAdded(newMemberSource, namespaceName, isEnumMember: false), filePathResolved));
         if (topLevelApply.Error is not null)
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = topLevelApply.Error };
-        return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(topLevelApply, [filePathResolved], topLevelDescription, validated: true), WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = topLevelDescription };
+        return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(topLevelApply, [filePathResolved], topLevelDescription, validated: true), StatusMessage = topLevelDescription };
     }
 
     private async Task<SentinelCallToolResult<object>> MemberAddEnumMemberAsync(
@@ -963,7 +963,7 @@ public class RefactoringStructuralService
             recordEffects: RecordAddedEffect(MemberEditEffectFacts.DescribeAdded(newMemberSource, EditEffectNames.SimpleName(containerName), isEnumMember: true), filePathResolved));
         if (enumAddApply.Error is not null)
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = enumAddApply.Error };
-        return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(enumAddApply, [filePathResolved], enumAddDescription, validated: true), WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = enumAddDescription };
+        return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(enumAddApply, [filePathResolved], enumAddDescription, validated: true), StatusMessage = enumAddDescription };
     }
 
     private async Task<SentinelCallToolResult<object>> MemberAddToContainerAsync(
@@ -1033,7 +1033,7 @@ public class RefactoringStructuralService
         var addApply = await ValidateAndApplyAsync(addChanges, description, operationName, dryRun, returnDiff || dryRun, cancellationToken: cancellationToken, recordEffects: recordEffects);
         if (addApply.Error is not null)
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = addApply.Error };
-        return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(addApply, [filePathResolved], description), WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = description };
+        return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(addApply, [filePathResolved], description), StatusMessage = description };
     }
 
     /// <summary>
@@ -1279,7 +1279,7 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary };
             }
 
-            return new SentinelCallToolResult<AppliedChangeSummary> { IsError = false, SuccessData = summary, WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = description };
+            return new SentinelCallToolResult<AppliedChangeSummary> { IsError = false, SuccessData = summary, StatusMessage = description };
         }
         catch (Exception ex)
         {

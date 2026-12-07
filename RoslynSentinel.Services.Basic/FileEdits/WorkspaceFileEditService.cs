@@ -824,7 +824,6 @@ public class WorkspaceFileEditService
                     SuccessData = rangeData,
                     HasMoreData = to < totalLines,
                     StatusMessage = statusMessage,
-                    WorkspaceVersion = _workspaceManager.WorkspaceVersion,
                 };
             }
 
@@ -865,7 +864,6 @@ public class WorkspaceFileEditService
                 SuccessData = wholeData,
                 HasMoreData = false,
                 StatusMessage = statusMessage,
-                WorkspaceVersion = _workspaceManager.WorkspaceVersion,
             };
         }
         catch (Exception ex)
@@ -1034,7 +1032,6 @@ public class WorkspaceFileEditService
                     Findings = sliceMixedEol is null ? readFindings : [.. readFindings, new Finding("ReadFile", sliceMixedEol)],
                     HasMoreData = to < totalLines,
                     StatusMessage = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null,
-                    WorkspaceVersion = _workspaceManager.WorkspaceVersion,
                 };
             }
 
@@ -1075,7 +1072,6 @@ public class WorkspaceFileEditService
                     Findings = mixedEol is null ? readFindings : [.. readFindings, new Finding("ReadFile", mixedEol)],
                     HasMoreData = false,
                     StatusMessage = $"File is {totalLines} lines ({textChars} chars), over the inline limit: the first part is returned and the rest is stored (see largeResult). For a structure overview call {ToolCallHint.Call("GetFileOutline")}; for a slice call {ToolCallHint.Call("ReadFile", ("startLine", "1"), ("endLine", "200"))}." + (statusNote is null ? string.Empty : " " + statusNote),
-                    WorkspaceVersion = _workspaceManager.WorkspaceVersion,
                 };
             }
 
@@ -1086,7 +1082,6 @@ public class WorkspaceFileEditService
                 Findings = mixedEol is null ? readFindings : [.. readFindings, new Finding("ReadFile", mixedEol)],
                 HasMoreData = false,
                 StatusMessage = statusNote,
-                WorkspaceVersion = _workspaceManager.WorkspaceVersion,
             };
         }
         catch (Exception ex)

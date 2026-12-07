@@ -127,7 +127,6 @@ public class SymbolNavigationService
                 SuccessData = result,
                 StatusMessage = excluded > 0 ? $"{excluded} test project(s) were excluded because includeTests is false; pass includeTests: true to include them." : null,
                 TotalRecords = result.Count,
-                WorkspaceVersion = _workspaceManager.WorkspaceVersion
             };
         }
         catch (Exception ex)

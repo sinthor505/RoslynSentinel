@@ -297,6 +297,8 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// and the breakers (which refuse without calling next), and ToolError, which copies the body's isError onto
     /// CallToolResult.IsError before the telemetry filter reads it. What each filter does, and how they fit with the result
     /// marshaller: docs/current/references/reference_tool_response_pipeline.md.
+    /// The transport stamp filter (see AddTransportStampFilter) sits directly outside LoopLatch and appends workspaceVersion,
+    /// isServerBinaryStale and launchWarning to every JSON object body.
     /// The error-policy entry (see AddErrorPolicyFilter) is added only when ErrorPolicyOptions.Mode is not Off, directly outside WorkspaceNotLoaded.
     /// </summary>
     // TODO: generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.
@@ -308,7 +310,9 @@ public static class RoslynSentinelServiceExtensionsBasic
         ("ToolCallEcho", AddToolCallEchoFilter),
         ("ToolCallTranscript", AddToolCallTranscriptFilter),
         ("ToolTelemetry", AddToolTelemetryFilter),
-        // Fifth, outside argument validation, so it sees (and can refuse before) the plain-text validation rejections that
+        // Fifth, directly outside LoopLatch, so the transport stamp also covers the refusal bodies LoopLatch rebuilds.
+        ("TransportStamp", AddTransportStampFilter),
+        // Sixth, outside argument validation, so it sees (and can refuse before) the plain-text validation rejections that
         // make up the alternating-argument-error loops, and inside telemetry, so a refusal is counted like any error.
         ("LoopLatch", AddLoopLatchFilter),
         ("ArgumentValidation", AddArgumentValidationFilter),
@@ -991,6 +995,40 @@ public static class RoslynSentinelServiceExtensionsBasic
                 catch (Exception ex)
                 {
                     Debug.WriteLine($"Workspace stale stamp failed: {ex}");
+                }
+
+                return result;
+            }));
+    }
+
+    /// <summary>
+    /// Registers the transport stamp filter (<see cref="TransportStamp"/>): after the inner filters return, appends
+    /// workspaceVersion, isServerBinaryStale and launchWarning to the first text block when its text is a JSON object body.
+    /// Only a stampable body takes the one-shot launch warning. An exception from the stamp is logged and the result is
+    /// returned unstamped; an exception from <c>next</c> propagates unchanged.
+    /// </summary>
+    private static void AddTransportStampFilter(IMcpRequestFilterBuilder filters)
+    {
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+
+                try
+                {
+                    var block = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().FirstOrDefault();
+                    if (block is not null && TransportStamp.CanStamp(block.Text))
+                    {
+                        var workspaceVersion = context.Server.Services?.GetService<IWorkspaceManager>()?.WorkspaceVersion;
+                        block.Text = TransportStamp.Append(
+                            block.Text, workspaceVersion, ServerBinaryStaleness.EnvelopeFlag, LaunchBuildMarker.TakeEnvelopeWarning());
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Transport stamp failed: {ex}");
                 }
 
                 return result;

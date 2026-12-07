@@ -147,7 +147,7 @@ public class RefactoringExtractionDocsService
             // other change bundled into the same write (formatting drift, accessibility changes,
             // whitespace normalization, etc.) -> the caller had no way to know from this tool's own
             // result whether something unexpected also changed.
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true), WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = description };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true), StatusMessage = description };
         }
         catch (Exception ex)
         {
@@ -227,7 +227,7 @@ public class RefactoringExtractionDocsService
                 return new SentinelCallToolResult<object>() { IsError = false, StatusMessage = description, SuccessData = summary };
             }
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary, WorkspaceVersion = _workspaceManager.WorkspaceVersion, StatusMessage = description };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary, StatusMessage = description };
         }
         catch (Exception ex)
         {

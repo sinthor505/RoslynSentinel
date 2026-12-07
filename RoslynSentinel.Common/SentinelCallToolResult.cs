@@ -290,19 +290,6 @@ public interface IFindingsEnvelope
 /// </remarks>
 public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFindingsEnvelope, IDetachedPayloadSource
 {
-    /// <summary>
-    /// <c>true</c> when a newer build of the server's own binaries exists in the repo than the ones this process
-    /// loaded, i.e. the running server is stale (see <see cref="ServerBinaryStaleness"/>). Null - and so omitted
-    /// from the JSON - when the server is current. Call McpServerStatus for which assemblies differ.
-    /// </summary>
-    public bool? IsServerBinaryStale { get; init; } = ServerBinaryStaleness.EnvelopeFlag;
-
-    /// <summary>
-    /// One-shot text, set only on the first envelope after a launch whose build of source HEAD failed and fell back to an
-    /// older build (see <see cref="LaunchBuildMarker"/>). Null - and so omitted - otherwise.
-    /// </summary>
-    public string? LaunchWarning { get; init; } = LaunchBuildMarker.TakeEnvelopeWarning();
-
     // Fails closed: an envelope nobody marked successful is an error, so a construction site that forgets to
     // set a flag reports failure rather than success.
     private bool _isError = true;
@@ -464,18 +451,6 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// argument value). Null when there is nothing noteworthy to flag.
     /// </summary>
     public string? WarningDetails
-    {
-        get; init;
-    }
-
-    /// <summary>
-    /// <see cref="IWorkspaceManager.WorkspaceVersion"/> at the time this result was
-    /// produced. Null when the tool that produced this result doesn't stamp it. Lets a caller
-    /// compare a version fetched by a read tool against one returned by a later write to tell
-    /// whether the workspace changed between the two calls (e.g. a cached line number may no
-    /// longer be valid).
-    /// </summary>
-    public int? WorkspaceVersion
     {
         get; init;
     }

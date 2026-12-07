@@ -440,7 +440,8 @@ public static class ServerBinaryStaleness
     }
 
     /// <summary>
-    /// Value for the response envelope's <c>IsServerBinaryStale</c>: <c>true</c> when stale, otherwise null so the
+    /// Value the server stamps onto a response body under "isServerBinaryStale" (done by TransportStamp in
+    /// RoslynSentinel.Server.Advanced; plain text because Common cannot reference it): <c>true</c> when stale, otherwise null so the
     /// field is omitted from the JSON. Always null outside a server process (entry assembly not RoslynSentinel.Server.*),
     /// so unit tests never scan the repo or see the flag.
     /// </summary>

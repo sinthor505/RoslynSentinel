@@ -47,6 +47,7 @@ public class ToolTelemetryFilterOrderTests
         Assert.That(names[1], Is.EqualTo("ToolCallEcho"), "The echo filter must sit outside every filter that can change the response.");
         Assert.That(names[2], Is.EqualTo("ToolCallTranscript"), "The transcript filter must be third so it wraps ToolError, argument validation and the breakers and logs the corrected IsError.");
         Assert.That(names[3], Is.EqualTo("ToolTelemetry"), "The telemetry filter must be fourth, directly inside the transcript filter, so it wraps ToolError, argument validation and the breakers.");
+        Assert.That(names[names.ToList().IndexOf("TransportStamp") + 1], Is.EqualTo("LoopLatch"), "TransportStamp must sit directly outside LoopLatch, so the stamp also covers the refusal bodies LoopLatch rebuilds.");
         Assert.That(names, Does.Contain("ToolError"));
         Assert.That(host.Services.GetService<ToolTelemetry>(), Is.Not.Null, "AddRoslynSentinelToolsBasic must register the ToolTelemetry singleton.");
         Assert.That(host.Services.GetService<ToolCallTranscript>(), Is.Not.Null, "AddRoslynSentinelToolsBasic must register the ToolCallTranscript singleton.");
@@ -85,7 +86,7 @@ public class ToolTelemetryFilterOrderTests
 
             Assert.That(names, Does.Not.Contain("ErrorPolicy"), "Off mode must register no error-policy filter, so Off is byte-identical to today.");
             Assert.That(registeredCount, Is.EqualTo(names.Count), "Every name in CallToolFilterNames must be one registered call-tool filter, and vice versa.");
-            Assert.That(names.Count, Is.EqualTo(16), "The call-tool filter count without the error-policy filter (the 14 before the transcript filter, plus ToolCallTranscript and ConfigurationHalt).");
+            Assert.That(names.Count, Is.EqualTo(17), "The call-tool filter count without the error-policy filter (the 17 fixed entries in the registration list).");
         }
         finally
         {
@@ -106,7 +107,7 @@ public class ToolTelemetryFilterOrderTests
             var workspaceNotLoaded = names.IndexOf("WorkspaceNotLoaded");
             Assert.That(workspaceNotLoaded, Is.GreaterThan(0), "WorkspaceNotLoaded must be a registered call-tool filter.");
             Assert.That(names[workspaceNotLoaded - 1], Is.EqualTo("ErrorPolicy"), "The error-policy filter must sit directly outside WorkspaceNotLoaded so it sees thrown and returned errors alike.");
-            Assert.That(names.Count, Is.EqualTo(17), "Pointer mode adds exactly one call-tool filter to the 16 of Off mode.");
+            Assert.That(names.Count, Is.EqualTo(18), "Pointer mode adds exactly one call-tool filter to the 17 of Off mode.");
             Assert.That(registeredCount, Is.EqualTo(names.Count), "Every name in CallToolFilterNames must be one registered call-tool filter, and vice versa.");
         }
         finally
