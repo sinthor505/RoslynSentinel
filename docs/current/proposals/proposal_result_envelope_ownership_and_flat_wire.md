@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Roadmap Phase 4.1e.
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Step 5 plan approved 2026-12-07: [plan_result_envelope_status_rules.md](../plans/plan_result_envelope_status_rules.md). Roadmap Phase 4.1e.
 
 ## Motivation
 
@@ -739,9 +739,10 @@ equivalence, neutral paths and budget, reader, single-slot writer) are in the pi
 
 72. SETTLED 2026-12-06 (D60, D61): option A, amended. Considered: (B) edge transform, a fixed internal form plus one swappable
     outermost shape filter; (C) the typed pipeline as approved. Both only pay off when the wire shape changes, which is step 8.
-73. OPEN, for the Phase 4.2b plan (step 5). When a red Build or RunTest sets only the payload, `errorData.errorCode` is gone,
-    and telemetry, the loop latch and `AgentTranscript` read it from there. Recommendation: that change adds a top-level
-    `errorCode` and moves those readers with it. This amends D44, which keeps the key for the single slot.
+73. SETTLED 2026-12-07 (step 5 plan, Q2): an `isError:true` response with no `errorData` carries a top-level `errorCode`,
+    and the readers move with it. Amends D44 and D7. The same plan's Decision section also amends: D51/D25 (the RunTest
+    status change is in step 5, not Phase 4.2b), D28/D51/D6 (`IsError` is derived; the flag is not `[Obsolete]` and has no
+    ratchet), and section 7 with the eval parts of D25/D55 (no eval for step 5).
 74. OPEN, for the step-6 plan (D62 against D19). D19 has paging payloads implement `IPagedResult`; do not build it before this
     is settled. The setters outside `GetLargeResult` are ReadFile (5), ListAll and Search text mode (a cap),
     `GetOperationDetail` and `ScanAsyncMigrationCandidates` (own offset). Recommendation: these report domain facts (the range

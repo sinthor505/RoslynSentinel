@@ -5,9 +5,10 @@ commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
-- Next: Phase 4.2. Phase 4.1c (git hints) implemented 2026-12-05 (751170d5). Phase 5.2 closed 2026-12-03.
+- Next: the Phase 4.1e step 5 plan, then Phase 4.2, then 4.2b (owner, 2026-12-07). Phase 4.1c (git hints) implemented 2026-12-05 (751170d5). Phase 5.2 closed 2026-12-03.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below. Phase 4.1e
-  (result envelope) has its direction and step order (owner, 2026-12-06); next is the plan for its steps 0 and 1.
+  (result envelope): steps 0-4 implemented (2026-12-07); step 5 is planned
+  ([plan](plan_result_envelope_status_rules.md), APPROVED 2026-12-07).
 - Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
 
 ## Problem
@@ -256,8 +257,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effect: one wire change or none per step; the wire keeps `successData`/`errorData`.
 - Change: one issue per step (D60): (0) golden tests of today's responses; (1) failures reported as success; (2) central
   `workspaceVersion`; (3) layering pilot, `TypePlacementService` returns DTOs and the tool method builds the envelope through
-  one wrapper; (4) plain-text refusals become envelopes; (5) one `isError` rule, per tool family, Build and RunTest with
-  Phase 4.2b; (6) paging hints and the other transport fields leave the services, one per change; (7) the other services
+  one wrapper; (4) plain-text refusals become envelopes; (5) one `isError` rule, per tool family, including the RunTest
+  status ([plan_result_envelope_status_rules.md](plan_result_envelope_status_rules.md)); (6) paging hints and the other transport fields leave the services, one per change; (7) the other services
   return DTOs, smallest first; (8) decide again on the stamp filters, the typed pipeline and the single `data` slot.
 - Inventory (2026-12-04, text search): 955 non-test `new SentinelCallToolResult` sites (Services.Basic 487, Tools.Advanced
   327, Tools.Experimental 116, Tools.Basic 14, Engines.Basic 9, Server.Advanced 2), 689 of them `<object>`; about 20
@@ -277,14 +278,14 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: L
 
 ### Phase 4.2b - Build/RunTest DTOs without the two envelope slots (Phase 4.1e step 5)
-- Doc: to be written; it is the Build/RunTest part of Phase 4.1e step 5 and settles open item 73 of that proposal (top-level `errorCode`).
-- Depends on: Phase 4.1e (proposal approved), Phase 4.2. Preferred before Phase 4.3, so the moved project carries its final
+- Doc: to be written; it is the Build/RunTest DTO part of Phase 4.1e step 5. The `isError` rule, the top-level `errorCode`
+  (proposal item 73) and the RunTest status are in [plan_result_envelope_status_rules.md](plan_result_envelope_status_rules.md).
+- Depends on: Phase 4.1e step 5 plan, Phase 4.2. Preferred before Phase 4.3, so the moved project carries its final
   DTOs; not a gate on 4.3.
 - Effect: same information (wire shape of Build and RunTest changes; new goldens pin it).
 - Change: `BuildResult` and `TestRunResult` carry their own failure data (outcome, code, message, partial errors or results),
   so the envelope no longer has `SuccessData` and `ErrorData` both set (`WorkspaceBuildTestService.cs:481`, `:557`). The
-  status follows the rule 4.1e sets for `isError`, the same for both tools (today a failed build is `isError:true` and a
-  failed test run is `isError:false`, `:577`). The text that Build repeats in `errorData.message`, `statusMessage` and
+  text that Build repeats in `errorData.message`, `statusMessage` and
   `detail` appears once.
 - Done when: no Build or RunTest path sets both slots; goldens updated.
 - Effort: M
@@ -514,7 +515,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | Unowned INBOX lines in these themes (Git blob reads in Tools.Basic, rejected-filter hint and test, `RestoreState` text, runtime-toolset callability, hint goldens pinning git version, `suite: fast` hiding an `[Explicit]` test, closest-window score as text) | INBOX | 0.3 triage |
 | Lesson for the splitting reference: expect masked coupling; record each instance as a finding with its own step or proposal | Decision, 2026-11-26 | 4.3 closing step |
 | Build and RunTest set both `SuccessData` and `ErrorData`; the doc comments say exactly one is set | `WorkspaceBuildTestService.cs:481, 557`; `SentinelCallToolResult.cs:275, 391` | 4.2b; doc comments 4.1e |
-| A failed test run is `isError:false` with `outcome: TestsFailed`; a failed build is `isError:true` | `WorkspaceBuildTestService.cs:577`, `:481` | 4.2b |
+| A failed test run is `isError:false` with `outcome: TestsFailed`; a failed build is `isError:true` | `WorkspaceBuildTestService.cs:577`, `:481` | 4.1e step 5 plan |
 | Payload and envelope disagree: health report `hasMoreData`; read `isComplete` after a marshaller cut; `GenerateToStringSafe` payload `isError` returned as success; unmapped write refusals give `isError:false`; ScanTools failure text in `successData`; ReadFile `hasMoreData` false while the rest is stored | `IntelligenceTools.cs:55-59`; `ToolResultMarshaller.cs:266`; `CodeTransformTools.cs:1372-1377`; `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`; `ScanTools.cs:694, 798, 842, 905`; `WorkspaceFileEditService.cs:1043, 1084` | 4.1e |
 | Transport fields set by hand per tool: `workspaceVersion` (about 24 stamps), `hasMoreData` (13), `totalRecords` meaning page total or a domain count | 2026-12-04 inventory | 4.1e |
 | One fact repeated in several envelope fields (Search: `totalRecords`, `listSummary.totalCount`, `statusMessage`, `warningDetails`) | `WorkspaceReadNavigationService.cs:1309-1328` | 4.1e |
