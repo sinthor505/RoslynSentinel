@@ -68,7 +68,6 @@ public class PathCaseLookupRegressionTests
     // The read-only and refused-before-write tests need no MSBuild load: the lookup rules (DocumentLookup) are the same on the fake.
     // The tests that write, and the two-spellings batch (it succeeds on the fake instead of being rejected), keep the real
     // manager and a solution loaded through a lowercased path.
-    // TODO: the two-spellings batch is refused on the real manager but succeeds on FakeWorkspaceManager (cause not investigated)
     private static SeededContosoOrders CreateInMemory(params (string Path, string Content)[] extraFiles) =>
         SeededContosoOrders.Create(
             [(CoreStatusFile, "namespace ContosoOrders.Core;\r\n\r\npublic enum OrderStatus\r\n{\r\n    Pending = 0,\r\n}\r\n"), .. extraFiles]);
@@ -157,11 +156,10 @@ public class PathCaseLookupRegressionTests
     }
 
     [Test]
-    public async Task ReplaceSnippet_Batch_SameFileUnderTwoSpellings_IsRejectedNotDoubleAppliedAsync()
+    public async Task ReplaceSnippet_Batch_SameFileUnderTwoSpellings_AppliesBothEditsOnceAsync()
     {
         using var h = await CreateHarnessAsync();
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
-        var original = await File.ReadAllTextAsync(real);
         var anchor = await FirstLineAsync(real);
 
         var result = await h.Tools.ReplaceSnippetTool(
@@ -170,11 +168,39 @@ public class PathCaseLookupRegressionTests
             batchEdits:
             [
                 new SnippetEdit { FilePath = real, OldContent = anchor, NewContent = anchor + " // one" },
-                new SnippetEdit { FilePath = Spell(PathSpelling.MixedCaseDirectory, real), OldContent = "Pending = 0", NewContent = "Pending = 0 // two" },
+                new SnippetEdit { FilePath = Spell(PathSpelling.MixedCaseDirectory, real), OldContent = "Pending = 0,", NewContent = "Pending = 0, // two" },
             ]);
 
-        Assert.That(!result.IsError, Is.False, "two spellings of one file must not silently produce two competing rewrites");
-        Assert.That(await File.ReadAllTextAsync(real), Is.EqualTo(original), "a rejected batch must not write anything");
+        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        var text = await File.ReadAllTextAsync(real);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(text.Split("// one").Length - 1, Is.EqualTo(1), "the first edit must land exactly once");
+            Assert.That(text.Split("// two").Length - 1, Is.EqualTo(1), "the second edit must land exactly once");
+            Assert.That(text, Does.Contain("Pending = 0, // two"));
+        }
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_Batch_BareNameAndFullPathForOneFile_IsRefusedUnchangedAsync()
+    {
+        using var h = await CreateHarnessAsync();
+        var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
+        var original = await File.ReadAllTextAsync(real);
+        var anchor = await FirstLineAsync(real);
+
+        var result = await h.Tools.ReplaceSnippetTool(
+            reason: "path case regression bare name and full path for one file",
+            ProposedChangeAction.apply,
+            batchEdits:
+            [
+                new SnippetEdit { FilePath = "OrderStatus.cs", OldContent = anchor, NewContent = anchor + " // bare" },
+                new SnippetEdit { FilePath = real, OldContent = "Pending = 0,", NewContent = "Pending = 0, // full" },
+            ]);
+
+        Assert.That(result.IsError, Is.True, "a bare name and a full path to one file must be refused");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(await File.ReadAllTextAsync(real), Is.EqualTo(original), "a refused batch must not write anything");
     }
 
     [Test]
