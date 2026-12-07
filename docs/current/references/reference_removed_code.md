@@ -32,6 +32,16 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ServerBinaryStaleness.ParseUncommittedStatus and ParseGitLog
+- Removed: 2026-12-07
+- Was: `RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs`
+- Did: parsed `git status --porcelain` and `git log --name-only` text into the uncommitted-source warning and the
+  stale-commit list.
+- Why removed: production reads typed rows through `RepoQueryProvider.Current` and filters them with
+  `DescribeUncommittedChanges` and `FilterServerSourceCommits`.
+- Bring back if: the staleness check has to run from raw git text again.
+- Last commit containing it: d4160ab9
+
 ### GitPatchParityHarness.CompareAsync and CompareRootCommitAsync
 - Removed: 2026-12-07
 - Was: `RoslynSentinel.Tests.Git/GitPatchParityHarness.cs` (with the helpers `OutcomeFor` and `DiffArgs`)

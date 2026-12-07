@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.RepoQuery;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -110,69 +111,38 @@ public class ServerBinaryStalenessTests
         Assert.That(ServerBuildInfo.ParseBuildSha(informationalVersion), Is.EqualTo(expected));
     }
 
-    private static string[] Hashes(string log) =>
-        [.. ServerBinaryStaleness.ParseGitLog(log, ServerBinaryStaleness.SourcePathPrefixes).Select(c => c.Hash)];
+    private static ChangedCommit Commit(string hash, params string[] paths) => new(hash, "Subject of " + hash, paths);
+
+    private static string[] Hashes(params ChangedCommit[] commits) =>
+        [.. ServerBinaryStaleness.FilterServerSourceCommits(commits, ServerBinaryStaleness.SourcePathPrefixes).Select(c => c.Hash)];
 
     [Test]
-    public void ParseGitLog_DocsOnlyCommit_IsExcluded()
+    public void FilterServerSourceCommits_DocsTestScriptAndPathlessCommits_AreExcluded()
     {
-        Assert.That(Hashes("abc1234\tDocs only\ndocs/a.md\nREADME.md\n\n"), Is.Empty);
+        Assert.That(Hashes(
+            Commit("abc1234", "docs/a.md", "README.md"),
+            Commit("bcd2345", "RoslynSentinel.Tests.Tools.Basic/T.cs", "scripts/x.ps1"),
+            Commit("cde3456")), Is.Empty);
+        Assert.That(Hashes(), Is.Empty);
+    }
+
+    [TestCase("RoslynSentinel.Common/x.cs")]
+    [TestCase("RoslynSentinel.Git/x.cs")]
+    [TestCase("RoslynSentinel.Services.Basic/x.cs")]
+    public void FilterServerSourceCommits_ServerSourcePath_IsIncludedWithHashAndSubject(string path)
+    {
+        var commits = ServerBinaryStaleness.FilterServerSourceCommits([Commit("def5678", path)], ServerBinaryStaleness.SourcePathPrefixes);
+
+        Assert.That(commits, Is.EqualTo(new[] { new StaleCommit("def5678", "Subject of def5678") }));
     }
 
     [Test]
-    public void ParseGitLog_CommitTouchingCommon_IsIncludedWithHashAndSubject()
+    public void FilterServerSourceCommits_MultiFileCommits_MatchOnAnyPathAndKeepTheGivenOrder()
     {
-        var commits = ServerBinaryStaleness.ParseGitLog(
-            "def5678\tFix common\nRoslynSentinel.Common/x.cs\n\n", ServerBinaryStaleness.SourcePathPrefixes);
-
-        Assert.That(commits, Is.EqualTo(new[] { new StaleCommit("def5678", "Fix common") }));
-    }
-
-    [Test]
-    public void ParseGitLog_CommitTouchingGit_IsIncluded()
-    {
-        Assert.That(Hashes("fed9876\tFix git\nRoslynSentinel.Git/x.cs\n\n"), Is.EqualTo(new[] { "fed9876" }));
-    }
-
-    [Test]
-    public void ParseGitLog_CommitTouchingServices_IsIncluded()
-    {
-        Assert.That(Hashes("abc1234\tFix services\nRoslynSentinel.Services.Basic/x.cs\n\n"), Is.EqualTo(new[] { "abc1234" }));
-    }
-
-    [Test]
-    public void ParseGitLog_MultiFileCommits_MatchOnAnyPathAndKeepLogOrder()
-    {
-        const string log =
-            "aaa1111\tMulti\ndocs/a.md\nRoslynSentinel.Tools.Basic/Y.cs\nRoslynSentinel.Engines.Basic/Z.cs\n\n"
-            + "bbb2222\tOther\ndocs/b.md\n\n"
-            + "ccc3333\tThird\nRoslynSentinel.Server.Basic/Q.cs"; // no trailing newline
-
-        Assert.That(Hashes(log), Is.EqualTo(new[] { "aaa1111", "ccc3333" }));
-    }
-
-    [Test]
-    public void ParseGitLog_TestAndScriptPaths_AreNotServerSource()
-    {
-        Assert.That(Hashes("abc1234\tTests\nRoslynSentinel.Tests.Tools.Basic/T.cs\nscripts/x.ps1\n\n"), Is.Empty);
-    }
-
-    [Test]
-    public void ParseGitLog_SubjectContainingATab_KeepsTheWholeSubject()
-    {
-        var commits = ServerBinaryStaleness.ParseGitLog(
-            "abc1234\tFix\tthing\nRoslynSentinel.Common/x.cs\n", ServerBinaryStaleness.SourcePathPrefixes);
-
-        Assert.That(commits.Single().Subject, Is.EqualTo("Fix\tthing"));
-    }
-
-    [Test]
-    public void ParseGitLog_BlankLinesCrlfAndPathlessCommits_AreTolerated()
-    {
-        const string log = "\r\nddd4444\tMerge with no files\r\n\r\n\r\neee5555\tReal\r\n\r\nRoslynSentinel.Common/a.cs\r\n\r\n";
-
-        Assert.That(Hashes(log), Is.EqualTo(new[] { "eee5555" }));
-        Assert.That(Hashes(string.Empty), Is.Empty);
+        Assert.That(Hashes(
+            Commit("aaa1111", "docs/a.md", "RoslynSentinel.Tools.Basic/Y.cs", "RoslynSentinel.Engines.Basic/Z.cs"),
+            Commit("bbb2222", "docs/b.md"),
+            Commit("ccc3333", "RoslynSentinel.Server.Basic/Q.cs")), Is.EqualTo(new[] { "aaa1111", "ccc3333" }));
     }
 
     [Test]
@@ -194,32 +164,32 @@ public class ServerBinaryStalenessTests
         Assert.That(ServerBinaryStaleness.EnumerateRepoBinaries(_root), Is.EquivalentTo([Path.GetFullPath(kept)]));
     }
 
+    private static string? Uncommitted(params WorkingTreeChange[] changes) =>
+        ServerBinaryStaleness.DescribeUncommittedChanges(changes, ServerBinaryStaleness.SourcePathPrefixes);
+
     [Test]
-    public void ParseUncommittedStatus_ServerSourceEntries_CountsThemAndNamesTheFirst()
+    public void DescribeUncommittedChanges_ServerSourceEntries_CountsThemAndNamesTheFirst()
     {
-        const string porcelain = " M RoslynSentinel.Common/A.cs\n?? RoslynSentinel.Tools.Basic/B.cs\n M docs/x.md\n";
+        var message = Uncommitted(
+            new WorkingTreeChange("RoslynSentinel.Common/A.cs", null, ' ', 'M'),
+            new WorkingTreeChange("RoslynSentinel.Tools.Basic/B.cs", null, '?', '?'),
+            new WorkingTreeChange("docs/x.md", null, ' ', 'M'));
 
-        var message = ServerBinaryStaleness.ParseUncommittedStatus(porcelain, ServerBinaryStaleness.SourcePathPrefixes);
-
-        Assert.That(message, Is.Not.Null);
         Assert.That(message, Does.Contain("2 uncommitted").And.Contain("RoslynSentinel.Common/A.cs"));
     }
 
     [Test]
-    public void ParseUncommittedStatus_NoServerSourceEntriesOrEmptyOutput_ReturnsNull()
+    public void DescribeUncommittedChanges_NoServerSourceEntriesOrNoChanges_ReturnsNull()
     {
-        Assert.That(ServerBinaryStaleness.ParseUncommittedStatus(" M docs/x.md\n?? scripts/y.ps1\n", ServerBinaryStaleness.SourcePathPrefixes), Is.Null);
-        Assert.That(ServerBinaryStaleness.ParseUncommittedStatus(string.Empty, ServerBinaryStaleness.SourcePathPrefixes), Is.Null);
+        Assert.That(Uncommitted(new WorkingTreeChange("docs/x.md", null, ' ', 'M'), new WorkingTreeChange("scripts/y.ps1", null, '?', '?')), Is.Null);
+        Assert.That(Uncommitted(), Is.Null);
     }
 
     [Test]
-    public void ParseUncommittedStatus_RenameIntoServerSource_DescribesTheNewPath()
+    public void DescribeUncommittedChanges_RenameIntoServerSource_DescribesTheNewPath()
     {
-        const string porcelain = "R  RoslynSentinel.Engines.Basic/Old.cs -> RoslynSentinel.Engines.Basic/New.cs\n";
+        var message = Uncommitted(new WorkingTreeChange("RoslynSentinel.Engines.Basic/New.cs", "docs/Old.cs", 'R', ' '));
 
-        var message = ServerBinaryStaleness.ParseUncommittedStatus(porcelain, ServerBinaryStaleness.SourcePathPrefixes);
-
-        Assert.That(message, Is.Not.Null);
         Assert.That(message, Does.Contain("New.cs"));
     }
 

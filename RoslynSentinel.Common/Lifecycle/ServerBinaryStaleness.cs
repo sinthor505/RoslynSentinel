@@ -279,51 +279,8 @@ public static class ServerBinaryStaleness
     }
 
     /// <summary>
-    /// Pure parser for <c>git status --porcelain</c> output: counts entries whose repo-relative path starts with one of
+    /// Counts the changes whose repo-relative path (the new path of a rename) starts with one of
     /// <paramref name="pathPrefixes"/> and describes the first one; null when none match.
-    /// </summary>
-    // TODO: production no longer calls this (DescribeUncommittedServerSource reads typed rows via RepoQueryProvider.Current and DescribeUncommittedChanges); kept only for its text-parser tests in ServerBinaryStalenessTests. Delete it with them.
-    internal static string? ParseUncommittedStatus(string porcelainOutput, IReadOnlyList<string> pathPrefixes)
-    {
-        var count = 0;
-        string? first = null;
-        foreach (var rawLine in porcelainOutput.Split('\n'))
-        {
-            var line = rawLine.TrimEnd('\r');
-            if (string.IsNullOrWhiteSpace(line) || line.Length < 4)
-            {
-                continue;
-            }
-
-            // Porcelain v1: "XY <path>"; a rename reads "old -> new", and the new path is the one that matters.
-            var path = line[3..];
-            var arrow = path.IndexOf(" -> ", StringComparison.Ordinal);
-            if (arrow >= 0)
-            {
-                path = path[(arrow + 4)..];
-            }
-
-            path = path.Trim('"');
-            if (!pathPrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal)))
-            {
-                continue;
-            }
-
-            count++;
-            first ??= path;
-        }
-
-        if (count == 0)
-        {
-            return null;
-        }
-
-        return FormatUncommitted(count, first);
-    }
-
-    /// <summary>
-    /// Typed form of <see cref="ParseUncommittedStatus"/>: counts the changes whose repo-relative path (the new path of a
-    /// rename) starts with one of <paramref name="pathPrefixes"/> and describes the first one; null when none match.
     /// </summary>
     internal static string? DescribeUncommittedChanges(IReadOnlyList<WorkingTreeChange> changes, IReadOnlyList<string> pathPrefixes)
     {
@@ -335,56 +292,8 @@ public static class ServerBinaryStaleness
     $"{count} uncommitted file(s) under server source (first: {first}); a restart builds committed code only, so the respawn may fall back to an older build if HEAD does not compile - commit them first.";
 
     /// <summary>
-    /// Pure parser for <c>git log --name-only --format=%h%x09%s</c> output: a header line is <c>hash&lt;TAB&gt;subject</c>
-    /// (the subject may itself contain tabs), followed by its changed paths (git quotes any path holding a tab, so a
-    /// path line never contains one) and a blank line. Returns, in log order, the commits with at least one path that
-    /// starts with one of <paramref name="pathPrefixes"/> (ordinal, '/' separators).
-    /// </summary>
-    // TODO: production no longer calls this (EvaluateGit reads typed commits via RepoQueryProvider.Current and FilterServerSourceCommits); kept only for its text-parser tests in ServerBinaryStalenessTests. Delete it with them.
-    internal static IReadOnlyList<StaleCommit> ParseGitLog(string output, IReadOnlyList<string> pathPrefixes)
-    {
-        var commits = new List<StaleCommit>();
-        string? hash = null;
-        var subject = string.Empty;
-        var matched = false;
-
-        foreach (var rawLine in output.Split('\n'))
-        {
-            var line = rawLine.TrimEnd('\r');
-            if (line.Length == 0)
-            {
-                continue;
-            }
-
-            var tab = line.IndexOf('\t');
-            if (tab >= 0)
-            {
-                if (hash is not null && matched)
-                {
-                    commits.Add(new StaleCommit(hash, subject));
-                }
-
-                hash = line[..tab];
-                subject = line[(tab + 1)..];
-                matched = false;
-            }
-            else if (hash is not null && !matched)
-            {
-                matched = pathPrefixes.Any(p => line.StartsWith(p, StringComparison.Ordinal));
-            }
-        }
-
-        if (hash is not null && matched)
-        {
-            commits.Add(new StaleCommit(hash, subject));
-        }
-
-        return commits;
-    }
-
-    /// <summary>
-    /// Typed form of <see cref="ParseGitLog"/>: the commits (kept in the given order) with at least one changed path that
-    /// starts with one of <paramref name="pathPrefixes"/> (ordinal, '/' separators), as <see cref="StaleCommit"/>.
+    /// The commits (kept in the given order) with at least one changed path that starts with one of
+    /// <paramref name="pathPrefixes"/> (ordinal, '/' separators), as <see cref="StaleCommit"/>.
     /// </summary>
     internal static IReadOnlyList<StaleCommit> FilterServerSourceCommits(IReadOnlyList<ChangedCommit> commits, IReadOnlyList<string> pathPrefixes) =>
         [.. commits
