@@ -13,6 +13,7 @@
     <ProjectReference Include="..\RoslynSentinel.Engines.Advanced\RoslynSentinel.Engines.Advanced.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.Basic\RoslynSentinel.Engines.Basic.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Services.Core\RoslynSentinel.Services.Core.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Tools.Core\RoslynSentinel.Tools.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
