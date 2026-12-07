@@ -909,7 +909,7 @@ public class DeclarationModifierEngine
         }
 
         // Idempotency check
-        if (container.BaseList?.Types.Any(t => t.ToString().Contains(baseTypeName)) == true)
+        if (BaseTypeTextEditBuilder.FindMatches(container.BaseList, baseTypeName).Count > 0)
         {
             return new DocumentEditResult
             {
@@ -966,8 +966,8 @@ public class DeclarationModifierEngine
             };
         }
 
-        // TODO: substring match: removing IFoo also removes IFooBar; same in AddBaseTypeAsync and BaseTypeTextEditBuilder.BuildRemoveEdit.
-        var remaining = container.BaseList.Types.Where(t => !t.ToString().Contains(baseTypeName)).ToList();
+        var matches = BaseTypeTextEditBuilder.FindMatches(container.BaseList, baseTypeName);
+        var remaining = container.BaseList.Types.Where(t => !matches.Contains(t)).ToList();
         if (remaining.Count == container.BaseList.Types.Count)
         {
             return new DocumentEditResult
@@ -1066,7 +1066,7 @@ public class DeclarationModifierEngine
             var container = resolvedTargets[edit.Index];
             if (edit.Action == AddRemoveAction.add)
             {
-                if (container.BaseList?.Types.Any(t => t.ToString().Contains(edit.BaseTypeName)) == true)
+                if (BaseTypeTextEditBuilder.FindMatches(container.BaseList, edit.BaseTypeName).Count > 0)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TypeName}): base type already exists."));
                     continue;

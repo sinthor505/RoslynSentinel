@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -32,8 +33,8 @@ public static class BaseTypeTextEditBuilder
     }
 
     /// <summary>
-    /// Builds the edit that removes every base type whose text contains <paramref name="baseTypeName"/>. Removing all of
-    /// them removes the whole base list (including the colon); otherwise only the kept types are rewritten in place.
+    /// Builds the edit that removes every base type matched by <see cref="FindMatches"/> for <paramref name="baseTypeName"/>.
+    /// Removing all of them removes the whole base list (including the colon); otherwise only the kept types are rewritten in place.
     /// Returns null when no base type matched.
     /// </summary>
     public static AttributeTextEditBuilder.TextEdit? BuildRemoveEdit(int editIndex, BaseTypeDeclarationSyntax type, string baseTypeName)
@@ -44,12 +45,13 @@ public static class BaseTypeTextEditBuilder
             return null;
         }
 
-        var remaining = baseList.Types.Where(t => !t.ToString().Contains(baseTypeName)).ToList();
-        if (remaining.Count == baseList.Types.Count)
+        var matches = FindMatches(baseList, baseTypeName);
+        if (matches.Count == 0)
         {
             return null;
         }
 
+        var remaining = baseList.Types.Where(t => !matches.Contains(t)).ToList();
         if (remaining.Count == 0)
         {
             return new AttributeTextEditBuilder.TextEdit(GetBaseListAnchorEnd(type), baseList.Span.End, string.Empty, editIndex);
@@ -58,6 +60,58 @@ public static class BaseTypeTextEditBuilder
         var start = baseList.Types[0].SpanStart;
         var end = baseList.Types[baseList.Types.Count - 1].Span.End;
         return new AttributeTextEditBuilder.TextEdit(start, end, string.Join(", ", remaining.Select(t => t.ToString())), editIndex);
+    }
+
+    /// <summary>
+    /// The one shared matcher for base types. Tier 1 returns the entries whose type text equals the name (whitespace and a
+    /// leading "global::" ignored). Only when tier 1 is empty, a loose candidate counts: an entry whose text ends with
+    /// "." + name (the caller omitted the namespace), or, for a bare name, a generic entry with the same simple name
+    /// (IComparable matches IComparable&lt;int&gt;). Loose candidates are returned only when there is exactly one.
+    /// </summary>
+    public static IReadOnlyList<BaseTypeSyntax> FindMatches(BaseListSyntax? baseList, string baseTypeName)
+    {
+        if (baseList == null)
+        {
+            return Array.Empty<BaseTypeSyntax>();
+        }
+
+        var wantedSyntax = SyntaxFactory.ParseTypeName(baseTypeName.Trim());
+        var wanted = NormalizeTypeText(wantedSyntax);
+
+        var exact = baseList.Types.Where(t => NormalizeTypeText(t.Type) == wanted).ToList();
+        if (exact.Count > 0)
+        {
+            return exact;
+        }
+
+        var loose = baseList.Types.Where(t => IsLooseMatch(t.Type, wantedSyntax, wanted)).ToList();
+        return loose.Count == 1 ? loose : Array.Empty<BaseTypeSyntax>();
+    }
+
+    private static bool IsLooseMatch(TypeSyntax entry, TypeSyntax wantedSyntax, string wanted)
+    {
+        if (NormalizeTypeText(entry).EndsWith("." + wanted, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return wantedSyntax is IdentifierNameSyntax identifier
+            && RightmostName(entry) is GenericNameSyntax generic
+            && generic.Identifier.ValueText == identifier.Identifier.ValueText;
+    }
+
+    private static SimpleNameSyntax? RightmostName(TypeSyntax type) => type switch
+    {
+        QualifiedNameSyntax qualified => qualified.Right,
+        AliasQualifiedNameSyntax alias => alias.Name,
+        SimpleNameSyntax simple => simple,
+        _ => null,
+    };
+
+    private static string NormalizeTypeText(TypeSyntax type)
+    {
+        var text = type.NormalizeWhitespace().ToString();
+        return text.StartsWith("global::", StringComparison.Ordinal) ? text.Substring("global::".Length) : text;
     }
 
     /// <summary>The end of whatever syntax a base list directly follows: primary-constructor parameters, type parameters, or the identifier.</summary>

@@ -406,6 +406,155 @@ public class ModifyBaseTypeBatchTests
         Assert.That(error, Does.Contain("batchEdits[0]").And.Contain("batchEdits[1]"));
     }
 
+    private const string MatchFixtureRelativePath = "ContosoOrders.Core/BaseTypeMatchFixture.cs";
+
+    private const string MatchFixtureSource = """
+    namespace ContosoOrders.Core;
+
+    public interface IFoo
+    {
+    }
+
+    public interface IFooBar
+    {
+    }
+
+    public class BaseTypeMatchA : IFoo, IFooBar
+    {
+    }
+
+    public class BaseTypeMatchB : IFooBar
+    {
+    }
+
+    public class BaseTypeMatchC : System.IComparable<int>
+    {
+        public int CompareTo(int other) => 0;
+    }
+
+    public class BaseTypeMatchD : System.IComparable<int>, System.IComparable<string>
+    {
+        public int CompareTo(int other) => 0;
+
+        public int CompareTo(string other) => 0;
+    }
+    """;
+
+    [Test]
+    public async Task ModifyBaseType_SingleRemoveIFoo_KeepsIFooBarAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: removing IFoo must not remove IFooBar",
+            filePath: path,
+            typeName: "BaseTypeMatchA",
+            baseTypeName: "IFoo",
+            action: AddRemoveAction.remove,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchA\s*:\s*IFooBar\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_BatchRemoveIFoo_KeepsIFooBarAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: batch removing IFoo must not remove IFooBar",
+            batchEdits:
+            [
+                new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchA", BaseTypeName = "IFoo", Action = AddRemoveAction.remove },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchA\s*:\s*IFooBar\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_SingleAddIFooToIFooBarHolder_AddsItAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: adding IFoo must not be skipped because IFooBar is listed",
+            filePath: path,
+            typeName: "BaseTypeMatchB",
+            baseTypeName: "IFoo",
+            action: AddRemoveAction.add,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchB\s*:\s*(IFoo\s*,\s*IFooBar|IFooBar\s*,\s*IFoo)\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_BatchAddIFooToIFooBarHolder_AddsItAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: batch adding IFoo must not be skipped because IFooBar is listed",
+            batchEdits:
+            [
+                new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchB", BaseTypeName = "IFoo", Action = AddRemoveAction.add },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchB\s*:\s*(IFoo\s*,\s*IFooBar|IFooBar\s*,\s*IFoo)\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_BareIComparableRemove_RemovesTheOnlyGenericIComparableAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: a bare generic name matches the only generic instantiation",
+            filePath: path,
+            typeName: "BaseTypeMatchC",
+            baseTypeName: "IComparable",
+            action: AddRemoveAction.remove,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchC\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_BareIComparableRemoveWithTwoInstantiations_RemovesNothingAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+        var before = workspace.ReadText(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: a bare generic name is ambiguous when two instantiations are listed",
+            filePath: path,
+            typeName: "BaseTypeMatchD",
+            baseTypeName: "IComparable",
+            action: AddRemoveAction.remove,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Is.EqualTo(before));
+    }
+
     // ---- RoslynFormattingHelper.ReplaceNodesFormattedAsync must not skip an unlocatable replacement silently ----
 
     private static async Task<(Document Document, SyntaxNode Root)> ParseAsync(AdhocWorkspace adhoc, string source)
