@@ -193,6 +193,7 @@ public class RefactoringExtractionDocsService
             // On success the engine's Message names the declaration the summary landed on.
             var landedOn = updated.Outcome == EditOutcome.Modified && updated.Message is { Length: > 0 } resolvedTarget ? resolvedTarget : $"'{targetName}'";
 
+            // TODO: with autoStage:false, remove reports "Removed XML summary comment" even when the declaration had none
             if (!autoStage)
             {
                 var noStageDescription = operation == AddRemoveViewAction.add

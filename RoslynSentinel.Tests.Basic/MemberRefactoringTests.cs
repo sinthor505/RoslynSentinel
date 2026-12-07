@@ -1912,7 +1912,7 @@ public class Widget
     }
 
     [Test]
-    public async Task RemoveAttribute_NoOpWhenAbsent()
+    public async Task RemoveAttribute_AbsentAttribute_ThrowsNotFound()
     {
         SetSource(@"
 public class Bar
@@ -1921,10 +1921,12 @@ public class Bar
 }
 ", "Bar.cs");
 
-        var result = await _declarationModifierEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        {
+            await _declarationModifierEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
+        });
 
-        Assert.That(result.UpdatedText, Does.Contain("public void Run()"));
-        Assert.That(result.UpdatedText, Does.Not.Contain("[Obsolete]"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
     // Observed flaky 2026-08-25: failed under a full-suite/parallel run, passed in isolation and

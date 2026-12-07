@@ -211,6 +211,11 @@ public sealed class MemberRefactoringMissTargetTests
     public Task ModifyAttributeReplace_NoSimilarAttribute_StatesTheNoCandidateFactAndWritesNothingAsync() =>
         AssertMissAsync(w => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")"), null, "existingAttribute");
 
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public Task ModifyAttributeRemove_AbsentAttribute_StatesTheNoCandidateFactAndWritesNothingAsync() =>
+    AssertMissAsync(w => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.remove), null, "existingAttribute");
+
     // ---- Batch forms: ApplyModifierBatchAsync, ApplyAttributeBatchAsync, ApplyBaseTypeBatchAsync ----
 
     [Test]

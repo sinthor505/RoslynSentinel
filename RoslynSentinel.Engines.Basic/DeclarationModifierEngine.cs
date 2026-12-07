@@ -557,6 +557,7 @@ public class DeclarationModifierEngine
                     continue;
                 }
                 var removeEdits = AttributeTextEditBuilder.BuildRemoveEdits(edit.Index, memberTarget2, AttrMatches, sourceText);
+                // TODO: a batch remove entry that matches no attribute is skipped without a failure; only AppliedEditIndexes shows it
                 if (removeEdits.Count > 0)
                 {
                     textEdits.AddRange(removeEdits);
@@ -872,7 +873,11 @@ public class DeclarationModifierEngine
             throw MemberRefactoringNotFound.Target(targetName, root, filePath.ToString());
         }
 
-        // TODO: an attributeName the target does not carry removes nothing yet returns Modified; report it with MemberRefactoringNotFound.Attribute(attributeName, targetName, memberTarget, filePath.ToString(), "existingAttribute") as ReplaceAttributeAsync does.
+        if (!memberTarget.AttributeLists.SelectMany(al => al.Attributes).Any(AttrMatches))
+        {
+            throw MemberRefactoringNotFound.Attribute(attributeName, targetName, memberTarget, filePath.ToString(), "existingAttribute");
+        }
+
         var newAttrLists = memberTarget.AttributeLists.Select(al => al.WithAttributes(SyntaxFactory.SeparatedList(al.Attributes.Where(a => !AttrMatches(a))))).Where(al => al.Attributes.Count > 0).ToList();
         var newMember = memberTarget.WithAttributeLists(SyntaxFactory.List(newAttrLists));
         return new DocumentEditResult
