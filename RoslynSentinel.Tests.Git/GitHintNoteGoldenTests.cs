@@ -95,6 +95,7 @@ public class GitHintNoteGoldenTests
     }
 
     [Test]
+    [Category("MessageTextSubject")] // golden pin: the note wording is what tells the caller there is no undo
     public async Task TagDelete_TagOnATree_OffersNoUndoFactAsync()
     {
         var tree = GitTestRepo.RunGit(_repoDir, "rev-parse", "HEAD^{tree}").Trim();

@@ -23,7 +23,7 @@ public sealed class SyncTypeAndFilenameTests
     public async Task SyncTypeAndFilename_FileAlreadyMatchingItsType_SucceedsWithoutChangeAndLeavesFileUnchanged()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", SimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Order.cs"));
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(SimpleSource));
@@ -38,7 +38,7 @@ public sealed class SyncTypeAndFilenameTests
     public async Task SyncTypeAndFilename_TargetTypeName_SelectsNonFirstDeclaredTypeAsync()
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "MainService");
         Assert.That(!result.IsError, Is.True, $"Expected rename to succeed; error: {result.ErrorData?.Message}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -52,7 +52,7 @@ public sealed class SyncTypeAndFilenameTests
     public async Task SyncTypeAndFilename_UnknownTargetTypeName_ReturnsActionableErrorAsync()
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "DoesNotExist");
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("DoesNotExist"));
@@ -75,7 +75,7 @@ public sealed class SyncTypeAndFilenameTests
         {
             Directory.CreateDirectory(rootDir);
             File.WriteAllText(rightPath, "existing content");
-            var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+            var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
             var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Wrong.cs"));
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));

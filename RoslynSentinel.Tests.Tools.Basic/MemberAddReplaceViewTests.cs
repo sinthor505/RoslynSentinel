@@ -22,7 +22,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Add_OnEnumContainer_AddsEnumMemberToEnum()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.addMember, "Status", newMemberSource: "Cancelled");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Cancelled"));
@@ -33,7 +33,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Remove_OnEnumMember_RemovesPendingFromEnum()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "Pending", skipPrecheck: true);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
@@ -46,7 +46,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_Replace_OnEnumMember_ReplacesPendingWithInProgress()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Pending", newMemberSource: "InProgress=2");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
@@ -61,7 +61,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_WithMemberName_ReturnsThatMembersSource()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "GetStatus");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
@@ -80,7 +80,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_WithMemberNameNamingAnInterface_ReturnsTheWholeTypeSource()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "IService");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
@@ -99,7 +99,7 @@ public sealed class MemberAddReplaceViewTests
     {
         // Documents the name collision: the constructor named Order wins over the type of the same name, and the view carries a hint naming the preferredTarget: class option.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "Order");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
@@ -118,7 +118,7 @@ public sealed class MemberAddReplaceViewTests
     {
         // With preferredTarget: class the type declaration wins over the same-named constructor, and no hint is raised.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "Order", preferredTarget: RoslynSentinel.Common.PreferredTarget.@class);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
@@ -133,7 +133,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_WithMissingMemberName_ReturnsNotFound()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "NoSuchMember");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -144,7 +144,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task Member_View_OnEnumContainer_ReturnsEnumMembers()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         // A container-only view (no memberName) returns MemberViewResult with the container's direct members, not MemberSourceViewResult.
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, "Status");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -160,7 +160,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task InsertMemberAfter_GetLabel_PlacesNewMemberAfterGetLabel()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.addMember, "Order", newMemberSource: "public string Description => \"\";", insertAfterMemberName: "GetLabel");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
@@ -174,7 +174,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task InsertMemberBefore_GetLabel_PlacesNewMemberBeforeGetLabel()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.addMember, "Order", newMemberSource: "public string Tag => \"\";", insertBeforeMemberName: "GetLabel");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
@@ -188,7 +188,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task AddAttribute_SerializableOnOrder_AddsAttributeToClass()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyAttributeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "[System.Serializable]", AttributeModifyAction.add);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText("Order.cs"), Does.Match(@"\[System\.Serializable\]\s*\r?\npublic class Order"));
@@ -200,7 +200,7 @@ public sealed class MemberAddReplaceViewTests
     public async Task AddBaseType_OrderClass_AddsIServiceBaseType()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "IService", AddRemoveAction.add);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         // The tool may place the colon on the line after the class name, so the separator is matched loosely.
@@ -214,7 +214,7 @@ public sealed class MemberAddReplaceViewTests
     {
         var source = CrlfSimpleSource.Replace("public class Order", "[Serializable]\r\npublic class Order", StringComparison.Ordinal);
         using var workspace = InMemoryWorkspace.Create(("Order.cs", source));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyAttributeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "Serializable", AttributeModifyAction.remove);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");
@@ -229,7 +229,7 @@ public sealed class MemberAddReplaceViewTests
     {
         var source = CrlfSimpleSource.Replace("public class Order", "public class Order : IService", StringComparison.Ordinal);
         using var workspace = InMemoryWorkspace.Create(("Order.cs", source));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf("Order.cs"), "Order", "IService", AddRemoveAction.remove);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var text = workspace.ReadText("Order.cs");

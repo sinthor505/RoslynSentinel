@@ -80,7 +80,9 @@ public static class ScenarioSampleLoop
                     // partial transcript when there is no result path) and the drift counts beside the CSV line.
                     var stamp = ModelAgentRunner.ProcessStamp;
                     var partialTranscript = Path.Combine(sampleDirectory, "transcript.json");
-                    // TODO: sampling columns empty on inconclusive rows (no transcript object; a partial transcript.json may exist on disk)
+                    var sampling = result is null
+                        ? PartialSampling(partialTranscript)
+                        : (ModelKey: result.Transcript.ModelKey ?? string.Empty, result.Transcript.Temperature, result.Transcript.TopP);
                     sample = new ScenarioSample(
                         scenario.Id,
                         scenario.ScenarioType,
@@ -96,9 +98,9 @@ public static class ScenarioSampleLoop
                         result is not null ? result.TranscriptPath : (File.Exists(partialTranscript) ? partialTranscript : string.Empty),
                         ErrorPolicyMode: result is null ? (stamp?.ErrorPolicyMode ?? string.Empty) : (result.Transcript.ErrorPolicyMode ?? string.Empty),
                         ErrorPolicyHash: result is null ? (stamp?.ErrorPolicyHash ?? string.Empty) : (result.Transcript.ErrorPolicyHash ?? string.Empty),
-                        ModelKey: result?.Transcript.ModelKey ?? string.Empty,
-                        Temperature: result?.Transcript.Temperature,
-                        TopP: result?.Transcript.TopP,
+                        ModelKey: sampling.ModelKey,
+                        Temperature: sampling.Temperature,
+                        TopP: sampling.TopP,
                         ContractHash: result is null ? (ModelAgentRunner.ContractStamp?.Hash ?? string.Empty) : (result.Transcript.ContractHash ?? string.Empty),
                         ContractPlacement: result is null ? (ModelAgentRunner.ContractStamp?.Placement ?? string.Empty) : (result.Transcript.ContractPlacement ?? string.Empty));
                 }
@@ -145,7 +147,7 @@ public static class ScenarioSampleLoop
                 // before failing; keep both beside the CSV line.
                 var stamp = ModelAgentRunner.ProcessStamp;
                 var partialTranscript = Path.Combine(sampleDirectory, "transcript.json");
-                // TODO: sampling columns empty on inconclusive rows (no transcript object; a partial transcript.json may exist on disk)
+                var sampling = PartialSampling(partialTranscript);
                 sample = new ScenarioSample(
                     scenario.Id,
                     scenario.ScenarioType,
@@ -161,6 +163,9 @@ public static class ScenarioSampleLoop
                     TranscriptPath: File.Exists(partialTranscript) ? partialTranscript : string.Empty,
                     ErrorPolicyMode: stamp?.ErrorPolicyMode ?? string.Empty,
                     ErrorPolicyHash: stamp?.ErrorPolicyHash ?? string.Empty,
+                    ModelKey: sampling.ModelKey,
+                    Temperature: sampling.Temperature,
+                    TopP: sampling.TopP,
                     ContractHash: ModelAgentRunner.ContractStamp?.Hash ?? string.Empty,
                     ContractPlacement: ModelAgentRunner.ContractStamp?.Placement ?? string.Empty);
             }
@@ -182,6 +187,28 @@ public static class ScenarioSampleLoop
         }
 
         return LiftRenamesOptions.Enabled ? "on" : "off";
+    }
+
+    /// <summary>
+    /// Sampling columns of the transcript the runner wrote before the sample failed. Empty values when the file is missing
+    /// or unreadable, so a bad partial file never replaces the sample's own error.
+    /// </summary>
+    private static (string ModelKey, double? Temperature, double? TopP) PartialSampling(string transcriptPath)
+    {
+        if (!File.Exists(transcriptPath))
+        {
+            return (string.Empty, null, null);
+        }
+
+        try
+        {
+            var transcript = SavedTranscript.Load(transcriptPath);
+            return (transcript.ModelKey ?? string.Empty, transcript.Temperature, transcript.TopP);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return (string.Empty, null, null);
+        }
     }
 
     private static string FirstLine(string message)

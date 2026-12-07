@@ -764,7 +764,8 @@ public class MsToolAugmentEngine
         // Use an AdhocWorkspace for formatting options -> no project or solution needed
         using var workspace = new AdhocWorkspace();
         var formattedRoot = Formatter.Format(root, workspace, cancellationToken: cancellationToken);
-        var formatted = formattedRoot.ToFullString();
+        // The formatter inserts Environment.NewLine; return (and write) the file's own resolved EOL instead.
+        var formatted = EolUtilities.NormalizeEol(formattedRoot.ToFullString(), _workspaceManager.ResolveEol(filePath.ToString(), source));
 
         if (!preview)
         {

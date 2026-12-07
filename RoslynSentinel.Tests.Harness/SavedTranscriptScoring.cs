@@ -24,7 +24,7 @@ public static class SavedTranscriptScoring
 
     /// <summary>
     /// AgentTranscript's list properties (Turns, Tools) are get-only, so the default deserializer skips them and the turns are lost.
-    /// Populate fills the existing lists instead; TranscriptResume.ResumeSource exists for the same reason.
+    /// Populate fills the existing lists instead (as <see cref="SavedTranscript.Load"/> does).
     /// </summary>
     private static readonly JsonSerializerOptions PopulateOptions = new()
     {

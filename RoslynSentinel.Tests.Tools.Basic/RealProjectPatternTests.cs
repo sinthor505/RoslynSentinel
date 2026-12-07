@@ -502,7 +502,6 @@ public class InventoryItemService
                 "\"inv:user:{userId}:items\"", // The literal to extract
                 "InventoryCacheKeyFmt");
 
-            // TODO: engine cannot extract a literal inside an interpolated string; decide whether this fixture should use a plain literal
             Assert.That(result.IsError, Is.True);
             Assert.That(result.Error, Does.Contain("no literal expression is there"));
             Assert.That(result.Error, Does.Contain("InterpolatedStringExpression"));

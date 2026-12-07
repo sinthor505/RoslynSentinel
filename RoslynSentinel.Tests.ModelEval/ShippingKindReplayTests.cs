@@ -113,7 +113,7 @@ public class ShippingKindReplayTests
             "model-eval",
             TestContext.CurrentContext.Test.Name,
             DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
-        // TODO: the replay test archives its run folder only at the end, so the evalqueue NoRunFolderMinutes/TimeLimit watchdogs kill long runs with no saved output
+        // TODO: the run folder is archived only in the finally below, so a run killed at the evalqueue -TimeLimitMinutes archives nothing; submit with a limit above the expected run time, or archive per sample (RunDirectoryArchive.CopyToResults copies nothing when the destination exists, so that needs a merging copy)
         Directory.CreateDirectory(runDirectory);
         var csvPath = Path.Combine(runDirectory, "results.csv");
         File.WriteAllText(csvPath, CsvHeader + "\r\n");
@@ -486,9 +486,9 @@ public class ShippingKindReplayTests
     /// <summary>Offers the tools the source run offered (rebuilt from its header) and answers every call with a placeholder.</summary>
     private sealed class ReplayToolHost : IAgentToolHost
     {
-        private readonly ResumeSource _source;
+        private readonly AgentTranscript _source;
 
-        public ReplayToolHost(ResumeSource source)
+        public ReplayToolHost(AgentTranscript source)
         {
             _source = source;
         }

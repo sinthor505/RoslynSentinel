@@ -172,7 +172,14 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; set;
     }
 
-    public SolutionLoadStatus SolutionLoadStatus => CurrentSolution is null ? SolutionLoadStatus.NotLoaded : SolutionLoadStatus.Loaded;
+    /// <summary>Makes <see cref="SolutionLoadStatus"/> (and so <see cref="WaitForLoadAsync"/>) report this value, e.g. a load that never finishes.</summary>
+    public SolutionLoadStatus? LoadStatusOverride
+    {
+        get; set;
+    }
+
+    public SolutionLoadStatus SolutionLoadStatus => LoadStatusOverride
+        ?? (CurrentSolution is null ? SolutionLoadStatus.NotLoaded : SolutionLoadStatus.Loaded);
 
     public Task<SolutionLoadStatus> WaitForLoadAsync(TimeSpan timeout, CancellationToken cancellationToken) => Task.FromResult(SolutionLoadStatus);
 

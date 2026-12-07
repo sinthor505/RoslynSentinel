@@ -99,7 +99,7 @@ public class TranscriptResumeAgentTests
     private static async Task<ResumeSampleRow> RunSampleAsync(
         int sampleIndex,
         ResumeSettings settings,
-        ResumeSource source,
+        AgentTranscript source,
         IReadOnlyList<AgentTranscriptTurn> keptTurns,
         LoopAssistOptions loopAssist,
         string sampleDirectory,

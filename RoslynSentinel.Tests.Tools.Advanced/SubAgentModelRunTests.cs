@@ -7,9 +7,8 @@ using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
-// SubAgentModelRun.AwaitSolutionLoadAsync only waits when a load is running (SolutionLoadStatus.Loading).
-// FakeWorkspaceManager never reports Loading, so only the "nothing to wait for" path is covered here.
-// TODO: cover the Loading-and-times-out path (needs a fake whose SolutionLoadStatus is Loading and whose WaitForLoadAsync returns Loading)
+// SubAgentModelRun.AwaitSolutionLoadAsync only waits when a load is running (SolutionLoadStatus.Loading);
+// FakeWorkspaceManager reports that through LoadStatusOverride.
 [TestFixture]
 public class SubAgentModelRunTests
 {
@@ -32,6 +31,18 @@ public class SubAgentModelRunTests
         var error = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, CancellationToken.None);
 
         Assert.That(error, Is.Null);
+    }
+
+    [Test]
+    public async Task AwaitSolutionLoadAsync_LoadStillRunningAfterWait_ReturnsSolutionLoadTimeout()
+    {
+        using var workspaceManager = FakeWorkspaceManager.ReadOnly();
+        workspaceManager.LoadStatusOverride = SolutionLoadStatus.Loading;
+
+        var error = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, CancellationToken.None);
+
+        Assert.That(error, Is.Not.Null);
+        Assert.That(error!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.SolutionLoadTimeout));
     }
 
     [Test]

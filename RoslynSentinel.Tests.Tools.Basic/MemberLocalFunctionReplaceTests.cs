@@ -32,7 +32,7 @@ public sealed class MemberLocalFunctionReplaceTests
     public async Task ReplaceLocalFunction_BodyChange_AppliedAndReindented()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper()\n{\n    return 2;\n}");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Order.cs");
@@ -46,7 +46,7 @@ public sealed class MemberLocalFunctionReplaceTests
     public async Task ReplaceLocalFunction_RenameBreaksCall_RejectedByCompileGate()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Renamed()\n{\n    return 2;\n}");
         Assert.That(result.IsError, Is.True);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Source));
@@ -57,7 +57,7 @@ public sealed class MemberLocalFunctionReplaceTests
     public async Task ReplaceLocalFunction_AccessModifier_RejectedWithLocalFunctionMessage()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "public int Helper() => 2;");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("local function"));
@@ -69,7 +69,7 @@ public sealed class MemberLocalFunctionReplaceTests
     public async Task ReplaceLocalFunction_TwoLocalFunctions_RejectedWithLocalFunctionMessage()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper() => 2;\nint Other() => 3;");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("local function"));

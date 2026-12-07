@@ -54,7 +54,7 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_RewritesEveryDeclarationUsingAndQualifiedReferenceAcrossProjects()
     {
         using var manager = CreateWorkspace();
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
 
         var result = await tools.RenameSymbolTool(reason: "rename namespace segment", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced");
 
@@ -78,7 +78,7 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_DottedNewName_IsRejectedWithInvalidArgumentAndChangesNothing()
     {
         using var manager = CreateWorkspace();
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
         var before = ReadText(manager, LibFoo);
 
         var result = await tools.RenameSymbolTool(reason: "dotted new name", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Acme.Advanced");
@@ -94,7 +94,7 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_DryRun_ChangesNothing()
     {
         using var manager = CreateWorkspace();
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
         var before = ReadText(manager, AppConsumer);
 
         var result = await tools.RenameSymbolTool(reason: "dry run namespace rename", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced", dryRun: true);
@@ -108,7 +108,7 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_ReturnsUpdatedHandleForTheRenamedNamespace()
     {
         using var manager = CreateWorkspace();
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
 
         var result = await tools.RenameSymbolTool(reason: "updated handle check", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced");
 
@@ -123,7 +123,7 @@ public sealed class RenameNamespaceTests
     public async Task RenameSymbol_Namespace_InvokedFromDownstreamProject_RenamesUpstreamDeclarationsToo()
     {
         using var manager = CreateWorkspace();
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(manager);
 
         var result = await tools.RenameSymbolTool(reason: "rename from downstream project", projectName: "App", docCommentId: "N:Acme.Basic", newName: "Advanced");
 

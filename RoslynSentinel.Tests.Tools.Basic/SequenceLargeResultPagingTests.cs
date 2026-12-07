@@ -22,51 +22,18 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
 [NonParallelizable]
-public class SequenceLargeResultPagingTests
+public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
 {
-    private static readonly JsonSerializerOptions Wire = SentinelToolFactory.NullOmittingSdkOptions;
-    private static readonly MethodInfo AnyMethod = typeof(SequenceLargeResultPagingTests).GetMethod(nameof(AnyMethodTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
-
-    // The configured default page budget minus the page safety margin: a whole page response must never exceed it.
-    private static readonly int PageBudget = LargeResultHelper.DefaultBudgetChars - LargeResultHelper.PageSafetyMarginChars;
-
-    private IWorkspaceManager _workspaceManager = null!;
-    private WorkspaceTools _tools = null!;
-    private string _tempDir = string.Empty;
+    protected override string TempDirPrefix => "SequencePaging_";
 
     // Test-only payload shapes (DTO-EXEMPT: fixture data, never on the wire in production). Declared order alpha, beta = the interleave order.
     private sealed record TwoLists(List<string> Alpha, List<string> Beta);
 
     private sealed record SourceText(string Source, int StartLine);
 
-    [SetUp]
-    public void SetUp()
-    {
-        _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _tempDir = Path.Combine(Path.GetTempPath(), "SequencePaging_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_tempDir);
-        _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
-        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
-        _tools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
-    }
-
+    // Runs before the base TearDown; one test reconfigures the process-wide budget.
     [TearDown]
-    public void TearDown()
-    {
-        InlineBudgetOptions.Configure([]);
-        _workspaceManager.Dispose();
-        if (Directory.Exists(_tempDir))
-        {
-            Directory.Delete(_tempDir, recursive: true);
-        }
-    }
-
-    private static void AnyMethodTarget()
-    {
-    }
-
-    private static int WireLength(object result) =>
-        JsonSerializer.Serialize(result, Wire.GetTypeInfo(typeof(object))).Length;
+    public void ResetInlineBudget() => InlineBudgetOptions.Configure([]);
 
     private ToolResultMarshaller Marshaller() =>
         new(NullLogger<ToolResultMarshaller>.Instance, () => _tempDir, () => ResultMarshallerMode.On);

@@ -198,7 +198,7 @@ public class TokenUsageSplitTests
         Assert.That(source.Turns[0].ModelMessage.TokensPerSecond, Is.Null);
     }
 
-    private static ResumeSource LoadFromTempFile(string json)
+    private static AgentTranscript LoadFromTempFile(string json)
     {
         var path = Path.Combine(Path.GetTempPath(), $"token-split-{Guid.NewGuid():N}.json");
         try

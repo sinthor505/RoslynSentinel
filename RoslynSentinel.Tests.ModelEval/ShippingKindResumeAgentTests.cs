@@ -65,7 +65,7 @@ public class ShippingKindResumeAgentTests
             "model-eval",
             TestContext.CurrentContext.Test.Name,
             DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
-        // TODO: the run folder is archived only in the finally below, so the eval queue sees no run folder until all samples end (about 4-5 min each on tiel); submit with -NoRunFolderMinutes and -TimeLimitMinutes above Samples x 5, or archive per sample
+        // TODO: the run folder is archived only in the finally below, so a run killed at the evalqueue -TimeLimitMinutes archives nothing; submit with -TimeLimitMinutes above Samples x 5 (about 4-5 min each on tiel), or archive per sample (RunDirectoryArchive.CopyToResults copies nothing when the destination exists, so that needs a merging copy)
         Directory.CreateDirectory(runDirectory);
         var csvPath = Path.Combine(runDirectory, "results.csv");
 
@@ -110,7 +110,7 @@ public class ShippingKindResumeAgentTests
         int sampleIndex,
         int step,
         ResumeSettings settings,
-        ResumeSource source,
+        AgentTranscript source,
         IReadOnlyList<AgentTranscriptTurn> keptTurns,
         string sampleDirectory,
         CancellationToken cancellationToken)

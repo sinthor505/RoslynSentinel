@@ -25,7 +25,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task UsingDirective_AddSystemLinq_AddsUsingLine()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.UsingDirectiveTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.add, "System.Linq");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("using System.Linq;"));
@@ -37,7 +37,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task SummaryComment_AddOnClass_InsertsSummaryText()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.add, "Order", "Represents an order.");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Represents an order."));
@@ -48,7 +48,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task SummaryComment_RemoveWithNoSummary_IsNoWriteSuccess()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
@@ -61,7 +61,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         var original = "public class Widget\n{\n    public Widget(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", original));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Widget.cs"), AddRemoveViewAction.view, "Widget");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var view = result.SuccessData as SummaryCommentViewResult;
@@ -77,7 +77,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         var original = "public class Widget\n{\n    /// <summary>Builds a widget.</summary>\n    public Widget(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", original));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Widget.cs"), AddRemoveViewAction.view, "Widget");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var view = result.SuccessData as SummaryCommentViewResult;
@@ -92,7 +92,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task ExtractLocalVariable_ValidContext_DeclaresLocal()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.ExtractLocalVariableTool(reason: "test message", workspace.PathOf("Order.cs"), "OrderId == 1", "isActive");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Match(@"isActive\s*=\s*OrderId == 1;"));
@@ -103,7 +103,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task ExtractLocalVariable_NonExistentFile_ReturnsStructuredError()
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", "public class C {}".ReplaceLineEndings("\r\n")));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.ExtractLocalVariableTool(reason: "test message", workspace.PathOf("NonExistent.cs"), "GetLabel", "label");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -118,7 +118,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         const string source = "public class C\r\n{\r\n    public int Compute(int n) => n;\r\n    public void M()\r\n    {\r\n        var x = Compute(7);\r\n    }\r\n}";
         using var workspace = InMemoryWorkspace.Create(("C.cs", source));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
         var result = await tools.ExtractLocalVariableTool(reason: "test message", workspace.PathOf("C.cs"), "Compute(7)", "y");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData, Is.TypeOf<AppliedChangeSummary>());
@@ -133,7 +133,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task AddProperty_NewStringProperty_PropertyIsPresent()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateTypedMemberTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
         var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.property, typedName: "Description", typedType: "string");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("string Description"));
@@ -145,7 +145,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task AddField_NewStringField_FieldIsPresent()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateTypedMemberTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
         var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "_tag", typedType: "string");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("string _tag"));
@@ -156,7 +156,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task AddField_ConstWithInitializer_EmitsConstField()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateTypedMemberTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
         var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, accessibility: "private");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("private const int LocalZone = 1;"));
@@ -167,7 +167,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task AddField_ConstWithStatic_IsRefused()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateTypedMemberTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
         var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, isStatic: true);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -180,7 +180,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task AddField_ConstWithReadonly_IsRefused()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateTypedMemberTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
         var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, isReadonly: true);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -193,7 +193,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task AddField_ConstWithoutInitializer_IsRefused()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateTypedMemberTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
         var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", isConst: true);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -206,7 +206,7 @@ public sealed class UsingDocsTypedMemberTests
     public async Task AddProperty_WithConst_IsRefused()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateTypedMemberTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
         var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.property, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -243,7 +243,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         var source = "namespace N;\npublic class Foo\n{\n    public Foo(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", source));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text.");
 
@@ -258,7 +258,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         var source = "namespace N;\npublic class Foo\n{\n    public Foo(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", source));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text.", preferredTarget: PreferredTarget.@class);
 

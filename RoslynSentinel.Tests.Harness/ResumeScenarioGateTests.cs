@@ -189,7 +189,7 @@ public class ResumeScenarioGateTests
         JsonDocument.Parse($"{{\"type\":\"object\",\"properties\":{{\"path\":{{\"type\":\"{propertyType}\"}}}}}}")
             .RootElement.Clone();
 
-    private static ResumeSource Source(
+    private static AgentTranscript Source(
         Dictionary<string, JsonElement>? schemas,
         Dictionary<string, string>? descriptions) => new()
         {

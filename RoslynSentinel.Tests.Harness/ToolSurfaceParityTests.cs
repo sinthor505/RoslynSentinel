@@ -152,10 +152,8 @@ public class ToolSurfaceParityTests
         yield return Case("mode-Workspace-include-DeclarationTools", "--mode=Workspace --include-tools=DeclarationTools");
         yield return Case("include-WorkspaceTools", "--include-tools=WorkspaceTools");
 
-        // Transcript replay: TranscriptReplayTests.ActiveModes (TranscriptReplayTests.cs:38-41), expressed as --mode.
-        // ParseArgs keeps every named mode in activeModes (only "all" expands), so "Refactoring" reaches the registration
-        // unchanged, as in the test; the registry matches keys only, so it adds nothing (see the TODO in that file).
-        yield return Case("transcript-replay", "--mode=Generation,Refactoring,Workspace");
+        // Transcript replay: TranscriptReplayTests.ActiveModes, expressed as --mode.
+        yield return Case("transcript-replay", "--mode=Generation,Refactor,Workspace");
     }
 
     [TestCaseSource(nameof(Cases))]

@@ -17,7 +17,7 @@ public sealed class MemberLocalFunctionRemoveTests
     {
         const string src = "public class Order\n{\n    public void Run()\n    {\n        int Helper() => 1;\n    }\n\n    public int Other() => 2;\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "Helper");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var orderText = workspace.ReadText("Order.cs");
@@ -33,7 +33,7 @@ public sealed class MemberLocalFunctionRemoveTests
     {
         const string src = "public class Order\n{\n    public int Run()\n    {\n        int Helper() => 1;\n        return Helper();\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "Helper");
         Assert.That(result.IsError, Is.True, "A local function with a call inside its enclosing method must not be removed.");
         Assert.That(result.ErrorData?.Message, Does.Contain("usages"), "The refusal must name the usage.");
@@ -52,7 +52,7 @@ public sealed class MemberLocalFunctionRemoveTests
         // containerName = "Run" (the enclosing method) selects the local function in Order and filters out Other.Helper.
         const string src = "public class Other\n{\n    public int Helper() => 1;\n    public int Use() => Helper();\n}\n\npublic class Order\n{\n    public void Run()\n    {\n        int Helper() => 2;\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "Helper", containerName: "Run");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var orderText = workspace.ReadText("Order.cs");
@@ -69,7 +69,7 @@ public sealed class MemberLocalFunctionRemoveTests
         // success message points at it with a containerName retry.
         const string src = "public class Order\n{\n    public int Helper() => 1;\n\n    public void Run()\n    {\n        int Helper() => 2;\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
-        var tools = BatteryToolFactory.CreateRefactoringStructuralTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "Helper");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var orderText = workspace.ReadText("Order.cs");

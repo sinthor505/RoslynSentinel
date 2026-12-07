@@ -18,7 +18,7 @@ public sealed class DeclarationModifierTests
 
     private static RefactoringStructuralTools BuildStructuralTools(IWorkspaceManager workspaceManager)
     {
-        return BatteryToolFactory.CreateRefactoringStructuralTools(workspaceManager);
+        return Support.Basic.TestTools.RefactoringStructuralTools(workspaceManager);
     }
 
     [Test]
@@ -48,7 +48,7 @@ public sealed class DeclarationModifierTests
     public async Task ChangeAccessibility_OrderIdBecomesInternal()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
         var result = await tools.ChangeAccessibilityTool(reason: "test message", workspace.PathOf("Order.cs"), "OrderId", AccessibilityLevel.@internal);
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var text = workspace.ReadText("Order.cs");

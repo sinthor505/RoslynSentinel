@@ -21,7 +21,7 @@ public sealed class ExtractLocalVariableSnippetMissTests
     public async Task ExtractLocalVariable_ExpressionNotInFile_NamesOutlineAndNarrowingOptionsWithoutAnOrder()
     {
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
         var result = await tools.ExtractLocalVariableTool(reason: "snippet miss option test", workspace.PathOf("C.cs"), "Compute(99) + 1", "z");
 
@@ -40,7 +40,7 @@ public sealed class ExtractLocalVariableSnippetMissTests
     public async Task ExtractLocalVariable_LineBeforeMatchesNothing_ListsTheSelectingValuesAsFactsWithoutACopyOrder()
     {
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
-        var tools = BatteryToolFactory.CreateRefactoringExtractionDocsTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
         var result = await tools.ExtractLocalVariableTool(
             reason: "adjacent line mismatch test", workspace.PathOf("C.cs"), "Compute(7)", "z", lineBefore: "this line is not in the file");

@@ -23,13 +23,9 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
-public class ReadFilePagingLoopTests
+public class ReadFilePagingLoopTests : LargeResultPagingFixtureBase
 {
-    private static readonly JsonSerializerOptions Wire = SentinelToolFactory.NullOmittingSdkOptions;
-    private static readonly MethodInfo AnyMethod = typeof(ReadFilePagingLoopTests).GetMethod(nameof(AnyMethodTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
-
-    // The configured default page budget minus the page safety margin: a whole page response must never exceed it.
-    private static readonly int PageBudget = LargeResultHelper.DefaultBudgetChars - LargeResultHelper.PageSafetyMarginChars;
+    protected override string TempDirPrefix => "ReadFileLoop_";
 
     // Reproduced from LargeResultPagingAgentTests.BuildTierRatesSource (ModelEval cannot be referenced from here): keep the two in step.
     private const int RateMethodCount = 300;
@@ -62,39 +58,6 @@ public class ReadFilePagingLoopTests
 
     // A full page leaves less unused room than one more fixture line needs on the wire (the longest line is about 130 characters escaped).
     private const int FullPageSlackChars = 300;
-
-    // TODO: share these SetUp/helpers with SequenceLargeResultPagingTests through a common base fixture instead of the copy below.
-    private IWorkspaceManager _workspaceManager = null!;
-    private WorkspaceTools _tools = null!;
-    private string _tempDir = string.Empty;
-
-    [SetUp]
-    public void SetUp()
-    {
-        _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _tempDir = Path.Combine(Path.GetTempPath(), "ReadFileLoop_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(_tempDir);
-        _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
-        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", []));
-        _tools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager);
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        _workspaceManager.Dispose();
-        if (Directory.Exists(_tempDir))
-        {
-            Directory.Delete(_tempDir, recursive: true);
-        }
-    }
-
-    private static void AnyMethodTarget()
-    {
-    }
-
-    private static int WireLength(object result) =>
-        JsonSerializer.Serialize(result, Wire.GetTypeInfo(typeof(object))).Length;
 
     /// <summary>Deterministic TierRates.cs body: 300 one-expression rate methods, the 137th is the Platinum annual-contract needle.</summary>
     private static string BuildTierRatesSource()

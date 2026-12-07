@@ -44,7 +44,7 @@ public sealed class ImpactMissAdvancedTests
             ? InMemoryWorkspace.Create((FileName, Fixture), (extra.Name, extra.Source))
             : InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var r = await BatteryToolFactory.CreateSymbolNavigationTools(workspace.Manager).InspectSymbolTool(reason: "test message", workspace.PathOf(filePathRelative), snippet, InspectSymbolAspect.blastRadius);
+        var r = await Support.Basic.TestTools.SymbolNavigationTools(workspace.Manager).InspectSymbolTool(reason: "test message", workspace.PathOf(filePathRelative), snippet, InspectSymbolAspect.blastRadius);
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
         Assert.That(r.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), r.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
@@ -100,6 +100,7 @@ public sealed class ImpactMissAdvancedTests
     // An exception that is not a ToolException is not written for callers: the error carries its sanitised form only.
     [Test]
     [Category("ImpactAnalyzer")]
+    [Category("MessageTextSubject")] // what the error string does and does not carry is the behaviour under test
     public async Task AnalyzeImpact_UnexpectedException_DoesNotLeakItsPathAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));

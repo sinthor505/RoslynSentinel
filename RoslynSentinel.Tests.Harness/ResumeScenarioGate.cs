@@ -16,7 +16,7 @@ public static class ResumeScenarioGate
     /// CSV column and does not affect the verdict.
     /// </summary>
     public static (string InconclusiveReason, bool SchemaDrift) CheckSchemas(
-        ResumeSource source,
+        AgentTranscript source,
         IReadOnlyList<AgentTranscriptTurn> keptTurns,
         IReadOnlyDictionary<string, JsonElement> liveSchemas,
         IReadOnlyDictionary<string, string> liveDescriptions)

@@ -136,6 +136,33 @@ public class ScenarioSampleLoopTests
     }
 
     [Test]
+    public async Task RunAsync_HarnessErrorWithPartialTranscript_FillsSamplingColumns()
+    {
+        var csv = Path.Combine(_dir, "results.csv");
+
+        var samples = await ScenarioSampleLoop.RunAsync(
+            Scenario(),
+            2,
+            _dir,
+            csv,
+            "off",
+            async (i, dir, ct) =>
+            {
+                var json = i == 1 ? """{"ModelKey":"some-model","Temperature":0.4,"TopP":0.9}""" : "{ truncated";
+                await File.WriteAllTextAsync(Path.Combine(dir, "transcript.json"), json, ct);
+                throw new InvalidOperationException("boom");
+            },
+            CancellationToken.None);
+
+        Assert.That(samples[0].ModelKey, Is.EqualTo("some-model"));
+        Assert.That(samples[0].Temperature, Is.EqualTo(0.4));
+        Assert.That(samples[0].TopP, Is.EqualTo(0.9));
+        Assert.That(samples[1].ModelKey, Is.EqualTo(string.Empty));
+        Assert.That(samples[1].Temperature, Is.Null);
+        Assert.That(samples[1].InconclusiveReason, Is.EqualTo("HarnessError: boom"));
+    }
+
+    [Test]
     public async Task RunAsync_CancellationPropagates()
     {
         using var cts = new CancellationTokenSource();

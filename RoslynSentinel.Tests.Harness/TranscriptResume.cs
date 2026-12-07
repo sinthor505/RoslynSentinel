@@ -6,40 +6,6 @@ using RoslynSentinel.Common.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
-// TODO: fold ResumeSource into AgentTranscript once the 8 consumers move (plan_error_variant_replay Step 3a)
-/// <summary>
-/// A saved transcript.json read back for resuming. <see cref="AgentTranscript"/> cannot be used for this: its Turns
-/// list is get-only, so System.Text.Json silently leaves it empty.
-/// </summary>
-public sealed class ResumeSource
-{
-    public string SystemPrompt { get; set; } = "";
-    public string UserPrompt { get; set; } = "";
-
-    /// <summary>Tools the original run offered; empty for a transcript written before that field existed.</summary>
-    public List<string> Tools { get; set; } = [];
-
-    /// <summary>Commit the run was captured at, recorded by the runner; null for transcripts written before the field existed.</summary>
-    public string? CommitHash
-    {
-        get; set;
-    }
-
-    /// <summary>Tool-level description text per tool, recorded by the runner; null for transcripts written before the field existed.</summary>
-    public Dictionary<string, string>? ToolDescriptions
-    {
-        get; set;
-    }
-
-    /// <summary>Full JSON schema per tool, recorded by the runner; null for transcripts written before the field existed.</summary>
-    public Dictionary<string, System.Text.Json.JsonElement>? ToolSchemas
-    {
-        get; set;
-    }
-
-    public List<AgentTranscriptTurn> Turns { get; set; } = [];
-}
-
 /// <summary>The four ROSLYNSENTINEL_MODELEVAL_RESUME_* knobs, validated.</summary>
 /// <param name="TranscriptPath">transcript.json or the folder holding it; null when unset.</param>
 /// <param name="KeepTurns">Turns 1..K of the source kept as history.</param>
@@ -198,24 +164,12 @@ public static class TranscriptResume
         return path;
     }
 
-    public static ResumeSource Load(string transcriptJsonPath)
-    {
-        var t = SavedTranscript.Load(transcriptJsonPath);
-        return new ResumeSource
-        {
-            SystemPrompt = t.SystemPrompt,
-            UserPrompt = t.UserPrompt,
-            Tools = [.. t.Tools],
-            CommitHash = t.CommitHash,
-            ToolDescriptions = t.ToolDescriptions,
-            ToolSchemas = t.ToolSchemas,
-            Turns = [.. t.Turns],
-        };
-    }
+    /// <summary>A saved transcript.json read back for resuming; see <see cref="SavedTranscript.Load"/>.</summary>
+    public static AgentTranscript Load(string transcriptJsonPath) => SavedTranscript.Load(transcriptJsonPath);
 
     /// <summary>Turns 1..<paramref name="keepTurns"/> of the source, in order.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The source has fewer than <paramref name="keepTurns"/> turns, or it is below 1.</exception>
-    public static IReadOnlyList<AgentTranscriptTurn> KeepTurns(ResumeSource source, int keepTurns)
+    public static IReadOnlyList<AgentTranscriptTurn> KeepTurns(AgentTranscript source, int keepTurns)
     {
         return SavedTranscript.KeepTurns(source.Turns, keepTurns);
     }
@@ -408,7 +362,6 @@ public static class TranscriptResume
         };
     }
 
-    // TODO: delegate to ReplayKeptCallsDetailedAsync once TranscriptResumeAgentTests moves to the detailed result.
     /// <summary>
     /// Re-executes every tool call of <paramref name="turns"/>, turn by turn and in recorded order, through
     /// <paramref name="callTool"/> (tool name, arguments JSON) so the fresh fixture's files (and the server's own
@@ -421,27 +374,8 @@ public static class TranscriptResume
         CancellationToken cancellationToken,
         Action<string>? log = null)
     {
-        var mismatches = 0;
-        foreach (var turn in turns)
-        {
-            foreach (var recorded in turn.ToolCalls)
-            {
-                var (_, replayedIsError) = await callTool(recorded.ToolName, recorded.ArgumentsJson, cancellationToken);
-                if (replayedIsError != recorded.IsError)
-                {
-                    mismatches++;
-                    log?.Invoke(
-                        $"*** MISMATCH at turn {turn.TurnNumber} {recorded.ToolName}: recorded IsError={recorded.IsError}, " +
-                        $"replay IsError={replayedIsError}. Fixture state may differ from the original run from here on.");
-                }
-                else
-                {
-                    log?.Invoke($"Replayed turn {turn.TurnNumber} {recorded.ToolName} (IsError={replayedIsError}, as recorded).");
-                }
-            }
-        }
-
-        return mismatches;
+        var replayed = await ReplayKeptCallsDetailedAsync(turns, callTool, cancellationToken, log);
+        return replayed.Count(c => c.Mismatch);
     }
 
     /// <summary>

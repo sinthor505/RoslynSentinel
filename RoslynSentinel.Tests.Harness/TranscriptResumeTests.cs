@@ -59,7 +59,7 @@ public class TranscriptResumeTests
     [Test]
     public void KeepTurns_TakesTurnsOneToK_InOrder()
     {
-        var source = new ResumeSource { Turns = [Turn(1, "A"), Turn(2, "B"), Turn(3, "C"), Turn(4, "D")] };
+        var source = new AgentTranscript { Turns = { Turn(1, "A"), Turn(2, "B"), Turn(3, "C"), Turn(4, "D") } };
 
         var kept = TranscriptResume.KeepTurns(source, 3);
 
@@ -70,7 +70,7 @@ public class TranscriptResumeTests
     [TestCase(5)]
     public void KeepTurns_OutsideTheTranscript_Throws(int keep)
     {
-        var source = new ResumeSource { Turns = [Turn(1, "A"), Turn(2, "B")] };
+        var source = new AgentTranscript { Turns = { Turn(1, "A"), Turn(2, "B") } };
 
         Assert.Throws<ArgumentOutOfRangeException>(() => TranscriptResume.KeepTurns(source, keep));
     }

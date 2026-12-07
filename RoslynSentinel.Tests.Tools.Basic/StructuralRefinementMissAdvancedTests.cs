@@ -97,7 +97,7 @@ public sealed class StructuralRefinementMissAdvancedTests
 
     private static async Task<(bool IsError, string? Code, string? Message)> SyncAsync(InMemoryWorkspace w, string relativePath, string? targetTypeName = null)
     {
-        var r = await BatteryToolFactory.CreateRefactoringStructuralTools(w.Manager).SyncTypeAndFilenameTool(reason: "test message", w.PathOf(relativePath), targetTypeName: targetTypeName);
+        var r = await Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).SyncTypeAndFilenameTool(reason: "test message", w.PathOf(relativePath), targetTypeName: targetTypeName);
         return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
     }
 

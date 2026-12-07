@@ -35,13 +35,6 @@ public class RoleInjectionAdvancedTests
         typeof(SubAgentEvalService),
     };
 
-    /// <summary>Stand-in for the LM Studio client (registered by the Server project's AddRoslynSentinelLlmClient in a real host).</summary>
-    private sealed class StubLlmClient : ILlmClient
-    {
-        public Task<string> CompleteAsync(string systemPrompt, string userPrompt, int maxTokens, CancellationToken cancellationToken = default) =>
-            Task.FromResult("stub");
-    }
-
     [SetUp]
     public void Setup()
     {
@@ -53,7 +46,7 @@ public class RoleInjectionAdvancedTests
         _services.AddRoslynSentinelToolClassesAdvanced();
 
         // CommentingEngine depends on ILlmClient, whose real registration needs Microsoft.Extensions.Http (Server project).
-        _services.AddSingleton<ILlmClient, StubLlmClient>();
+        _services.AddSingleton<ILlmClient, RoslynSentinel.Tests.Engines.Advanced.FakeLlmClient>();
 
         _provider = _services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }

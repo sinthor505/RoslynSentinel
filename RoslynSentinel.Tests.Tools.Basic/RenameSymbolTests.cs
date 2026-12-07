@@ -26,7 +26,7 @@ public sealed class RenameSymbolTests
     public async Task RenameSymbol_ValidSymbol_RewritesDeclaration()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
         var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         // "GetLabel" is declared on both Order and IService in SimpleSource -> disambiguate.
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
@@ -44,7 +44,7 @@ public sealed class RenameSymbolTests
     public async Task RenameSymbol_NonExistentSymbol_ReturnsErrorObject()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
         var result = await tools.RenameSymbolTool(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
@@ -63,7 +63,7 @@ public sealed class RenameSymbolTests
     {
         const string collideSource = "namespace TestProj;\npublic class Widget\n{\n    public int Alpha() => 1;\n    public int Beta() => 2;\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Collide.cs", Crlf(collideSource)));
-        var tools = BatteryToolFactory.CreateRefactoringSignatureTools(workspace.Manager);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
         var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
         var located = await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget");
         var handle = located.Single();

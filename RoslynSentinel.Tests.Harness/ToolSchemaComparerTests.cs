@@ -4,7 +4,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>
 /// Classification of recorded versus live tool schemas (<see cref="ToolSchemaComparer"/>) and the metadata that
-/// <see cref="ResumeSource"/> reads back from a transcript. No live model.
+/// <see cref="TranscriptResume.Load"/> reads back from a transcript. No live model.
 /// </summary>
 [TestFixture]
 public class ToolSchemaComparerTests
@@ -174,7 +174,7 @@ public class ToolSchemaComparerTests
     }
 
     [Test]
-    public void ResumeSource_ReadsBackSchemasDescriptionsAndCommit()
+    public void Load_ReadsBackSchemasDescriptionsAndCommit()
     {
         string path = Path.GetTempFileName();
         try
@@ -183,7 +183,7 @@ public class ToolSchemaComparerTests
                 path,
                 """{"SystemPrompt":"s","UserPrompt":"u","CommitHash":"abc","ToolDescriptions":{"T":"d"},"ToolSchemas":{"T":{"type":"object"}},"Turns":[]}""");
 
-            ResumeSource source = TranscriptResume.Load(path);
+            var source = TranscriptResume.Load(path);
 
             Assert.That(source.CommitHash, Is.EqualTo("abc"));
             Assert.That(source.ToolDescriptions, Is.Not.Null);
@@ -198,14 +198,14 @@ public class ToolSchemaComparerTests
     }
 
     [Test]
-    public void ResumeSource_WithoutToolMetadata_HasNulls()
+    public void Load_WithoutToolMetadata_HasNulls()
     {
         string path = Path.GetTempFileName();
         try
         {
             File.WriteAllText(path, """{"SystemPrompt":"s","UserPrompt":"u","Turns":[]}""");
 
-            ResumeSource source = TranscriptResume.Load(path);
+            var source = TranscriptResume.Load(path);
 
             Assert.That(source.CommitHash, Is.Null);
             Assert.That(source.ToolDescriptions, Is.Null);
