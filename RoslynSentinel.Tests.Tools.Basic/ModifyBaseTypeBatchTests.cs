@@ -618,6 +618,150 @@ public class ModifyBaseTypeBatchTests
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchC\s*\{"));
     }
 
+    private const string IdempotencyFixtureRelativePath = "ContosoOrders.Core/BaseTypeIdempotencyFixture.cs";
+
+    private const string IdempotencyFixtureSource = """
+    using System;
+
+    namespace ContosoOrders.Alpha
+    {
+        public interface IFoo
+        {
+        }
+    }
+
+    namespace ContosoOrders.Beta
+    {
+        public interface IFoo
+        {
+        }
+    }
+
+    namespace ContosoOrders.Core
+    {
+        public class DisposableBySystemName : System.IDisposable
+        {
+            public void Dispose()
+            {
+            }
+        }
+
+        public class DisposableByBareName : IDisposable
+        {
+            public void Dispose()
+            {
+            }
+        }
+
+        public class AlphaFooHolder : ContosoOrders.Alpha.IFoo
+        {
+        }
+    }
+    """;
+
+    [Test]
+    public async Task ModifyBaseType_SingleAddIDisposableWhenSystemIDisposableListed_IsSkippedAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((IdempotencyFixtureRelativePath, IdempotencyFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(IdempotencyFixtureRelativePath);
+        var before = workspace.ReadText(IdempotencyFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: adding IDisposable must be skipped when System.IDisposable is already listed",
+            filePath: path,
+            typeName: "DisposableBySystemName",
+            baseTypeName: "IDisposable",
+            action: AddRemoveAction.add,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_SingleAddSystemIDisposableWhenBareIDisposableListed_IsSkippedAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((IdempotencyFixtureRelativePath, IdempotencyFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(IdempotencyFixtureRelativePath);
+        var before = workspace.ReadText(IdempotencyFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: adding System.IDisposable must be skipped when IDisposable is already listed",
+            filePath: path,
+            typeName: "DisposableByBareName",
+            baseTypeName: "System.IDisposable",
+            action: AddRemoveAction.add,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_BatchAddIDisposableWhenSystemIDisposableListed_RejectsAsInvalidArgumentAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((IdempotencyFixtureRelativePath, IdempotencyFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(IdempotencyFixtureRelativePath);
+        var before = workspace.ReadText(IdempotencyFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: batch adding IDisposable must be reported as already present when System.IDisposable is listed",
+            batchEdits:
+            [
+                new BaseTypeEdit { FilePath = path, TypeName = "DisposableBySystemName", BaseTypeName = "IDisposable", Action = AddRemoveAction.add },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
+        }
+    }
+
+    [Test]
+    public async Task ModifyBaseType_SingleAddOtherNamespaceSameSimpleName_AddsItAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((IdempotencyFixtureRelativePath, IdempotencyFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(IdempotencyFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: adding ContosoOrders.Beta.IFoo must not be skipped because ContosoOrders.Alpha.IFoo is listed",
+            filePath: path,
+            typeName: "AlphaFooHolder",
+            baseTypeName: "ContosoOrders.Beta.IFoo",
+            action: AddRemoveAction.add,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Does.Match(@"AlphaFooHolder\s*:\s*(ContosoOrders\.Alpha\.IFoo\s*,\s*ContosoOrders\.Beta\.IFoo|ContosoOrders\.Beta\.IFoo\s*,\s*ContosoOrders\.Alpha\.IFoo)\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_SingleAddUnimportedBareNameWhenQualifiedNameListed_IsSkippedAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((IdempotencyFixtureRelativePath, IdempotencyFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(IdempotencyFixtureRelativePath);
+        var before = workspace.ReadText(IdempotencyFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: bare IFoo does not bind without a using, so the listed ContosoOrders.Alpha.IFoo covers it",
+            filePath: path,
+            typeName: "AlphaFooHolder",
+            baseTypeName: "IFoo",
+            action: AddRemoveAction.add,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
+    }
+
     // ---- RoslynFormattingHelper.ReplaceNodesFormattedAsync must not skip an unlocatable replacement silently ----
 
     private static async Task<(Document Document, SyntaxNode Root)> ParseAsync(AdhocWorkspace adhoc, string source)

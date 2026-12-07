@@ -88,7 +88,7 @@ public static class BaseTypeTextEditBuilder
 
     /// <summary>
     /// Tier 1 matcher for base types: the entries whose type text equals the name (whitespace and a leading "global::"
-    /// ignored). ADD uses this alone, so a bare IComparable is not treated as present when only IComparable&lt;T&gt; is listed.
+    /// ignored). ADD goes through IsAlreadyListed, which tries this first, so a bare IComparable is not treated as present when only IComparable&lt;T&gt; is listed.
     /// Returns an empty list when no entry matches exactly.
     /// </summary>
     public static IReadOnlyList<BaseTypeSyntax> FindExactMatches(BaseListSyntax? baseList, string baseTypeName)
@@ -100,6 +100,36 @@ public static class BaseTypeTextEditBuilder
 
         var wanted = NormalizeTypeText(SyntaxFactory.ParseTypeName(baseTypeName.Trim()));
         return baseList.Types.Where(t => NormalizeTypeText(t.Type) == wanted).ToList();
+    }
+
+    /// <summary>
+    /// ADD's idempotency check: true when the base list already holds <paramref name="baseTypeName"/>.
+    /// Tier 1 is <see cref="FindExactMatches"/>. Otherwise the name is bound in the type's scope, so System.IDisposable
+    /// matches a listed IDisposable and the reverse; different types (A.IFoo and B.IFoo, IComparable and IComparable&lt;int&gt;) do not.
+    /// A name that does not bind there counts as present only when exactly one entry ends with "." + name.
+    /// </summary>
+    public static bool IsAlreadyListed(SemanticModel model, BaseTypeDeclarationSyntax type, string baseTypeName)
+    {
+        var baseList = type.BaseList;
+        if (baseList == null)
+        {
+            return false;
+        }
+
+        if (FindExactMatches(baseList, baseTypeName).Count > 0)
+        {
+            return true;
+        }
+
+        var wantedSyntax = SyntaxFactory.ParseTypeName(baseTypeName.Trim());
+        var wanted = model.GetSpeculativeTypeInfo(baseList.Types[0].SpanStart, wantedSyntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
+        if (wanted is not null && wanted.TypeKind != TypeKind.Error)
+        {
+            return baseList.Types.Any(t => SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(t.Type).Type, wanted));
+        }
+
+        var wantedText = NormalizeTypeText(wantedSyntax);
+        return baseList.Types.Count(t => NormalizeTypeText(t.Type).EndsWith("." + wantedText, StringComparison.Ordinal)) == 1;
     }
 
     private static bool IsLooseMatch(TypeSyntax entry, TypeSyntax wantedSyntax, string wanted)
