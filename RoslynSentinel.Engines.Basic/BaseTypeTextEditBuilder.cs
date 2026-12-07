@@ -63,8 +63,7 @@ public static class BaseTypeTextEditBuilder
     }
 
     /// <summary>
-    /// The one shared matcher for base types. Tier 1 returns the entries whose type text equals the name (whitespace and a
-    /// leading "global::" ignored). Only when tier 1 is empty, a loose candidate counts: an entry whose text ends with
+    /// The shared matcher for base types, used by REMOVE. Tier 1 is <see cref="FindExactMatches"/>. Only when tier 1 is empty, a loose candidate counts: an entry whose text ends with
     /// "." + name (the caller omitted the namespace), or, for a bare name, a generic entry with the same simple name
     /// (IComparable matches IComparable&lt;int&gt;). Loose candidates are returned only when there is exactly one.
     /// </summary>
@@ -75,17 +74,32 @@ public static class BaseTypeTextEditBuilder
             return Array.Empty<BaseTypeSyntax>();
         }
 
-        var wantedSyntax = SyntaxFactory.ParseTypeName(baseTypeName.Trim());
-        var wanted = NormalizeTypeText(wantedSyntax);
-
-        var exact = baseList.Types.Where(t => NormalizeTypeText(t.Type) == wanted).ToList();
+        var exact = FindExactMatches(baseList, baseTypeName);
         if (exact.Count > 0)
         {
             return exact;
         }
 
+        var wantedSyntax = SyntaxFactory.ParseTypeName(baseTypeName.Trim());
+        var wanted = NormalizeTypeText(wantedSyntax);
         var loose = baseList.Types.Where(t => IsLooseMatch(t.Type, wantedSyntax, wanted)).ToList();
         return loose.Count == 1 ? loose : Array.Empty<BaseTypeSyntax>();
+    }
+
+    /// <summary>
+    /// Tier 1 matcher for base types: the entries whose type text equals the name (whitespace and a leading "global::"
+    /// ignored). ADD uses this alone, so a bare IComparable is not treated as present when only IComparable&lt;T&gt; is listed.
+    /// Returns an empty list when no entry matches exactly.
+    /// </summary>
+    public static IReadOnlyList<BaseTypeSyntax> FindExactMatches(BaseListSyntax? baseList, string baseTypeName)
+    {
+        if (baseList == null)
+        {
+            return Array.Empty<BaseTypeSyntax>();
+        }
+
+        var wanted = NormalizeTypeText(SyntaxFactory.ParseTypeName(baseTypeName.Trim()));
+        return baseList.Types.Where(t => NormalizeTypeText(t.Type) == wanted).ToList();
     }
 
     private static bool IsLooseMatch(TypeSyntax entry, TypeSyntax wantedSyntax, string wanted)

@@ -914,7 +914,7 @@ public class DeclarationModifierEngine
         }
 
         // Idempotency check
-        if (BaseTypeTextEditBuilder.FindMatches(container.BaseList, baseTypeName).Count > 0)
+        if (BaseTypeTextEditBuilder.FindExactMatches(container.BaseList, baseTypeName).Count > 0)
         {
             return new DocumentEditResult
             {
@@ -1071,7 +1071,7 @@ public class DeclarationModifierEngine
             var container = resolvedTargets[edit.Index];
             if (edit.Action == AddRemoveAction.add)
             {
-                if (BaseTypeTextEditBuilder.FindMatches(container.BaseList, edit.BaseTypeName).Count > 0)
+                if (BaseTypeTextEditBuilder.FindExactMatches(container.BaseList, edit.BaseTypeName).Count > 0)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TypeName}): base type already exists."));
                     continue;

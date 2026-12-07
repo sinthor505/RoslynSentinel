@@ -409,6 +409,8 @@ public class ModifyBaseTypeBatchTests
     private const string MatchFixtureRelativePath = "ContosoOrders.Core/BaseTypeMatchFixture.cs";
 
     private const string MatchFixtureSource = """
+    using System;
+
     namespace ContosoOrders.Core;
 
     public interface IFoo
@@ -430,6 +432,10 @@ public class ModifyBaseTypeBatchTests
     public class BaseTypeMatchC : System.IComparable<int>
     {
         public int CompareTo(int other) => 0;
+    }
+
+    public interface BaseTypeMatchE : System.IComparable<int>
+    {
     }
 
     public class BaseTypeMatchD : System.IComparable<int>, System.IComparable<string>
@@ -553,6 +559,63 @@ public class ModifyBaseTypeBatchTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(MatchFixtureRelativePath), Is.EqualTo(before), "A no-op remove must not write the file.");
+    }
+
+    [Test]
+    public async Task ModifyBaseType_SingleAddBareIComparableToGenericHolder_AddsItBesideTheGenericOneAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: adding bare IComparable must not be skipped because IComparable<int> is listed",
+            filePath: path,
+            typeName: "BaseTypeMatchE",
+            baseTypeName: "IComparable",
+            action: AddRemoveAction.add,
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchE\s*:\s*(System\.IComparable<int>\s*,\s*IComparable|IComparable\s*,\s*System\.IComparable<int>)\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_BatchAddBareIComparableToGenericHolder_AddsItBesideTheGenericOneAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: batch adding bare IComparable must not be skipped because IComparable<int> is listed",
+            batchEdits:
+            [
+                new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchE", BaseTypeName = "IComparable", Action = AddRemoveAction.add },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchE\s*:\s*(System\.IComparable<int>\s*,\s*IComparable|IComparable\s*,\s*System\.IComparable<int>)\s*\{"));
+    }
+
+    [Test]
+    public async Task ModifyBaseType_BatchRemoveBareIComparable_RemovesTheOnlyGenericIComparableAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((MatchFixtureRelativePath, MatchFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(MatchFixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "regression: batch removing a bare generic name matches the only generic instantiation",
+            batchEdits:
+            [
+                new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeMatchC", BaseTypeName = "IComparable", Action = AddRemoveAction.remove },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Does.Match(@"BaseTypeMatchC\s*\{"));
     }
 
     // ---- RoslynFormattingHelper.ReplaceNodesFormattedAsync must not skip an unlocatable replacement silently ----
