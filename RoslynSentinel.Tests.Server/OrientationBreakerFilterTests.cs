@@ -245,6 +245,33 @@ public class OrientationBreakerFilterTests
     }
 
     [Test]
+    public async Task TrippedBreaker_AllowlistedErrorResult_DoesNotResetBreaker()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            await SearchForGuaranteedNoMatchAsync($"ZzzNoSuchTokenAnywhereInTheSolution{i}Zzz");
+        }
+
+        // ReadFile is allowlisted, so it reaches the real tool; the missing file makes it a returned failure (isError in the body).
+        var missing = await _client.CallToolAsync(
+            "ReadFile",
+            new Dictionary<string, object?> { ["reason"] = "test message", ["filePath"] = Path.Combine(_solutionDirectory, "NoSuchFileZzz.cs") }!,
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+        Assert.That(missing.IsError, Is.True, "ReadFile on a missing file must return a failure.");
+
+        // A returned failure is not orientation: the breaker must stay tripped, so a non-allowlisted tool is still refused.
+        var blocked = await _client.CallToolAsync(
+            "ListWorkspaceSolutions",
+            new Dictionary<string, object?> { ["reason"] = "test message", ["workspacePath"] = _solutionDirectory }!,
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        Assert.That(blocked.IsError, Is.True, "A returned failure from an allowlisted tool must not reset the breaker.");
+        var text = string.Join(" ", blocked.Content.OfType<TextContentBlock>().Select(b => b.Text));
+        var refusalBody = System.Text.Json.Nodes.JsonNode.Parse(text)!;
+        Assert.That(refusalBody["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.OrientationRequired));
+    }
+
+    [Test]
     public async Task NonZeroMatchSearch_MidStreak_PreventsTripAndNonAllowlistedToolStillWorks()
     {
         await SearchForGuaranteedNoMatchAsync("ZzzNoSuchTokenAnywhereInTheSolution0Zzz");

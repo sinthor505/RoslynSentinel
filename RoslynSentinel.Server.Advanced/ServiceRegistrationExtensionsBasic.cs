@@ -638,40 +638,52 @@ public static class RoslynSentinelServiceExtensionsBasic
                 {
                     var result = await next(context, cancellationToken);
 
-                    try
+                    if (result.IsError != true && BodyReportsError(result))
                     {
-                        if (result.IsError != true && result.Content is not null)
-                        {
-                            foreach (var block in result.Content)
-                            {
-                                if (block is not ModelContextProtocol.Protocol.TextContentBlock textBlock ||
-                                    string.IsNullOrEmpty(textBlock.Text))
-                                {
-                                    continue;
-                                }
-
-                                using var doc = System.Text.Json.JsonDocument.Parse(textBlock.Text);
-                                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                                    doc.RootElement.TryGetProperty("isError", out var errorProp) &&
-                                    errorProp.ValueKind == System.Text.Json.JsonValueKind.True)
-                                {
-                                    result.IsError = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    catch (System.Text.Json.JsonException)
-                    {
-                        // Response text isn't JSON (or isn't a SentinelCallToolResult-shaped object) -> leave IsError as-is.
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine($"IsError sync filter failed: {ex}");
+                        result.IsError = true;
                     }
 
                     return result;
                 }));
+    }
+
+    // True when a text block of the serialized response is a JSON object with a top-level "isError": true.
+    private static bool BodyReportsError(ModelContextProtocol.Protocol.CallToolResult result)
+    {
+        try
+        {
+            if (result.Content is null)
+            {
+                return false;
+            }
+
+            foreach (var block in result.Content)
+            {
+                if (block is not ModelContextProtocol.Protocol.TextContentBlock textBlock ||
+                    string.IsNullOrEmpty(textBlock.Text))
+                {
+                    continue;
+                }
+
+                using var doc = System.Text.Json.JsonDocument.Parse(textBlock.Text);
+                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    doc.RootElement.TryGetProperty("isError", out var errorProp) &&
+                    errorProp.ValueKind == System.Text.Json.JsonValueKind.True)
+                {
+                    return true;
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Response text isn't JSON (or isn't a SentinelCallToolResult-shaped object) -> not an error body.
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"IsError body probe failed: {ex}");
+        }
+
+        return false;
     }
 
     private static void AddDriftFilter(IMcpRequestFilterBuilder filters)
@@ -853,9 +865,10 @@ public static class RoslynSentinelServiceExtensionsBasic
                             modeArg.ValueKind == System.Text.Json.JsonValueKind.String &&
                             modeArg.GetString() == "text";
 
-                        // TODO: a returned failure (body isError:true) still lifts the breaker: ToolError, which sets result.IsError from the body, runs outside this filter.
+                        // A returned failure carries isError only in its body until ToolError (outside this filter) sets
+                        // IsError, so probe the body too: a failed call must not lift the breaker.
                         // An empty ListAllTool (nothing listed) is not orientation: it must not lift the breaker.
-                        if (!isTextSearch && automaticBreaker.IsTripped() && result.IsError != true && !IsEmptyListAllResult(toolName, result))
+                        if (!isTextSearch && automaticBreaker.IsTripped() && result.IsError != true && !BodyReportsError(result) && !IsEmptyListAllResult(toolName, result))
                         {
                             automaticBreaker.Reset();
                         }
