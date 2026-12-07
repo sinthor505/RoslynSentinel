@@ -65,6 +65,8 @@ typed pipeline and `data` slot (8), breaker or loop-latch behaviour.
   swap.
 - 2026-12-07, Readiness (plan-design): independent review clean at f9a18ead (second round verdict "ready", its three nits
   fixed). Nothing was built or run in the review.
+- 2026-12-07, run start (owner): Batched mode, owner away. Staleness check at 61d1c037: only guidance and docs commits
+  since f9a18ead.
 
 ## Execution rules
 
