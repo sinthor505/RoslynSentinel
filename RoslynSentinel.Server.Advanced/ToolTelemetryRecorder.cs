@@ -80,20 +80,10 @@ public static class ToolTelemetryRecorder
                     continue;
                 }
 
-                if (root.TryGetProperty("errorData", out var errorData)
-                    && errorData.ValueKind == JsonValueKind.Object
-                    && errorData.TryGetProperty("errorCode", out var nested)
-                    && nested.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(nested.GetString()))
+                var code = ResponseErrorCode.Read(root);
+                if (code is not null)
                 {
-                    return nested.GetString()!;
-                }
-
-                if (root.TryGetProperty("errorCode", out var top)
-                    && top.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(top.GetString()))
-                {
-                    return top.GetString()!;
+                    return code;
                 }
 
                 // Only the first JSON object block is the body; later blocks are alias notes.

@@ -587,22 +587,13 @@ public sealed class RunTotals
         static double? AverageOver(int? total, int count) =>
             total is int sum && count > 0 ? (double)sum / count : null;
 
-        // Reads root.errorData.errorCode from a tool result; "unknown" when the result is not JSON or lacks a string code.
+        // Reads the code through ResponseErrorCode (errorData.errorCode, else top-level errorCode); "unknown" when the result is not JSON or lacks a string code.
         static string ToolErrorCodeOf(string resultJson)
         {
             try
             {
                 using var document = System.Text.Json.JsonDocument.Parse(resultJson);
-                var root = document.RootElement;
-                if (root.ValueKind == System.Text.Json.JsonValueKind.Object
-                    && root.TryGetProperty("errorData", out var errorData)
-                    && errorData.ValueKind == System.Text.Json.JsonValueKind.Object
-                    && errorData.TryGetProperty("errorCode", out var errorCode)
-                    && errorCode.ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    return errorCode.GetString() ?? "unknown";
-                }
-                return "unknown";
+                return RoslynSentinel.Common.Telemetry.ResponseErrorCode.Read(document.RootElement) ?? "unknown";
             }
             catch (System.Text.Json.JsonException)
             {
