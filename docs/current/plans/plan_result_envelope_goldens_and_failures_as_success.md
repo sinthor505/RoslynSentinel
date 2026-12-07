@@ -1,6 +1,6 @@
 # Plan: Result envelope steps 0 and 1 - wire goldens, and failures no longer reported as success (roadmap Phase 4.1e)
 
-**Status:** IN PROGRESS 2026-12-06. Steps 1-2 done (bfadd7d6, d5f46577); 43 wire goldens recorded, no production change yet.
+**Status:** IN PROGRESS 2026-12-06. Steps 1-9 done (bfadd7d6, d5f46577, 5435236d, f7beca16, 59b2fb36, efba339d, 8ef63737, 45fe9156); tool-level tests and docs (Steps 10-11) left.
 
 ## Problem
 
@@ -222,6 +222,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: no other member changes; `Status` keeps mapping the new code to `Failed`.
 - Lane: implementer
 - Effort: S
+- Done: 5435236d
 
 ### Step 4 - Rollback facts and the retry cache
 - Files: `RoslynSentinel.Common/PersistentWorkspaceManager.cs`, `RoslynSentinel.Tests.Basic/ApplyPostImagesTests.cs`
@@ -237,6 +238,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
   production test hook is added.
 - Lane: implementer
 - Effort: S
+- Done: f7beca16
 
 ### Step 5 - Multi-file edits roll back
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`, `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs`,
@@ -249,6 +251,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: single-file calls stay as they are. The asserts on the flag are in Step 10.
 - Lane: implementer
 - Effort: S
+- Done: efba339d
 
 ### Step 6 - The shared mapper maps every failed write
 - Files: `RoslynSentinel.Common/WriteRefusal.cs`, `RoslynSentinel.Common/ValidateAndApplyService.cs`, `RoslynSentinel.Tests.Basic/WriteRefusalTests.cs`,
@@ -275,6 +278,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: one message form for all tools (wording principle). Any other golden that changes is a RESCOPE.
 - Lane: implementer; the dispatcher regenerates the golden
 - Effort: S
+- Done: efba339d
 
 ### Step 7 - Dead fallbacks in the whole-file and project services
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs`, `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs`
@@ -286,6 +290,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: the `result.IsError && result.ValidationResult != null` checks stay (they give the compiler the non-null report).
 - Lane: implementer
 - Effort: S
+- Done: 8ef63737
 
 ### Step 8 - CreateFile, UndoChange and RetryFailedChanges
 - Files: `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`
@@ -300,6 +305,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: RetryFailedChanges gets nothing else (Q13).
 - Lane: implementer
 - Effort: S
+- Done: 45fe9156
 
 ### Step 9 - generate_to_string_safe
 - Files: `RoslynSentinel.Tools.Experimental/CodeTransformTools.cs`, `RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs`,
@@ -314,6 +320,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: `GeneratorFailure` is not used (its hint does not fit).
 - Lane: implementer
 - Effort: S
+- Done: 59b2fb36
 
 ### Step 10 - Tool-level tests of failed writes
 - Files: `RoslynSentinel.Tests.Tools.Basic/WriteFailureToolTests.cs` (new), `RoslynSentinel.Tests.Tools.Basic/UndoChangeTests.cs`, `RoslynSentinel.Tests.Basic/RealWorkspaceManagerRatchetTests.cs` (one
