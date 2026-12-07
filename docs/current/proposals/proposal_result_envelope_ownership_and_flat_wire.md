@@ -631,8 +631,8 @@ Counts are text searches of 2026-12-06; each plan re-measures its own.
 
 | Step | One issue | Sites | Wire change | Decisions |
 | --- | --- | --- | --- | --- |
-| 0 | Golden tests of today's responses through the real filters and marshaller | tests only, about 120 lines of harness plus goldens | none | design in the superseded step-1 plan draft (its Q8, Q9) |
-| 1 | Failures reported as success: three unmapped write refusals and `GenerateToStringSafe` | `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`, `CodeTransformTools.cs:1375` | `isError` on those paths | D1, D6 |
+| 0 | DONE 2026-12-06. Golden tests of today's responses through the real filters and marshaller | tests only, about 120 lines of harness plus goldens | none | design in the superseded step-1 plan draft (its Q8, Q9) |
+| 1 | DONE 2026-12-06. Failures reported as success: three unmapped write refusals and `GenerateToStringSafe` | `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`, `CodeTransformTools.cs:1375` | `isError` on those paths | D1, D6 |
 | 2 | `workspaceVersion` has one owner, with `launchWarning` and `isServerBinaryStale` read at send time | set by the marshaller and `CallToolFailureHandler`, then 24 hand stamps in 7 `Services.Basic` files deleted; one test asserts it | on every tool result and thrown error; on the three refusals from step 4 | D16, D21 |
 | 3 | Layering pilot (the text-check ratchet is built separately, ahead of this step; its plan settles the other counts of item 75): the wrapper, and `TypePlacementService` returns DTOs | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads | none, except wording (D63) | D10, D60, D61, D63, D64 |
 | 4 | Three plain-text refusals become envelopes with a code | `BreakerFilters.cs:102`, the orientation breaker and argument validation in `ServiceRegistrationExtensionsBasic.cs` | those three bodies | D29, D52 |

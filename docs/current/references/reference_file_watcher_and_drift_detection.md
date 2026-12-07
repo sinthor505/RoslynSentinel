@@ -123,20 +123,21 @@ you last read it"). A target with no entry is allowed.
   `::CreateFile`); a second test fails when an allowlist key no longer matches, so the list only shrinks. It
   checks that the argument is PRESENT, not which value it carries, and it does not see the helper's default.
 - Mapping to the tool result: `WriteRefusal.TryMap(toolName, result, out ResultError)`
-  (`Common/WriteRefusal.cs`) maps `StaleRead`, `FoldPending` and `WriteLockBusy` (and returns false for any other
-  code; `WriteLockBusy` becomes `<tool>: WriteLockBusy: another session (...) is writing; retry in a moment`, see section 7). The
+  (`Common/WriteRefusal.cs`) maps every failed write and returns false only for a success or a compile rejection
+  (`ApplyChangesResult.IsCompileRejection`). A refusal keeps its own code; no refusal code means a failed disk write or
+  delete, `ToolErrorCode.WriteFailed`, which names the file and the operating system's reason and lists per-file state
+  (`WriteFailureFile`) in `StructuredDetail`. `WriteLockBusy` becomes
+  `<tool>: WriteLockBusy: another session (...) is writing; retry in a moment` (section 7). The
   `StaleRead`/`FoldPending` message names at most 10 files then "and N more" (full list in `StructuredDetail`), tolerates an empty
   `FailedFiles`, and for `StaleRead` says to re-read with `ReadFile` and, if refused again, to wait a moment.
-  Callers of `TryMap`: `WriteFile`, `DeleteFile`, `ApplyDiff` (both formats), `ApplyUnifiedDiff`,
-  `ReplaceSnippet` (single and batch), `DeleteUnusedSymbol`, and `ValidateAndApplyHelper` (so every engine
-  tool). The direct callers `AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools` do not use `TryMap`: they
+  Callers of `TryMap`: `WriteFile`, `DeleteFile`, `CreateFile`, `ApplyDiff` (both formats), `ApplyUnifiedDiff`,
+  `ReplaceSnippet` (single and batch), `UndoChange`, `RetryFailedChanges`, `DeleteUnusedSymbol`, and
+  `ValidateAndApplyHelper` (so every engine tool). The direct callers `AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools` do not use `TryMap`: they
   carry the refusal in their summary or per-item text (the chokepoint `Summary` begins `StaleRead:`,
   `FoldPending:` or `WriteLockBusy:`), and `MsToolAugmentEngine` sort-usings reports it in `UsingsCleanupResult.Error`.
   A `// TODO per-file attribution` in `WriteRefusal.StaleReadError` is the hook where
   `proposal_cross_session_write_journal.md` will name the writer that changed each file. The holder sidecar of
   section 7 names the CURRENT lock holder only (for `WriteLockBusy`); it is not a record of who changed a file.
-- Known gap: the four anchor/diff sites still fall through to `IsError = false` for a non-validation
-  refusal that `TryMap` does not map (for example `ConcurrentEditRefused`); `// TODO` marked, not fixed.
 
 *5c. Entry maintenance*
 - Inside the write loop a successful write only UPDATES an existing entry (update-only

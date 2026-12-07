@@ -252,6 +252,11 @@ Tests, one `RunTest` at a time:
 | Readers of stored results | `SubAgentOffloadedResultTests` (`Tests.Harness`) |
 | A model following the pointer | `LargeResultPagingAgentTests` (`Tests.ModelEval`; run with `modeleval-runner`) |
 
+**Wire goldens.** `WireGoldenTests` (`Tests.Server`) compares complete responses, through the real filters and marshaller,
+with the files in `RoslynSentinel.Tests.Server/Resources/Golden/wire/` (one per case, message text included). After an
+intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDATE_WIRE_GOLDENS` set
+(`RunTest(environment: ...)`); the run writes the files and then fails on purpose. Review the diff.
+
 ## Gotchas
 
 - **A cut result can contradict itself.** `StripToolPaging` touches only top-level fields, so a cut `GetMethodSource` page

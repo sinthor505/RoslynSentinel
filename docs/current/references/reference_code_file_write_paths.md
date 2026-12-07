@@ -58,9 +58,11 @@ In order, the method:
      `AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools`, `MsToolAugmentEngine` and `DeleteUnusedSymbol`.
    - Exempt (`None`): `UndoChange` (`exactRestore`), `CreateFile`, and `RetryFailedChangesAsync` (a cache replay in `Common`).
    `StaleReadPolicyRatchetTests` fails any production `ApplyProposedChangesAsync(` call outside `Common` that does not name
-   `staleReadPolicy:` unless allowlisted (presence only, not the value). Tools turn the refusal into a `ResultError` with
-   `WriteRefusal.TryMap` (`Common/WriteRefusal.cs`: `StaleRead`, `FoldPending`; at most 10 files named, rest in `StructuredDetail`);
-   the Asyncify, batch-engine and commenting callers carry it in summary text instead.
+   `staleReadPolicy:` unless allowlisted (presence only, not the value). Tools turn every failed write except a compile
+   rejection (`ApplyChangesResult.IsCompileRejection`) into a `ResultError` with `WriteRefusal.TryMap`
+   (`Common/WriteRefusal.cs`): a refusal keeps its own code, and a write with no refusal code is
+   `ToolErrorCode.WriteFailed`, with one `WriteFailureFile` (path, `NotWritten`/`Written`/`NotRestored`, reason) per file in
+   `StructuredDetail`. The Asyncify, batch-engine and commenting callers carry a refusal in summary text instead.
    Details: `reference_file_watcher_and_drift_detection.md` section 5.
 7c. `FoldPending` guard (`CheckFoldPendingAsync`), directly after 7b, for every policy including `None` (deletes included; not
    `exactRestore`): if a target's in-memory document text differs from the disk pre-image just captured, it is not written over.
@@ -87,6 +89,10 @@ In order, the method:
     loop each successful write refreshes only an existing entry; after the rollback decision, a batch that is still successful
     creates the writer's entry for every file it wrote (not for no-op writes), so engine and anchor writers are protected against a
     later external change to a file they wrote. A delete creates no entry and drops the path's entries for every agent.
+    A rolled-back batch also removes its failed files from `_failedChangesCache` (the caller repeats the edit, not
+    `RetryFailedChanges`); files whose restore failed are reported in `ApplyChangesResult.RollbackFailedFiles`.
+    Multi-file writes that pass the flag include the `ReplaceSnippet`/`ReplaceRange` apply tail, `ApplyDiff` in files format,
+    the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyHelper`.
 11. Resyncs the in-memory workspace (`ApplyInMemoryDocumentUpdatesAsync`, bumps `_workspaceVersion`; this call never takes the OS
     lock, it runs under the one step 7a holds), invalidates the affected projects' compilation-cache entries (or all of them on a
     full reload), and returns `ApplyChangesResult`. The `finally` then releases the OS write lock (7a) and `_solutionLock`, in that
