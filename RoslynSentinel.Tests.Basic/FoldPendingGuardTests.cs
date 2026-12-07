@@ -7,6 +7,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
@@ -428,7 +429,7 @@ public class FoldPendingGuardTests
     }
 
     [Test]
-    public async Task PersistingMismatchAfterFold_ProceedsWithWarningFindingFromWorkspaceStaleTextRecovery()
+    public async Task PersistingMismatchAfterFold_ProceedsWithWarningFindingNamingForceReload()
     {
         var dir = NewTempDir();
         try
@@ -450,8 +451,8 @@ public class FoldPendingGuardTests
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That(result.Findings, Is.Not.Null);
             Assert.That(result.Findings!.Any(f => f.Source == "WriteChokepoint"
-                && f.Severity == FindingSeverity.Warning && f.Message.Contains(WorkspaceStaleText.Recovery)), Is.True,
-                "A mismatch that persists after a fold must carry a Warning finding quoting the recovery text.");
+                && f.Severity == FindingSeverity.Warning && f.Message.Contains(ToolCallHint.Call("LoadSolution", ("forceReload", "true")))), Is.True,
+                "A mismatch that persists after a fold must carry a Warning finding naming the force reload.");
         }
         finally
         {

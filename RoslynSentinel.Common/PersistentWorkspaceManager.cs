@@ -113,11 +113,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // closes a whole class of false positive, not just today's two known bugs.
     private readonly ConcurrentDictionary<FilePathWrapper, string> _knownFileHashes = new();
     private readonly ObservedHashLedger _observedLedger = new();
-    // BOM tracking: path (normalized via FilePathWrapper) -> whether the original file on disk
-    // has a UTF-8 BOM. Populated wholesale on LoadSolutionAsync, updated per-file on a successful
-    // ApplyProposedChangesAsync write (checked by reading the file's first bytes after initial load).
-    // Used to preserve the original file's encoding when writing changes back.
-    // TODO: BOM-only external changes are dropped (the hash gate is BOM-blind) and this map has no per-write refresh (only RegisterOwnWrites and PopulateKnownFileHashes write it, despite the comment above), so the next write can flip the BOM.
+    // BOM tracking: path (normalized via FilePathWrapper) -> whether the file has a UTF-8 BOM, used to preserve its
+    // encoding when writing changes back. Populated wholesale on LoadSolutionAsync and by RegisterOwnWrites, and re-read
+    // from disk for every existing target at the start of each chokepoint write, because the hash gate is BOM-blind and
+    // never reports a BOM-only external change. A missing file keeps its entry, so restoring a deleted file keeps its BOM.
     private readonly ConcurrentDictionary<FilePathWrapper, bool> _knownFileBomPresence = new();
 
     private volatile int _workspaceVersion = 0;
@@ -418,6 +417,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     // Test-only seam: whether a path is still queued in _pendingChanges.
     internal bool IsPendingChangeForTest(string path) => _pendingChanges.ContainsKey(path);
+
+    // Test-only seam: runs the watcher handler for a synthetic event, so tests do not depend on FileSystemWatcher timing.
+    internal void RaiseFileSystemEventForTest(FileSystemEventArgs e) => OnFileSystemChanged(this, e);
+
+    // Test-only fault injection: runs right after the chokepoint takes the cross-process write lock and before any write.
+    internal Action? AfterWriteLockAcquiredForTest
+    {
+        get; set;
+    }
 
     /// <summary>
     /// Clears the drift list, indicating the AI has acknowledged and synced with disk.
@@ -1168,7 +1176,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
     {
-        // TODO: renames use only e.FullPath (RenamedEventArgs.OldFullPath is never read), so the old document and its hash baseline persist after a rename.
+        // The old name of a rename is queued like a delete, also when the new name is not watched (Foo.cs -> Foo.txt): the
+        // fold drops its document and baseline, or refolds it if a safe-save re-created the file before the debounce.
+        if (e is RenamedEventArgs renamed
+            && WatcherPathFilters.IsWatchedExtension(Path.GetExtension(renamed.OldFullPath))
+            && !WatcherPathFilters.IsIgnoredWatcherPath(renamed.OldFullPath))
+        {
+            _pendingChanges[renamed.OldFullPath] = DateTime.UtcNow;
+            _externalChanges.Add(renamed.OldFullPath);
+            _debounceTimer.Change(500, Timeout.Infinite);
+        }
+
         if (!WatcherPathFilters.IsWatchedExtension(Path.GetExtension(e.FullPath)))
         {
             return;
@@ -1478,9 +1496,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             await _solutionLock.WaitAsync();
             acquired = true;
-            // TODO: snapshot-then-Clear race: an event added between this ToList and the Clear below is lost, possibly a .csproj that should force a reload (hypothesis, timing unverified).
             changes = _pendingChanges.Keys.ToList();
-            _pendingChanges.Clear();
+            // Remove only what was snapshotted: an event added meanwhile stays queued and has re-armed the timer.
+            foreach (var changed in changes)
+            {
+                _pendingChanges.TryRemove(changed, out _);
+            }
             overflowed = _watcherOverflowed;
             _watcherOverflowed = false;
             watcherErrored = _watcherErrored;
@@ -2169,6 +2190,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => busy));
                 }
                 writeLease = lockAcquired.Lease;
+                AfterWriteLockAcquiredForTest?.Invoke();
             }
 
             // ── Pre-image capture ─────────────────────────────────────────────
@@ -2285,6 +2307,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             var contentsToWrite = prePass.ContentsToWrite;
             var eolFindings = prePass.Findings;
+
+            // BOM state as it is on disk now, read before any delete or write. Only for files the pre-image read found.
+            foreach (var target in changes.Keys.Concat(deletePaths))
+            {
+                if (preImages.TryGetValue(target, out var existingText) && existingText is not null)
+                {
+                    _knownFileBomPresence[target] = WorkspaceFileContent.HasUtf8BomAsync(target);
+                }
+            }
 
             // ── Deletes ──────────────────────────────────────────────────────
             // Handled as their own pass, before the write loop below, so a delete failure is
@@ -2591,13 +2622,18 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
         finally
         {
-            // TODO: the release-on-exception path (Step 9b test row X) is untested: it needs a fault-injection seam (a test hook that throws after the lock is acquired and before the write completes) so a test can prove the lock is released when the write faults.
-            if (writeLease is not null)
+            try
             {
-                await writeLease.DisposeAsync();
+                if (writeLease is not null)
+                {
+                    await writeLease.DisposeAsync();
+                }
             }
-            // TODO: not nested: if writeLease.DisposeAsync throws (CrossProcessWriteLock stream dispose is unguarded) this Release is skipped and _solutionLock leaks.
-            _solutionLock.Release();
+            finally
+            {
+                // Released even if disposing the OS lock stream throws.
+                _solutionLock.Release();
+            }
 
             // The watcher suppresses the echo of our own write, so a failed post-write fold is not repaired by it.
             // Without this reload only a manual LoadSolution(forceReload: true) clears the PostWriteSync latch.
@@ -2900,8 +2936,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
                     else if (_foldRefusedFiles.ContainsKey((string)target))
                     {
-                        // TODO: this persisting-mismatch Warning reuses WorkspaceStaleText.Recovery, whose text talks about a broken .csproj/.sln; the persisting-mismatch case needs its own recovery wording.
-                        foldFindings.Add(new Finding("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. {WorkspaceStaleText.Recovery}", FindingSeverity.Warning));
+                        foldFindings.Add(new Finding("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} rebuilds the in-memory text from disk.", FindingSeverity.Warning));
                     }
                     else
                     {
@@ -2979,7 +3014,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             var ext = Path.GetExtension(filePath).ToLowerInvariant();
 
-            if (ext is ".csproj" or ".sln" or ".slnx" || WorkspaceStaleText.IsBuildConfigFile(filePath))
+            if (WorkspaceStaleText.IsStructuralTarget(filePath))
             {
                 needsFullReload = true;
                 continue;
@@ -2998,9 +3033,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 var deletedDocId = CurrentSolution.GetDocumentIdsWithFilePath(filePath).FirstOrDefault();
                 if (deletedDocId != null)
                 {
-                    // TODO: the delete-fold keeps this path's _knownFileHashes entry, so an external re-create with identical content hash-matches in OnFileSystemChanged and is dropped (hypothesis, untested).
                     CurrentSolution = CurrentSolution.RemoveDocument(deletedDocId);
                 }
+                // Drop the baseline too: a re-create with identical content would otherwise hash-match and be dropped.
+                _knownFileHashes.TryRemove(new FilePathWrapper(filePath), out _);
                 continue;
             }
 
@@ -3101,8 +3137,20 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 _logger.LogError(ex, "Background MSBuild reload failed for {SlnPath}", slnPath);
             }
-            // TODO: a ProjectLoadFailedException here does not re-baseline the structural file hashes (the debounce path does, under the lock), so reverting a broken project file to its previous content is hash-confirmed as a no-op and the failure stays until a LoadSolution(forceReload) or another edit.
             RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, slnPath, ex, oldWorkspaceKept: true);
+            // Same as the debounce path: re-baseline under the lock, so reverting a broken project file is seen as a change.
+            if (ex is ProjectLoadFailedException && !_disposed)
+            {
+                await _solutionLock.WaitAsync(CancellationToken.None);
+                try
+                {
+                    RebaselineStructuralFileHashesAfterProjectLoadFailure();
+                }
+                finally
+                {
+                    _solutionLock.Release();
+                }
+            }
             return;
         }
 

@@ -6,10 +6,9 @@ internal static class WatcherPathFilters
     // .props/.targets cover Directory.Build.props, Directory.Build.targets and Directory.Packages.props; a change to one takes the full reload like a .csproj.
     internal static readonly string[] WatchedFilePatterns = { "*.cs", "*.csproj", "*.sln", "*.slnx", "*.props", "*.targets" };
 
-    // True when the file extension (with the dot) is one OnFileSystemChanged acts on; must stay in step with WatchedFilePatterns.
-    // TODO: derive IsWatchedExtension from WatchedFilePatterns (single definition)
+    // True when the file extension (with the dot) is one OnFileSystemChanged acts on.
     internal static bool IsWatchedExtension(string extension)
-        => extension.ToLowerInvariant() is ".cs" or ".csproj" or ".sln" or ".slnx" or ".props" or ".targets";
+        => WatchedFilePatterns.Any(pattern => string.Equals(pattern[1..], extension, StringComparison.OrdinalIgnoreCase));
 
     // Directory-segment names whose contents are never watched (build output, VCS, IDE, packages, harness clones).
     private static readonly string[] IgnoredWatcherDirectoryNames = { "bin", "obj", ".git", ".vs", "node_modules", "Worktree" };

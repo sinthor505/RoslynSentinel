@@ -126,6 +126,29 @@ public class WorkspaceDebounceReloadTests
 
     [Test]
     [NonParallelizable]
+    public async Task ReloadFromDisk_ProjectLoadFails_RevertingTheProjectFileIsSeenAsAChange()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+
+        var projectFile = FindFixtureProjectFile(manager, fixture);
+        var original = await File.ReadAllTextAsync(projectFile);
+        // Long retry delay: only the post-write reload below may re-baseline, not the debounce handler's final failure.
+        manager.DebounceRetryDelayMs = 600_000;
+        manager.OpenSolutionOverride = (ws, path, ct) => throw new ProjectLoadFailedException("boom");
+        await File.WriteAllTextAsync(projectFile, original + "\n<!-- broken -->\n");
+
+        await InvokeReloadFromDiskAsync(manager);
+        manager.ClearExternalFileChanges();
+        await File.WriteAllTextAsync(projectFile, original);
+        manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(projectFile)!, Path.GetFileName(projectFile)));
+
+        Assert.That(manager.GetExternalFileChanges(), Does.Contain(projectFile).IgnoreCase);
+    }
+
+    [Test]
+    [NonParallelizable]
     public async Task PostWriteFoldFails_QueuesReload_NextWriteSucceedsWithoutLoadSolution()
     {
         using var fixture = new TestSolutionFixture();

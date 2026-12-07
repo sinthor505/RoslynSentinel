@@ -193,6 +193,7 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.Basic/FoldPendingGuardTests.cs",
             "RoslynSentinel.Tests.Basic/StaleReadGuardTests.cs",
             "RoslynSentinel.Tests.Basic/StaleReadLedgerRefreshTests.cs",
+            "RoslynSentinel.Tests.Basic/WorkspaceWatcherFoldTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/CreateProjectOwnWritesTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/DebounceFoldWriteLockTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/FoldOnReadToolTests.cs",

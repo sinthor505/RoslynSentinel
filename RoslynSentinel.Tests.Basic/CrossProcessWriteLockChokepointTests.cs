@@ -103,6 +103,35 @@ public class CrossProcessWriteLockChokepointTests
 
     [Test]
     [CancelAfter(30000)]
+    public async Task WriteFaultsAfterLockAcquired_BothLocksAreReleased()
+    {
+        var root = NewTempDir();
+        var file = Path.Combine(root, "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager((file, Original));
+        manager.SetTestSolutionRoot(root);
+        manager.WriteLockOptions = new() { ChokepointWait = TimeSpan.FromMilliseconds(200) };
+        manager.AfterWriteLockAcquiredForTest = () => throw new InvalidOperationException("injected fault");
+        AsAgent("agentA");
+
+        await Assert.ThatAsync(
+            () => manager.ApplyProposedChangesAsync(new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false),
+            Throws.InvalidOperationException);
+
+        manager.AfterWriteLockAcquiredForTest = null;
+        // A leaked in-process lock would hang here until CancelAfter; a leaked OS lock would refuse with WriteLockBusy.
+        var second = await manager.ApplyProposedChangesAsync(
+            new()
+            {
+                [file] = Original.Replace("=> 1", "=> 3")
+            }, retryCount: 0, validateChanges: false);
+
+        Assert.That(second.IsError, Is.False, second.Summary);
+        Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 3"));
+    }
+
+    [Test]
+    [CancelAfter(30000)]
     public async Task LockHeldByAnotherLease_RefusesWriteLockBusyNamingHolder_NothingWritten()
     {
         var root = NewTempDir();
