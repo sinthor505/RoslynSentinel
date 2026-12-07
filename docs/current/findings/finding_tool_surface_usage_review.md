@@ -353,8 +353,8 @@ These amend the "Recommendation" lists above, which are kept as written.
   EditSnippets therefore leaves the delete set; Inline and SubAgentEval leave tier 2.
 - **Delete set:** the rest of the original set plus ListAll: LocateSymbol, FindReferences, ApplyUnifiedDiff, MethodSignature,
   ConstructorParameter and ListAll. ListAll still leaves in its own step 1b (2026-11-22 decision).
-- **Step 1 deletion is unblocked.** Deleting LocateSymbol before result envelope step 5
-  ([plan_result_envelope_status_rules.md](../plans/plan_result_envelope_status_rules.md)) saves work in that plan.
-- **Open (noticed when recording, not decided in the review):** two other decisions of the same review name tools in this delete
-  set. The "no type left" refusal is also specified for ApplyUnifiedDiff, and `AddRemoveParamsAsync` is to be exposed as a
-  MethodSignature operation (see TODO.md). Whichever lands second has to say which tool carries that behaviour.
+- **Deletion is PARKED** (later the same day, replacing "step 1 is unblocked"): the keep and delete lists stand as recorded.
+  Why: the duplicates are thin wrappers, so the gain is small and nothing depends on it. Unpark when the tier-2 move is
+  planned, or when keeping the duplicates in step causes a real problem.
+- While parked, new behaviour goes on both front ends: the `params` operation on MethodSignature and ParameterEdit, the
+  "no type left" refusal on ApplyDiff and ApplyUnifiedDiff.
