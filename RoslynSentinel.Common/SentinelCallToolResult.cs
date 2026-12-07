@@ -250,6 +250,11 @@ public static class ToolErrorCode
     /// transient and safe to retry.
     /// </summary>
     public const string RateLimited = "RateLimited";
+
+    /// <summary>
+    /// Browsing calls are required after repeated zero-match text searches.
+    /// </summary>
+    public const string OrientationRequired = "OrientationRequired";
 }
 
 // ── Envelope ──────────────────────────────────────────────────────────────────
@@ -474,6 +479,11 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
 /// </summary>
 public record SentinelCallToolResult<T> : SentinelCallToolResult<T, ResultError>
 {
+    /// <summary>Builds a successful result carrying <paramref name="data"/>.</summary>
+    public static SentinelCallToolResult<T> Ok(T data) => new() { IsError = false, SuccessData = data };
+
+    /// <summary>Builds a failed result carrying <paramref name="error"/>.</summary>
+    public static SentinelCallToolResult<T> Fail(ResultError error) => new() { IsError = true, ErrorData = error };
 }
 
 // ── ErrorData detail ─────────────────────────────────────────────────────────────

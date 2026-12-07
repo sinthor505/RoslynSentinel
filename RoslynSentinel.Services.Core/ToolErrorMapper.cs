@@ -24,6 +24,14 @@ public static class ToolErrorMapper
     /// <param name="context">Short label prefixed to the message (e.g. "ApplyDiff diff apply for 'Foo.cs'").</param>
     // The ISolutionProvider parameter is kept for call-site compatibility.
     public static ResultError ToResultError(Exception ex, ISolutionProvider workspaceManager, string context)
+        => ToResultError(ex, context);
+
+    /// <summary>
+    /// Maps a caught exception to a <see cref="ResultError"/>, prefixing the message with <paramref name="context"/>.
+    /// </summary>
+    /// <param name="ex">The caught exception.</param>
+    /// <param name="context">Short label prefixed to the message.</param>
+    public static ResultError ToResultError(Exception ex, string context)
     {
         // No sentence is rendered here: the facts travel on ResultError.Facts and the server's render points append it.
         var result = ToolErrorDetail.ToResultError(ex, context);
@@ -31,7 +39,7 @@ public static class ToolErrorMapper
     }
 
     /// <summary>
-    /// Same mapping as <see cref="ToResultError"/>, for the handful of tool methods that return a
+    /// Same mapping as <see cref="ToResultError(Exception, ISolutionProvider, string)"/>, for the handful of tool methods that return a
     /// bare <see cref="string"/> instead of a <see cref="SentinelCallToolResult{T}"/> (e.g. <c>Produces(DataTag.ResultOnly)</c>
     /// methods in <c>GenerationTools</c>) and so have nowhere to put a structured <see cref="ResultError"/>.
     /// </summary>
