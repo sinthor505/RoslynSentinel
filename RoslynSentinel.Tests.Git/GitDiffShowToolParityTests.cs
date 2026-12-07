@@ -990,6 +990,42 @@ public class GitDiffShowToolParityTests
     }
 
     [Test]
+    public async Task Show_FileAtRevision_ReturnsItsTextAndNoCommitContentAsync()
+    {
+        CommitBaseline();
+        Write(_repo, "a.txt", "second\n");
+        CommitAll(_repo, "second commit");
+
+        var file = await ShowBothAsync(_repo, "HEAD:a.txt");
+        var commit = await ShowBothAsync(_repo, "HEAD");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(file.IsError, Is.False);
+            Assert.That(file.Content, Is.EqualTo("second\n"));
+            Assert.That(commit.IsError, Is.False);
+            Assert.That(commit.Content, Is.Null);
+        }
+    }
+
+    [Test]
+    public async Task Show_FileAbsentAtRevisionOrDirectoryTarget_IsErrorAsync()
+    {
+        CommitBaseline();
+
+        var missing = await ShowBothAsync(_repo, "HEAD:no-such-file.txt");
+        var directory = await ShowBothAsync(_repo, "HEAD:dir");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(missing.IsError, Is.True);
+            Assert.That(missing.Content, Is.Null);
+            Assert.That(directory.IsError, Is.True);
+            Assert.That(directory.Content, Is.Null);
+        }
+    }
+
+    [Test]
     public async Task Show_Stat_ReachesTheCliAndNeverTheNameStatusOrPatchReadAsync()
     {
         CommitBaseline();

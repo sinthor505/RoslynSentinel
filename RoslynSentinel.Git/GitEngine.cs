@@ -2526,6 +2526,31 @@ public class GitEngine : IGitOperations
 
         try
         {
+            // A <rev>:<path> target names a blob or tree, not a commit: serve the blob text here. Other targets (commits, tags, ':/text' searches) fall through.
+            if (target.Contains(':'))
+            {
+                var typeRaw = await RunGitAsync(gitRoot, ["cat-file", "-t", target], cancellationToken);
+                if (typeRaw.ExitCode != 0)
+                    return new GitShowResult { IsError = true, Error = CleanGitStderr(typeRaw.Stderr) };
+
+                var objectType = typeRaw.Stdout.Trim();
+                if (objectType == "tree")
+                    return new GitShowResult { IsError = true, Error = $"'{target}' names a directory, not a file." };
+
+                if (objectType == "blob")
+                {
+                    if (nameOnly || stat || !string.IsNullOrWhiteSpace(paths))
+                        return new GitShowResult { IsError = true, Error = $"nameOnly, stat and paths do not apply to a <rev>:<path> target ('{target}')." };
+
+                    var blobRaw = await RunGitAsync(gitRoot, ["cat-file", "blob", target], cancellationToken);
+                    if (blobRaw.ExitCode != 0)
+                        return new GitShowResult { IsError = true, Error = CleanGitStderr(blobRaw.Stderr) };
+
+                    var content = CapToUtf8Bytes(blobRaw.Stdout, maxBytes);
+                    return new GitShowResult { IsError = false, Content = content, Warning = DetectDecodeCorruption(content) };
+                }
+            }
+
             // The header (hash, author, date, message) is served by the seam; a null answer (or a git failure) re-runs `git show` so git's own error text is reported.
             var header = await Task.Run(() => _gitReader.GetCommitHeader(gitRoot, target, GitProcessTimeout), cancellationToken);
             if (header is null)
