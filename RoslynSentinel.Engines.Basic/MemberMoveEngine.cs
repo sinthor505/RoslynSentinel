@@ -1121,6 +1121,7 @@ public class MemberMoveEngine
         editsByDocument[sourceDocument.Id] = sourceEdits;
 
         var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        // TODO: no check that this file already exists (also in AddInstanceMoveStructuralEditsAsync); its content may be overwritten.
         var newFilePath = Path.Combine(Path.GetDirectoryName(filePath)!, $"{newClassName}.cs");
         // Edits are reported only for EXISTING files (the source and any caller files). The new class file has no original
         // text to apply edits to, so it never gets an entry and the write chokepoint leaves it unchecked.

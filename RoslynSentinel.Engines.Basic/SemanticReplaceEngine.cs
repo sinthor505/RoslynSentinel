@@ -484,6 +484,7 @@ public class SemanticReplaceEngine
         var aliasDeclaration = symbol.DeclaringSyntaxReferences[0];
 
         // The declaration: rename the identifier, and flip the initializer if there is one.
+        // TODO: invertBoolean on a member with no initializer keeps default false, so the rewritten !NewName reads start as true.
         if (!aliasRetarget)
         {
             var declarationTree = aliasDeclaration.SyntaxTree;

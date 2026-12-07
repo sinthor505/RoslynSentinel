@@ -966,6 +966,7 @@ public class DeclarationModifierEngine
             };
         }
 
+        // TODO: substring match: removing IFoo also removes IFooBar; same in AddBaseTypeAsync and BaseTypeTextEditBuilder.BuildRemoveEdit.
         var remaining = container.BaseList.Types.Where(t => !t.ToString().Contains(baseTypeName)).ToList();
         if (remaining.Count == container.BaseList.Types.Count)
         {
