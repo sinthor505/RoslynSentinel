@@ -1420,4 +1420,30 @@ public static class DataHelper
             File.SetAttributes(path, FileAttributes.Normal);
         }
     }
+
+    [Test, CancelAfter(60000)]
+    public async Task ClearAsyncMigrationCandidateFlags_ScopeFile_RemovesTheFlagsInThatFile()
+    {
+        UseRealManager();
+        SetSource(LoadListFlaggedSource);
+        var path = PathOf("RegionForm.cs");
+
+        var result = await _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file, filePath: path);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
+        Assert.That(result.SuccessData!.Succeeded, Is.GreaterThan(0));
+        Assert.That(File.ReadAllText(path), Does.Not.Contain("[MigrationCandidate"));
+    }
+
+    [Test, CancelAfter(60000)]
+    public async Task ClearAsyncMigrationCandidateFlags_ScopeFileWithoutFilePath_IsInvalidArgument()
+    {
+        UseRealManager();
+        SetSource(LoadListFlaggedSource);
+
+        var result = await _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ToolScope.file);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), result.ErrorData.ToString());
+    }
 }

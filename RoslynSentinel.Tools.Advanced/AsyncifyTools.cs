@@ -475,8 +475,7 @@ public class AsyncifyTools
             FilePathWrapper? resolvedFilePath = null;
             if (scope == ToolScope.file)
             {
-                // TODO: tests resolvedFilePath before it is assigned (should test filePath), so scope=file looks like it is always refused.
-                if (string.IsNullOrEmpty(resolvedFilePath))
+                if (string.IsNullOrEmpty(filePath))
                     return new SentinelCallToolResult<BatchResultSummary>
                     {
                         IsError = true,

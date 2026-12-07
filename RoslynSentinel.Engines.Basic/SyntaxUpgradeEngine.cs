@@ -185,6 +185,17 @@ public class SyntaxUpgradeEngine
 
         var rewriter = new ImplicitSpanRewriter();
         var newRoot = rewriter.Visit(root);
+        if (newRoot == root)
+        {
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.NoCandidatesFound,
+                FilePath = filePath,
+                Message = "No argument-less AsSpan() calls were found.",
+                UpdatedText = root.ToFullString()
+            };
+        }
+
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,
@@ -831,11 +842,15 @@ public class SyntaxUpgradeEngine
     {
         public override SyntaxNode? VisitInvocationExpression(InvocationExpressionSyntax node)
         {
-            if (node.Expression is MemberAccessExpressionSyntax ma && ma.Name.Identifier.Text == "AsSpan")
+            var visited = base.VisitInvocationExpression(node);
+            // Only the argument-less form is redundant; AsSpan(start, length) is a slice.
+            // TODO: no type check, so a receiver that needs the span (x.AsSpan().Slice(1)) is rewritten into code that does not compile.
+            if (visited is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.Text: "AsSpan" } ma })
             {
-                return ma.Expression.WithTriviaFrom(node).WithAdditionalAnnotations(Formatter.Annotation);
+                return ma.Expression.WithTriviaFrom(visited).WithAdditionalAnnotations(Formatter.Annotation);
             }
-            return base.VisitInvocationExpression(node);
+
+            return visited;
         }
     }
 }

@@ -987,6 +987,168 @@ public class Caller
     }
 
     [Test]
+    [Category("OutParamRefactoringEngine")]
+    public async Task ConvertOutParams_CallSiteInDeclaringFile_IsRewritten()
+    {
+        SetSource(@"
+public class C
+{
+    public void M(int s, out int a, out int b) { a = s; b = s; }
+
+    public int Use()
+    {
+        M(1, out var x, out var y);
+        return x + y;
+    }
+}", "C.cs");
+
+        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "M");
+
+        Assert.That(result.IsError, Is.False, result.Message);
+        Assert.That(result.CallSitesRewritten, Is.EqualTo(1));
+        var text = result.Changes!.Values.Single();
+        Assert.That(OutArgumentCount(text), Is.Zero, text);
+        Assert.That(await CompileErrorsAsync(result), Is.Empty, text);
+    }
+
+    [Test]
+    [Category("OutParamRefactoringEngine")]
+    public async Task ConvertOutParams_NegatedCallInDeclaration_KeepsNegationAndWarns()
+    {
+        SetMultipleFiles(("C.cs", @"
+public class C
+{
+    public bool M(out int a, out int b) { a = 1; b = 2; return true; }
+}"), ("Caller.cs", @"
+public class Caller
+{
+    public void Use(C c)
+    {
+        int a;
+        int b;
+        var ok = !c.M(out a, out b);
+    }
+}"));
+
+        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "M");
+
+        Assert.That(result.IsError, Is.False, result.Message);
+        var text = result.Changes!.Values.Single(v => v.Contains("class Caller"));
+        var initializer = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text).GetRoot()
+            .DescendantNodes()
+            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.VariableDeclaratorSyntax>()
+            .Single(v => v.Identifier.Text == "ok").Initializer!.Value;
+        Assert.That(initializer, Is.InstanceOf<Microsoft.CodeAnalysis.CSharp.Syntax.PrefixUnaryExpressionSyntax>(), text);
+        Assert.That(result.CallSitesRewritten, Is.Zero);
+        Assert.That(result.CallSiteWarnings, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    [Category("OutParamRefactoringEngine")]
+    public async Task ConvertOutParams_ExistingVariablesAndFields_ProduceCompilingCallSites()
+    {
+        SetMultipleFiles(("C.cs", @"
+public class C
+{
+    public bool M(out int a, out int b) { a = 1; b = 2; return true; }
+}"), ("Caller.cs", @"
+public class Caller
+{
+    private int _count;
+
+    public int Use(C c)
+    {
+        int y;
+        bool ok;
+        c.M(out _count, out y);
+        c.M(out _, out var z);
+        ok = c.M(out y, out int w);
+        bool other = c.M(out var p, out y);
+        return _count + y + z + w + p + (ok && other ? 1 : 0);
+    }
+}"));
+
+        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "M");
+
+        Assert.That(result.IsError, Is.False, result.Message);
+        Assert.That(result.CallSitesRewritten, Is.EqualTo(4));
+        var text = result.Changes!.Values.Single(v => v.Contains("class Caller"));
+        Assert.That(await CompileErrorsAsync(result), Is.Empty, text);
+    }
+
+    [Test]
+    [Category("OutParamRefactoringEngine")]
+    public async Task ConvertOutParams_ReturnInsideLambda_IsLeftAlone()
+    {
+        SetSource(@"
+public class C
+{
+    public void M(out int a, out int b)
+    {
+        System.Func<int> one = () => { return 1; };
+        a = one();
+        b = 2;
+    }
+}", "C.cs");
+
+        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "M");
+
+        Assert.That(result.IsError, Is.False, result.Message);
+        Assert.That(await CompileErrorsAsync(result), Is.Empty, result.Changes!.Values.Single());
+    }
+
+    [Test]
+    [Category("OutParamRefactoringEngine")]
+    public async Task ConvertOutParams_MethodGroupArgument_LeavesOuterCallAndWarns()
+    {
+        SetMultipleFiles(("C.cs", @"
+public delegate void Setter(out int a, out int b);
+
+public class C
+{
+    public void M(out int a, out int b) { a = 1; b = 2; }
+}"), ("Caller.cs", @"
+public class Caller
+{
+    public void Take(int n, Setter s) { }
+
+    public void Use(C c)
+    {
+        Take(1, c.M);
+    }
+}"));
+
+        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "M");
+
+        Assert.That(result.IsError, Is.False, result.Message);
+        Assert.That(result.Changes!.Values.Any(v => v.Contains("class Caller")), Is.False);
+        Assert.That(result.CallSiteWarnings, Has.Count.EqualTo(1));
+    }
+
+    private static int OutArgumentCount(string text) =>
+        Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text).GetRoot()
+            .DescendantNodes()
+            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ArgumentSyntax>()
+            .Count(a => a.RefKindKeyword.ValueText == "out");
+
+    private async Task<List<string>> CompileErrorsAsync(OutParamConversionResult result)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        foreach (var change in result.Changes!)
+        {
+            var name = System.IO.Path.GetFileName((string)change.Key);
+            var document = solution.Projects.SelectMany(p => p.Documents).Single(d => d.Name == name);
+            solution = solution.WithDocumentText(document.Id, Microsoft.CodeAnalysis.Text.SourceText.From(change.Value));
+        }
+
+        var compilation = await solution.Projects.Single().GetCompilationAsync();
+        return compilation!.GetDiagnostics()
+            .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+            .Select(d => d.ToString())
+            .ToList();
+    }
+
+    [Test]
     [Category("OutParamConversionResult")] // sentinel:auto-category
     [Category("OutParamRefactoringEngine")] // sentinel:auto-category
     public async Task ConvertOutParams_CallSiteWarnings_InitiallyEmpty_WhenNoCallers()

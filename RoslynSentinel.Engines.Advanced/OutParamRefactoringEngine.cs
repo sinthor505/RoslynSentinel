@@ -90,71 +90,31 @@ public class OutParamRefactoringEngine
             return new OutParamConversionResult(true, "Could not resolve method symbol.", null, null, 0, []);
         }
 
+        // An async method cannot declare out parameters, so a Task return type here is an ordinary return value.
         string originalReturn = methodDecl.ReturnType.ToString();
-        bool isVoid = originalReturn is "void" or "Task";
-        bool isAsync = methodDecl.Modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword));
+        bool isVoid = originalReturn == "void";
 
         // Build the tuple type string
-        var outElements = outParams.Select(p =>
-            $"{p.Type?.ToString().Replace("out ", "").Trim() ?? "object"} {p.Identifier.Text}");
-
-        string tupleType;
-        if (isVoid)
-        {
-            tupleType = $"({string.Join(", ", outElements)})";
-        }
-        else
-        {
-            tupleType = $"({originalReturn} result, {string.Join(", ", outElements)})";
-        }
-
-        if (isAsync && isVoid)
-        {
-            tupleType = $"Task<({string.Join(", ", outElements)})>";
-        }
-        else if (isAsync && !isVoid)
-        {
-            tupleType = $"Task<({originalReturn.Replace("Task<", "").TrimEnd('>')} result, {string.Join(", ", outElements)})>";
-        }
+        var outElements = outParams.Select(p => $"{p.Type?.ToString().Trim() ?? "object"} {p.Identifier.Text}");
+        string tupleType = isVoid
+            ? $"({string.Join(", ", outElements)})"
+            : $"({originalReturn} result, {string.Join(", ", outElements)})";
 
         var originalSignature = $"{originalReturn} {methodName}({methodDecl.ParameterList})";
-        var outParamNames = outParams.Select(p => p.Identifier.Text).ToList();
-
-        // --- Rewrite the method declaration ---
-        var editor = await DocumentEditor.CreateAsync(document, cancellationToken);
-
-        // 1. Change return type
-        var newReturnType = SyntaxFactory.ParseTypeName(tupleType)
-            .WithLeadingTrivia(methodDecl.ReturnType.GetLeadingTrivia())
-            .WithTrailingTrivia(methodDecl.ReturnType.GetTrailingTrivia());
-        editor.ReplaceNode(methodDecl.ReturnType, newReturnType);
-
-        // 2. Remove out parameters from parameter list
-        var newParams = methodDecl.ParameterList.Parameters
-            .Where(p => !p.Modifiers.Any(m => m.IsKind(SyntaxKind.OutKeyword)));
-        var newParamList = SyntaxFactory.ParameterList(
-            SyntaxFactory.SeparatedList(newParams));
-        editor.ReplaceNode(methodDecl.ParameterList, newParamList);
-
-        // 3. Rewrite method body: introduce locals for each out param, fix returns
-        if (methodDecl.Body != null)
-        {
-            var newBody = RewriteMethodBody(methodDecl.Body, outParamNames, isVoid);
-            editor.ReplaceNode(methodDecl.Body, newBody);
-        }
-
-        var modifiedDocument = editor.GetChangedDocument();
         var callSiteWarnings = new List<string>();
         int callSitesRewritten = 0;
 
-        // --- Find and rewrite call sites ---
+        // --- Rewrite call sites first, against the original text ---
+        // The annotation changes no text, so reference spans stay valid in the declaring document too,
+        // and the method can be found again after its call sites have been edited.
+        var methodMarker = new SyntaxAnnotation();
+        var updatedSolution = solution.WithDocumentSyntaxRoot(
+            document.Id, root.ReplaceNode(methodDecl, methodDecl.WithAdditionalAnnotations(methodMarker)));
+
         var references = await SymbolFinder.FindReferencesAsync(methodSymbol, solution, cancellationToken);
         var callSitesByDocument = references
             .SelectMany(r => r.Locations)
             .GroupBy(l => l.Document.Id);
-
-        // Apply method body changes first
-        var updatedSolution = modifiedDocument.Project.Solution;
 
         foreach (var docGroup in callSitesByDocument)
         {
@@ -175,20 +135,32 @@ public class OutParamRefactoringEngine
 
             foreach (var location in docGroup)
             {
-                // TODO: in the declaring document callRoot is the rewritten tree but this span is from the original,
-                // so same-file call sites are silently left unchanged with no warning.
-                var span = location.Location.SourceSpan;
-                var node = callRoot.FindNode(span, getInnermostNodeForTie: true);
+                var node = callRoot.FindNode(location.Location.SourceSpan, findInsideTrivia: true, getInnermostNodeForTie: true);
 
-                // Walk up to find the invocation expression
-                var invocation = node.Ancestors().OfType<InvocationExpressionSyntax>().FirstOrDefault()
-                    ?? (node as InvocationExpressionSyntax);
-                if (invocation == null)
+                // Doc comment references and nameof(M) are not calls and keep compiling.
+                if (node.Parent is CrefSyntax || node.Ancestors().OfType<InvocationExpressionSyntax>()
+                        .Any(i => i.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" }))
                 {
                     continue;
                 }
 
-                // Collect out argument variable names used at call site
+                // The reference must be the thing being invoked, not an argument of some other call.
+                var target = node as ExpressionSyntax;
+                if (target?.Parent is MemberAccessExpressionSyntax access && access.Name == target)
+                {
+                    target = access;
+                }
+                else if (target?.Parent is MemberBindingExpressionSyntax binding)
+                {
+                    target = binding;
+                }
+
+                if (target?.Parent is not InvocationExpressionSyntax invocation || invocation.Expression != target)
+                {
+                    callSiteWarnings.Add($"TODO: manual rewrite needed at {location.Location.GetLineSpan()} - '{methodName}' is used without being invoked");
+                    continue;
+                }
+
                 var outArgs = invocation.ArgumentList.Arguments
                     .Where(a => a.RefKindKeyword.IsKind(SyntaxKind.OutKeyword))
                     .ToList();
@@ -207,61 +179,33 @@ public class OutParamRefactoringEngine
                     continue;
                 }
 
-                var outVarNames = outArgs.Select(a =>
-                {
-                    // Handle "out var x" and "out T x" declaration patterns
-                    if (a.Expression is DeclarationExpressionSyntax decl)
-                    {
-                        return decl.Designation is SingleVariableDesignationSyntax sv ? sv.Identifier.Text : "_";
-                    }
-
-                    return a.Expression.ToString().TrimStart('_').Trim();
-                }).ToList();
-
                 StatementSyntax? replacement = null;
 
                 if (statement is ExpressionStatementSyntax exprStmt && exprStmt.Expression == invocation)
                 {
-                    // Standalone call: Method(arg, out x, out y)
-                    // -> var (x, y) = Method(arg);  or  var (result, x, y) = Method(arg);
-                    string tupleVars = isVoid
-                        ? $"({string.Join(", ", outVarNames)})"
-                        : $"(_, {string.Join(", ", outVarNames)})";
-                    replacement = SyntaxFactory.ParseStatement(
-                        $"var {tupleVars} = {newInvocation.ToFullString()};")
-                        .WithLeadingTrivia(statement.GetLeadingTrivia())
-                        .WithTrailingTrivia(statement.GetTrailingTrivia());
+                    // Standalone call: Method(arg, out var x, out var y) -> var (x, y) = Method(arg);
+                    var discard = isVoid ? null : "_";
+                    replacement = BuildDeconstruction(discard, discard, true, outArgs, newInvocation);
                 }
-                else if (statement is LocalDeclarationStatementSyntax localDecl)
+                else if (statement is LocalDeclarationStatementSyntax { Declaration.Variables: [{ Initializer: { } initializer } declarator] } localDecl
+                         && initializer.Value == invocation && !isVoid)
                 {
-                    // TODO: does not check that the initializer IS the invocation, so `var ok = !M(out a, out b);`
-                    // loses the surrounding expression; such sites belong in the complex-usage branch.
-                    // bool ok = Method(arg, out x, out y)
-                    // -> var (ok, x, y) = Method(arg);
-                    var assignedVarName = localDecl.Declaration.Variables.FirstOrDefault()?.Identifier.Text ?? "result";
-                    string tupleVars = isVoid
-                        ? $"({string.Join(", ", outVarNames)})"
-                        : $"({assignedVarName}, {string.Join(", ", outVarNames)})";
-                    replacement = SyntaxFactory.ParseStatement(
-                        $"var {tupleVars} = {newInvocation.ToFullString()};")
-                        .WithLeadingTrivia(statement.GetLeadingTrivia())
-                        .WithTrailingTrivia(statement.GetTrailingTrivia());
+                    // bool ok = Method(arg, out var x, out var y) -> var (ok, x, y) = Method(arg);
+                    var declaredType = localDecl.Declaration.Type;
+                    var name = declarator.Identifier.Text;
+                    replacement = BuildDeconstruction(
+                        $"{declaredType.WithoutTrivia()} {name}", name,
+                        declaredType.IsVar || declaredType.ToString() == originalReturn, outArgs, newInvocation);
                 }
-                else if (statement is ExpressionStatementSyntax exprStmt2 &&
-                         exprStmt2.Expression is AssignmentExpressionSyntax assignExpr &&
-                         assignExpr.Right == invocation)
+                else if (statement is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax assignExpr }
+                         && assignExpr.IsKind(SyntaxKind.SimpleAssignmentExpression)
+                         && assignExpr.Right == invocation && !isVoid)
                 {
-                    // existing = Method(arg, out x, out y)
-                    var assignedText = assignExpr.Left.ToString();
-                    string tupleVars = isVoid
-                        ? $"({string.Join(", ", outVarNames)})"
-                        : $"({assignedText}, {string.Join(", ", outVarNames)})";
-                    replacement = SyntaxFactory.ParseStatement(
-                        $"var {tupleVars} = {newInvocation.ToFullString()};")
-                        .WithLeadingTrivia(statement.GetLeadingTrivia())
-                        .WithTrailingTrivia(statement.GetTrailingTrivia());
+                    // existing = Method(arg, out x, out y) -> (existing, x, y) = Method(arg);
+                    replacement = BuildDeconstruction(assignExpr.Left.ToString(), null, false, outArgs, newInvocation);
                 }
-                else
+
+                if (replacement == null)
                 {
                     // Complex usage -> add a TODO comment and do a best-effort argument rewrite.
                     // The comment must be a block comment: the call stays on the same line. Not counted
@@ -277,20 +221,44 @@ public class OutParamRefactoringEngine
                     continue;
                 }
 
-                if (replacement != null)
-                {
-                    callEditor.ReplaceNode(statement, replacement);
-                    changed = true;
-                    callSitesRewritten++;
-                }
+                callEditor.ReplaceNode(statement, replacement
+                    .WithLeadingTrivia(statement.GetLeadingTrivia())
+                    .WithTrailingTrivia(statement.GetTrailingTrivia()));
+                changed = true;
+                callSitesRewritten++;
             }
 
             if (changed)
             {
-                var changedCallDoc = callEditor.GetChangedDocument();
-                updatedSolution = changedCallDoc.Project.Solution;
+                updatedSolution = callEditor.GetChangedDocument().Project.Solution;
             }
         }
+
+        // --- Rewrite the method declaration ---
+        var declaringDoc = updatedSolution.GetDocument(document.Id)!;
+        var editor = await DocumentEditor.CreateAsync(declaringDoc, cancellationToken);
+        var currentDecl = editor.OriginalRoot.GetAnnotatedNodes(methodMarker).OfType<MethodDeclarationSyntax>().Single();
+
+        // 1. Change return type
+        var newReturnType = SyntaxFactory.ParseTypeName(tupleType)
+            .WithTriviaFrom(currentDecl.ReturnType);
+        editor.ReplaceNode(currentDecl.ReturnType, newReturnType);
+
+        // 2. Remove out parameters from parameter list
+        var newParams = currentDecl.ParameterList.Parameters
+            .Where(p => !p.Modifiers.Any(m => m.IsKind(SyntaxKind.OutKeyword)));
+        var newParamList = SyntaxFactory.ParameterList(SyntaxFactory.SeparatedList(newParams))
+            .WithTriviaFrom(currentDecl.ParameterList);
+        editor.ReplaceNode(currentDecl.ParameterList, newParamList);
+
+        // 3. Rewrite method body: introduce locals for each out param, fix returns
+        // TODO: an expression-bodied method keeps its old body, so the converted file does not compile.
+        if (currentDecl.Body != null)
+        {
+            editor.ReplaceNode(currentDecl.Body, RewriteBodyForTuple(currentDecl.Body, outParams, isVoid));
+        }
+
+        updatedSolution = editor.GetChangedDocument().Project.Solution;
 
         // Materialize the changed documents as file text for the caller to route through the
         // shared write chokepoint (ApplyDiff/ApplyProposedChangesAsync) -> this engine must not
@@ -317,38 +285,53 @@ public class OutParamRefactoringEngine
             changes);
     }
 
-    private static BlockSyntax RewriteMethodBody(
-        BlockSyntax body, List<string> outParamNames, bool isVoid)
+    private static BlockSyntax RewriteBodyForTuple(
+        BlockSyntax body, List<ParameterSyntax> outParams, bool isVoid)
     {
-        // Insert local variable declarations for each out param at method top
-        var localDecls = outParamNames.Select(name =>
-            SyntaxFactory.ParseStatement($"var {name} = default!;\n")
+        var outParamNames = outParams.Select(p => p.Identifier.Text).ToList();
+
+        // Each former out param becomes a typed local at method top ('var x = default!' does not compile).
+        var localDecls = outParams.Select(p =>
+            SyntaxFactory.ParseStatement($"{p.Type} {p.Identifier.Text} = default!;\n")
                 .WithLeadingTrivia(body.Statements.FirstOrDefault()?.GetLeadingTrivia()
                     ?? SyntaxFactory.TriviaList(SyntaxFactory.Whitespace("    "))));
 
-        // Build the tuple expression for returns
-        string tupleArgs = isVoid
-            ? $"({string.Join(", ", outParamNames)})"
-            : $"(result, {string.Join(", ", outParamNames)})";
-
-        // Rewrite return statements
-        var rewriter = new ReturnRewriter(outParamNames, isVoid);
-        var rewrittenBody = (BlockSyntax)rewriter.Visit(body);
-
-        // Check if there's a trailing return; add one if the body doesn't already end with return
+        var rewrittenBody = (BlockSyntax)new ReturnRewriter(outParamNames, isVoid).Visit(body);
         var stmts = rewrittenBody.Statements.ToList();
-        bool lastIsReturn = stmts.LastOrDefault() is ReturnStatementSyntax;
-
         var newStmts = localDecls.Concat(stmts);
-        if (!lastIsReturn)
+
+        // Only a void method can fall off the end; a non-void one already returns or throws on every path.
+        if (isVoid && stmts.LastOrDefault() is not ReturnStatementSyntax)
         {
-            var finalReturn = SyntaxFactory.ParseStatement($"return {tupleArgs};\n")
-                .WithLeadingTrivia(SyntaxFactory.TriviaList(SyntaxFactory.Whitespace("    ")));
-            newStmts = newStmts.Append(finalReturn);
+            newStmts = newStmts.Append(SyntaxFactory.ParseStatement($"return ({string.Join(", ", outParamNames)});\n")
+                .WithLeadingTrivia(SyntaxFactory.TriviaList(SyntaxFactory.Whitespace("    "))));
         }
 
-        return rewrittenBody.WithStatements(
-            SyntaxFactory.List(newStmts));
+        return rewrittenBody.WithStatements(SyntaxFactory.List(newStmts));
+    }
+
+    /// <summary>
+    /// Builds the deconstruction statement that replaces a call statement. <paramref name="first"/> is the element for the
+    /// original return value ("_", "bool ok", an existing variable, or null for void); <paramref name="canUseVarFirst"/>
+    /// says that element may be declared by a leading 'var (...)'.
+    /// </summary>
+    private static StatementSyntax BuildDeconstruction(
+        string? first, string? firstName, bool canUseVarFirst, List<ArgumentSyntax> outArgs, InvocationExpressionSyntax newInvocation)
+    {
+        var allNew = canUseVarFirst && outArgs.All(a =>
+            a.Expression is DeclarationExpressionSyntax { Type.IsVar: true } or IdentifierNameSyntax { Identifier.Text: "_" });
+
+        var elements = outArgs.Select(a =>
+            allNew && a.Expression is DeclarationExpressionSyntax decl ? decl.Designation.ToString() : a.Expression.ToString()).ToList();
+
+        var firstElement = allNew ? firstName : first;
+        if (firstElement != null)
+        {
+            elements.Insert(0, firstElement);
+        }
+
+        var prefix = allNew ? "var " : "";
+        return SyntaxFactory.ParseStatement($"{prefix}({string.Join(", ", elements)}) = {newInvocation.WithoutTrivia()};");
     }
 
     private sealed class ReturnRewriter : CSharpSyntaxRewriter
@@ -361,6 +344,15 @@ public class OutParamRefactoringEngine
             _outParamNames = outParamNames;
             _isVoid = isVoid;
         }
+
+        // A return inside a lambda or local function belongs to that function, not to the converted method.
+        public override SyntaxNode? VisitSimpleLambdaExpression(SimpleLambdaExpressionSyntax node) => node;
+
+        public override SyntaxNode? VisitParenthesizedLambdaExpression(ParenthesizedLambdaExpressionSyntax node) => node;
+
+        public override SyntaxNode? VisitAnonymousMethodExpression(AnonymousMethodExpressionSyntax node) => node;
+
+        public override SyntaxNode? VisitLocalFunctionStatement(LocalFunctionStatementSyntax node) => node;
 
         public override SyntaxNode? VisitReturnStatement(ReturnStatementSyntax node)
         {

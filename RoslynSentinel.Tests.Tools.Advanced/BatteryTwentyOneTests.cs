@@ -348,10 +348,10 @@ public class Worker
     [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
     public async Task CleanupImplicitSpans_ValidFile_ReturnsSource()
     {
-        SetSource(RichSource, "Test.cs");
-        // TODO: RichSource is not verified to trigger CleanupImplicitSpans; pin the transformed text once a triggering fixture is confirmed
+        SetSource("public class C { public int M(byte[] data) => data.AsSpan().Length; }", "Test.cs");
         var result = await _syntaxUpgradeEngine.CleanupImplicitSpansAsync("Test.cs");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(result.UpdatedText, Does.Contain("=> data.Length;"));
     }
 
     [Test]
@@ -470,14 +470,15 @@ public class Worker
     // --- InvertBooleanLogicTool ---
     [Test]
     [Category("ModernizationTools")] // sentinel:auto-category
-    public async Task InvertBooleanLogic_BoolField_ReturnsDictionary()
+    public async Task InvertBooleanLogic_BoolField_ReturnsTheEditedFile()
     {
-        const string src = "namespace TestProj; public class Flags { public bool IsActive; public void Toggle() { IsActive = !IsActive; } }";
+        const string src = "namespace TestProj; public class Flags { public bool IsActive; public bool Read() { return IsActive; } }";
         SetSource(src, "Flags.cs");
         var result = await _tools.InvertBooleanLogicTool(reason: "test message", "Flags.cs", "IsActive");
-        // TODO: test name says ReturnsDictionary but the assertion is on the tool envelope; pin the SuccessData shape once confirmed
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Is.Not.Null);
+        var edit = ((MultiDocumentEditResult)result.SuccessData!).Single();
+        Assert.That(((string)edit.FilePath).EndsWith("Flags.cs", StringComparison.Ordinal), Is.True);
+        Assert.That(edit.UpdatedText, Does.Contain("return !IsActive;"));
     }
 
     [Test]

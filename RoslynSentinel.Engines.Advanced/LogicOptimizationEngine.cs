@@ -650,42 +650,140 @@ public class LogicSimplificationEngine
 
         var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
         var updatedSolution = solution;
-        foreach (var referencedSymbol in references)
+        var skippedWrites = new List<string>();
+        // All spans are against the original trees, so every document is rewritten once, in one pass.
+        var locationsByDocument = references.SelectMany(r => r.Locations).GroupBy(l => l.Document.Id);
+        foreach (var documentLocations in locationsByDocument)
         {
-            foreach (var location in referencedSymbol.Locations)
+            var refRoot = await solution.GetDocument(documentLocations.Key)!.GetSyntaxRootAsync(cancellationToken);
+            if (refRoot == null)
             {
-                var refDocument = updatedSolution.GetDocument(location.Document.Id)!;
-                var refRoot = await refDocument.GetSyntaxRootAsync(cancellationToken);
-                var node = refRoot?.FindNode(location.Location.SourceSpan) as ExpressionSyntax;
-                if (node != null)
-                {
-                    var parent = node.Parent;
-                    if (parent is PrefixUnaryExpressionSyntax p && p.IsKind(SyntaxKind.LogicalNotExpression))
-                    {
-                        refRoot = refRoot!.ReplaceNode(p, node);
-                    }
-                    else
-                    {
-                        var inverted = SyntaxFactory.PrefixUnaryExpression(SyntaxKind.LogicalNotExpression, node);
-                        refRoot = refRoot!.ReplaceNode(node, inverted);
-                    }
-
-                    updatedSolution = updatedSolution.WithDocumentSyntaxRoot(refDocument.Id, refRoot!);
-                }
+                continue;
             }
+
+            var targets = new HashSet<SyntaxNode>();
+            foreach (var location in documentLocations)
+            {
+                if (refRoot.FindNode(location.Location.SourceSpan, getInnermostNodeForTie: true) is not ExpressionSyntax reference
+                    || IsInsideNameof(reference))
+                {
+                    continue;
+                }
+
+                var value = WholeValueExpression(reference, symbol);
+                if (value == null || IsWriteTarget(value))
+                {
+                    var line = location.Location.GetLineSpan();
+                    skippedWrites.Add($"'{boolName}' is written, passed by reference or used as a method group at {System.IO.Path.GetFileName(line.Path)}:{line.StartLinePosition.Line + 1}; that use was left unchanged.");
+                    continue;
+                }
+
+                targets.Add(value.Parent is PrefixUnaryExpressionSyntax not && not.IsKind(SyntaxKind.LogicalNotExpression) ? not : value);
+            }
+
+            if (targets.Count == 0)
+            {
+                continue;
+            }
+
+            var newRoot = refRoot.ReplaceNodes(targets, (original, rewritten) => Invert((ExpressionSyntax)original, (ExpressionSyntax)rewritten));
+            updatedSolution = updatedSolution.WithDocumentSyntaxRoot(documentLocations.Key, newRoot);
         }
 
+        // TODO: values written to the symbol (assignments, initializers, ref/out, method returns) are not negated, so
+        // the result is not behaviour-preserving; deciding whether InvertBooleanLogic should negate them is open.
         var changes = new List<DocumentEditResult>();
         foreach (var projectChange in updatedSolution.GetChanges(solution).GetProjectChanges())
         {
             foreach (var changedDocId in projectChange.GetChangedDocuments())
             {
                 var doc = updatedSolution.GetDocument(changedDocId)!;
-                changes.Add(new DocumentEditResult { Outcome = EditOutcome.Modified, FilePath = doc.FilePath ?? doc.Name, UpdatedText = (await doc.GetTextAsync(cancellationToken)).ToString() });
+                changes.Add(new DocumentEditResult
+                {
+                    Outcome = EditOutcome.Modified,
+                    FilePath = doc.FilePath ?? doc.Name,
+                    UpdatedText = (await doc.GetTextAsync(cancellationToken)).ToString(),
+                    Message = string.Join(" ", skippedWrites),
+                    Warnings = skippedWrites.Count > 0 ? skippedWrites : null
+                });
             }
         }
 
         return new MultiDocumentEditResult(changes);
+    }
+
+    private static bool IsInsideNameof(SyntaxNode node) =>
+        node.Ancestors().OfType<InvocationExpressionSyntax>().Any(i => i.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" });
+
+    /// <summary>
+    /// Widens a referenced name to the expression that yields the boolean (x.Name, x?.Name, Name()), so that '!' can go
+    /// in front of it. Null for a method used without being invoked.
+    /// </summary>
+    private static ExpressionSyntax? WholeValueExpression(ExpressionSyntax reference, ISymbol symbol)
+    {
+        var value = reference;
+        if (value.Parent is MemberAccessExpressionSyntax access && access.Name == value)
+        {
+            value = access;
+        }
+        else if (value.Parent is MemberBindingExpressionSyntax binding)
+        {
+            value = binding;
+        }
+
+        if (symbol is IMethodSymbol)
+        {
+            if (value.Parent is not InvocationExpressionSyntax invocation || invocation.Expression != value)
+            {
+                return null;
+            }
+
+            value = invocation;
+        }
+
+        while (value.Parent is ConditionalAccessExpressionSyntax conditional && conditional.WhenNotNull == value)
+        {
+            value = conditional;
+        }
+
+        return value;
+    }
+
+    private static bool IsWriteTarget(ExpressionSyntax value) => value.Parent switch
+    {
+        AssignmentExpressionSyntax assignment => assignment.Left == value,
+        // Deconstruction target: (a, flag) = ...
+        ArgumentSyntax { Parent: TupleExpressionSyntax tuple } => tuple.Parent is AssignmentExpressionSyntax deconstruction && deconstruction.Left == tuple,
+        ArgumentSyntax argument => !argument.RefKindKeyword.IsKind(SyntaxKind.None),
+        RefExpressionSyntax => true,
+        PrefixUnaryExpressionSyntax prefix => prefix.IsKind(SyntaxKind.AddressOfExpression),
+        NameEqualsSyntax => true,
+        _ => false
+    };
+
+    private static ExpressionSyntax Invert(ExpressionSyntax original, ExpressionSyntax rewritten)
+    {
+        if (original is PrefixUnaryExpressionSyntax not && not.IsKind(SyntaxKind.LogicalNotExpression))
+        {
+            return ((PrefixUnaryExpressionSyntax)rewritten).Operand.WithTriviaFrom(rewritten);
+        }
+
+        ExpressionSyntax inverted = SyntaxFactory.PrefixUnaryExpression(SyntaxKind.LogicalNotExpression, rewritten.WithoutTrivia());
+
+        // Member and element access bind tighter than '!', so a receiver needs parentheses.
+        var isReceiver = original.Parent switch
+        {
+            MemberAccessExpressionSyntax access => access.Expression == original,
+            ElementAccessExpressionSyntax element => element.Expression == original,
+            ConditionalAccessExpressionSyntax conditional => conditional.Expression == original,
+            _ => false
+        };
+        if (isReceiver)
+        {
+            inverted = SyntaxFactory.ParenthesizedExpression(inverted);
+        }
+
+        return inverted.WithTriviaFrom(rewritten);
     }
 
     public async Task<DocumentEditResult> ConvertIfToSwitchExpressionAsync(string filePath, string methodName, CancellationToken cancellationToken = default)

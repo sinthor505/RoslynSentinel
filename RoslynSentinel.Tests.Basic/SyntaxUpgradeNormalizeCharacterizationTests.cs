@@ -258,6 +258,29 @@ public class SyntaxUpgradeNormalizeCharacterizationTests
     }
 
     [Test]
+    public async Task CleanupImplicitSpans_AsSpanWithArguments_IsNotACandidate()
+    {
+        const string source = "public class Entity { public int M(byte[] d) => d.AsSpan(1, 2).Length + System.MemoryExtensions.AsSpan(d).Length + d.AsSpan(1).Length; }";
+        SetSource(source);
+
+        var result = await _engine.CleanupImplicitSpansAsync("Entity.cs");
+
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.NoCandidatesFound));
+        Assert.That(result.UpdatedText, Is.EqualTo(source));
+    }
+
+    [Test]
+    public async Task CleanupImplicitSpans_NestedInsideASlice_RemovesOnlyTheArgumentlessCall()
+    {
+        SetSource("public class Entity { public int M(byte[] d) => d.AsSpan(d.AsSpan().Length - 1).Length; }");
+
+        var result = await _engine.CleanupImplicitSpansAsync("Entity.cs");
+
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(result.UpdatedText, Does.Contain("d.AsSpan(d.Length - 1).Length"));
+    }
+
+    [Test]
     public async Task UseFieldBackedProperties_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
