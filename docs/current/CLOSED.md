@@ -8,6 +8,57 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Background compilation warm-up after LoadSolution - resolved (2026-12-07)
+
+Background compilation warm-up after LoadSolution (2026-11-30) - staged pass (compilations, then per-tree semantic models) in Engines.Core with an `IWorkspaceWarmup` hook in the manager, depth/reload/debounce startup settings and a `McpServerStatus` field; measured in a spike: first TypeConsumers walk 33 s to 16 s, first Search references 7.2 s to about 4 s; Steps 1-11 built and tested, Step 12 A/B done (keep `models` as default depth: first TypeConsumers 40.3 s off, 35.7 s compilations, 19.4 s models); remaining: the reload experiment (running since 2026-11-30, see the review item below) - [plan](plans/plan_background_compilation_warmup.md)
+
+Evidence: closed by owner 2026-12-07: built (Steps 1-11, Step 12 A/B); the remaining reload default flip and plan close-out are the warm-up close-out entry in TODO.md
+
+## Shorten the verification loop - resolved (2026-12-07)
+
+Shorten the verification loop (2026-11-21) - fast and full runs done; left: Step 13 gate (from 2026-11-29) and E-row sharding - [plan](plans/closed/plan_shorten_verification_loop.md)
+
+Evidence: closed by owner 2026-12-07: Step 13 gate decided, no affected-test selection plan (548 RunTest calls, fast project runs 0.1 h of 15.2 h); E-row sharding folded into the parked Full-run speed entry; plans/closed/plan_shorten_verification_loop.md
+
+## Hand-kept tool lists review - resolved (2026-12-07)
+
+Review the hand-kept tool lists (2026-11-28) - about ten tables classify tools (toolsets, claude-lean, error policy, oversize advice, failure routing); decide: replace `WriteToolAdviceHelper`'s table and `IsExposed` with `ActiveToolSurface` reflection, the dead `GuidanceHint` reader is deleted (3760249e, plan_render_hints_at_top_layer D37), keep or fold `FailureRouter`, drift tests for the claude-lean lists, and how `[ToolRole]`/the D-Q52 role table relate (`ToolsetCatalog` and the claude-lean lists are now data in `claude-lean.json`, plan json_toolset_definitions P1; P2 deletes the C# types); takes Q89 of the layering proposal; own session; effort M - [finding](findings/finding_hand_kept_tool_classification_lists.md), [proposal](proposals/proposal_engines_report_facts_tool_layer_writes_text.md)
+
+Evidence: closed by owner 2026-12-07: FailureRouter stays until Asyncify goes tier 2; [ToolRole] stays with layering Q89; the advice table moves to the "One callability rule" entry; set membership goes to toolset P2
+
+## Envelope flags omit-when-default - resolved (2026-12-07)
+
+Envelope flags omit-when-default (2026-11-27) - `SentinelCallToolResult.HasMoreData` is a non-nullable `bool`, so `"hasMoreData":false` rides on every response; make it nullable or `WhenWritingDefault` like `NextOffset`; wire-shape change for every tool, so read `references/reference_tool_response_pipeline.md` first and check tests, evals and prompts that read the field (code TODO at `SentinelCallToolResult.cs` HasMoreData); effort M
+
+Evidence: closed by owner 2026-12-07: folded into result envelope step 6 (the steps 6-8 TODO entry)
+
+## Forwarder retarget and cleanup gaps - resolved (2026-12-07)
+
+Forwarder retarget and cleanup gaps (2026-11-29) - the introducer refuses a site in a nested or derived type of the holder or a second same-typed field (FixtureFieldIntroducer.cs:103, :126); code TODOs; effort M
+
+Evidence: closed by owner 2026-12-07: not pursued until a real run hits it; the code comments in FixtureFieldIntroducer.cs stay
+
+## Render-hints plan defaults accepted - resolved (2026-12-07)
+
+Open defaults of plan_render_hints_at_top_layer, including the weaker T19 (its thrown case only counts one suggestion).
+
+Evidence: closed by owner 2026-12-07: accepted as built; no TODO.md entry existed.
+
+## Bare file name lookup resolves a unique name - resolved (2026-12-07)
+
+`DocumentLookup.FindDocumentOrNull` backs the MoveMembersToBaseType, SemanticReplace and NamedArguments lookups: a unique bare file name resolves and an ambiguous one throws `ToolAmbiguousMatchException`.
+
+Evidence: closed by owner 2026-12-07: keep this behaviour; no TODO.md entry existed.
+
+## INBOX triage closures (2026-12-07)
+
+Lines closed at triage; evidence checked against source or the 802dd1cb nightly.
+
+- Fixed: absolute paths in compile-gate rejections (049125c7); startup snapshot of enabled tools (fcfd9093); API snapshot baseline and five pre-sweep test failures (pass in nightly); zero-hit Search not naming excluded tests; CLAUDE.md over budget (4b6bf0ac); test names after the IHasFacts rename (3760249e); EolResolverTests race (b8e439b7); test-project discovery in Invoke-WorktreeTests.ps1 (2adb7438); vacuous using-directive diff assert (2455fe95).
+- Superseded: the long-message-pin "lower the baseline" skip, twice (b1d71f0f). The nightly failure at 802dd1cb on the same test is a different cause, fixed by fabf6193 (not re-run at HEAD).
+- Tracked elsewhere: compile-gate rejection size and the obsolete CurrentSolution caller (own TODO entries); redundant using after namespace change (usings cleanup entry); ScanTools naming a missing tool and silent no-effect attribute batch edits (plan_result_envelope_status_rules).
+- Not pursued: TypeConsumers downward-move analysis (documented limit, no caller); one error-only ReplaceRange offload under the threshold (single sighting); hand-kept server-source project list (accepted by owner 2026-12-03); no direct test for the empty `ToolException.Facts` default (trivial).
+
 ## Unused compilation cache removed - resolved (2026-12-07)
 
 Per-project Compilation cache on PersistentWorkspaceManager (follow-up F5 of the PWM split; INBOX 2026-11-30 16:30) - no production reader, so the cache, `IWorkspaceReader.GetCompilationAsync` and its implementations were removed - [proposal](proposals/closed/proposal_compilation_cache.md)

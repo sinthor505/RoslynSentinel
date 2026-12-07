@@ -178,7 +178,7 @@ a whole file between projects.
 
 Nothing is decided. Ranked by measured leverage:
 
-1. **Shorten the verification loop** - [plan_shorten_verification_loop.md](../plans/plan_shorten_verification_loop.md).
+1. **Shorten the verification loop** - [plan_shorten_verification_loop.md](../plans/closed/plan_shorten_verification_loop.md).
    A fast suite for the per-batch worktree runs, cuts to the serial tail, the solution-load timeout;
    affected-test selection stays a separate plan.
 2. **One tool pipeline** - [plan_shared_tool_execution_pipeline.md](../plans/plan_shared_tool_execution_pipeline.md).

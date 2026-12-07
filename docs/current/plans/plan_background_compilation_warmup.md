@@ -1,6 +1,6 @@
 # Plan: warm project compilations in the background after LoadSolution
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-11 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd, c7de10cb, 1281dd37, e631fba3, 285f28ea, 23aec696); full suite 0 failures at 23aec696. Step 12 A/B done 2026-11-30 (result note in Step 12: keep `models` as default depth). Left: the reload experiment (owner, several days): add `ROSLYNSENTINEL_WARMUP_ON_RELOAD=true` to the `env` block of `C:\Users\Administrator\.mcp.json`, read `compilationWarmup` in `McpServerStatus`, then decide whether the reload toggle should default on.
+**Status:** IN PROGRESS 2026-11-30. Steps 1-11 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd, c7de10cb, 1281dd37, e631fba3, 285f28ea, 23aec696); full suite 0 failures at 23aec696. Step 12 A/B done 2026-11-30 (result note in Step 12: keep `models` as default depth). Reload experiment decided 2026-12-07: the reload toggle defaults on. Left: that default flip and closing this plan (see "Decisions (todo review 2026-12-07)").
 
 ## Problem
 The first tool call that needs compilations after a load or restart pays for building all of them.
@@ -488,6 +488,15 @@ registration), Step 6 (hook calls) and Step 8 (status field). Nothing runs until
 - Done when: the result note is in this plan and the TODO line from Step 10 is updated.
 - Defaults: budget 17 restarts, about 2 hours plus the 10-minute idle gap; one repeat if uninformative, then the owner decides. Baseline for this step: the arms run on one commit, so no older baseline is used (prior figures 44.5 s cold and 20.0 s warm are context only).
 - Effort: M
+
+## Decisions (todo review 2026-12-07)
+
+- **Reload warm-up is on by default.** Evidence (the Step 12 reload experiment): 132 reload passes from 2026-12-01 to 2026-12-07, 130
+  completed, median 15.5 s.
+- **Unchanged:** the 30 s reload debounce default and the `models` default depth.
+- **Work left (effort S):** flip the default of `CompilationWarmupOptions.OnReloadSetting` (`RoslynSentinel.Common/CompilationWarmupOptions.cs:18`),
+  update the defaults test, regenerate `docs/generated/configuration.md`, set this plan's Status to IMPLEMENTED, move it to
+  `plans/closed/` and commit with the `Closes: plan_background_compilation_warmup` trailer.
 
 ## Out of scope
 - Debounced rebuild after a write (idea option 2), unless a measurement shows the first call after a write is slow.

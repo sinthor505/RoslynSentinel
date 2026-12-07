@@ -8,6 +8,16 @@ names the test it flips, Step 4 delivery table reordered, test-impact and Risk c
 with `plan_json_toolset_definitions.md` is decided: this plan lands first (Risks). Long-term home of the delivery logic:
 [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md) (its "Deliver" stage); this plan
 is independent of it and can land first.
+Scope trimmed 2026-12-07: only Steps 2, 3 and 5 (HTTP push) remain (see "Decisions (todo review 2026-12-07)").
+
+## Decisions (todo review 2026-12-07)
+
+- **Remaining scope is Steps 2, 3 and 5 (HTTP push), effort M.** Steps 4, 6, 7 and 8 are not part of the remaining scope.
+- The blocker `blockers/blocking_error_gitremote_not_callable_after_toolset_enable.md`, which Step 7 would have closed, stays open
+  and is retested on its own (separate TODO.md entry): it may be stale, or a bug stops it enabling while other tools show live.
+- Fact to check before running (from the replaced TODO.md entry of 2026-12-01, not a new decision): `plan_json_toolset_definitions`
+  P1 landed after this plan was written; it reads the tool filter on every options build, so stateless HTTP already sees a change
+  on the next `tools/list`. File and toolset names in the steps may predate P1.
 
 ## Problem
 

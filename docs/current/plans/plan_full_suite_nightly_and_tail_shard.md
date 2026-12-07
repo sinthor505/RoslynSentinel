@@ -660,7 +660,7 @@ Risks and unverified points (rewritten 2026-11-27 for D14-D56):
 
 ## Related
 
-- [plan_shorten_verification_loop.md](./plan_shorten_verification_loop.md) (IN PROGRESS; Appendix A is the serial-tail inventory)
+- [plan_shorten_verification_loop.md](closed/plan_shorten_verification_loop.md) (CLOSED 2026-12-07; Appendix A is the serial-tail inventory)
 - [plan_in_memory_test_tier_for_battery.md](./plan_in_memory_test_tier_for_battery.md)
 - [proposal_runtest_tests_for_members.md](../proposals/proposal_runtest_tests_for_members.md)
 - `scripts/Invoke-WorktreeTests.ps1`, `scripts/Get-TestRunTimings.ps1`, `RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs`

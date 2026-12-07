@@ -1,11 +1,11 @@
 # Plan: Shorten the build/test verification loop (measure, fast tier, serial-tail cuts, flake causes)
 
-**Status:** IN PROGRESS 2026-11-22. Steps 1-6, 9-12, Q-7b and the Step 14 measurement done (d07a4bdc, c0a82f6b, 68db5c28, 4754cde6, c6d8c55d, 93da26c3, b42f4ea5, 107517e6, cc990855, d235506e, dec98303, f77f1923); fast run 238 s parallel (was 1,328 s full), full run 1,130 s; Step 8 dropped (D5). Open: Step 13 (needs a week of journal rows, from 2026-11-29) and full-run E-row sharding for the 15-minute target.
+**Status:** CLOSED 2026-12-07 (owner). Steps 1-6, 9-12, Q-7b and the Step 14 measurement done (d07a4bdc, c0a82f6b, 68db5c28, 4754cde6, c6d8c55d, 93da26c3, b42f4ea5, 107517e6, cc990855, d235506e, dec98303, f77f1923); fast run 238 s parallel (was 1,328 s full), full run 1,130 s; Step 8 dropped (D5). Step 13 decided: no affected-test selection plan. E-row sharding moved to the parked "Full-run speed" TODO entry; the 15-minute full-run target and the Tools.Basic serial target were not met. See "Decisions (todo review 2026-12-07)".
 
 ## Problem
 
 The build/test loop is the largest measured cost of a cross-cutting change, larger than the edits
-(context: [finding_core_change_cost_causes_and_non_split_remedies.md](../findings/finding_core_change_cost_causes_and_non_split_remedies.md)).
+(context: [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/finding_core_change_cost_causes_and_non_split_remedies.md)).
 
 **Where the time went (measured 2026-11-21).**
 
@@ -26,7 +26,7 @@ The build/test loop is the largest measured cost of a cross-cutting change, larg
 - 16 of the 40 full runs were red: 7 only from ratchet or source-scan tests, 1 from both, 8 from other tests. All 8
   runs with a ratchet failure are dated 2026-11-12 to 2026-11-15; none since (`-WithRatchets` joined the per-slice runs
   in commit 54d071e8, 2026-11-15).
-- No affected-test selection exists. The proposal [proposal_runtest_tests_for_members.md](../proposals/proposal_runtest_tests_for_members.md)
+- No affected-test selection exists. The proposal [proposal_runtest_tests_for_members.md](../../proposals/proposal_runtest_tests_for_members.md)
   is PROPOSED with no code.
 
 **Baseline run `a3d98b2e-20261121-163845-46852` (10,740 tests, 1,295 s total).** Wall is the first test start to the last
@@ -154,7 +154,7 @@ Owner decisions, 2026-11-22 (settled before the run; source review the same day)
   `UnitTest/TestMethod/@className` join, fast runs before Step 4 classified by `filter == 'TestCategory!=OutOfProcess'`); Step 5 re-anchored;
   Step 4 mirrors `Compose`'s `Trim()` and keys `-WithRatchets` on the original `-Filter`.
 
-Relation to other work: [plan_in_memory_test_tier_for_battery.md](./plan_in_memory_test_tier_for_battery.md) (IN PROGRESS) made
+Relation to other work: [plan_in_memory_test_tier_for_battery.md](../plan_in_memory_test_tier_for_battery.md) (IN PROGRESS) made
 Tests.Battery.Basic cheap (19 s wall in the baseline run); this plan does not touch Battery fixtures and does not duplicate
 it. If a Step 7 slice would edit a fixture that plan still lists as a candidate, take it from that plan's list and say so in
 the commit. The build warning-level work another session is doing is out of scope.
@@ -508,9 +508,9 @@ call sites in 60 files. It also found a second 30 s default, the `LoadSolution` 
 - Whether to freeze unused Advanced tools out of the main solution: the four Advanced test projects are 83 s of a 1,216 s run (6.8%), so nothing
   here depends on that decision.
 - Build warning levels (another session is working on them; see the 2026-11-21 lines in `docs/current/INBOX.md`).
-- Converting more Battery fixtures to the in-memory tier ([plan_in_memory_test_tier_for_battery.md](./plan_in_memory_test_tier_for_battery.md)).
+- Converting more Battery fixtures to the in-memory tier ([plan_in_memory_test_tier_for_battery.md](../plan_in_memory_test_tier_for_battery.md)).
 - `RunTest` skipping the rebuild after a clean `Build` (`--no-build`; proposal open question 2): separate lever, own entry if Step 13 shows it matters.
-- Reducing `ChildProcessCapture`/`GitProcess` pool starvation further ([issue_process_spawn_test_flake.md](../issues/closed/issue_process_spawn_test_flake.md) is IMPLEMENTED; its
+- Reducing `ChildProcessCapture`/`GitProcess` pool starvation further ([issue_process_spawn_test_flake.md](../../issues/closed/issue_process_spawn_test_flake.md) is IMPLEMENTED; its
   item 4 stays conditional).
 - Making the full run itself faster by splitting `Tests.Tools.Basic` into several projects (a larger structural change; revisit only if Steps 7 and 12 leave the
   serial tail above target).
@@ -577,12 +577,20 @@ Risks and unverified points:
   disappeared: the background worktree runs hold 29.4 h of machine time.
 - Another session is active in this tree; `Invoke-WorktreeTests.ps1` was last changed by commits `54d071e8` and `d032b303` (2026-11-15). Re-read it before Step 4.
 
+## Decisions (todo review 2026-12-07)
+
+- **Step 13 gate: no affected-test selection plan is written.** Why: the journal data shows 548 `RunTest` calls, and fast project runs are
+  0.1 h of 15.2 h of `RunTest` time, so selection would not shorten the loop. (Figures from the review; not re-measured when recorded.)
+  [proposal_runtest_tests_for_members.md](../../proposals/proposal_runtest_tests_for_members.md) stays unbuilt.
+- **E-row sharding** (Step 12b remainder) folds into the parked "Full-run speed" entry in TODO.md.
+- The plan is closed.
+
 ## Related
 
-- [finding_core_change_cost_causes_and_non_split_remedies.md](../findings/finding_core_change_cost_causes_and_non_split_remedies.md)
-- [proposal_runtest_tests_for_members.md](../proposals/proposal_runtest_tests_for_members.md)
-- [plan_in_memory_test_tier_for_battery.md](./plan_in_memory_test_tier_for_battery.md)
-- [issue_process_spawn_test_flake.md](../issues/closed/issue_process_spawn_test_flake.md)
+- [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/finding_core_change_cost_causes_and_non_split_remedies.md)
+- [proposal_runtest_tests_for_members.md](../../proposals/proposal_runtest_tests_for_members.md)
+- [plan_in_memory_test_tier_for_battery.md](../plan_in_memory_test_tier_for_battery.md)
+- [issue_process_spawn_test_flake.md](../../issues/closed/issue_process_spawn_test_flake.md)
 - `scripts/Invoke-WorktreeTests.ps1`, `scripts/Test-Parallel.ps1`, `scripts/build.ps1`, `RoslynSentinel.Engines.Basic/TestSuiteFilter.cs`
 
 ## Appendix A - Serial-tail inventory (Step 6, 2026-11-22)

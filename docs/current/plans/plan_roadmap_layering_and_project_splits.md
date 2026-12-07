@@ -1,15 +1,13 @@
 # Plan: Roadmap for the layering fix and the project splits (Common, engines, tool layer)
 
-**Status:** DRAFT 2026-11-27, updated 2026-12-04. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
+**Status:** DRAFT 2026-11-27, updated 2026-12-07. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps".
 
-- Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2; Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
-  hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped.
-- Next: the Phase 4.1e step 5 plan, then Phase 4.2, then 4.2b (owner, 2026-12-07). Phase 4.1c (git hints) implemented 2026-12-05 (751170d5). Phase 5.2 closed 2026-12-03.
-- Open: Phase 0.3 (doc hygiene), the owner registering the nightly task, and owner review of the phase order below. Phase 4.1e
-  (result envelope): steps 0-4 implemented (2026-12-07); step 5 is planned
-  ([plan](plan_result_envelope_status_rules.md), APPROVED 2026-12-07).
-- Test baseline: the closing full run of Phase 5.2 (f6f78f59) has 6 failures that predate that plan, so the 0-failure baseline does not hold today.
+- Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
+  hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
+- Next (owner, 2026-12-07): the Phase 4.1e step 5 plan ([plan](plan_result_envelope_status_rules.md), APPROVED 2026-12-07), then
+  Phase 4.2, 4.2b, the 4.3 move, then Phase 4.1e steps 6-7. Phase 5 does not gate the 4.3 move.
+- Open: Phase 0.3 (doc hygiene), the owner registering the nightly task (Phase 1), Phase 4.1e step 8, and Phases 5, 5.0, 5.2b, 6 and 7.
 
 ## Problem
 
@@ -84,6 +82,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   types are not used for success versus error. Phase 4.1e designs it; the "Out of scope" DTO line makes an exception for it.
 - **2026-11-27, order boundary (planner, proposed, not yet confirmed):** the Build/RunTest move is gated only by work that touches its files (its own
   extraction, the plans that edit `TestInstanceLauncher`); the repo-wide rollout (Phase 5) does not gate it.
+- **2026-12-07, order boundary and phase order (owner, todo review).** Confirms the 2026-11-27 entry above: Phase 5 does not gate the
+  Build/RunTest move. After Phase 4.2b comes the Phase 4.3 move, then Phase 4.1e (result envelope) steps 6-7.
 
 ## Execution rules
 
@@ -127,8 +127,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 ### Phase 1 - Nightly full test run
 - Doc: [plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md) (IMPLEMENTED 2026-11-27, commits f788e25f, 6adc2df2, b8c73e76; live run passed in 1,909 s; replaces the superseded
   `plans/closed/plan_full_suite_nightly_and_debt_check.md`). Related, not part of it: [plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md)
-  (run speed, PARKED pending a CPU/disk measurement), [plan_shorten_verification_loop.md](plan_shorten_verification_loop.md) (Step 13 gate,
-  data from 2026-11-29), [plan_in_memory_test_tier_for_battery.md](plan_in_memory_test_tier_for_battery.md) (dormant).
+  (run speed, PARKED pending a CPU/disk measurement), [plan_shorten_verification_loop.md](closed/plan_shorten_verification_loop.md) (CLOSED 2026-12-07,
+  no affected-test selection), [plan_in_memory_test_tier_for_battery.md](plan_in_memory_test_tier_for_battery.md) (dormant).
 - Depends on: none. It sets no gate: the plan changes no marker or `FullTestMarkerStore` text, so Phase 4.2 does not wait for it.
 - Effect: behaviour-changing (a scheduled task runs the full suite daily; a SessionStart line appears when the last run was red, incomplete or
   missed). No area selection at task end: that stays parked with the speed plan.
@@ -397,7 +397,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
    the area watch list, marker changes and debt check were cut, so the earlier constraints (watch list names project directories, Step 1 before
    Phase 4.2) no longer apply. Area selection returns only with the parked speed plan.
 4. **Q37 and Q38** (fact shape, render point): settled in the layering proposal (D-Q37, D-Q38).
-5. **The order boundary** in Decision is proposed, not confirmed.
+5. **The order boundary** in Decision: confirmed by the owner 2026-12-07 (see the Decision entry of that date).
 6. **Survey quality.** Counts are text searches; the engine survey was a light pass and the Common consumer counts can include name collisions. Each
    sub-plan re-measures its own area (rule 2.1 of the splitting reference) before it is approved.
 7. **Tool-side text needs a home both tool projects can reach** (reviewer inference): `Tools.Basic` and `Tools.Advanced` cannot see each other, and the
@@ -463,7 +463,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | proposals/proposal_isolate_heavy_test_areas_by_project.md | ACCEPTED, Area 1 done | 4.3; Area 3 unplaced | correct Area 2 text (pins helper and `TestProjectDetector` do not go to Common) |
 | plans/closed/plan_nightly_full_test_run.md | IMPLEMENTED 2026-11-27 | 1 | done; owner registers the task |
 | plans/plan_full_suite_nightly_and_tail_shard.md | PARKED (speed work, pending CPU/disk measurement) | 1 (related) | redesign as test-fixture changes in a fresh chat |
-| plans/plan_shorten_verification_loop.md | IN PROGRESS | 1 | finish Step 13; sharding stays with the parked speed plan |
+| plans/closed/plan_shorten_verification_loop.md | CLOSED 2026-12-07 | 1 | done; no affected-test selection plan; sharding stays with the parked speed plan |
 | plans/plan_in_memory_test_tier_for_battery.md | dormant, untracked | 1 | finish or drop the Build/RunTest items |
 | plans/plan_prebuild_and_idle_stale_server_restart.md | built, untracked | 0.3 | close |
 | plans/plan_error_codes_follow_cause.md | IN-PROGRESS, untracked | 0.3 | fold into the typed-exceptions proposal |

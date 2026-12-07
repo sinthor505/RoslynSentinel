@@ -399,7 +399,7 @@ wording), Step 4 (marker gains `headSha`, D9), Step 7 (session-start output), St
 - Files: `docs/current/references/reference_autonomous_run_conventions.md` (lines 106-109),
   `.claude/skills/dispatch-implementer/SKILL.md` (lines 119-123), `.claude/skills/implement-plan/SKILL.md` (line 89),
   `docs/current/plans/plan_roadmap_layering_and_project_splits.md` (line 23, Phase 1 at lines 101-110, status row at line 258),
-  `docs/current/plans/plan_shorten_verification_loop.md` (E-row item, line 557),
+  `docs/current/plans/closed/plan_shorten_verification_loop.md` (E-row item, line 557),
   `docs/current/plans/plan_isolate_build_test_area_into_own_project.md` (Risks), `docs/current/TODO.md` (line 9)
 - Depends on: Steps 5, 7.
 - Effect: behaviour-changing for agents.

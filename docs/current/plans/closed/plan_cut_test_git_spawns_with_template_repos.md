@@ -175,4 +175,4 @@ Step 1 notes (2026-11-28): the sum over `InitRepo` fixtures is replaced by Tests
 
 - [plan_full_suite_nightly_and_tail_shard.md](../plan_full_suite_nightly_and_tail_shard.md) (PARKED; its Decision log holds the profiler and resource-probe measurements)
 - [plan_in_memory_test_tier_for_battery.md](../plan_in_memory_test_tier_for_battery.md)
-- [plan_shorten_verification_loop.md](../plan_shorten_verification_loop.md)
+- [plan_shorten_verification_loop.md](plan_shorten_verification_loop.md)

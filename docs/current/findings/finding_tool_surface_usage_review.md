@@ -1,6 +1,6 @@
 # Finding: 37 of 121 tools carry all measured use; 7 are duplicates and 77 can leave the main solution
 
-**Status:** DECISION 2026-11-21. The four open decisions and the tier-2 layout are settled (see Decisions); the owner amends the 37/7/77 lists before step 1. Earlier: OPEN 2026-11-15.
+**Status:** DECISION 2026-12-07. The owner amended the 37/7/77 lists, so the step 1 deletion is unblocked (see "Decisions (todo review 2026-12-07)"). Earlier: DECISION 2026-11-21 (four open decisions and the tier-2 layout settled); OPEN 2026-11-15.
 
 ## Context
 
@@ -343,3 +343,18 @@ references, and can be split out later. The owner raised a separate repo; this i
   Acceptance: `Search(text, "\"ListAll\"")` finds nothing outside history docs; Tests.Server by-name tables pass.
 - **The lists:** the owner amends the keep / delete / tier-2 lists (including the 2026-11-21 moves of
   SubAgent and Features to main) personally; step 1 stays gated on that.
+
+## Decisions (todo review 2026-12-07)
+
+These amend the "Recommendation" lists above, which are kept as written.
+
+- **Keep:** MoveFile, ChangeNamespace, ExtractClassWithForwarders, RetargetForwarderCallers, ReplaceRange,
+  SuggestTypePlacement, TypeConsumers, EditSnippets, Inline, SubAgentEval, and (decided earlier) SubAgent and AnalyzerRules.
+  EditSnippets therefore leaves the delete set; Inline and SubAgentEval leave tier 2.
+- **Delete set:** the rest of the original set plus ListAll: LocateSymbol, FindReferences, ApplyUnifiedDiff, MethodSignature,
+  ConstructorParameter and ListAll. ListAll still leaves in its own step 1b (2026-11-22 decision).
+- **Step 1 deletion is unblocked.** Deleting LocateSymbol before result envelope step 5
+  ([plan_result_envelope_status_rules.md](../plans/plan_result_envelope_status_rules.md)) saves work in that plan.
+- **Open (noticed when recording, not decided in the review):** two other decisions of the same review name tools in this delete
+  set. The "no type left" refusal is also specified for ApplyUnifiedDiff, and `AddRemoveParamsAsync` is to be exposed as a
+  MethodSignature operation (see TODO.md). Whichever lands second has to say which tool carries that behaviour.

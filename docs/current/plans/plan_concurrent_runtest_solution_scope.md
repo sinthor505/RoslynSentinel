@@ -1,6 +1,6 @@
 # Plan: Run test projects concurrently in RunTest (scope=solution) and keep the TRX files
 
-**Status:** DRAFT 2026-12-04. plan-design phase 4: 28 questions, 4 open (owner: Q3 ordering, Q14 thresholds, Q21/Q25 cap and worker values - probe-based recommendations in "Current design"; Q28 `sequential` bool confirmed as recorded unless the owner wants an int), probes P1-P4 done.
+**Status:** DRAFT 2026-12-07. plan-design: the open owner questions (Q3, Q14, Q21/Q25, Q28) are answered, see "Decisions (todo review 2026-12-07)"; Steps TBD; probes P1-P4 done.
 
 ## Problem
 
@@ -91,6 +91,22 @@ Non-goals: making individual serial fixtures parallel (follow-up, driven by the 
 - Q3 (owner, 2026-12-04): ordering must not encode knowledge of one solution in the tool. Open: no ordering vs
   history-based ordering (generic, learned from the tool's own kept runs); decided after Q25 (if starting every
   project at once is as fast as a capped longest-first run, ordering is moot).
+
+## Decisions (todo review 2026-12-07)
+
+These answer Q3, Q14, Q21/Q25 and Q28. Where "Current design" below differs, this section wins.
+
+- **Cap (Q21/Q25):** all projects run at once, with the default NUnit worker count. Supersedes the recorded recommendation of an
+  internal cap of 4 projects.
+- **Ordering (Q3):** none.
+- **Acceptance (Q14):** concurrent wall time <= 50% of sequential, the same counts, and no extra failures after failed tests are
+  rerun alone. Supersedes the recorded threshold of at most 1 extra failure per concurrent run.
+- **Fallback (Q28):** `sequential` is a bool.
+- **Auto-rerun:** failed tests are rerun alone, one project at a time; the rerun is skipped above about 20 failures. A test that
+  passes on rerun counts as passed and is listed under `passedOnRerun`.
+- **Context:** all-at-once is the P1 configuration, which had 5 contention failures in its run (see "Decision"). The two git
+  timeout flakes (`DocTrailerEngineTests`, `ServerBinaryStalenessGitTests`) are handled with this plan.
+- **Next:** write the Steps.
 
 ## Current design (2026-12-04, before the probes)
 

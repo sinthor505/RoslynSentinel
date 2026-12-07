@@ -782,7 +782,7 @@ Decided items are in Decision (D-a to D-f, seam, `TryGetGitRoot`); what remains 
 - Design: [proposal_isolate_heavy_test_areas_by_project.md](../../proposals/proposal_isolate_heavy_test_areas_by_project.md)
 - Nightly plan (owns the selection rule, `test-areas.json`, Step 9 parity-fixture edits, run `48fb08e2` comparison):
   [plan_full_suite_nightly_and_tail_shard.md](../plan_full_suite_nightly_and_tail_shard.md)
-- Context: [plan_shorten_verification_loop.md](../plan_shorten_verification_loop.md), `docs/current/references/reference_architecture_map.md`,
+- Context: [plan_shorten_verification_loop.md](plan_shorten_verification_loop.md), `docs/current/references/reference_architecture_map.md`,
   blocker `blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md`,
   `blockers/closed/blocking_error_movetype_cannot_relocate_namespace_type_across_projects.md`
 - Skills: `.claude/skills/plan-writer/SKILL.md`, `.claude/skills/dto-conventions/SKILL.md`
