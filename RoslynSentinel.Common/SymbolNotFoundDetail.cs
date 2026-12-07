@@ -254,7 +254,6 @@ public static class SymbolNotFoundDetail
         Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, CancellationToken cancellationToken = default,
         Func<string, string?>? retryCall = null, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null)
     {
-        // TODO: optional per-error-code operator policy suffix (idea_error_policy_pointer)
         return BuildAsyncCore(searchedProjects, query, symbolKind, scopeDescription, projectName, isCallable, nextCall, cancellationToken, retryCall, wholeSolution, containingType, containerFilePath);
     }
 
@@ -263,7 +262,6 @@ public static class SymbolNotFoundDetail
         Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, CancellationToken cancellationToken = default,
         Func<string, string?>? retryCall = null, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null)
     {
-        // TODO: split ignores generic arguments: Ns.Box<int>.Foo splits at a dot inside <...>; scan for the last '.' outside angle brackets
         var (container, name) = SplitQuery(query);
         var candidates = await FindCandidatesAsync(searchedProjects, name, symbolKind, cap: int.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (candidates.Count > 0)
@@ -317,7 +315,8 @@ public static class SymbolNotFoundDetail
         _ => "all",
     };
 
-    private static (string? Container, string Name) SplitQuery(string query)
+    // Splits at the last '.' outside angle brackets, so a dot inside generic arguments ("Box<A.B>") is not a container separator.
+    internal static (string? Container, string Name) SplitQuery(string query)
     {
         var text = query ?? string.Empty;
         var paren = text.IndexOf('(');
@@ -327,7 +326,25 @@ public static class SymbolNotFoundDetail
         }
 
         text = text.Trim();
-        var dot = text.LastIndexOf('.');
+        var dot = -1;
+        var depth = 0;
+        for (var i = text.Length - 1; i >= 0; i--)
+        {
+            if (text[i] == '>')
+            {
+                depth++;
+            }
+            else if (text[i] == '<')
+            {
+                depth--;
+            }
+            else if (text[i] == '.' && depth <= 0)
+            {
+                dot = i;
+                break;
+            }
+        }
+
         if (dot < 0)
         {
             return (null, text);

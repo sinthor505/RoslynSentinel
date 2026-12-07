@@ -31,7 +31,7 @@ internal static class SolutionPathResolver
     /// candidate directories. Lists every candidate tried so the caller can diagnose a missing
     /// or misconfigured base repo directory.
     /// </exception>
-    internal static string ResolveSolutionPath(string solutionPath, string? baseRepoDirOverride, string? baseRepoDirectory)
+    internal static string ResolveSolutionPath(string solutionPath, string? baseRepoDirOverride, string? baseRepoDirectory, Func<string, bool>? isCallable = null)
     {
         solutionPath = SanitizePathArgument(solutionPath) ?? solutionPath;
         baseRepoDirOverride = SanitizePathArgument(baseRepoDirOverride);
@@ -72,12 +72,13 @@ internal static class SolutionPathResolver
             }
         }
 
-        // TODO: name ListWorkspaceSolutions (it lists the solutions under the base directory) as an option here once Common
-        // has an isCallable gate for tool names; until then only LoadSolution's own parameters are named. The Tried list
-        // is the last sentence the path-sanitization tests split on, so keep quote characters out of what follows it.
+        // The path-sanitization tests split on "Tried: ", so keep quote characters out of everything that follows it.
+        var listOption = isCallable is null || isCallable("ListWorkspaceSolutions")
+            ? " ListWorkspaceSolutions lists the solutions under the base directory."
+            : string.Empty;
         throw new ToolNotFoundException(
             $"Could not resolve relative solution path '{solutionPath}'. Tried: {string.Join(", ", candidates.Distinct())}. " +
-            $"LoadSolution accepts an absolute path, or a baseRepoDir to resolve the relative path against; --base-repo-dir at server startup sets a default.", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
+            $"LoadSolution accepts an absolute path, or a baseRepoDir to resolve the relative path against; --base-repo-dir at server startup sets a default.{listOption}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
     }
 
     // True when both paths name the same solution file: full paths (separators and relative segments normalised) compared with the repo's

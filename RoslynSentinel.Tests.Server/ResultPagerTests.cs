@@ -422,10 +422,10 @@ public class ResultPagerTests
     }
 
     [Test]
-    public void ResolveRecordsPath_TextSearchResult_IsLiteralResults()
+    public void ResolveRecordsPath_TextSearchResult_DeclaresNoSingleList()
     {
         string? recordsPath = ResultPager.ResolveRecordsPath(typeof(TextSearchResult), Wire);
 
-        Assert.That(recordsPath, Is.EqualTo("successData.literalResults"));
+        Assert.That(recordsPath, Is.Null);
     }
 }

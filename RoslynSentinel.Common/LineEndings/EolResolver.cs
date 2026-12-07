@@ -44,7 +44,6 @@ public static class EolResolver
         return Environment.NewLine;
     }
 
-    // TODO: consolidate with EolUtilities.DetectDominantEol (plan_eol_policy_and_write_chokepoint.md Step 4 slice C)
     /// <summary>Returns "\r\n" for CRLF-only text, "\n" for LF-only text, otherwise null (no newlines, mixed, or CR-only).</summary>
     private static string? DetectSingleStyle(string? text)
     {
@@ -53,39 +52,7 @@ public static class EolResolver
             return null;
         }
 
-        var crlf = 0;
-        var lf = 0;
-        var cr = 0;
-        for (var i = 0; i < text.Length; i++)
-        {
-            if (text[i] == '\r')
-            {
-                if (i + 1 < text.Length && text[i + 1] == '\n')
-                {
-                    crlf++;
-                    i++;
-                }
-                else
-                {
-                    cr++;
-                }
-            }
-            else if (text[i] == '\n')
-            {
-                lf++;
-            }
-        }
-
-        if (crlf > 0 && lf == 0 && cr == 0)
-        {
-            return "\r\n";
-        }
-
-        if (lf > 0 && crlf == 0 && cr == 0)
-        {
-            return "\n";
-        }
-
-        return null;
+        var counts = EolChangeGuard.Count(text);
+        return counts.IsSingleStyle && counts.Cr == 0 ? counts.DominantTerminator : null;
     }
 }

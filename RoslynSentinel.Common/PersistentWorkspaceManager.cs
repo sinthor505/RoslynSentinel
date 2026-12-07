@@ -742,7 +742,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // The trigger overload is on the concrete manager only (not IWorkspaceMutator) because only the startup caller needs it.
     public async Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, CancellationToken cancellationToken = default)
     {
-        solutionPath = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory);
+        solutionPath = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory,
+                    _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
 
         // Created before BeginLoadTracking so a bad timeout value (CancelAfter throws) cannot leave a pending
         // load registered. The token covers BOTH the _solutionLock wait and OpenSolutionAsync.

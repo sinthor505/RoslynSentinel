@@ -207,6 +207,14 @@ public class SymbolNotFoundDetailTests
         Assert.That(file, Is.Null);
     }
 
+    [TestCase("Ns.Box<System.Int32>.Foo", "Ns.Box<System.Int32>", "Foo")]
+    [TestCase("Box<A.B>", null, "Box<A.B>")]
+    [TestCase("Holder.Run<A.B<C.D>>(int)", "Holder", "Run<A.B<C.D>>")]
+    public void SplitQuery_IgnoresDotsInsideGenericArguments(string query, string? container, string name)
+    {
+        Assert.That(SymbolNotFoundDetail.SplitQuery(query), Is.EqualTo((container, name)));
+    }
+
     // ── BuildAsync (builder path) ─────────────────────────────────────────────
 
     [Test]

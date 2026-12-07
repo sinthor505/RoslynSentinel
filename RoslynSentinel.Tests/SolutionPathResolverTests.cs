@@ -56,6 +56,17 @@ public class SolutionPathResolverTests
         }
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    [Category("MessageTextSubject")]
+    public void Resolve_MissingFile_NamesListWorkspaceSolutionsOnlyWhenCallable(bool callable)
+    {
+        var ex = Assert.Throws<ToolNotFoundException>(
+            () => SolutionPathResolver.ResolveSolutionPath("DoesNotExist.slnx", null, null, _ => callable));
+
+        Assert.That(ex!.Message.Contains("ListWorkspaceSolutions"), Is.EqualTo(callable));
+    }
+
     [Test]
     public void Resolve_RelativePathWrappedInQuotes_CandidatesHaveNoQuotes()
     {
