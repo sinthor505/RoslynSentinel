@@ -34,13 +34,13 @@ public class ResultStatusSubAgentEvalTests
     }
 
     [Test]
-    public void SubAgentEvalResult_NotConverged_IsExceptionWithStopReasonMessage()
+    public void SubAgentEvalResult_NotConverged_IsNotConvergedWithStopReasonMessage()
     {
         var result = EvalResult(converged: false);
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.NotConverged));
         Assert.That(result.Message, Is.EqualTo("Did not converge: end_turn"));
     }
 

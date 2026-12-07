@@ -1102,13 +1102,13 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void SubAgentResult_NotConverged_IsFailedWithExceptionCode()
+    public void SubAgentResult_NotConverged_IsFailedWithNotConvergedCode()
     {
         var result = new SubAgentResult { Output = "partial", Converged = false, StopReason = "max_turns", TurnCount = 9, TranscriptPath = "t.json" };
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.NotConverged));
         Assert.That(result.Message, Is.EqualTo("Sub-agent stopped without converging: max_turns"));
     }
 

@@ -45,9 +45,9 @@ public sealed record SubAgentResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => IsError ? ResultStatus.Failed : ResultStatus.Success;
 
-    /// <summary><see cref="Code"/>: Exception when not converged; null otherwise. Not serialized.</summary>
+    /// <summary><see cref="Code"/>: NotConverged when not converged; null otherwise. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.NotConverged : null;
 
     /// <summary><see cref="Message"/>: names the stop reason when not converged; null otherwise. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
