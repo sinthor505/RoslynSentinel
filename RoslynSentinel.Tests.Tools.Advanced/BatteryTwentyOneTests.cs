@@ -1,11 +1,10 @@
-// Battery #21 -> ModernizationTools
-// Tests all 26 public methods of ModernizationTools in-memory via TestSolutionBuilder.
+// Battery #21 -> modernization, healing, logic, style and async engines
+// Tests the engines in-memory via TestSolutionBuilder.
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
@@ -26,7 +25,6 @@ public class BatteryTwentyOneTests
     private LogicSimplificationEngine _advancedLogicEngine;
     private IDEStyleEngine _ideStyleEngine;
     private AsyncOptimizationEngine _asyncOptimizationEngine;
-    private ModernizationTools _tools;
     private static readonly string RichSource = Sources.RichOrderService;
     private const string AsyncSource = @"
 using System;
@@ -74,7 +72,6 @@ public class Worker
         _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _ideStyleEngine = Battery.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
         _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _tools = BatteryToolFactory.CreateModernizationTools(_workspaceManager);
     }
 
     [TearDown]
@@ -465,56 +462,6 @@ public class Worker
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.ConvertStaticToExtensionAsync("NonExistent.cs", "Format"));
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-    }
-
-    // --- InvertBooleanLogicTool ---
-    [Test]
-    [Category("ModernizationTools")] // sentinel:auto-category
-    public async Task InvertBooleanLogic_BoolField_ReturnsTheEditedFile()
-    {
-        const string src = "namespace TestProj; public class Flags { public bool IsActive; public bool Read() { return IsActive; } }";
-        SetSource(src, "Flags.cs");
-        var result = await _tools.InvertBooleanLogicTool(reason: "test message", "Flags.cs", "IsActive");
-        Assert.That(result.IsError, Is.False);
-        var edit = ((MultiDocumentEditResult)result.SuccessData!).Single();
-        Assert.That(((string)edit.FilePath).EndsWith("Flags.cs", StringComparison.Ordinal), Is.True);
-        Assert.That(edit.UpdatedText, Does.Contain("return !IsActive;"));
-    }
-
-    [Test]
-    [Category("ModernizationTools")]
-    public async Task InvertBooleanLogic_MissingFile_ReturnsNotFoundError()
-    {
-        const string src = "namespace TestProj; public class Flags { public bool IsActive; }";
-        SetSource(src, "Flags.cs");
-        var result = await _tools.InvertBooleanLogicTool(reason: "test message", "Missing.cs", "IsActive");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-    }
-
-    [Test]
-    [Category("ModernizationTools")]
-    public async Task InvertBooleanLogic_UnknownBoolName_ReturnsNotFoundError()
-    {
-        const string src = "namespace TestProj; public class Flags { public bool IsActive; }";
-        SetSource(src, "Flags.cs");
-        var result = await _tools.InvertBooleanLogicTool(reason: "test message", "Flags.cs", "NoSuchBool");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-    }
-
-    [Test]
-    [Category("ModernizationTools")]
-    public async Task InvertBooleanLogic_ValidBool_ReturnsUnwrappedSuccessData()
-    {
-        const string src = "namespace TestProj; public class Flags { public bool IsActive; public void Toggle() { IsActive = !IsActive; } }";
-        SetSource(src, "Flags.cs");
-        var result = await _tools.InvertBooleanLogicTool(reason: "test message", "Flags.cs", "IsActive");
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.GetType().Name, Does.Not.Contain("EngineResultWrapper"));
     }
 
     // --- OptimizeToValueTask (via AsyncOptimizationEngine) ---

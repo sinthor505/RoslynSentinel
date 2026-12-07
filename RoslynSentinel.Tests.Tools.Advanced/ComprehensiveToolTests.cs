@@ -48,7 +48,6 @@ public class ComprehensiveToolTests
     private MappingEngine _mappingEngine;
     private MetricsEngine _metricsEngine;
     private SyntaxModernizationEngine _modernizationEngine;
-    private ModernizationTools _modernizationTools;
     private PerformanceEngine _performanceEngine;
     private SolutionStructureEngine _solutionStructureEngine;
     private QualityTools _qualityTools;
@@ -115,7 +114,6 @@ public class ComprehensiveToolTests
         // The tool classes resolve their own engines from the factory container (same wiring, fresh instances, shared manager).
         _intelligenceTools = Battery.Advanced.TestToolsAdvanced.IntelligenceTools(_workspaceManager);
 
-        _modernizationTools = Battery.Advanced.TestToolsAdvanced.ModernizationTools(_workspaceManager);
 
         _qualityTools = Battery.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
 

@@ -37,7 +37,7 @@ or generic REST/CLI verbs.
 `ChangeSignature`, `MoveType`, `FindReferences`, `InspectSymbol`,
 `QuerySymbolRelationships`, `GetTypeInfo`, `GetDiagnostics`, `Build`, `LoadSolution`,
 `CreateProject`, `SearchSolutionText`, `UndoChange`, `AddCancellationToken`,
-`InvertBooleanLogic`, `GetCallGraph`, `ReadFile`.
+`GetCallGraph`, `ReadFile`.
 
 No action needed on these.
 

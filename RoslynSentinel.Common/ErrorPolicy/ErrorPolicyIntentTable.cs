@@ -102,7 +102,6 @@ public static class ErrorPolicyIntentTable
         ["Introduce"] = Fixed(E),
         ["IntroduceParameterObject"] = Fixed(E),
         ["InvertAssignments"] = Fixed(E),
-        ["InvertBooleanLogic"] = Fixed(E),
         ["ListAll"] = Fixed(L),
         ["ListProjectFrameworkTargets"] = Fixed(L),
         ["ListSolutionItems"] = Fixed(L),

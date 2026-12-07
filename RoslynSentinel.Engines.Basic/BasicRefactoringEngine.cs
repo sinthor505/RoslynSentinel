@@ -1952,17 +1952,6 @@ public class BasicRefactoringEngine
         return hunks;
     }
 
-    /// <summary>
-    /// Inverts a boolean variable or parameter name and its usages.
-    /// </summary>
-    public async Task<DocumentEditResult> InvertBooleanAsync(FilePathWrapper filePath, string boolName, CancellationToken cancellationToken = default)
-    {
-        _ = cancellationToken;
-
-        // Requires solution-wide reference tracking, logic implemented in AdvancedLogicEngine.
-        throw new ToolNotImplementedException("InvertBooleanAsync is not implemented.");
-    }
-
     // Removes the compiler's unused-using diagnostics (CS8019) from a freshly scaffolded split file. The original
     // document still declares the type, so the new document has a duplicate declaration (CS0101); that does not stop
     // usings from binding, so only the genuinely unused directives are reported.

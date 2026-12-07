@@ -31,7 +31,6 @@ AsyncOptimizationNormalizeCharacterizationTests.cs | 1
 AsyncOptimizationRegressionTests.cs | 4
 AsyncThreadingToolsTests.cs | 15
 AugmentToolsTests.cs | 11
-BasicRefactoringEngineTests.cs | 1
 BasicRefactoringNameMissTests.cs | 15
 BasicRefactoringNotFoundTests.cs | 7
 BatteryEighteenTests.cs | 1

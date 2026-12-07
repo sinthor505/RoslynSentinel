@@ -61,7 +61,6 @@ InterpolateString
 Introduce
 IntroduceParameterObject
 InvertAssignments
-InvertBooleanLogic
 ListAll
 ListProjectFrameworkTargets
 ListSolutionItems

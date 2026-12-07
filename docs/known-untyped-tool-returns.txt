@@ -34,7 +34,6 @@ IntelligenceTools.GetDiRegistrationsTool | SentinelCallToolResult<object>
 IntelligenceTools.GetSolutionMetricsTool | SentinelCallToolResult<object>
 IntelligenceTools.PreviewMoveFileToNamespaceFolderTool | SentinelCallToolResult<string>
 IntelligenceTools.TraceVariableLifetimeTool | SentinelCallToolResult<object>
-ModernizationTools.InvertBooleanLogicTool | SentinelCallToolResult<object>
 NamedArgumentsTools.NamedArgumentsTool | SentinelCallToolResult<object>
 ParameterEditTools.ParameterEditTool | SentinelCallToolResult<object>
 QualifyCrefsTools.QualifyCrefsTool | SentinelCallToolResult<object>

@@ -238,9 +238,6 @@ public class TestFactoryResolveAdvancedTests
     public void QualityTools_Manager() => AssertManagerOnly(TestToolsAdvanced.QualityTools(_wm));
 
     [Test]
-    public void ModernizationTools_Manager() => AssertManagerOnly(TestToolsAdvanced.ModernizationTools(_wm));
-
-    [Test]
     public void ScanTools_Manager() => AssertManagerOnly(TestToolsAdvanced.ScanTools(_wm));
 
     [Test]

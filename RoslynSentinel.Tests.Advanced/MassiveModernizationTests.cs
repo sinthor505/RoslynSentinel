@@ -18,7 +18,6 @@ public class MassiveModernizationTests
     private AdvancedRefactoringEngine _advancedRefactoringEngine;
     private SyntaxUpgradeEngine _syntaxUpgradeEngine;
     private SyntaxModernizationEngine _modernizationEngine;
-    private ModernizationTools _modernizationTools;
 
     [SetUp]
     public void Setup()
@@ -31,7 +30,6 @@ public class MassiveModernizationTests
 
         _modernizationEngine = Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
 
-        _modernizationTools = Battery.Advanced.TestToolsAdvanced.ModernizationTools(_workspaceManager);
     }
 
     [TearDown]

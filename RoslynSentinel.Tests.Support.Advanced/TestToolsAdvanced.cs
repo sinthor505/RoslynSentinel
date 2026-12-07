@@ -29,9 +29,6 @@ public static class TestToolsAdvanced
     public static QualityTools QualityTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<QualityTools>(TestEnginesAdvanced.CreateProvider(workspaceManager));
 
-    public static ModernizationTools ModernizationTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<ModernizationTools>(TestEnginesAdvanced.CreateProvider(workspaceManager));
-
     public static ScanTools ScanTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<ScanTools>(TestEnginesAdvanced.CreateProvider(workspaceManager));
 

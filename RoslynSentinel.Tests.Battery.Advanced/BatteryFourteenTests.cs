@@ -29,15 +29,6 @@ public class AdvancedLogicEngineTests
         _mgr?.Dispose();
     }
     [Test]
-    public async Task InvertBooleanLogic_UnknownFile_ThrowsNotFound()
-    {
-        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
-        _mgr.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).InvertBooleanLogicAsync("NoSuchFile.cs", "myBool"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-    }
-
-    [Test]
     public async Task ConvertIfToSwitchExpression_MissingFile_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);

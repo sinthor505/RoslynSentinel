@@ -85,7 +85,7 @@ public class ToolsetSurfaceParityTests
     [Test]
     public void ShippedNames_CountMatchesModesPlusSix()
     {
-        // 25 mode files (every ModeToToolClasses key except claude-lean) plus all, claude-lean, subagent-child, eval-lean,
+        // 24 mode files (every ModeToToolClasses key except claude-lean) plus all, claude-lean, subagent-child, eval-lean,
         // eval-full and planstep-runner: keys minus one, plus six (plan Shipped files table).
         var expected = ToolClassRegistry.ModeToToolClasses.Count - 1 + 6;
 

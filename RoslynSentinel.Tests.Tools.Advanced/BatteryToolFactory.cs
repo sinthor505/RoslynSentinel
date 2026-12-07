@@ -29,11 +29,6 @@ internal static class BatteryToolFactory
 
     internal static RefactoringSignatureTools CreateRefactoringSignatureTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.RefactoringSignatureTools(workspaceManager);
 
-    internal static ModernizationTools CreateModernizationTools(IWorkspaceManager workspaceManager)
-    {
-        return Battery.Advanced.TestToolsAdvanced.ModernizationTools(workspaceManager);
-    }
-
     internal static QualityTools CreateQualityTools(IWorkspaceManager workspaceManager)
     {
         return Battery.Advanced.TestToolsAdvanced.QualityTools(workspaceManager);

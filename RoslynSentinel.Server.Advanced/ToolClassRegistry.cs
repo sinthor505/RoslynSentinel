@@ -107,7 +107,7 @@ public static class ToolClassRegistry
     /// </summary>
     public static readonly IReadOnlyList<Type> AdvancedToolClassTypes =
     [
-        typeof(IntelligenceTools), typeof(ScanTools), typeof(AdvancedRefactoringTools), typeof(ModernizationTools), typeof(QualityTools), typeof(GenerationTools), typeof(CommentingTools), typeof(CodeTransformTools), typeof(AsyncifyTools), typeof(SubAgentEvalTools), typeof(SubAgentTools),
+        typeof(IntelligenceTools), typeof(ScanTools), typeof(AdvancedRefactoringTools), typeof(QualityTools), typeof(GenerationTools), typeof(CommentingTools), typeof(CodeTransformTools), typeof(AsyncifyTools), typeof(SubAgentEvalTools), typeof(SubAgentTools),
     ];
 
     /// <summary>
@@ -254,7 +254,6 @@ public static class ToolClassRegistry
             ["WholeFileWrite"] = ["WholeFileWriteTools"],
             ["Refactor"] = ["RefactoringExtractionDocsTools", "RefactoringStructuralTools", "TypedMemberTools", "RefactoringSignatureTools", "CoreRefactoringTools", "AdvancedRefactoringTools"],
             ["Intelligence"] = ["IntelligenceTools", "ScanTools"],
-            ["Modernize"] = ["ModernizationTools"],
             ["Quality"] = ["QualityTools"],
             ["Generation"] = ["GenerationTools", "CommentingTools"],
             ["Asyncify"] = ["AsyncifyTools"],

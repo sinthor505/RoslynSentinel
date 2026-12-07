@@ -41,7 +41,6 @@
 | IntelligenceTools | GetSolutionMetrics | Intelligence | - | Returns deep metrics for the solution or a single project. |
 | IntelligenceTools | PreviewMoveFileToNamespaceFolder | Intelligence | - | Returns the folder path a file should reside in based on its declared namespace. |
 | IntelligenceTools | TraceVariableLifetime | Intelligence | - | Traces a local variable/parameter's full lifetime: every read, write, ref/out pass, return, and capture across all... |
-| ModernizationTools | InvertBooleanLogic | Modernize | - | Inverts all usages of a boolean identifier solution-wide (wraps with !, collapses double negations). |
 | QualityTools | AnalyzeForeachForLinqConversion | Quality | - | Pre-flight safety check before converting a foreach loop to LINQ: detects mutation of the collection being iterated... |
 | QualityTools | AnalyzeSwitchForPatternConversion | Quality | - | Pre-flight safety check before converting a switch statement to a switch expression: detects variables assigned in... |
 | QualityTools | DescribeAdvancedToolOptions | Quality | - | Returns reference documentation for a named tool's valid input values - transform/kind/detector catalogues and... |

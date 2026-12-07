@@ -32,6 +32,20 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### InvertBooleanLogic tool and the Modernize mode
+- Removed: 2026-12-07
+- Was: `RoslynSentinel.Tools.Advanced/ModernizationTools.cs`,
+  `RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs` (`InvertBooleanLogicAsync`, `IsInsideNameof`,
+  `WholeValueExpression`, `IsWriteTarget`, `Invert`), `RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs`
+  (the unimplemented stub `InvertBooleanAsync`), `RoslynSentinel.Common/ToolSurface/Shipped/modernize.json`,
+  `RoslynSentinel.Tests.Advanced/InvertBooleanLogicRewriteTests.cs`
+- Did: negated every read of a named bool variable or bool-returning method solution-wide and collapsed double
+  negations. It wrote nothing to disk and did not negate written values. `ModernizationTools` held only this tool.
+- Why removed: the result was neither applied nor visible to the caller; `SemanticFindReplace`
+  `invertBoolean` covers inverting a bool member together with a rename.
+- Bring back if: callers need to invert reads of a bool local or bool-returning method.
+- Last commit containing it: 0c5042b3
+
 ### Per-project Compilation cache (PersistentWorkspaceManager.GetCompilationAsync)
 - Removed: 2026-12-07
 - Was: `RoslynSentinel.Common/PersistentWorkspaceManager.cs` (`_compilationCache`, `GetCompilationAsync` and the

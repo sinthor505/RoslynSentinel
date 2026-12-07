@@ -30,7 +30,7 @@ public static class ServerStartupHelpers
         {
             // Toolset1: Async-migration / ongoing refactoring work.
             //   Includes: Workspace + Quality + Intelligence + Refactor (+ Augment).
-            //   Excludes: Modernize (language-upgrade tools), Generation (scaffolding tools).
+            //   Excludes: Generation (scaffolding tools).
             ["Toolset1"] = "Workspace,Quality,Intelligence,Refactor",
         };
 

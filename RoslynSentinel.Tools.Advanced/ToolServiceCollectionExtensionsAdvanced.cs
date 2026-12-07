@@ -38,7 +38,6 @@ public static class ToolServiceCollectionExtensionsAdvanced
         services.TryAddSingleton<CommentingTools>();
         services.TryAddSingleton<GenerationTools>();
         services.TryAddSingleton<IntelligenceTools>();
-        services.TryAddSingleton<ModernizationTools>();
         services.TryAddSingleton<QualityTools>();
         services.TryAddSingleton<ScanTools>();
         services.TryAddSingleton<SubAgentEvalTools>();
