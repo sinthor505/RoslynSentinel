@@ -67,6 +67,7 @@ public class NearMissAutoCorrectEngineTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(outcome!.ApplyResult.IsError, Is.False);
+            Assert.That(workspace.Manager.LastRollbackOnPartialFailure, Is.True, "the corrector's write must roll back a partial failure");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("ShippingKinds.Overnight").And.Not.Contain("Oovernight"));
             Assert.That(outcome.Findings, Is.Not.Empty);
             Assert.That(outcome.CorrectedChanges.Values.Single(), Does.Contain("ShippingKinds.Overnight"));

@@ -185,8 +185,16 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; set;
     }
 
+    /// <summary>The rollbackOnPartialFailure argument of the last ApplyProposedChangesAsync call; null before any call.</summary>
+    public bool? LastRollbackOnPartialFailure
+    {
+        get; private set;
+    }
+
     public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false) // ignored: the fake does no EOL work
     {
+        LastRollbackOnPartialFailure = rollbackOnPartialFailure;
+
         if (BeforeApply is not null)
         {
             await BeforeApply();

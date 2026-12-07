@@ -200,6 +200,7 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.Tools.Basic/StaleReadWriteToolsTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/WorkspaceBuildConfigAndFoldTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/WorkspaceDebounceReloadTests.cs",
+            "RoslynSentinel.Tests.Tools.Basic/WriteFailureToolTests.cs",
         ]),
         ("Behaviour inside the real write chokepoint: locks, lease, rollback, attribution, effects, ledger, halt, stale refusal",
         [

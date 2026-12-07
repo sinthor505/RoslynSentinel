@@ -61,6 +61,7 @@ public class ReplaceSnippetRenameLiftTests
         var result = await RenameMethodDeclarationOnly(workspace);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.Manager.LastRollbackOnPartialFailure, Is.True, "the rename lift's write must roll back a partial failure");
         var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {

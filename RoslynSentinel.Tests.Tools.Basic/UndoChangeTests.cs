@@ -512,6 +512,36 @@ public class UndoChangeTests
     }
 
     [Test]
+    public async Task UndoChange_FileCannotBeWritten_IsWriteFailedAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
+        var originalContent = await File.ReadAllTextAsync(targetFile);
+        var modifiedContent = originalContent + "\n// modified for UndoChange write-failure test\n";
+        var targetRelativePath = Path.GetRelativePath(fixture.SolutionDirectory, targetFile);
+        await fixture.ModifyFileInSolution(workspaceManager, targetRelativePath, modifiedContent, reloadSolution: false);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
+
+        await WriteStampedUndoBlobAsync(fixture, "change-target", DateTime.UtcNow, targetFile, originalContent);
+        workspaceManager.ClearExternalFileChanges();
+        File.SetAttributes(targetFile, FileAttributes.ReadOnly);
+        try
+        {
+            var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-target");
+
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.WriteFailed));
+            Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(modifiedContent));
+        }
+        finally
+        {
+            File.SetAttributes(targetFile, FileAttributes.Normal);
+        }
+    }
+
+    [Test]
     public async Task UndoChange_NewerBlobMarkedUndone_DoesNotBlockOlderChangeAsync()
     {
         using var fixture = new TestSolutionFixture();
