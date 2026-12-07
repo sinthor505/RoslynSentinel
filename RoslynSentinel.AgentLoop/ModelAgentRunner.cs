@@ -288,7 +288,6 @@ public sealed class ModelAgentRunner
             transcriptDirectory, toolDefinitions.Count, string.Join(", ", knownToolNames), userPrompt);
         _logger.LogInformation("RunId: {RunId}", runId);
 
-        // TODO: no runner-level test pins the ModelKey/Temperature/TopP header fields yet (ContextExhaustedRunnerTests is the place)
         var transcript = new AgentTranscript
         {
             RunId = runId,

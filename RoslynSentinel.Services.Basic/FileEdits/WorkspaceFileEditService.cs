@@ -585,7 +585,7 @@ public class WorkspaceFileEditService
         string changeId, IReadOnlyDictionary<FilePathWrapper, string> restored, DiagnosticReport validation, IReadOnlyCollection<FilePathWrapper> deletePaths, CancellationToken cancellationToken)
     {
         var errorCount = validation.Diagnostics.Count(d => d.Severity == "Error");
-        var errors = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+        var errors = await CompilerErrorLookupHelper.DescribeAsync(validation, _symbolNavigationEngine, cancellationToken, editedFilePaths: restored.Keys.Concat(deletePaths).Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
         return await EditImpactGate.RejectionAsync(_workspaceManager, restored, validation, _activeToolSurface,
             $"Undo refused: restoring changeId '{changeId}' would introduce {errorCount} new compiler error(s); nothing was written. ",
             "Compiler errors the undo would introduce:\n[COMPILER ERROR]\n" + errors +
@@ -2711,7 +2711,7 @@ public class WorkspaceFileEditService
                     ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, _activeToolSurface,
                         "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
                         "[COMPILER ERROR]\n",
-                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
+                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
                 };
             }
 

@@ -23,7 +23,7 @@ public class BuildEngineTests
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
         var buildEngine = TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
 
-        await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, maxDetails: 50, CancellationToken.None));
+        await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
 
         workspaceManager.Dispose();
     }
@@ -36,7 +36,7 @@ public class BuildEngineTests
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
         var buildEngine = TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
 
-        await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50));
+        await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None));
 
         workspaceManager.Dispose();
     }
@@ -76,13 +76,13 @@ public class BuildEngineTests
         var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
         var buildEngine = TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
 
-        var firstResult = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50);
+        var firstResult = await buildEngine.RunFullBuildAsync(CancellationToken.None);
         Assert.That(firstResult, Is.Not.Null);
         Assert.That(firstResult.ErrorCount, Is.Zero, firstResult.StdoutTail);
         Assert.That(firstResult.Warnings, Has.Some.Matches<DiagnosticInfo>(w => w.Id == "CS0618"),
             "first RunFullBuildAsync call must report the Obsolete-sourced CS0618 warning.");
 
-        var secondResult = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50);
+        var secondResult = await buildEngine.RunFullBuildAsync(CancellationToken.None);
         Assert.That(secondResult, Is.Not.Null);
         Assert.That(secondResult.ErrorCount, Is.Zero, secondResult.StdoutTail);
         Assert.That(secondResult.Warnings, Has.Some.Matches<DiagnosticInfo>(w => w.Id == "CS0618"),

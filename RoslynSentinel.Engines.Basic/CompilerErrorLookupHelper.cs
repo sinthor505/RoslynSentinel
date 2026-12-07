@@ -184,7 +184,6 @@ public static class CompilerErrorLookupHelper
         }
     }
 
-    // TODO: pass editedFilePaths to DescribeAsync in WorkspaceFileEditService (undo, CreateFile) and the Refactoring{ExtractionDocs,Signature,Structural}Service ValidateAndApplyAsync callers
     // isToolActive: whether a tool may be named to the caller (ActiveToolSurface.IsCallable); null names no tool, so existing callers keep today's text.
     // renamedAwayNames: names the edit renamed away; a CS0103 for one of them is explained by the edit-impact attribution, so DescribeCs0103Async drops the typo/closest-name text.
     // isBatchEdit: the report comes from a batchEdits call; a CS1501/CS7036 then gets the callee-declaration hint (DescribeCallArityAsync), which assumes no batch item edited that declaration.

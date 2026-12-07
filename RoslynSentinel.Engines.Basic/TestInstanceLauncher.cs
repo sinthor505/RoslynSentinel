@@ -321,7 +321,7 @@ public sealed class TestInstanceLauncher
         BuildResult data;
         try
         {
-            data = await _buildEngine.RunFullBuildAsync(cancellationToken, 5, false, BuildVerifyLevel.fullBuildThrowaway);
+            data = await _buildEngine.RunFullBuildAsync(cancellationToken, false, BuildVerifyLevel.fullBuildThrowaway);
         }
         catch (ToolException ex)
         {

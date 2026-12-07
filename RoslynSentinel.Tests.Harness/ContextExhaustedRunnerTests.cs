@@ -215,6 +215,22 @@ public class ContextExhaustedRunnerTests
         }
     }
 
+    // The header says which model and sampler values the run asked for; arms are compared on these fields.
+    [Test]
+    public async Task Run_TranscriptHeaderCarriesModelKeyAndSamplerValues()
+    {
+        var runner = NewRunner(contextLength: 4096, totalTokens: 1000);
+
+        var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transcript.ModelKey, Is.EqualTo(ModelId));
+            Assert.That(result.Transcript.Temperature, Is.EqualTo(LlmOptions.Temperature));
+            Assert.That(result.Transcript.TopP, Is.EqualTo(LlmOptions.TopP));
+        }
+    }
+
     [Test]
     public void Transcript_WithoutStampProperties_Deserializes()
     {

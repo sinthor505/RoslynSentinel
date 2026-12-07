@@ -2973,7 +2973,7 @@ public class SymbolNavigationEngine
     /// output lines up with what RemoveMember/ReplaceMember need: an exact memberName plus enough
     /// signature text to build a contextSnippet if the name turns out to be overloaded.
     /// </summary>
-    public async Task<(EditOutcome Outcome, string? Message, List<ContainerMemberInfo> Members)> GetContainerMembersAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<List<ContainerMemberInfo>> GetContainerMembersAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -3000,7 +3000,7 @@ public class SymbolNavigationEngine
                 var signature = m.EqualsValue != null ? $"{m.Identifier.Text} = {m.EqualsValue.Value}" : m.Identifier.Text;
                 return new ContainerMemberInfo(m.Identifier.Text, "enumMember", signature, enumLines.GetLineFromPosition(m.SpanStart).LineNumber + 1, enumLines.GetLineFromPosition(m.Span.End).LineNumber + 1);
             }).ToList();
-            return (EditOutcome.Modified, null, enumResult);
+            return enumResult;
         }
 
         if (containerNode == null || containerNode is not TypeDeclarationSyntax typeDecl)
@@ -3011,7 +3011,6 @@ public class SymbolNavigationEngine
                 $"{ToolCallHint.Call("Search", ("mode", "text"), ("query", containerName))} finds the name as text.", MissingTargetKinds.Container, containerName);
         }
 
-        // TODO: tuple outcome slot is always Modified; return only the list
         var lines = sourceText.Lines;
         var result = typeDecl.Members.Select(m =>
         {
@@ -3035,7 +3034,7 @@ public class SymbolNavigationEngine
 
             return new ContainerMemberInfo(SyntaxTargetResolver.GetMemberName(m), kind, signature, lines.GetLineFromPosition(m.SpanStart).LineNumber + 1, lines.GetLineFromPosition(m.Span.End).LineNumber + 1);
         }).ToList();
-        return (EditOutcome.Modified, null, result);
+        return result;
     }
 
     /// <summary>

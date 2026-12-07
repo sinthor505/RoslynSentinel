@@ -100,8 +100,8 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Good");
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+            scope: ToolScope.project, scopeName: "Good");
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
@@ -114,8 +114,7 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-            level: BuildVerifyLevel.fullBuildThrowaway);
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
@@ -127,8 +126,8 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Bad");
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+            scope: ToolScope.project, scopeName: "Bad");
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
@@ -141,8 +140,8 @@ public class BuildScopeFullBuildTests
         var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
         var goodFile = Path.Combine(_root, "Good", "GoodValue.cs");
 
-        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.file, scopeName: goodFile);
+        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+            scope: ToolScope.file, scopeName: goodFile);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Succeeded), result.StdoutTail);
@@ -155,8 +154,8 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: "Nope"));
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+            scope: ToolScope.project, scopeName: "Nope"));
 
         Assert.That(ex.Message, Does.Contain("ListAll"));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
@@ -169,7 +168,7 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
-        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, maxDetails: 50,
-            level: BuildVerifyLevel.fullBuildThrowaway, scope: ToolScope.project, scopeName: null));
+        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+            scope: ToolScope.project, scopeName: null));
     }
 }

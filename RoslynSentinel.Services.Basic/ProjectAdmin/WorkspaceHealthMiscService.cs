@@ -201,7 +201,7 @@ public class WorkspaceHealthMiscService
             {
                 var (data, notRunFinding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
                     ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestService.VerificationBuildLevel(verify), isCallable: CallableCheck)
-                    : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, 50, cancellationToken, isCallable: CallableCheck));
+                    : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, cancellationToken, isCallable: CallableCheck));
                 if (notRunFinding is not null)
                 {
                     buildFindings = [notRunFinding];

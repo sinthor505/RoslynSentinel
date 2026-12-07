@@ -409,13 +409,12 @@ public class SignatureEditEngine
         };
     }
 
-    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     /// <summary>
     /// Lists a class's primary constructor parameters alongside their best-guess backing field,
     /// inferred from a `<field> = <paramName>;` (or `this.<field> = <paramName>;`) assignment
     /// statement in the constructor body -> the same convention AddConstructorParameterAsync writes.
     /// </summary>
-    public async Task<(EditOutcome Outcome, string? Message, List<ConstructorParameterInfo> Parameters)> GetConstructorParametersAsync(FilePathWrapper filePath, string className, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<List<ConstructorParameterInfo>> GetConstructorParametersAsync(FilePathWrapper filePath, string className, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -442,11 +441,10 @@ public class SignatureEditEngine
             throw new ToolNotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className);
         }
 
-        // TODO: tuple outcome slot is always Modified; return only the list
         var ctor = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
         if (ctor == null)
         {
-            return (EditOutcome.Modified, null, []);
+            return [];
         }
 
         var assignments = ctor.Body?.Statements.OfType<ExpressionStatementSyntax>().Select(s => s.Expression as AssignmentExpressionSyntax).Where(a => a != null && a!.Right is IdentifierNameSyntax).ToList() ?? [];
@@ -464,16 +462,15 @@ public class SignatureEditEngine
             result.Add(new ConstructorParameterInfo(paramName, param.Type?.ToString() ?? "", fieldName));
         }
 
-        return (EditOutcome.Modified, null, result);
+        return result;
     }
 
-    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     /// <summary>
     /// Lists a method's parameters. methodName is resolved via SyntaxTargetResolver.ResolveCandidates, so
     /// contextSnippet/lineBefore/lineAfter disambiguate overloads the same way every other
     /// member-targeting tool does.
     /// </summary>
-    public async Task<(EditOutcome Outcome, string? Message, List<MethodParameterInfo> Parameters)> GetMethodParametersAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<List<MethodParameterInfo>> GetMethodParametersAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -497,10 +494,8 @@ public class SignatureEditEngine
             var methodMiss = MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
             throw new ToolNotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. {ToolCallHint.Call("Search", ("mode", "text"), ("query", methodName))} finds the name as text.", MissingTargetKinds.Method, methodName);
         }
-        // TODO: tuple outcome slot is always Modified; return only the list
 
-        var result = methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList();
-        return (EditOutcome.Modified, null, result);
+        return methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList();
     }
 
     /// <summary>
