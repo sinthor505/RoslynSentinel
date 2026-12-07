@@ -24,14 +24,10 @@ public static class BreakerFilters
     /// <summary>The failure envelope as a protocol-level error result (the shape LoopLatchFilter.Refusal returns).</summary>
     public static CallToolResult BuildErrorResult(ResultError error)
     {
-        var envelope = new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = error,
-        };
+        var envelope = SentinelCallToolResult<object>.Fail(error);
         return new CallToolResult
         {
-            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.NullOmittingSdkOptions) }],
+            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],
             IsError = true,
         };
     }
@@ -99,15 +95,7 @@ public static class BreakerFilters
                     if (breaker is not null && breaker.IsTripped() &&
                         !UnrecoverableBreakerPolicy.IsAllowed(toolName))
                     {
-                        return new ModelContextProtocol.Protocol.CallToolResult
-                        {
-                            Content = [new ModelContextProtocol.Protocol.TextContentBlock
-                                {
-                                    Text = breaker.StateMessage()
-                                        ?? "The server recorded an unrecoverable integrity failure. This session cannot continue."
-                                }],
-                            IsError = true,
-                        };
+                        return BuildErrorResult(new ResultError(ToolErrorCode.SessionHalted, breaker.StateMessage() ?? "The server recorded an unrecoverable integrity failure. This session cannot continue."));
                     }
                 }
                 catch (Exception ex)

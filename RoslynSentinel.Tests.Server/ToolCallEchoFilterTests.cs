@@ -179,7 +179,7 @@ public class ToolCallEchoFilterTests
     }
 
     [Test]
-    public async Task ArgumentValidationRejection_IsWrapped_MessageVerbatim_IsErrorKept_AndEchoShowsPreNormalizationName()
+    public async Task ArgumentValidationRejection_IsWrapped_ErrorCodeIsInvalidArgument_EqualsUnechoedBody_AndEchoShowsPreNormalizationName()
     {
         // "filepath" (case-only mismatch, silently repaired by the validation filter) plus an
         // unknown parameter, which the validator then rejects. The echo must show "filepath"
@@ -192,20 +192,22 @@ public class ToolCallEchoFilterTests
         Assert.That(result.IsError, Is.True, $"The rejection must still be reported as an error. Got: {text}");
 
         var body = JsonNode.Parse(text)!.AsObject();
-        Assert.That(body.Select(p => p.Key), Is.EqualTo(new[] { "toolCall", "message" }),
-            "A plain-text response must be wrapped as {toolCall, message}.");
+        Assert.That(body.ContainsKey("toolCall"), Is.True, "The echo must add a toolCall property.");
+        Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.InvalidArgument));
         var echoedArgs = body["toolCall"]!["arguments"]!.AsObject();
         Assert.That(echoedArgs.ContainsKey("filepath"), Is.True, "The echo must show the argument name as sent.");
         Assert.That(echoedArgs.ContainsKey("filePath"), Is.False, "The echo must be taken before case normalization.");
         Assert.That(echoedArgs.ContainsKey("bogusParam"), Is.True);
 
-        // The message must be the original rejection text, byte for byte.
-        var message = body["message"]!.GetValue<string>();
+        var message = body["errorData"]!["message"]!.GetValue<string>();
         Assert.That(message, Does.Contain("bogusParam"));
         ToolCallEchoOptions.Configure(["--echo-tool-args=false"]);
         var (plainResult, plainText) = await CallAsync("FindReferences", args);
         Assert.That(plainResult.IsError, Is.True);
-        Assert.That(message, Is.EqualTo(plainText), "The wrapped message must equal the un-stamped response text verbatim.");
+        // With the toolCall property removed, the echoed body must equal the un-echoed body.
+        body.Remove("toolCall");
+        Assert.That(JsonNode.DeepEquals(body, JsonNode.Parse(plainText)), Is.True,
+            $"The echoed body minus toolCall must deep-equal the un-echoed body. Got: {plainText}");
     }
 
     [Test]

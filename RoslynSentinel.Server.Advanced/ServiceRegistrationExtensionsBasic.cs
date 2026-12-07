@@ -312,7 +312,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         ("ToolTelemetry", AddToolTelemetryFilter),
         // Fifth, directly outside LoopLatch, so the transport stamp also covers the refusal bodies LoopLatch rebuilds.
         ("TransportStamp", AddTransportStampFilter),
-        // Sixth, outside argument validation, so it sees (and can refuse before) the plain-text validation rejections that
+        // Sixth, outside argument validation, so it sees (and can refuse before) the validation rejections that
         // make up the alternating-argument-error loops, and inside telemetry, so a refusal is counted like any error.
         ("LoopLatch", AddLoopLatchFilter),
         ("ArgumentValidation", AddArgumentValidationFilter),
@@ -826,11 +826,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                         // no surface registered = every tool is callable.
                         var surface = context.Server.Services?.GetService<ActiveToolSurface>();
                         Func<string, bool>? isCallable = surface is null ? null : surface.IsCallable;
-                        return new ModelContextProtocol.Protocol.CallToolResult
-                        {
-                            Content = [new ModelContextProtocol.Protocol.TextContentBlock { Text = automaticBreaker.StateMessage(isCallable) ?? OrientationBreakerFallbackText(isCallable) }],
-                            IsError = true,
-                        };
+                        return BreakerFilters.BuildErrorResult(new ResultError(ToolErrorCode.OrientationRequired, automaticBreaker.StateMessage(isCallable) ?? OrientationBreakerFallbackText(isCallable)));
                     }
                 }
                 catch (Exception ex)
@@ -902,7 +898,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Halt stamping: while any breaker is tripped or the external-drift latch is set, stamp
         // isSessionHalted / sessionHaltKind / sessionHaltReason / sessionHaltRecovery onto the first
         // text block of every response, so recovery needs no discovery call. Registered right after
-        // the argument-validation filter (outer to the breaker filters, so it sees their plain-text
+        // the argument-validation filter (outer to the breaker filters, so it sees their
         // refusals; inner to the echo filter, which still stamps last). State is read AFTER next
         // returns, so an orientation breaker an inner filter just reset is not stamped.
         // See docs/current/plans/closed/plan_external_file_drift_tool_and_halt_stamping.md (Decision 3).
@@ -1342,11 +1338,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                     if (validationError is not null)
                     {
-                        var rejection = new ModelContextProtocol.Protocol.CallToolResult
-                        {
-                            Content = [new ModelContextProtocol.Protocol.TextContentBlock { Text = validationError }],
-                            IsError = true,
-                        };
+                        var rejection = BreakerFilters.BuildErrorResult(new ResultError(ToolErrorCode.InvalidArgument, validationError));
                         // The notes describe corrections made to the arguments, but nothing ran: say so before them.
                         AppendAliasNotes(rejection, aliasNotes is { Count: > 0 }
                             ? ["The notes below describe corrections already made to your call. The call did not run because of the unknown parameter(s) above; resend it with the corrected names.", .. aliasNotes]

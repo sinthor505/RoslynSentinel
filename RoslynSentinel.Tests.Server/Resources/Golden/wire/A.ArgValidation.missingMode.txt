@@ -1,2 +1,2 @@
 isError=true
-Missing required parameter 'mode' for tool 'Search'. Pass mode: see this parameter's description in the tool's schema for its accepted values. Nothing was executed.
+{"isError":true,"errorData":{"errorCode":"InvalidArgument","message":"Missing required parameter 'mode' for tool 'Search'. Pass mode: see this parameter's description in the tool's schema for its accepted values. Nothing was executed."},"findings":[],"hasMoreData":false,"workspaceVersion":1}

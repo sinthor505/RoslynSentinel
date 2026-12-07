@@ -206,7 +206,7 @@ public class HaltStampFilterTests
     }
 
     [Test]
-    public async Task UnrecoverableTripped_RefusedCall_IsStampedWrapper_WithOriginalRefusalAsMessage()
+    public async Task UnrecoverableTripped_RefusedCall_IsStamped_WithOriginalRefusalAsErrorMessage()
     {
         var manager = ManagerOf(_host);
         ((IUnrecoverableBreaker)manager).Trip("T", "id", "diag");
@@ -223,7 +223,9 @@ public class HaltStampFilterTests
 
         var body = ParseBody(text);
         AssertStampedAs(body, "unrecoverable");
-        Assert.That(body["message"]?.GetValue<string>(), Is.EqualTo(refusal));
+        var errorData = body["errorData"]!.AsObject();
+        Assert.That(errorData["errorCode"]?.GetValue<string>(), Is.EqualTo(ToolErrorCode.SessionHalted));
+        Assert.That(errorData["message"]?.GetValue<string>(), Is.EqualTo(refusal));
     }
 
     [Test]
@@ -293,7 +295,9 @@ public class HaltStampFilterTests
         var body = ParseBody(text);
         AssertStampedAs(body, "orientation");
         Assert.That(body["sessionHaltRecovery"]!.GetValue<string>(), Is.EqualTo(stateMessage));
-        Assert.That(body["message"]?.GetValue<string>(), Is.EqualTo(stateMessage));
+        var errorData = body["errorData"]!.AsObject();
+        Assert.That(errorData["errorCode"]?.GetValue<string>(), Is.EqualTo(ToolErrorCode.OrientationRequired));
+        Assert.That(errorData["message"]?.GetValue<string>(), Is.EqualTo(stateMessage));
     }
 }
 

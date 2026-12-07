@@ -86,6 +86,7 @@ public static class CallToolFailureHandler
             Findings = NotFoundEvidence.ForCurrentCall(error.ErrorCode),
         };
 
+        // TODO: serialize with WireSerializerOptions like BuildErrorResult (apostrophes are escaped here)
         return new CallToolResult
         {
             Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.NullOmittingSdkOptions) }],

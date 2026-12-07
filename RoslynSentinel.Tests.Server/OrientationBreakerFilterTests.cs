@@ -140,6 +140,9 @@ public class OrientationBreakerFilterTests
 
         Assert.That(blocked.IsError, Is.True, "A non-allowlisted tool call should be short-circuited while the orientation breaker is tripped.");
         var text = string.Join(" ", blocked.Content.OfType<TextContentBlock>().Select(b => b.Text));
+        var refusalBody = System.Text.Json.Nodes.JsonNode.Parse(text)!;
+        Assert.That(refusalBody["isError"]!.GetValue<bool>(), Is.True, $"The refusal body must be an error envelope. Got: {text}");
+        Assert.That(refusalBody["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.OrientationRequired));
         Assert.That(text, Does.Contain("Search(mode: text) is DISABLED"));
     }
     [Test]
