@@ -43,4 +43,10 @@ public sealed record OffloadPointerResult
 
     /// <summary>Total characters of the error message before any trimming.</summary>
     public int? ErrorMessageTotalChars { get; init; }
+
+    /// <summary>Error code of the offloaded failure when the pointer has no ErrorData; omitted when null.</summary>
+    public string? ErrorCode
+    {
+        get; init;
+    }
 }

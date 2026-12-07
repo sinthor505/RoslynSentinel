@@ -11,6 +11,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json.Nodes;
+using RoslynSentinel.Common.Telemetry;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -167,6 +168,7 @@ public static class LargeResultOffloadFilter
                 bool? isError = null;
                 ResultError? errorData = null;
                 int? errorMessageTotalChars = null;
+                string? payloadErrorCode = null;
                 try
                 {
                     if (root is JsonObject rootObject)
@@ -226,6 +228,13 @@ public static class LargeResultOffloadFilter
                                 errorData = new ResultError(errorCode ?? string.Empty, errorMessage);
                             }
                         }
+
+                        // The code is never sent twice: an error-only pointer already carries it in ErrorData.
+                        if (errorData is null && isError == true)
+                        {
+                            using var document = System.Text.Json.JsonDocument.Parse(text);
+                            payloadErrorCode = ResponseErrorCode.Read(document.RootElement);
+                        }
                     }
                 }
                 catch (Exception parseEx)
@@ -262,6 +271,7 @@ public static class LargeResultOffloadFilter
                     Message = $"Result is {text.Length} chars (threshold: {threshold}).{hint} Use {LargeResultHints.FetchCall(stored.resultId!)} to page through results.",
                     ErrorData = errorData,
                     ErrorMessageTotalChars = errorMessageTotalChars,
+                    ErrorCode = payloadErrorCode,
                 };
                 result.Content = [new ModelContextProtocol.Protocol.TextContentBlock
                     {
