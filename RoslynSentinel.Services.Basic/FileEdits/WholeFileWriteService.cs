@@ -1270,16 +1270,22 @@ public class WholeFileWriteService
                         }
 
                         var validationResult = await _validationEngine.ValidateChangesAsync(normalizedValidateChanges, cancellationToken: cancellationToken);
+                        var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+                        var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, normalizedValidateChanges.Keys).ToList();
                         return !validationResult.IsError ? new SentinelCallToolResult<object>()
                         {
                             IsError = false,
-                            SuccessData = validationResult
+                            SuccessData = validationResult,
+                            Findings = uncheckedFindings
                         }
 
                         : new SentinelCallToolResult<object>()
                         {
                             IsError = true,
                             ErrorData = new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
+                            {
+                                Findings = uncheckedFindings.Count > 0 ? uncheckedFindings : null
+                            }
                         };
                     }
                     catch (Exception ex)

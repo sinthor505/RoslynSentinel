@@ -1101,7 +1101,9 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
-        var targetFile = Path.Combine(fixture.SolutionDirectory, "EolMixedPreImage.cs");
+        // Inside a project folder: a file outside every project also gets the not-compile-checked warning.
+        var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
+        var targetFile = Path.Combine(existingProjectDir, "EolMixedPreImage.cs");
         await File.WriteAllTextAsync(targetFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
@@ -1126,7 +1128,9 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
-        var targetFile = Path.Combine(fixture.SolutionDirectory, "EolUniformCrlfPreImage.cs");
+        // Inside a project folder: a file outside every project also gets the not-compile-checked warning.
+        var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
+        var targetFile = Path.Combine(existingProjectDir, "EolUniformCrlfPreImage.cs");
         await File.WriteAllTextAsync(targetFile, "namespace MyApp.Eol;\r\npublic class Foo\r\n{\r\n}\r\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
@@ -1204,6 +1208,88 @@ public class CreateFileDeleteFileTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.Findings.Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the DeleteUnusedSymbol tool response");
+    }
+
+    private const string BrokenSource = "public class Outside\n{\n    void M() { UndefinedThing.Call(); }\n}\n";
+
+    private static List<Finding> UncheckedFindings(IEnumerable<Finding>? findings) =>
+        (findings ?? []).Where(f => f.Source == ValidationEngine.UncheckedFindingSource).ToList();
+
+    private static void AssertOneUncheckedWarning(IEnumerable<Finding>? findings, string path)
+    {
+        var warnings = UncheckedFindings(findings);
+        Assert.That(warnings, Has.Count.EqualTo(1));
+        Assert.That(warnings[0].Severity, Is.EqualTo(FindingSeverity.Warning));
+        // Finding carries no path field, so the file name is read as the text before the first colon.
+        Assert.That(warnings[0].Message.Split(':')[0], Is.EqualTo(Path.GetFileName(path)));
+    }
+
+    [Test]
+    [Category("WorkspaceTools")] // sentinel:auto-category
+    public async Task CreateFile_BrokenCsOutsideEveryProject_SucceedsWithUncheckedWarningAsync()
+    {
+        // Real manager: the warning is added by the write chokepoint. The sample solution keeps every project in a subfolder.
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
+        var newFile = Path.Combine(fixture.SolutionDirectory, "Outside.cs");
+
+        var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, content: BrokenSource);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(File.Exists(newFile), Is.True);
+        AssertOneUncheckedWarning(result.Findings, newFile);
+    }
+
+    [Test]
+    [Category("WorkspaceTools")] // sentinel:auto-category
+    public async Task CreateFile_CsInsideAProject_HasNoUncheckedWarningAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
+        var projectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
+        var newFile = Path.Combine(projectDir, "Inside.cs");
+
+        var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, content: "public class Inside { }\n");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(UncheckedFindings(result.Findings), Is.Empty);
+    }
+
+    [Test]
+    [Category("WholeFileWriteTools")] // sentinel:auto-category
+    public async Task ApplyDiffValidate_BrokenCsOutsideEveryProject_CarriesUncheckedWarningAsync()
+    {
+        // Two-project layout: each project has its own folder, so the workspace root belongs to neither.
+        using var workspace = InMemoryWorkspace.CreateTwoProject("Up", [], "Down", []);
+        var wholeFileWriteTools = BuildWholeFileWriteTools(workspace.Manager);
+        var outside = workspace.PathOf("Outside.cs");
+        var inside = workspace.PathOf(Path.Combine("Up", "Inside.cs"));
+
+        var result = await wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.files, ProposedChangeAction.validate,
+            new Dictionary<string, string> { [outside] = BrokenSource, [inside] = "public class Inside { }\n" });
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        AssertOneUncheckedWarning(result.Findings, outside);
+    }
+
+    [Test]
+    [Category("WholeFileWriteTools")] // sentinel:auto-category
+    public async Task ValidateAndApplyDryRun_CsOutsideEveryProject_CarriesUncheckedWarningAsync()
+    {
+        using var workspace = InMemoryWorkspace.CreateTwoProject("Up", [], "Down", []);
+        var outside = workspace.PathOf("Outside.cs");
+        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+            validationEngine, workspace.Manager, NullLogger<ValidationEngine>.Instance,
+            new DocumentChangeSet { { outside, BrokenSource } }, "Test", dryRun: true);
+
+        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
+        AssertOneUncheckedWarning(outcome.Findings, outside);
     }
 
     private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager)

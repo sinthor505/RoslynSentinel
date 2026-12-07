@@ -2698,7 +2698,7 @@ public class WorkspaceFileEditService
                 Directory.CreateDirectory(directory);
             }
 
-            // TODO: a .cs file outside every project folder (e.g. the solution root) is written without compile validation: no project owns it, so the gate compiles nothing; WriteFile has the same gap
+            // A .cs file outside every project is written without a compile check; the write chokepoint warns (ValidationEngine.BuildUncheckedFindings).
             var changes = new DocumentChangeSet { [filePathResolved] = body };
             var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken);
             if (WriteRefusal.TryMap("CreateFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))

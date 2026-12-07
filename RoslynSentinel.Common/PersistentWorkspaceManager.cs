@@ -2612,6 +2612,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 resultFindings.Add(BuildUnobservedTargetFinding(unobservedTargets));
             }
 
+            // Written (not deleted) .cs files that no project contains had no compile check, whatever validateChanges was.
+            if (CurrentSolution is { } writtenSolution)
+            {
+                var writtenPaths = succeeded.Select(p => (FilePathWrapper)p).Where(changes.ContainsKey);
+                resultFindings.AddRange(ValidationEngine.BuildUncheckedFindings(writtenSolution, writtenPaths));
+            }
+
             return new ApplyChangesResult(!(failed.Count == 0), succeeded, failed, summary,
                 workspaceInSync, _workspaceVersion, preImages, validationReport,
                 rolledBack.Count > 0 ? rolledBack : null,

@@ -27,9 +27,13 @@ public class EolChokepointConversionTests
         using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         manager.EolModeOverride = mode;
         manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
-        return await manager.ApplyProposedChangesAsync(
-            new() { [file] = proposed }, retryCount: 0, validateChanges: false,
+        var result = await manager.ApplyProposedChangesAsync(
+            new()
+            {
+                [file] = proposed
+            }, retryCount: 0, validateChanges: false,
             exactRestore: exactRestore, operationLabel: operationLabel);
+        return result with { Findings = result.Findings?.Where(f => f.Source != ValidationEngine.UncheckedFindingSource).ToList() };
     }
 
     // root = true stops a parent .editorconfig above the temp directory from leaking into the resolver.

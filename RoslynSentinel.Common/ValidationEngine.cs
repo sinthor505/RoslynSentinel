@@ -308,6 +308,27 @@ public class ValidationEngine
         return new ValidationCandidateResult(new DiagnosticReport(!(introducedDiagnostics.Count == 0), introducedDiagnostics), candidate);
     }
 
+    /// <summary><see cref="Finding.Source"/> of the warning for a .cs path that no compile check covered.</summary>
+    public const string UncheckedFindingSource = "CompileCheck";
+
+    /// <summary>
+    /// The .cs paths among <paramref name="paths"/> that validation skips: <paramref name="solution"/> has no document for them
+    /// and no project directory contains them, so there is no compilation to check them against.
+    /// </summary>
+    public static IReadOnlyList<FilePathWrapper> FindUncheckedPaths(Solution solution, IEnumerable<FilePathWrapper> paths)
+        => paths.Where(path => string.Equals(Path.GetExtension((string)path), ".cs", StringComparison.OrdinalIgnoreCase)
+                && solution.GetDocumentIdsWithFilePath(path).IsEmpty
+                && SolutionProjectLocator.FindContainingProject(solution, path) == null)
+            .ToList();
+
+    /// <summary>One Warning finding per path of <see cref="FindUncheckedPaths"/>; it names the file, never its folders.</summary>
+    public static IReadOnlyList<Finding> BuildUncheckedFindings(Solution solution, IEnumerable<FilePathWrapper> paths)
+        => FindUncheckedPaths(solution, paths)
+            .Select(path => new Finding(UncheckedFindingSource,
+                $"{Path.GetFileName((string)path)}: no loaded project contains this path; it was not compile-checked.",
+                FindingSeverity.Warning))
+            .ToList();
+
     private static string DiagnosticKey(Diagnostic d)
     {
         // Deliberately excludes line position: an edit anywhere above a pre-existing error shifts
