@@ -2342,6 +2342,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
                 catch (Exception ex)
                 {
+                    // TODO: the failed[] and lastError texts below are raw ex.Message and reach the wire; sanitise with WorkspaceReloadCause.Sanitize.
                     failed[filePath] = ex.Message;
                     if (_logger.IsEnabled(LogLevel.Error))
                     {

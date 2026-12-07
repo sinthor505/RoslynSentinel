@@ -128,7 +128,8 @@ public sealed class DeleteFileMissTests
         var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing);
 
         Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData!.Message;
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain($"DeleteFile: no solution is loaded, so '{existing}' was not resolved to a path and no file was checked."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain(SearchOption()));

@@ -307,14 +307,26 @@ public class WorkspaceReadNavigationService
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var normalizedPath = Path.GetFullPath(filePathResolved);
             var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
-            // TODO: GetMethodSource does not auto-resolve a unique bare file name (D4 follow-up)
+            // Findings that describe how this call resolved its file; the success returns carry them.
+            var readFindings = new List<Finding>();
             if (document == null)
             {
-                return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                // A bare file name that is the only loaded document with that name continues with that document.
+                var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
+                if (bare is null)
                 {
-                    IsError = true,
-                    ErrorData = BuildFileNotFoundError(solution, normalizedPath, CallableCheck)
-                };
+                    return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                    {
+                        IsError = true,
+                        ErrorData = BuildFileNotFoundError(solution, normalizedPath, CallableCheck)
+                    };
+                }
+
+                filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
+                await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
+                solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+                document = DocumentLookup.RequireDocument(solution, filePathResolved);
+                readFindings.Add(new Finding("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
             }
 
             var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
@@ -381,7 +393,7 @@ public class WorkspaceReadNavigationService
                                 Source = localSource,
                                 Attributes = ExtractLocalFunctionAttributes(localFunction)
                             },
-                            Findings = new List<Finding>
+                            Findings = new List<Finding>(readFindings)
                             {
                                 new Finding("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
                             },
@@ -444,6 +456,7 @@ public class WorkspaceReadNavigationService
                     Source = methodSource,
                     Attributes = attributes
                 },
+                Findings = readFindings,
             };
         }
         catch (Exception ex)
@@ -1302,7 +1315,7 @@ public class WorkspaceReadNavigationService
                 {
                     warnings.Add(recoveryHint);
                 }
-                var justTripped = _workspaceManager.RecordSearchOutcome(0); // TODO: ForZeroHitSearch takes one isRegex flag, so a query that is both a valid regex and a literal (e.g. a+b) gets only the regex match; add a literal-and-regex overload.
+                var justTripped = _workspaceManager.RecordSearchOutcome(0);
                 var emptyResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(literalResults, regexResults, regexOverlapCount, regexPatternValid), TotalRecords = 0, StatusMessage = string.Join(" ", warnings) };
                 return emptyResult with { IsError = false, WarningDetails = null, Findings = [.. (justTripped ? new[] { new Finding("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning) } : Array.Empty<Finding>()), .. NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!))] };
             }

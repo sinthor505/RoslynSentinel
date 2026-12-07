@@ -106,25 +106,15 @@ public class AdminTools
         return Refused(ToolErrorCode.InvalidArgument, $"Unknown operation '{operation}'. Valid operations: Status, List, Acknowledge, LedgerList, LedgerFix, LedgerRelease.");
     }
 
-    /// <summary>
-    /// Core of <c>ExternalFileDriftTool(operation: Acknowledge)</c>, taking the health reporter as a
-    /// parameter so tests can seed drift with a stub instead of a real file-watcher round trip.
-    /// </summary>
-    public static string AcknowledgeDrift(IWorkspaceHealthReporter health, string? files, ExternalFileDriftAcknowledgeScope scope)
-    {
-        // TODO: remove AcknowledgeDrift once its direct-call tests move to AcknowledgeDriftResult; kept for its plain-text contract.
-        var r = AcknowledgeDriftResult(health, files, scope);
-        return r.IsError ? r.ErrorData!.Message : r.SuccessData!;
-    }
-
     private static SentinelCallToolResult<string> Ok(string text) => new() { IsError = false, SuccessData = text };
 
     private static SentinelCallToolResult<string> Refused(string errorCode, string message) =>
         new() { IsError = true, ErrorData = new ResultError(errorCode, message) };
 
     /// <summary>
-    /// Envelope form of <see cref="AcknowledgeDrift"/>: success carries the cleared-summary text; every refusal
-    /// carries an error code (InvalidArgument, or NotFound when a named file matches no tracked change) and the same message text.
+    /// Core of <c>ExternalFileDriftTool(operation: Acknowledge)</c>, taking the health reporter as a parameter so tests can
+    /// seed drift with a stub instead of a real file-watcher round trip. Success carries the cleared-summary text; every
+    /// refusal carries an error code (InvalidArgument, or NotFound when a named file matches no tracked change).
     /// </summary>
     public static SentinelCallToolResult<string> AcknowledgeDriftResult(IWorkspaceHealthReporter health, string? files, ExternalFileDriftAcknowledgeScope scope)
     {
@@ -634,24 +624,8 @@ public class AdminTools
     }
 
     /// <summary>
-    /// Core of <see cref="McpServerControlTool"/>, with the process-exit side effect injected so tests can
-    /// verify the confirmation guard without terminating the test host.
-    /// </summary>
-    public static string ControlServer(
-        McpServerControlOperation operation,
-        McpServerStopConfirmation? confirmServerStop,
-        Action scheduleExit,
-        string? loadedSolutionPath = null,
-        RespawnPolicy respawn = RespawnPolicy.Auto,
-        CancellationToken cancellationToken = default)
-    {
-        // TODO: remove ControlServer once its direct-call tests move to ControlServerResult; kept for its plain-text contract.
-        var r = ControlServerResult(operation, confirmServerStop, scheduleExit, loadedSolutionPath, respawn, cancellationToken);
-        return r.IsError ? r.ErrorData!.Message : r.SuccessData!;
-    }
-
-    /// <summary>
-    /// Envelope form of <see cref="ControlServer"/>: status and stop texts are success data; the unconfirmed-stop
+    /// Core of <see cref="McpServerControlTool"/>, with the process-exit side effect injected so tests can verify the
+    /// confirmation guard without terminating the test host. Status and stop texts are success data; the unconfirmed-stop
     /// refusal is ConfirmationRequired (and never calls <c>scheduleExit</c>); an unknown operation is InvalidArgument.
     /// </summary>
     public static SentinelCallToolResult<string> ControlServerResult(

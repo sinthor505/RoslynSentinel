@@ -107,7 +107,7 @@ public class WorkspaceBuildTestService
                 {
                     // Project like Build does (breakdown, root-cause order); every error is inline and the result marshaller pages a long list.
                     buildVerification = BuildResultProjector.Project(
-                        rawBuild, new BuildProjection(maxDetails, IncludeOutput: false, IncludeWarnings: false), await GetTransitiveDependenciesAsync(cancellationToken));
+                        rawBuild, new BuildProjection(maxDetails, IncludeOutput: false, IncludeWarnings: false), await GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken));
                 }
             }
 
@@ -211,11 +211,11 @@ public class WorkspaceBuildTestService
     // Transitive project-dependency names per project, so the projector can tell root-cause projects from
     // projects that only failed because an upstream project did. Null (every project with errors then counts
     // as a root cause) when the solution cannot be read.
-    private async Task<IReadOnlyDictionary<string, IReadOnlySet<string>>?> GetTransitiveDependenciesAsync(CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyDictionary<string, IReadOnlySet<string>>?> GetTransitiveDependenciesAsync(IWorkspaceManager workspaceManager, ILogger logger, CancellationToken cancellationToken)
     {
         try
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var graph = solution.GetProjectDependencyGraph();
             var map = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
             foreach (var project in solution.Projects)
@@ -240,7 +240,7 @@ public class WorkspaceBuildTestService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "Build: could not read the project dependency graph; treating every project with errors as a root cause");
+            logger.LogWarning(ex, "Build: could not read the project dependency graph; treating every project with errors as a root cause");
             return null;
         }
     }
@@ -462,7 +462,7 @@ public class WorkspaceBuildTestService
                 buildResult = buildResult with { WorktreeCommit = RepoWorktrees.ReadHeadCommit(worktreeRoot) };
             }
 
-            var transitiveDependencies = await GetTransitiveDependenciesAsync(cancellationToken);
+            var transitiveDependencies = await GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken);
             var projected = BuildResultProjector.Project(
                 buildResult, new BuildProjection(maxDetails, includeOutput, includeWarnings), transitiveDependencies);
 
@@ -495,7 +495,7 @@ public class WorkspaceBuildTestService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Build ({Level}) failed", level);
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"Build failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {ex.Message}") };
+            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"Build failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}") };
         }
     }
 
@@ -599,7 +599,7 @@ public class WorkspaceBuildTestService
         catch (Exception ex)
         {
             _logger.LogError(ex, "RunTest failed");
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"RunTest failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {ex.Message}") };
+            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"RunTest failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}") };
         }
     }
 }

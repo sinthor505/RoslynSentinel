@@ -267,6 +267,23 @@ public class ZeroHitSearchHintToolTests
     }
 
     [Test]
+    [CancelAfter(30000)]
+    public async Task SearchText_QueryThatIsBothRegexAndLiteral_ZeroHits_MatchesTheLiteralInTheForeignBlob()
+    {
+        var file = FileIn("A.cs");
+        File.WriteAllText(file, Original);
+        await WriteForeignBlobAsync("var sum = alpha+beta;\r\n");
+        using var manager = NewManager(file, Original);
+        var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
+
+        // As a regex "alpha+beta" does not match its own text, so only the literal match finds the removed line.
+        SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search note for a query that is also a regex", pattern: "alpha+beta");
+
+        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(result.Findings.Where(f => f.Source == "EditAttribution").ToList(), Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void SearchSymbol_ZeroHit_AfterARecordedRename_AddsTheEditEffectFinding()
     {
         var file = FileIn("A.cs");

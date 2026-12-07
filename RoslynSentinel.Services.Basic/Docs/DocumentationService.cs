@@ -9,8 +9,6 @@ using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Docs;
 
-// TODO: stale header: DocumentationService is the service behind DocumentationTools, not a tool class (left from the Step 2 extraction)
-
 public class DocumentationService
 {
     private readonly IWorkspaceManager _workspaceManager;

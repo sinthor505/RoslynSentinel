@@ -72,6 +72,7 @@ public static class CallToolFailureHandler
         // use that, and an internal JSON parse failure is a real fault). A JsonException thrown inside a tool
         // body also lands here; accepted as rare.
         // Idle restart resets on-demand toolsets while the client still lists their tools (2026-11-10); explain instead of "failed unexpectedly".
+        // TODO: the JsonException text below is raw ex.Message on the wire; sanitise with WorkspaceReloadCause.Sanitize.
         var error = ex is JsonException
             ? new ResultError(ToolErrorCode.InvalidArgument, $"{name}: invalid arguments - {ex.Message} Fix the argument and call again.")
             : ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)

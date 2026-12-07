@@ -204,7 +204,7 @@ public static class ChangeNamespaceEngine
     }
 
     // The distinct namespaces the document's top-level types (and delegates) are declared in, ordinal-sorted; empty when it declares none.
-    private static async Task<List<string>> DeclaredNamespacesAsync(Document document, CancellationToken cancellationToken)
+    public static async Task<List<string>> DeclaredNamespacesAsync(Document document, CancellationToken cancellationToken)
     {
         if (await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
         {

@@ -165,7 +165,8 @@ public class WorkspaceHealthMiscService
         }
         catch (Exception ex)
         {
-            return new WorkspaceHealthReport(IsOperational: false, HasLoadedSolution: false, LoadedSolutionPath: null, ProjectCount: 0, DocumentCount: 0, LoadErrors: [$"Workspace exception: {ex.Message}"], Summary: $"Workspace is NOT operational: {ex.Message}", IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
+            var cause = ex is ToolException ? ex.Message : WorkspaceReloadCause.Sanitize(ex.Message);
+            return new WorkspaceHealthReport(IsOperational: false, HasLoadedSolution: false, LoadedSolutionPath: null, ProjectCount: 0, DocumentCount: 0, LoadErrors: [$"Workspace exception: {cause}"], Summary: $"Workspace is NOT operational: {cause}", IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
         }
 
         var loadErrors = _workspaceManager.GetWorkspaceLoadErrors();
@@ -208,8 +209,9 @@ public class WorkspaceHealthMiscService
 
                 if (data is not null)
                 {
-                    // TODO: pass the project dependency graph (root-cause ordering) like Build does; null means every project with errors counts as a root cause. Errors are no longer capped by the projector, so a long list is cut by the marshaller (ResultPager.Fit, nested under buildVerification).
-                    result = result with { BuildVerification = BuildResultProjector.Project(data, new BuildProjection(20, IncludeOutput: false, IncludeWarnings: false), null) };
+                    // The projector does not cap errors, so a long list is cut by the marshaller (ResultPager.Fit, nested under buildVerification).
+                    var dependencies = await WorkspaceBuildTestService.GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken);
+                    result = result with { BuildVerification = BuildResultProjector.Project(data, new BuildProjection(20, IncludeOutput: false, IncludeWarnings: false), dependencies) };
                 }
             }
 

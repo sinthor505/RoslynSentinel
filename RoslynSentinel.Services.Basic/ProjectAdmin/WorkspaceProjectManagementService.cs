@@ -223,8 +223,7 @@ public class WorkspaceProjectManagementService
             return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
             {
                 IsError = true,
-                // TODO: ListWorkspaceSolutions directory miss is coded InvalidArgument; the cause is a missing directory (NotFound).
-                ErrorData = new ResultError("InvalidArgument", $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path)."))
+                ErrorData = new ResultError(File.Exists(workspacePath) ? ToolErrorCode.InvalidArgument : ToolErrorCode.NotFound, $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path)."))
             };
         }
 
@@ -280,7 +279,7 @@ public class WorkspaceProjectManagementService
             return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
             {
                 IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception, $"ListWorkspaceSolutions failed unexpectedly ({ex.GetType().Name}) while scanning '{workspacePath}'. Data: {ex.Message}")
+                ErrorData = new ResultError(ToolErrorCode.Exception, $"ListWorkspaceSolutions failed unexpectedly ({ex.GetType().Name}) while scanning '{workspacePath}'. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}")
             };
         }
     }
@@ -878,10 +877,9 @@ public class WorkspaceProjectManagementService
         catch (Exception ex)
         {
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);
-            // TODO: raw ex.Message reaches the wire here and at the other sites listed in docs/current/INBOX.md (2026-12-07); sanitise as ToolErrorDetail does
             var codeAndMessage = ex is ToolException toolEx
                 ? (toolEx.ErrorCode, toolEx.Message)
-                : (ToolErrorCode.Exception, $"failed unexpectedly ({ex.GetType().Name}): {ex.Message}");
+                : (ToolErrorCode.Exception, $"failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)}");
             return new SentinelCallToolResult<object>()
             {
                 IsError = true,
@@ -1011,7 +1009,7 @@ public class WorkspaceProjectManagementService
         int line = 0, int column = 0, CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-        async Task<SentinelCallToolResult<object>> ApplyAndRespondAsync(DocumentEditResult result)
+        async Task<SentinelCallToolResult<object>> ApplyAndRespondAsync(DocumentEditResult result, string? resolutionNote = null)
         {
             var changes = new DocumentChangeSet
             {
@@ -1035,7 +1033,7 @@ public class WorkspaceProjectManagementService
             {
                 IsError = false,
                 SuccessData = /* ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'. */ AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.Findings, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId },
-                WarningDetails = result.Warnings is { Count: > 0 } ? string.Join(" ", result.Warnings) : null
+                WarningDetails = string.Join(" ", new[] { resolutionNote }.Concat(result.Warnings ?? []).Where(note => !string.IsNullOrEmpty(note))) is { Length: > 0 } notes ? notes : null
             };
         }
 
@@ -1057,9 +1055,8 @@ public class WorkspaceProjectManagementService
                     };
                 }
 
-                // TODO: surface resolution.Note (a parameter-list-less id was resolved to the only method of that name) in the response WarningDetails, as RenameSymbol does with docCommentIdNote
                 var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, resolution.Symbol!, cancellationToken);
-                return await ApplyAndRespondAsync(result);
+                return await ApplyAndRespondAsync(result, resolution.Note);
             }
 
             if (!string.IsNullOrEmpty(symbolName))

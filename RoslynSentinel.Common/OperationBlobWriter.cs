@@ -161,6 +161,7 @@ public static class OperationBlobWriter
             logger?.LogError(ex,
                 "Operation blob write failed for {ToolName}/{ChangeId} - the change is not reversible via UndoChange.",
                 toolName, changeId);
+            // TODO: raw ex.Message can reach the wire; sanitise with WorkspaceReloadCause.Sanitize as ToolErrorDetail does.
             return BlobWriteResult.Failed($"blob write failed: {ex.GetType().Name}: {ex.Message}");
         }
     }

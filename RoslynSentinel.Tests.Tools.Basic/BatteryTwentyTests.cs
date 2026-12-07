@@ -899,12 +899,12 @@ public class BatteryTwentyTests
     }
 
     [Test]
-    public void ListWorkspaceSolutions_UnknownPath_ReturnsInvalidArgument()
+    public void ListWorkspaceSolutions_UnknownPath_ReturnsNotFound()
     {
         var result = _workspaceTools.ListWorkspaceSolutionsTool(reason: "test message", Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid()));
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("InvalidArgument"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
     [Test]

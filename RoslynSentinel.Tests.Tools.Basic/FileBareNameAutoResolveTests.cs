@@ -66,6 +66,16 @@ public class FileBareNameAutoResolveTests
     }
 
     [Test]
+    public async Task GetMethodSource_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
+    {
+        var result = await _tools.GetMethodSourceTool(reason: "test message", "Unique.cs", "Value");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.Source, Does.Contain("Value"));
+        Assert.That(result.Findings, Has.Some.Matches<Finding>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
+    }
+
+    [Test]
     public async Task ReadFile_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
     {
         var result = await _tools.ReadFileTool(reason: "test message", "Dup.cs");

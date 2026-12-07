@@ -351,6 +351,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         Assert.That(await manager.ReadCommittedTextAsync(PathIn(seeded, CoreFolder, "Modern", "Widget.cs")), Does.Contain($"namespace {NewNamespace};"));
     }
 
+    // TODO: fails only on full/parallel runs: the teardown's directory delete hit a validation_*.json blob still in use.
     [Test]
     public async Task ValidateAndApply_PreValidatedAgainstTheCommittedSolution_SkipsTheCompileAndAnotherSolutionStillCompilesAsync()
     {

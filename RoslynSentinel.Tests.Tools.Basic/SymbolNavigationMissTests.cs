@@ -59,14 +59,14 @@ public sealed class SymbolNavigationMissTests
         return new SymbolNavigationTools(new SymbolNavigationService(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationService>.Instance));
     }
 
-    // Runs one refused call and returns its error text; the call must be a NotFound error (or InvalidArgument for GetTypeInfo, see its TODO) and the file untouched.
-    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call, string expectedCode = nameof(ToolErrorCode.NotFound))
+    // Runs one refused call and returns its error text; the call must be a NotFound error and the file untouched.
+    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var result = await call(workspace);
         Assert.That(result.IsError, Is.True, result.StatusMessage);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(expectedCode), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return result.ErrorData?.Message ?? string.Empty;
     }
@@ -194,13 +194,13 @@ public sealed class SymbolNavigationMissTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    // ---- GetTypeInfo: GetTypeHierarchyAsync (the tool codes this miss InvalidArgument today; see the TODO in SymbolNavigationService.GetTypeInfo) ----
+    // ---- GetTypeInfo: GetTypeHierarchyAsync ----
 
     [Test]
     [Category("SymbolNavigationEngine")]
     public async Task GetTypeInfo_MisspeltType_RanksTheNearTypeWithAPrefilledGetTypeInfoCallAsync()
     {
-        var message = await RunMissAsync(w => NavigationTools(w).GetTypeInfoTool(reason: "test message", "OrderPricingCalculatr", TypeInfoInclude.hierarchy), nameof(ToolErrorCode.InvalidArgument));
+        var message = await RunMissAsync(w => NavigationTools(w).GetTypeInfoTool(reason: "test message", "OrderPricingCalculatr", TypeInfoInclude.hierarchy));
         Assert.That(message, Does.Contain("OrderPricingCalculator (type)"));
         Assert.That(message, Does.Contain("GetTypeInfo("));
         AssertFactsAndOptionsOnly(message);
@@ -210,7 +210,7 @@ public sealed class SymbolNavigationMissTests
     [Category("SymbolNavigationEngine")]
     public async Task GetTypeInfo_NoSimilarType_StatesTheNoCandidateFactAndOffersListAllAsync()
     {
-        var message = await RunMissAsync(w => NavigationTools(w).GetTypeInfoTool(reason: "test message", AlienName, TypeInfoInclude.hierarchy), nameof(ToolErrorCode.InvalidArgument));
+        var message = await RunMissAsync(w => NavigationTools(w).GetTypeInfoTool(reason: "test message", AlienName, TypeInfoInclude.hierarchy));
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("ListAll"));

@@ -149,7 +149,8 @@ public class WholeFileWriteService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NotFound, await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken))
+                    // Without a solution the wire path is never resolved, so the cause is the missing solution, not a missing file.
+                    ErrorData = new ResultError(solution is null ? ToolErrorCode.SolutionNotLoaded : ToolErrorCode.NotFound, await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken))
                 };
             }
 
@@ -224,7 +225,6 @@ public class WholeFileWriteService
 
     // Facts and options for a DeleteFile target that is not a file on disk: what was checked, similar files that do exist (loaded
     // solution only, each with a prefilled DeleteFile retry) or the no-similar-name fact, and Search as an option when it is callable.
-    // TODO: DeleteFile with no solution loaded returns NotFound; the cause is SolutionNotLoaded (ResolveFromWire yields an empty path), so the code is wrong.
     private async Task<string> DeleteFileMissTextAsync(FilePathWrapper filePathResolved, string wirePath, CancellationToken cancellationToken)
     {
         var path = (string)filePathResolved;
@@ -656,18 +656,12 @@ public class WholeFileWriteService
         foreach (var move in plan.Moves.Where(m => IsCSharpPath(m.Destination.Absolute)))
         {
             var documentId = candidate.GetDocumentIdsWithFilePath(move.Destination.Absolute).FirstOrDefault();
-            if (documentId is null || candidate.GetDocument(documentId) is not { } document || await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
+            if (documentId is null || candidate.GetDocument(documentId) is not { } document)
             {
                 continue;
             }
 
-            // TODO: ChangeNamespaceEngine derives a file's declared namespace privately (DeclaredNamespacesAsync); expose a planner entry that takes only destination paths and drop this copy.
-            var declared = root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
-                .Where(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
-                .Select(node => string.Join(".", node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(ns => ns.Name.ToString())))
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal)
-                .ToList();
+            var declared = await ChangeNamespaceEngine.DeclaredNamespacesAsync(document, cancellationToken);
             if (declared.Count == 0)
             {
                 findings.Add(new Finding("MoveFile", $"'{move.Destination.Absolute}' declares no top-level type, so it was left out of the namespace update.", FindingSeverity.Info));

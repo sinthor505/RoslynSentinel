@@ -574,7 +574,8 @@ public static class NotFoundEvidence
             : NormalizeLineEndings(text).Contains(NormalizeLineEndings(term), StringComparison.Ordinal);
     }
 
-    // A regex term is matched as written; an invalid or slow pattern holds nothing rather than failing the search.
+    // The text search matches a query both literally and as a regex (a+b is both), so a regex term holds when either does.
+    // An invalid or slow pattern matches nothing as a regex rather than failing the search.
     private static bool TermHeld(string? text, string term, bool isRegex)
     {
         if (text is null)
@@ -582,9 +583,14 @@ public static class NotFoundEvidence
             return false;
         }
 
+        if (Holds(text, term))
+        {
+            return true;
+        }
+
         if (!isRegex)
         {
-            return Holds(text, term);
+            return false;
         }
 
         try

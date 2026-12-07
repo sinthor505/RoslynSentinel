@@ -502,7 +502,6 @@ public static class RoslynSentinelServiceExtensionsBasic
         // ActiveToolSurface/WriteToolAdviceHelper sets above - what McpServerStatusTool and advice report - exact.
         // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
         // Outside claude-lean (or with ToolsetControlTools excluded) the supported-class set is empty.
-        // TODO: --toolsets outside claude-lean now reaches ToolsetService (no longer 'ignored'); revisit in the toolset-resolution step.
         bool toolsetControlActive = false;
         IReadOnlySet<string> toolsetSupportedClasses = new HashSet<string>(StringComparer.Ordinal);
         if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode))

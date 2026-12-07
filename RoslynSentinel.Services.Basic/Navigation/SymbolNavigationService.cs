@@ -16,12 +16,17 @@ public class SymbolNavigationService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
+    // Which tools this server can serve, for the not-found hints; null (unit tests, hosts without a surface) = every tool callable.
+    private readonly ActiveToolSurface? _activeToolSurface;
+
     public SymbolNavigationService(
         SymbolNavigationEngine symbolNavigationEngine,
         ImpactAnalyzer impactAnalyzer,
         IWorkspaceManager workspaceManager,
-        ILogger logger)
+        ILogger logger,
+        ActiveToolSurface? activeToolSurface = null)
     {
+        _activeToolSurface = activeToolSurface;
         _symbolNavigationEngine = symbolNavigationEngine;
         _impactAnalyzer = impactAnalyzer;
         _workspaceManager = workspaceManager;
@@ -93,12 +98,11 @@ public class SymbolNavigationService
                     scope += $" (declarations pinned to file '{filePath}', candidates from these projects)";
                 }
 
-                // TODO: isCallable: SymbolNavigationService has no ActiveToolSurface, so hints name tools unconditionally (as the old text did)
                 // wholeSolution: true only when nothing narrowed the search (project, pinned file, containing type or namespace), so "does not exist in the solution" is a settled fact.
                 // Test exclusion does not narrow it when the solution has no test projects or the include-tests retry above also found nothing (plan_error_policy_pointer Step 11g).
                 var testsCovered = !testsFiltered || excluded == 0 || testRetryFoundNothing;
                 var wholeSolution = projectName == null && !pinnedToFile && testsCovered && string.IsNullOrEmpty(containingType) && string.IsNullOrEmpty(containingNamespace);
-                var message = await SymbolNotFoundDetail.BuildAsync(searchedProjects, symbolName, symbolKind.ToString(), scope, projectName, isCallable: null, nextCall: null, cancellationToken, wholeSolution: wholeSolution,
+                var message = await SymbolNotFoundDetail.BuildAsync(searchedProjects, symbolName, symbolKind.ToString(), scope, projectName, isCallable: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, nextCall: null, cancellationToken, wholeSolution: wholeSolution,
                     containingType: containingType, containerFilePath: pinnedToFile ? filePathResolved.Absolute : null); // arm I container arguments; ignored while the inventory switch is off
 
                 // Only for exactMatch=true: a wanted name that is a substring of a declared name gets the retry hint.
@@ -279,11 +283,12 @@ public class SymbolNavigationService
                     // GetTypeMembersDetailAsync silently returns an empty list for the same
                     // "type not found" condition, so surface the hierarchy lookup's explicit
                     // error here rather than letting either include mode return a bare IsError=false.
+                    // GetTypeHierarchyAsync sets Error only for a type it did not find.
+                    ToolCallContext.Current?.RecordMissingTarget("symbol");
                     return new SentinelCallToolResult<object>
                     {
                         IsError = true,
-                        // TODO: hierarchy.Error is the type-not-found text (SymbolNavigationEngine.GetTypeHierarchyAsync), a lookup miss like the others: code it NotFound (TypeHierarchyReport has no error code field yet)
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, hierarchy.Error)
+                        ErrorData = new ResultError(ToolErrorCode.NotFound, hierarchy.Error)
                     };
                 }
             }

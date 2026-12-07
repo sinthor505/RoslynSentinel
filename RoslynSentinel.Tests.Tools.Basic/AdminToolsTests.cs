@@ -85,7 +85,7 @@ public class AdminToolsTests
     {
         var health = new StubHealth("A.cs", "B.cs", "C.cs");
 
-        var result = AdminTools.AcknowledgeDrift(health, "A.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
+        var result = AcknowledgeDrift(health, "A.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
         Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
         Assert.That(health.Tracked, Is.EqualTo(new[] { "B.cs", "C.cs" }));
@@ -101,7 +101,7 @@ public class AdminToolsTests
     {
         var health = new StubHealth("A.cs", "B.cs", "C.cs");
 
-        var result = AdminTools.AcknowledgeDrift(health, files: null, AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
+        var result = AcknowledgeDrift(health, files: null, AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
         Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
         Assert.That(health.Tracked, Has.Count.EqualTo(3));
@@ -116,7 +116,7 @@ public class AdminToolsTests
     {
         var health = new StubHealth("A.cs", "B.cs", "C.cs");
 
-        var result = AdminTools.AcknowledgeDrift(health, files: null, AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmAll);
+        var result = AcknowledgeDrift(health, files: null, AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmAll);
 
         Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(1));
         Assert.That(health.Tracked, Is.Empty);
@@ -142,7 +142,7 @@ public class AdminToolsTests
     {
         var health = new StubHealth("A.cs", "B.cs", "C.cs");
 
-        var result = AdminTools.AcknowledgeDrift(health, "A.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmAll);
+        var result = AcknowledgeDrift(health, "A.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmAll);
 
         Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
         Assert.That(health.Tracked, Has.Count.EqualTo(3));
@@ -221,7 +221,7 @@ public class AdminToolsTests
         public WorkspaceStatus GetWorkspaceStatus() => throw new NotImplementedException();
     }
 
-    // McpServerControlTool: the stop path is exercised through AdminTools.ControlServer with an injected
+    // McpServerControlTool: the stop path is exercised through AdminTools.ControlServerResult with an injected
     // exit action, so these tests never call Environment.Exit on the test host.
 
     [Test]
@@ -259,7 +259,7 @@ public class AdminToolsTests
     {
         var exitScheduled = false;
 
-        var result = AdminTools.ControlServer(
+        var result = ControlServer(
             AdminTools.McpServerControlOperation.StopServer, confirmServerStop: null, () => exitScheduled = true);
 
         Assert.That(exitScheduled, Is.False, "an unconfirmed stop must not schedule a process exit");
@@ -273,7 +273,7 @@ public class AdminToolsTests
     {
         var exitScheduled = false;
 
-        var result = AdminTools.ControlServer(
+        var result = ControlServer(
             AdminTools.McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => exitScheduled = true);
@@ -285,7 +285,7 @@ public class AdminToolsTests
     [Test]
     public void ControlServer_StopWithLoadedSolution_TellsCallerToRespawnAndReloadThatPath()
     {
-        var result = AdminTools.ControlServer(
+        var result = ControlServer(
             AdminTools.McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => { },
@@ -300,7 +300,7 @@ public class AdminToolsTests
     [Test]
     public void ControlServer_StopWithNoSolutionLoaded_StillTellsCallerToLoadSolution()
     {
-        var result = AdminTools.ControlServer(
+        var result = ControlServer(
             AdminTools.McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => { });
@@ -314,7 +314,7 @@ public class AdminToolsTests
     {
         var exitScheduled = false;
 
-        AdminTools.ControlServer(
+        ControlServer(
             AdminTools.McpServerControlOperation.GetServerStatus,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => exitScheduled = true);
@@ -340,7 +340,7 @@ public class AdminToolsTests
     [Test]
     public void ControlServer_StopWithRespawnAuto_KeepsTheVsCodeRespawnText()
     {
-        var result = AdminTools.ControlServer(
+        var result = ControlServer(
             AdminTools.McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => { },
@@ -360,7 +360,7 @@ public class AdminToolsTests
     {
         var exitScheduled = false;
 
-        var result = AdminTools.ControlServer(
+        var result = ControlServer(
             AdminTools.McpServerControlOperation.StopServer,
             AdminTools.McpServerStopConfirmation.ConfirmServerStop,
             () => exitScheduled = true,
@@ -553,4 +553,18 @@ public class AdminToolsTests
         var quiet = AdminTools.ApplyStopToolsets(null, null, keepToolsets: true, added: Array.Empty<string>());
         Assert.That(quiet, Is.Empty);
     }
+
+    // The text a caller reads: the success data, or the refusal message.
+    private static string TextOf(SentinelCallToolResult<string> result) => result.IsError ? result.ErrorData!.Message : result.SuccessData!;
+
+    private static string AcknowledgeDrift(IWorkspaceHealthReporter health, string? files, AdminTools.ExternalFileDriftAcknowledgeScope scope) =>
+        TextOf(AdminTools.AcknowledgeDriftResult(health, files, scope));
+
+    private static string ControlServer(
+        AdminTools.McpServerControlOperation operation,
+        AdminTools.McpServerStopConfirmation? confirmServerStop,
+        Action scheduleExit,
+        string? loadedSolutionPath = null,
+        RespawnPolicy respawn = RespawnPolicy.Auto) =>
+        TextOf(AdminTools.ControlServerResult(operation, confirmServerStop, scheduleExit, loadedSolutionPath, respawn));
 }
