@@ -237,7 +237,8 @@ public class ReadFilePagingLoopTests : LargeResultPagingFixtureBase
         JsonNode pointer = first["largeResult"]!;
         string resultId = pointer["resultId"]!.GetValue<string>();
 
-        Assert.That(first["successData"]!["endLine"]!.GetValue<int>(), Is.EqualTo(requestedEnd), "the requested endLine is reported, not a trimmed one");
+        int firstPageLines = ResultPager.SplitLines(first["successData"]!["source"]!.GetValue<string>()).Count;
+        Assert.That(first["successData"]!["endLine"]!.GetValue<int>(), Is.EqualTo(firstPageLines).And.LessThan(requestedEnd), "a cut page reports the lines it holds; the requested range is the paged sequence below");
         Assert.That(first.ToJsonString(), Does.Not.Contain("shortened"));
         Assert.That(pointer["totalRecords"]!.GetValue<int>(), Is.EqualTo(requestedEnd), "the sequence is the requested lines only");
 
