@@ -25,8 +25,8 @@ Get a rough, repeatable measure of how a headless Claude Code session performs t
 Run tasks sequentially. Pin `-Commit`; the default is the current HEAD.
 
 ## Gotchas
-- **Verified baselines** (commit 1785f33c): D1 gold 12 hits in 11 files (regex-derived, eyeball once); R2 gold 9 files, matching the explorer survey; M2 has 15 `{ex.Message}` uses in GitService.cs; N1 old name 188 matches; N2 9 qualified calls and 67 `ValidateAndApplyAsync(` matches. Setup re-measures and flags mismatches against the manifest.
-- The helper's `CancellationToken` is not its last parameter (`deletePaths` and `describeValidationFailure` follow), so S1 shifts positional arguments for any caller that passes it positionally.
+- **Verified baselines** (commit d08e1565): R2 gold 32 call lines in 24 files; N2 32 qualified calls and 60 unqualified `ValidateAndApplyAsync(` matches; S1 expects 32 callers. D1 gold now measures 30 hits in 27 files (eyeball once). M2 and N1 are stale (see the TODO in `tasks.psd1`). Setup re-measures and flags mismatches against the manifest.
+- The service method's `CancellationToken` is not its last parameter (`deletePaths`, `describeValidationFailure` and others follow), so S1 shifts positional arguments for any caller that passes it positionally.
 - Claude CLI 2.1.296 has no `--max-turns`; the caps are `-MaxBudgetUsd` (default 5) and `-TimeoutMinutes` (default 30).
 - `-RunTests` uses `dotnet test --no-build --filter FullyQualifiedName~<class>`; the filter syntax is unverified under NUnit 5, so treat test results as informational.
 - Five tool-surface tests are red on baseline (see memory `reference_known_failing_tests`); do not run the full suite as an acceptance check.

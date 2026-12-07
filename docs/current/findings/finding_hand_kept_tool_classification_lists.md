@@ -20,7 +20,7 @@ kept by hand in about ten places, with uneven drift guards, and the role table o
 | List | Declaration | Size | Effect | Drift guard |
 | --- | --- | --- | --- | --- |
 | `FailureRouter` + `ItemFailure.SuggestedTool` | `Common/FailureRouter.cs:10`, `Common/ItemFailure.cs:43` (with `ToolGraph.cs`, `ProducesAttribute.cs`, `DataTag.cs`) | 213 lines; 2 live cases in the reason -> tag switch | error routing; wire text in the `UpliftCallers` result | unit tests only, none for drift |
-| `GuidanceHint.SuggestedToolNames` | `Common/GuidanceHint.cs:15`; property `SentinelCallToolResult.cs:362` | 16 lines | telemetry only | 2 tests |
+| `GuidanceHint.SuggestedToolNames` | removed since the survey (no `GuidanceHint` type in the tree) | 16 lines | telemetry only | 2 tests |
 | `ToolsetCatalog.ToolsBySet` | `Common/ToolsetCatalog.cs:33` | 6 sets, 43 names | toolset enablement; wire text | 4 tests |
 | `WriteToolAdviceHelper` | `Common/WriteToolAdviceHelper.cs:94`, table `:100-114` | 235 lines, 8 entries | wire text (oversize-edit advice) | none against source |
 
@@ -34,7 +34,7 @@ method and its `[Produces]` attributes (131 applications; preference on the attr
 Near-dead: only `AsyncifyTools.cs:800` carries `[Produces(DataTag.CancellationTokenSlot)]` and no tool carries `[Produces(DataTag.SymbolHandle)]`,
 so the `SymbolNotResolved` route always returns null. Tests: 4 router tests in `OperationOutcomeRoutingTests`, 4 files construct it.
 
-**`GuidanceHint.SuggestedToolNames`.** A `[JsonIgnore]` DTO field, not a table. One production reader, `ToolResultMarshaller.ForwardGuidance`
+**`GuidanceHint.SuggestedToolNames`** (removed since the survey; the rest of this paragraph and recommendation 2 are historical). A `[JsonIgnore]` DTO field, not a table. One production reader, `ToolResultMarshaller.ForwardGuidance`
 (`:186-215`), which records the names into `ToolGuidanceCollector` for guidance-adherence telemetry. No production setter; the only
 `new GuidanceHint(` calls are `Tests.Server/ToolGuidanceTrackingTests.cs:278, :295`. Dead (already recorded under D-Q54 of the proposal).
 
@@ -51,13 +51,13 @@ No "every non-core tool is in a set" check, and that is not an invariant (some A
 **`WriteToolAdviceHelper`.** `ToolToDeclaringClass` (`:100-114`, 8 entries): `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff` ->
 `WholeFileWriteTools`; `Member` -> `RefactoringStructuralTools`; `RenameSymbol`, `ChangeSignature`, `ExtractMethod` -> their own classes.
 `IsExposed` (`:147`) is true when the declaring class is active and the name passes the allow-list; an unknown name returns false. Production
-readers: `WorkspaceFileEditImpl.cs:1836` (`ReplaceSnippet`) and `:2387` (`ReplaceSnippetBatch`) through `AdviseForOversizedEdit`; DI at
+readers: `WorkspaceFileEditService.cs:1852` (`ReplaceSnippet`) and `:2407` (`ReplaceSnippetBatch`) through `AdviseForOversizedEdit`; DI at
 `ServiceRegistrationExtensionsBasic.cs:399`, `ToolServiceCollectionExtensionsBasic.cs:33`. Tests: about 60 hits (`WriteToolAdviceHelperTests` 45,
 `ClaudeLeanModeTests` 12). No test checks the table against source; a stale entry makes `IsExposed` false and drops the advice silently.
 
 ### Other hand-kept lists the proposal did not name
 
-1. **`ErrorPolicyIntentTable`** (`Common/ErrorPolicyIntentTable.cs:26`, 255 lines, about 125 entries): tool -> `Lookup` or `Edit`, with
+1. **`ErrorPolicyIntentTable`** (`Common/ErrorPolicy/ErrorPolicyIntentTable.cs:26`, 255 lines, about 125 entries): tool -> `Lookup` or `Edit`, with
    selector values for dispatch tools (`["Git"] = Dispatch("operation", E, lookup: "status,log,diff,show,hunks", edit: ...)`). One production
    reader, `ErrorPolicyClassifier.cs:89`. Best guarded: `Tests.Server/ErrorPolicyIntentTableTests.cs:51-110` (every declared tool has an entry,
    no stale entry, every enum selector covered, a lower bound). The closest existing precedent for a tool-to-kind table.
@@ -76,7 +76,7 @@ readers: `WorkspaceFileEditImpl.cs:1836` (`ReplaceSnippet`) and `:2387` (`Replac
 
 Not built: no `ToolRole` in any C# file, tests included. [proposal_tool_role_attribute.md](../proposals/proposal_tool_role_attribute.md)
 (PROPOSED 2026-11-05) gives an illustrative vocabulary only (`EnumerateFiles`, `WholeFileWrite`, `StructuredEdit`), puts the attribute in
-`Common` (D-Q52 moves it to `Impl.Core`), would replace `ToolToDeclaringClass`, leans yes on `ToolsBySet`, and proposes a presence-only ratchet
+`Common` (D-Q52 moves it to `Services.Core`), would replace `ToolToDeclaringClass`, leans yes on `ToolsBySet`, and proposes a presence-only ratchet
 (every registered tool carries the attribute). `FailureRouter` has no counterpart in its vocabulary (keyed on a failure reason, not a
 situation); `GuidanceHint` has nothing to replace.
 

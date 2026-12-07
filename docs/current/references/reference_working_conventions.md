@@ -56,7 +56,7 @@ Pinned eval checkouts stay outside the scratch root (under `C:\rs-eval`; overrid
 | Build instances | `<solution root>\.roslynsentinel\build\<instance>` | 7 days (the current instance is kept) | when the first Build/RunTest of a server resolves its artifacts path |
 | Server logs | beside the server log file | 14 days or 50 files; the current log and crash.log are never touched | at logging start |
 
-- Implementation: `RoslynSentinel.Common/RuntimeStateRetention.cs` (constants at its top). Sweeps never throw.
+- Implementation: `RoslynSentinel.Common/Lifecycle/RuntimeStateRetention.cs` (constants at its top). Sweeps never throw.
 - Hygiene guard: `scripts\Test-RepoHygiene.ps1` is read-only and reports `UNEXPECTED-ROOT <name>` (a top-level
   entry neither tracked nor on its known-ignored list), `UNTRACKED <path>` and `IGNORED-DATA <n> files` (ignored
   `*.json`/`*.csv`/`*.trx` that nothing is known to keep). It exits 0 unless `-Strict`. Add a name to its known

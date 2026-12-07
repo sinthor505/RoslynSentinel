@@ -38,11 +38,12 @@ PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures an
 namespace `RoslynSentinel.Tests.Tools.Basic` kept), `Tests.Git.ProcessState` (the Git fixtures that mutate
 process-wide state: env vars, libgit2 global config; own test process; four helper files linked from `Tests.Git`).
 
-Tool-class shapes vary: some Basic tools are a thin class over an `*Service` (e.g. `WorkspaceTools` ->
-`WorkspaceReadNavigationService`; `RefactoringStructuralTools` -> `RefactoringStructuralService`), others
-hold engines and the workspace manager directly (e.g. `WholeFileWriteTools`).
+Tool-class shapes vary: some tools are a thin class over an `*Service` (e.g. `WorkspaceTools` ->
+`WorkspaceReadNavigationService`; `RefactoringStructuralTools` -> `RefactoringStructuralService`;
+`WholeFileWriteTools` -> `WholeFileWriteService`), others hold engines and the workspace manager directly
+(e.g. `AsyncifyTools`).
 
-### Startup flow (`Server.Advanced/ServerStdio.cs` `Startup`; Basic's is analogous)
+### Startup flow (`Server.Advanced/ServerStdio.cs` `Startup`)
 
 1. `ServerStartupHelpers.ParseArgs` -> modes, include/exclude tools, solution path.
 2. `*Options.Configure(args)` for each static options class (`LlmOptions`, `ReplaceSnippetOptions`, ...).
@@ -60,7 +61,7 @@ hold engines and the workspace manager directly (e.g. `WholeFileWriteTools`).
 Other startup args (own parsers in `ServerStartupHelpers`, not `ParseArgs`): `--transport=stdio|http`,
 `--port=N` (0 = OS-assigned; the HTTP host prints `listening: http://127.0.0.1:<port>/mcp`, not first on
 stdout), `--bind=loopback|any` (default loopback), `--respawn=auto|none` (default: stdio auto, http none;
-selects the `StopServer` text), `--log-dir`, and `--working-dir=<path>` (`Common/ServerInstancePaths`: logs,
+selects the `StopServer` text), `--log-dir`, and `--working-dir=<path>` (`Common/Paths/ServerInstancePaths`: logs,
 `crash.log`, tool dumps, `stopped-by-script.marker`; default = the binary folder, marker in its parent).
 
 ### Tool registration: one place
@@ -140,7 +141,7 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
 
 ### Request pipeline (`WithRequestFilters` in `AddRoslynSentinelToolsBasic`)
 
-Every tool call runs through 16 call-tool filters (plus the optional NearMissRecord and ErrorPolicy) (one is the opt-in `--loop-latch`, `Common/ToolLoopLatch.cs`; one is the always-on call transcript, `Common/ToolCallTranscript.cs`) (`CallToolFilterRegistrations` in
+Every tool call runs through 16 call-tool filters (plus the optional NearMissRecord and ErrorPolicy) (one is the opt-in `--loop-latch`, `Common/CallGuards/ToolLoopLatch.cs`; one is the always-on call transcript, `Common/ToolCallTranscript.cs`) (`CallToolFilterRegistrations` in
 `Server.Advanced/ServiceRegistrationExtensionsBasic.cs`, first registered is outermost), which see only the request and
 serialized text. Inside them, `ToolResultMarshaller` turns the typed result into the response text at the SDK's
 `MarshalResult` hook, and owns the size budget, offload and paging. The filter list, the marshaller's decisions and
@@ -154,7 +155,7 @@ the `ActiveToolSurface` explicitly, so an uncallable tool yields no hint; mode `
 
 One outgoing-message filter sits beside them (`AddResponseGatedExitMessageFilter`, `WithMessageFilters` / `AddOutgoingFilter`, also in
 `AddRoslynSentinelToolsBasic`, so both flavors and both transports get it): it sends every outgoing JSON-RPC message through the rest of the pipeline
-and, when the message answers the request id that `McpServerControl(StopServer)` registered on `Common/ResponseGatedProcessExit.cs`, exits the process
+and, when the message answers the request id that `McpServerControl(StopServer)` registered on `Common/Lifecycle/ResponseGatedProcessExit.cs`, exits the process
 ~200 ms after the write (a 10 s fallback timer exits anyway if the response is never seen). The tool builds its whole response before registering,
 and the blind-timer `ProcessExitScheduler` remains only for `IdleRestartMonitor`.
 
@@ -185,7 +186,7 @@ that used to follow the overlap check is gone: drift never refuses a write by it
 
 **Lock-order and re-entrancy rules (read before changing the chokepoint, the debounce handler or a read-path fold).** There are two
 locks: the in-process `_solutionLock` (a `SemaphoreSlim`) and the OS write lock, a `FileShare.None` `FileStream` on
-`<solution root>/.roslynsentinel/write.lock` (`Common/CrossProcessWriteLock.cs`, section 7 of `reference_file_watcher_and_drift_detection.md`).
+`<solution root>/.roslynsentinel/write.lock` (`Common/Locking/CrossProcessWriteLock.cs`, section 7 of `reference_file_watcher_and_drift_detection.md`).
 - **(a) `_solutionLock` first, then the OS lock; never the reverse.** Every acquirer takes them in that order (the chokepoint, the debounce
   fold, `SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) and releases the OS lock before `_solutionLock`. Taking `_solutionLock` while
   holding the OS lock deadlocks against a call that holds `_solutionLock` and waits for the OS lock: the waiter can only escape by
@@ -208,7 +209,7 @@ undo, EOL pre-pass, byte-identical skip, watcher-loop suppression via `_internal
 retry, optional rollback, in-memory resync) is in `docs/current/references/reference_code_file_write_paths.md`
 (callers table re-verified 2026-10-04, EOL parts 2026-10-26), along with the sanctioned writes outside the chokepoint.
 
-**EOL policy.** `--eol auto|crlf|lf` (`Common/EolPolicyOptions.cs`, static, set at each server entry point; default `auto`) feeds
+**EOL policy.** `--eol auto|crlf|lf` (`Common/LineEndings/EolPolicyOptions.cs`, static, set at each server entry point; default `auto`) feeds
 `EolResolver.Resolve(mode, preImageText, editorConfigEol)` (`auto` = single-style pre-image, then `.editorconfig` `end_of_line` via
 `EditorConfigEolReader`, then the platform; `.editorconfig` is not read under an explicit `crlf`/`lf`). The chokepoint converts the whole
 file to that EOL (`EolWritePolicy`, `ComputeEolPrePass`) and refuses only if the final bytes are not uniform. Engines get the same value
@@ -218,7 +219,7 @@ Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatc
 
 Most tools reach it through the injected `Common/ValidateAndApplyService.ValidateAndApplyAsync` (compile validation via
 `ValidationEngine`, collateral-change check, dry-run) rather than calling it raw. Direct callers as of 2026-10-04:
-`WholeFileWriteTools`, `WorkspaceFileEditService`, `WorkspaceProjectManagementService`, `MsToolAugmentEngine`,
+`WholeFileWriteService`, `WorkspaceFileEditService`, `WorkspaceProjectManagementService`, `MsToolAugmentEngine`,
 `AsyncBatchEngine`, `AsyncifyTools`, `CommentingTools`. Find the current set with
 `FindReferences(symbolName: ApplyProposedChangesAsync, kind: callers)`.
 Nothing compiler-enforced stops a new `File.WriteAllText`, but `Tests.Basic/BareFileWriteRatchetTests.cs` fails one in production code
@@ -231,7 +232,7 @@ runs `.claude/hooks/bin/agent-identity-hook.exe`, which adds `_agentId` (`main` 
 a missing exe fails open, and the call runs with no identity. A new `_x` key must ship in this order, because a server that does
 not strip it refuses every call as an unknown parameter and hook settings reach every session at once: commit the server side,
 restart every window, confirm with `McpServerStatus`, and only then republish the helper.
-`--operating-mode=auto|single-agent|multi-agent` (env `ROSLYNSENTINEL_OPERATING_MODE`, `Common/AgentOperatingModeOptions.cs`)
+`--operating-mode=auto|single-agent|multi-agent` (env `ROSLYNSENTINEL_OPERATING_MODE`, `Common/Configuration/AgentOperatingModeOptions.cs`)
 fixes the mode for the process; `auto` latches on the first tool call, `MultiAgent` if it carried an agent id. `McpServerStatus`
 reports `operatingMode`, `operatingModeSource` and `callerAgentId`. In `MultiAgent` the scoped operation ledger cannot open, so
 `MoveMember` refuses unresolved call sites before writing. In `SingleAgent` a different known agent is refused while one is open.
@@ -249,13 +250,13 @@ inside `SearchSolutionText`, the other modes through `AddZeroHitEvidence` in `Di
 section 9, including the modes it does not reach).
 
 **Stale-read guard.** The observed-content ledger (`_observedHashes` in `PersistentWorkspaceManager`, interface
-`Common/IObservedContentLedger.cs`, hash `Common/ContentFingerprint.cs`) holds, per agent key and path, the hash of the file text
+`Common/IObservedContentLedger.cs`, hash `Common/ContentHash/ContentFingerprint.cs`) holds, per agent key and path, the hash of the file text
 last returned to that agent by `ReadFile`, `GetMethodSource`, Search text mode, `GetFileOutline` or `InspectSymbol(info)` (which
 records the DECLARING file; `ListAll` and `InspectSymbol(blastRadius)` record nothing). After pre-image capture and before the EOL
 pre-pass, a call passing a `StaleReadPolicy` other than `None` is refused with the non-latching `StaleRead` code if a target's
 entry differs from disk or memory. Opted in: the anchor and whole-file tools (`WriteFile`, `DeleteFile`, `ApplyDiff`,
 `ApplyUnifiedDiff`, `ReplaceSnippet` single and batch) pass `RefuseIfObservedStale`; every engine tool goes through
-`ValidateAndApplyHelper`, whose default is `RefuseIfObservedStaleQuiet` (no "not read first" finding); the direct callers
+`ValidateAndApplyService`, whose default is `RefuseIfObservedStaleQuiet` (no "not read first" finding); the direct callers
 (`AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools`, `MsToolAugmentEngine`, `DeleteUnusedSymbol`) pass `Quiet`. Exempt:
 `UndoChange` (`exactRestore`) and `CreateFile`. `StaleReadPolicyRatchetTests` fails a production call site that does not name
 `staleReadPolicy:` (presence, not value). `Common/WriteRefusal.TryMap` turns every failed write except a compile rejection

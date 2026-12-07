@@ -26,14 +26,21 @@ List every place in non-test C# code that constructs a `JsonSerializerOptions` d
             Category = 'Reference finding'
             Kind     = 'answer'
             Prompt   = @'
-List every direct caller of the static method `ValidateAndApplyHelper.ValidateAndApplyAsync` (in the Common project), across the whole solution including tests. Several classes declare their own private method that is also named `ValidateAndApplyAsync`; calls to those are not calls to the helper and must not be listed. Report each caller's file and line.
+List every direct caller of the instance method `ValidateAndApplyService.ValidateAndApplyAsync` (in the Common project), across the whole solution including tests. Several classes declare their own private method that is also named `ValidateAndApplyAsync`; calls to those are not calls to the service method and must not be listed. Report each caller's file and line.
 '@
-            GoldRegex       = 'ValidateAndApplyHelper\.ValidateAndApplyAsync\s*\('
-            GoldExcludePath = '(^|/)ValidateAndApplyHelper\.cs$'
-            # Explorer survey (2026-10-13) found these 9 files; setup warns if the regex gold differs.
-            GoldHint        = @('TestCategoryApplyEngine.cs', 'WriteChokepointGuardrailTests.cs', 'AdvancedRefactoringTools.cs', 'GenerationTools.cs', 'NamedArgumentsTools.cs', 'RefactoringExtractionDocsImpl.cs', 'RefactoringSignatureImpl.cs', 'RefactoringStructuralImpl.cs', 'SemanticFindReplaceTools.cs')
-            IgnoreLeaves    = @('ValidateAndApplyHelper.cs')
+            GoldRegex       = '\.ValidateAndApplyAsync\s*\('
+            GoldExcludePath = '(^|/)ValidateAndApplyService\.cs$'
+            # Surveyed 2026-12-07: 32 call lines in these 24 files; setup warns if the regex gold differs.
+            GoldHint        = @(
+                'AdvancedRefactoringTools.cs', 'CoreRefactoringService.cs', 'CreateFileDeleteFileTests.cs', 'EditAttributionFindingsSurfaceTests.cs',
+                'EditAttributionRevalidationTests.cs', 'EditImpactGateWiringTests.cs', 'GenerationTools.cs', 'MoveFileCopyAndObsolete.cs',
+                'MoveFileCopyAndObsoleteTests.cs', 'MoveMemberCallBindingTests.cs', 'MoveMemberCarriesUsingsTests.cs', 'MoveMemberCollateralTripwireGuardFiresTests.cs',
+                'MoveMemberCollateralTripwireRouteTests.cs', 'NamedArgumentsService.cs', 'QualifyCrefsService.cs', 'RefactoringExtractionDocsService.cs',
+                'RefactoringSignatureService.cs', 'RefactoringStructuralService.cs', 'SemanticFindReplaceService.cs', 'TestCategoryApplyEngine.cs',
+                'ValidateAndApplyServiceTests.cs', 'WholeFileWriteService.cs', 'WorkspaceReloadTrackingTests.cs', 'WriteChokepointGuardrailTests.cs')
+            IgnoreLeaves    = @('ValidateAndApplyService.cs')
         }
+        # TODO: M2 targets the removed GitImpl.cs (0 matches), and N1's baseline of 188 now measures 335.
         @{
             Id       = 'M2'
             Category = 'Modify members'
@@ -67,14 +74,15 @@ Rename the class `SyntaxTargetResolver` (Engines.Basic) to `SnippetTargetResolve
             Category = 'Rename'
             Kind     = 'edit'
             Prompt   = @'
-Rename the static method `ValidateAndApplyHelper.ValidateAndApplyAsync` (in the Common project) to `ApplyValidatedChangesAsync` and update all of its callers across the solution, including tests. Several other classes declare their own private methods that are also named `ValidateAndApplyAsync`; those are unrelated and must keep their names and their callers.
+Rename the instance method `ValidateAndApplyService.ValidateAndApplyAsync` (in the Common project) to `ApplyValidatedChangesAsync` and update all of its callers across the solution, including tests. Several other classes declare their own private methods that are also named `ValidateAndApplyAsync`; those are unrelated and must keep their names and their callers.
 '@
             TestFilter = 'WriteChokepointGuardrailTests'
             Checks = @(
-                @{ Name = 'no qualified call to old name'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = 'ValidateAndApplyHelper\.ValidateAndApplyAsync'; Op = 'eq'; Expected = 0; Baseline = 9 }
-                @{ Name = 'new name used (decl + callers)'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bApplyValidatedChangesAsync\b'; Op = 'ge'; Expected = 10; Baseline = 0 }
-                # 67 at baseline, 9 of which are the qualified helper calls that must move.
-                @{ Name = 'same-named wrappers survive';    Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bValidateAndApplyAsync\s*\('; Op = 'ge'; Expected = 58; Baseline = 67 }
+                # The lookbehind skips comment lines: a semantic rename need not touch prose.
+                @{ Name = 'no qualified call to old name'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = '(?m)(?<!^[ \t]*//.*)\.ValidateAndApplyAsync\s*\('; Op = 'eq'; Expected = 0; Baseline = 32 }
+                @{ Name = 'new name used (decl + callers)'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bApplyValidatedChangesAsync\b'; Op = 'ge'; Expected = 33; Baseline = 0 }
+                # Unqualified uses: 60 at baseline, 1 of which is the service declaration that must move.
+                @{ Name = 'same-named wrappers survive';    Target = 'Content'; PathRegex = '\.cs$'; Pattern = '(?<![.\w])ValidateAndApplyAsync\s*\('; Op = 'ge'; Expected = 59; Baseline = 60 }
             )
         }
         @{
@@ -82,12 +90,12 @@ Rename the static method `ValidateAndApplyHelper.ValidateAndApplyAsync` (in the 
             Category = 'Change signature'
             Kind     = 'edit'
             Prompt   = @'
-Add an optional parameter `bool logChanges = false` to the static method `ValidateAndApplyHelper.ValidateAndApplyAsync` (in the Common project), placed immediately before its `CancellationToken` parameter, and update every direct caller of that helper to pass `logChanges: true`. Callers of same-named private methods in other classes are not callers of the helper and must not change. Do not use the new parameter inside the helper body.
+Add an optional parameter `bool logChanges = false` to the instance method `ValidateAndApplyService.ValidateAndApplyAsync` (in the Common project), placed immediately before its `CancellationToken` parameter, and update every direct caller of that method to pass `logChanges: true`. Callers of same-named private methods in other classes are not callers of the service method and must not change. Do not use the new parameter inside the method body.
 '@
             TestFilter = 'WriteChokepointGuardrailTests'
             Checks = @(
-                @{ Name = 'parameter declared once';   Target = 'Content'; PathRegex = 'ValidateAndApplyHelper\.cs$'; Pattern = 'bool\s+logChanges\s*=\s*false'; Op = 'eq'; Expected = 1; Baseline = 0 }
-                @{ Name = 'callers pass logChanges: true'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = 'logChanges:\s*true'; Op = 'ge'; Expected = 9; Baseline = 0 }
+                @{ Name = 'parameter declared once';   Target = 'Content'; PathRegex = 'ValidateAndApplyService\.cs$'; Pattern = 'bool\s+logChanges\s*=\s*false'; Op = 'eq'; Expected = 1; Baseline = 0 }
+                @{ Name = 'callers pass logChanges: true'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = 'logChanges:\s*true'; Op = 'ge'; Expected = 32; Baseline = 0 }
             )
         }
     )

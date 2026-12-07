@@ -35,7 +35,7 @@ In order, the method:
    `RevalidateAfterForeignWriteAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write
    lock (7a), then captures a **pre-image** of every target (null = file did not exist), used for
    `OperationItemRecord.BeforeSource` and `UndoChange`.
-7a. Cross-process write lock (`CrossProcessWriteLock`, `Common/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
+7a. Cross-process write lock (`CrossProcessWriteLock`, `Common/Locking/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
    `<solution root>/.roslynsentinel/write.lock`, taken after the checks above and before pre-image capture, so the stale-read and
    `FoldPending` checks and the writes see a disk no other RoslynSentinel process can change. Wait 10 s
    (`CrossProcessWriteLockOptions.ChokepointWait`); if still busy the whole batch is refused with the non-latching
@@ -53,7 +53,7 @@ In order, the method:
    text. Non-latching. Targets with no entry are allowed. Opted in, by policy value:
    - `RefuseIfObservedStale` (an unobserved existing target also gets a `WriteChokepoint` Info finding "read them first"):
      `WriteFile` (ReplaceFile), `DeleteFile`, `ApplyDiff` (files and diff formats), `ApplyUnifiedDiff`, `ReplaceSnippet`, `ReplaceSnippetBatch`.
-   - `RefuseIfObservedStaleQuiet` (same refusal, no unobserved finding): `ValidateAndApplyHelper` by default, so every engine tool
+   - `RefuseIfObservedStaleQuiet` (same refusal, no unobserved finding): `ValidateAndApplyService` by default, so every engine tool
      that writes through it (`Member`, `RenameSymbol`, `MoveMember`, ...) is opted in with no edit at the tool; and the direct callers
      `AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools`, `MsToolAugmentEngine` and `DeleteUnusedSymbol`.
    - Exempt (`None`): `UndoChange` (`exactRestore`), `CreateFile`, and `RetryFailedChangesAsync` (a cache replay in `Common`).
@@ -74,7 +74,7 @@ In order, the method:
 8. EOL pre-pass (`ComputeEolPrePass`, see "EOL policy" below): for every target it computes the bytes to write (the whole file
    converted to the resolved EOL) and refuses with `ToolErrorCode.EolChangeRefused` only if the converted text is not a
    single line-ending style. Nothing is deleted or written before this pass finishes.
-   In `ValidateAndApplyHelper` (not in the chokepoint), before the compile gate: when a
+   In `ValidateAndApplyService` (not in the chokepoint), before the compile gate: when a
    caller passes `expectedEdits` (MoveMember does), `CollateralChangeGuard` refuses with
    `ToolErrorCode.CollateralChangeRefused` if a file's proposed text differs from its pre-image plus those `TextChange`s.
    Files with no pre-image (new files) or no entry are unchecked.
@@ -92,7 +92,7 @@ In order, the method:
     A rolled-back batch also removes its failed files from `_failedChangesCache` (the caller repeats the edit, not
     `RetryFailedChanges`); files whose restore failed are reported in `ApplyChangesResult.RollbackFailedFiles`.
     Multi-file writes that pass the flag include the `ReplaceSnippet`/`ReplaceRange` apply tail, `ApplyDiff` in files format,
-    the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyHelper`.
+    the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyService`.
 11. Resyncs the in-memory workspace (`ApplyInMemoryDocumentUpdatesAsync`, bumps `_workspaceVersion`; this call never takes the OS
     lock, it runs under the one step 7a holds) and returns `ApplyChangesResult`. The `finally` then releases the OS write lock (7a)
     and `_solutionLock`, in that order, and starts the background full reload if one is needed.
@@ -106,16 +106,16 @@ rollback restore), `EolFileWriter`, and `ToolTelemetryFlusher` (telemetry JSON, 
 Every workspace write ends up with one line-ending style, chosen by the server, not by whichever tool built the text.
 
 - **Startup arg `--eol auto|crlf|lf`** (default `auto`; fallback env var `ROSLYNSENTINEL_EOL`), parsed by
-  `EolPolicyOptions.Configure(args)` into `EolPolicyOptions.Mode` (`EolMode.Auto/Crlf/Lf`, `Common/EolPolicyOptions.cs`). It is a static
+  `EolPolicyOptions.Configure(args)` into `EolPolicyOptions.Mode` (`EolMode.Auto/Crlf/Lf`, `Common/LineEndings/EolPolicyOptions.cs`). It is a static
   options class, set at each server entry point. This repo's launch script passes `--eol=crlf`.
-- **`EolResolver.Resolve(mode, preImageText, editorConfigEndOfLine)`** (`Common/EolResolver.cs`) is pure and returns `"\r\n"` or `"\n"`.
+- **`EolResolver.Resolve(mode, preImageText, editorConfigEndOfLine)`** (`Common/LineEndings/EolResolver.cs`) is pure and returns `"\r\n"` or `"\n"`.
   `crlf`/`lf` return that value and ignore everything else. `auto` uses a single-style pre-image (CRLF-only or LF-only), then the
   `.editorconfig` `end_of_line` for the path, then `Environment.NewLine`. A mixed, CR-only or newline-free pre-image and a new file
   therefore get the `.editorconfig`/platform value.
-- **`.editorconfig` is read only in `auto` mode**, by `EditorConfigEolReader.Read(filePath)` (`Common/EditorConfigEolReader.cs`; walks up
+- **`.editorconfig` is read only in `auto` mode**, by `EditorConfigEolReader.Read(filePath)` (`Common/LineEndings/EditorConfigEolReader.cs`; walks up
   from the file's directory, cached per directory and extension, invalidated by `.editorconfig` timestamps). An explicit
   `--eol crlf|lf` wins over `.editorconfig`.
-- **Whole-file conversion and a final-bytes check.** `EolWritePolicy.TryComputeContentToWrite` (`Common/EolWritePolicy.cs`, called by
+- **Whole-file conversion and a final-bytes check.** `EolWritePolicy.TryComputeContentToWrite` (`Common/LineEndings/EolWritePolicy.cs`, called by
   `ComputeEolPrePass`) converts the entire proposed text to the resolved EOL with `EolUtilities.NormalizeEol`, then counts the result
   (`EolChangeGuard.Count`) and refuses (`EolChangeRefused`) if the bytes it is about to write are not uniform. So text arriving in
   the other style (an agent's LF snippet in a CRLF file) is converted, not refused, and a mixed file converges on its first touch. There
@@ -130,17 +130,17 @@ Every workspace write ends up with one line-ending style, chosen by the server, 
 - **Test override.** `PersistentWorkspaceManager.EolModeOverride` (`EolMode?`) replaces `EolPolicyOptions.Mode` for one manager instance, so
   tests never touch the static.
 
-**Engines get the EOL from the resolver, not from the source file.** `IEolResolver.ResolveEol(filePath, preImageText)` (`Common/IEolResolver.cs`) is
+**Engines get the EOL from the resolver, not from the source file.** `IEolResolver.ResolveEol(filePath, preImageText)` (`Common/LineEndings/IEolResolver.cs`) is
 implemented by `PersistentWorkspaceManager` (and `FakeWorkspaceManager`); `IWorkspaceMutator` and `IWorkspaceReader` both extend it, so any
-engine holding either can call it. `ResolveEolAsync(this IEolResolver, Document, ct)` (`Common/WorkspaceMutatorEolExtensions.cs`) resolves with the
+engine holding either can call it. `ResolveEolAsync(this IEolResolver, Document, ct)` (`Common/LineEndings/WorkspaceMutatorEolExtensions.cs`) resolves with the
 document's path and current text as the pre-image. Engines pass the result as the `eol` argument of the `RoslynFormattingHelper` format
 methods and of hand-built trivia; the required `eol` parameter replaced the old defaulted overloads. This only affects text returned to the
 caller (previews, `UpdatedText`); the chokepoint converts whatever is finally written.
 
-**Writes that cannot use the chokepoint** use `EolFileWriter` (`Common/EolFileWriter.cs`): `WriteAllTextResolvedAsync(path, content, preImage)`
+**Writes that cannot use the chokepoint** use `EolFileWriter` (`Common/LineEndings/EolFileWriter.cs`): `WriteAllTextResolvedAsync(path, content, preImage)`
 applies the same `EolWritePolicy` and keeps an on-disk UTF-8 BOM, and `NormalizeNewFileAsync(path)` rewrites a file a CLI tool just created. Callers:
-`MsToolAugmentEngine.FormatDocumentSafeAsync` (no-solution fallback), `SolutionManagementEngine.CreateProjectAsync` (`dotnet new` template files)
-and the `DocumentationTools` `.md`/`.json`/`.yaml` writes.
+`MsToolAugmentEngine.FormatDocumentSafeAsync` (no-solution fallback), `ProjectStructureEngine.CreateProjectAsync` (`dotnet new` template files)
+and the `DocumentationService` `.md`/`.json`/`.yaml` writes.
 
 **Ratchets** (all in `Tests.Basic`, counts may only shrink):
 
@@ -159,8 +159,8 @@ compile validation, the collateral-change check, dry-run and a diff, then calls 
 
 | Caller | Project | Notes |
 | --- | --- | --- |
-| `ValidateAndApplyHelper` | Common | Shared validate-then-apply wrapper. Reached by `GenerationTools` (via its private `ValidateAndApplyAsync`) and, by name and call-count, by the refactoring `*Service` classes (`RefactoringStructuralService`, `RefactoringSignatureService`, `RefactoringExtractionDocsService`) and `AdvancedRefactoringTools` (not individually traced) |
-| `WholeFileWriteTools` | Tools.Basic | `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff` |
+| `ValidateAndApplyService` | Common | Shared validate-then-apply wrapper. Reached by `GenerationTools` (via its private `ValidateAndApplyAsync`) and, by name and call-count, by the refactoring `*Service` classes (`RefactoringStructuralService`, `RefactoringSignatureService`, `RefactoringExtractionDocsService`) and `AdvancedRefactoringTools` (not individually traced) |
+| `WholeFileWriteService` | Services.Basic | `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff` |
 | `WorkspaceFileEditService` | Services.Basic | Direct calls from `UndoChange`, `ReplaceSnippet`, `ReplaceSnippetBatch`, `CreateFile` |
 | `WorkspaceProjectManagementService` | Services.Basic | Direct call from `SafeDeleteUnusedSymbol` |
 | `CommentingTools` | Tools.Advanced | Two direct calls in `RunAsync` |
@@ -174,7 +174,7 @@ Engines that only compute an in-memory `Dictionary<FilePathWrapper,string>` and 
 
 `MsToolAugmentEngine.FormatDocumentSafeAsync(preview: false)` routes through the chokepoint when a solution is loaded and the
 file is a tracked document. When no solution is loaded the chokepoint cannot run (it needs `CurrentSolution`), so it falls back to
-`EolFileWriter.WriteAllTextResolvedAsync`. `SolutionManagementEngine.CreateProjectAsync` does the same for the template `.cs`
+`EolFileWriter.WriteAllTextResolvedAsync`. `ProjectStructureEngine.CreateProjectAsync` does the same for the template `.cs`
 files `dotnet new` creates (`EolFileWriter.NormalizeNewFileAsync`). These two are the only workspace-source writes outside the chokepoint;
 both apply the resolved EOL but get no drift tracking, pre-image capture or undo.
 
@@ -186,7 +186,7 @@ source). A writer that never reaches the chokepoint has no solution root and kee
 
 | Writer | Why it is outside | `// TODO` marker |
 | --- | --- | --- |
-| `EolFileWriter` (`Common/EolFileWriter.cs`: `WriteAllTextResolvedAsync`, `NormalizeNewFileAsync`; callers `SolutionManagementEngine.CreateProjectAsync` and the `DocumentationTools` `.md`/`.json`/`.yaml` writes) | no solution root, never reaches the chokepoint | on the class (`EolFileWriter.cs`, above `public static class EolFileWriter`) |
+| `EolFileWriter` (`Common/LineEndings/EolFileWriter.cs`: `WriteAllTextResolvedAsync`, `NormalizeNewFileAsync`; callers `ProjectStructureEngine.CreateProjectAsync` and the `DocumentationService` `.md`/`.json`/`.yaml` writes) | no solution root, never reaches the chokepoint | on the class (`EolFileWriter.cs`, above `public static class EolFileWriter`) |
 | `MsToolAugmentEngine.FormatDocumentSafeAsync` no-solution-loaded fallback | the chokepoint needs `CurrentSolution`; it calls `EolFileWriter` | at the write call in `MsToolAugmentEngine.cs` |
 | `FileIoHelper.WriteAllTextAsync` callers outside the chokepoint (today `EolFileWriter` and `ToolTelemetryFlusher`; the latter is non-workspace telemetry JSON) | the helper itself takes only the per-path in-process lock | NONE: `FileIoHelper.cs` carries no marker. The plan (Step 9b) called for one; it was not written. The two callers are covered by the `EolFileWriter` marker and by the fact that `ToolTelemetryFlusher` writes no source |
 
@@ -227,12 +227,12 @@ reporting of the shared path; `BareFileWriteRatchetTests` fails a new bare `File
 
 These write files but are outside the chokepoint by design:
 
-- `Tools.Basic/DocumentationTools.cs` (`ProjectDoc` and its helpers): project documentation and state files under `docs/`
+- `Services.Basic/Docs/DocumentationService.cs` (`ProjectDoc` and its helpers): project documentation and state files under `docs/`
   (written through `EolFileWriter`, so they follow the EOL policy).
 - `Common/OperationBlobWriter.cs`: forensic operation JSON used by `UndoChange` for pre-image lookup.
-- `Common/MigrationLedger.cs` (`SaveAsync`): ledger JSON persistence.
+- `Common/Migration/MigrationLedger.cs` (`SaveAsync`): ledger JSON persistence.
 - `Common/LargeResultHelper.cs`: offloaded oversized tool results under `.roslynsentinel/largeresults/`.
-- `Server.Basic/ConsoleMode.cs`: `tool_list_*.json` and method-inventory dumps in the server bin folder.
+- `Server.Advanced/ConsoleMode.cs`: `tool_list_*.json` and method-inventory dumps in the server bin folder.
 - `Tools.Advanced/AsyncifyTools.cs` (`AsyncifyLoop`): debug-dump JSON.
-- `Common/AgentLoop/ModelAgentRunner.cs`: agent transcripts and log sidecars.
+- `AgentLoop/ModelAgentRunner.cs`: agent transcripts and log sidecars.
 - `Engines.Advanced/AntiPatternEngine.cs`: string literals containing `File.WriteAllText` as suggestion text, not calls.
