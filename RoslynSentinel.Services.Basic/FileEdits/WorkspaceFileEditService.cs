@@ -342,10 +342,13 @@ public class WorkspaceFileEditService
     {
         try
         {
+            var retried = await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken);
+            if (WriteRefusal.TryMap("RetryFailedChanges", retried, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken)
+                SuccessData = retried
             };
         }
         catch (Exception ex)
@@ -493,6 +496,9 @@ public class WorkspaceFileEditService
                 // validateChanges: the restored tree (restores plus the removal of created files) is compiled before anything is written, like every other edit tool; deletePaths join the same atomic call.
                 revertResult = await _workspaceManager.ApplyProposedChangesAsync(
                     revertChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: true);
+                // Refused before any write (e.g. ScopedLedgerBlocked): return before RecordUndo so the ledger keeps these fixes marked as applied.
+                if (WriteRefusal.TryMap("UndoChange", revertResult, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+                    return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                 if (revertResult.IsError && revertResult.ValidationResult != null)
                 {
                     // Compile gate refusal: nothing was written; return before RecordUndo/MarkReverted/MarkUndone.
@@ -519,20 +525,6 @@ public class WorkspaceFileEditService
                     {
                         reverted.Add(path);
                     }
-                }
-                foreach (var (path, error) in revertResult.FailedFiles)
-                {
-                    failed.Add($"{path}: {error}");
-                }
-                if (revertResult.IsError)
-                {
-                    // Refused before any write (e.g. ScopedLedgerBlocked): return before RecordUndo so the ledger keeps these fixes marked as applied.
-                    var refusedFailures = failed.Count > 0 ? $" Failures: {string.Join("; ", failed)}" : "";
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(revertResult.Code!, $"{revertResult.Summary} Nothing was reverted.{refusedFailures}")
-                    };
                 }
             }
 
@@ -1620,7 +1612,6 @@ public class WorkspaceFileEditService
         var snippetChanges = initialChanges;
         var liftSpans = editedSpans;
         var result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-        // TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)
         if (WriteRefusal.TryMap(toolName, result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
             return new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = true, ErrorData = refusal };
         // Experimental rename lifting (--lift-renames, off by default): a rejected edit that is one unambiguous rename is
@@ -2715,6 +2706,8 @@ public class WorkspaceFileEditService
             // TODO a .cs file outside every project folder (e.g. the solution root) is written without compile validation: no project owns it, so the gate compiles nothing; WriteFile has the same gap
             var changes = new DocumentChangeSet { [filePathResolved] = body };
             var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken);
+            if (WriteRefusal.TryMap("CreateFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
             if (result.IsError && result.ValidationResult != null)
             {
                 return new SentinelCallToolResult<object>()
@@ -2724,15 +2717,6 @@ public class WorkspaceFileEditService
                         "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
                         "[COMPILER ERROR]\n",
                         renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
-                };
-            }
-
-            if (result.IsError)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.Exception, $"CreateFile failed to write '{filePathResolved}': {result.Summary}")
                 };
             }
 
