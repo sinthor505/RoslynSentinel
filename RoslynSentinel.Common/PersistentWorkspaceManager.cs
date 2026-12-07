@@ -2449,6 +2449,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             // half-applied. Best-effort: a rollback write failure is logged, not thrown -> the
             // caller already sees IsError=true and can inspect Summary/FailedFiles.
             var rolledBack = new List<string>();
+            var rollbackFailed = new List<string>();
             if (rollbackOnPartialFailure && failed.Count > 0 && succeeded.Count > 0)
             {
                 foreach (var filePath in succeeded)
@@ -2477,7 +2478,16 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         {
                             _logger.LogError(ex, "Rollback failed for {FilePathWrapper} after partial-apply failure - file may be left in a partially-applied state.", filePath);
                         }
+                        if (!noOp.Contains(filePath))
+                        {
+                            rollbackFailed.Add(filePath);
+                        }
                     }
+                }
+                // A rolled-back edit must not be retried from the cache, whether or not its restore succeeded.
+                foreach (var key in failed.Keys)
+                {
+                    _failedChangesCache.TryRemove(key, out _);
                 }
                 succeeded.Clear();
                 postImages.Clear();
@@ -2572,6 +2582,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 workspaceInSync, _workspaceVersion, preImages, validationReport,
                 rolledBack.Count > 0 ? rolledBack : null,
                 noOp.Count > 0 ? noOp : null,
+                RollbackFailedFiles: rollbackFailed.Count > 0 ? rollbackFailed : null,
                 Findings: resultFindings is { Count: > 0 } ? resultFindings : null,
                 NeedsFullReload: needsFullReload,
                 PostImages: postImages,

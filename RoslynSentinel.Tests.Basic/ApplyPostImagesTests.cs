@@ -246,6 +246,115 @@ public class ApplyPostImagesTests
     }
 
     [Test]
+    public async Task RolledBackBatch_IsNotRetried()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var fileA = Path.Combine(dir, "A.cs");
+            File.WriteAllBytes(fileA, Encoding.UTF8.GetBytes(MixedSource));
+            var fileB = Path.Combine(dir, "B.cs");
+            File.WriteAllBytes(fileB, Encoding.UTF8.GetBytes(CrlfSource));
+            File.SetAttributes(fileB, FileAttributes.ReadOnly);
+            try
+            {
+                using var manager = NewManager();
+                var changes = new Dictionary<FilePathWrapper, string>
+                {
+                    [fileA] = MixedSourceWithAddedLine,
+                    [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
+                };
+
+                var result = await manager.ApplyProposedChangesAsync(
+                    changes, retryCount: 0, validateChanges: false, rollbackOnPartialFailure: true);
+                Assert.That(result.IsError, Is.True, "B's refused write must fail the batch");
+
+                File.SetAttributes(fileB, FileAttributes.Normal);
+                await manager.RetryFailedChangesAsync(retryCount: 0);
+
+                Assert.That(File.ReadAllText(fileA), Is.EqualTo(MixedSource), "rolled-back A must not be rewritten by a retry");
+                Assert.That(File.ReadAllText(fileB), Is.EqualTo(CrlfSource), "B was never written and must not be written by a retry");
+            }
+            finally
+            {
+                File.SetAttributes(fileB, FileAttributes.Normal);
+            }
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task RollbackFails_NamesTheFileLeftChanged()
+    {
+        var dir = NewTempDir();
+        var fileA = Path.Combine(dir, "A.cs");
+        var fileB = Path.Combine(dir, "B.cs");
+        FileStream? lockB = null;
+        try
+        {
+            File.WriteAllBytes(fileA, Encoding.UTF8.GetBytes(MixedSource));
+            File.WriteAllBytes(fileB, Encoding.UTF8.GetBytes(CrlfSource));
+            // Holding B open with FileShare.Read makes its write fail with a sharing violation, which the write loop retries.
+            lockB = new FileStream(fileB, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var manager = NewManager();
+            var changes = new Dictionary<FilePathWrapper, string>
+            {
+                [fileA] = MixedSourceWithAddedLine,
+                [fileB] = CrlfSource.Replace("=> 1", "=> 2"),
+            };
+
+            var applyTask = manager.ApplyProposedChangesAsync(
+                changes, retryCount: 10, validateChanges: false, rollbackOnPartialFailure: true);
+
+            // A is written first, but the write chokepoint normalizes line endings, so A never matches MixedSourceWithAddedLine
+            // byte for byte. Wait until A's text on disk has changed from MixedSource. The rollback runs only after B's retries
+            // are exhausted, so the read-only flag set here lands before the restore.
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+            while (ReadSharedText(fileA) is not string written || written == MixedSource)
+            {
+                if (DateTime.UtcNow > deadline)
+                {
+                    // Let the apply finish before failing, so the finally block does not race Directory.Delete against it.
+                    await applyTask;
+                    Assert.Fail("A was not written within 10 seconds");
+                }
+                await Task.Delay(50);
+            }
+            File.SetAttributes(fileA, FileAttributes.ReadOnly);
+
+            var result = await applyTask;
+
+            Assert.That(result.IsError, Is.True, "B's locked write must fail the batch");
+            Assert.That(result.RollbackFailedFiles, Is.Not.Null);
+            Assert.That(result.RollbackFailedFiles!, Is.EquivalentTo(new[] { fileA }));
+        }
+        finally
+        {
+            lockB?.Dispose();
+            File.SetAttributes(fileA, FileAttributes.Normal);
+            File.SetAttributes(fileB, FileAttributes.Normal);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    private static string? ReadSharedText(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    [Test]
     public async Task PartialFailureWithoutRollback_HasPostImageOnlyForTheWrittenFile()
     {
         var dir = NewTempDir();
