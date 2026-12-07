@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   Scans git-tracked *.cs, *.ps1, *.psm1, *.csproj, *.props and *.targets files for comment markers
-  ("// TODO", "# TODO", "<!-- TODO") and writes a Markdown list grouped by file. Only tracked files are
+  ("// TODO", "# TODO", "<!-- TODO") and writes a Markdown list grouped by file. In C# and PowerShell files
+  a match inside a string literal is skipped. Only tracked files are
   scanned, so PlanStepRunner */Worktree/ clones, bin/obj and ModelTestingResults are excluded.
   The inline markers stay the source of truth (CLAUDE.md, Deferred issues); this list is a regenerated
   view and is never edited by hand.
@@ -35,14 +36,57 @@ if ($LASTEXITCODE -ne 0) { throw "git ls-files failed in $repoRoot (exit $LASTEX
 # A marker is TODO directly after a comment opener; "TODO.md" and identifiers like "TodoItem" do not match.
 $pattern = '(//|#|<!--)\s*TODO\b(?!\.md)'
 
+
+# In C# and PowerShell only text the language treats as a comment counts: the same characters inside a
+# string literal (code-generator templates, test fixtures) are not markers. Both parsers ship with pwsh.
+Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.dll'), (Join-Path $PSHOME 'Microsoft.CodeAnalysis.CSharp.dll')
+
+# Returns a test for "is this character offset inside a comment", or $null for file types with no parser.
+function Get-CommentTest([string]$Path, [string]$Text) {
+    switch ([System.IO.Path]::GetExtension($Path)) {
+        '.cs' {
+            $root = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText($Text).GetRoot()
+            return {
+                param($offset)
+                $kind = [Microsoft.CodeAnalysis.CSharp.CSharpExtensions]::Kind($root.FindTrivia($offset, $true))
+                # DisabledText is an inactive #if branch: its comments are still source, so they count.
+                "$kind" -match 'Comment|DisabledText'
+            }.GetNewClosure()
+        }
+        { $_ -in '.ps1', '.psm1' } {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseInput($Text, [ref]$tokens, [ref]$errors)
+            $comments = @($tokens | Where-Object Kind -eq 'Comment' | ForEach-Object Extent)
+            return {
+                param($offset)
+                foreach ($c in $comments) { if ($offset -ge $c.StartOffset -and $offset -lt $c.EndOffset) { return $true } }
+                $false
+            }.GetNewClosure()
+        }
+        default { return $null }
+    }
+}
+
+$skipped = 0
 $markers = foreach ($relative in $files) {
     $path = Join-Path $repoRoot $relative
     if (-not (Test-Path -LiteralPath $path)) { continue }   # deleted in the working tree
-    Select-String -LiteralPath $path -Pattern $pattern -CaseSensitive | ForEach-Object {
+    $hits = @(Select-String -LiteralPath $path -Pattern $pattern -CaseSensitive -AllMatches)
+    if (-not $hits) { continue }
+
+    $text = [System.IO.File]::ReadAllText($path)
+    $lineStarts = @(0) + @([regex]::Matches($text, '\r\n|\n|\r') | ForEach-Object { $_.Index + $_.Length })
+    $isComment = Get-CommentTest $path $text
+
+    foreach ($hit in $hits) {
+        if ($isComment) {
+            $inComment = $hit.Matches | Where-Object { & $isComment ($lineStarts[$hit.LineNumber - 1] + $_.Index) }
+            if (-not $inComment) { $skipped++; continue }
+        }
         [pscustomobject]@{
             File = $relative -replace '\\', '/'
-            Line = $_.LineNumber
-            Text = $_.Line.Trim()
+            Line = $hit.LineNumber
+            Text = $hit.Line.Trim()
         }
     }
 }
@@ -70,6 +114,6 @@ $dir = Split-Path $OutFile -Parent
 if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
 # CRLF to match the repo's uniform line endings.
 [System.IO.File]::WriteAllText($OutFile, ($sb.ToString() -replace "(?<!`r)`n", "`r`n"), [System.Text.UTF8Encoding]::new($false))
-Write-Host "Wrote $($markers.Count) markers from $fileCount files to $OutFile"
+Write-Host "Wrote $($markers.Count) markers from $fileCount files to $OutFile ($skipped matches outside comments skipped)"
 
 if ($PassThru) { $markers }
