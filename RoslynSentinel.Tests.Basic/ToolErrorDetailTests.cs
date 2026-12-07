@@ -21,7 +21,7 @@ public class ToolErrorDetailTests
         yield return new TestCaseData(new TimeoutException(message), ToolErrorCode.TimedOut);
     }
 
-    // TODO: LongMessagePins_NeverExceedTheBaseline fails on these message checks; decide on [Category("MessageTextSubject")]
+    [Category("MessageTextSubject")] // what the message carries and leaves out is the behaviour under test
     [TestCaseSource(nameof(NonToolExceptions))]
     public void ToResultError_NonToolException_SendsOnlyFirstLineWithFileName(Exception exception, string expectedCode)
     {
