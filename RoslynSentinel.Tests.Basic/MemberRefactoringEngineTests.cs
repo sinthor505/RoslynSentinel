@@ -111,7 +111,11 @@ public class MathHelper
         SetSource(SimpleSource, "Order.cs");
         var result = await _memberEditEngine.SortMembersAsync("Order.cs", "Order");
         Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
-        // TODO: assert member order in UpdatedText once the sort key for Order.cs members is confirmed
-        Assert.That(result.UpdatedText, Is.Not.Empty);
+        // Sort key: member kind category, then static first, then name.
+        var positions = new[] { "public Order(", "public string CustomerName", "public int OrderId", "GetLabel()", "GetStatus()" }
+            .Select(member => result.UpdatedText!.IndexOf(member, StringComparison.Ordinal))
+            .ToArray();
+        Assert.That(positions, Has.All.GreaterThanOrEqualTo(0));
+        Assert.That(positions, Is.Ordered.Ascending);
     }
 }

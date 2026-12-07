@@ -167,7 +167,8 @@ public class HealthOrchestrationEngineTests
     {
         var report = await _engine.GenerateComprehensiveHealthReportAsync();
         Assert.That(report, Is.Not.Null, "health check should return a non-null report");
-        // TODO: engine does not populate ProjectSummaries for a minimal test solution (returns 0); assert Count == 1 once it does
+        // The engine adds a project summary only for a project with at least one issue, and this solution has none.
+        Assert.That(report.ProjectSummaries, Is.Empty);
         Assert.That(report.HasMoreData, Is.False, "minimal solution should not report more data");
     }
 

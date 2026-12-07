@@ -369,7 +369,6 @@ public class CallBindingCheckTests
         Assert.That(observation.Name, Is.EqualTo("Save"));
         Assert.That(observation.CallText, Is.EqualTo("Target.Save"));
         Assert.That(observation.EnclosingMemberId, Is.EqualTo("M:N.Caller.Run"));
-        // TODO: CallBindingCheck: nameof(method group) binds as "candidates:..." (Describe, CallBindingCheck.cs:350), not the doc id; FINDING kept red
         Assert.That(observation.BoundId, Is.EqualTo("M:N.Target.Save(System.Int64)"));
     }
 

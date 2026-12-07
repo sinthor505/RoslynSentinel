@@ -503,7 +503,6 @@ public class ChangeSignatureLayoutTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    // TODO: restore coverage: a REQUIRED new parameter rewriting a multi-line `: this(` call must keep the body brace on the closing line (lost when optional adds stopped touching calls)
     public async Task ChangeSignatureLayout_Constructors_SingleArgumentMultiLineThisCall_AddOptionalParameter_CallLayoutUnchanged()
     {
         SetFile("C.cs", Lines(
@@ -522,6 +521,33 @@ public class ChangeSignatureLayoutTests
         Assert.That(after, Does.Contain(Lines(
             "    public C(string s) : this(",
             "        1) { }")), "An optional new argument is not written into the this-call; its layout and the body brace stay as they were");
+        AssertNoBareLineFeed(after);
+        AssertCompiles(after);
+    }
+
+    [Test]
+    [Category("BasicRefactoringEngine")] // sentinel:auto-category
+    [Category("ChangeSignatureResult")] // sentinel:auto-category
+    public async Task ChangeSignatureLayout_Constructors_SingleArgumentMultiLineThisCall_AddRequiredParameter_BodyBraceStaysOnClosingLine()
+    {
+        SetFile("C.cs", Lines(
+            "public class C",
+            "{",
+            "    public C(int a) { }",
+            "    public C(string s) : this(",
+            "        1) { }",
+            "}"));
+        // The new parameter goes in front of a required one, so it cannot be optional and every call has to pass it.
+        var result = await ChangeAt("C.cs", "C", "public C(int a) { }", new NewParameterSpec("z", "int", "0"), new ExistingParameterSpec(0));
+
+        Assert.That(result.Error, Is.Null, result.Error);
+        Assert.That(result.SkippedCallSites, Is.Empty);
+        var after = result.Changes["C.cs"];
+        Assert.That(after, Does.Contain("    public C(int z, int a) { }"), "The changed constructor declaration");
+        // The source call has one argument, so there is no separator layout to copy: the added argument shares its line.
+        Assert.That(after, Does.Contain(Lines(
+            "    public C(string s) : this(",
+            "        0, 1) { }")), "The rewritten this-call keeps its line break and the body brace stays on the closing line");
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
     }
@@ -594,7 +620,6 @@ public class ChangeSignatureLayoutTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    // TODO: restore coverage: a REQUIRED new parameter rewriting CRLF constructor call lines must change only those lines (lost when optional adds stopped touching calls)
     public async Task ChangeSignatureLayout_CrlfConstructor_AddOptionalParameter_OnlyDeclarationLineChanges()
     {
         var original = Lines(
@@ -637,6 +662,47 @@ public class ChangeSignatureLayoutTests
         var change = FileLineChange.Compute("Widget.cs", original, after);
         Assert.That(change.LinesAdded, Is.EqualTo(expectedChanged.Length));
         Assert.That(change.LinesRemoved, Is.EqualTo(expectedChanged.Length));
+    }
+
+    [Test]
+    [Category("BasicRefactoringEngine")] // sentinel:auto-category
+    [Category("ChangeSignatureResult")] // sentinel:auto-category
+    public async Task ChangeSignatureLayout_CrlfConstructor_AddRequiredParameter_OnlyDeclarationAndCallsChange()
+    {
+        string Source(string declarationParameters, string singleLineArgumentPrefix, string[] multiLineCall) => Lines(
+        [
+            "using System;",
+            "#nullable enable",
+            "",
+            "// Unrelated header comment.",
+            "public class Widget",
+            "{",
+            "    private readonly string _name;",
+            "",
+            $"    public Widget({declarationParameters}) {{ _name = name; }}",
+            "",
+            "    // Factories.",
+            $"    public static Widget A() => new Widget({singleLineArgumentPrefix}\"a\");",
+            $"    public static Widget B() => new Widget({singleLineArgumentPrefix}\"b\");",
+            "    public static Widget C() => new Widget(",
+            .. multiLineCall,
+            "",
+            "    public string Describe() => \"Widget \" + _name;",
+            "    public int Other(int x) => x + 1;",
+            "}",
+        ]);
+
+        SetFile("Widget.cs", Source("string name", "", ["        \"c\");"]));
+        // The new parameter goes in front of a required one, so it cannot be optional and every call has to pass it.
+        var result = await ChangeAt("Widget.cs", "Widget", "public Widget(string name)", new NewParameterSpec("hint", "string?", "null"), new ExistingParameterSpec(0));
+
+        Assert.That(result.Error, Is.Null, result.Error);
+        Assert.That(result.SkippedCallSites, Is.Empty);
+        var after = result.Changes["Widget.cs"];
+        // The multi-line call has one argument, so there is no separator layout to copy: the added argument shares its line.
+        Assert.That(after, Is.EqualTo(Source("string? hint, string name", "null, ", ["        null, \"c\");"])), "Only the declaration and the three constructor calls change");
+        AssertNoBareLineFeed(after);
+        AssertCompiles(after);
     }
 
     [Test]

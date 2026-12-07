@@ -48,35 +48,8 @@ public class ErrorPolicyKindRatchetTests
         return Directory.EnumerateFiles(Path.Combine(RepoRoot(), directoryName), "*.csproj", SearchOption.TopDirectoryOnly).Any();
     }
 
-    // Parses every .cs file of the projects the predicate accepts (by directory name), skipping bin, obj and Worktree folders. Returned in relative-path order for stable messages.
-    // TODO: share the production-source scan helpers with BareFileWriteRatchetTests
-    private static List<(string RelativePath, SyntaxNode Root)> ParseSources(Func<string, bool> includeProject)
-    {
-        var repo = RepoRoot();
-        var result = new List<(string RelativePath, SyntaxNode Root)>();
-        foreach (var projectDir in Directory.GetDirectories(repo))
-        {
-            if (!includeProject(Path.GetFileName(projectDir)))
-            {
-                continue;
-            }
-
-            foreach (var file in Directory.EnumerateFiles(projectDir, "*.cs", SearchOption.AllDirectories))
-            {
-                var relativePath = Path.GetRelativePath(repo, file).Replace('\\', '/');
-                if (relativePath.Split('/').Any(segment => segment is "bin" or "obj" or "Worktree"))
-                {
-                    continue;
-                }
-
-                var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file), path: file).GetRoot();
-                result.Add((relativePath, root));
-            }
-        }
-
-        result.Sort((left, right) => string.CompareOrdinal(left.RelativePath, right.RelativePath));
-        return result;
-    }
+    // Parses every .cs file of the projects the predicate accepts (see RepoSourceScan).
+    private static List<(string RelativePath, SyntaxNode Root)> ParseSources(Func<string, bool> includeProject) => RepoSourceScan.ParseSources(RepoRoot(), includeProject);
 
     // The argument for a parameter: the named one when the call names it, otherwise the positional one at the given index.
     private static ExpressionSyntax? ArgumentAt(BaseArgumentListSyntax? list, int position, string name)

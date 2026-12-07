@@ -2093,7 +2093,8 @@ public class AsyncifyTools
         return (ItemOutcome.Failed, FailureReason.Unknown);
     }
 
-    private static string BuildUpliftDirective(
+    // Public static (not internal) so tests can call it directly: Tools.Advanced has no InternalsVisibleTo for its tests.
+    public static string BuildUpliftDirective(
         OperationOutcome outcome,
         int succeeded,
         int alreadySatisfied,

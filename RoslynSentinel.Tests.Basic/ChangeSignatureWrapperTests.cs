@@ -34,8 +34,6 @@ public class ChangeSignatureWrapperTests
     [TearDown]
     public void TearDown() => _workspaceManager?.Dispose();
 
-    // TODO: no wrapper test covers an 'in' parameter (ref/out/params are covered).
-    // TODO: question for the engine owner - NewParameterSpec always emits a default, so a defaulted parameter in a non-trailing position may produce invalid C# (CS1737); unverified, not a confirmed bug.
     private Task<ChangeSignatureResult> KeepWrapper(string filePath, string methodName, params SignatureParameterSpec[] parameters) =>
     _signatureEditEngine.ChangeSignatureAsync(filePath, methodName, parameters, oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
@@ -263,6 +261,34 @@ public class ChangeSignatureWrapperTests
         var compilation = CompileFiles(AfterChange(result.Changes, ("Counter.cs", counterSource)));
         AssertCompiles(compilation);
         AssertWrapperBindsToNewMember(compilation, "Counter.cs", "Bump", "string", "ref int");
+    }
+
+    [Test]
+    [Category("BasicRefactoringEngine")] // sentinel:auto-category
+    [Category("ChangeSignatureResult")] // sentinel:auto-category
+    public async Task ChangeSignature_KeepAsDeprecatedWrapper_InParameter_KeepsInOnWrapperAndNewMember()
+    {
+        const string meterSource = @"public class Meter
+{
+    public int Read(in int sample, string label) => sample + label.Length;
+    public int Run()
+    {
+        int n = 1;
+        return Read(in n, ""a"");
+    }
+}";
+        SetFiles(("Meter.cs", meterSource));
+        var result = await KeepWrapper("Meter.cs", "Read", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+
+        Assert.That(result.Error, Is.Null);
+        Assert.That(result.SkippedCallSites, Is.Empty);
+        var meterAfter = result.Changes["Meter.cs"];
+        Assert.That(meterAfter, Does.Contain("this.Read(label, in sample);"), "The wrapper forwards the in keyword");
+        Assert.That(meterAfter, Does.Contain("Read(\"a\", in n)"), "The migrated call keeps the in keyword on the moved argument");
+
+        var compilation = CompileFiles(AfterChange(result.Changes, ("Meter.cs", meterSource)));
+        AssertCompiles(compilation);
+        AssertWrapperBindsToNewMember(compilation, "Meter.cs", "Read", "string", "in int");
     }
 
     [Test]

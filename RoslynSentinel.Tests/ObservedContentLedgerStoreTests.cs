@@ -1,5 +1,5 @@
 // Observed-content ledger store (read-ledger plan step 1): ContentFingerprint hashing and the
-// per-agent PersistentWorkspaceManager store behind RecordObserved / TryGetObservedHash. The
+// per-agent ObservedHashLedger store behind the workspace manager's RecordObserved / TryGetObservedHash. The
 // stale check that consumes the store is not covered here because it does not exist yet.
 
 #pragma warning disable CS8618
@@ -10,24 +10,21 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
 
-using RoslynSentinel.Tests.Fakes;
-
 namespace RoslynSentinel.Tests;
 
-// TODO: the header says this covers the real manager's ledger store, but the fixture builds a FakeWorkspaceManager (tests the fake's copy)
 [TestFixture]
 public class ObservedContentLedgerStoreTests
 {
     private const string AbcHash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     private const string EmptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
-    private FakeWorkspaceManager _manager;
+    private ObservedHashLedger _manager;
     private FilePathWrapper _file;
 
     [SetUp]
     public void Setup()
     {
-        _manager = FakeWorkspaceManager.ReadWrite();
+        _manager = new ObservedHashLedger();
         _file = new FilePathWrapper(Path.Combine(Path.GetTempPath(), "observed-ledger-sample.cs"));
         ToolCallContext.Set(null);
     }
@@ -36,7 +33,6 @@ public class ObservedContentLedgerStoreTests
     public void TearDown()
     {
         ToolCallContext.Set(null);
-        _manager?.Dispose();
     }
 
     private static ToolCallContext AgentContext(string agentId) =>

@@ -8,7 +8,7 @@ namespace RoslynSentinel.Tests.Asyncify;
 ///   T-R4  Router miss (loud null) -> NoAsyncEquivalent returns null hint; item still in Actionable
 ///   T-R5  Router empty-producers -> OverloadAlreadyExists with no registered producer returns null
 ///   T-R6  Determinism -> two equal-weight producers resolve same tool across repeated calls
-///   T-R7  Directive/Outcome consistency -> no completion claim when Outcome is NoProgress/PartialProgress
+///   T-R7  Directive/Outcome consistency -> RoslynSentinel.Tests.Asyncify/UpliftDirectiveTests
 /// </summary>
 [TestFixture]
 public class OperationOutcomeRoutingTests
@@ -167,9 +167,14 @@ public class OperationOutcomeRoutingTests
             Detail = "no async equivalent",
             SuggestedTool = hint,
         };
-        // TODO: asserts only locally assigned values; never checks the item is in Actionable
-        Assert.That(failure.SuggestedTool, Is.Null);
-        Assert.That(failure.Outcome, Is.EqualTo(ItemOutcome.Failed));
+        OperationSummary summary = OperationSummary.FromCounts(
+            blobName: "", changeId: "",
+            succeeded: 0, alreadySatisfied: 0, skipped: 0, failed: 1, blocked: 0, attempted: 1,
+            actionable: [failure], actionableTruncated: false,
+            directive: "test", breakerOpen: false);
+
+        Assert.That(summary.Actionable, Does.Contain(failure));
+        Assert.That(summary.Actionable.Single().SuggestedTool, Is.Null);
     }
 
     // ── T-R5: Router empty-producers ──────────────────────────────────────────
@@ -230,40 +235,5 @@ public class OperationOutcomeRoutingTests
         Assert.That(second.ToolName, Is.EqualTo(third!.ToolName));
         // Ordinal tie-break: "AlphaTool" < "BetaTool"
         Assert.That(first.ToolName, Is.EqualTo("AlphaTool"));
-    }
-
-    // ── T-R7: Directive/Outcome consistency ───────────────────────────────────
-
-    [TestCase(OperationOutcome.PartialProgress)]
-    [TestCase(OperationOutcome.NoProgress)]
-    public void Directive_DoesNotClaimCompletion_WhenOutcomeIsPartialOrNoProgress(OperationOutcome outcome)
-    {
-        (int succeeded, int failed) = outcome == OperationOutcome.PartialProgress ? (1, 1) : (0, 2);
-
-        OperationSummary result = OperationSummary.FromCounts(
-            blobName: "", changeId: "",
-            succeeded: succeeded, alreadySatisfied: 0, skipped: 0,
-            failed: failed, blocked: 0, attempted: succeeded + failed,
-            actionable: Array.Empty<ItemFailure>(), actionableTruncated: false,
-            directive: BuildTestDirective(outcome),
-            breakerOpen: false);
-
-        Assert.That(result.Outcome, Is.EqualTo(outcome));
-
-        // TODO: test builds its own directive via BuildTestDirective; exercise the production directive once it is reachable
-        // "complete" is not negated: the PartialProgress test directive legitimately says "could not be completed"
-        // Simple substring guard: directive must not claim full completion
-        string d = result.Directive;
-        Assert.That(d, Does.Not.Contain("successfully").IgnoreCase.And.Not.Contain("completed successfully").IgnoreCase);
-    }
-
-    private static string BuildTestDirective(OperationOutcome outcome)
-    {
-        return outcome switch
-        {
-            OperationOutcome.PartialProgress => "1 caller(s) uplifted; 1 could not be completed. Review Actionable for next steps.",
-            OperationOutcome.NoProgress => "No callers were uplifted; 2 failure(s) require attention. Review Actionable for next steps.",
-            _ => "test directive",
-        };
     }
 }

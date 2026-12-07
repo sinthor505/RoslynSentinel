@@ -186,7 +186,6 @@ public class MakeStaticRewritesCallersTests
 
         var result = await TestEngines.StaticConversionEngine(workspace.Manager).ConvertMembersToStaticAsync([Request(workspace, 0, "Box.cs", "Value"), Request(workspace, 1, "Box.cs", "Twice")], CancellationToken.None);
 
-        // TODO: caller is not told why a request was skipped (Notes stays empty)
         Assert.That(result.HandledIndexes, Is.Empty);
         Assert.That(result.Changes, Is.Empty);
     }

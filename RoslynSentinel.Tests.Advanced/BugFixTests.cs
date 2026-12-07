@@ -3157,9 +3157,19 @@ public class Processor
                 // BUG-56: Generated constructor drops fields
                 SetSource("public class Widget { public int Id { get; set; } public string Name { get; set; } }");
                 var result = await _codeGenerationEngine.GenerateConstructorAsync("Test.cs", "Widget");
-                // TODO: fixture has no private/readonly fields, so this asserts the NoCandidatesFound path; add a private field to exercise field-based constructor generation
                 Assert.That(result.Outcome, Is.EqualTo(EditOutcome.NoCandidatesFound), "Widget has no private or readonly fields to initialize");
                 Assert.That(result.UpdatedText, Does.Not.Contain("public Widget("), "No constructor should be generated for this input");
+            }
+
+            [Test]
+            [Category("CodeGenerationEngine")] // sentinel:auto-category
+            public async Task BUG_56_GeneratedConstructorInitializesReadonlyField()
+            {
+                SetSource("public class Widget { private readonly int _id; public string Name { get; set; } }");
+                var result = await _codeGenerationEngine.GenerateConstructorAsync("Test.cs", "Widget");
+                Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+                Assert.That(result.UpdatedText, Does.Contain("public Widget("));
+                Assert.That(result.UpdatedText, Does.Contain("this._id = id"));
             }
 
             [Test]

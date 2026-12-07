@@ -119,33 +119,7 @@ public class BareFileWriteRatchetTests
 
     // Parses every production .cs file in every RoslynSentinel.* project (see IsProductionProject), skipping bin, obj and
     // Worktree folders. Returned in relative-path order for stable messages.
-    private static List<(string RelativePath, SyntaxNode Root)> ParseProductionSources()
-    {
-        var repo = RepoRoot();
-        var result = new List<(string RelativePath, SyntaxNode Root)>();
-        foreach (var projectDir in Directory.GetDirectories(repo))
-        {
-            if (!IsProductionProject(Path.GetFileName(projectDir)))
-            {
-                continue;
-            }
-
-            foreach (var file in Directory.EnumerateFiles(projectDir, "*.cs", SearchOption.AllDirectories))
-            {
-                var relativePath = Path.GetRelativePath(repo, file).Replace('\\', '/');
-                if (relativePath.Split('/').Any(segment => segment is "bin" or "obj" or "Worktree"))
-                {
-                    continue;
-                }
-
-                var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file), path: file).GetRoot();
-                result.Add((relativePath, root));
-            }
-        }
-
-        result.Sort((left, right) => string.CompareOrdinal(left.RelativePath, right.RelativePath));
-        return result;
-    }
+    private static List<(string RelativePath, SyntaxNode Root)> ParseProductionSources() => RepoSourceScan.ParseSources(RepoRoot(), IsProductionProject);
 
     [Test]
     public void BareFileWrites_AreOnlyInTheAllowlist()
