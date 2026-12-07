@@ -362,7 +362,7 @@ public class SemanticReplaceEngineTests
 
         Assert.That(error, Is.Null);
         Assert.That(sites.Select(s => s.Role), Is.EqualTo(new[] { SemanticReplaceRole.DeclarationInitializer, SemanticReplaceRole.Read }));
-        Assert.That(ApplyEdits(types, "Test0.cs", edits), Is.EqualTo(types.Replace("A { public bool IsSuccess", "A { public bool IsError")));
+        Assert.That(ApplyEdits(types, "Test0.cs", edits), Is.EqualTo(types.Replace("A { public bool IsSuccess { get; set; }", "A { public bool IsError { get; set; } = true;")));
         Assert.That(ApplyEdits(usage, "Test1.cs", edits), Is.EqualTo(usage.Replace("var x = a.IsSuccess;", "var x = !a.IsError;")));
     }
 
@@ -442,6 +442,68 @@ public class SemanticReplaceEngineTests
     }
 
     [Test]
+    [TestCase("public bool IsSuccess;", "public bool IsError = true;")]
+    [TestCase("public bool IsSuccess { get; set; }", "public bool IsError { get; set; } = true;")]
+    [TestCase("public bool IsSuccess { get; }", "public bool IsError { get; } = true;")]
+    [TestCase("public static bool IsSuccess;", "public static bool IsError = true;")]
+    [TestCase("public bool Other, IsSuccess, Last;", "public bool Other, IsError = true, Last;")]
+    public async Task CollectSitesAsync_MemberWithoutInitializer_GetsTrueInitializer(string declaration, string expected)
+    {
+        var code = Source("namespace Test;", $"public class A {{ {declaration} }}");
+        var solution = CreateMultiDocumentSolution(code);
+        var engine = CreateEngine(solution);
+        var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
+
+        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+
+        Assert.That(error, Is.Null);
+        Assert.That(ApplyEdits(code, "Test0.cs", edits), Is.EqualTo(code.Replace(declaration, expected)));
+        Assert.That(sites.Single().After, Does.EndWith("= true").Or.EndWith("= true;"));
+    }
+
+    [Test]
+    [TestCase("public struct A { public bool IsSuccess; }", "public struct A { public bool IsError; }", DefaultValueGap.StructWithoutConstructor)]
+    [TestCase("public struct A { public bool IsSuccess { get; set; } }", "public struct A { public bool IsError { get; set; } }", DefaultValueGap.StructWithoutConstructor)]
+    [TestCase("public struct A { public A(int i) { } public bool IsSuccess; }", "public struct A { public A(int i) { } public bool IsError = true; }", DefaultValueGap.StructDefaultInstance)]
+    [TestCase("public struct A { public A() { } public bool IsSuccess = true; }", "public struct A { public A() { } public bool IsError = false; }", DefaultValueGap.StructDefaultInstance)]
+    [TestCase("public record struct A(bool IsSuccess);", "public record struct A(bool IsError);", DefaultValueGap.StructDefaultInstance)]
+    [TestCase("public record A(bool IsSuccess);", "public record A(bool IsError);", null)]
+    [TestCase("public struct A { public static bool IsSuccess; }", "public struct A { public static bool IsError = true; }", null)]
+    [TestCase("public class A { [System.ThreadStatic] public static bool IsSuccess; }", "public class A { [System.ThreadStatic] public static bool IsError; }", DefaultValueGap.ThreadStatic)]
+    [TestCase("public class A { public extern bool IsSuccess { get; set; } }", "public class A { public extern bool IsError { get; set; } }", DefaultValueGap.InitializerNotAllowed)]
+    public async Task CollectSitesAsync_DefaultValueNotFullyPreserved_IsReportedOnTheDeclarationSite(string declaration, string expected, DefaultValueGap? gap)
+    {
+        var code = Source("namespace Test;", declaration);
+        var solution = CreateMultiDocumentSolution(code);
+        var engine = CreateEngine(solution);
+        var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
+
+        var (sites, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+
+        Assert.That(error, Is.Null);
+        Assert.That(ApplyEdits(code, "Test0.cs", edits), Is.EqualTo(Source("namespace Test;", expected)));
+        Assert.That(sites.Single().DefaultValueGap, Is.EqualTo(gap));
+    }
+
+    [Test]
+    public async Task CollectSitesAsync_FieldAssignedInConstructor_InvertsTheWriteOnceAndAddsTheInitializer()
+    {
+        var code = Source(
+            "namespace Test;",
+            "public class A { public readonly bool IsSuccess; public A(bool v) { if (v) { IsSuccess = true; } } }");
+        var solution = CreateMultiDocumentSolution(code);
+        var engine = CreateEngine(solution);
+        var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
+
+        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+
+        Assert.That(error, Is.Null);
+        Assert.That(ApplyEdits(code, "Test0.cs", edits), Is.EqualTo(Source(
+            "namespace Test;",
+            "public class A { public readonly bool IsError = true; public A(bool v) { if (v) { IsError = false; } } }")));
+    }
+
+    [Test]
     [Category("ReferenceEdit")] // sentinel:auto-category
     [Category("SemanticReplaceRole")] // sentinel:auto-category
     [Category("SemanticReplaceSite")] // sentinel:auto-category
@@ -467,7 +529,7 @@ public class SemanticReplaceEngineTests
         Assert.That(error, Is.Null);
         var expectedCode = Source(
             "namespace Test;",
-            "public class A { public bool IsError { get; set; } }",
+            "public class A { public bool IsError { get; set; } = true; }",
             "public class U",
             "{",
             "    public void M(A x, A y, bool c)",
@@ -615,7 +677,7 @@ public class SemanticReplaceEngineTests
         var test0 = changes.First(c => c.Key.Absolute.EndsWith("Test0.cs")).Value;
         Assert.That(test0, Is.EqualTo(Source(
             "namespace Test;",
-            "public class A { public bool IsError { get; set; } }",
+            "public class A { public bool IsError { get; set; } = true; }",
             "public class B { public bool IsSuccess { get; set; } }")));
         var test1 = changes.First(c => c.Key.Absolute.EndsWith("Test1.cs")).Value;
         Assert.That(test1, Is.EqualTo(Source(
@@ -655,7 +717,7 @@ public class SemanticReplaceEngineTests
         Assert.That(error, Is.Null);
         Assert.That(changes.Values.Single(), Is.EqualTo(Source(
             "namespace Test;",
-            "public class A { public bool IsError { get; set; } }",
+            "public class A { public bool IsError { get; set; } = true; }",
             "public class U",
             "{",
             "    public void M(A x)",
@@ -735,7 +797,7 @@ public class SemanticReplaceEngineTests
         Assert.That(outcome.Changes.Count, Is.EqualTo(1));
         Assert.That(outcome.Changes.Values.Single(), Is.EqualTo(Source(
             "namespace Test;",
-            "public class C { public bool HasError { get; set; } }",
+            "public class C { public bool HasError { get; set; } = true; }",
             "public class Unrelated { public bool IsSuccess { get; init; } }",
             "public class U",
             "{",

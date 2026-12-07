@@ -446,6 +446,57 @@ public class SemanticReplaceEngine
     }
 
     /// <summary>
+    /// A member without an initializer started as false, so its inverted replacement has to start as true.
+    /// <paramref name="initializer"/> is the text insertion that does that (null: the declaration stays as it is); the return value
+    /// names the instances the declaration cannot cover (null: none).
+    /// </summary>
+    private static DefaultValueGap? AssessDefaultValue(ISymbol symbol, SyntaxNode declaration, bool hasInitializer, out TextChange? initializer)
+    {
+        initializer = null;
+        var isStructInstance = !symbol.IsStatic && symbol.ContainingType.TypeKind == TypeKind.Struct;
+        var isThreadStatic = symbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.ThreadStaticAttribute");
+
+        // Where "= true" would go. A positional record parameter gets none: every constructor call has to pass an argument.
+        TextChange? candidate = declaration switch
+        {
+            VariableDeclaratorSyntax field => new TextChange(new TextSpan(field.Identifier.Span.End, 0), " = true"),
+            PropertyDeclarationSyntax { AccessorList: { } accessors } when accessors.Accessors.All(a => a.Body is null && a.ExpressionBody is null)
+                => new TextChange(new TextSpan(accessors.CloseBraceToken.Span.End, 0), " = true;"),
+            _ => null
+        };
+
+        if (!hasInitializer && candidate is not null)
+        {
+            if (symbol.IsExtern || symbol is IFieldSymbol { RefKind: not RefKind.None })
+            {
+                return DefaultValueGap.InitializerNotAllowed;
+            }
+
+            if (isThreadStatic)
+            {
+                return DefaultValueGap.ThreadStatic;
+            }
+
+            // A struct takes an instance initializer only from C# 10 and only when it declares a constructor (CS8983).
+            if (isStructInstance
+                && (((CSharpParseOptions)declaration.SyntaxTree.Options).LanguageVersion < LanguageVersion.CSharp10
+                    || symbol.ContainingType.InstanceConstructors.All(c => c.IsImplicitlyDeclared)))
+            {
+                return DefaultValueGap.StructWithoutConstructor;
+            }
+
+            initializer = candidate;
+        }
+
+        if (isThreadStatic)
+        {
+            return DefaultValueGap.ThreadStatic;
+        }
+
+        return isStructInstance ? DefaultValueGap.StructDefaultInstance : null;
+    }
+
+    /// <summary>
     /// Finds every reference to a bool property/field, classifies each by role, and returns the sites plus the text edits that
     /// rename the symbol and flip its polarity. Nothing is applied here: the caller applies Edits per file.
     /// </summary>
@@ -483,8 +534,9 @@ public class SemanticReplaceEngine
         var aliasRetarget = symbol is IPropertySymbol aliasProperty && IsAliasRetarget(aliasProperty, newName);
         var aliasDeclaration = symbol.DeclaringSyntaxReferences[0];
 
-        // The declaration: rename the identifier, and flip the initializer if there is one.
-        // TODO: invertBoolean on a member with no initializer keeps default false, so the rewritten !NewName reads start as true.
+        // The declaration: rename the identifier, and flip the initializer if there is one. Without one the member started as
+        // false, so its inverted replacement gets "= true" where the declaration allows it.
+        // TODO: a static member read by an earlier static initializer is still false at that read, so the negated read sees true.
         if (!aliasRetarget)
         {
             var declarationTree = aliasDeclaration.SyntaxTree;
@@ -492,14 +544,19 @@ public class SemanticReplaceEngine
             var declarationDocument = solution.GetDocument(declarationTree);
             var declarationPath = declarationDocument is null ? declaration.FilePath : declarationDocument.FilePath ?? declarationDocument.Name;
             var declarationLine = declarationText.Lines.GetLinePosition(declaration.IdentifierSpan.Start).Line + 1;
-            var declarationSpan = declaration.InitializerValueSpan is { } initializerSpan
-                ? TextSpan.FromBounds(declaration.IdentifierSpan.Start, initializerSpan.End)
-                : declaration.IdentifierSpan;
+            var gap = AssessDefaultValue(symbol, aliasDeclaration.GetSyntax(cancellationToken), declaration.InitializerValueSpan is not null, out var addedInitializer);
+            var declarationEnd = declaration.InitializerValueSpan?.End ?? addedInitializer?.Span.End ?? declaration.IdentifierSpan.End;
+            var declarationSpan = TextSpan.FromBounds(declaration.IdentifierSpan.Start, declarationEnd);
             var declarationSite = collection.AddSite(declarationPath, declarationLine, declarationSpan, SemanticReplaceRole.DeclarationInitializer, declarationText);
+            declarationSite.DefaultValueGap = gap;
             collection.AddEdit(declarationSite, declarationPath, declaration.IdentifierSpan, newName, declarationLine);
             if (declaration.InitializerValueSpan is { } valueSpan)
             {
                 collection.Writes.Add(new PendingWrite(declarationSite, valueSpan, declarationText.ToString(valueSpan), declarationLine));
+            }
+            else if (addedInitializer is { } insertion)
+            {
+                collection.AddEdit(declarationSite, declarationPath, insertion.Span, insertion.NewText!, declarationLine);
             }
         }
 
@@ -737,6 +794,11 @@ public class SemanticReplaceEngine
         }
 
         public string? UnsupportedReason
+        {
+            get; set;
+        }
+
+        public DefaultValueGap? DefaultValueGap
         {
             get; set;
         }
@@ -1224,7 +1286,7 @@ public class SemanticReplaceEngine
                         ? site.Span.Contains(e.Edit.Span)
                         : site.Span.Start < e.Edit.Span.Start && e.Edit.Span.Start < site.Span.End)))
             .Select(e => e.Edit);
-        return new SemanticReplaceSite(site.FilePath, site.Line, site.Role, site.Before, ApplyToFragment(site.Before, site.Span.Start, relevant), null);
+        return new SemanticReplaceSite(site.FilePath, site.Line, site.Role, site.Before, ApplyToFragment(site.Before, site.Span.Start, relevant), null, site.DefaultValueGap);
     }
 
     /// <summary>

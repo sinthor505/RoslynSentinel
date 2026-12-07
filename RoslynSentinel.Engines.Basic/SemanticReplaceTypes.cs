@@ -31,14 +31,37 @@ public enum SemanticReplaceRole
     NullForgiving
 }
 
+/// <summary>
+/// Why an inverted bool member can still start with the wrong value: the old member started as false in this case, and its
+/// replacement does too, so the negated reads see true (invertBoolean).
+/// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+public enum DefaultValueGap
+{
+    /// <summary>Instance member of a struct: default(S), array elements and a new S() that runs no declared constructor skip the initializer.</summary>
+    StructDefaultInstance,
+
+    /// <summary>Instance member of a struct that cannot take an initializer (no declared constructor, or C# below 10); the declaration was not changed.</summary>
+    StructWithoutConstructor,
+
+    /// <summary>[ThreadStatic] field: an initializer runs on one thread only; a missing one was not added.</summary>
+    ThreadStatic,
+
+    /// <summary>The declaration cannot carry an initializer (ref field, extern property); the declaration was not changed.</summary>
+    InitializerNotAllowed
+}
+
 /// <summary>Describes one reference site that will be or was rewritten by a semantic find-replace operation.</summary>
+/// <param name="DefaultValueGap">Set only on an invertBoolean declaration site whose default value is not fully preserved.</param>
 public record SemanticReplaceSite(
     string FilePath,
     int Line,
     SemanticReplaceRole Role,
     string Before,
     string After,
-    string? UnsupportedReason
+    string? UnsupportedReason,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    DefaultValueGap? DefaultValueGap = null
 );
 /// <summary>
 /// One text edit produced while collecting sites: replace <paramref name="Span"/> (offsets in the ORIGINAL text of the

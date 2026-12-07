@@ -73,7 +73,7 @@ public class Usage
         Assert.That(rows, Has.Count.EqualTo(4), "declaration + 3 usages");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(rows[0], Is.EqualTo((3, (int)SemanticReplaceRole.DeclarationInitializer, "IsSuccess", "HasError", (System.Text.Json.Nodes.JsonNode?)null)));
+            Assert.That(rows[0], Is.EqualTo((3, (int)SemanticReplaceRole.DeclarationInitializer, "IsSuccess { get; set; }", "HasError { get; set; } = true;", (System.Text.Json.Nodes.JsonNode?)null)));
             Assert.That(rows[1], Is.EqualTo((11, (int)SemanticReplaceRole.Read, "_c.IsSuccess", "!_c.HasError", (System.Text.Json.Nodes.JsonNode?)null)));
             Assert.That(rows[2], Is.EqualTo((13, (int)SemanticReplaceRole.NegatedRead, "!_c.IsSuccess", "_c.HasError", (System.Text.Json.Nodes.JsonNode?)null)));
             Assert.That(rows[3], Is.EqualTo((14, (int)SemanticReplaceRole.WriteLiteral, "_c.IsSuccess = false", "_c.HasError = true", (System.Text.Json.Nodes.JsonNode?)null)));
@@ -138,7 +138,7 @@ public class Usage
         // Verify file content changed on disk
         var diskContent = File.ReadAllText(targetFile);
         var expected = originalContent
-            .Replace("public bool IsSuccess", "public bool HasError")
+            .Replace("public bool IsSuccess { get; set; }", "public bool HasError { get; set; } = true;")
             .Replace("if (_c.IsSuccess)", "if (!_c.HasError)")
             .Replace("_c.IsSuccess = false;", "_c.HasError = true;");
         Assert.That(diskContent, Is.EqualTo(expected));
@@ -279,6 +279,30 @@ public class Usage
             .Replace("var x = !_c.IsSuccess;", "var x = _c.IsError;")
             .Replace("_c.IsSuccess = false;", "_c.IsError = true;");
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(expected));
+    }
+
+    [Test]
+    [Description("A struct without a constructor cannot take the initializer: apply still compiles and the result carries the typed gap")]
+    public async Task SemanticFindReplace_StructWithoutConstructor_AppliesAndReportsDefaultValueGap()
+    {
+        var originalContent = @"public struct S
+{
+    public bool IsSuccess;
+}";
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, originalContent));
+        var tools = BuildTools(workspace.Manager);
+
+        var result = await tools.SemanticFindReplaceTool(
+            new ToolCallReason("testing default value gap"),
+            SemanticReplaceOperation.invertBoolean,
+            "F:S.IsSuccess",
+            newName: "HasError",
+            mode: SemanticReplaceMode.apply);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var site = System.Text.Json.JsonSerializer.SerializeToNode(result.SuccessData)!["sites"]!.AsArray().Single()!;
+        Assert.That(site["DefaultValueGap"]!.GetValue<string>(), Is.EqualTo(nameof(DefaultValueGap.StructWithoutConstructor)));
+        Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent.Replace("IsSuccess", "HasError")));
     }
 
     private const string FixtureRelativePath = "ContosoOrders.Core/SemanticFindReplaceFixture.cs";
