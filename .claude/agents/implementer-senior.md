@@ -96,8 +96,8 @@ about it, and build/test status. If you're escalating further, say so explicitly
 
 ## Deferred issues
 
-When you notice an issue or defer a fix, leave `// TODO <brief issue statement>` at the spot in the code
+When you notice an issue or defer a fix, leave `// TODO: <brief issue statement>` at the spot in the code
 (via `ReplaceSnippet`/`Member`, no approval needed) and name it in your report; do not only mention it
 in prose. `Search` a file for `TODO` before editing it. Prefer a staged change (new member, old
-`[Obsolete("Use X")]`, `// TODO` for remaining callers) over holding the task. See CLAUDE.md
+`[Obsolete("Use X")]`, `// TODO:` for remaining callers) over holding the task. See CLAUDE.md
 "Deferred issues".

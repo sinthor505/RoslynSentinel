@@ -77,7 +77,7 @@ will touch (the hook counts only the paths under `Files:` and cannot know the re
   nothing references it. Prefer this over any "everything at once" change; it is what makes each slice
   fit a tier. See `docs/current/proposals/proposal_parallel_change_deprecated_wrappers.md`.
 - **Skeleton first for new code.** New types/members that reference each other land first as one
-  compile-green skeleton (final signatures, `throw new NotImplementedException(); // TODO implement`
+  compile-green skeleton (final signatures, `throw new NotImplementedException(); // TODO: implement`
   bodies). Validation rejects only introduced errors, so body slices, callers and tests then run in any
   order and pair on disjoint files. Brief the skeleton signatures as fixed; a slice that needs one
   changed replies `RESCOPE:`. Detail: `plan-writer` skill, section 2.

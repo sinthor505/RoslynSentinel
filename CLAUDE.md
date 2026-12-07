@@ -25,7 +25,7 @@ checks it; the `tidy-guidance` skill cleans up and promotes memory entries).
 
 - **Approval before editing.** Confirm the approach (a short summary) before any edit, even an obvious
   one; re-confirm if scope shifts. Reading and diagnosis need none; minor incidental finds (typo,
-  off-by-one) need no separate round. Inline `// TODO` markers (below) need none at all.
+  off-by-one) need no separate round. Inline `// TODO:` markers (below) need none at all.
 - Batch small edits onto one subagent and resume it with `SendMessage` rather than one agent per item.
 - Report a finished subagent in a few lines (changed, built/passed, decisions needed); flag high-token
   work before starting it.
@@ -40,12 +40,12 @@ checks it; the `tidy-guidance` skill cleans up and promotes memory entries).
 
 ## Deferred issues (no approval needed)
 
-- On noticing an issue or deferring a fix, leave `// TODO <brief issue statement>` at the spot in the
-  code, append one line to `docs/current/INBOX.md` at once (format in its header) and name it in your
+- On noticing an issue or deferring a fix, leave `// TODO: <brief issue statement>` (the colon puts it in
+  the Visual Studio Task List) at the spot in the code, append one line to `docs/current/INBOX.md` at once (format in its header) and name it in your
   report. The code is the source of truth; `.md` files drift and miss what
   another plan or session already flagged. `Search` a file for `TODO` before editing it.
 - Never hold work for all-or-nothing completion: new member beside the old, old `[Obsolete("Use X")]`,
-  `// TODO` for the remaining callers, finish in slices. CS0618 warnings during a migration are expected.
+  `// TODO:` for the remaining callers, finish in slices. CS0618 warnings during a migration are expected.
 
 ## Shell
 

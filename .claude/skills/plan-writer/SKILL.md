@@ -37,7 +37,7 @@ template and checklists in `docs/current/references/reference_splitting_function
 
 When the plan adds new types or members that reference each other, Step 1 lands them as a skeleton in
 one compile-green write: types, fields, properties, and every method with its final signature and a
-body of `throw new NotImplementedException(); // TODO implement (Step <n>)`. The server rejects only
+body of `throw new NotImplementedException(); // TODO: implement (Step <n>)`. The server rejects only
 errors an edit introduces, so once the skeleton is in, bodies, callers and tests can be written in any
 order and in parallel lanes, with no co-dependent edit ordering.
 

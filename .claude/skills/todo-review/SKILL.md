@@ -22,7 +22,7 @@ Read `docs/current/TODO.md` yourself and add three more sources:
 - the "Deferred decisions" sections of earlier `.claude/handoff/*_todo_punchlist_*.progress.md` and
   `*overnight*.progress.md` trackers (skip entries already answered in a later review record).
 
-Not `// TODO` comments in code (too many; a sweep of their own). Show a numbered list, one sentence
+Not `// TODO:` comments in code (too many; a sweep of their own). Show a numbered list, one sentence
 per item, grouped by what blocks it: **Suspected stale / Needs decision / Needs design /
 Under-specified (no clear "done") / Already actionable**. Give each its TODO.md line or source path.
 Existing `[READY]` items go under Already actionable unless something has changed.

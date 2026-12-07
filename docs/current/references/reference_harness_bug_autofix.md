@@ -12,7 +12,7 @@ defect or corrupt an eval run. Consult this before editing support code you were
 
 1. **Record.** Append the issue to `docs/current/INBOX.md` at once (CLAUDE.md, Deferred issues).
 2. **Investigate.** If the cause is not already evident, dispatch `explore-tier2` (read-only) with the
-   symptom and evidence. If the bug does not block current work, a code `// TODO` plus the INBOX line is
+   symptom and evidence. If the bug does not block current work, a code `// TODO:` plus the INBOX line is
    enough; stop there.
 3. **Auto-fix** only when every criterion below holds. Otherwise go to step 4.
    - The root cause is confirmed with evidence (`file:line`, quoted error, run output), not a hypothesis.

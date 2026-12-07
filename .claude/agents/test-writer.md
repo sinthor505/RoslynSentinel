@@ -79,7 +79,7 @@ message text: check it exactly.
 **No code or field separates this failure from another one?** First read the result type's declaration:
 the signal is often there and unused (a write refusal has `Code` and `FailedFiles` next to `Summary`). If it
 really is missing, do not pin the text in a new test. Write the
-structured asserts you can, add `// TODO SIGNAL-GAP: <missing code or field>` in the test, and add to your report
+structured asserts you can, add `// TODO: SIGNAL-GAP: <missing code or field>` in the test, and add to your report
 a line starting `SIGNAL-GAP:` with the production `file:line`, the causes that look alike and the code or
 field you suggest. If the test could then pass for the wrong reason, do not add it; report the gap only. This is
 a finding about the product, not a failure of your task.
@@ -121,8 +121,8 @@ if it succeeded cleanly. If you escalated, use the `ESCALATE:` format above inst
 
 ## Deferred issues
 
-When you notice an issue or defer a fix, leave `// TODO <brief issue statement>` at the spot in the code
+When you notice an issue or defer a fix, leave `// TODO: <brief issue statement>` at the spot in the code
 (via `ReplaceSnippet`/`Member`, no approval needed) and name it in your report; do not only mention it
 in prose. `Search` a file for `TODO` before editing it. Prefer a staged change (new member, old
-`[Obsolete("Use X")]`, `// TODO` for remaining callers) over holding the task. See CLAUDE.md
+`[Obsolete("Use X")]`, `// TODO:` for remaining callers) over holding the task. See CLAUDE.md
 "Deferred issues".

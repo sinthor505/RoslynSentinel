@@ -92,7 +92,7 @@ Status values: `TODO` / `WIP` / `DONE (hash)` / `PARTIAL (what is left)` / `DEFE
     after the batch)
   - commit each finished slice with `Git` scope `listed`,
     the skill's message rule and the `Co-Authored-By` trailer; never push
-  - leave `// TODO` markers per CLAUDE.md; defer anything needing design or owner judgement and keep
+  - leave `// TODO:` markers per CLAUDE.md; defer anything needing design or owner judgement and keep
     going; do not edit the tracker
   - final report, at most 15 lines: per item `#n STATUS (hash) - one line`, new TODOs, owner
     questions with a recommendation, tests run and result

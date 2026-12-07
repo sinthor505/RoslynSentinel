@@ -97,7 +97,7 @@ done, the actual size by the same scale (slices dispatched, senior needed, sessi
 - A step blocked by a deferred decision or a blocker: continue with steps that do not depend on it;
   stop when only dependent steps remain.
 - A step that turns out larger than the review said: split it into compile-green slices (new member
-  beside the old, `[Obsolete]`, `// TODO` for the rest, per CLAUDE.md) rather than one big dispatch;
+  beside the old, `[Obsolete]`, `// TODO:` for the rest, per CLAUDE.md) rather than one big dispatch;
   note the split in the plan.
 
 ## 6. Close

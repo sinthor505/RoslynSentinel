@@ -33,7 +33,7 @@ Run mode: <Batched | Direct - why>.
        output shape) and schedule text-neutral slices first, so a hold (another plan's A/B baseline, a review)
        does not idle the run. Name any cross-plan baseline dependency in Risks.
      - New types/members that reference each other: Step 1 is a compile-green contract skeleton (final signatures,
-       `throw new NotImplementedException(); // TODO implement (Step n)` bodies); the last step finds no stubs left.
+       `throw new NotImplementedException(); // TODO: implement (Step n)` bodies); the last step finds no stubs left.
      Checks before handing over (verified names, tier sizing, lane per slice): the plan-writer skill. -->
 
 ### Step 1 - <name>
