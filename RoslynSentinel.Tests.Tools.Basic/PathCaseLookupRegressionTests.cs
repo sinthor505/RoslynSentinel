@@ -66,8 +66,8 @@ public class PathCaseLookupRegressionTests
     private const string CoreStatusFile = "ContosoOrders.Core/OrderStatus.cs";
 
     // The read-only and refused-before-write tests need no MSBuild load: the lookup rules (DocumentLookup) are the same on the fake.
-    // The tests that write, and the two-spellings batch (it succeeds on the fake instead of being rejected), keep the real
-    // manager and a solution loaded through a lowercased path.
+    // The tests that write (including the two-spellings batch, where both edits land) and the bare-name/full-path refusal
+    // keep the real manager and a solution loaded through a lowercased path.
     private static SeededContosoOrders CreateInMemory(params (string Path, string Content)[] extraFiles) =>
         SeededContosoOrders.Create(
             [(CoreStatusFile, "namespace ContosoOrders.Core;\r\n\r\npublic enum OrderStatus\r\n{\r\n    Pending = 0,\r\n}\r\n"), .. extraFiles]);

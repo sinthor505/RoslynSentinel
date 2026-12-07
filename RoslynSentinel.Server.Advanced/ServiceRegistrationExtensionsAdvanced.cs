@@ -98,8 +98,8 @@ public static class RoslynSentinelServiceExtensionsAdvanced
 
         // claude-lean: AdvancedRefactoringTools is on demand for all its tools (ChangeSignature and MoveMember are core
         // in CoreRefactoringTools, ToolClassRegistry.ClaudeLeanToolNames), which McpToolsetControlTool may add later.
-        // ToolSurfaceStartupPopulation applies the per-tool allow-list to the startup tools, keeping those tools out of
-        // the startup surface. See the same widening in AddRoslynSentinelToolsBasic.
+        // ToolSurfaceStartupPopulation applies the enabled-name set (ToolSurfaceFilter) to the startup tools, keeping those
+        // tools out of the startup surface. See the same widening in AddRoslynSentinelToolsBasic.
         if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)
             && ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Contains("AdvancedRefactoringTools")
             && !resolvedExcludeTools.Contains("AdvancedRefactoringTools"))

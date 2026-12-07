@@ -15,8 +15,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>
 /// Checks that <c>ConsoleMode.ListTools</c> (the <c>--list-tools</c> manifest, written with <c>full: true</c>) names exactly the
-/// tools a client is served for the same argv: no duplicates, and the same ordinal set of names. Order is not compared, because
-/// <c>ConsoleMode.ExtractToolManifest</c> sorts with a culture-sensitive comparer while the server serves registration order.
+/// tools a client is served for the same argv: no duplicates, and the same names in the same order.
 /// </summary>
 [TestFixture]
 [NonParallelizable] // mutates the process-wide SchemaOptions and ReplaceSnippetOptions and the ROSLYNSENTINEL_* environment
@@ -113,9 +112,9 @@ public class ToolManifestListToolsTests
             Assert.That(writtenNames.GroupBy(n => n, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key),
                 Is.Empty, "manifest names must be unique");
             Assert.That(
-                writtenNames.Order(StringComparer.Ordinal).ToList(),
-                Is.EqualTo(servedNames.Order(StringComparer.Ordinal).ToList()),
-                "the manifest must name exactly the tools the server serves (ordinal set comparison)");
+                writtenNames,
+                Is.EqualTo(servedNames),
+                "the manifest must name exactly the tools the server serves, in the served order");
         }
     }
 }

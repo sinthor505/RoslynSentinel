@@ -135,6 +135,7 @@ public class ServerStatusTools
                     ExposedBy: row?.Origin switch
                     {
                         ToolSurfaceOrigin.Startup => "startup",
+                        // TODO: ToolSet is null for a tool enabled by name (ApplyNames), so this reports a bare "toolset:"
                         ToolSurfaceOrigin.RuntimeToolset => "toolset:" + row!.ToolSet,
                         _ => null,
                     },

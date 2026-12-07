@@ -485,8 +485,8 @@ public static class RoslynSentinelServiceExtensionsBasic
             sp.GetRequiredService<ToolSurfaceFilter>()));
         services.AddHostedService<ToolSurfaceStartup>();
 
-        // Singleton so its cache outlives the transient OptionsFactory. The population reads the ToolAllowList and the
-        // ToolSurfaceStartupRequest singletons from DI, so it is registered once here.
+        // Singleton so one instance serves the transient OptionsFactory. The population takes the ToolRegistry (built once from
+        // the ToolSurfaceStartupRequest singletons) and the ToolSurfaceFilter from DI, so it is registered once here.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<McpServerOptions>, ToolSurfaceStartupPopulation>());
 
         // ServerStatusTools is always selected (ToolClassRegistry.AlwaysOnToolClasses), independent of
@@ -497,8 +497,8 @@ public static class RoslynSentinelServiceExtensionsBasic
         // claude-lean only: McpToolsetControlTool can add any on-demand tool at runtime, and a tool's class is
         // constructed by ActivatorUtilities from the container - so the DEPENDENCIES of those classes (the Service
         // singletons registered by AddRoslynSentinelToolServicesBasic above) must exist even though their tools are not exposed at
-        // startup. The per-tool allow-list already keeps the non-Core tools out of the startup surface
-        // (ToolSurfaceStartupPopulation applies it), so widening the set here registers dependencies only. Rebinding (not mutating) keeps the
+        // startup. The enabled-name set (ToolSurfaceFilter, which ToolSurfaceStartupPopulation applies) already keeps the non-Core
+        // tools out of the startup surface, so widening the set here registers dependencies only. Rebinding (not mutating) keeps the
         // ActiveToolSurface/WriteToolAdviceHelper sets above - what McpServerStatusTool and advice report - exact.
         // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
         // Outside claude-lean (or with ToolsetControlTools excluded) the supported-class set is empty.
@@ -562,8 +562,8 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// <param name="selected">The classes selected for this launch, in tools/list order.</param>
     internal static void AddStartupToolClasses(IServiceCollection services, IReadOnlyList<Type> selected)
     {
-        // tools/list order is request order: the Basic registration's request, then the Advanced one, and within a request
-        // the table order. The population runs after the SDK's own options setup, so these tools follow any the host registered itself.
+        // Request and table order do not set tools/list order: ToolRegistry sorts every requested class by name, then by tool name.
+        // The population runs after the SDK's own options setup, so these tools follow any the host registered itself.
         foreach (var type in selected)
         {
             services.TryAddSingleton(type);

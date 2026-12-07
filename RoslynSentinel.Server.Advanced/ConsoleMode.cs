@@ -52,7 +52,9 @@ public static class ConsoleMode
     /// <summary>
     /// Reads the startup tools from the options' tool collection (the SDK adds the DI-registered tools, the startup
     /// population adds the table-driven ones) minus the controller's runtime-toolset tools, so the output stays the
-    /// startup surface. Falls back to the DI <see cref="McpServerTool"/> instances when no collection exists, and to
+    /// startup surface. Falls back to the DI <see cref="McpServerTool"/> instances when no collection exists.
+    /// Neither branch sorts: the collection enumerates in insertion order, which is the order tools/list serves
+    /// (the table-driven tools arrive in <c>ToolRegistry</c> order: declaring class name, then tool name).
     /// Shared by <see cref="BuildToolManifestFor"/> and <see cref="WriteStartupDump"/> so the two
     /// can never independently drift.
     /// </summary>
@@ -65,18 +67,15 @@ public static class ConsoleMode
             var runtimeNames = new HashSet<string>(
                 services.GetService<ToolSurfaceController>()?.RuntimeToolNames ?? Array.Empty<string>(),
                 StringComparer.Ordinal);
-            // TODO: --list-tools sorts by name, not by the registry order (class name, then tool name; plan_json_toolset_definitions Step 5)
             tools = collection
                 .Select(t => t.ProtocolTool)
                 .Where(t => !runtimeNames.Contains(t.Name))
-                .OrderBy(t => t.Name)
                 .ToList();
         }
         else
         {
             tools = services.GetServices<McpServerTool>()
                 .Select(t => t.ProtocolTool)
-                .OrderBy(t => t.Name)
                 .ToList();
         }
 

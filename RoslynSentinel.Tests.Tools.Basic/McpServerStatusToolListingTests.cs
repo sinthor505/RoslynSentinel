@@ -309,7 +309,8 @@ public class McpServerStatusToolListingTests
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { nameof(TestCategoryTaggingTools) },
             () => new[] { typeof(TestCategoryTaggingTools).Assembly });
-        // TODO: migrate to the names overload: this fixture's controller has no ToolSurfaceFilter (CS0618 until then)
+        // TODO: migrate to the names overload once status can name the exposing toolset for a names switch; today it
+        // would report ExposedBy "toolset:" (CS0618 until then; see the TODO at ExposedBy in ServerStatusTools)
         toolsets.SetEnabled(ToolSetName.testCategories, true);
         controller.Refresh("test");
 
