@@ -189,7 +189,7 @@ ranges, not measured).
 | F2 `DebouncedFileWatcher` | P6 |
 | F3 chokepoint stages, long-method splits | P7, P6 |
 | F4 cleanup (`_sessionHalted`, `AllowExactRestoreWhenWorkspaceStale`) | unchanged, any time |
-| F5 remove `_compilationCache` | unchanged, before P3 |
+| F5 remove `_compilationCache` | done 2026-12-07 |
 | F6 kernel and stateful helpers | P3, P4, P5 |
 | F7 partial files | replaced by P6/P7 helpers; not needed |
 

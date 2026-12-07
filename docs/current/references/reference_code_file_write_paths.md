@@ -94,9 +94,8 @@ In order, the method:
     Multi-file writes that pass the flag include the `ReplaceSnippet`/`ReplaceRange` apply tail, `ApplyDiff` in files format,
     the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyHelper`.
 11. Resyncs the in-memory workspace (`ApplyInMemoryDocumentUpdatesAsync`, bumps `_workspaceVersion`; this call never takes the OS
-    lock, it runs under the one step 7a holds), invalidates the affected projects' compilation-cache entries (or all of them on a
-    full reload), and returns `ApplyChangesResult`. The `finally` then releases the OS write lock (7a) and `_solutionLock`, in that
-    order, and starts the background full reload if one is needed.
+    lock, it runs under the one step 7a holds) and returns `ApplyChangesResult`. The `finally` then releases the OS write lock (7a)
+    and `_solutionLock`, in that order, and starts the background full reload if one is needed.
 
 `FileIoHelper.WriteAllTextAsync` is the low-level primitive. Production callers (checked 2026-11-09): the chokepoint (write and
 rollback restore), `EolFileWriter`, and `ToolTelemetryFlusher` (telemetry JSON, not workspace source).

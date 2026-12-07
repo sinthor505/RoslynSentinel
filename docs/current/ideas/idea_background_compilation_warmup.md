@@ -15,7 +15,7 @@ The first live TypeConsumers call took 44.5 s cold against 20.0 s warm, which ra
 - `PersistentWorkspaceManager.GetCompilationAsync` (`RoslynSentinel.Common/PersistentWorkspaceManager.cs:3947`)
   builds a project's compilation on first request and caches the build task per `ProjectId`. Its doc comment
   says the cache is invalidated only by `ApplyProposedChangesAsync` for exactly the projects a successful
-  write touched (`docs/current/proposals/proposal_compilation_cache.md`). A search of that file for
+  write touched (`docs/current/proposals/closed/proposal_compilation_cache.md`). A search of that file for
   `GetCompilationAsync|WarmUp|Warmup|Prewarm|PreWarm` found no pre-build after `LoadSolution`.
 - Not checked: whether `TypeConsumersEngine` reads compilations through this cache or straight from the
   Roslyn `Solution` (it takes a `Solution` in `AnalyzeSolutionAsync`), and whether other server code warms
@@ -48,4 +48,4 @@ the first `GetDiagnostics`; if the cold penalty is under about 5 s there, option
 
 ## Related
 - `docs/current/plans/plan_type_consumers_tool.md` (Step 19 timing row and action table)
-- `docs/current/proposals/proposal_compilation_cache.md` (the existing per-project cache and its invalidation)
+- `docs/current/proposals/closed/proposal_compilation_cache.md` (the per-project cache, since removed)

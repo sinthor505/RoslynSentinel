@@ -225,9 +225,9 @@ The static core already expands to transitively dependent projects (`ValidationE
 via `GetProjectDependencyGraph`), and the flush-gate check (b) covers every project touched by the
 *whole* stage, not just the most recent edit -- as the stage grows across several files this
 recompiles a growing dependency closure on every call, which is exactly the cost
-`proposal_compilation_cache.md` exists to address. The two proposals are complementary: this one
-increases how often full-project compilation runs, and the cache proposal is what keeps that
-affordable.
+`closed/proposal_compilation_cache.md` was meant to address. That proposal is superseded (cache
+removed), so this one increases how often full-project compilation runs with no server-side cache
+behind it.
 
 ## Tool-level entry point: `ValidateAndApplyHelper.ValidateAndApplyAsync`
 
@@ -306,8 +306,8 @@ specific look when this is implemented, not assumed away.
 - A green flush is all-or-nothing (decision 3), so an incidental compiling midpoint of an unrelated,
   still-in-progress edit can bundle into one flush/undo unit with edits the model considers separate.
 - Per-call cost of the flush-gate compile grows with stage size (see "Two validation comparisons per
-  call" above); `proposal_compilation_cache.md` is the relevant mitigation, not built into this
-  proposal.
+  call" above); no server-side compilation cache exists (`closed/proposal_compilation_cache.md`,
+  superseded).
 - More drift-detection surface area, and a known drift false-positive issue that may get worse (see
   "Drift interaction" above).
 
@@ -357,11 +357,10 @@ specific look when this is implemented, not assumed away.
   `ApplyProposedChangesAsync`" above) -- a ledger-blocked file must not become stageable just because
   staging relocates where validation happens. The ledger doc's own ledger-file discrepancy (proposed-
   but-actually-implemented) is worth a correction pass on that document independent of this one.
-- **`proposal_compilation_cache.md`**: the flush-gate comparison (decision 2) and the growing per-call
-  dependency-closure recompilation this proposal introduces (see "Two validation comparisons per
-  call") both make compilation cost matter more than it does today. Complementary, not overlapping --
-  this proposal does not depend on the cache landing first, but the cache's value increases if staging
-  ships.
+- **`closed/proposal_compilation_cache.md`** (superseded, cache removed): the flush-gate comparison
+  (decision 2) and the growing per-call dependency-closure recompilation this proposal introduces (see
+  "Two validation comparisons per call") both make compilation cost matter more than it does today.
+  This proposal does not depend on a cache.
 - **`ReplaceSnippet`'s `action: apply` escape hatch** and the bypass-budget idea considered and
   dropped by the (now superseded) non-blocking validation proposal are both candidates for removal if
   this proposal ships, since both exist to let a model push a change past per-call validation for a

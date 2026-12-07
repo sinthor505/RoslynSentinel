@@ -32,6 +32,17 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### Per-project Compilation cache (PersistentWorkspaceManager.GetCompilationAsync)
+- Removed: 2026-12-07
+- Was: `RoslynSentinel.Common/PersistentWorkspaceManager.cs` (`_compilationCache`, `GetCompilationAsync` and the
+  invalidation sites), `RoslynSentinel.Common/IWorkspaceReader.cs` (`GetCompilationAsync`),
+  `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`
+- Did: cached one `Task<Compilation>` per `ProjectId`, so concurrent callers shared one build, and dropped the
+  entries of the projects a write touched (all entries on a workspace swap).
+- Why removed: no production caller; engines call Roslyn's `Project.GetCompilationAsync` on the `Solution`.
+- Bring back if: callers need a compilation that outlives the `Solution` snapshot they read it from.
+- Last commit containing it: 74a780f8
+
 ### ServerBinaryStaleness.ParseUncommittedStatus and ParseGitLog
 - Removed: 2026-12-07
 - Was: `RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs`

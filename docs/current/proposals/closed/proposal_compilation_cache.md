@@ -1,5 +1,7 @@
 # A per-project Compilation cache
 
+**Status:** SUPERSEDED 2026-12-07. The cache was built but never got a production reader (engines call Roslyn's `Project.GetCompilationAsync`), so it was removed (follow-up F5 of `plan_split_persistent_workspace_manager`; see `docs/current/references/reference_removed_code.md`).
+
 ## Motivation
 
 Every semantic (`ISymbol`/`Compilation`-based) lookup in the codebase today appears to rebuild the
@@ -115,14 +117,6 @@ This document does not itself propose or design:
   `docs/current/proposals/proposal_universal_symbol_resolver.md`; this document is scoped purely to
   `Compilation`-level caching and its dependency on the read chokepoint's `ReadSource` model, not to
   what calls into it or what shape the results take.
-
-## Status
-
-Design proposal only -- not implemented. No caching code exists anywhere in the codebase today (every
-`Compilation` request rebuilds from scratch, per Motivation above). Explicitly **blocked on**
-`docs/current/design/design_read_chokepoint.md` landing and being substantially swept, not merely related to
-it -- see "Hard dependency" above for why building this early would be a correctness mistake, not
-just a sequencing inconvenience.
 
 ## Relationship to other proposals
 

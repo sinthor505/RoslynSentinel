@@ -60,14 +60,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private volatile bool _sessionHalted;
     private volatile bool _disposed = false;
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
-    // Per-project Compilation cache (docs/current/proposals/proposal_compilation_cache.md). Invalidated
-    // lazily for exactly the project(s) touched by a successful ApplyProposedChangesAsync write;
-    // never invalidated eagerly and never scoped solution-wide. Both ReadSource values are unified
-    // today (see GetSolutionAsync), same as everywhere else in this class -- the split becomes real
-    // once staged writes exist. Keyed by Task, not Compilation, so concurrent callers for the same
-    // uncached project await the same in-flight build instead of racing separate ones.
-    // TODO: _compilationCache has no production readers (GetCompilationAsync callers: 0); see docs/current/INBOX.md
-    private readonly ConcurrentDictionary<ProjectId, Task<Compilation>> _compilationCache = new();
     // _internalChanges/_externalChanges are the older path-key + ~5s-freshness-window
     // self-write-suppression mechanism (see OnFileSystemChanged). _knownFileHashes (below) is a
     // newer, content-based check layered IN FRONT of this one, not a replacement -> deliberately,
@@ -1771,7 +1763,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (docId != null)
             {
                 CurrentSolution = CurrentSolution!.RemoveDocument(docId);
-                _compilationCache.TryRemove(docId.ProjectId, out _);
             }
         }
         finally
@@ -1867,9 +1858,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     public void SetTestSolution(Solution solution)
     {
         CurrentSolution = solution;
-        // A forced solution swap can reuse ProjectIds from a prior test's solution -> clear
-        // rather than risk a stale or mismatched cached Compilation leaking between tests.
-        _compilationCache.Clear();
     }
 
     private string? _testSolutionRoot;
@@ -2566,27 +2554,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     {
                         Interlocked.Increment(ref _workspaceVersion);
                     }
-
-                    // Compilation cache invalidation (docs/current/proposals/proposal_compilation_cache.md):
-                    // a full reload replaces CurrentSolution wholesale, so every cached entry is
-                    // stale regardless of which files changed -> clear the whole cache rather than
-                    // trying to map succeeded paths against a solution that's about to be swapped
-                    // out from under this method. Otherwise, invalidate exactly the project(s) the
-                    // just-applied write touched -- nothing broader.
-                    if (needsFullReload)
-                    {
-                        _compilationCache.Clear();
-                    }
-                    else if (CurrentSolution is { } postWriteSolution)
-                    {
-                        foreach (var filePath in succeeded)
-                        {
-                            foreach (var documentId in postWriteSolution.GetDocumentIdsWithFilePath(filePath))
-                            {
-                                _compilationCache.TryRemove(documentId.ProjectId, out _);
-                            }
-                        }
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -3253,8 +3220,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _workspace = newWorkspace;
         CurrentSolution = newSolution;
 
-        // ProjectIds are not stable across a full workspace recreation, so cached Compilations are unusable.
-        _compilationCache.Clear();
         _warmup?.OnWorkspaceSwapped();
 
         _lastLoadedAt = DateTime.UtcNow;
@@ -3597,39 +3562,4 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly ToolCallRateLimiter _rateLimiter = new();
 
     private readonly SymbolResolver _symbolResolver;
-
-    /// <summary>
-    /// <see cref="IWorkspaceReader"/> implementation. Serves a cached <see cref="Compilation"/> for
-    /// <paramref name="projectId"/> when one exists; otherwise builds it once and caches the build
-    /// task so concurrent callers for the same project await the same build rather than racing
-    /// separate ones. Invalidated only by <see cref="ApplyProposedChangesAsync"/> for exactly the
-    /// project(s) a successful write touched -- see docs/current/proposals/proposal_compilation_cache.md.
-    /// </summary>
-    public async Task<Compilation> GetCompilationAsync(ProjectId projectId, ReadSource source, CancellationToken cancellationToken)
-    {
-        var solution = await GetSolutionAsync(source, cancellationToken);
-        if (solution.GetProject(projectId) is null)
-        {
-            throw new ArgumentException($"No project with id '{projectId}' in the current solution.", nameof(projectId));
-        }
-
-        var buildTask = _compilationCache.GetOrAdd(projectId, static (id, sol) => BuildCompilationAsync(sol, id, CancellationToken.None), solution);
-        try
-        {
-            return await buildTask.WaitAsync(cancellationToken);
-        }
-        catch
-        {
-            // A failed build must not poison the cache for the next caller.
-            _compilationCache.TryRemove(new KeyValuePair<ProjectId, Task<Compilation>>(projectId, buildTask));
-            throw;
-        }
-
-        static async Task<Compilation> BuildCompilationAsync(Solution solution, ProjectId projectId, CancellationToken cancellationToken)
-        {
-            var project = solution.GetProject(projectId)!;
-            return await project.GetCompilationAsync(cancellationToken)
-                ?? throw new InvalidOperationException($"Project '{project.Name}' does not support compilation.");
-        }
-    }
 }

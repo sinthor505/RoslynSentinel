@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Unused compilation cache removed - resolved (2026-12-07)
+
+Per-project Compilation cache on PersistentWorkspaceManager (follow-up F5 of the PWM split; INBOX 2026-11-30 16:30) - no production reader, so the cache, `IWorkspaceReader.GetCompilationAsync` and its implementations were removed - [proposal](proposals/closed/proposal_compilation_cache.md)
+
+Evidence: SUPERSEDED proposal; Build clean on top of 74a780f8
+
 ## Result envelope steps 2-4 - resolved (2026-12-07)
 
 Result envelope steps 2-4, roadmap Phase 4.1e (2026-12-07) - central `workspaceVersion` stamp filter, `Tools.Core` tool-method wrapper piloted on `TypePlacementService`, three refusals with an error code; run `/implement-plan`; effort L - [plan](plans/closed/plan_result_envelope_stamp_wrapper_refusals.md)

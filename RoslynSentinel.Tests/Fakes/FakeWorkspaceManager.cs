@@ -498,15 +498,4 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public string? OpeningChangeId => _ledger.OpeningChangeId;
 
     public int ForceRelease() => _ledger.ForceRelease();
-
-
-
-    public async Task<Compilation> GetCompilationAsync(ProjectId projectId, ReadSource source, CancellationToken cancellationToken)
-    {
-        var solution = await GetCurrentSolutionAsync(cancellationToken);
-        var project = solution.GetProject(projectId)
-            ?? throw new ArgumentException($"No project with id '{projectId}' in the current solution.", nameof(projectId));
-        return await project.GetCompilationAsync(cancellationToken)
-            ?? throw new InvalidOperationException($"Project '{project.Name}' does not support compilation.");
-    }
 }

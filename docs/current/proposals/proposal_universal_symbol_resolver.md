@@ -184,8 +184,8 @@ Semantic lookup is opt-in only. Resolving `ISymbol`s requires a compiled `Compil
 meaningfully more expensive than a syntax scan over one already-parsed file, and not every call site
 has a `Compilation` cheaply available. Forcing every caller to pay that cost just to get back what
 used to be a plain `MethodDeclarationSyntax?` would regress today's common (cheap) case. See
-`docs/current/proposals/proposal_compilation_cache.md` for the companion proposal that would make the
-`includeSemantic: true` path cheap to call repeatedly, once it exists.
+`docs/current/proposals/closed/proposal_compilation_cache.md` (superseded, cache removed) for the companion
+proposal that aimed to make the `includeSemantic: true` path cheap to call repeatedly.
 
 ### 4. Hard requirements
 
@@ -367,9 +367,8 @@ still-open bug.
   migration section (6) rather than tracked separately.
 - `docs/current/design/design_read_chokepoint.md` -- migration-pattern precedent (obsolete-then-sweep
   staging) this proposal mirrors.
-- `docs/current/proposals/proposal_compilation_cache.md` -- companion proposal that makes this proposal's
-  `includeSemantic: true` path cheap to call repeatedly; independent designs, see that doc's
-  Relationship section for the exact dependency shape.
+- `docs/current/proposals/closed/proposal_compilation_cache.md` -- companion proposal (superseded, cache
+  removed) for making this proposal's `includeSemantic: true` path cheap to call repeatedly.
 - `docs/current/blockers/blocking_error_member_replace_interface_notfound.md` -- originating,
   now-fixed incident.
 - `docs/current/blockers/closed/blocking_error_member_remove_false_not_found.md` -- third
