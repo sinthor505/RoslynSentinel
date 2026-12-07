@@ -8,6 +8,18 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Implementer offload tripwire ignores unechoed changedFiles (punchlist #23) - resolved (2026-12-07)
+
+Implementer offload tripwire fires on apply tools' stored changedFiles (2026-12-05) - small responses stop an implementer (.claude/agents/implementer.md:79, implementer-sweep.md:58); effort S
+
+Evidence: .claude/agents/implementer.md, implementer-sweep.md; owner approved 2026-12-07
+
+## CLAUDE.md sibling-project rule reworded (punchlist #22) - resolved (2026-12-07)
+
+CLAUDE.md "sibling projects cannot see each other" is too broad (2026-11-30) - Advanced projects reference Basic ones; reword as one-way within the 40 bytes spare; effort S
+
+Evidence: CLAUDE.md Architecture section; owner approved 2026-12-07; checked Engines.Advanced and Tools.Advanced csproj references
+
 ## Background compilation warm-up after LoadSolution - resolved (2026-12-07)
 
 Background compilation warm-up after LoadSolution (2026-11-30) - staged pass (compilations, then per-tree semantic models) in Engines.Core with an `IWorkspaceWarmup` hook in the manager, depth/reload/debounce startup settings and a `McpServerStatus` field; measured in a spike: first TypeConsumers walk 33 s to 16 s, first Search references 7.2 s to about 4 s; Steps 1-11 built and tested, Step 12 A/B done (keep `models` as default depth: first TypeConsumers 40.3 s off, 35.7 s compilations, 19.4 s models); remaining: the reload experiment (running since 2026-11-30, see the review item below) - [plan](plans/plan_background_compilation_warmup.md)

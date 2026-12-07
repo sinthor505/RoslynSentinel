@@ -171,8 +171,8 @@ source and fix the map.
   `Engines.Core` references only `Common`. Engines hold Roslyn logic with no MCP types; Tools
   hold `[McpServerToolType]` classes; Basic `*Service` classes live in `Services.Basic`; Server is hosting/DI only. `AgentLoop` references only `Common`;
   `Utilities.PlanStepRunner` references only `Common`, `Git` and `AgentLoop`.
-- **Sibling projects cannot see each other** (`Tools.Advanced` not `Tools.Basic`; `Engines.Basic` not
-  `Engines.Advanced`). Shared engine logic goes to `Engines.Core`,
+- **Basic never references Advanced, nor `Tools.Advanced` `Tools.Basic`** (`Engines.Advanced` does
+  see `Engines.Basic`). Shared engine logic goes to `Engines.Core`,
   never to `Common`; `Common` keeps result/MCP plumbing. Advanced is additive, not a fork: verify with `scripts/build.ps1 -Flavor Solution`.
 - **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**; tool classes are
   discovered by reflection and every tool is registered, filtered by the active toolset (JSON files in

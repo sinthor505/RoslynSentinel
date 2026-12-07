@@ -55,8 +55,9 @@ Build() builds without touching the shared bin/ | RunTest(scope: project, scopeN
 
 Tripwires - stop and reply `RESCOPE:` (what is done, what is left, build clean) on any of: a file touched
 that is not in the brief's `Files:`/`Call sites:` lists, more tool calls than `Limits:` allows, or a tool
-result larger than the brief's own call-site list offloaded to `GetLargeResult`. Finish or cleanly back
-out the in-flight edit first; never leave a half-applied sweep.
+result larger than the brief's own call-site list offloaded to `GetLargeResult` (an apply tool's unechoed
+`changedFiles` list stored under `largeResult.resultId` does not count). Finish or cleanly back out the
+in-flight edit first; never leave a half-applied sweep.
 
 ## Tool gaps and migration-first
 

@@ -77,8 +77,9 @@ about 100k tokens, so measure instead of guessing. Before editing:
 While working, the same limits apply as tripwires. Stop and report `RESCOPE:` (with what is done and
 what is left, build state clean) if you hit any of: the `Limits:` tool-call count without finishing,
 one file more than `Limits:` allows, or any tool result offloaded to `GetLargeResult` (a sign the output
-is too big for you). Finish or cleanly back out the in-flight edit first; never leave a half-applied
-change.
+is too big for you). An apply tool's unechoed `changedFiles` list stored under `largeResult.resultId` is
+not an offload and does not trip this. Finish or cleanly back out the in-flight edit first; never leave a
+half-applied change.
 
 ## Tool gaps and large changes: report, do not brute-force
 
