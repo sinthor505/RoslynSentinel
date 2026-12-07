@@ -125,7 +125,7 @@ public class GitCommitTrailerTests
         Assert.That(Git("log", "-1", "--format=%s", "HEAD"), Is.EqualTo(ForeignSubject),
             "precondition: the post-commit hook must have moved HEAD onto a foreign commit, or this test proves nothing.");
 
-    private GitEngine NewGitImpl() =>
+    private GitEngine NewGitEngine() =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") });
 
     // ----- on / off -----
@@ -216,7 +216,7 @@ public class GitCommitTrailerTests
 
         var commit = await CommitAsync("own commit", paths: "a.txt");
 
-        var viaSummary = await NewGitImpl().DeriveNewCommitHashAsync(_repoDir, $"[master {commit.CommitHash[..7]}] own commit\n", before, amend: false, CancellationToken.None);
+        var viaSummary = await NewGitEngine().DeriveNewCommitHashAsync(_repoDir, $"[master {commit.CommitHash[..7]}] own commit\n", before, amend: false, CancellationToken.None);
         Assert.That(commit.CommitHash, Is.EqualTo(viaSummary));
     }
 
@@ -399,8 +399,8 @@ public class GitCommitTrailerTests
         Git("commit", "-m", "merge resolution");
         var merge = Git("rev-parse", "HEAD");
 
-        var withMergeHead = await NewGitImpl().DeriveNewCommitHashAsync(_repoDir, "no summary", headBefore, amend: false, mergeHead, CancellationToken.None);
-        var withoutMergeHead = await NewGitImpl().DeriveNewCommitHashAsync(_repoDir, "no summary", headBefore, amend: false, mergeHead: null, CancellationToken.None);
+        var withMergeHead = await NewGitEngine().DeriveNewCommitHashAsync(_repoDir, "no summary", headBefore, amend: false, mergeHead, CancellationToken.None);
+        var withoutMergeHead = await NewGitEngine().DeriveNewCommitHashAsync(_repoDir, "no summary", headBefore, amend: false, mergeHead: null, CancellationToken.None);
 
         Assert.That(withMergeHead, Is.EqualTo(merge));
         Assert.That(withoutMergeHead, Is.Empty, "a merge commit has two parents, so it is not provable without MERGE_HEAD.");

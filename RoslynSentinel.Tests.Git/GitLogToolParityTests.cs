@@ -59,11 +59,11 @@ public class GitLogToolParityTests
 
     // ---- helpers ----
 
-    private static GitEngine Impl(IGitReader reader) =>
+    private static GitEngine EngineWith(IGitReader reader) =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
 
     private static Task<GitLogResult> LogWith(IGitReader reader, string gitRoot, int count, string? refName, string? paths, string? pickaxe = null, bool pickaxeRegex = false, bool follow = false, bool nameOnly = false) =>
-        Impl(reader).LogAsync(gitRoot, count, refName, paths, pickaxe, pickaxeRegex, follow, CancellationToken.None, nameOnly);
+        EngineWith(reader).LogAsync(gitRoot, count, refName, paths, pickaxe, pickaxeRegex, follow, CancellationToken.None, nameOnly);
 
     /// <summary>Runs log through the libgit2-only and the CLI-only reader, asserts identical DTOs and returns the CLI-backed one.</summary>
     private static async Task<GitLogResult> BothBackendsAsync(string gitRoot, int count = 20, string? refName = null, string? paths = null)
@@ -812,7 +812,7 @@ public class GitLogToolParityTests
         Write(worktree, "w.txt", "w\n");
         Commit(worktree, "only in worktree\n");
 
-        var worktreeRoot = Impl(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
+        var worktreeRoot = EngineWith(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
         Assert.That(worktreeRoot, Is.Not.Null, error);
         var inWorktree = await BothBackendsAsync(worktreeRoot!);
         var inWorktreePath = await BothBackendsAsync(worktreeRoot!, paths: "w.txt");

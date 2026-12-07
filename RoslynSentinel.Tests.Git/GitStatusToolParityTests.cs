@@ -56,7 +56,7 @@ public class GitStatusToolParityTests
 
     // ---- helpers ----
 
-    private static GitEngine Impl(IGitReader reader) =>
+    private static GitEngine EngineWith(IGitReader reader) =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
 
     private static void Write(string directory, string relativePath, string content)
@@ -82,8 +82,8 @@ public class GitStatusToolParityTests
     /// </summary>
     private static async Task<GitStatusResult> BothBackendsAsync(string gitRoot, int maxEntries = GitEngine.DefaultStatusMaxEntries)
     {
-        var lib = await Impl(new Libgit2GitReader()).StatusAsync(gitRoot, maxEntries, CancellationToken.None);
-        var cli = await Impl(new CliGitReader()).StatusAsync(gitRoot, maxEntries, CancellationToken.None);
+        var lib = await EngineWith(new Libgit2GitReader()).StatusAsync(gitRoot, maxEntries, CancellationToken.None);
+        var cli = await EngineWith(new CliGitReader()).StatusAsync(gitRoot, maxEntries, CancellationToken.None);
         var libJson = JsonSerializer.Serialize(lib);
         var cliJson = JsonSerializer.Serialize(cli);
         Assert.That(libJson, Is.EqualTo(cliJson), $"libgit2-backed status differs from the CLI-backed status.\nlibgit2: {libJson}\ncli:     {cliJson}");
@@ -409,7 +409,7 @@ public class GitStatusToolParityTests
         Write(worktree, "only-in-worktree.txt", "w\n");
 
         // The primary checkout stays clean; the worktree is the one with changes, found the way repoPath is: through TryGetGitRoot.
-        var worktreeRoot = Impl(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
+        var worktreeRoot = EngineWith(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
         Assert.That(worktreeRoot, Is.Not.Null, error);
         var inWorktree = await BothBackendsAsync(worktreeRoot!);
         var inPrimary = await BothBackendsAsync(_repo);
@@ -503,8 +503,8 @@ public class GitStatusToolParityTests
 
         // libgit2 reports git add -N as added-and-modified where git says " A" and cannot tell them apart, so it declines.
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
-        var viaComposite = await Impl(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
-        var viaCli = await Impl(new CliGitReader()).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
+        var viaComposite = await EngineWith(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
+        var viaCli = await EngineWith(new CliGitReader()).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -562,8 +562,8 @@ public class GitStatusToolParityTests
         Write(_repo, "lib/dirty.txt", "untracked inside the submodule\n");
 
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
-        var viaComposite = await Impl(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
-        var viaCli = await Impl(new CliGitReader()).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
+        var viaComposite = await EngineWith(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
+        var viaCli = await EngineWith(new CliGitReader()).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -586,7 +586,7 @@ public class GitStatusToolParityTests
 
         // The same composite shape production uses (GitReaders.Default), on a private instance so parallel fixtures cannot move its counters.
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
-        var result = await Impl(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
+        var result = await EngineWith(composite).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

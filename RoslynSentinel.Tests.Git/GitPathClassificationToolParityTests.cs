@@ -59,7 +59,7 @@ public class GitPathClassificationToolParityTests
 
     // ---- helpers ----
 
-    private static GitEngine Impl(IGitReader reader) =>
+    private static GitEngine EngineWith(IGitReader reader) =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
 
     private static void Write(string directory, string relativePath, string content)
@@ -82,8 +82,8 @@ public class GitPathClassificationToolParityTests
     /// <summary>Hunks (read-only) through the libgit2-only and the CLI-only reader; asserts identical DTOs and returns the CLI-backed JSON.</summary>
     private static async Task<string> HunksBothAsync(string gitRoot, params string[] paths)
     {
-        var lib = Serialize(await Impl(new Libgit2GitReader()).HunksAsync(gitRoot, Json(paths), 20, CancellationToken.None));
-        var cli = Serialize(await Impl(new CliGitReader()).HunksAsync(gitRoot, Json(paths), 20, CancellationToken.None));
+        var lib = Serialize(await EngineWith(new Libgit2GitReader()).HunksAsync(gitRoot, Json(paths), 20, CancellationToken.None));
+        var cli = Serialize(await EngineWith(new CliGitReader()).HunksAsync(gitRoot, Json(paths), 20, CancellationToken.None));
         Assert.That(lib, Is.EqualTo(cli), $"libgit2-backed hunks differs from the CLI-backed one for [{string.Join(", ", paths)}].\nlibgit2: {lib}\ncli:     {cli}");
         return cli;
     }
@@ -94,9 +94,9 @@ public class GitPathClassificationToolParityTests
     /// </summary>
     private async Task<string> StageBothAsync(params string[] paths)
     {
-        var lib = Serialize(await Impl(new Libgit2GitReader()).StageAsync(_repo, GitStageScope.listed, Json(paths), CancellationToken.None));
+        var lib = Serialize(await EngineWith(new Libgit2GitReader()).StageAsync(_repo, GitStageScope.listed, Json(paths), CancellationToken.None));
         RunGitRaw(_repo, "reset", "--quiet");
-        var cli = Serialize(await Impl(new CliGitReader()).StageAsync(_repo, GitStageScope.listed, Json(paths), CancellationToken.None));
+        var cli = Serialize(await EngineWith(new CliGitReader()).StageAsync(_repo, GitStageScope.listed, Json(paths), CancellationToken.None));
         RunGitRaw(_repo, "reset", "--quiet");
         Assert.That(lib, Is.EqualTo(cli), $"libgit2-backed stage differs from the CLI-backed one for [{string.Join(", ", paths)}].\nlibgit2: {lib}\ncli:     {cli}");
         return cli;
@@ -214,7 +214,7 @@ public class GitPathClassificationToolParityTests
         Write(worktree, "only-wt.txt", "w\n");
         RunGit(worktree, "add", "only-wt.txt");
 
-        var worktreeRoot = Impl(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
+        var worktreeRoot = EngineWith(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
         Assert.That(worktreeRoot, Is.Not.Null, error);
 
         var json = await HunksBothAsync(worktreeRoot!, "a.txt");
@@ -276,9 +276,9 @@ public class GitPathClassificationToolParityTests
 
         // ValidateRepoRoot (in the tool) refuses ".." and absolute paths before classification; "./a.txt" and "dir//b.txt" reach it.
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
-        var viaComposite = Serialize(await Impl(composite).StageAsync(_repo, GitStageScope.listed, Json(["./a.txt"]), CancellationToken.None));
+        var viaComposite = Serialize(await EngineWith(composite).StageAsync(_repo, GitStageScope.listed, Json(["./a.txt"]), CancellationToken.None));
         RunGitRaw(_repo, "reset", "--quiet");
-        var viaCli = Serialize(await Impl(new CliGitReader()).StageAsync(_repo, GitStageScope.listed, Json(["./a.txt"]), CancellationToken.None));
+        var viaCli = Serialize(await EngineWith(new CliGitReader()).StageAsync(_repo, GitStageScope.listed, Json(["./a.txt"]), CancellationToken.None));
         RunGitRaw(_repo, "reset", "--quiet");
 
         Assert.That(viaComposite, Is.EqualTo(viaCli));
@@ -528,7 +528,7 @@ public class GitPathClassificationToolParityTests
         Write(_repo, "debug.log", "ignored\n");
 
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
-        var impl = Impl(composite);
+        var impl = EngineWith(composite);
         var hunks = await impl.HunksAsync(_repo, Json(["a.txt"]), 20, CancellationToken.None);
         var staged = await impl.StageAsync(_repo, GitStageScope.listed, Json(["a.txt", "new.txt"]), CancellationToken.None);
         RunGitRaw(_repo, "reset", "--quiet");

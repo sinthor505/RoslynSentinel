@@ -61,7 +61,7 @@ public class GitDiffShowToolParityTests
 
     // ---- helpers ----
 
-    private static GitEngine Impl(IGitReader reader) =>
+    private static GitEngine EngineWith(IGitReader reader) =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
 
     private static string Serialize<T>(T value) => JsonSerializer.Serialize(value);
@@ -117,10 +117,10 @@ public class GitDiffShowToolParityTests
     }
 
     private static Task<GitDiffResult> Diff(IGitReader reader, string root, string target, string? paths, bool nameOnly = true, bool stat = false) =>
-        Impl(reader).DiffAsync(root, target, paths, 65536, nameOnly, stat, CancellationToken.None);
+        EngineWith(reader).DiffAsync(root, target, paths, 65536, nameOnly, stat, CancellationToken.None);
 
     private static Task<GitShowResult> Show(IGitReader reader, string root, string target, string? paths = null, bool nameOnly = true, bool stat = false) =>
-        Impl(reader).ShowAsync(root, target, paths, 65536, nameOnly, stat, CancellationToken.None);
+        EngineWith(reader).ShowAsync(root, target, paths, 65536, nameOnly, stat, CancellationToken.None);
 
     /// <summary>Diff through the libgit2-only and the CLI-only reader; asserts identical DTOs and returns the CLI-backed result.</summary>
     private static async Task<GitDiffResult> DiffBothAsync(string root, string target, string? paths = null, bool nameOnly = true)

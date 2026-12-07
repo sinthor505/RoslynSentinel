@@ -57,7 +57,7 @@ public class GitRefListToolParityTests
 
     // ---- helpers ----
 
-    private static GitEngine Impl(IGitReader reader) =>
+    private static GitEngine EngineWith(IGitReader reader) =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
 
     private static string Serialize<T>(T value) => JsonSerializer.Serialize(value);
@@ -120,8 +120,8 @@ public class GitRefListToolParityTests
     /// <summary>Branch list through the libgit2-only and the CLI-only reader; asserts identical DTOs and returns the CLI-backed result.</summary>
     private static async Task<GitBranchResult> BranchesBothAsync(string gitRoot)
     {
-        var lib = await Impl(new Libgit2GitReader()).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
-        var cli = await Impl(new CliGitReader()).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
+        var lib = await EngineWith(new Libgit2GitReader()).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
+        var cli = await EngineWith(new CliGitReader()).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
         Assert.That(Serialize(lib), Is.EqualTo(Serialize(cli)), $"libgit2-backed branch list differs from the CLI-backed one.\nlibgit2: {Serialize(lib)}\ncli:     {Serialize(cli)}");
         return cli;
     }
@@ -130,8 +130,8 @@ public class GitRefListToolParityTests
     private static async Task<GitBranchResult> BranchesCliRoutedAsync(string gitRoot)
     {
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
-        var viaComposite = await Impl(composite).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
-        var viaCli = await Impl(new CliGitReader()).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
+        var viaComposite = await EngineWith(composite).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
+        var viaCli = await EngineWith(new CliGitReader()).BranchAsync(gitRoot, null, null, false, CancellationToken.None);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(composite.LastBackend, Is.EqualTo(GitReaderBackend.Cli), "libgit2 should have declined this case (reason: " + composite.FirstFallbackReason + ")");
@@ -145,7 +145,7 @@ public class GitRefListToolParityTests
     }
 
     private static Task<GitStashResult> StashList(IGitReader reader, string gitRoot, int count = 50) =>
-        Impl(reader).StashAsync(gitRoot, GitAction.list, null, false, null, null, count, CancellationToken.None);
+        EngineWith(reader).StashAsync(gitRoot, GitAction.list, null, false, null, null, count, CancellationToken.None);
 
     private static async Task<GitStashResult> StashesBothAsync(string gitRoot, int count = 50)
     {
@@ -371,11 +371,11 @@ public class GitRefListToolParityTests
 
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
         var libgit2Before = composite.Libgit2Count;
-        var impl = Impl(composite);
+        var impl = EngineWith(composite);
         var stashViaComposite = await StashList(composite, _repo);
         var logViaComposite = await impl.LogAsync(_repo, 20, null, null, null, false, false, CancellationToken.None);
         var stashViaCli = await StashList(new CliGitReader(), _repo);
-        var logViaCli = await Impl(new CliGitReader()).LogAsync(_repo, 20, null, null, null, false, false, CancellationToken.None);
+        var logViaCli = await EngineWith(new CliGitReader()).LogAsync(_repo, 20, null, null, null, false, false, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -453,10 +453,10 @@ public class GitRefListToolParityTests
         CommitBaseline();
         PushStash("to apply", includeUntracked: true);
 
-        var lib = Serialize(await Impl(new Libgit2GitReader()).StashAsync(_repo, GitAction.apply, null, false, null, 0, 20, CancellationToken.None));
+        var lib = Serialize(await EngineWith(new Libgit2GitReader()).StashAsync(_repo, GitAction.apply, null, false, null, 0, 20, CancellationToken.None));
         RunGit(_repo, "checkout", "--quiet", "--", ".");
         RunGit(_repo, "clean", "--quiet", "-fd");
-        var cli = Serialize(await Impl(new CliGitReader()).StashAsync(_repo, GitAction.apply, null, false, null, 0, 20, CancellationToken.None));
+        var cli = Serialize(await EngineWith(new CliGitReader()).StashAsync(_repo, GitAction.apply, null, false, null, 0, 20, CancellationToken.None));
 
         Assert.That(lib, Is.EqualTo(cli), $"libgit2-backed apply differs from the CLI-backed one.\nlibgit2: {lib}\ncli:     {cli}");
         Assert.That(cli, Does.Contain("\"Error\":null"));
@@ -470,7 +470,7 @@ public class GitRefListToolParityTests
         CommitBaseline();
         RunGit(_repo, "branch", "feature/x");
         var composite = new FallbackGitReader(new Libgit2GitReader(), new CliGitReader(), _ => { });
-        var impl = Impl(composite);
+        var impl = EngineWith(composite);
 
         var branches = await impl.BranchAsync(_repo, null, null, false, CancellationToken.None);
         var emptyStashes = await impl.StashAsync(_repo, GitAction.list, null, false, null, null, 20, CancellationToken.None);

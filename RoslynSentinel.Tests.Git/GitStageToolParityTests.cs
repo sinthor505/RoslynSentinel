@@ -57,7 +57,7 @@ public class GitStageToolParityTests
 
     // ---- helpers ----
 
-    private static GitEngine Impl(IGitReader reader) =>
+    private static GitEngine EngineWith(IGitReader reader) =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
 
     private static FallbackGitReader Composite() => new(new Libgit2GitReader(), new CliGitReader(), _ => { });
@@ -138,10 +138,10 @@ public class GitStageToolParityTests
         var libDir = locate(NewRepo(arrange, autocrlf));
         var compositeDir = locate(NewRepo(arrange, autocrlf));
 
-        var cli = await run(Impl(new CliGitReader()), cliDir);
-        var lib = await run(Impl(new Libgit2GitReader()), libDir);
+        var cli = await run(EngineWith(new CliGitReader()), cliDir);
+        var lib = await run(EngineWith(new Libgit2GitReader()), libDir);
         var composite = Composite();
-        var viaComposite = await run(Impl(composite), compositeDir);
+        var viaComposite = await run(EngineWith(composite), compositeDir);
 
         using (Assert.EnterMultipleScope())
         {
@@ -176,9 +176,9 @@ public class GitStageToolParityTests
         Assert.That(thrown!.Message, Does.Contain(reasonFragment));
         Assert.That(File.ReadAllBytes(Path.Combine(GitDirectory(compositeDir), "index")), Is.EqualTo(before), "a decline must leave the index byte-identical");
 
-        var cli = await run(Impl(new CliGitReader()), cliDir);
+        var cli = await run(EngineWith(new CliGitReader()), cliDir);
         var composite = Composite();
-        var viaComposite = await run(Impl(composite), compositeDir);
+        var viaComposite = await run(EngineWith(composite), compositeDir);
 
         using (Assert.EnterMultipleScope())
         {
@@ -943,9 +943,9 @@ public class GitStageToolParityTests
         // decline, never a LibGit2SharpException failure (GitReaderEnvironmentTests probes every reader method on a split index).
         var cliDir = NewRepo(repo => SplitIndex(repo));
         var compositeDir = NewRepo(repo => SplitIndex(repo));
-        var cli = await Impl(new CliGitReader()).StageAsync(cliDir, GitStageScope.all, null, CancellationToken.None);
+        var cli = await EngineWith(new CliGitReader()).StageAsync(cliDir, GitStageScope.all, null, CancellationToken.None);
         var composite = Composite();
-        var viaComposite = await Impl(composite).StageAsync(compositeDir, GitStageScope.all, null, CancellationToken.None);
+        var viaComposite = await EngineWith(composite).StageAsync(compositeDir, GitStageScope.all, null, CancellationToken.None);
 
         Assert.That(Serialize(viaComposite), Is.EqualTo(Serialize(cli)));
         Assert.That(composite.DeclineCount, Is.GreaterThan(0));
@@ -1132,11 +1132,11 @@ public class GitStageToolParityTests
         Assert.That(Assert.Throws<NotSupportedException>(() => new Libgit2GitReader().UnstagePaths(repo, ["a.txt"], Timeout, CancellationToken.None))!.Message, Does.Contain("index.lock"));
 
         // Through the tool: the composite's answer is exactly what the CLI-only reader says on the same repository (git's own message).
-        var cli = await Impl(new CliGitReader()).StageAsync(repo, GitStageScope.listed, Json("a.txt", "new.txt"), CancellationToken.None);
+        var cli = await EngineWith(new CliGitReader()).StageAsync(repo, GitStageScope.listed, Json("a.txt", "new.txt"), CancellationToken.None);
         var composite = Composite();
-        var viaComposite = await Impl(composite).StageAsync(repo, GitStageScope.listed, Json("a.txt", "new.txt"), CancellationToken.None);
-        var unstageCli = await Impl(new CliGitReader()).UnstageAsync(repo, Json("a.txt"), CancellationToken.None);
-        var unstageComposite = await Impl(Composite()).UnstageAsync(repo, Json("a.txt"), CancellationToken.None);
+        var viaComposite = await EngineWith(composite).StageAsync(repo, GitStageScope.listed, Json("a.txt", "new.txt"), CancellationToken.None);
+        var unstageCli = await EngineWith(new CliGitReader()).UnstageAsync(repo, Json("a.txt"), CancellationToken.None);
+        var unstageComposite = await EngineWith(Composite()).UnstageAsync(repo, Json("a.txt"), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -1154,7 +1154,7 @@ public class GitStageToolParityTests
         // Once the lock is gone libgit2 serves the same call.
         File.Delete(lockFile);
         var served = Composite();
-        var result = await Impl(served).StageAsync(repo, GitStageScope.listed, Json("a.txt", "new.txt"), CancellationToken.None);
+        var result = await EngineWith(served).StageAsync(repo, GitStageScope.listed, Json("a.txt", "new.txt"), CancellationToken.None);
         Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(served.CliFallbackCount, Is.Zero, served.FirstFallbackReason);
         Assert.That(served.DeclineCount, Is.Zero, served.LastDeclineReason);

@@ -58,7 +58,7 @@ public class GitCommitRoutePinRatchetTests
         return result;
     }
 
-    private static bool CommitsThroughGitImpl(string text) =>
+    private static bool CommitsThroughGitEngine(string text) =>
         text.Contains(CommitMarkerA, StringComparison.Ordinal) || text.Contains(CommitMarkerB, StringComparison.Ordinal);
 
     private static bool PinsOrInitsRoute(string text) =>
@@ -67,13 +67,13 @@ public class GitCommitRoutePinRatchetTests
         || text.Contains(PinMarkerC, StringComparison.Ordinal);
 
     [Test]
-    public void EveryTestSourceThatCommitsThroughGitImpl_PinsTheRouteOrCallsInitRepo()
+    public void EveryTestSourceThatCommitsThroughGitEngine_PinsTheRouteOrCallsInitRepo()
     {
         var offenders = new List<string>();
         foreach (var (relativePath, text) in ReadTestSources())
         {
             if (Path.GetFileName(relativePath) == ThisFileName
-                || !CommitsThroughGitImpl(text)
+                || !CommitsThroughGitEngine(text)
                 || PinsOrInitsRoute(text)
                 || CommitRouteAllowlist.ContainsKey(relativePath))
             {
@@ -94,7 +94,7 @@ public class GitCommitRoutePinRatchetTests
     public void CommittingScan_FindsAtLeastFiveCommittingSources()
     {
         var sources = ReadTestSources();
-        var committing = sources.Count(source => Path.GetFileName(source.RelativePath) != ThisFileName && CommitsThroughGitImpl(source.Text));
+        var committing = sources.Count(source => Path.GetFileName(source.RelativePath) != ThisFileName && CommitsThroughGitEngine(source.Text));
 
         Assert.That(
             committing,

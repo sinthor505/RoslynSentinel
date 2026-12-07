@@ -261,7 +261,7 @@ public class GitCommitHashRaceTests
 
     // ----- fallback rules (summary line unusable) -----
 
-    private GitEngine NewGitImpl() =>
+    private GitEngine NewGitEngine() =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") });
 
     private string[] HeadWithParents() =>
@@ -276,7 +276,7 @@ public class GitCommitHashRaceTests
         Git("add", "-A");
         Git("commit", "-m", "ours");
 
-        var hash = await NewGitImpl().DeriveNewCommitHashAsync(_repoDir, "no summary line here\n", before, amend: false, CancellationToken.None);
+        var hash = await NewGitEngine().DeriveNewCommitHashAsync(_repoDir, "no summary line here\n", before, amend: false, CancellationToken.None);
 
         Assert.That(hash, Is.EqualTo(Git("rev-parse", "HEAD")));
     }
@@ -291,7 +291,7 @@ public class GitCommitHashRaceTests
         Git("commit", "-m", "ours");
 
         // 0000000 names no object: rev-parse --verify fails, so the parent-chain fallback decides.
-        var hash = await NewGitImpl().DeriveNewCommitHashAsync(_repoDir, "[master 0000000] ours\n", before, amend: false, CancellationToken.None);
+        var hash = await NewGitEngine().DeriveNewCommitHashAsync(_repoDir, "[master 0000000] ours\n", before, amend: false, CancellationToken.None);
 
         Assert.That(hash, Is.EqualTo(Git("rev-parse", "HEAD")));
     }
@@ -306,7 +306,7 @@ public class GitCommitHashRaceTests
         Git("commit", "-m", "ours");
         Git("commit", "--allow-empty", "-m", ForeignSubject);
 
-        var hash = await NewGitImpl().DeriveNewCommitHashAsync(_repoDir, "no summary line here\n", before, amend: false, CancellationToken.None);
+        var hash = await NewGitEngine().DeriveNewCommitHashAsync(_repoDir, "no summary line here\n", before, amend: false, CancellationToken.None);
 
         Assert.That(hash, Is.Empty, "HEAD is not provably ours, so no hash is claimed.");
     }
@@ -317,7 +317,7 @@ public class GitCommitHashRaceTests
         NewRepo(withInitialCommit: true);
         var before = HeadWithParents();
 
-        var hash = await NewGitImpl().DeriveNewCommitHashAsync(_repoDir, "no summary line here\n", before, amend: false, CancellationToken.None);
+        var hash = await NewGitEngine().DeriveNewCommitHashAsync(_repoDir, "no summary line here\n", before, amend: false, CancellationToken.None);
 
         Assert.That(hash, Is.Empty, "HEAD did not change, so it is not a new commit.");
     }

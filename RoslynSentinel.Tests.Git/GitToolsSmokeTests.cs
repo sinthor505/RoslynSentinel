@@ -426,9 +426,9 @@ public class GitToolsSmokeTests
         try
         {
             using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(outsideDir, "Fake.sln") };
-            var gitImpl = new GitEngine(workspaceManager, NullLogger<GitEngine>.Instance);
+            var gitEngine = new GitEngine(workspaceManager, NullLogger<GitEngine>.Instance);
 
-            var root = gitImpl.TryGetGitRoot(out var error, out _);
+            var root = gitEngine.TryGetGitRoot(out var error, out _);
 
             Assert.That(root, Is.Null);
             Assert.That(error, Does.Contain("not inside a git repository"));

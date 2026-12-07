@@ -54,7 +54,7 @@ public class GitCommitUntrackedParityTests
 
     private static FallbackGitReader Composite() => new(new Libgit2GitReader(), new CliGitReader(), _ => { });
 
-    private static GitEngine Impl(IGitReader reader) =>
+    private static GitEngine EngineWith(IGitReader reader) =>
         new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
 
     private static void Write(string directory, string relativePath, string content) =>
@@ -210,7 +210,7 @@ public class GitCommitUntrackedParityTests
             named[RunGit(before, "rev-parse", "HEAD")] = "before";
         }
 
-        var result = await Impl(reader).CommitAsync(directory, message, scope, paths, amend: false, CancellationToken.None);
+        var result = await EngineWith(reader).CommitAsync(directory, message, scope, paths, amend: false, CancellationToken.None);
         var facts = result.IsError ? "no hash" : GitCommitReadsParityTests.Facts(directory, result.CommitHash, named);
         return (GitCommitReadsParityTests.CommitJson(result), facts, IndexState(directory), result.IsError);
     }
@@ -324,9 +324,9 @@ public class GitCommitUntrackedParityTests
         File.WriteAllText(lockFile, "held by someone else");
         var indexBefore = File.ReadAllBytes(indexFile);
 
-        var viaCli = await Impl(new CliGitReader()).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
+        var viaCli = await EngineWith(new CliGitReader()).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
         var composite = Composite();
-        var viaComposite = await Impl(composite).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
+        var viaComposite = await EngineWith(composite).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -344,7 +344,7 @@ public class GitCommitUntrackedParityTests
         // Once the lock is gone libgit2 serves the whole call.
         File.Delete(lockFile);
         var served = Composite();
-        var result = await Impl(served).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
+        var result = await EngineWith(served).CommitAsync(repo, "locked", GitStageScope.listed, "new.txt", amend: false, CancellationToken.None);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False, result.Error);
