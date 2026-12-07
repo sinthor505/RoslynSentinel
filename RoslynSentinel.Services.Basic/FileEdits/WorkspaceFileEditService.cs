@@ -1396,7 +1396,7 @@ public class WorkspaceFileEditService
         var baselineSolution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var rewrites = await RenameLifter.RewrittenLinePairsAsync(
             baselineSolution, plan.Changes.Where(kv => !candidateChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value), cancellationToken);
-        var lifted = await _workspaceManager.ApplyProposedChangesAsync(plan.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        var lifted = await _workspaceManager.ApplyProposedChangesAsync(plan.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         // TODO the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites
         var rewrittenLines = plan.DescribeRewrittenLines();
         // Batch G R3 T2: the model blamed the rename for errors that came from the other text of its edit. When no remaining error sits in a file the
@@ -1619,7 +1619,7 @@ public class WorkspaceFileEditService
     {
         var snippetChanges = initialChanges;
         var liftSpans = editedSpans;
-        var result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        var result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         // TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)
         if (WriteRefusal.TryMap(toolName, result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
             return new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = true, ErrorData = refusal };

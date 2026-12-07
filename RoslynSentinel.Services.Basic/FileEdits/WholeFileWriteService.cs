@@ -1233,7 +1233,7 @@ public class WholeFileWriteService
                         normalizedChanges[changeTargetPath] = normalizedContent;
                     }
 
-                    var result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                    var result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                     IReadOnlyList<Finding>? nearMissFindings = null;

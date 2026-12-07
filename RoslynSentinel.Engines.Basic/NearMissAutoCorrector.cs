@@ -72,7 +72,7 @@ public static class NearMissAutoCorrector
             if (correction is not null && correction.SpansExplainCorrectedText(proposedChanges))
             {
                 var applied = await workspaceManager.ApplyProposedChangesAsync(
-                    correction.CorrectedChanges, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: staleReadPolicy);
+                    correction.CorrectedChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: staleReadPolicy);
                 if (!applied.IsError)
                 {
                     foreach (var substitution in correction.Substitutions)

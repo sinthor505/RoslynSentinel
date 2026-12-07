@@ -1,24 +1,31 @@
+using System.Text.Json.Serialization;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
 
 /// <summary>
-/// Maps a write-chokepoint refusal (<see cref="ApplyChangesResult.RefusalCode"/>) to the structured
-/// <see cref="ResultError"/> a tool returns, so every write tool words the same refusal the same way.
+/// Maps a failed write (a write-chokepoint refusal, <see cref="ApplyChangesResult.RefusalCode"/>, or a failed disk write) to the structured
+/// <see cref="ResultError"/> a tool returns, so every write tool words the same refusal the same way. A refusal keeps its own code; a failed write with no refusal code is ToolErrorCode.WriteFailed.
 /// </summary>
 public static class WriteRefusal
 {
     /// <summary>
-    /// Maps a refused write to its <see cref="ResultError"/>. Returns false, with <paramref name="error"/> null, for any code not mapped here.
+    /// Maps a refused write to its <see cref="ResultError"/>. Returns false, with <paramref name="error"/> null, only for a result that is not an error or is a compile-gate rejection (<see cref="ApplyChangesResult.IsCompileRejection"/>). Every other failed write maps: a refusal keeps its own code, and a write with no refusal code maps to ToolErrorCode.WriteFailed.
     /// When <paramref name="ledger"/> is given (see <see cref="LedgerOf(IEditAttributionLedgerProvider)"/>), a StaleRead message names the last writer of each failed file; without it the message is unchanged.
     /// </summary>
     public static bool TryMap(string toolName, ApplyChangesResult result, out ResultError error, EditAttributionLedger? ledger = null)
     {
         error = null!;
-        if (!result.IsError || result.RefusalCode is null)
+        if (!result.IsError || result.IsCompileRejection)
         {
             return false;
+        }
+
+        if (result.RefusalCode is null)
+        {
+            error = WriteFailedError(toolName, result);
+            return true;
         }
 
         switch (result.RefusalCode)
@@ -33,7 +40,8 @@ public static class WriteRefusal
                 error = WriteLockBusyError(toolName, result);
                 return true;
             default:
-                return false;
+                error = new ResultError(result.RefusalCode, $"{toolName}: {result.Summary}");
+                return true;
         }
     }
 
@@ -102,4 +110,65 @@ public static class WriteRefusal
     {
         return new ResultError(ToolErrorCode.WriteLockBusy, $"{toolName}: {result.Summary}");
     }
+
+    /// <summary>
+    /// Builds the WriteFailed error for a failed write with no refusal code. StructuredDetail lists each file's state:
+    /// not written (with its reason), changed and not restored, or written. No-op files are not listed.
+    /// </summary>
+    private static ResultError WriteFailedError(string toolName, ApplyChangesResult result)
+    {
+        var entries = new List<WriteFailureFile>();
+        foreach (var failed in result.FailedFiles)
+        {
+            entries.Add(new WriteFailureFile(failed.Key.ToString(), WriteFailureFileState.NotWritten, failed.Value));
+        }
+
+        foreach (var path in result.RollbackFailedFiles ?? [])
+        {
+            entries.Add(new WriteFailureFile(path, WriteFailureFileState.NotRestored, null));
+        }
+
+        var noOp = result.NoOpFiles ?? new List<string>();
+        foreach (var path in result.SucceededFiles.Where(p => !noOp.Contains(p)))
+        {
+            entries.Add(new WriteFailureFile(path, WriteFailureFileState.Written, null));
+        }
+
+        var notWritten = entries.Where(e => e.State == WriteFailureFileState.NotWritten).ToList();
+        var count = notWritten.Count;
+        var list = count == 0
+            ? "(no file names reported)"
+            : string.Join("; ", notWritten.Take(MaxListedFiles).Select(e => $"{e.FilePath} ({e.Detail})"))
+              + (count > MaxListedFiles ? $"; and {count - MaxListedFiles} more" : string.Empty);
+        var notRestored = entries.Where(e => e.State == WriteFailureFileState.NotRestored).Select(e => e.FilePath).ToList();
+        var written = entries.Where(e => e.State == WriteFailureFileState.Written).Select(e => e.FilePath).ToList();
+        var tail = notRestored.Count > 0
+            ? $" These files were changed and could not be restored: {string.Join(", ", notRestored)}."
+            : written.Count > 0
+                ? $" These files were written: {string.Join(", ", written)}."
+                : " Nothing was written.";
+        IReadOnlyList<object> structuredDetail = entries.Cast<object>().ToList();
+        var message = $"{toolName}: {count} file(s) could not be changed on disk: {list}.{tail}";
+        return new ResultError(ToolErrorCode.WriteFailed, message, StructuredDetail: structuredDetail);
+    }
 }
+
+/// <summary>The state of one file a failed write left behind on disk.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum WriteFailureFileState
+{
+    /// <summary>The write did not reach the file; it still holds its previous content.</summary>
+    NotWritten,
+
+    /// <summary>The file was written and the call failed, so it stays changed.</summary>
+    Written,
+
+    /// <summary>The file was changed and the rollback that should have restored it failed.</summary>
+    NotRestored
+}
+
+/// <summary>One file a failed write left in a state the caller must know about.</summary>
+/// <param name="FilePath">The file, as the write reported it.</param>
+/// <param name="State">Whether the file was not written, was written, or could not be restored.</param>
+/// <param name="Detail">The reason the write failed for this file, or null when there is none.</param>
+public sealed record WriteFailureFile(string FilePath, WriteFailureFileState State, string? Detail);

@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
@@ -148,14 +149,14 @@ public class WriteRefusalTests
     }
 
     [Test]
-    public void UnmappedRefusalCode_ReturnsFalseAndNullError()
+    public void OtherRefusalCode_KeepsItsCode()
     {
         var result = Refused(ToolErrorCode.EolChangeRefused, true, FileNamed(1));
 
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
-        Assert.That(mapped, Is.False);
-        Assert.That(error, Is.Null);
+        Assert.That(mapped, Is.True);
+        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.EolChangeRefused));
     }
 
     [Test]
@@ -170,9 +171,73 @@ public class WriteRefusalTests
     }
 
     [Test]
-    public void ErrorWithoutRefusalCode_ReturnsFalseAndNullError()
+    public void FailedWrite_IsWriteFailedWithTypedFiles()
     {
-        var result = Refused(null, true, FileNamed(1));
+        const string reason = "access denied";
+        var file = FileNamed(1);
+        var result = new ApplyChangesResult(
+            IsError: true,
+            SucceededFiles: new List<string>(),
+            FailedFiles: new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(file)] = reason },
+            Summary: "write failed");
+
+        var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
+
+        Assert.That(mapped, Is.True);
+        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.WriteFailed));
+        Assert.That(error.StructuredDetail, Is.Not.Null);
+        var entry = error.StructuredDetail!.Cast<WriteFailureFile>().Single();
+        Assert.That(entry.FilePath, Is.EqualTo(new FilePathWrapper(file).ToString()));
+        Assert.That(entry.State, Is.EqualTo(WriteFailureFileState.NotWritten));
+        Assert.That(entry.Detail, Is.EqualTo(reason));
+    }
+
+    [Test]
+    public void FailedWrite_FilesLeftChanged_AreTyped()
+    {
+        var rollbackFailed = FileNamed(1);
+        var written = FileNamed(2);
+        var noOp = FileNamed(3);
+        var result = new ApplyChangesResult(
+            IsError: true,
+            SucceededFiles: new List<string> { written, noOp },
+            FailedFiles: new Dictionary<FilePathWrapper, string>(),
+            Summary: "write failed",
+            NoOpFiles: new List<string> { noOp },
+            RollbackFailedFiles: new List<string> { rollbackFailed });
+
+        var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
+
+        Assert.That(mapped, Is.True);
+        var entries = error.StructuredDetail!.Cast<WriteFailureFile>().ToList();
+        Assert.That(entries, Has.Count.EqualTo(2));
+        Assert.That(entries.Single(e => e.FilePath == rollbackFailed).State, Is.EqualTo(WriteFailureFileState.NotRestored));
+        Assert.That(entries.Single(e => e.FilePath == written).State, Is.EqualTo(WriteFailureFileState.Written));
+        Assert.That(entries.Any(e => e.FilePath == noOp), Is.False);
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void FailedWrite_MessageNamesFileAndReason()
+    {
+        var file = FileNamed(1);
+        var result = new ApplyChangesResult(
+            IsError: true,
+            SucceededFiles: new List<string>(),
+            FailedFiles: new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(file)] = "disk is full" },
+            Summary: "write failed");
+
+        WriteRefusal.TryMap(ToolName, result, out var error);
+
+        Assert.That(error.Message, Does.Contain(file));
+        Assert.That(error.Message, Does.Contain("disk is full"));
+    }
+
+    [Test]
+    public void CompileRejection_ReturnsFalse()
+    {
+        var validation = new DiagnosticReport(true, [new DiagnosticInfo("CS0103", "Error", "m", "C.cs", 1, 1, 1, 2)]);
+        var result = new ApplyChangesResult(true, [], [], "compile gate rejected", ValidationResult: validation);
 
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
