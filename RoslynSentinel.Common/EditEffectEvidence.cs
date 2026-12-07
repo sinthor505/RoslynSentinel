@@ -35,13 +35,13 @@ public static class EditEffectEvidence
     {
         var context = ToolCallContext.Current;
         if (context is not { EditEffects: { } index }
-            || errorCode is not (ToolErrorCode.NotFound or "MethodNotFound" or "FileNotFound"))
+            || errorCode is not (ToolErrorCode.NotFound or ToolErrorCode.MethodNotFound or ToolErrorCode.FileNotFound))
         {
             return [];
         }
 
         string? note = null;
-        if (errorCode == "FileNotFound" && context.TargetFilePath is { } filePath)
+        if (errorCode == ToolErrorCode.FileNotFound && context.TargetFilePath is { } filePath)
         {
             var fileFact = FileFactForCurrentCall();
             if (fileFact is not null)

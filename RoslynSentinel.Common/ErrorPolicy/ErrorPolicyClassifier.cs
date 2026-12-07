@@ -28,12 +28,12 @@ public static class ErrorPolicyClassifier
     /// </summary>
     public static ErrorPolicyTargetKind? MapKind(string? errorCode, string? missingTargetKind)
     {
-        if (string.Equals(errorCode, "FileNotFound", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(errorCode, ToolErrorCode.FileNotFound, StringComparison.OrdinalIgnoreCase))
         {
             return ErrorPolicyTargetKind.File;
         }
 
-        if (string.Equals(errorCode, "MethodNotFound", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(errorCode, ToolErrorCode.MethodNotFound, StringComparison.OrdinalIgnoreCase))
         {
             return ErrorPolicyTargetKind.Symbol;
         }

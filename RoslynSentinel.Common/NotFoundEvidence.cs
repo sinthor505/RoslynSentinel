@@ -62,7 +62,7 @@ public static class NotFoundEvidence
 
         var context = ToolCallContext.Current;
         if (context is not { AgentId: { } agentId, TargetFilePath: { } filePath, MissingTerm: { } term, SolutionRoot: { } solutionRoot }
-            || errorCode is not (ToolErrorCode.NotFound or "MethodNotFound" or "FileNotFound"))
+            || errorCode is not (ToolErrorCode.NotFound or ToolErrorCode.MethodNotFound or ToolErrorCode.FileNotFound))
         {
             return [];
         }
