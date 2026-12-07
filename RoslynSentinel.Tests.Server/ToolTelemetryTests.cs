@@ -64,7 +64,7 @@ public class ToolTelemetryTests
 
         var stats = telemetry.Snapshot().Tools.Single();
         Assert.That(stats.Errors, Is.EqualTo(1L));
-        Assert.That(stats.ErrorsByCode!["Unknown"], Is.EqualTo(1));
+        Assert.That(stats.ErrorsByCode![ToolErrorCode.UnknownError], Is.EqualTo(1));
     }
 
     [Test]

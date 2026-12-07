@@ -27,7 +27,7 @@ public sealed class ToolTelemetry
     public const string DefaultInstanceId = "default";
 
     /// <summary>Error code recorded when a failed call carries none we can read.</summary>
-    public const string UnknownErrorCode = "Unknown";
+    public const string UnknownErrorCode = ToolErrorCode.UnknownError;
 
     /// <summary>Tool name recorded for a call with a null or blank name.</summary>
     public const string UnknownToolName = "(unknown)";

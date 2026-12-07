@@ -255,6 +255,36 @@ public static class ToolErrorCode
     /// Browsing calls are required after repeated zero-match text searches.
     /// </summary>
     public const string OrientationRequired = "OrientationRequired";
+
+    /// <summary>A failure that carries no specific code.</summary>
+    public const string UnknownError = "UnknownError";
+
+    /// <summary>A sub-agent run did not converge.</summary>
+    public const string NotConverged = "NotConverged";
+
+    /// <summary>A batch was refused because the mutation circuit breaker is open.</summary>
+    public const string MutationBreakerOpen = "MutationBreakerOpen";
+
+    /// <summary>Every item of a batch failed; nothing succeeded.</summary>
+    public const string AllItemsFailed = "AllItemsFailed";
+
+    /// <summary>The named method was not found.</summary>
+    public const string MethodNotFound = "MethodNotFound";
+
+    /// <summary>The named file was not found.</summary>
+    public const string FileNotFound = "FileNotFound";
+
+    /// <summary>No stored operation record exists to undo.</summary>
+    public const string NoOperationBlobFound = "NoOperationBlobFound";
+
+    /// <summary>The operation record has nothing reversible.</summary>
+    public const string NoReversibleItems = "NoReversibleItems";
+
+    /// <summary>The named syntax root was not found.</summary>
+    public const string SyntaxRootNotFound = "SyntaxRootNotFound";
+
+    /// <summary>Toolset control is not available on this server.</summary>
+    public const string ToolsetsUnavailable = "ToolsetsUnavailable";
 }
 
 // ── Envelope ──────────────────────────────────────────────────────────────────
