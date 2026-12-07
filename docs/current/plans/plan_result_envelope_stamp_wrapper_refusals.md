@@ -1,6 +1,7 @@
 # Plan: Result envelope steps 2-4 - central workspaceVersion, tool-method wrapper pilot, refusals with a code (roadmap Phase 4.1e)
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-5A done (0215609c, e80fa634, 892dbf36).
+**Status:** IN PROGRESS 2026-12-07. Steps 1-10 done (0215609c, e80fa634, 892dbf36, 6879ebe0, f9f8ade5, d8cfbba9,
+353a2e42, d132b8f0).
 
 ## Problem
 
@@ -248,6 +249,7 @@ No new test starts another process.
   reference the other projects use.
 - Lane: dispatcher (no C# file)
 - Effort: S
+- Done: 6879ebe0
 
 ### Step 7 - Factories, mapper overload and wrapper
 - Files: `RoslynSentinel.Common/SentinelCallToolResult.cs`, `RoslynSentinel.Services.Core/ToolErrorMapper.cs`,
@@ -271,6 +273,7 @@ No new test starts another process.
   gets no `ResultStatus` mapping, so it reads as `Failed`.
 - Lane: implementer
 - Effort: S
+- Done: f9f8ade5
 
 ### Step 8 - Tests of the wrapper
 - Files: `RoslynSentinel.Tests.Tools.Basic/ToolCallTests.cs` (new)
@@ -282,6 +285,7 @@ No new test starts another process.
 - Defaults: no message-text asserts.
 - Lane: test-writer
 - Effort: S
+- Done: d8cfbba9
 
 ### Step 9 - Convert `TypePlacementService`
 - Files: `RoslynSentinel.Services.Basic/Refactoring/TypePlacementService.cs`, `RoslynSentinel.Tools.Basic/TypePlacementTools.cs`
@@ -299,6 +303,7 @@ No new test starts another process.
   names the project; both are accepted.
 - Lane: implementer
 - Effort: S
+- Done: 353a2e42
 
 ### Step 10 - Three ratchets
 - Files: `RoslynSentinel.Tests.Basic/EnvelopeReferenceRatchetTests.cs`, `LiteralErrorCodeRatchetTests.cs`,
@@ -330,6 +335,7 @@ No new test starts another process.
   baseline is what the test measures. `MessageTextRatchetTests` is not moved onto `SourceCountBaseline` (leave a TODO).
 - Lane: test-writer
 - Effort: M
+- Done: d132b8f0
 
 ### Step 11 - Refusals become envelopes
 - Files: `RoslynSentinel.Server.Advanced/BreakerFilters.cs`,
@@ -404,6 +410,8 @@ No open design questions. Deferred to the owner (found in the run, not caused by
 - `MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline` fails on 3 checks in
   `RoslynSentinel.Tests.Basic/ToolErrorDetailTests.cs` (from 6dc204f3). Recommendation: mark that test
   `[Category("MessageTextSubject")]`, since the sanitised message text is what it tests.
+- `LiteralErrorCodeRatchetTests` does not unwrap `GetString()` (Step 10's list omits it), so 2 checks go uncounted
+  (TODO in the code). Recommendation: add it and refresh that baseline.
 
 - `LaunchWarning` and `isServerBinaryStale` are null in the goldens and the test host; `TransportStampTests` covers their
   placement, and nothing tests the live sources through the filter.
