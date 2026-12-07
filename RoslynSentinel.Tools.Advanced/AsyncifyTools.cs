@@ -497,6 +497,7 @@ public class AsyncifyTools
                 var applyResult = await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 if (applyResult.IsError)
                 {
+                    // TODO a failed disk write is reported as MigrationErrorCode.Exception here, not WriteFailed: use applyResult.Code (see WriteRefusal.TryMap)
                     return new SentinelCallToolResult<BatchResultSummary>
                     {
                         IsError = true,
@@ -2625,6 +2626,7 @@ public class AsyncifyTools
                     validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 if (applyResult.IsError)
                 {
+                    // TODO a failed disk write is reported as MigrationErrorCode.Exception here, not WriteFailed: use applyResult.Code (see WriteRefusal.TryMap)
                     var applyReason = $"apply refused [{applyResult.RefusalCode ?? MigrationErrorCode.Exception}]: {applyResult.Summary}";
                     state.Items.Add(new OperationItemRecord { FilePath = candidate.FilePath, MethodName = candidate.MethodName, Outcome = ItemRecordOutcome.Failed, Reason = applyReason });
                     if (state.Failures.Count < 10) state.Failures.Add(new FailureDetail { FilePath = candidate.FilePath, MethodName = candidate.MethodName, Reason = applyReason, Outcome = ItemRecordOutcome.Failed });
