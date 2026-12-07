@@ -288,17 +288,6 @@ public class BatteryTwentyTwoTests
         Assert.That(result.Single().SymbolName, Is.EqualTo("unusedLocal"));
     }
 
-    // --- DetectLongParameterLists (via AnalysisEngine) ---
-    [Test]
-    [Category("AntiPatternEngine")] // sentinel:auto-category
-    public async Task DetectLongParameterLists_ValidSolution_ReturnsList()
-    {
-        SetSource("public class Order\n{\n    public void M(int a, int b, int c, int d, int e, int f) { }\n}", "Test.cs");
-        var result = await _antiPatternEngine.DetectLongParameterListsAsync();
-        Assert.That(result, Has.Count.EqualTo(1));
-        //Assert.That(result.Count > 0);
-    }
-
     // --- FindUninstantiatedTypes (via AnalysisEngine) ---
     [Test]
     [Category("DeadCodeEngine")] // sentinel:auto-category

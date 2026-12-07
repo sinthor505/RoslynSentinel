@@ -175,6 +175,8 @@ public class OutParamRefactoringEngine
 
             foreach (var location in docGroup)
             {
+                // TODO: in the declaring document callRoot is the rewritten tree but this span is from the original,
+                // so same-file call sites are silently left unchanged with no warning.
                 var span = location.Location.SourceSpan;
                 var node = callRoot.FindNode(span, getInnermostNodeForTie: true);
 
@@ -232,6 +234,8 @@ public class OutParamRefactoringEngine
                 }
                 else if (statement is LocalDeclarationStatementSyntax localDecl)
                 {
+                    // TODO: does not check that the initializer IS the invocation, so `var ok = !M(out a, out b);`
+                    // loses the surrounding expression; such sites belong in the complex-usage branch.
                     // bool ok = Method(arg, out x, out y)
                     // -> var (ok, x, y) = Method(arg);
                     var assignedVarName = localDecl.Declaration.Variables.FirstOrDefault()?.Identifier.Text ?? "result";
@@ -259,14 +263,17 @@ public class OutParamRefactoringEngine
                 }
                 else
                 {
-                    // Complex usage -> add a TODO comment and do a best-effort argument rewrite
+                    // Complex usage -> add a TODO comment and do a best-effort argument rewrite.
+                    // The comment must be a block comment: the call stays on the same line. Not counted
+                    // as rewritten, because the site still needs a manual edit (it is in the warnings).
                     callSiteWarnings.Add(
                         $"TODO: manual rewrite needed at {location.Location.GetLineSpan()} - complex out-param usage");
                     callEditor.ReplaceNode(invocation, newInvocation
-                        .WithLeadingTrivia(SyntaxFactory.Comment("// TODO: rewrite for ValueTuple return - "),
-                         SyntaxFactory.ElasticMarker));
+                        .WithLeadingTrivia(invocation.GetLeadingTrivia()
+                            .Add(SyntaxFactory.Comment("/* TODO: rewrite for ValueTuple return */"))
+                            .Add(SyntaxFactory.Space))
+                        .WithTrailingTrivia(invocation.GetTrailingTrivia()));
                     changed = true;
-                    callSitesRewritten++;
                     continue;
                 }
 

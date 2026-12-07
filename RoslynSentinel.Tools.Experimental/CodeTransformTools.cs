@@ -870,15 +870,6 @@ public class CodeTransformTools
                                 SuccessData = new SourceTransformResult(r.UpdatedText, false, false, resolvedFilePath)
                             };
                         }
-                        // TODO: dead catch: ConvertAbstractClassToInterfaceAsync throws only ToolException types; confirm its helpers before removing
-                        catch (InvalidOperationException ioe)
-                        {
-                            return new SentinelCallToolResult<object>
-                            {
-                                IsError = true,
-                                ErrorData = new ResultError(ToolErrorCode.TargetIneligible, $"convert_abstract_to_interface: class '{className}' not eligible in '{resolvedFilePath}'. {ioe.Message}")
-                            };
-                        }
                         catch (Exception ex)
                         {
                             _logger.LogError(ex, "convert_abstract_to_interface unexpected exception for '{ClassName}' in '{FilePathWrapper}'", className, resolvedFilePath);

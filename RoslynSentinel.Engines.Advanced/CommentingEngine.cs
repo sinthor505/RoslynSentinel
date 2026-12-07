@@ -342,7 +342,7 @@ public class CommentingEngine
                 editResult = await _refactoringEngine.AddSummaryCommentCoreAsync(
                     document, site.FilePath, site.MemberName, summary, site.ContextSnippet, site.LineBefore, null, site.ContainingTypeName, cancellationToken);
             }
-            catch (ToolException ex) // TODO: no test pins this per-item catch (needs a workspace-backed CommentFileAsync fixture with FakeLlmClient)
+            catch (ToolException ex)
             {
                 outcomes.Add(new MemberCommentOutcome(site, false, $"AddSummaryComment failed: {ex.Message}"));
                 continue;
@@ -423,8 +423,8 @@ public class CommentingEngine
                 var summary = await _llmClient.CompleteAsync(CommentSystemPrompt, memberText, maxTokens, cancellationToken);
                 results[index] = (summary, null);
             }
-            // TODO: cancellation: per-item catch around the LLM call; an HTTP timeout (TaskCanceledException) would abort the whole run if filtered (unverified); see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
-            catch (Exception ex)
+            // An HTTP timeout (TaskCanceledException with the token not cancelled) stays a per-item failure.
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 results[index] = (string.Empty, ex.Message);
             }

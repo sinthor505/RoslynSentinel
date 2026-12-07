@@ -475,6 +475,7 @@ public class AsyncifyTools
             FilePathWrapper? resolvedFilePath = null;
             if (scope == ToolScope.file)
             {
+                // TODO: tests resolvedFilePath before it is assigned (should test filePath), so scope=file looks like it is always refused.
                 if (string.IsNullOrEmpty(resolvedFilePath))
                     return new SentinelCallToolResult<BatchResultSummary>
                     {
@@ -497,11 +498,10 @@ public class AsyncifyTools
                 var applyResult = await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 if (applyResult.IsError)
                 {
-                    // TODO: a failed disk write is reported as MigrationErrorCode.Exception here, not WriteFailed: use applyResult.Code (see WriteRefusal.TryMap)
                     return new SentinelCallToolResult<BatchResultSummary>
                     {
                         IsError = true,
-                        ErrorData = new ResultError(applyResult.RefusalCode ?? MigrationErrorCode.Exception,
+                        ErrorData = new ResultError(applyResult.Code!,
                                       $"Flag removal was refused: {applyResult.Summary}")
                     };
                 }
@@ -1453,20 +1453,19 @@ public class AsyncifyTools
 
                 try
                 {
-                    string? updatedSource;
                     var convertResult = await _asyncOptimizationEngine.ConvertToAsyncBridgeAsync(
                         target.FilePath, methodName, cancellationToken: cancellationToken);
-                    updatedSource = convertResult.UpdatedText;
+                    var updatedSource = convertResult.UpdatedText;
 
                     if (propagateCancellationTokens)
                     {
                         var asyncMethod = methodName + "Async";
-                        var (propagatedSource, _) = await _asyncOptimizationEngine.PropagateCancellationTokenInSourceAsync(updatedSource!, target.FilePath, asyncMethod, progress, cancellationToken);
+                        var (propagatedSource, _) = await _asyncOptimizationEngine.PropagateCancellationTokenInSourceAsync(updatedSource, target.FilePath, asyncMethod, progress, cancellationToken);
                         updatedSource = propagatedSource;
                     }
 
                     var bridgeValidation = await _validationEngine.ValidateChangesAsync(
-                        new DocumentChangeSet { { target.FilePath, updatedSource! } }, // TODO: S4: UpdatedText becomes non-nullable
+                        new DocumentChangeSet { { target.FilePath, updatedSource } },
                         cancellationToken: cancellationToken);
                     if (bridgeValidation.IsError)
                     {
@@ -2626,8 +2625,7 @@ public class AsyncifyTools
                     validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 if (applyResult.IsError)
                 {
-                    // TODO: a failed disk write is reported as MigrationErrorCode.Exception here, not WriteFailed: use applyResult.Code (see WriteRefusal.TryMap)
-                    var applyReason = $"apply refused [{applyResult.RefusalCode ?? MigrationErrorCode.Exception}]: {applyResult.Summary}";
+                    var applyReason = $"apply refused [{applyResult.Code}]: {applyResult.Summary}";
                     state.Items.Add(new OperationItemRecord { FilePath = candidate.FilePath, MethodName = candidate.MethodName, Outcome = ItemRecordOutcome.Failed, Reason = applyReason });
                     if (state.Failures.Count < 10) state.Failures.Add(new FailureDetail { FilePath = candidate.FilePath, MethodName = candidate.MethodName, Reason = applyReason, Outcome = ItemRecordOutcome.Failed });
                     state.P0Failed++; state.Failed++;
@@ -3173,20 +3171,19 @@ public class AsyncifyTools
 
             try
             {
-                string? updatedSource;
                 var convertResult = await _asyncOptimizationEngine.ConvertToAsyncBridgeAsync(
                     candidate.FilePath, candidate.MethodName, progress: progress, cancellationToken: state.InnerToken);
-                updatedSource = convertResult.UpdatedText;
+                var updatedSource = convertResult.UpdatedText;
 
                 if (input.PropagateCancellationTokens)
                 {
                     var asyncMethod = candidate.MethodName + "Async";
-                    var (propagatedSource, _) = await _asyncOptimizationEngine.PropagateCancellationTokenInSourceAsync(updatedSource!, candidate.FilePath, asyncMethod, progress, state.InnerToken);
+                    var (propagatedSource, _) = await _asyncOptimizationEngine.PropagateCancellationTokenInSourceAsync(updatedSource, candidate.FilePath, asyncMethod, progress, state.InnerToken);
                     updatedSource = propagatedSource;
                 }
 
                 var applyResult3a = await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { { candidate.FilePath, updatedSource! } }, // TODO: S4: UpdatedText becomes non-nullable
+                    new DocumentChangeSet { { candidate.FilePath, updatedSource } },
                     validateChanges: true, cancellationToken: state.InnerToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 if (applyResult3a.IsError)
                 {
@@ -3674,20 +3671,19 @@ public class AsyncifyTools
 
             try
             {
-                string? updatedSource;
                 var convertResult = await _asyncOptimizationEngine.ConvertToAsyncBridgeAsync(
                     filePath, methodName, progress: progress, cancellationToken: cancellationToken);
-                updatedSource = convertResult.UpdatedText;
+                var updatedSource = convertResult.UpdatedText;
 
                 if (propagateCancellationTokens)
                 {
                     var asyncMethod = methodName + "Async";
-                    var (propagatedSource, _) = await _asyncOptimizationEngine.PropagateCancellationTokenInSourceAsync(updatedSource!, filePath, asyncMethod, progress, cancellationToken);
+                    var (propagatedSource, _) = await _asyncOptimizationEngine.PropagateCancellationTokenInSourceAsync(updatedSource, filePath, asyncMethod, progress, cancellationToken);
                     updatedSource = propagatedSource;
                 }
 
                 var handlerToAsyncValidation = await _validationEngine.ValidateChangesAsync(
-                    new DocumentChangeSet { { filePath, updatedSource! } }, // TODO: S4: UpdatedText becomes non-nullable
+                    new DocumentChangeSet { { filePath, updatedSource } },
                     cancellationToken: cancellationToken);
                 if (handlerToAsyncValidation.IsError)
                 {

@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### AntiPatternEngine.DetectLongParameterListsAsync
+- Removed: 2026-12-07
+- Was: `RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs`
+- Did: returned one text line per method with more than `threshold` parameters, gated by the `LongParameterLists` rule.
+- Why removed: no production caller; the `long_parameter_list` detector uses `FindLongParameterListAsync`.
+- Bring back if: a caller needs the plain-text list instead of typed findings.
+- Last commit containing it: e80fa634
+
 ### WorkingDirectoryLeakGuard
 - Removed: 2026-12-05
 - Was: `RoslynSentinel.Tests/WorkingDirectoryLeakGuard.cs`, `RoslynSentinel.Tests/WorkingDirectoryLeakGuardTests.cs`

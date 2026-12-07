@@ -118,14 +118,5 @@ public class MassiveIntelligenceTests
         Assert.That(metrics.TotalMethods, Is.EqualTo(1), "Fixture has one method.");
     }
 
-    [Test]
-    [Category("AntiPatternEngine")] // sentinel:auto-category
-    public async Task Analysis_ShouldDetectLongParameterLists()
-    {
-        SetSource("public class C { public void M(int a, int b, int c, int d, int e, int f) {} }", "C.cs");
-        var issues = await _antiPatternEngine.DetectLongParameterListsAsync(threshold: 5);
-        Assert.That(issues.Count, Is.EqualTo(1));
-    }
-
     public AntiPatternEngine _antiPatternEngine;
 }

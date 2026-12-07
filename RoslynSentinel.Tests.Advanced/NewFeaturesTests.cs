@@ -956,6 +956,39 @@ public class C
     [Test]
     [Category("OutParamConversionResult")] // sentinel:auto-category
     [Category("OutParamRefactoringEngine")] // sentinel:auto-category
+    public async Task ConvertOutParams_ComplexCallSite_KeepsCallAsCodeAndDoesNotCountItAsRewritten()
+    {
+        SetMultipleFiles(("C.cs", @"
+public class C
+{
+    public bool TryGet(int key, out int a, out int b) { a = key; b = key; return true; }
+}"), ("Caller.cs", @"
+public class Caller
+{
+    public void Use(C c)
+    {
+        if (c.TryGet(1, out var x, out var y))
+        {
+        }
+    }
+}"));
+
+        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "TryGet");
+
+        Assert.That(result.IsError, Is.False, result.Message);
+        var text = result.Changes!.Values.Single(v => v.Contains("class Caller"));
+        var root = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text).GetRoot();
+        var condition = root.DescendantNodes()
+            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.IfStatementSyntax>()
+            .Single().Condition;
+        Assert.That(condition.ToString(), Is.EqualTo("c.TryGet(1)"), text);
+        Assert.That(result.CallSitesRewritten, Is.Zero);
+        Assert.That(result.CallSiteWarnings, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    [Category("OutParamConversionResult")] // sentinel:auto-category
+    [Category("OutParamRefactoringEngine")] // sentinel:auto-category
     public async Task ConvertOutParams_CallSiteWarnings_InitiallyEmpty_WhenNoCallers()
     {
         SetSource(@"
@@ -1001,5 +1034,48 @@ public class Parser
         // Step 2: convert
         var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync(detection.FilePath, detection.MethodName);
         Assert.That(!result.IsError, Is.True, $"Conversion failed: {result.Message}");
+    }
+
+    [Test]
+    [Category("AntiPatternEngine")]
+    public async Task AsyncMigrationProgress_SkippedMethods_DoNotStopTheRestOfTheFileBeingCounted()
+    {
+        SetSource(@"
+using System.Threading;
+using System.Threading.Tasks;
+
+public abstract class C
+{
+    public void Sync() { }
+    public async Task First() { await Task.Yield(); }
+    public abstract Task Abstract();
+    public async void Handler() { await Task.Yield(); }
+    public async Task Last(CancellationToken ct) { await Task.Yield(); }
+}", "C.cs");
+
+        var report = await _antiPatternEngine.GetAsyncMigrationProgressAsync();
+
+        Assert.That(report.TotalAsyncMethods, Is.EqualTo(2));
+        Assert.That(report.WithCancellationToken, Is.EqualTo(1));
+        Assert.That(report.AsyncVoidEventHandlers, Is.EqualTo(1));
+    }
+
+    // Documents are scanned in parallel; a lost counter update would only show here as an intermittent failure.
+    [Test]
+    [Category("AntiPatternEngine")]
+    public async Task AsyncMigrationProgress_ManyDocuments_CountsEveryMethod()
+    {
+        const int files = 64;
+        const int methodsPerFile = 50;
+        var sources = Enumerable.Range(0, files)
+            .Select(f => ($"C{f}.cs", $"using System.Threading.Tasks;\npublic class C{f}\n{{\n"
+                + string.Concat(Enumerable.Range(0, methodsPerFile).Select(m => $"    public Task M{m}() => Task.CompletedTask;\n"))
+                + "}\n"))
+            .ToArray();
+        SetMultipleFiles(sources);
+
+        var report = await _antiPatternEngine.GetAsyncMigrationProgressAsync();
+
+        Assert.That(report.TotalAsyncMethods, Is.EqualTo(files * methodsPerFile));
     }
 }

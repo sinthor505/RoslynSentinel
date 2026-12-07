@@ -2522,26 +2522,26 @@ public class AntiPatternEngine
                     // Count async void methods (event handlers -> informational only).
                     if (isAsync && method.ReturnType.IsKind(SyntaxKind.PredefinedType) && method.ReturnType.ToString() == "void")
                     {
-                        asyncVoidHandlers++;
-                        return; // async void methods are not counted in the async-Task bucket
+                        Interlocked.Increment(ref asyncVoidHandlers);
+                        continue; // async void methods are not counted in the async-Task bucket
                     }
 
                     if (!isAsync && !returnsTask)
                     {
-                        return;
+                        continue;
                     }
 
                     if (method.Modifiers.Any(m => m.IsKind(SyntaxKind.AbstractKeyword)))
                     {
-                        return;
+                        continue;
                     }
 
-                    totalAsync++;
+                    Interlocked.Increment(ref totalAsync);
                     // Check for CancellationToken parameter.
                     bool hasCt = method.ParameterList.Parameters.Any(p => p.Type?.ToString() is string t && (t == "CancellationToken" || t.EndsWith(".CancellationToken")));
                     if (hasCt)
                     {
-                        withCt++;
+                        Interlocked.Increment(ref withCt);
                     }
 
                     // Count Asyncify-bridge wrapper methods via [Obsolete] attribute.
@@ -2554,7 +2554,7 @@ public class AntiPatternEngine
                             var msg = obsoleteAttr.ConstructorArguments.Length > 0 ? obsoleteAttr.ConstructorArguments[0].Value?.ToString() ?? string.Empty : string.Empty;
                             if (msg.Contains("Asyncify-bridge", StringComparison.OrdinalIgnoreCase))
                             {
-                                bridgeWrappers++;
+                                Interlocked.Increment(ref bridgeWrappers);
                             }
                         }
                     }
@@ -2718,29 +2718,6 @@ public class AntiPatternEngine
         }
 
         return candidates;
-    }
-
-    public async Task<List<string>> DetectLongParameterListsAsync(int threshold = 5, string? projectName = null, CancellationToken cancellationToken = default)
-    {
-        // TODO: no production caller (only tests call this); the long_parameter_list scan detector uses FindLongParameterListAsync. Delete once the tests move.
-        if (!_config.IsRuleEnabled("LongParameterLists"))
-        {
-            return new List<string>();
-        }
-
-        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var results = new List<string>();
-        var targets = await GetTargetDocumentsAsync(solution, projectName, null, false, cancellationToken);
-        foreach (var target in targets)
-        {
-            var methods = target.Root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.ParameterList.Parameters.Count > threshold);
-            foreach (var method in methods)
-            {
-                results.Add($"Method '{method.Identifier.Text}' in {target.Document.Name} has {method.ParameterList.Parameters.Count} parameters.");
-            }
-        }
-
-        return results;
     }
 
     public async Task<List<string>> DetectUnreachableCodeAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)

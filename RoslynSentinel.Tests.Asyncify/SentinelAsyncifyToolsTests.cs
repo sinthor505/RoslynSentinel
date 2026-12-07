@@ -1399,4 +1399,25 @@ public static class DataHelper
         Assert.That(regionFormItems, Has.Count.GreaterThanOrEqualTo(2), "The bridge and the uplift both rewrite RegionForm.cs.");
         Assert.That(regionFormItems[0].BeforeSource, Is.EqualTo(preOperationRegionForm).NoClip, "the first item recorded for a file holds its pre-operation text");
     }
+
+    [Test, CancelAfter(60000)]
+    public async Task ClearAsyncMigrationCandidateFlags_DiskWriteFails_ReportsWriteFailed()
+    {
+        UseRealManager();
+        SetSource(LoadListFlaggedSource);
+        var path = PathOf("RegionForm.cs");
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+
+        try
+        {
+            var result = await _asyncifyTools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message");
+
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.WriteFailed), result.ErrorData.ToString());
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
 }
