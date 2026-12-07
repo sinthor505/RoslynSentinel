@@ -1,0 +1,2 @@
+isError=null
+{"toolCall":{"toolCallId":"<ID>","name":"ReadFile","arguments":{"filePath":"<SOLUTIONDIR>/Contoso.Core/Calculator.cs","startLine":5,"endLine":8,"reason":"wire golden capture"}},"solutionRoot":"<SOLUTIONDIR>","isError":false,"successData":{"filePath":"Contoso.Core/Calculator.cs","startLine":5,"endLine":8,"totalLines":17,"source":"    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n"},"findings":[],"hasMoreData":true,"workspaceVersion":0}

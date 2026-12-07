@@ -1,0 +1,2 @@
+isError=true
+{"toolCall":{"toolCallId":"<ID>","name":"GoldenThrow","arguments":{"reason":"wire golden capture"}},"isError":true,"errorData":{"errorCode":"Exception","message":"GoldenThrow failed unexpectedly (InvalidOperationException). Data: probe failure: it's broken"},"findings":[],"hasMoreData":false}

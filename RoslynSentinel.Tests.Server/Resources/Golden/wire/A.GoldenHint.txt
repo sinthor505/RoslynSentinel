@@ -1,0 +1,2 @@
+isError=null
+{"isError":false,"successData":"ok","findings":[],"hints":[{"kind":"Caveat","text":"golden hint"}],"hasMoreData":false}

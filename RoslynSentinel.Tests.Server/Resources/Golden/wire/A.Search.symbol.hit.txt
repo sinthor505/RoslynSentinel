@@ -1,0 +1,2 @@
+isError=null
+{"solutionRoot":"<SOLUTIONDIR>","isError":false,"successData":[{"symbolName":"Calculator","docCommentId":"T:Contoso.Core.Calculator","projectName":"Contoso.Core","fullyQualifiedName":"Contoso.Core.Calculator","symbolKind":"NamedType","signature":"Calculator","containingNamespace":"Contoso.Core","filePath":"Contoso.Core/Calculator.cs","line":3,"contextSnippet":"public class Calculator","accessibility":"Public"}],"findings":[],"totalRecords":1,"hasMoreData":false,"workspaceVersion":0}

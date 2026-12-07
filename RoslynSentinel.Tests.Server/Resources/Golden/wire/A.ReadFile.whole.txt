@@ -1,0 +1,2 @@
+isError=null
+{"solutionRoot":"<SOLUTIONDIR>","isError":false,"successData":{"filePath":"Contoso.Core/Calculator.cs","startLine":1,"endLine":17,"totalLines":17,"source":"namespace Contoso.Core;\n\npublic class Calculator\n{\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n    public int Multiply(int a, int b)\n    {\n        return a * b;\n    }\n\n    public string Describe() => \"Calculator\";\n}\n"},"findings":[],"hasMoreData":false,"workspaceVersion":0}

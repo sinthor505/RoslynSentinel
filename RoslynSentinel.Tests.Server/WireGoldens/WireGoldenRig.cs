@@ -1,4 +1,5 @@
 using System.IO.Pipelines;
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
@@ -55,15 +57,37 @@ internal sealed class WireGoldenRig : IAsyncDisposable
     public string DocumentPath(string fileName) => Path.Combine(SolutionDir, ProjectName, fileName);
 
     /// <summary>
+    /// A fresh, unique solution directory under the temp folder, padded so its JSON-escaped length (each backslash
+    /// counts twice) is the same on every machine. A stored envelope carries the absolute solution directory, so its
+    /// length sets sizeBytes/sizeChars and where the first page is cut; a machine-specific temp path would otherwise
+    /// change the goldens. The pad sits in the folder name, so the temp prefix and the guid stay as they are.
+    /// </summary>
+    private static string FreshSolutionDir()
+    {
+        const int solutionDirJsonLength = 160;
+        const string prefix = "roslynsentinel-wire-golden-";
+        string temp = Path.GetTempPath();
+        string guid = Guid.NewGuid().ToString("N");
+        int tempJsonLength = temp.Length + temp.Count(c => c == '\\');
+        int pad = solutionDirJsonLength - tempJsonLength - prefix.Length - guid.Length;
+        Assert.That(pad, Is.GreaterThanOrEqualTo(0), "temp path '" + temp + "' is too long to pad the wire golden solution directory to " + solutionDirJsonLength + " JSON characters; point TMP/TEMP at a shorter folder");
+
+        string solutionDir = Path.Combine(temp, prefix + new string('x', pad) + guid);
+        // The largeresults file path adds 96 characters to the solution directory; keep it under the 260 limit.
+        Assert.That(solutionDir.Length + 96, Is.LessThan(260), "the largeresults file path for '" + solutionDir + "' would exceed 260 characters; point TMP/TEMP at a shorter folder");
+        return solutionDir;
+    }
+
+    /// <summary>
     /// Starts a rig: a fresh temp solution holding <paramref name="files"/>, the fake workspace (after
     /// <paramref name="configure"/> has set its failure state), and a client connected through the real pipeline.
     /// </summary>
-    public static async Task<WireGoldenRig> StartAsync(string name, (string FileName, string Content)[] files, Action<FakeWorkspaceManager>? configure = null)
+    public static async Task<WireGoldenRig> StartAsync(string name, (string FileName, string Content)[] files, Action<FakeWorkspaceManager>? configure = null, bool echoOn = false, int? orientationThreshold = null)
     {
-        string solutionDir = Path.Combine(Path.GetTempPath(), "roslynsentinel-wire-golden-" + Guid.NewGuid().ToString("N"));
+        string solutionDir = FreshSolutionDir();
         Directory.CreateDirectory(Path.Combine(solutionDir, ProjectName));
 
-        var fake = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
+        var fake = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite, orientationThreshold);
         fake.SolutionPath = Path.Combine(solutionDir, "Golden.sln");
         var documents = files
             .Select(f => (f.FileName, f.Content, Path.Combine(solutionDir, ProjectName, f.FileName)))
@@ -81,7 +105,23 @@ internal sealed class WireGoldenRig : IAsyncDisposable
         // The obsolete mode overload, as the neighbouring Tests.Server fixtures call it (CS0618 is expected).
         mcp.AddRoslynSentinelToolsBasic(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" });
         services.AddWorkspaceRoles(fake);
-        services.AddSingleton(new ToolCallEchoSettings(false));
+        services.AddSingleton(new ToolCallEchoSettings(echoOn));
+
+        // Test-only tools, registered through the same factory as production tools.
+        foreach (Type toolType in new[] { typeof(WireGoldenThrowTool), typeof(WireGoldenHintTool) })
+        {
+            foreach (MethodInfo method in toolType.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                if (method.GetCustomAttribute<McpServerToolAttribute>() is null)
+                {
+                    continue;
+                }
+
+                MethodInfo captured = method;
+                Type declaring = toolType;
+                services.AddSingleton<McpServerTool>(sp => McpToolSchemaPatcher.CreateSentinelTool(captured, declaring, sp, null, useReplicatedFactory: true));
+            }
+        }
 
         var hostBuilder = Host.CreateApplicationBuilder();
         foreach (var descriptor in services)
@@ -102,6 +142,9 @@ internal sealed class WireGoldenRig : IAsyncDisposable
     {
         arguments["reason"] = "wire golden capture";
         var result = await client.CallToolAsync(tool, arguments, cancellationToken: TestContext.CurrentContext.CancellationToken);
+        // The golden format holds text blocks only; a structured or non-text response must be ported deliberately.
+        Assert.That(result.StructuredContent, Is.Null, $"{Name}.{caseName}: structured content has no golden format");
+        Assert.That(result.Content.All(block => block is TextContentBlock), Is.True, $"{Name}.{caseName}: a non-text content block has no golden format");
         var blocks = result.Content.OfType<TextContentBlock>().Select(block => block.Text).ToList();
         var capture = new WireCapture(Name, caseName, result.IsError, blocks);
         captures.Add(capture);
@@ -151,4 +194,23 @@ internal sealed class WireGoldenRig : IAsyncDisposable
 
     private static string Apply(string text, string pattern, string replacement) =>
         Regex.Replace(text, pattern, replacement, RegexOptions.CultureInvariant);
+}
+
+/// <summary>Test-only tool that throws, so the exception path of the envelope is captured.</summary>
+public static class WireGoldenThrowTool
+{
+    [McpServerTool(Name = "GoldenThrow")]
+    public static Task<SentinelCallToolResult<object>> Throw(string reason) => throw new InvalidOperationException("probe failure: it's broken");
+}
+
+/// <summary>Test-only tool that succeeds and returns one response hint, so the hints field is captured.</summary>
+public static class WireGoldenHintTool
+{
+    [McpServerTool(Name = "GoldenHint")]
+    public static Task<SentinelCallToolResult<object>> Hint(string reason) => Task.FromResult(new SentinelCallToolResult<object>
+    {
+        IsError = false,
+        SuccessData = "ok",
+        Hints = [new ResponseHint(ResponseHintKind.Caveat, "golden hint")],
+    });
 }

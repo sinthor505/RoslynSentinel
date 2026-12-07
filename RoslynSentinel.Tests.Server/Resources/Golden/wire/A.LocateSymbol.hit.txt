@@ -1,0 +1,2 @@
+isError=null
+{"solutionRoot":"<SOLUTIONDIR>","isError":false,"successData":[{"symbolName":"Greeter","docCommentId":"T:Contoso.Core.Greeter","projectName":"Contoso.Core","fullyQualifiedName":"Contoso.Core.Greeter","symbolKind":"NamedType","signature":"Greeter","containingNamespace":"Contoso.Core","filePath":"Contoso.Core/Greeter.cs","line":3,"contextSnippet":"public class Greeter","accessibility":"Public"}],"findings":[],"totalRecords":1,"hasMoreData":false,"workspaceVersion":0}

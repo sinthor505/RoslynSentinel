@@ -1,0 +1,2 @@
+isError=null
+{"isError":false,"successData":{"envelope":{"schemaVersion":3,"lineCount":4,"charCount":67,"totalLinesInFile":17,"isComplete":true,"returnedFromLine":5,"returnedToLine":8,"outlineAvailable":false},"signature":"public int Add(int a, int b)","attributes":[],"source":"    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n"},"findings":[],"hasMoreData":false,"workspaceVersion":0}
