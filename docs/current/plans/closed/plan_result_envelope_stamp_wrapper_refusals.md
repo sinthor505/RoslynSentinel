@@ -1,13 +1,14 @@
 # Plan: Result envelope steps 2-4 - central workspaceVersion, tool-method wrapper pilot, refusals with a code (roadmap Phase 4.1e)
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-10 done (0215609c, e80fa634, 892dbf36, 6879ebe0, f9f8ade5, d8cfbba9,
-353a2e42, d132b8f0).
+**Status:** IMPLEMENTED 2026-12-07. 0215609c, e80fa634, 892dbf36, 6879ebe0, f9f8ade5, d8cfbba9, 353a2e42, d132b8f0,
+2cca79da, b4c12525. Full suite on b4c12525: 2 failures, neither from this plan (a message-text ratchet failure from
+6dc204f3, awaiting the owner, and a file-lock flake that passed alone).
 
 ## Problem
 
 Steps 2, 3 and 4 of section 5 (D60) of
-[proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md).
-Steps 0 and 1 are built ([plan_result_envelope_goldens_and_failures_as_success.md](closed/plan_result_envelope_goldens_and_failures_as_success.md)).
+[proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md).
+Steps 0 and 1 are built ([plan_result_envelope_goldens_and_failures_as_success.md](plan_result_envelope_goldens_and_failures_as_success.md)).
 
 - Proposal step 2: `workspaceVersion` is stamped by hand on some paths only; `launchWarning` is consumed when an envelope
   is built, not when it is sent.
@@ -358,6 +359,7 @@ No new test starts another process.
 - Defaults: message texts are unchanged; breaker conditions are unchanged.
 - Lane: implementer
 - Effort: S
+- Done: 2cca79da
 
 ### Step 12 - Refusal tests and goldens
 - Files: `RoslynSentinel.Tests.Server/ToolCallEchoFilterTests.cs` (about `:185-209`),
@@ -380,6 +382,7 @@ No new test starts another process.
   if one fails it reads `errorData.message`.
 - Lane: test-writer
 - Effort: S
+- Done: 2cca79da
 
 ### Step 13 - Docs and acceptance
 - Files: `docs/current/references/reference_tool_response_pipeline.md` (filter order, who stamps the transport fields,
@@ -395,6 +398,7 @@ No new test starts another process.
 - Defaults: no eval.
 - Lane: main session
 - Effort: S
+- Done: b4c12525; server serving e4055edf (includes it), live `ReadFile` ends with `workspaceVersion`.
 
 ## Out of scope
 

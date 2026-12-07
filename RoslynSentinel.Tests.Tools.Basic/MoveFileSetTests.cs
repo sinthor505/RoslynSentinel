@@ -132,6 +132,7 @@ public sealed class MoveFileSetTests
         Assert.That(await CountErrorsAsync(manager), Is.LessThanOrEqualTo(errorsBefore), "The move adds no compiler error.");
     }
 
+    // TODO: fails only on full/parallel runs: the teardown's directory delete hit a validation_*.json blob still in use.
     [Test]
     public async Task MoveSameClusterFileByFile_StillRefusedAsync()
     {

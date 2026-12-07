@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 planned 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/plan_result_envelope_stamp_wrapper_refusals.md) (its Q2 changes row 2 of section 5: one outer call filter stamps the transport fields; its Q9 settles item 75). Roadmap Phase 4.1e.
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Roadmap Phase 4.1e.
 
 ## Motivation
 
@@ -640,9 +640,9 @@ Counts are text searches of 2026-12-06; each plan re-measures its own.
 | --- | --- | --- | --- | --- |
 | 0 | DONE 2026-12-06. Golden tests of today's responses through the real filters and marshaller | tests only, about 120 lines of harness plus goldens | none | design in the superseded step-1 plan draft (its Q8, Q9) |
 | 1 | DONE 2026-12-06. Failures reported as success: three unmapped write refusals and `GenerateToStringSafe` | `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`, `CodeTransformTools.cs:1375` | `isError` on those paths | D1, D6 |
-| 2 | `workspaceVersion` has one owner, with `launchWarning` and `isServerBinaryStale` read at send time | set by the marshaller and `CallToolFailureHandler`, then 24 hand stamps in 7 `Services.Basic` files deleted; one test asserts it | on every tool result and thrown error; on the three refusals from step 4 | D16, D21 |
-| 3 | Layering pilot (the text-check ratchet is built separately, ahead of this step; its plan settles the other counts of item 75): the wrapper, `TypePlacementService` returns DTOs, and an envelope-reference ratchet over `Services.*` and `Engines.*` (D65) | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads, one new ratchet test and its baseline file | none, except wording (D63) | D10, D60, D61, D63, D64, D65 |
-| 4 | Three plain-text refusals become envelopes with a code | `BreakerFilters.cs:102`, the orientation breaker and argument validation in `ServiceRegistrationExtensionsBasic.cs` | those three bodies | D29, D52 |
+| 2 | DONE 2026-12-07. `workspaceVersion` has one owner, with `launchWarning` and `isServerBinaryStale` read at send time | as built: one outer call filter (`TransportStamp`) appends all three to every JSON object body; the envelope properties and the 24 hand stamps are deleted | on every JSON response | D16, D21 |
+| 3 | DONE 2026-12-07 (wrapper `ToolCall.RunAsync` in `Tools.Core`). Layering pilot (the text-check ratchet is built separately, ahead of this step; its plan settles the other counts of item 75): the wrapper, `TypePlacementService` returns DTOs, and an envelope-reference ratchet over `Services.*` and `Engines.*` (D65) | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads, one new ratchet test and its baseline file | none, except wording (D63) | D10, D60, D61, D63, D64, D65 |
+| 4 | DONE 2026-12-07. Three plain-text refusals become envelopes with a code | `BreakerFilters.cs:102`, the orientation breaker and argument validation in `ServiceRegistrationExtensionsBasic.cs` | those three bodies | D29, D52 |
 | 5 | One `isError` rule, one tool family per change: `ScanTools`; Asyncify and the batch tools; `Search` symbol mode and `LocateSymbol` with zero hits; Build and RunTest with Phase 4.2b | per family | `isError` of that family | D1, D2, D4, D6, D9, D15, D27, D30 |
 | 6 | Transport fields out of services, one per change: `Paging` hints (`GetFileOutline`, `OutlineGrouper`, `SequencePager`; no key, page cuts may move), `hasMoreData` (13 setters), `warningDetails` (18), top-level `findings` (about 30), `totalRecords` with `listSummary` (31 or more), `statusMessage` (56; about 183 test lines) | per field | that key | D5, D17-D20, D34, D40, D62 |
 | 7 | The other services return DTOs, smallest first, one per change | 2 to 98 sites per service, 487 in `Services.Basic` in all | none | D10, D53, D60, D61 |
@@ -747,10 +747,10 @@ equivalence, neutral paths and budget, reader, single-slot writer) are in the pi
     `GetOperationDetail` and `ScanAsyncMigrationCandidates` (own offset). Recommendation: these report domain facts (the range
     returned, the total, the cap), and only the marshaller and `GetLargeResult` write `hasMoreData` and `nextOffset`. The
     same plan checks whether the `[ResultRecords]` markers on DTOs are still needed.
-75. PARTLY SETTLED (D64). The text-check ratchet is built separately, ahead of step 3 (owner, 2026-12-06): all message text checks,
+75. SETTLED (D64; the other counts 2026-12-07: the two recommended ratchets are built, no printed totals). The text-check ratchet is built separately, ahead of step 3 (owner, 2026-12-06): all message text checks,
     per test file, only falling. The rules for tests are in
     [reference_nunit5_test_conventions.md](../references/reference_nunit5_test_conventions.md), "What to assert".
-    OPEN, for the step-3 plan: the other counts. Recommendation: two more that only fall (code checks against a string literal instead
+    The recommendation that was open for the step-3 plan: two more that only fall (code checks against a string literal instead
     of the constant, production uses of `ToolErrorCode.Exception`), and the number of code checks and the totals per test project
     printed but not enforced. A count of code checks cannot be a ratchet that only rises: merging or deleting tests lowers it for
     good reasons.
