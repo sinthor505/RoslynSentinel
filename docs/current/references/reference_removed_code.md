@@ -32,6 +32,15 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### GitPatchParityHarness.CompareAsync and CompareRootCommitAsync
+- Removed: 2026-12-07
+- Was: `RoslynSentinel.Tests.Git/GitPatchParityHarness.cs` (with the helpers `OutcomeFor` and `DiffArgs`)
+- Did: returned a record-only outcome string ("parity", "differs:<line>", "libgit2-throws:<type>") comparing the
+  libgit2 patch text with the git CLI text for a diff target or a root commit.
+- Why removed: no callers since the corpus moved to the asserting pins (`AssertPinAsync`).
+- Bring back if: a new patch corpus has to be measured without asserting parity.
+- Last commit containing it: 5f48c22a
+
 ### AntiPatternEngine.DetectLongParameterListsAsync
 - Removed: 2026-12-07
 - Was: `RoslynSentinel.Engines.Advanced/AntiPatternEngine.cs`

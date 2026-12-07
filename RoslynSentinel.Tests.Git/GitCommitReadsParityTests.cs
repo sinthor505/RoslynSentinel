@@ -111,15 +111,6 @@ public class GitCommitReadsParityTests
 
     private static string Head(string directory) => RunGit(directory, "rev-parse", "HEAD");
 
-    // TODO: use GitTestRepo.AddLinkedWorktree(main, _root, name, branch) instead of this private copy
-    /// <summary>A linked worktree of <paramref name="main"/> on a new branch (absolute paths even when the machine's git config asks for relative ones, which libgit2 cannot open).</summary>
-    private string AddLinkedWorktree(string main, string name)
-    {
-        var worktree = Path.Combine(_root, name);
-        RunGit(main, "-c", "worktree.useRelativePaths=false", "worktree", "add", "--quiet", worktree, "-b", name);
-        return worktree;
-    }
-
     /// <summary>A branch with one commit changing a.txt, then the original branch with a conflicting change to a.txt, then the conflicted merge (exit 1, MERGE_HEAD written).</summary>
     private static string StartConflictedMerge(string directory)
     {
@@ -244,7 +235,7 @@ public class GitCommitReadsParityTests
     public void GetHeadWithParents_MainAndLinkedWorktree_EachHasItsOwnHead_BothReadersAgree_AndLibgit2Serves()
     {
         var main = NewRepo("main");
-        var worktree = AddLinkedWorktree(main, "linked");
+        var worktree = AddLinkedWorktree(main, _root, "linked");
         Write(worktree, "wt.txt", "w\n");
         CommitAll(worktree, "linked commit");
         var composite = Composite();
@@ -364,7 +355,7 @@ public class GitCommitReadsParityTests
     public void GetMergeHead_ConflictedMergeInALinkedWorktree_IsPerWorktree_BothReadersAgree_AndLibgit2Serves()
     {
         var main = NewRepo("main");
-        var worktree = AddLinkedWorktree(main, "linked");
+        var worktree = AddLinkedWorktree(main, _root, "linked");
         var other = StartConflictedMerge(worktree);
         var composite = Composite();
 
@@ -604,7 +595,7 @@ public class GitCommitReadsParityTests
                 break;
             case "linked-worktree":
                 var main = NewRepo(name + "-main", trailers: trailers);
-                directory = AddLinkedWorktree(main, name);
+                directory = AddLinkedWorktree(main, _root, name);
                 Write(directory, "a.txt", "in the worktree\n");
                 named[Head(directory)] = "before";
                 commit = await impl.CommitAsync(directory, "worktree commit", GitStageScope.listed, "a.txt", amend: false, CancellationToken.None);

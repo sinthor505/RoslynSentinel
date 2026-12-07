@@ -118,15 +118,6 @@ public class GitCommitSeamParityTests
 
     private static string BranchName(string directory) => RunGit(directory, "rev-parse", "--abbrev-ref", "HEAD");
 
-    // TODO: use GitTestRepo.AddLinkedWorktree(main, _root, name, branch) instead of this private copy
-    /// <summary>A linked worktree of <paramref name="main"/> on a new branch (absolute paths even when the machine's git config asks for relative ones, which libgit2 cannot open).</summary>
-    private string AddLinkedWorktree(string main, string name, string? branch = null)
-    {
-        var worktree = Path.Combine(_root, name);
-        RunGit(main, "-c", "worktree.useRelativePaths=false", "worktree", "add", "--quiet", worktree, "-b", branch ?? name);
-        return worktree;
-    }
-
     /// <summary>A branch with one commit changing a.txt, then the original branch with a conflicting change to a.txt, then the conflicted merge (exit 1, MERGE_HEAD written).</summary>
     private static string StartConflictedMerge(string directory)
     {
@@ -363,7 +354,7 @@ public class GitCommitSeamParityTests
     public void ResolveCommitAbbreviation_InALinkedWorktree_BothReadersAgree_AndLibgit2Serves()
     {
         var main = NewRepo("abbrev-wt-main");
-        var worktree = AddLinkedWorktree(main, "abbrev-wt");
+        var worktree = AddLinkedWorktree(main, _root, "abbrev-wt");
         Write(worktree, "a.txt", "in the worktree\n");
         var commit = CommitAll(worktree, "worktree commit");
         var composite = Composite();
@@ -646,7 +637,7 @@ public class GitCommitSeamParityTests
     public void GetInProgressOperation_LinkedWorktreeMergeIsPerWorktree_BothReadersAgree_AndLibgit2Serves()
     {
         var main = NewRepo("progress-wt-main");
-        var worktree = AddLinkedWorktree(main, "progress-wt");
+        var worktree = AddLinkedWorktree(main, _root, "progress-wt");
         StartConflictedMerge(worktree);
         var composite = Composite();
 
@@ -847,9 +838,9 @@ public class GitCommitSeamParityTests
     {
         var main = NewRepoWithUpstream("upstream-wt-main");
         var branch = BranchName(main);
-        var tracking = AddLinkedWorktree(main, "upstream-wt-tracking");
+        var tracking = AddLinkedWorktree(main, _root, "upstream-wt-tracking");
         RunGit(tracking, "branch", "--quiet", "--set-upstream-to=origin/" + branch, "upstream-wt-tracking");
-        var plain = AddLinkedWorktree(main, "upstream-wt-plain");
+        var plain = AddLinkedWorktree(main, _root, "upstream-wt-plain");
         var composite = Composite();
 
         using (Assert.EnterMultipleScope())
@@ -904,7 +895,7 @@ public class GitCommitSeamParityTests
                 // The branch name is the same for both readers so the facts compare.
                 var suffix = reader is FallbackGitReader ? "c" : "x";
                 var main = NewRepoWithUpstream("wtmain-" + suffix);
-                directory = AddLinkedWorktree(main, "wtp-" + suffix, "wt-branch");
+                directory = AddLinkedWorktree(main, _root, "wtp-" + suffix, "wt-branch");
                 RunGit(directory, "branch", "--quiet", "--set-upstream-to=origin/" + BranchName(main), "wt-branch");
                 Write(directory, "a.txt", "amended\n");
                 result = await impl.CommitAsync(directory, "amended subject", GitStageScope.all, null, amend: true, CancellationToken.None);
