@@ -266,7 +266,6 @@ public class MemberMoveEngine
         INamedTypeSymbol? targetClassSymbol = null;
         if (!targetIsBaseType)
         {
-            // TODO: a targetFilePath that matches no document yields an empty search here, so a misspelt targetFilePath looks like "no existing class" (a new class is synthesized). Callers also pass the not-yet-existing <targetClassName>.cs for a new class, so refusing every miss needs an owner decision on which misses to report
             var targetSearchDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
             var targetClassMatches = new List<TypeDeclarationSyntax>();
             foreach (var doc in targetSearchDocs)
@@ -286,6 +285,10 @@ public class MemberMoveEngine
                 var matchedTargetDoc = solution.GetDocument(matchedTargetNode.SyntaxTree);
                 var candidateModel = matchedTargetDoc == null ? null : await matchedTargetDoc.GetSemanticModelAsync(cancellationToken);
                 targetClassSymbol = candidateModel?.GetDeclaredSymbol(matchedTargetNode, cancellationToken) as INamedTypeSymbol;
+            }
+            else if (targetFilePath.HasValue)
+            {
+                await RequireTargetFilePathIsNewClassPathAsync(solution, targetFilePath.Value.ToString(), filePath.ToString(), targetClassName, cancellationToken);
             }
         }
 
@@ -2188,5 +2191,42 @@ public class MemberMoveEngine
             return text;
         });
         return $"{SyntaxFacts.GetText(constructor.DeclaredAccessibility)} {typeName}({string.Join(", ", parameters)})".TrimStart();
+    }
+
+    /// <summary>
+    /// Refuses a targetFilePath that holds no class or record named targetClassName and is not the path a new class would get
+    /// (the source file's folder plus targetClassName.cs). Without this, a misspelt path or a right file name in another folder
+    /// reads as "no existing class" and the move silently synthesizes a new class. Writes nothing.
+    /// </summary>
+    private static async Task RequireTargetFilePathIsNewClassPathAsync(Solution solution, string targetFilePath, string sourceFilePath, string targetClassName, CancellationToken cancellationToken)
+    {
+        var newClassPath = Path.Combine(Path.GetDirectoryName(sourceFilePath)!, $"{targetClassName}.cs");
+        if (string.Equals(Path.GetFullPath(targetFilePath), Path.GetFullPath(newClassPath), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var declaringPaths = new List<string>();
+        foreach (var document in solution.Projects.SelectMany(p => p.Documents))
+        {
+            if (document.FilePath == null)
+            {
+                continue;
+            }
+
+            var root = await document.GetSyntaxRootAsync(cancellationToken);
+            if (root != null && FindClassOrRecords(root, targetClassName).Count > 0 && !declaringPaths.Contains(document.FilePath, StringComparer.OrdinalIgnoreCase))
+            {
+                declaringPaths.Add(document.FilePath);
+            }
+        }
+
+        var declared = declaringPaths.Count == 0
+            ? $"No loaded document declares a class or record named '{targetClassName}'."
+            : $"A class or record named '{targetClassName}' is declared in: {string.Join(", ", declaringPaths.Take(5).Select(p => $"'{p}'"))}.";
+        var options = declaringPaths.Count == 0
+            ? string.Empty
+            : "pass the declaring file as targetFilePath, ";
+        throw new ToolInvalidArgumentException($"No class or record named '{targetClassName}' was found at '{targetFilePath}'. {declared} A new class '{targetClassName}' would be written to '{newClassPath}'. Nothing was written. Options: {options}omit targetFilePath, or pass '{newClassPath}' to create the class there.");
     }
 }
