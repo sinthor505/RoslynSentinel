@@ -29,7 +29,7 @@ public class ServerHttp
         var port = ServerStartupHelpers.ParsePort(args, defaultPort: 5100);
         var bind = ServerStartupHelpers.ParseBind(args);
         var respawn = ServerStartupHelpers.ParseRespawn(args, "http");
-        // TODO symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses
+        // TODO: symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses
         StartupSettings.ConfigureAll(args, typeof(ServerHttp).Assembly, SettingScope.Server);
 
         // A surface that failed to resolve (reported by ConfigureAll) serves McpServerStatus only.

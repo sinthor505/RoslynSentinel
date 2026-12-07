@@ -522,7 +522,7 @@ public class GitEngine : IGitOperations
         var kindRaw = await RunGitAsync(gitRoot, ["for-each-ref", "--format=%(objecttype)", $"refs/tags/{name}"], cancellationToken);
         var wasAnnotated = kindRaw.ExitCode == 0 && kindRaw.Stdout.Trim() == "tag";
         var prevRaw = await RunGitAsync(gitRoot, ["rev-parse", "--short", "--verify", "--quiet", $"refs/tags/{name}^{{commit}}"], cancellationToken);
-        // TODO a tag on a tree or blob leaves previous empty, so the TagDeleted undo call gets an empty ref
+        // TODO: a tag on a tree or blob leaves previous empty, so the TagDeleted undo call gets an empty ref
         var previous = prevRaw.ExitCode == 0 ? prevRaw.Stdout.Trim() : "";
 
         // Exactly one literal name: never -f and never a pattern.
@@ -1488,7 +1488,7 @@ public class GitEngine : IGitOperations
         string gitRoot, string[] args, CancellationToken cancellationToken)
     {
         var run = await RunGitCoreAsync(gitRoot, args, GitTextRunOptions, cancellationToken);
-        // TODO the line re-join below reproduces the old BeginOutputReadLine/AppendLine output (every line ends in
+        // TODO: the line re-join below reproduces the old BeginOutputReadLine/AppendLine output (every line ends in
         // Environment.NewLine, a missing final newline is added); drop it and return run.StdOut/StdErr verbatim once
         // the ~69 callers and their tests are audited for CRLF-vs-LF and trailing-newline assumptions.
         return new GitRawResult
@@ -3408,7 +3408,7 @@ public class GitEngine : IGitOperations
             // From here the route is enabled: every way out that is not a commit is a counted decline.
             var kind = amend ? "amend" : !string.IsNullOrWhiteSpace(paths) ? "only-paths" : "plain";
             context = new CommitRouteContext(kind, listedFilePaths);
-            // TODO the condition is amend || IsNullOrWhiteSpace(message), but a blank message without amend is refused at the top of CommitAsync, so only amend reaches this branch; keep the reason text (the Step 5 audit script catalogue reads it)
+            // TODO: the condition is amend || IsNullOrWhiteSpace(message), but a blank message without amend is refused at the top of CommitAsync, so only amend reaches this branch; keep the reason text (the Step 5 audit script catalogue reads it)
             if (amend || string.IsNullOrWhiteSpace(message))
             {
                 _commitRoute.RecordDecline("an amend rewrites HEAD; the CLI does it.", gitRoot, context);

@@ -10,6 +10,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
+
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallGuards;
@@ -65,7 +66,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // today (see GetSolutionAsync), same as everywhere else in this class -- the split becomes real
     // once staged writes exist. Keyed by Task, not Compilation, so concurrent callers for the same
     // uncached project await the same in-flight build instead of racing separate ones.
-    // TODO _compilationCache has no production readers (GetCompilationAsync callers: 0); see docs/current/INBOX.md
+    // TODO: _compilationCache has no production readers (GetCompilationAsync callers: 0); see docs/current/INBOX.md
     private readonly ConcurrentDictionary<ProjectId, Task<Compilation>> _compilationCache = new();
     // _internalChanges/_externalChanges are the older path-key + ~5s-freshness-window
     // self-write-suppression mechanism (see OnFileSystemChanged). _knownFileHashes (below) is a
@@ -86,21 +87,22 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private const bool AllowExactRestoreWhenWorkspaceStale = false;
 
     /// <summary>Per-instance EOL mode override; the effective mode is this, else <see cref="EolPolicyOptions.Mode"/>. Lets tests pick a mode without touching the static.</summary>
-    public EolMode? EolModeOverride { get => _eolPrePass.ModeOverride; set => _eolPrePass.ModeOverride = value; }
+    public EolMode? EolModeOverride
+    {
+        get => _eolPrePass.ModeOverride; set => _eolPrePass.ModeOverride = value;
+    }
 
     // Edit attribution ledger, not the scoped operation ledger. Owned here and deliberately not registered in DI,
     // so there is only one live instance; ScopedOperationLedgerEngine has a DI copy that differs from the live one.
-    private EditAttributionLedger _editAttributions = new();
 
     /// <inheritdoc/>
-    public EditAttributionLedger EditAttributions => _editAttributions;
+    public EditAttributionLedger EditAttributions { get; private set; } = new();
 
     // Edit effect index: symbol-level facts (renamed, removed, moved, ...) committed by the write chokepoint. Owned here like the edit
     // attribution ledger and deliberately not registered in DI, so there is only one live instance.
-    private readonly EditEffectIndex _editEffects = new();
 
     /// <inheritdoc/>
-    public EditEffectIndex EditEffects => _editEffects;
+    public EditEffectIndex EditEffects { get; } = new();
 
     // Content-hash baseline: path (normalized via FilePathWrapper's own case-insensitive, separator-
     // canonicalized equality/hashing) -> SHA-256 of the last content RoslynSentinel itself wrote or
@@ -115,7 +117,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // has a UTF-8 BOM. Populated wholesale on LoadSolutionAsync, updated per-file on a successful
     // ApplyProposedChangesAsync write (checked by reading the file's first bytes after initial load).
     // Used to preserve the original file's encoding when writing changes back.
-    // TODO BOM-only external changes are dropped (the hash gate is BOM-blind) and this map has no per-write refresh (only RegisterOwnWrites and PopulateKnownFileHashes write it, despite the comment above), so the next write can flip the BOM.
+    // TODO: BOM-only external changes are dropped (the hash gate is BOM-blind) and this map has no per-write refresh (only RegisterOwnWrites and PopulateKnownFileHashes write it, despite the comment above), so the next write can flip the BOM.
     private readonly ConcurrentDictionary<FilePathWrapper, bool> _knownFileBomPresence = new();
 
     private volatile int _workspaceVersion = 0;
@@ -361,10 +363,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     // In-process edge-gate lease (plan_multi_file_movefile Step 20, D13(f)). Not _solutionLock and not CrossProcessWriteLock: it is a plain
     // in-process object that other writers wait on at the top of ApplyProposedChangesAsync. Tests shorten it via Lease.MaxWait.
-    private readonly EdgeGateLease _edgeGateLease = new();
 
     /// <inheritdoc />
-    public EdgeGateLease Lease => _edgeGateLease;
+    public EdgeGateLease Lease { get; } = new();
 
     private readonly EolPrePass _eolPrePass;
 
@@ -808,7 +809,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     {
                         // Keep the previously loaded solution and workspace untouched; report the failure to the caller.
                         newWorkspace.Dispose();
-                        // TODO a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.
+                        // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.
                         throw new ToolNotFoundException($"Solution '{solutionPath}' failed to load: {string.Join(" ", _workspaceLoadErrors)} The previously loaded solution is still active.", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
                     }
 
@@ -852,13 +853,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // new solution's blobs are seeded (SeedEditEffectsInBackground, below). A reload of the same solution keeps them. After the swap, so a
                 // load that failed and kept the old workspace keeps its effects too. No new lock: we already hold _solutionLock, and the index's own gate
                 // is a leaf (the chokepoint appends to it under _solutionLock the same way), so the order _solutionLock -> index gate is unchanged.
-                // TODO a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.
+                // TODO: a seeding task still running from the previous load can add the old solution's effects after this clear (bounded by the seeder's 5 s budget); give the seeder a per-load generation if that shows up.
                 if (previousSolutionPath is not null && !SolutionPathResolver.IsSameSolutionFile(previousSolutionPath, solutionPath))
                 {
-                    _editEffects.Clear();
+                    EditEffects.Clear();
                 }
 
-                // TODO an open that succeeds with zero projects still replaces a previously good solution (same as before this change); consider keeping the old one.
+                // TODO: an open that succeeds with zero projects still replaces a previously good solution (same as before this change); consider keeping the old one.
                 var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
                 // The repo whose commits decide binary staleness is the loaded solution's, not the binary's location.
                 ServerBinaryStaleness.LoadedSolutionDirectory = solutionDirectory;
@@ -891,7 +892,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     var detail = _workspaceLoadErrors.Count > 0
                         ? string.Join(" ", _workspaceLoadErrors)
                         : "no projects were found.";
-                    // TODO a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.
+                    // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.
                     throw new ToolNotFoundException($"Solution '{solutionPath}' failed to load: {detail}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
                 }
 
@@ -1024,7 +1025,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             try
             {
-                var offered = EditEffectSeeder.Seed(_editEffects, solutionRoot, DateTime.UtcNow);
+                var offered = EditEffectSeeder.Seed(EditEffects, solutionRoot, DateTime.UtcNow);
                 if (offered > 0 && _logger.IsEnabled(LogLevel.Information))
                 {
                     _logger.LogInformation("Seeded the edit effect index with {EffectCount} effect(s) from recent operation blobs under {SolutionRoot}", offered, solutionRoot);
@@ -1167,7 +1168,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
     {
-        // TODO renames use only e.FullPath (RenamedEventArgs.OldFullPath is never read), so the old document and its hash baseline persist after a rename.
+        // TODO: renames use only e.FullPath (RenamedEventArgs.OldFullPath is never read), so the old document and its hash baseline persist after a rename.
         if (!WatcherPathFilters.IsWatchedExtension(Path.GetExtension(e.FullPath)))
         {
             return;
@@ -1477,7 +1478,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             await _solutionLock.WaitAsync();
             acquired = true;
-            // TODO snapshot-then-Clear race: an event added between this ToList and the Clear below is lost, possibly a .csproj that should force a reload (hypothesis, timing unverified).
+            // TODO: snapshot-then-Clear race: an event added between this ToList and the Clear below is lost, possibly a .csproj that should force a reload (hypothesis, timing unverified).
             changes = _pendingChanges.Keys.ToList();
             _pendingChanges.Clear();
             overflowed = _watcherOverflowed;
@@ -1552,7 +1553,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 if (foldLockRoot is not null)
                 {
                     var foldHolder = new WriteLockHolder(null, "server-debounce", "DebounceFold", "folding external file changes into the workspace", DateTime.UtcNow);
-                    // TODO the debounce busy path waits up to DebounceWait while holding _solutionLock (accepted for v1, plan_stale_read_guard_followups Step 9c)
+                    // TODO: the debounce busy path waits up to DebounceWait while holding _solutionLock (accepted for v1, plan_stale_read_guard_followups Step 9c)
                     var foldAcquired = await CrossProcessWriteLock.AcquireAsync(foldLockRoot, foldHolder, WriteLockOptions.DebounceWait, CancellationToken.None);
                     if (!foldAcquired.Acquired)
                     {
@@ -1835,7 +1836,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <summary>Replaces the edit attribution ledger so a test can make recording throw.</summary>
     public void SetTestEditAttributionLedger(EditAttributionLedger ledger)
     {
-        _editAttributions = ledger;
+        EditAttributions = ledger;
     }
 
     /// <summary>
@@ -1978,7 +1979,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         try
         {
             // Waits (bounded by Lease.MaxWait) only while ANOTHER flow holds the edge-gate lease; a no-op otherwise. Holds no workspace lock.
-            var leaseWait = await _edgeGateLease.WaitForOtherHolderAsync(cancellationToken);
+            var leaseWait = await Lease.WaitForOtherHolderAsync(cancellationToken);
             var applied = await ApplyProposedChangesCoreAsync(
                 changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, cancellationToken,
                 deletePaths, exactRestore, operationLabel, staleReadPolicy, verbatim);
@@ -2091,7 +2092,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         // External drift no longer halts the session (replaced by per-file protection): drift on a file the agent
         // read or edited is caught per agent by StaleRead (observed-content ledger), and an in-memory document that
         // differs from disk is caught by FoldPending. _externalChanges is kept for ExternalFileDrift visibility only.
-        // TODO _sessionHalted can no longer be set; remove the dead latch and its readers (HaltInfo, IdleRestartPolicy, HaltStamp) in a cleanup slice
+        // TODO: _sessionHalted can no longer be set; remove the dead latch and its readers (HaltInfo, IdleRestartPolicy, HaltStamp) in a cleanup slice
 
         // Pre-lock validation: compiles an in-memory fork without holding the write lock,
         // consistent with the existing external validate-then-apply pattern.
@@ -2306,7 +2307,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                         _logger.LogInformation("Deleted {FilePathWrapper}", filePath);
                     }
                 }
-                // TODO cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+                // TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
                 catch (Exception ex)
                 {
                     failed[filePath] = ex.Message;
@@ -2423,7 +2424,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                             await Task.Delay(500);
                         }
                     }
-                    // TODO cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+                    // TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
                     catch (Exception ex)
                     {
                         lastError = ex.Message;
@@ -2590,12 +2591,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
         finally
         {
-            // TODO the release-on-exception path (Step 9b test row X) is untested: it needs a fault-injection seam (a test hook that throws after the lock is acquired and before the write completes) so a test can prove the lock is released when the write faults.
+            // TODO: the release-on-exception path (Step 9b test row X) is untested: it needs a fault-injection seam (a test hook that throws after the lock is acquired and before the write completes) so a test can prove the lock is released when the write faults.
             if (writeLease is not null)
             {
                 await writeLease.DisposeAsync();
             }
-            // TODO not nested: if writeLease.DisposeAsync throws (CrossProcessWriteLock stream dispose is unguarded) this Release is skipped and _solutionLock leaks.
+            // TODO: not nested: if writeLease.DisposeAsync throws (CrossProcessWriteLock stream dispose is unguarded) this Release is skipped and _solutionLock leaks.
             _solutionLock.Release();
 
             // The watcher suppresses the echo of our own write, so a failed post-write fold is not repaired by it.
@@ -2674,7 +2675,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             string? firstPath = null;
             foreach (var target in targets)
             {
-                var latest = _editAttributions.GetLatest(target);
+                var latest = EditAttributions.GetLatest(target);
                 if (latest is null
                     || latest.Seq <= ctx.StartSeq
                     || latest.AgentId is null
@@ -2736,7 +2737,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return null;
             }
 
-            var writer = _editAttributions.LatestForeignSince(ctx.StartSeq, agentId);
+            var writer = EditAttributions.LatestForeignSince(ctx.StartSeq, agentId);
             if (writer is null)
             {
                 return null;
@@ -2794,7 +2795,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 return;
             }
 
-            context.CommitPendingEffects(_editEffects);
+            context.CommitPendingEffects(EditEffects);
         }
         catch (Exception ex)
         {
@@ -2826,7 +2827,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
                 if (deletePaths.Any(deleted => PathComparison.Comparer.Equals(deleted, filePath)))
                 {
-                    _editAttributions.Append(filePath, context, EditAttributionOp.Delete, hashAfter: null);
+                    EditAttributions.Append(filePath, context, EditAttributionOp.Delete, hashAfter: null);
                     continue;
                 }
 
@@ -2835,7 +2836,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     ? EditAttributionOp.Create
                     : EditAttributionOp.Write;
                 _knownFileHashes.TryGetValue(filePath, out var hashAfter);
-                _editAttributions.Append(filePath, context, op, hashAfter);
+                EditAttributions.Append(filePath, context, op, hashAfter);
             }
         }
         catch (Exception ex)
@@ -2899,7 +2900,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
                     else if (_foldRefusedFiles.ContainsKey((string)target))
                     {
-                        // TODO this persisting-mismatch Warning reuses WorkspaceStaleText.Recovery, whose text talks about a broken .csproj/.sln; the persisting-mismatch case needs its own recovery wording.
+                        // TODO: this persisting-mismatch Warning reuses WorkspaceStaleText.Recovery, whose text talks about a broken .csproj/.sln; the persisting-mismatch case needs its own recovery wording.
                         foldFindings.Add(new Finding("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. {WorkspaceStaleText.Recovery}", FindingSeverity.Warning));
                     }
                     else
@@ -2997,7 +2998,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 var deletedDocId = CurrentSolution.GetDocumentIdsWithFilePath(filePath).FirstOrDefault();
                 if (deletedDocId != null)
                 {
-                    // TODO the delete-fold keeps this path's _knownFileHashes entry, so an external re-create with identical content hash-matches in OnFileSystemChanged and is dropped (hypothesis, untested).
+                    // TODO: the delete-fold keeps this path's _knownFileHashes entry, so an external re-create with identical content hash-matches in OnFileSystemChanged and is dropped (hypothesis, untested).
                     CurrentSolution = CurrentSolution.RemoveDocument(deletedDocId);
                 }
                 continue;
@@ -3100,7 +3101,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 _logger.LogError(ex, "Background MSBuild reload failed for {SlnPath}", slnPath);
             }
-            // TODO a ProjectLoadFailedException here does not re-baseline the structural file hashes (the debounce path does, under the lock), so reverting a broken project file to its previous content is hash-confirmed as a no-op and the failure stays until a LoadSolution(forceReload) or another edit.
+            // TODO: a ProjectLoadFailedException here does not re-baseline the structural file hashes (the debounce path does, under the lock), so reverting a broken project file to its previous content is hash-confirmed as a no-op and the failure stays until a LoadSolution(forceReload) or another edit.
             RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, slnPath, ex, oldWorkspaceKept: true);
             return;
         }
@@ -3140,7 +3141,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal Func<MSBuildWorkspace, string, CancellationToken, Task<Solution>> OpenSolutionOverride { get; set; } = static (ws, path, ct) => ws.OpenSolutionAsync(path, null, ct);
 
     // Test seam: when set, replaces the post-write in-memory fold call so a test can make the fold throw; null in production.
-    internal Func<List<string>, CancellationToken, Task<bool>>? PostWriteFoldOverride { get; set; }
+    internal Func<List<string>, CancellationToken, Task<bool>>? PostWriteFoldOverride
+    {
+        get; set;
+    }
 
     // No lock needed; the old workspace is never touched here.
     private async Task<(MSBuildWorkspace Workspace, Solution Solution)> OpenFreshWorkspaceAsync(string solutionPath, CancellationToken cancellationToken)

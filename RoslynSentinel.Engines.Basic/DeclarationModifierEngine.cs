@@ -284,7 +284,7 @@ public class DeclarationModifierEngine
     /// failure joined into Message (never a partial write) when any edit in this file's group fails to
     /// resolve, or two edits collide on the same target node.
     /// </summary>
-    // TODO replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
+    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     public async Task<DocumentEditResult> ApplyModifierBatchAsync(FilePathWrapper filePath, IReadOnlyList<(int Index, string TargetName, string Modifier, AddRemoveAction Action, string? ContextSnippet, string? LineBefore, string? LineAfter)> edits, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -413,7 +413,7 @@ public class DeclarationModifierEngine
     /// resolve every edit's target against ONE original root, reject same-node collisions, fold all
     /// replacements into one <see cref="RoslynFormattingHelper.ReplaceNodesAndFormatReplacementsAsync"/> call.
     /// </summary>
-    // TODO replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
+    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     public async Task<DocumentEditResult> ApplyAttributeBatchAsync(FilePathWrapper filePath, IReadOnlyList<(int Index, string TargetName, string ExistingAttribute, AttributeModifyAction Action, string? NewAttribute, string? ContextSnippet, string? LineBefore, string? LineAfter)> edits, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -874,7 +874,7 @@ public class DeclarationModifierEngine
             throw MemberRefactoringNotFound.Target(targetName, root, filePath.ToString());
         }
 
-        // TODO an attributeName the target does not carry removes nothing yet returns Modified; report it with MemberRefactoringNotFound.Attribute(attributeName, targetName, memberTarget, filePath.ToString(), "existingAttribute") as ReplaceAttributeAsync does.
+        // TODO: an attributeName the target does not carry removes nothing yet returns Modified; report it with MemberRefactoringNotFound.Attribute(attributeName, targetName, memberTarget, filePath.ToString(), "existingAttribute") as ReplaceAttributeAsync does.
         var newAttrLists = memberTarget.AttributeLists.Select(al => al.WithAttributes(SyntaxFactory.SeparatedList(al.Attributes.Where(a => !AttrMatches(a))))).Where(al => al.Attributes.Count > 0).ToList();
         var newMember = memberTarget.WithAttributeLists(SyntaxFactory.List(newAttrLists));
         return new DocumentEditResult
@@ -968,7 +968,7 @@ public class DeclarationModifierEngine
             };
         }
 
-        // TODO a base list that exists but names nothing matching baseTypeName falls through to Modified with unchanged text; return MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container) as AlreadyInTargetState so a near name gets its Did-you-mean retry.
+        // TODO: a base list that exists but names nothing matching baseTypeName falls through to Modified with unchanged text; return MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container) as AlreadyInTargetState so a near name gets its Did-you-mean retry.
         var remaining = container.BaseList.Types.Where(t => !t.ToString().Contains(baseTypeName)).ToList();
         var newContainer = remaining.Count == 0 ? container.WithBaseList(null) : container.WithBaseList(container.BaseList.WithTypes(SyntaxFactory.SeparatedList(remaining)));
         return new DocumentEditResult
@@ -986,7 +986,7 @@ public class DeclarationModifierEngine
     /// against the original text via <see cref="AttributeTextEditBuilder.TryApply"/> (so a nested type and its containing
     /// type compose); overlapping spans are rejected with a message naming both edits. AppliedEditIndexes lists the edits applied.
     /// </summary>
-    // TODO replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
+    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     public async Task<DocumentEditResult> ApplyBaseTypeBatchAsync(FilePathWrapper filePath, IReadOnlyList<(int Index, string TypeName, string BaseTypeName, AddRemoveAction Action, string? ContextSnippet, string? LineBefore, string? LineAfter)> edits, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).

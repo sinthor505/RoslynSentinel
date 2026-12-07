@@ -151,7 +151,7 @@ public class ServerBinaryStalenessGitTests
         Assert.That(report.StaleCommits, Has.Count.EqualTo(1));
     }
 
-    // TODO flaky: failed once with a git timeout in a full Solution-flavor run (2026-12-04), passed alone.
+    // TODO: flaky: failed once with a git timeout in a full Solution-flavor run (2026-12-04), passed alone.
     [Test]
     public void EvaluateGit_InTheNormalEnvironment_IsServedByLibgit2NotTheCliFallback()
     {

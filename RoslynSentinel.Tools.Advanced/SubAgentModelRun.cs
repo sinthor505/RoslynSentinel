@@ -199,7 +199,7 @@ public static class SubAgentModelRun
         // A fresh HttpClient and LmStudioAgentClient per call: nothing about the model is shared
         // between two calls in flight in this process, which is the whole reason the model is an
         // explicit constructor argument rather than the process-wide LlmOptions.Model.
-        // TODO SubAgent/SubAgentEval do not coordinate with roslynsentinel-evalqueue.ps1, so a call can still land on a host that is mid-queue (the pre-run check only proves the host answers and lists the model)
+        // TODO: SubAgent/SubAgentEval do not coordinate with roslynsentinel-evalqueue.ps1, so a call can still land on a host that is mid-queue (the pre-run check only proves the host answers and lists the model)
         using var httpClient = new HttpClient
         {
             BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/"),

@@ -796,7 +796,7 @@ public class MsToolAugmentEngine
                 // through EolFileWriter, which applies the resolved EOL (the chokepoint is unavailable without a solution).
                 try
                 {
-                    // TODO this no-solution-loaded fallback write never reaches the chokepoint, so it does not take the cross-process write lock (plan_stale_read_guard_followups Step 9b); in-process exclusion only.
+                    // TODO: this no-solution-loaded fallback write never reaches the chokepoint, so it does not take the cross-process write lock (plan_stale_read_guard_followups Step 9b); in-process exclusion only.
                     var writeRefusal = await EolFileWriter.WriteAllTextResolvedAsync(filePath, formatted, source, cancellationToken);
                     if (writeRefusal != null)
                     {
@@ -1909,7 +1909,7 @@ public class MsToolAugmentEngine
             // With no solution loaded nothing is searched, so the text states 0 projects.
             var candidates = currentSolution is null ? [] : DocumentLookup.FindFileCandidates(currentSolution, filePath.Absolute);
             var declaring = currentSolution is null ? null : DocumentLookup.FindDeclaringTypeFiles(currentSolution, filePath.Absolute);
-            // TODO isCallable: no ActiveToolSurface is in scope in the engine, so the text names tools unconditionally
+            // TODO: isCallable: no ActiveToolSurface is in scope in the engine, so the text names tools unconditionally
             throw new ToolNotFoundException(FileNotFoundMessage.Build(filePath.Absolute, candidates, currentSolution?.Projects.Count() ?? 0, null, declaring), MissingTargetKinds.File);
         }
 

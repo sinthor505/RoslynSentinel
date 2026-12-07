@@ -191,7 +191,7 @@ public class StructuralRefinementEngine
         SyntaxNode? target;
         if (candidates.Count <= 1)
         {
-            // TODO align SyntaxTargetResolver.ResolveBySnippetOrThrow: this path now returns the single
+            // TODO: align SyntaxTargetResolver.ResolveBySnippetOrThrow: this path now returns the single
             // candidate by name, while 2+ candidates without a snippet are ambiguous here.
             target = candidates.FirstOrDefault();
         }

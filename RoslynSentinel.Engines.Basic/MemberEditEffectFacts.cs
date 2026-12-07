@@ -84,7 +84,7 @@ public static class MemberEditEffectFacts
     /// <paramref name="container"/> is the container the member is added to (the namespace for a top-level type, null when not given).
     /// The doc id is not known before the write, so it is null.
     /// </summary>
-    // TODO an Added effect carries no SymbolDocId (the declaration is parsed from source before the write); slice 3 matches Added by simple name only, so resolve a doc id after the write if a later slice needs one
+    // TODO: an Added effect carries no SymbolDocId (the declaration is parsed from source before the write); slice 3 matches Added by simple name only, so resolve a doc id after the write if a later slice needs one
     public static IReadOnlyList<(string Display, string SimpleName, string? Container)> DescribeAdded(string? newMemberSource, string? container, bool isEnumMember)
     {
         if (string.IsNullOrWhiteSpace(newMemberSource))

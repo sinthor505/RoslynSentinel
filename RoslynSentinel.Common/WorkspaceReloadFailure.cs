@@ -49,7 +49,7 @@ public static class WorkspaceReloadCause
 {
     private const int MaxLength = 200;
 
-    // TODO the match stops at whitespace, so a path with spaces (C:\Program Files\...) keeps its folders after the first space
+    // TODO: the match stops at whitespace, so a path with spaces (C:\Program Files\...) keeps its folders after the first space
     private static readonly Regex PathPattern = new(
         @"(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s""'<>|]*|\\\\[^\s""'<>|]+|(?<![\w.])/[^\s""'<>|/]+/[^\s""'<>|]*",
         RegexOptions.CultureInvariant);
@@ -185,7 +185,7 @@ internal sealed class ProjectLoadFailureCollector
         }
 
         var message = diagnostic.Message;
-        // TODO this keys on the project file extension in the (localised) message text because WorkspaceDiagnostic carries no project id; a diagnostic that names no project file is missed rather than falsely flagged.
+        // TODO: this keys on the project file extension in the (localised) message text because WorkspaceDiagnostic carries no project id; a diagnostic that names no project file is missed rather than falsely flagged.
         if (!ProjectFileExtensions.Any(extension => message.Contains(extension, StringComparison.OrdinalIgnoreCase)))
         {
             return;

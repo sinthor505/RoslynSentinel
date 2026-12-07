@@ -109,7 +109,7 @@ public static class BuildIsolation
         return path;
     }
 
-    // TODO Part 3: replace with the ServerInstancePaths working-dir leaf name (plan_build_isolation_prod_instances_and_test_servers.md).
+    // TODO: Part 3: replace with the ServerInstancePaths working-dir leaf name (plan_build_isolation_prod_instances_and_test_servers.md).
     /// <summary>The id naming this instance's artifacts directory: <see cref="InstanceIdEnvironmentVariable"/>
     /// when set (sanitised to a safe folder name), otherwise the process id.</summary>
     public static string ResolveInstanceId()
@@ -423,7 +423,7 @@ public static class BuildIsolation
     }
 }
 
-// TODO move the three BuildGate types below into their own BuildGate.cs; CreateFile's compile gate rejected a new file here (CS0518 on the seeded class), so they live beside BuildIsolation for now.
+// TODO: move the three BuildGate types below into their own BuildGate.cs; CreateFile's compile gate rejected a new file here (CS0518 on the seeded class), so they live beside BuildIsolation for now.
 
 /// <summary>Thrown by <see cref="BuildGate.AcquireAsync"/> when the bounded wait elapsed while another
 /// build or test run held the gate. The message names the in-flight operation and its start time (UTC).</summary>

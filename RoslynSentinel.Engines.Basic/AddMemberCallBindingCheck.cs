@@ -32,7 +32,7 @@ public static class AddMemberCallBindingCheck
         MethodDeclarationSyntax method => method.Identifier.ValueText,
         PropertyDeclarationSyntax property => property.Identifier.ValueText,
         // A static constructor cannot be called, so it cannot capture a call.
-        // TODO a derived class's implicit base() call (no written initializer) can rebind to a new all-optional base constructor; it is not a syntax node, so CallBindingCheck does not capture it
+        // TODO: a derived class's implicit base() call (no written initializer) can rebind to a new all-optional base constructor; it is not a syntax node, so CallBindingCheck does not capture it
         ConstructorDeclarationSyntax constructor when !constructor.Modifiers.Any(SyntaxKind.StaticKeyword) => constructor.Identifier.ValueText,
         _ => null,
     };

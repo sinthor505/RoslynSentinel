@@ -147,7 +147,7 @@ public class FirstMatchRatchetTests
     // contain. Only shrinks: a new name-keyed First/Single pick needs a lookup helper, not a new entry without a reason.
     private static readonly Dictionary<string, int> Baseline = new(StringComparer.Ordinal)
     {
-        // TODO triage: unclassified first-match pick. Each entry needs a read of the site to decide between routing it
+        // TODO: triage: unclassified first-match pick. Each entry needs a read of the site to decide between routing it
         // through ProjectLookup.FindProject / NameTargetLookup.RequireSingle / DocumentLookup.RequireDocument and a reasoned exemption.
         ["RoslynSentinel.Common/OperationBlobWriter.cs::BuildApplyItems"] = 1, // picks the first item with identical pre-image text; any equal item is a correct source
         ["RoslynSentinel.Common/PersistentWorkspaceManager.cs::ApplyInMemoryDocumentUpdatesAsync"] = 1,

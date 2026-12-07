@@ -86,7 +86,7 @@ public class ShippingKindReplayTests
         var host = new ReplayToolHost(source);
         var keptTurns = TranscriptResume.KeepTurns(source, settings.KeepTurns);
 
-        // TODO the env variable and script parameter are still named LiteralCase although the variants now go beyond casing
+        // TODO: the env variable and script parameter are still named LiteralCase although the variants now go beyond casing
         Func<string?, string?> rewrite = literalCase switch
         {
             HistoryVariant.Capitalized => TranscriptResume.CapitalizeShippingKindLiterals,
@@ -113,7 +113,7 @@ public class ShippingKindReplayTests
             "model-eval",
             TestContext.CurrentContext.Test.Name,
             DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
-        // TODO the replay test archives its run folder only at the end, so the evalqueue NoRunFolderMinutes/TimeLimit watchdogs kill long runs with no saved output
+        // TODO: the replay test archives its run folder only at the end, so the evalqueue NoRunFolderMinutes/TimeLimit watchdogs kill long runs with no saved output
         Directory.CreateDirectory(runDirectory);
         var csvPath = Path.Combine(runDirectory, "results.csv");
         File.WriteAllText(csvPath, CsvHeader + "\r\n");

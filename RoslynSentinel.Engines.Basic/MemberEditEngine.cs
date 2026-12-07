@@ -160,7 +160,7 @@ public class MemberEditEngine
             candidates);
     }
 
-    // TODO drop RequireSingleDeclaration once the typed callers move to AddMembersAsync
+    // TODO: drop RequireSingleDeclaration once the typed callers move to AddMembersAsync
     /// <summary>Guard for the typed callers AddFieldAsync/AddPropertyAsync, which keep accepting exactly one declaration.</summary>
     private static void RequireSingleDeclaration(string source)
     {
@@ -338,7 +338,7 @@ public class MemberEditEngine
         // Must run before the ContainsDiagnostics check below: a multi-member source always has
         // parse diagnostics (the 2nd declaration is skipped-token trivia on the 1st), so checking
         // diagnostics first misreported it as "not a valid member declaration".
-        // TODO the tool layer (Step 6) still calls this single-declaration path; ReplaceMemberWithAdditionsAsync takes N declarations when exactly one matches the target by name and kind
+        // TODO: the tool layer (Step 6) still calls this single-declaration path; ReplaceMemberWithAdditionsAsync takes N declarations when exactly one matches the target by name and kind
         var multipleMembersIssue = MemberSnippetParser.DetectMultipleMemberDeclarations(newSource, "replace", memberName);
         if (multipleMembersIssue != null)
         {
@@ -574,7 +574,7 @@ public class MemberEditEngine
         return SyntaxFactory.TriviaList(oldLeading.Take(keepCount).Concat(newLeading.Skip(newDocStart)));
     }
 
-    // TODO fold the AddMemberAsync wrapper into callers once TypedMember callers move to AddMembersAsync
+    // TODO: fold the AddMemberAsync wrapper into callers once TypedMember callers move to AddMembersAsync
     public Task<DocumentEditResult> AddMemberAsync(FilePathWrapper filePath, string containerName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         return AddMembersAsync(filePath, containerName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -685,7 +685,7 @@ public class MemberEditEngine
         }
         else
         {
-            // TODO not a lookup miss: several namespaces and no namespaceName is an ambiguous target but is coded NotFound; code it Ambiguous or InvalidArgument (a tool-level branch on the code may depend on it)
+            // TODO: not a lookup miss: several namespaces and no namespaceName is an ambiguous target but is coded NotFound; code it Ambiguous or InvalidArgument (a tool-level branch on the code may depend on it)
             throw new ToolNotFoundException($"File has {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(n => n.Name.ToString()))}); pass namespaceName to disambiguate.", MissingTargetKinds.Namespace);
         }
 
@@ -985,7 +985,7 @@ public class MemberEditEngine
         }
     }
 
-    // TODO no production caller; does not rewrite M() invocations, so a tool needs a call-site rewrite first
+    // TODO: no production caller; does not rewrite M() invocations, so a tool needs a call-site rewrite first
     /// <summary>
     /// Converts a method with no parameters to a property.
     /// </summary>

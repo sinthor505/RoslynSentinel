@@ -119,7 +119,7 @@ public static class ChildProcessCapture
         using var readCts = new CancellationTokenSource();
 #pragma warning disable AsyncFixer04
         // The pumps are awaited through DrainAsync(reads, ...) on every non-cancelled path; the cancelled path cancels readCts first.
-        // TODO Pipe reads run on pool threads and most callers ignore DrainTimedOut, so output may be silently truncated under load (unverified)
+        // TODO: Pipe reads run on pool threads and most callers ignore DrainTimedOut, so output may be silently truncated under load (unverified)
         var stdoutPump = stdoutBytes is null
             ? PumpAsync(process.StandardOutput, stdout, readCts.Token)
             : PumpBytesAsync(process.StandardOutput.BaseStream, stdoutBytes, readCts.Token);

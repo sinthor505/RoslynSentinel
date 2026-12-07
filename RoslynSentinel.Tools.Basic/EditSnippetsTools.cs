@@ -19,7 +19,7 @@ public sealed class EditSnippetsTools
     }
 
     // Experiment (proposal_edit_snippets_batch_only_ab_test): shares ReplaceSnippet's impl; rewrite names so this arm never points at the hidden tool.
-    // TODO remove EditSnippets or replace ReplaceSnippet after the A/B decision
+    // TODO: remove EditSnippets or replace ReplaceSnippet after the A/B decision
     [McpServerTool(Name = "EditSnippets")]
     [Produces(DataTag.ChangeId)]
     [Description("Replaces text blocks in one or more files as one atomic change. Every edit is an item with its own filePath, oldContent and newContent; a single edit is a list of one. By default the edited project(s) and their dependents are delta-compiled BEFORE writing, and the change is rejected if it introduces a new compiler error.")]

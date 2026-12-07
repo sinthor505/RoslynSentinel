@@ -32,7 +32,7 @@ public class SolutionStructureEngine
         var fileDir = Path.GetDirectoryName(filePath);
         if (projectDir == null || fileDir == null || !fileDir.StartsWith(projectDir))
         {
-            // TODO not a lookup miss (the file resolved, a precondition failed): reclassify as ToolTargetIneligibleException so the error code is not NotFound
+            // TODO: not a lookup miss (the file resolved, a precondition failed): reclassify as ToolTargetIneligibleException so the error code is not NotFound
             throw new ToolNotFoundException($"File '{filePath}' is outside the project directory, so its namespace cannot be checked. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project of this file.", MissingTargetKinds.Document, filePath);
         }
 
@@ -71,7 +71,7 @@ public class SolutionStructureEngine
         var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
         if (nsNode == null)
         {
-            // TODO zero-result, not a lookup miss: the file resolved and simply declares no namespace; reclassify as ToolTargetIneligibleException so the error code is not NotFound
+            // TODO: zero-result, not a lookup miss: the file resolved and simply declares no namespace; reclassify as ToolTargetIneligibleException so the error code is not NotFound
             throw new ToolNotFoundException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a namespace.", MissingTargetKinds.Namespace);
         }
 
@@ -81,8 +81,8 @@ public class SolutionStructureEngine
         var defaultNamespace = project.DefaultNamespace ?? project.Name;
         if (projectDir == null)
         {
-            // TODO names ListAll unconditionally: its only caller is the PreviewMoveFileToNamespaceFolder tool, which is not on the lean ModelEval surface (plan_modeleval_lean_tool_surface Step 2c); make it surface-aware if that changes
-            // TODO not a lookup miss (the project resolved but has no directory on disk): reclassify as ToolTargetIneligibleException so the error code is not NotFound
+            // TODO: names ListAll unconditionally: its only caller is the PreviewMoveFileToNamespaceFolder tool, which is not on the lean ModelEval surface (plan_modeleval_lean_tool_surface Step 2c); make it surface-aware if that changes
+            // TODO: not a lookup miss (the project resolved but has no directory on disk): reclassify as ToolTargetIneligibleException so the error code is not NotFound
             throw new ToolNotFoundException($"Project directory not found for '{filePath}'. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project.", MissingTargetKinds.Project);
         }
 
@@ -1883,7 +1883,7 @@ public class SolutionStructureEngine
         // 2. The move itself is not implemented. The former body created the target project and reported "Moved N files"
         // without moving any file, a false success; it now fails before creating anything.
         // Option for later (owner decision D10): keep this stub, and consider turning it into a thin wrapper that composes CreateProject + MoveFile (folder pair in 'moves') + ChangeNamespace.
-        // TODO implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references
+        // TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references
         var fileCount = sourceProject.Documents.Count(d => d.Folders.Contains(folderName));
         throw new ToolNotImplementedException(
             $"SplitProjectByFolder is not implemented: it cannot move files between projects yet. Nothing was created or moved " +

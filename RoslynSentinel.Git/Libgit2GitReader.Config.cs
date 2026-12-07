@@ -7,7 +7,7 @@ namespace RoslynSentinel.Git;
 /// </summary>
 internal sealed partial class Libgit2GitReader
 {
-    // TODO fold EffectiveConfigValue (Libgit2GitReader.IndexWrites.cs) into ConfigValue: one helper is the goal
+    // TODO: fold EffectiveConfigValue (Libgit2GitReader.IndexWrites.cs) into ConfigValue: one helper is the goal
 
     /// <summary>
     /// The effective value of <paramref name="key"/> across all config levels, the way git resolves it: local over global over system, and for a multi-valued key the last

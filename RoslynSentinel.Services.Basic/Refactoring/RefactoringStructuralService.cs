@@ -326,7 +326,7 @@ public class RefactoringStructuralService
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
 
         var description = $"Applied {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s)." + (handledByStaticConversion.Count > 0 ? $" {handledByStaticConversion.Count} add-static edit(s) also rewrote instance-qualified callers." : string.Empty);
-        // TODO validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
+        // TODO: validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
         var summary = AppliedChangeSummary.From(apply, touchedFiles, description, validated: false);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary, Findings = staticNotes.Select(n => new Finding("ModifyModifier", n, FindingSeverity.Caution)).ToList() };
     }
@@ -489,7 +489,7 @@ public class RefactoringStructuralService
         var description = noEffect.Count == 0
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
             : $"Applied {appliedIndexes.Count} of {edits.Count} attribute edit(s) across {touchedFiles.Count} file(s); no effect: {string.Join(", ", noEffect)}.";
-        // TODO validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
+        // TODO: validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
         var summary = AppliedChangeSummary.From(apply, touchedFiles, description, validated: false);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary };
     }
@@ -585,7 +585,7 @@ public class RefactoringStructuralService
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
 
         var description = $"Applied {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).";
-        // TODO validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
+        // TODO: validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
         var summary = AppliedChangeSummary.From(apply, touchedFiles, description, validated: false);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary };
     }
@@ -667,7 +667,7 @@ public class RefactoringStructuralService
     {
         if (!string.IsNullOrEmpty(memberName))
         {
-            // TODO Member(view) keeps the lenient container fallback; Step 5e of plan_unknown_parameter_rejection_reduction flips the flag to true and removes this
+            // TODO: Member(view) keeps the lenient container fallback; Step 5e of plan_unknown_parameter_rejection_reduction flips the flag to true and removes this
             // TODO: GetMemberSourceAsync still returns a 4-tuple; return MemberSourceInfo directly (S3 item h, callers: this, WorkspaceFileEditService, 11 test sites in MemberRefactoringTests)
             var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, false, preferredTarget: preferredTarget, cancellationToken: cancellationToken);
             return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!), Findings = message is null ? [] : [new Finding("MemberSource", message)] };
@@ -985,7 +985,7 @@ public class RefactoringStructuralService
         if (insertAfterMemberName is null && insertBeforeMemberName is null)
         {
             updated = await _memberEditEngine.AddMembersAsync(filePathResolved, containerName!, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
-            // TODO Member dry run reports "Added new member" in statusMessage although nothing was written; word it "Would add" when dryRun
+            // TODO: Member dry run reports "Added new member" in statusMessage although nothing was written; word it "Would add" when dryRun
             description = $"{DescribeMemberOutcome(updated, "Added new member")} to '{containerName}' in {Path.GetFileName(filePathResolved)}.";
         }
         else if (insertAfterMemberName is not null)

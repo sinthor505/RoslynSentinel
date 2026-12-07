@@ -6,7 +6,7 @@ using RoslynSentinel.Common.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
-// TODO fold ResumeSource into AgentTranscript once the 8 consumers move (plan_error_variant_replay Step 3a)
+// TODO: fold ResumeSource into AgentTranscript once the 8 consumers move (plan_error_variant_replay Step 3a)
 /// <summary>
 /// A saved transcript.json read back for resuming. <see cref="AgentTranscript"/> cannot be used for this: its Turns
 /// list is get-only, so System.Text.Json silently leaves it empty.
@@ -408,7 +408,7 @@ public static class TranscriptResume
         };
     }
 
-    // TODO delegate to ReplayKeptCallsDetailedAsync once TranscriptResumeAgentTests moves to the detailed result.
+    // TODO: delegate to ReplayKeptCallsDetailedAsync once TranscriptResumeAgentTests moves to the detailed result.
     /// <summary>
     /// Re-executes every tool call of <paramref name="turns"/>, turn by turn and in recorded order, through
     /// <paramref name="callTool"/> (tool name, arguments JSON) so the fresh fixture's files (and the server's own

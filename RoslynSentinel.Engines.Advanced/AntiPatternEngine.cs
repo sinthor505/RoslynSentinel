@@ -2722,7 +2722,7 @@ public class AntiPatternEngine
 
     public async Task<List<string>> DetectLongParameterListsAsync(int threshold = 5, string? projectName = null, CancellationToken cancellationToken = default)
     {
-        // TODO no production caller (only tests call this); the long_parameter_list scan detector uses FindLongParameterListAsync. Delete once the tests move.
+        // TODO: no production caller (only tests call this); the long_parameter_list scan detector uses FindLongParameterListAsync. Delete once the tests move.
         if (!_config.IsRuleEnabled("LongParameterLists"))
         {
             return new List<string>();

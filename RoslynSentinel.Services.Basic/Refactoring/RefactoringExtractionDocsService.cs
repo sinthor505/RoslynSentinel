@@ -208,8 +208,8 @@ public class RefactoringExtractionDocsService
             if (RefactoringToolHelpers.RequireUpdatedText(updated, "SummaryComment", filePathResolved) is { } guardResult)
                 return guardResult;
 
-            // TODO SummaryComment dry run reports "Added XML summary comment" in statusMessage although nothing was written; word it "Would add" when dryRun
-            // TODO SummaryComment names only "to 'X'" (targetName), not the class or constructor the summary landed on; include the resolved target kind and containing type
+            // TODO: SummaryComment dry run reports "Added XML summary comment" in statusMessage although nothing was written; word it "Would add" when dryRun
+            // TODO: SummaryComment names only "to 'X'" (targetName), not the class or constructor the summary landed on; include the resolved target kind and containing type
             var description = operation == AddRemoveViewAction.add
                 ? $"Added XML summary comment to '{targetName}' in {Path.GetFileName(filePathResolved)}."
                 : $"Removed XML summary comment from '{targetName}' in {Path.GetFileName(filePathResolved)}.";

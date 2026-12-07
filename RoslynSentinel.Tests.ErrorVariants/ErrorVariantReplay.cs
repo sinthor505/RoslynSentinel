@@ -364,7 +364,7 @@ public static class ErrorVariantReplay
     }
 
     // The runner answers a call whose arguments are not valid JSON itself, without asking the host; such a call does not count as a host call.
-    // TODO couples to the error text ModelAgentRunner.ExecuteToolCallAsync writes for malformed arguments; expose it as a constant there if it ever changes.
+    // TODO: couples to the error text ModelAgentRunner.ExecuteToolCallAsync writes for malformed arguments; expose it as a constant there if it ever changes.
     private const string MalformedArgumentsResultPrefix = "{\"isError\":true,\"error\":\"Malformed tool-call arguments JSON";
 
     /// <summary>The turn number of the call the host received at zero-based position <paramref name="hostCallIndex"/>, or null when the run has fewer host calls.</summary>

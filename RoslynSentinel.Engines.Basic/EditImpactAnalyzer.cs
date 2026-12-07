@@ -615,7 +615,7 @@ public static class EditImpactAnalyzer
 
         // F2 (eval run 20261112-151531-550 T6): a type renamed or removed in this edit that breaks uses. The call sites of its members then have an
         // unbound receiver type, so the compiler reports no CS1061 for a renamed member and its uses cannot be checked by the symbol diff.
-        // TODO also mark unverified when the only evidence is other unattributed CS0246/CS0103/CS0234 in the member's call-site files (not only a renamed owner type)
+        // TODO: also mark unverified when the only evidence is other unattributed CS0246/CS0103/CS0234 in the member's call-site files (not only a renamed owner type)
         var brokenTypes = attributed.Keys
             .Where(c => IsTypeKind(c) && c.Kind is SymbolChangeKind.Renamed or SymbolChangeKind.Removed)
             .ToList();
@@ -971,7 +971,7 @@ public static class EditImpactAnalyzer
         return null;
     }
 
-    // TODO unify with the SameFile local in ValidateAndApplyHelper.DescribeUntouchedFileErrors once that file is free
+    // TODO: unify with the SameFile local in ValidateAndApplyHelper.DescribeUntouchedFileErrors once that file is free
     private static bool SameFile(string a, string b)
     {
         a = a.Trim().Replace('/', '\\');

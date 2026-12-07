@@ -211,7 +211,7 @@ public static class SymbolNotFoundDetail
 
         if (Callable(isCallable, "Search"))
         {
-            // TODO Search listings are capped at 30 rows, so the list may be partial; a hasMoreData-aware sentence could follow.
+            // TODO: Search listings are capped at 30 rows, so the list may be partial; a hasMoreData-aware sentence could follow.
             var searchPairs = new List<(string Name, string Value)> { ("mode", ListAllKindFor(symbolKind)) };
             if (projectName is not null)
             {
@@ -254,7 +254,7 @@ public static class SymbolNotFoundDetail
         Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, CancellationToken cancellationToken = default,
         Func<string, string?>? retryCall = null, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null)
     {
-        // TODO optional per-error-code operator policy suffix (idea_error_policy_pointer)
+        // TODO: optional per-error-code operator policy suffix (idea_error_policy_pointer)
         return BuildAsyncCore(searchedProjects, query, symbolKind, scopeDescription, projectName, isCallable, nextCall, cancellationToken, retryCall, wholeSolution, containingType, containerFilePath);
     }
 
@@ -263,7 +263,7 @@ public static class SymbolNotFoundDetail
         Func<string, bool>? isCallable = null, Func<SymbolCandidate, string>? nextCall = null, CancellationToken cancellationToken = default,
         Func<string, string?>? retryCall = null, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null)
     {
-        // TODO split ignores generic arguments: Ns.Box<int>.Foo splits at a dot inside <...>; scan for the last '.' outside angle brackets
+        // TODO: split ignores generic arguments: Ns.Box<int>.Foo splits at a dot inside <...>; scan for the last '.' outside angle brackets
         var (container, name) = SplitQuery(query);
         var candidates = await FindCandidatesAsync(searchedProjects, name, symbolKind, cap: int.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (candidates.Count > 0)

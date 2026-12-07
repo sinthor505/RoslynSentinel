@@ -113,7 +113,7 @@ public sealed record CrossProcessWriteLockOptions
 
     public TimeSpan FoldOnReadWait { get; init; } = TimeSpan.FromSeconds(1);
 
-    // TODO wire startup arg per the LlmOptions pattern
+    // TODO: wire startup arg per the LlmOptions pattern
 }
 
 /// <summary>

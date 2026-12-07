@@ -612,7 +612,7 @@ public class Svc
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.TotalAsyncMethods, Is.EqualTo(1));
         Assert.That(result.SuccessData.WithoutCancellationToken, Is.EqualTo(1));
-        // TODO scope test: add a nonexistent projectName case once the tool's unknown-project behaviour is pinned
+        // TODO: scope test: add a nonexistent projectName case once the tool's unknown-project behaviour is pinned
     }
 
     // ══════════════════════════════════════════════════════════════════════════

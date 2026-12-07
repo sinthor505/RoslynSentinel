@@ -146,7 +146,7 @@ public static class EditArmToolSurface
     /// description named ReplaceSnippet, a tool that arm cannot call); every other arm returns an empty list, so its
     /// surface is unchanged. Each phrase is the exact source text in WorkspaceTools.cs; the arm test asserts the name is gone.
     /// </summary>
-    // TODO audit the other error texts a ReplaceRange call can return for a ReplaceSnippet mention (only the CS0103 missing-callee hint is made arm-conditional), and give the EditSnippets arm the same description strip
+    // TODO: audit the other error texts a ReplaceRange call can return for a ReplaceSnippet mention (only the CS0103 missing-callee hint is made arm-conditional), and give the EditSnippets arm the same description strip
     public static IReadOnlyList<(string Phrase, string Replacement)> ArmTextRewrites(EditArm arm) =>
         arm == EditArm.ReplaceRange
             ?

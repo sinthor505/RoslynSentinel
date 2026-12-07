@@ -177,7 +177,7 @@ namespace ContosoOrders.Evals.MigrateOntoEnvironmentHelper;
 /// <summary>Runs one scenario step against a host with the golden state checked out.</summary>
 public sealed class SteppedRunner
 {
-    // TODO extract the shared setup (third copy)
+    // TODO: extract the shared setup (third copy)
     private readonly bool _modelConfigured;
     private EvalHost? _host;
     private EvalClient? _client;

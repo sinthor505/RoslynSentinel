@@ -63,7 +63,7 @@ public class ReadFilePagingLoopTests
     // A full page leaves less unused room than one more fixture line needs on the wire (the longest line is about 130 characters escaped).
     private const int FullPageSlackChars = 300;
 
-    // TODO share these SetUp/helpers with SequenceLargeResultPagingTests through a common base fixture instead of the copy below.
+    // TODO: share these SetUp/helpers with SequenceLargeResultPagingTests through a common base fixture instead of the copy below.
     private IWorkspaceManager _workspaceManager = null!;
     private WorkspaceTools _tools = null!;
     private string _tempDir = string.Empty;

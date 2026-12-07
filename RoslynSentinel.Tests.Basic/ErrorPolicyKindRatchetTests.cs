@@ -48,7 +48,7 @@ public class ErrorPolicyKindRatchetTests
     }
 
     // Parses every .cs file of the projects the predicate accepts (by directory name), skipping bin, obj and Worktree folders. Returned in relative-path order for stable messages.
-    // TODO share the production-source scan helpers with BareFileWriteRatchetTests
+    // TODO: share the production-source scan helpers with BareFileWriteRatchetTests
     private static List<(string RelativePath, SyntaxNode Root)> ParseSources(Func<string, bool> includeProject)
     {
         var repo = RepoRoot();

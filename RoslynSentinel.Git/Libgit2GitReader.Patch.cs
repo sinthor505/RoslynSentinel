@@ -116,7 +116,7 @@ internal sealed partial class Libgit2GitReader
     }
 
     /// <summary>The commits of a plain refA..refB (null when a side does not resolve to a commit, so the CLI reports git's own error); the same rules as <see cref="GetNameStatus"/>.</summary>
-    // TODO GetNameStatus carries a copy of this range resolution; have it call this helper
+    // TODO: GetNameStatus carries a copy of this range resolution; have it call this helper
     private static (Commit From, Commit To)? ResolveRangeSides(Repository repo, string workingDirectory, string target, IReadOnlyList<string>? paths)
     {
         // refA..refB with a plain revision each side: tree to tree. refA...refB (merge base) and an empty side (meaning HEAD) are left to git.
@@ -428,7 +428,7 @@ internal sealed partial class Libgit2GitReader
     /// each file, info/attributes, core.attributesFile (or the XDG default) and the system gitattributes. A pattern is matched case-insensitively and a pattern this reader cannot
     /// translate matches everything below its file, so the check can only decline more than git would apply (never less); a macro definition that mentions diff declines every path.
     /// </summary>
-    // TODO git also falls back to the index copy of an attributes file that is missing from the working tree; only the working-tree files are read here
+    // TODO: git also falls back to the index copy of an attributes file that is missing from the working tree; only the working-tree files are read here
     private static void RequireNoDiffAttributes(Repository repo, List<string> paths)
     {
         if (paths.Count == 0)

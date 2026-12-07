@@ -409,7 +409,7 @@ public class SignatureEditEngine
         };
     }
 
-    // TODO replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
+    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     /// <summary>
     /// Lists a class's primary constructor parameters alongside their best-guess backing field,
     /// inferred from a `<field> = <paramName>;` (or `this.<field> = <paramName>;`) assignment
@@ -442,7 +442,7 @@ public class SignatureEditEngine
             throw new ToolNotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className);
         }
 
-        // TODO tuple outcome slot is always Modified; return only the list
+        // TODO: tuple outcome slot is always Modified; return only the list
         var ctor = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
         if (ctor == null)
         {
@@ -467,7 +467,7 @@ public class SignatureEditEngine
         return (EditOutcome.Modified, null, result);
     }
 
-    // TODO replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
+    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     /// <summary>
     /// Lists a method's parameters. methodName is resolved via SyntaxTargetResolver.ResolveCandidates, so
     /// contextSnippet/lineBefore/lineAfter disambiguate overloads the same way every other
@@ -497,7 +497,7 @@ public class SignatureEditEngine
             var methodMiss = MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
             throw new ToolNotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. {ToolCallHint.Call("Search", ("mode", "text"), ("query", methodName))} finds the name as text.", MissingTargetKinds.Method, methodName);
         }
-        // TODO tuple outcome slot is always Modified; return only the list
+        // TODO: tuple outcome slot is always Modified; return only the list
 
         var result = methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList();
         return (EditOutcome.Modified, null, result);
@@ -775,7 +775,7 @@ public class SignatureEditEngine
         };
     }
 
-    // TODO a MethodSignature option could replace this (params toggle, no call-site rewrite); no production caller
+    // TODO: a MethodSignature option could replace this (params toggle, no call-site rewrite); no production caller
     public async Task<DocumentEditResult> AddRemoveParamsAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -845,7 +845,7 @@ public class SignatureEditEngine
     /// name in order (null when the target is not found), read from the committed solution. Call it before the change is applied; the tool uses it to say whether a change
     /// removed a parameter and to refuse an entry that asks to retype or rename a kept parameter.
     /// </summary>
-    // TODO Q8: tuple result with nested tuple list; replace with a named record
+    // TODO: Q8: tuple result with nested tuple list; replace with a named record
     public async Task<(int ParameterCount, bool IsConstructor, IReadOnlyList<(string Type, string Name)> Parameters)?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -860,7 +860,7 @@ public class SignatureEditEngine
         return target is null ? null : (target.ParameterList.Parameters.Count, target is ConstructorDeclarationSyntax, target.ParameterList.Parameters.Select(p => (p.Type?.ToString() ?? string.Empty, p.Identifier.Text)).ToList());
     }
 
-    // TODO fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
+    // TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
     public async Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto)
     {
         // oldSignature auto is resolved to remove or keepAsDeprecatedWrapper (wrapperMode, below) once the call sites are planned and BEFORE anything is
@@ -1940,7 +1940,7 @@ public class SignatureEditEngine
             var fix = check.Status == CallBindingCheckStatus.Discrepancies
                 ? " Fix for this change: pick a parameter list that does not make those calls applicable to another overload, rename or remove the competing overload first, or update those calls by hand before changing the signature."
                 : string.Empty;
-            // TODO rebind refusals show file paths with backslashes, unlike other results (paths come from declPath.ToString() and skippedSites FilePath.ToString())
+            // TODO: rebind refusals show file paths with backslashes, unlike other results (paths come from declPath.ToString() and skippedSites FilePath.ToString())
             throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"change the signature of '{methodName}'") + fix);
         }
     }

@@ -1093,7 +1093,7 @@ public class BasicRefactoringEngine
         {
             flow = model.AnalyzeDataFlow(method.Body)!;
         }
-        // TODO bare catch swallows Roslyn failures into a warning string; throw ToolTargetIneligibleException instead
+        // TODO: bare catch swallows Roslyn failures into a warning string; throw ToolTargetIneligibleException instead
         catch
         {
             return new DataFlowSummary(methodName, new List<string>(), new List<string>(), new List<string>(), new List<string>(), new List<string>(), new List<string> { "AnalyzeDataFlow failed: body may contain unsupported constructs." });

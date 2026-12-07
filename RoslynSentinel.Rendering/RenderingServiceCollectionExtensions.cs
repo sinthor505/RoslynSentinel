@@ -5,7 +5,7 @@ namespace RoslynSentinel.Rendering;
 /// <summary>DI registration for the fact rendering pipeline.</summary>
 public static class RenderingServiceCollectionExtensions
 {
-    // TODO not idempotent: calling AddRendering twice on one collection registers duplicate renderers and the dispatcher throws.
+    // TODO: not idempotent: calling AddRendering twice on one collection registers duplicate renderers and the dispatcher throws.
     /// <summary>Registers the fact rendering services.</summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, for chaining.</returns>

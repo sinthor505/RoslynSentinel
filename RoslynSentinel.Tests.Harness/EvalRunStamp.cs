@@ -24,7 +24,7 @@ public static class EvalRunStamp
             return null;
         }
 
-        // TODO symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses
+        // TODO: symbol member inventory untested (plan_error_policy_pointer arm I never reached a container); decide default after an eval that exercises containingType/filePath misses
         // The +inventory suffix in the errorPolicyMode column marks the symbol member inventory switch.
         var mode = NotFoundInventoryOptions.StampMode(s.ErrorPolicyMode, NotFoundInventoryOptions.Enabled);
         return (s.CommitHash, s.Dirty, mode, s.ErrorPolicyHash);

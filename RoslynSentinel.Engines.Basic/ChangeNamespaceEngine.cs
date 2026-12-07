@@ -29,7 +29,7 @@ public static class ChangeNamespaceEngine
     /// a type that has the name of a segment of the new namespace and either sits in the namespace the segment is declared in, or is used by its simple name in a
     /// moved file (where the namespace segment would now be found first). The shadowing facts never refuse; the compile check of the caller is the backstop.
     /// </summary>
-    // TODO compile rounds (CopyAndObsoleteMigration.MaxCompileRounds = 3): RunCoreAsync is tied to the copyAndObsolete source/destination pair and cannot be reused, so this plans a single pass; the tool's compile gate refuses a candidate that does not compile instead of retrying callers with forced Qualify mode.
+    // TODO: compile rounds (CopyAndObsoleteMigration.MaxCompileRounds = 3): RunCoreAsync is tied to the copyAndObsolete source/destination pair and cannot be reused, so this plans a single pass; the tool's compile gate refuses a candidate that does not compile instead of retrying callers with forced Qualify mode.
     public static Task<CallerRewriteResult> PlanAsync(ChangeNamespaceRequest request, Solution committed, CancellationToken cancellationToken)
         => PlanMovesAsync(request.Moves, committed, [], cancellationToken);
 

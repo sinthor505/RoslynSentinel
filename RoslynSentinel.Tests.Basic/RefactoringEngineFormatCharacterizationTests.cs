@@ -161,7 +161,7 @@ public class RefactoringEngineFormatCharacterizationTests
         .. CallerExpected("Maker").Skip(1),
     ];
 
-    // TODO flaky: failed once in a full parallel fast run on 2026-12-03 and passed when run alone.
+    // TODO: flaky: failed once in a full parallel fast run on 2026-12-03 and passed when run alone.
     [TestCase(false)]
     [TestCase(true)]
     public async Task ConstructorCascade_CallerInClassFile_UntouchedCodeKeepsIrregularSpacing_ByteExact(bool crlf)
@@ -489,7 +489,7 @@ public class RefactoringEngineFormatCharacterizationTests
         Assert.That(text, Does.Contain("public class B\n{\n    public int Y;\n}"));
     }
 
-    // TODO flaky: failed only in the 2026-12-03 full-solution run (appended type kept LF in a CRLF document), passed alone.
+    // TODO: flaky: failed only in the 2026-12-03 full-solution run (appended type kept LF in a CRLF document), passed alone.
     [Test]
     public async Task AddTopLevelType_NoNamespace_CrlfDocument_IsLfResultInCrlf_ByteExact()
     {

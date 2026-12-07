@@ -469,7 +469,7 @@ public static class MoveMemberTextEdits
     /// </summary>
     public static async Task<DocumentChangeSet> MaterializeDocumentEditsAsync(Solution solution, Dictionary<DocumentId, List<TextChange>> editsByDocument, Dictionary<DocumentId, SourceText> knownTexts, CancellationToken cancellationToken) => (await MaterializeDocumentEditsWithAppliedEditsAsync(solution, editsByDocument, knownTexts, cancellationToken)).Texts;
 
-    // TODO replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
+    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     /// <summary>
     /// The single definition of "apply each document's edits to its ORIGINAL text": returns the new full text keyed by file
     /// path (<c>Texts</c>) together with the exact edits applied to produce each of those texts (<c>AppliedEdits</c>, same

@@ -38,7 +38,7 @@ public class ToolClassRegistrationAdvancedTests
         _services.AddRoslynSentinelToolClassesAdvanced();
 
         // CommentingEngine depends on ILlmClient, whose real registration needs Microsoft.Extensions.Http (Server project).
-        // TODO share one fake ILlmClient via the Tests project once a second Tests.Tools.* project needs it (proposal Q3).
+        // TODO: share one fake ILlmClient via the Tests project once a second Tests.Tools.* project needs it (proposal Q3).
         _services.AddSingleton<ILlmClient, StubLlmClient>();
 
         _provider = _services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

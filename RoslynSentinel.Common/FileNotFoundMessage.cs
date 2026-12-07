@@ -64,7 +64,7 @@ public static class FileNotFoundMessage
         IReadOnlyList<(string TypeName, string FilePath)>? declaringTypeFiles = null,
         string? movedToPath = null, string? movedByTool = null, IReadOnlyList<string>? folderFileNames = null)
     {
-        // TODO optional per-error-code operator policy suffix (idea_error_policy_pointer)
+        // TODO: optional per-error-code operator policy suffix (idea_error_policy_pointer)
         return BuildCore(requestedPath, candidates, searchedProjectCount, isCallable, declaringTypeFiles, movedToPath, movedByTool, folderFileNames);
     }
 
@@ -170,7 +170,7 @@ public static class FileNotFoundMessage
     // The facts and options that follow a "no file matches" statement: a file read earlier may have been renamed or moved (a fact; the
     // server records only its own moves, see movedToPath above), and ListSolutionItems lists every file (an option, named only when
     // callable and when the workspace is not known to be current). Hints are built only when rendered.
-    // TODO remember server-side file renames (old path -> new path) and name the new path here instead of hedging.
+    // TODO: remember server-side file renames (old path -> new path) and name the new path here instead of hedging.
     private static string NoMatchFactsAndOptions(string requestedPath, Func<string, bool>? isCallable)
     {
         // CreateFile is deliberately not offered here: in ReplaceSnippetWrongFileNoMatch 5 of 9 failing samples created the missing file right after the option.

@@ -309,7 +309,7 @@ public class McpServerStatusToolListingTests
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { nameof(TestCategoryTaggingTools) },
             () => new[] { typeof(TestCategoryTaggingTools).Assembly });
-        // TODO migrate to the names overload: this fixture's controller has no ToolSurfaceFilter (CS0618 until then)
+        // TODO: migrate to the names overload: this fixture's controller has no ToolSurfaceFilter (CS0618 until then)
         toolsets.SetEnabled(ToolSetName.testCategories, true);
         controller.Refresh("test");
 

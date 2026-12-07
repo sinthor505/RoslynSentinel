@@ -395,7 +395,7 @@ internal static class EditImpactSymbolDiff
                 case EnumMemberDeclarationSyntax em:
                     output.Add(new Declaration(container, "enum member", em.Identifier.Text, string.Empty, string.Empty, "public", file, LineOf(tree, em.Identifier), false));
                     break;
-                    // TODO operators, conversions, finalizers and record primary-constructor parameters are not diffed yet
+                    // TODO: operators, conversions, finalizers and record primary-constructor parameters are not diffed yet
             }
         }
     }

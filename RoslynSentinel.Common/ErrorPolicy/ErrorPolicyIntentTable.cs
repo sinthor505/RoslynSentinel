@@ -214,7 +214,7 @@ public static class ErrorPolicyIntentTable
                 continue;
             }
 
-            // TODO error-policy: a numeric selector (enum ordinal) falls back to the tool default; only string values are matched
+            // TODO: error-policy: a numeric selector (enum ordinal) falls back to the tool default; only string values are matched
             if (argument.Value.ValueKind == JsonValueKind.String
                 && argument.Value.GetString() is { } text
                 && row.Values.TryGetValue(text.Trim(), out var intent))

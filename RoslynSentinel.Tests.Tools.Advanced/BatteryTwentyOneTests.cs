@@ -349,7 +349,7 @@ public class Worker
     public async Task CleanupImplicitSpans_ValidFile_ReturnsSource()
     {
         SetSource(RichSource, "Test.cs");
-        // TODO RichSource is not verified to trigger CleanupImplicitSpans; pin the transformed text once a triggering fixture is confirmed
+        // TODO: RichSource is not verified to trigger CleanupImplicitSpans; pin the transformed text once a triggering fixture is confirmed
         var result = await _syntaxUpgradeEngine.CleanupImplicitSpansAsync("Test.cs");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
     }
@@ -475,7 +475,7 @@ public class Worker
         const string src = "namespace TestProj; public class Flags { public bool IsActive; public void Toggle() { IsActive = !IsActive; } }";
         SetSource(src, "Flags.cs");
         var result = await _tools.InvertBooleanLogicTool(reason: "test message", "Flags.cs", "IsActive");
-        // TODO test name says ReturnsDictionary but the assertion is on the tool envelope; pin the SuccessData shape once confirmed
+        // TODO: test name says ReturnsDictionary but the assertion is on the tool envelope; pin the SuccessData shape once confirmed
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.Not.Null);
     }

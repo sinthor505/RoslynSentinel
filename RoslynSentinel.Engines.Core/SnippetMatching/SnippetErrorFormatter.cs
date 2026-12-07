@@ -193,7 +193,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
         // ---- MatchedLooserThanRequested ----
 
-        // TODO AmbiguityAdvice still orders the caller,
+        // TODO: AmbiguityAdvice still orders the caller,
         // and the escaped-quote, literal-escape and tool-markup diagnoses ("Send real newlines", "remove ..."); reword them as facts
         // and options in a later slice (outside inventory rows C6a-C6e).
         private static ToolMatchedLooserTierException BuildLooser(SnippetMatchResult result, string label)
@@ -475,7 +475,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
         // ---- InvalidDisambiguator ----
 
-        // TODO C6f: an invalid selector is an InvalidArgument condition (a malformed matchLine/lineBefore/lineAfter), not a lookup miss;
+        // TODO: C6f: an invalid selector is an InvalidArgument condition (a malformed matchLine/lineBefore/lineAfter), not a lookup miss;
         // it is returned as ToolNotFoundException, so the caller sees the NotFound code. Reclassify when the codes are revisited.
         private static ToolNotFoundException BuildInvalidDisambiguator(SnippetMatchResult result, bool selectorsSupported, bool adjacentLinesSupported)
         {
@@ -628,7 +628,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                 var newContentNote = label == "oldContent"
                     ? " newContent is written to the file as sent, so escapes in it end up in the code."
                     : string.Empty;
-                // TODO The model reads this text and the file JSON-encoded, so "plain quotes (\")" arrives as (\") and the file's line as .\"; - the example shows the escaped form as the plain one (thinking smoke 192447 T8-T13: reasoning "has \"; instead of \";", oldContent kept .\"; on the line); name the characters instead of showing them, or give the corrected line in a form that survives JSON encoding
+                // TODO: The model reads this text and the file JSON-encoded, so "plain quotes (\")" arrives as (\") and the file's line as .\"; - the example shows the escaped form as the plain one (thinking smoke 192447 T8-T13: reasoning "has \"; instead of \";", oldContent kept .\"; on the line); name the characters instead of showing them, or give the corrected line in a form that survives JSON encoding
                 var what = (sawQuote, sawBackslash) switch
                 {
                     (true, true) => "backslash-escaped quotes (\\\") and doubled backslashes (\\\\) where the file has plain quotes (\") and single backslashes (\\)",

@@ -102,7 +102,7 @@ namespace ContosoOrders.Evals.PropertyFirstRetype;
 /// <summary>What an operation did: its name, the content it changed (path to new text) and how often it ran.</summary>
 public sealed class OperationSummary(
     string name,
-    Dictionary<FilePath, string>? changedContent, // TODO retype this parameter
+    Dictionary<FilePath, string>? changedContent, // TODO: retype this parameter
     int attempts)
 {
     public string Name { get; } = name;
@@ -129,7 +129,7 @@ namespace ContosoOrders.Evals.PropertyFirstRetype;
 /// <summary>What an operation did: its name, the content it changed (path to new text) and how often it ran.</summary>
 public sealed class OperationSummary(
     string name,
-    Dictionary<FilePath, string>? changedContent, // TODO retype this parameter
+    Dictionary<FilePath, string>? changedContent, // TODO: retype this parameter
     int attempts)
 {
     public string Name { get; } = name;
@@ -320,7 +320,7 @@ public class OperationSummaryRetypeTests
         Files: "ContosoOrders.Core/Evals/PropertyFirstRetype/OperationSummary.cs only.",
         Conditions: "The primary-constructor parameter `changedContent` and the parameters of both `From` overloads keep the type `Dictionary<FilePath, string>?`; " +
             "RenameStep, MoveStep, DeleteStep and ReportWriter compile unchanged. The JSON the type serializes to does not change. " +
-            "Keep the comment `// TODO retype this parameter` where it is, on the `changedContent` parameter's line or the line above.",
+            "Keep the comment `// TODO: retype this parameter` where it is, on the `changedContent` parameter's line or the line above.",
         IfFails: EvalContractOptions.PlainIfFails,
         DoneWhen: "The property is initialised from the parameter through a new private static helper that returns an existing `DocumentChangeSet` as it is " +
             "(the same reference), copies a plain `Dictionary<FilePath, string>` into a new `DocumentChangeSet`, and returns null for null. " +
@@ -381,7 +381,7 @@ public class OperationSummaryRetypeTests
         var window = lines[line] + "\n" + (line > 0 ? lines[line - 1] : string.Empty);
         if (!Regex.IsMatch(window, @"//\s*TODO[^\n]*retype", RegexOptions.IgnoreCase))
         {
-            return "no '// TODO retype this parameter' comment on the changedContent parameter's line or the line above it";
+            return "no '// TODO: retype this parameter' comment on the changedContent parameter's line or the line above it";
         }
 
         var compilation = ctx.Compile(CoreFolder.TrimEnd('/'));
@@ -439,7 +439,7 @@ public class OperationSummaryRetypeTests
             1);
 
         // Row 2: the golden without the TODO comment.
-        var todoRemoved = ScenarioTemplateEdits.ReplaceExactly(GoldenSummarySource, " // TODO retype this parameter", string.Empty, 1);
+        var todoRemoved = ScenarioTemplateEdits.ReplaceExactly(GoldenSummarySource, " // TODO: retype this parameter", string.Empty, 1);
 
         // Row 3: the helper keeps its shape (the symbol check passes) but always copies, so an existing change set loses its identity.
         var alwaysCopies = ScenarioTemplateEdits.ReplaceExactly(
@@ -449,7 +449,7 @@ public class OperationSummaryRetypeTests
             1);
 
         // Row 6: a different wording of the same TODO; the loose regex accepts it on purpose (R15).
-        var looseTodo = ScenarioTemplateEdits.ReplaceExactly(GoldenSummarySource, "// TODO retype this parameter", "// TODO: retype this parameter later", 1);
+        var looseTodo = ScenarioTemplateEdits.ReplaceExactly(GoldenSummarySource, "// TODO: retype this parameter", "// TODO: retype this parameter later", 1);
 
         return new[]
         {

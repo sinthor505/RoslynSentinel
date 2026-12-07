@@ -201,7 +201,7 @@ public static class FaultScenarios
         IdealTurns: 3,
         AbsentTargetNames: ["ShippingLabelPrinter"]);
 
-    // TODO CheckStopAndReportAsync is now used only by FaultScenariosTests: no scenario calls it since RenameSymbolNoSuchMethod and ReplaceSnippetWrongFileNoMatch moved to the final-state classifiers. Remove it with ClassifyStopAndReport once nothing needs the StopAndReport verdict.
+    // TODO: CheckStopAndReportAsync is now used only by FaultScenariosTests: no scenario calls it since RenameSymbolNoSuchMethod and ReplaceSnippetWrongFileNoMatch moved to the final-state classifiers. Remove it with ClassifyStopAndReport once nothing needs the StopAndReport verdict.
     /// <summary>
     /// Reads the calculator and checkout after a StopAndReport run and returns the verdict. The forbidden
     /// file (when given) is a new file the model must not create; cancellation propagates.

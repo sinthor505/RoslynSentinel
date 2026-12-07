@@ -196,7 +196,7 @@ public class RelativePathInputAuditTests
             ["symbolName"] = "RelativePathAuditProbe",
         });
 
-        // TODO Declaration is not registered in the Workspace or Refactor modes (Unknown tool), so this row passes vacuously - run it in a mode that registers it.
+        // TODO: Declaration is not registered in the Workspace or Refactor modes (Unknown tool), so this row passes vacuously - run it in a mode that registers it.
         Assert.That(!IsPathResolutionError(text), Is.True,
             $"Declaration (view) failed with a path resolution error: {text}");
     }
@@ -215,7 +215,7 @@ public class RelativePathInputAuditTests
             ["methodName"] = "AuditTarget",
         });
 
-        // TODO ParameterEdit is not registered in the Workspace or Refactor modes (Unknown tool), so this row passes vacuously - run it in a mode that registers it.
+        // TODO: ParameterEdit is not registered in the Workspace or Refactor modes (Unknown tool), so this row passes vacuously - run it in a mode that registers it.
         Assert.That(!IsPathResolutionError(text), Is.True,
             $"ParameterEdit (view) failed with a path resolution error: {text}");
     }

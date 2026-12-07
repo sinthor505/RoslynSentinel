@@ -342,7 +342,7 @@ public sealed class GlobSyntaxException : ToolException
     }
 }
 
-// TODO area exceptions (BatchEditFailure, DiffApplyException, ToolBatchEditException) take their area namespaces in their area plans (D-Q3)
+// TODO: area exceptions (BatchEditFailure, DiffApplyException, ToolBatchEditException) take their area namespaces in their area plans (D-Q3)
 /// <summary>One failed edit inside a rejected batch: its position in the batch, the target it named, and the failure.</summary>
 public sealed record BatchEditFailure(int Index, string Target, string ErrorCode, string Message);
 

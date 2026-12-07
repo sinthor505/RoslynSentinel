@@ -220,7 +220,7 @@ public static class ResultOverride
             $"No turn of the transcript ({transcript.Turns.Count} turn(s)) has a call whose ResultJson has isError:true.");
     }
 
-    // TODO statusMessage targets (plan Step 5): variants only target errorData.message of isError envelopes
+    // TODO: statusMessage targets (plan Step 5): variants only target errorData.message of isError envelopes
     // Walks the top-level object only: isError, and errorData.errorCode / errorData.message. Anything else, including a
     // nested errorData, is skipped. Not an error envelope or not JSON: IsError false and no message.
     private static (bool IsError, string? ErrorCode, string? Message, int MessageStart, int MessageLength) Scan(byte[] utf8)

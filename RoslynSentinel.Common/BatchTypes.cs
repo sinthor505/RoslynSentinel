@@ -606,7 +606,7 @@ public class ModifierEdit
     public string FilePath { get; set; } = "";
     [BatchItemField("Name of the member to modify.", Required = true)]
     public string TargetName { get; set; } = "";
-    // TODO Modifier/Action default silently when omitted; make nullable and reject missing
+    // TODO: Modifier/Action default silently when omitted; make nullable and reject missing
     [BatchItemField("Non-accessibility modifier to add or remove.", Required = true)]
     public NonAccessibilityModifier Modifier
     {

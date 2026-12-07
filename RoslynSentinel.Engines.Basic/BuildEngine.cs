@@ -103,7 +103,7 @@ public class BuildEngine
 
         // The engine returns every diagnostic: solution scope fetched the uncapped list (int.MaxValue) and
         // BuildResultProjector caps warnings by maxDetails; the result marshaller pages errors.
-        // TODO maxDetails is no longer used by RunQuickBuildAsync/RunFullBuildAsync; drop the parameter and its callers' arguments.
+        // TODO: maxDetails is no longer used by RunQuickBuildAsync/RunFullBuildAsync; drop the parameter and its callers' arguments.
         var errors = summary!.Details.Where(d => d.Severity == "Error").ToList();
         var warnings = summary.Details.Where(d => d.Severity == "Warning").ToList();
         const int SummaryTopN = 50;

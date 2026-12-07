@@ -67,7 +67,7 @@ public class AdvancedRefactoringTools
         return lookup.IsFound ? null : lookup.Describe(_activeToolSurface is null ? null : _activeToolSurface.IsCallable);
     }
 
-    // TODO this wrapper has no recordEffects parameter, so the 23 apply sites in this class record no EditEffects (CoreRefactoringTools.ValidateAndApplyAsync passes one); GenerationTools.ValidateAndApplyAsync has the same gap
+    // TODO: this wrapper has no recordEffects parameter, so the 23 apply sites in this class record no EditEffects (CoreRefactoringTools.ValidateAndApplyAsync passes one); GenerationTools.ValidateAndApplyAsync has the same gap
     /// <summary>
     /// Validates proposed changes against the current in-memory solution and, unless
     /// <paramref name = "dryRun"/> is set, writes them straight to disk (write-through -> no
@@ -75,7 +75,7 @@ public class AdvancedRefactoringTools
     /// partially fails, so a change never lands half-applied.
     /// </summary>
     private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths));
-    // TODO BuildDiffAsync and BuildDiffFromPreImages have no caller; drop them.
+    // TODO: BuildDiffAsync and BuildDiffFromPreImages have no caller; drop them.
     private Task<string> BuildDiffAsync(Dictionary<FilePathWrapper, string> changes, CancellationToken cancellationToken = default) => ValidateAndApplyHelper.BuildDiffAsync(_workspaceManager, changes, cancellationToken);
     private static string BuildDiffFromPreImages(Dictionary<FilePathWrapper, string> changes, IReadOnlyDictionary<string, string?>? preImages) => ValidateAndApplyHelper.BuildDiffFromPreImages(changes, preImages);
 

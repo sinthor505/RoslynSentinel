@@ -149,7 +149,7 @@ public static class CompilerErrorLookupHelper
 
                 var memberName = match.Groups[2].Value;
 
-                // TODO share the member-name lookup with DescribeMissingMemberAsync
+                // TODO: share the member-name lookup with DescribeMissingMemberAsync
                 var simpleTypeName = match.Groups[1].Value.Split('.').Last().Split('<').First();
                 var typeMembers = await symbolNavigationEngine.LocateSymbolAsync(
                     "", exactMatch: false, containingType: simpleTypeName, includeTests: false, cancellationToken: cancellationToken);
@@ -194,7 +194,7 @@ public static class CompilerErrorLookupHelper
         }
     }
 
-    // TODO pass editedFilePaths to DescribeAsync at the remaining callers
+    // TODO: pass editedFilePaths to DescribeAsync at the remaining callers
     // isToolActive: whether a tool may be named to the caller (ActiveToolSurface.IsCallable); null names no tool, so existing callers keep today's text.
     // renamedAwayNames: names the edit renamed away; a CS0103 for one of them is explained by the edit-impact attribution, so DescribeCs0103Async drops the typo/closest-name text.
     // isBatchEdit: the report comes from a batchEdits call; a CS1501/CS7036 then gets the callee-declaration hint (DescribeCallArityAsync), which assumes no batch item edited that declaration.
@@ -839,7 +839,7 @@ public static class CompilerErrorLookupHelper
 
         if (candidates.Count == 0)
         {
-            // TODO FindExtensionMethods is named unconditionally; name it only when active (gated-tool rule)
+            // TODO: FindExtensionMethods is named unconditionally; name it only when active (gated-tool rule)
             if (isExtensionCandidate)
             {
                 return (hide
@@ -947,7 +947,7 @@ public static class CompilerErrorLookupHelper
     }
 
     // Duplicates the path rule of ValidateAndApplyHelper.DescribeUntouchedFileErrors, because Engines cannot reuse its local functions.
-    // TODO share path matching with ValidateAndApplyHelper.DescribeUntouchedFileErrors
+    // TODO: share path matching with ValidateAndApplyHelper.DescribeUntouchedFileErrors
     private static bool IsEditedPath(IReadOnlyCollection<string>? editedFilePaths, string? path)
     {
         if (editedFilePaths is null || string.IsNullOrWhiteSpace(path))

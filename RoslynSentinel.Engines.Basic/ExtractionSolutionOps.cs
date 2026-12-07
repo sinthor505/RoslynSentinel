@@ -11,7 +11,7 @@ namespace RoslynSentinel.Engines.Basic;
 internal static class ExtractionSolutionOps
 {
     // General (MCP SDK) attributes always stripped from the Impl; repo-specific names come from the caller's stripAttributes list.
-    // TODO Impl copy keeps every other using that a stripped attribute (a caller-listed one, say) made unused; only System.ComponentModel is pruned
+    // TODO: Impl copy keeps every other using that a stripped attribute (a caller-listed one, say) made unused; only System.ComponentModel is pruned
     internal static readonly IReadOnlySet<string> ToolsOnlyAttributeNames = new HashSet<string> { "McpServerToolType", "McpServerTool", "Description" };
 
     internal static string NewSentinelName(string typeName, IReadOnlySet<string> takenNames)

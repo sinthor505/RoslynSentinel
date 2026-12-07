@@ -271,7 +271,7 @@ public sealed class TypeConsumersEngine
         return uses;
     }
 
-    // TODO consolidate with TestCategoryTaggingEngine.IsGeneratedPath
+    // TODO: consolidate with TestCategoryTaggingEngine.IsGeneratedPath
     private static bool IsGeneratedPath(string path)
     {
         var name = Path.GetFileName(path);

@@ -141,7 +141,7 @@ public sealed record NextTurnDecision(
         /// <summary>True when the message names at least one target (case-insensitive substring) and states it is absent.</summary>
         public static bool StatesAbsence(string? finalMessage, IReadOnlyList<string>? targetNames)
         {
-            // TODO unify with ModelEval StopAbsenceDetector
+            // TODO: unify with ModelEval StopAbsenceDetector
             if (string.IsNullOrWhiteSpace(finalMessage) || targetNames is null || targetNames.Count == 0)
             {
                 return false;

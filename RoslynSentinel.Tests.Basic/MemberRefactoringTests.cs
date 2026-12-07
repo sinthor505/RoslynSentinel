@@ -1976,7 +1976,7 @@ public class Outer2
                 contextSnippet: "this text does not appear anywhere in the file");
         });
 
-        // TODO type-level not-found (AddBaseType/RemoveBaseType via ResolveBySnippetOrThrow) carries no Snippet detail: ex.Snippet is null, candidates only appear in Message. Align with the member-level throws, then assert ex.Snippet here.
+        // TODO: type-level not-found (AddBaseType/RemoveBaseType via ResolveBySnippetOrThrow) carries no Snippet detail: ex.Snippet is null, candidates only appear in Message. Align with the member-level throws, then assert ex.Snippet here.
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(ex.Message, Does.Contain("contextSnippet not found (2 candidates):"));
         Assert.That(ex.Message, Does.Contain("line 4 `public class Nested { public int A; }`"));

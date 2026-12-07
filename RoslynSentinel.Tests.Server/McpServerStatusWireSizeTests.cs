@@ -52,7 +52,7 @@ public class McpServerStatusWireSizeTests
             settings: McpServerStatusSettingsListing.all);
 
         string wire = JsonSerializer.Serialize(result, SentinelToolFactory.WireSerializerOptions);
-        // TODO length depends on build state: binaryStaleness adds about 6k chars when a newer bin/ exists and pushes this over the threshold
+        // TODO: length depends on build state: binaryStaleness adds about 6k chars when a newer bin/ exists and pushes this over the threshold
         int length = wire.Length;
 
         // Sanity first: the envelope must be over the default threshold, or the Whole assert below could pass vacuously.

@@ -92,7 +92,7 @@ public class AdminTools
         if (operation == ExternalFileDriftOperation.Status)
         {
             var summary = current.Count > 0 ? $" ({DriftMessages.SummarizeFiles(current)})" : string.Empty;
-            // TODO ExternalFileDrift Status prints SessionHalted=IsSessionHalted(), which is always False now (dead-latch cleanup), while the tool description says it is true only after an unrecoverable breaker trip; drop the field or fix the description.
+            // TODO: ExternalFileDrift Status prints SessionHalted=IsSessionHalted(), which is always False now (dead-latch cleanup), while the tool description says it is true only after an unrecoverable breaker trip; drop the field or fix the description.
             return Ok($"SessionHalted={_workspaceManager.IsSessionHalted()}; tracked external changes: {current.Count}{summary}.");
         }
 
@@ -112,7 +112,7 @@ public class AdminTools
     /// </summary>
     public static string AcknowledgeDrift(IWorkspaceHealthReporter health, string? files, ExternalFileDriftAcknowledgeScope scope)
     {
-        // TODO remove AcknowledgeDrift once its direct-call tests move to AcknowledgeDriftResult; kept for its plain-text contract.
+        // TODO: remove AcknowledgeDrift once its direct-call tests move to AcknowledgeDriftResult; kept for its plain-text contract.
         var r = AcknowledgeDriftResult(health, files, scope);
         return r.IsError ? r.ErrorData!.Message : r.SuccessData!;
     }
@@ -645,7 +645,7 @@ public class AdminTools
         RespawnPolicy respawn = RespawnPolicy.Auto,
         CancellationToken cancellationToken = default)
     {
-        // TODO remove ControlServer once its direct-call tests move to ControlServerResult; kept for its plain-text contract.
+        // TODO: remove ControlServer once its direct-call tests move to ControlServerResult; kept for its plain-text contract.
         var r = ControlServerResult(operation, confirmServerStop, scheduleExit, loadedSolutionPath, respawn, cancellationToken);
         return r.IsError ? r.ErrorData!.Message : r.SuccessData!;
     }

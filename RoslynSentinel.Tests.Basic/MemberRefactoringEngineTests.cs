@@ -111,7 +111,7 @@ public class MathHelper
         SetSource(SimpleSource, "Order.cs");
         var result = await _memberEditEngine.SortMembersAsync("Order.cs", "Order");
         Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
-        // TODO assert member order in UpdatedText once the sort key for Order.cs members is confirmed
+        // TODO: assert member order in UpdatedText once the sort key for Order.cs members is confirmed
         Assert.That(result.UpdatedText, Is.Not.Empty);
     }
 }

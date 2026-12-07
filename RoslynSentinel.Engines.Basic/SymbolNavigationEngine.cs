@@ -6,9 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
@@ -2758,7 +2756,7 @@ public class SymbolNavigationEngine
     /// <seealso cref="DescribeNameOnlyCandidates"/>
     /// <seealso cref="DescribeCandidateLocations"/>
     /// </summary>
-    // TODO remove DescribeNearMissCandidatesAsync (and the cref mentions of it) once no document refers to it; FindCallers and FindImplementations moved to DescribeSymbolMissInSolutionAsync
+    // TODO: remove DescribeNearMissCandidatesAsync (and the cref mentions of it) once no document refers to it; FindCallers and FindImplementations moved to DescribeSymbolMissInSolutionAsync
     [Obsolete("Use DescribeSymbolMissInSolutionAsync, which ranks through SymbolNotFoundDetail")]
     public static async Task<string> DescribeNearMissCandidatesAsync(
         Solution solution, string symbolName, string kind, CancellationToken cancellationToken)
@@ -3105,7 +3103,7 @@ public class SymbolNavigationEngine
                 $"{ToolCallHint.Call("Search", ("mode", "text"), ("query", containerName))} finds the name as text.", MissingTargetKinds.Container, containerName);
         }
 
-        // TODO tuple outcome slot is always Modified; return only the list
+        // TODO: tuple outcome slot is always Modified; return only the list
         var lines = sourceText.Lines;
         var result = typeDecl.Members.Select(m =>
         {
@@ -3165,7 +3163,7 @@ public class SymbolNavigationEngine
 
         // Outline and ListAll print enum members as Type.Member; accept that form here by splitting it into
         // container + bare name when the dotted text names nothing itself and the part after the dot does.
-        // TODO Member(replace/remove) and other memberName consumers still take the bare enum member name only (qualified form accepted for view/ReadFile only)
+        // TODO: Member(replace/remove) and other memberName consumers still take the bare enum member name only (qualified form accepted for view/ReadFile only)
         var dotIndex = memberName.IndexOf('.');
         if (dotIndex > 0 && dotIndex == memberName.LastIndexOf('.') && dotIndex < memberName.Length - 1
             && SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken).Count == 0

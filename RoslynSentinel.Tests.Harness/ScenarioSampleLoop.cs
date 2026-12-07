@@ -80,7 +80,7 @@ public static class ScenarioSampleLoop
                     // partial transcript when there is no result path) and the drift counts beside the CSV line.
                     var stamp = ModelAgentRunner.ProcessStamp;
                     var partialTranscript = Path.Combine(sampleDirectory, "transcript.json");
-                    // TODO sampling columns empty on inconclusive rows (no transcript object; a partial transcript.json may exist on disk)
+                    // TODO: sampling columns empty on inconclusive rows (no transcript object; a partial transcript.json may exist on disk)
                     sample = new ScenarioSample(
                         scenario.Id,
                         scenario.ScenarioType,
@@ -145,7 +145,7 @@ public static class ScenarioSampleLoop
                 // before failing; keep both beside the CSV line.
                 var stamp = ModelAgentRunner.ProcessStamp;
                 var partialTranscript = Path.Combine(sampleDirectory, "transcript.json");
-                // TODO sampling columns empty on inconclusive rows (no transcript object; a partial transcript.json may exist on disk)
+                // TODO: sampling columns empty on inconclusive rows (no transcript object; a partial transcript.json may exist on disk)
                 sample = new ScenarioSample(
                     scenario.Id,
                     scenario.ScenarioType,

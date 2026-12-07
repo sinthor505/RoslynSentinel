@@ -786,7 +786,7 @@ public class AsyncBatchEngine
                     $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>()));
                 continue;
             }
-            // TODO cancellation: logs an error and persists a NeedsManualReview flag for a candidate that never failed on cancellation; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+            // TODO: cancellation: logs an error and persists a NeedsManualReview flag for a candidate that never failed on cancellation; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
             catch (Exception ex)
             {
                 // Unexpected error -> also flag NeedsManualReview to prevent infinite retries.
@@ -2002,7 +2002,7 @@ public class AsyncBatchEngine
                     batchResult.TotalForwarded += fileResult.TotalForwarded;
                     batchResult.TotalSkipped += fileResult.TotalSkipped;
                 }
-                // TODO cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+                // TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
                 catch (Exception ex)
                 {
                     batchResult.Failed.Add(new PropagateCtFileFailure
@@ -2041,7 +2041,7 @@ public class AsyncBatchEngine
                     .PropagateCancellationTokenInFileAsync(
                         target.FilePath, target.MethodNames, progress: progress, cancellationToken: cancellationToken);
             }
-            // TODO cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+            // TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "PropagateCancellationToken failed for file '{File}'", target.FilePath);
@@ -2216,7 +2216,7 @@ public class AsyncBatchEngine
                 result.TotalSkipped += methodResult.Result.Skipped.Count;
                 result.TotalRemainingCallers += methodResult.Result.RemainingCallers;
             }
-            // TODO cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+            // TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
             catch (Exception ex)
             {
                 _logger.LogWarning(ex,

@@ -68,7 +68,7 @@ public static class NonProjectFile
             return NonProjectFileStatus.OutsideSolutionRoot;
         }
 
-        // TODO a .cs/.csx file that no project contains cannot be edited as text yet (it needs a syntax tree, member names and the compile gate); decide whether to offer a text-only path for it
+        // TODO: a .cs/.csx file that no project contains cannot be edited as text yet (it needs a syntax tree, member names and the compile gate); decide whether to offer a text-only path for it
         var extension = Path.GetExtension(path.Absolute);
         if (CodeExtensions.Any(code => string.Equals(code, extension, PathComparison.Comparison)))
         {

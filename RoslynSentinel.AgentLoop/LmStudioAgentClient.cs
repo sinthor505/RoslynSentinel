@@ -262,7 +262,7 @@ public sealed class LmStudioAgentClient
             ToolChoice = tools.Count > 0 ? "auto" : null,
             MaxOutputTokens = maxTokens,
             Stream = true,
-            // TODO per-request sampler path on /v1/chat/completions (top_k, min_p, repetition_penalty, penalties) so those fields can be enforced; deferred until a comparison needs it (docs/current/findings/finding_overnight_token_path_slips.md, item 7)
+            // TODO: per-request sampler path on /v1/chat/completions (top_k, min_p, repetition_penalty, penalties) so those fields can be enforced; deferred until a comparison needs it (docs/current/findings/finding_overnight_token_path_slips.md, item 7)
             Temperature = LlmOptions.Temperature,
             TopP = LlmOptions.TopP,
             Reasoning = thinking is null ? null : new ResponsesReasoning { Effort = thinking.Effort },

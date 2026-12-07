@@ -38,7 +38,7 @@ namespace RoslynSentinel.Server.Advanced
                 return;
             }
 
-            // TODO MCP task-mode tool calls that keep running after the call returns are covered only by the build gate and by write-chokepoint touches; a long non-build, non-writing task could be cut off.
+            // TODO: MCP task-mode tool calls that keep running after the call returns are covered only by the build gate and by write-chokepoint touches; a long non-build, non-writing task could be cut off.
             try
             {
                 using var timer = new PeriodicTimer(TickInterval);

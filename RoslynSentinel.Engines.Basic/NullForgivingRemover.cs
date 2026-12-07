@@ -219,7 +219,7 @@ internal static class NullForgivingRemover
     private static SemanticReplaceOutcome Fail(string code, string message) =>
     new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace removeNullForgiving: {message}"));
 
-    // TODO ParseProjectFilter and ResolveAsync duplicate the private helpers in ConstructionReplacer; share one copy.
+    // TODO: ParseProjectFilter and ResolveAsync duplicate the private helpers in ConstructionReplacer; share one copy.
     private static async Task<(ISymbol? Symbol, Compilation? Compilation)> ResolveAsync(Solution solution, string docCommentId, CancellationToken ct)
     {
         foreach (var project in solution.Projects)

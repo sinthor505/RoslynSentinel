@@ -4,7 +4,6 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
@@ -117,7 +116,7 @@ public class RefactoringSignatureService
             projectName, docCommentId, cancellationToken, RetryRename);
         // The shared resolver also repairs a method id written without its parameter list (one method of that name is used and
         // the note says so; several overloads come back as an InvalidArgument error listing every full id).
-        // TODO migrate to Hints (typed hints slot)
+        // TODO: migrate to Hints (typed hints slot)
         string? docCommentIdNote = resolution.Note;
 
         if (!resolution.Resolved)
@@ -125,7 +124,7 @@ public class RefactoringSignatureService
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
-                // TODO resolver codes other than SymbolNotResolved and MissingParameterListOverloads (e.g. an ambiguous symbol) fall through to Exception; map each EngineErrorCode in SymbolWireResolver.ToToolErrorCode
+                // TODO: resolver codes other than SymbolNotResolved and MissingParameterListOverloads (e.g. an ambiguous symbol) fall through to Exception; map each EngineErrorCode in SymbolWireResolver.ToToolErrorCode
                 ErrorData = SymbolWireResolver.ToResultError(resolution.Error!)
             };
         }
@@ -167,7 +166,7 @@ public class RefactoringSignatureService
         RenameSymbolResult result = await _refactoringEngine.RenameSymbolAsync(
             resolution.Handle, resolution.Symbol!, newName, cancellationToken);
 
-        // TODO dead branch: RenameSymbolAsync never sets Error (single construction with Error null); remove or give the engine real error codes
+        // TODO: dead branch: RenameSymbolAsync never sets Error (single construction with Error null); remove or give the engine real error codes
         if (result.Error is not null)
         {
             return new SentinelCallToolResult<object>
@@ -177,7 +176,7 @@ public class RefactoringSignatureService
             };
         }
 
-        // TODO "produced no file changes" is coded Exception; if the cause is a rename to the same name it is an idempotent no-op and should be a success, otherwise classify the cause
+        // TODO: "produced no file changes" is coded Exception; if the cause is a rename to the same name it is an idempotent no-op and should be a success, otherwise classify the cause
         if (result.PendingChanges.Count == 0)
         {
             return new SentinelCallToolResult<object>
@@ -258,7 +257,7 @@ public class RefactoringSignatureService
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
 
         // Remember the moves so a later read of the OLD path is told the new one (FileNotFoundMessage). A dry run moved nothing.
-        // TODO MoveType (RefactoringStructuralService) and any other tool that deletes a file and creates another do not record their moves; only RenameSymbol and SyncTypeAndFilename (the two TypeFileRename.MoveInto callers) do
+        // TODO: MoveType (RefactoringStructuralService) and any other tool that deletes a file and creates another do not record their moves; only RenameSymbol and SyncTypeAndFilename (the two TypeFileRename.MoveInto callers) do
         if (!apply.DryRun)
         {
             foreach (var (from, to) in fileMoves)
@@ -268,7 +267,7 @@ public class RefactoringSignatureService
         // fileRenamed is the first move; any further moves (same-named partial files in different folders) are named in the note.
         var fileRenamed = fileMoves.Count == 0 ? null : new RenameSymbolFileRenamed(RelativeOrAbsolute(fileMoves[0].From), RelativeOrAbsolute(fileMoves[0].To));
         var fileRenameNotes = fileMoves.Skip(1).Select(m => $"Also renamed '{RelativeOrAbsolute(m.From)}' to '{RelativeOrAbsolute(m.To)}'.").Concat(skippedMoveNotes).ToList();
-        // TODO migrate to Hints (typed hints slot)
+        // TODO: migrate to Hints (typed hints slot)
         string? fileRenameNote = fileRenameNotes.Count == 0 ? null : string.Join(" ", fileRenameNotes);
 
         // Residual mentions: return only a small summary (owner ruling D2); the full rows are stored once as an Envelope
@@ -279,7 +278,7 @@ public class RefactoringSignatureService
         {
             string? detailResultId = await ResidualMentionDetailStore.StoreAsync(residualMentions, _workspaceManager.GetSolutionRoot(), cancellationToken);
             residualView = ResidualMentionSummarizer.Summarize(residualMentions, result.OldName, detailResultId);
-            // TODO migrate to Hints (typed hints slot)
+            // TODO: migrate to Hints (typed hints slot)
             residualNote = ResidualMentionSummarizer.Note(result.OldName, residualMentions.Count, detailResultId is not null);
         }
 
@@ -295,7 +294,7 @@ public class RefactoringSignatureService
 
             // H3: remember the old and new text of each rewritten line, so a later ReplaceSnippet whose oldContent still has the old text is told so.
             // The written files' older rows are stale now (this write replaced them), so forget them first.
-            // TODO the rows below are keyed by the PRE-move path for a file this rename moved, so a later ReplaceSnippet on the new path finds no note; key a moved file by its new path
+            // TODO: the rows below are keyed by the PRE-move path for a file this rename moved, so a later ReplaceSnippet on the new path finds no note; key a moved file by its new path
             foreach (var writtenPath in result.PendingChanges.Keys)
                 RewrittenLineMemory.Shared.Forget(writtenPath.ToString());
             RewrittenLineMemory.Shared.Remember("RenameSymbol",
@@ -310,7 +309,7 @@ public class RefactoringSignatureService
         {
             IsError = false,
             Hints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)],
-            // TODO SuccessData is an anonymous object; give it a named result type (dto-conventions 1a)
+            // TODO: SuccessData is an anonymous object; give it a named result type (dto-conventions 1a)
             SuccessData = new
             {
                 changeId = apply.ChangeId,

@@ -74,7 +74,7 @@ public static class ErrorVariantLoader
 
     // Deliberate copy of the error-policy hash idea: ModelEval's/Common's ErrorPolicyDocument hashes raw
     // bytes; this one normalizes line endings first so CRLF and LF checkouts agree.
-    // TODO unify with ErrorPolicyDocument.ContentHash
+    // TODO: unify with ErrorPolicyDocument.ContentHash
     public static string HashOf(string markdown)
     {
         var normalized = NormalizeLineEndings(markdown).TrimEnd();

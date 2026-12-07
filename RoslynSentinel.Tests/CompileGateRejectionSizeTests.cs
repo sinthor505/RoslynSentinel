@@ -223,7 +223,7 @@ public class CompileGateRejectionSizeTests
         Assert.That(detail.Diagnostics.Single().FilePath.ToString(), Is.EqualTo(Absolute(2)));
     }
 
-    // TODO the 29-diagnostic compile-gate rejection is still over StockBudgetChars after the path changes (see INBOX, item 35); drop [Explicit] when the next cut lands
+    // TODO: the 29-diagnostic compile-gate rejection is still over StockBudgetChars after the path changes (see INBOX, item 35); drop [Explicit] when the next cut lands
     // The owner's target (TODO.md item 35): the rejection fits StockBudgetChars with every diagnostic present. Measured on this fixture the two path
     // changes alone bring it from about 21,000 chars to about 16,300; the rest is the diagnostics' message, sourceLine and spanText, which structuredDetail
     // repeats from the text (about 5,500 chars), plus startColumn, endLine and endColumn. Explicit so the default run keeps its baseline until the owner picks

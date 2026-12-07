@@ -228,7 +228,7 @@ public class WirePathRelativizeFilterTests
 
         Assert.That(stub.ContainsKey("offloaded") && stub["offloaded"]!.GetValue<bool>(), Is.True,
             "FindReferences on the offload fixture must be offloaded to a large result.");
-        // TODO offloaded stub has no largeResult object (audit expected largeResult.filePath); assert it is rooted once the stub shape is confirmed
+        // TODO: offloaded stub has no largeResult object (audit expected largeResult.filePath); assert it is rooted once the stub shape is confirmed
     }
 
     [Test]

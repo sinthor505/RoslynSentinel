@@ -50,7 +50,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         // Engines.Basic; Common cannot call an engine) or returns null for no correction. The helper re-validates the corrected changes and, when
         // expectedEdits is set, re-checks them for collateral change; a correction that fails either is dropped and the normal rejection stands.
         // A correction that lands is surfaced as findings on the success outcome (dry run included) and recorded as applied only on a real write.
-        // TODO no caller passes tryAutoCorrect yet: the helper-based tools (Member, MethodSignature, MoveMember, refactorings) call EditImpactGate.Describer only; wire them like ReplaceSnippet (NearMissAutoCorrector) if the eval arms need auto-correction there
+        // TODO: no caller passes tryAutoCorrect yet: the helper-based tools (Member, MethodSignature, MoveMember, refactorings) call EditImpactGate.Describer only; wire them like ReplaceSnippet (NearMissAutoCorrector) if the eval arms need auto-correction there
         Func<DiagnosticReport, CancellationToken, Task<NearMissCorrection?>>? tryAutoCorrect = null,
         // Forwarded to the chokepoint: writes the given text byte-exact (skips only EOL/BOM normalization; every other guard still applies). For MoveFile.
         bool verbatim = false,
@@ -68,7 +68,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
             beforeTexts = await ValidateAndApplyHelper.ReadBeforeTextsAsync(
                 workspaceManager, changes.Keys.Select(k => (string)k).Concat((deletePaths ?? []).Select(k => (string)k)), cancellationToken);
         }
-        // TODO cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+        // TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
         catch (Exception ex)
         {
             logger.LogError(ex, "ValidateAndApply pre-image read failed for {OperationName}", operationName);
@@ -128,7 +128,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
                 ? new DiagnosticReport(false, [])
                 : await validationEngine.ValidateChangesAsync(changes, allRemovePaths, cancellationToken);
         }
-        // TODO cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
+        // TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
         catch (Exception ex)
         {
             logger.LogError(ex, "ValidateAndApply pre-validate failed for {OperationName}", operationName);

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 
@@ -595,7 +596,7 @@ public static class McpToolSchemaPatcher
             "newContent",
             $"Replacement text, re-indented to the file. Limit: {ReplaceSnippetOptions.MaxNewContentLines} lines / {ReplaceSnippetOptions.MaxNewContentChars} chars (excluding leading indentation).");
         anyPatched |= PatchBatchLimitDescription(propertiesObj);
-        // TODO remove ReplaceSnippet's lineBefore/lineAfter parameters and SnippetEdit.LineBefore/LineAfter once no caller sends them (hidden from the schema 2026-11-09; widen oldContent or use matchLine instead).
+        // TODO: remove ReplaceSnippet's lineBefore/lineAfter parameters and SnippetEdit.LineBefore/LineAfter once no caller sends them (hidden from the schema 2026-11-09; widen oldContent or use matchLine instead).
         anyPatched |= RemoveAnchorProperties(schemaObj, propertiesObj);
         anyPatched |= PatchBatchEditItems(schemaObj, propertiesObj);
 

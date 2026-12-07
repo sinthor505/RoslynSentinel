@@ -1158,8 +1158,8 @@ public class WorkspaceFileEditService
 
     // 10-chain batch E run R2 (2026-11-10): a whole-file oldContent with empty newContent emptied an interface file and no tool could recover it.
     /// <summary>
-    // TODO ReplaceSnippet silently applies an edit that strips only the file-scoped namespace line (its types move to the global namespace); flag it like this check does
-    // TODO pre-check whether an edit's new text declares a type that already exists in another file, ahead of compile validation
+    // TODO: ReplaceSnippet silently applies an edit that strips only the file-scoped namespace line (its types move to the global namespace); flag it like this check does
+    // TODO: pre-check whether an edit's new text declares a type that already exists in another file, ahead of compile validation
     /// Refuses an edit that leaves a .cs file with no type declaration when it had one before (empty, whitespace or only
     /// usings/namespace/comments). Returns the refusal message, or null when the edit may proceed.
     /// </summary>
@@ -1389,7 +1389,7 @@ public class WorkspaceFileEditService
         var rewrites = await RenameLifter.RewrittenLinePairsAsync(
             baselineSolution, plan.Changes.Where(kv => !candidateChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value), cancellationToken);
         var lifted = await _workspaceManager.ApplyProposedChangesAsync(plan.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-        // TODO the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites
+        // TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites
         var rewrittenLines = plan.DescribeRewrittenLines();
         // Batch G R3 T2: the model blamed the rename for errors that came from the other text of its edit. When no remaining error sits in a file the
         // rename rewrote, say plainly that the trial rename was clean; otherwise stay hedged (the rename may share the blame).
@@ -2494,7 +2494,7 @@ public class WorkspaceFileEditService
                 }
                 catch (ToolException toolEx)
                 {
-                    // TODO duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)
+                    // TODO: duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)
                     var rejectedOriginNote = toolEx is ToolNotFoundException && _rejectedEdits.Explains((string)canonicalPath, edit.OldContent, originalString)
                         ? " " + RejectedOriginNote
                         : "";
@@ -2703,7 +2703,7 @@ public class WorkspaceFileEditService
                 Directory.CreateDirectory(directory);
             }
 
-            // TODO a .cs file outside every project folder (e.g. the solution root) is written without compile validation: no project owns it, so the gate compiles nothing; WriteFile has the same gap
+            // TODO: a .cs file outside every project folder (e.g. the solution root) is written without compile validation: no project owns it, so the gate compiles nothing; WriteFile has the same gap
             var changes = new DocumentChangeSet { [filePathResolved] = body };
             var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken);
             if (WriteRefusal.TryMap("CreateFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))

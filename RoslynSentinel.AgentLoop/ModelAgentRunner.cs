@@ -91,7 +91,7 @@ public sealed class ModelAgentRunner
     /// </summary>
     // Intentional deviation: a mutable static. One stamp per test process, set before any run.
     // ErrorPolicyMode is the lowercase mode name (off, pointer, inline); ErrorPolicyHash is the policy file's content hash, empty when there is no policy file.
-    // TODO generic server-options snapshot in the run stamp
+    // TODO: generic server-options snapshot in the run stamp
     public static (string CommitHash, bool Dirty, string ErrorPolicyMode, string ErrorPolicyHash)? ProcessStamp
     {
         get; set;
@@ -288,7 +288,7 @@ public sealed class ModelAgentRunner
             transcriptDirectory, toolDefinitions.Count, string.Join(", ", knownToolNames), userPrompt);
         _logger.LogInformation("RunId: {RunId}", runId);
 
-        // TODO no runner-level test pins the ModelKey/Temperature/TopP header fields yet (ContextExhaustedRunnerTests is the place)
+        // TODO: no runner-level test pins the ModelKey/Temperature/TopP header fields yet (ContextExhaustedRunnerTests is the place)
         var transcript = new AgentTranscript
         {
             RunId = runId,
@@ -478,7 +478,7 @@ public sealed class ModelAgentRunner
             }
             catch (ContextSizeExceededException ex)
             {
-                // TODO force a reasoning drop (policy DroppedTurns) and retry once before ending the run as ContextExhausted (plan_reasoning_replay_pressure_policy, out of scope).
+                // TODO: force a reasoning drop (policy DroppedTurns) and retry once before ending the run as ContextExhausted (plan_reasoning_replay_pressure_policy, out of scope).
                 // LM Studio rejected the request as over the context window (HTTP 500 "Context size has been exceeded"); no retry.
                 stopReason = AgentStopReason.ContextExhausted;
                 _logger.LogWarning(
@@ -778,7 +778,7 @@ public sealed class ModelAgentRunner
                 }
 
                 var signature = BuildFailureSignature(toolCall.Name, toolCall.ArgumentsJson, resultJson);
-                // TODO two identical failing calls alternated per turn (A,B,A,B: 10-chain run 301, 2026-11-10, T8-T19) never trip this consecutive-only breaker; Breaker_DoesNotTrip_WhenFailuresAreNotConsecutive pins that as "exploring" - decide whether repeats of the same signature since the last success should count.
+                // TODO: two identical failing calls alternated per turn (A,B,A,B: 10-chain run 301, 2026-11-10, T8-T19) never trip this consecutive-only breaker; Breaker_DoesNotTrip_WhenFailuresAreNotConsecutive pins that as "exploring" - decide whether repeats of the same signature since the last success should count.
                 if (signature == lastFailureSignature)
                 {
                     consecutiveFailures++;
@@ -872,7 +872,7 @@ public sealed class ModelAgentRunner
     /// tracker recomputes them, so a source transcript recorded with a different assist setting is seeded consistently
     /// with this run's setting. Returns the last seeded turn number.
     /// </summary>
-    // TODO seeded failures do not feed the consecutive-failure breaker (lastFailureSignature/consecutiveFailures live in RunAsync); harmless while the limit is high, as in the eval fixtures.
+    // TODO: seeded failures do not feed the consecutive-failure breaker (lastFailureSignature/consecutiveFailures live in RunAsync); harmless while the limit is high, as in the eval fixtures.
     private int SeedConversation(
         IReadOnlyList<AgentTranscriptTurn> seedTurns,
         List<AgentChatMessage> messages,

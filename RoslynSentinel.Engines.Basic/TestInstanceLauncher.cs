@@ -130,7 +130,7 @@ public sealed class TestInstanceLauncher
     {
         var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
         var workingDirectory = CreateInstanceWorkingDirectory(solutionDirectory);
-        // TODO delete <workingDirectory>\server when the instance is stopped (KillHandle/Stop); today the copy stays until the instances dir is swept.
+        // TODO: delete <workingDirectory>\server when the instance is stopped (KillHandle/Stop); today the copy stays until the instances dir is swept.
         var copiedDirectory = CopyServerOutput(serverOutputDirectory, workingDirectory);
         var (fileName, firstArgument, exePath) = ResolveExecutable(copiedDirectory);
         var stdoutPath = Path.Combine(workingDirectory, "stdout.txt");
@@ -633,7 +633,7 @@ public sealed class TestInstanceLauncher
             foreach (var directory in Directory.EnumerateDirectories(solutionDirectory, "RoslynSentinel.*", SearchOption.TopDirectoryOnly))
             {
                 var name = Path.GetFileName(directory);
-                // TODO server-source project list is hand-kept in four places (see INBOX 2026-12-03)
+                // TODO: server-source project list is hand-kept in four places (see INBOX 2026-12-03)
                 if (name == "RoslynSentinel.Common"
                     || name == "RoslynSentinel.Git"
                     || name == "RoslynSentinel.Rendering"

@@ -20,7 +20,7 @@ public static class SpeculativeAdvice
     /// </summary>
     public static string Resolve(string hedge)
     {
-        // TODO Resolve keys on ToolCallContext.MissingTerm only, so a builder whose hedge is about a different name (an insert anchor, a member list) could get a fact about the call's term.
+        // TODO: Resolve keys on ToolCallContext.MissingTerm only, so a builder whose hedge is about a different name (an insert anchor, a member list) could get a fact about the call's term.
         try
         {
             var fact = EditEffectEvidence.FactForCurrentCall();

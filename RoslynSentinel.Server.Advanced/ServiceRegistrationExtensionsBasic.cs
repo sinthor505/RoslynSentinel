@@ -1,6 +1,5 @@
-using System;
 using System.Diagnostics;
-using System.Threading;
+using System.Text.Json.Nodes;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -10,24 +9,19 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
-using RoslynSentinel.Common.AgentLoop;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
-using RoslynSentinel.Services.Core;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
-using System.Text.Json.Nodes;
-using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -155,7 +149,7 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// The status-report and dependency inputs of the shared registration for a resolved surface: claude-lean keeps its mode (its
     /// toolset-service and tab-store registrations key on it); any other surface names its tools' classes as the active classes.
     /// </summary>
-    // TODO P2 (Step 11): the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.
+    // TODO: P2 (Step 11): the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.
     internal static (HashSet<string> ActiveModes, HashSet<string> IncludeTools) LegacyArgsFor(ToolsetResolveResult surface)
     {
         if (string.Equals(surface.ToolsetName, ToolClassRegistry.ClaudeLeanMode, StringComparison.OrdinalIgnoreCase))
@@ -305,7 +299,7 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// marshaller: docs/current/references/reference_tool_response_pipeline.md.
     /// The error-policy entry (see AddErrorPolicyFilter) is added only when ErrorPolicyOptions.Mode is not Off, directly outside WorkspaceNotLoaded.
     /// </summary>
-    // TODO generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.
+    // TODO: generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.
     private static (string Name, Action<IMcpRequestFilterBuilder> Add)[] BuildCallToolFilterRegistrations()
     {
         var registrations = new List<(string Name, Action<IMcpRequestFilterBuilder> Add)>
@@ -504,7 +498,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // ActiveToolSurface/WriteToolAdviceHelper sets above - what McpServerStatusTool and advice report - exact.
         // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
         // Outside claude-lean (or with ToolsetControlTools excluded) the supported-class set is empty.
-        // TODO --toolsets outside claude-lean now reaches ToolsetService (no longer 'ignored'); revisit in the toolset-resolution step.
+        // TODO: --toolsets outside claude-lean now reaches ToolsetService (no longer 'ignored'); revisit in the toolset-resolution step.
         bool toolsetControlActive = false;
         IReadOnlySet<string> toolsetSupportedClasses = new HashSet<string>(StringComparer.Ordinal);
         if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode))
@@ -860,7 +854,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                             modeArg.ValueKind == System.Text.Json.JsonValueKind.String &&
                             modeArg.GetString() == "text";
 
-                        // TODO a returned failure (body isError:true) still lifts the breaker: ToolError, which sets result.IsError from the body, runs outside this filter.
+                        // TODO: a returned failure (body isError:true) still lifts the breaker: ToolError, which sets result.IsError from the body, runs outside this filter.
                         // An empty ListAllTool (nothing listed) is not orientation: it must not lift the breaker.
                         if (!isTextSearch && automaticBreaker.IsTripped() && result.IsError != true && !IsEmptyListAllResult(toolName, result))
                         {
@@ -1030,7 +1024,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                     // The edit effect note (EditEffectEvidence) needs the index and the in-memory solution; both are read lazily or only for mapped-term calls.
                     () => context.Server.Services?.GetService<IEditEffectIndexProvider>()?.EditEffects,
                     // Sync read of the obsolete ISolutionProvider.CurrentSolution on purpose: the capture takes a synchronous Func and an async GetSolutionAsync read would change behaviour.
-                    // TODO migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) by making the evidence chain async; see docs/current/TODO.md "Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution" (plan_pwm_di_role_registration, Step 5a)
+                    // TODO: migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) by making the evidence chain async; see docs/current/TODO.md "Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution" (plan_pwm_di_role_registration, Step 5a)
 #pragma warning disable CS0618
                     () => context.Server.Services?.GetService<ISolutionProvider>()?.CurrentSolution,
 #pragma warning restore CS0618

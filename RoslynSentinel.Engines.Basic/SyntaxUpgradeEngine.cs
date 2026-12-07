@@ -103,7 +103,7 @@ public class SyntaxUpgradeEngine
         var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError) ? snippetMatch.Start : -1;
         if (pos < 0)
         {
-            // TODO the snippet family wraps ambiguous and no-match outcomes alike as NotFound with SnippetLookup's text; the snippet-sweep slice owns this site.
+            // TODO: the snippet family wraps ambiguous and no-match outcomes alike as NotFound with SnippetLookup's text; the snippet-sweep slice owns this site.
             throw new ToolNotFoundException($"{snippetError}", MissingTargetKinds.Snippet, contextSnippet);
         }
 

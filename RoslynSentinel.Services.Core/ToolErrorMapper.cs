@@ -37,7 +37,7 @@ public static class ToolErrorMapper
     /// </summary>
     public static string ToErrorMessage(Exception ex, ISolutionProvider workspaceManager, string context)
     {
-        // TODO the facts of ex are dropped on the bare-string route (no fact producer reaches it today); Phase 5 owns per-item facts.
+        // TODO: the facts of ex are dropped on the bare-string route (no fact producer reaches it today); Phase 5 owns per-item facts.
         return ToolErrorDetail.ToErrorMessage(ex, context);
     }
 }

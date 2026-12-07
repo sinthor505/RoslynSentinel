@@ -101,7 +101,7 @@ public static class FixtureFieldIntroducer
                     || !SameType(oldField.Type, oldClass)
                     || !SameType(EnclosingType(semanticModel, memberAccess.SpanStart, cancellationToken), oldField.ContainingType))
                 {
-                    // TODO a site in a nested or derived type of the holder, or reached through a local/parameter/property/helper return, is refused; support those holders if a use case appears.
+                    // TODO: a site in a nested or derived type of the holder, or reached through a local/parameter/property/helper return, is refused; support those holders if a use case appears.
                     Refuse(RetargetRefusalReason.HolderNotSupported);
                     continue;
                 }
@@ -124,7 +124,7 @@ public static class FixtureFieldIntroducer
                 {
                     if (plannedOldField.Name != oldField.Name)
                     {
-                        // TODO one plan per (holder, engine type): a second field of the old class's type on the same holder is refused; Step 8 resolves by (HolderType, NewEngineType) only.
+                        // TODO: one plan per (holder, engine type): a second field of the old class's type on the same holder is refused; Step 8 resolves by (HolderType, NewEngineType) only.
                         Refuse(RetargetRefusalReason.HolderNotSupported);
                     }
 

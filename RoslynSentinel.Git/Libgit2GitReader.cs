@@ -1734,7 +1734,7 @@ internal sealed partial class Libgit2GitReader : IGitReader
     /// A path-limited walk looks at every commit it passes (tens of microseconds each) and on a history with merges ends in a decline anyway; past
     /// this many the git CLI (which prunes with its commit-graph) answers, so the wasted in-process work stays well under one CLI call's cost.
     /// </summary>
-    // TODO a path-limited log on a merge-heavy history (this repo's) walks to its first merge and then declines: measured 25-100 ms of wasted in-process work
+    // TODO: a path-limited log on a merge-heavy history (this repo's) walks to its first merge and then declines: measured 25-100 ms of wasted in-process work
     // before the CLI's roughly 110 ms. Reproducing git's history simplification at a merge (or a cheap look-ahead for merges) would remove it.
     private const int MaxPathLimitedCommitsExamined = 2000;
 }

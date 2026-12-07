@@ -115,7 +115,7 @@ internal static class GitPatchParityHarness
     /// outcome except the throw one ends with ";raw=equal" or ";raw=differs" (git stdout bytes against UTF-8 of the
     /// libgit2 content). <paramref name="indentHeuristic"/> is passed to the libgit2 side only.
     /// </summary>
-    // TODO remove CompareAsync and CompareRootCommitAsync: no caller remains after the Step 13 pin (AssertPinAsync replaces the record-only corpus)
+    // TODO: remove CompareAsync and CompareRootCommitAsync: no caller remains after the Step 13 pin (AssertPinAsync replaces the record-only corpus)
     internal static async Task<string> CompareAsync(string dir, string target, bool indentHeuristic = true)
     {
         var (cliText, cliWarning) = await CliToolTextAsync(dir, target);
@@ -143,7 +143,7 @@ internal static class GitPatchParityHarness
     /// against <paramref name="revision"/> (raw bytes, then the tool-visible text), the libgit2 side compares a null tree
     /// with the commit's tree. Outcome strings are the same as <see cref="CompareAsync"/>.
     /// </summary>
-    // TODO remove CompareRootCommitAsync with CompareAsync: no caller remains after the Step 13 pin
+    // TODO: remove CompareRootCommitAsync with CompareAsync: no caller remains after the Step 13 pin
     internal static async Task<string> CompareRootCommitAsync(string dir, string revision)
     {
         const string emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";

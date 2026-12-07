@@ -352,7 +352,7 @@ public static class ArchitectureDocGenerator
         var root = RepoRootLocator.TryFind(AppContext.BaseDirectory);
         if (root != null)
         {
-            // TODO the filter below misses .claude\worktrees\, so an agent worktree makes every project count twice
+            // TODO: the filter below misses .claude\worktrees\, so an agent worktree makes every project count twice
             var csprojFiles = Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories)
                 .Where(f => !f.Contains("\\bin\\") && !f.Contains("\\obj\\") && !f.Contains("\\Worktree\\"))
                 .OrderBy(f => Path.GetFileName(f))

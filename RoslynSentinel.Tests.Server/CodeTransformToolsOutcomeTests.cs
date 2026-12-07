@@ -186,7 +186,7 @@ public class Counter
         var transform = (SourceTransformResult)result.SuccessData!;
         Assert.That(transform.WroteToFile, Is.False);
         Assert.That(transform.WorkspaceUpdated, Is.False);
-        // TODO add_guard_clauses no-op returns a SourceTransformResult, not the 'No parameters eligible' text; assert UpdatedSource equals the input once confirmed
+        // TODO: add_guard_clauses no-op returns a SourceTransformResult, not the 'No parameters eligible' text; assert UpdatedSource equals the input once confirmed
     }
 
     [Test]

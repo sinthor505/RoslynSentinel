@@ -37,7 +37,7 @@ public class TranscriptReplayTests
 {
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase)
     {
-        // TODO "Refactoring" is not a mode in ToolClassRegistry (the key is "Refactor") and is ignored with a startup warning; decide whether the replay needs "Refactor" or drop it.
+        // TODO: "Refactoring" is not a mode in ToolClassRegistry (the key is "Refactor") and is ignored with a startup warning; decide whether the replay needs "Refactor" or drop it.
         "Generation", "Refactoring", "Workspace",
     };
 

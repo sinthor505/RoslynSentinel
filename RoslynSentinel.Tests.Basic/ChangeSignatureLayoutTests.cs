@@ -503,7 +503,7 @@ public class ChangeSignatureLayoutTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    // TODO restore coverage: a REQUIRED new parameter rewriting a multi-line `: this(` call must keep the body brace on the closing line (lost when optional adds stopped touching calls)
+    // TODO: restore coverage: a REQUIRED new parameter rewriting a multi-line `: this(` call must keep the body brace on the closing line (lost when optional adds stopped touching calls)
     public async Task ChangeSignatureLayout_Constructors_SingleArgumentMultiLineThisCall_AddOptionalParameter_CallLayoutUnchanged()
     {
         SetFile("C.cs", Lines(
@@ -594,7 +594,7 @@ public class ChangeSignatureLayoutTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    // TODO restore coverage: a REQUIRED new parameter rewriting CRLF constructor call lines must change only those lines (lost when optional adds stopped touching calls)
+    // TODO: restore coverage: a REQUIRED new parameter rewriting CRLF constructor call lines must change only those lines (lost when optional adds stopped touching calls)
     public async Task ChangeSignatureLayout_CrlfConstructor_AddOptionalParameter_OnlyDeclarationLineChanges()
     {
         var original = Lines(

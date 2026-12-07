@@ -72,7 +72,7 @@ internal static class SolutionPathResolver
             }
         }
 
-        // TODO name ListWorkspaceSolutions (it lists the solutions under the base directory) as an option here once Common
+        // TODO: name ListWorkspaceSolutions (it lists the solutions under the base directory) as an option here once Common
         // has an isCallable gate for tool names; until then only LoadSolution's own parameters are named. The Tried list
         // is the last sentence the path-sanitization tests split on, so keep quote characters out of what follows it.
         throw new ToolNotFoundException(

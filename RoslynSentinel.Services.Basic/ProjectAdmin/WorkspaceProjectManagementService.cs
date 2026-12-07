@@ -223,7 +223,7 @@ public class WorkspaceProjectManagementService
             return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
             {
                 IsError = true,
-                // TODO ListWorkspaceSolutions directory miss is coded InvalidArgument; the cause is a missing directory (NotFound).
+                // TODO: ListWorkspaceSolutions directory miss is coded InvalidArgument; the cause is a missing directory (NotFound).
                 ErrorData = new ResultError("InvalidArgument", $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path)."))
             };
         }
@@ -878,7 +878,7 @@ public class WorkspaceProjectManagementService
         catch (Exception ex)
         {
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);
-            // TODO raw ex.Message reaches the wire here and at the other sites listed in docs/current/INBOX.md (2026-12-07); sanitise as ToolErrorDetail does
+            // TODO: raw ex.Message reaches the wire here and at the other sites listed in docs/current/INBOX.md (2026-12-07); sanitise as ToolErrorDetail does
             var codeAndMessage = ex is ToolException toolEx
                 ? (toolEx.ErrorCode, toolEx.Message)
                 : (ToolErrorCode.Exception, $"failed unexpectedly ({ex.GetType().Name}): {ex.Message}");
@@ -929,7 +929,7 @@ public class WorkspaceProjectManagementService
     {
         try
         {
-            // TODO the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)
+            // TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)
             var result = await _solutionStructureEngine.SplitProjectByFolderAsync(sourceProjectName, folderName, targetProjectName, cancellationToken);
             return new SentinelCallToolResult<object>()
             {
@@ -1057,7 +1057,7 @@ public class WorkspaceProjectManagementService
                     };
                 }
 
-                // TODO surface resolution.Note (a parameter-list-less id was resolved to the only method of that name) in the response WarningDetails, as RenameSymbol does with docCommentIdNote
+                // TODO: surface resolution.Note (a parameter-list-less id was resolved to the only method of that name) in the response WarningDetails, as RenameSymbol does with docCommentIdNote
                 var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, resolution.Symbol!, cancellationToken);
                 return await ApplyAndRespondAsync(result);
             }

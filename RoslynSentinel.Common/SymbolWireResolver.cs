@@ -147,7 +147,7 @@ public static class SymbolWireResolver
         var searched = solution.Projects.ToList();
         var (query, kind) = ParseId(docCommentId!);
 
-        // TODO isCallable: no ActiveToolSurface is in scope here either, so hints name tools unconditionally
+        // TODO: isCallable: no ActiveToolSurface is in scope here either, so hints name tools unconditionally
         return await SymbolNotFoundDetail.BuildAsync(searched, query, kind, $"all {searched.Count} project(s) of the loaded solution", null, isCallable: null, nextCall: null, cancellationToken, retryCall, wholeSolution: true);
     }
 
@@ -204,7 +204,7 @@ public static class SymbolWireResolver
         return (body, kind);
     }
 
-    // TODO unify with RoslynSentinel.Engines.Basic.TestProjectDetector (same Microsoft.NET.Test.Sdk check, cached); it lives a layer up, so move it to Common and delete this copy
+    // TODO: unify with RoslynSentinel.Engines.Basic.TestProjectDetector (same Microsoft.NET.Test.Sdk check, cached); it lives a layer up, so move it to Common and delete this copy
     private static bool IsTestProject(Project project)
     {
         var path = project.FilePath;

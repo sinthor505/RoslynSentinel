@@ -829,7 +829,7 @@ public static class CopyAndObsoleteCallerRewrite
             edits.AddRange(simple.Select(name => (name.SpanStart, 0, newNamespace + ".")));
         }
 
-        // TODO a global using of the new namespace in another file of the project is not looked for, so a redundant using can be added (harmless to the compile)
+        // TODO: a global using of the new namespace in another file of the project is not looked for, so a redundant using can be added (harmless to the compile)
         var usingNeeded = (simple.Count > 0 && applied != CallerRewriteMode.Qualify) || extensionCalls > 0;
         if (usingNeeded)
         {

@@ -69,7 +69,7 @@ public class WholeFileWriteService
             var normalizedContent = content;
             if (exists)
             {
-                // TODO reads existing text from disk, not the workspace document
+                // TODO: reads existing text from disk, not the workspace document
                 var existingText = await FileIoHelper.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
                 if (!string.IsNullOrEmpty(existingText))
                 {
@@ -224,7 +224,7 @@ public class WholeFileWriteService
 
     // Facts and options for a DeleteFile target that is not a file on disk: what was checked, similar files that do exist (loaded
     // solution only, each with a prefilled DeleteFile retry) or the no-similar-name fact, and Search as an option when it is callable.
-    // TODO DeleteFile with no solution loaded returns NotFound; the cause is SolutionNotLoaded (ResolveFromWire yields an empty path), so the code is wrong.
+    // TODO: DeleteFile with no solution loaded returns NotFound; the cause is SolutionNotLoaded (ResolveFromWire yields an empty path), so the code is wrong.
     private async Task<string> DeleteFileMissTextAsync(FilePathWrapper filePathResolved, string wirePath, CancellationToken cancellationToken)
     {
         var path = (string)filePathResolved;
@@ -661,7 +661,7 @@ public class WholeFileWriteService
                 continue;
             }
 
-            // TODO ChangeNamespaceEngine derives a file's declared namespace privately (DeclaredNamespacesAsync); expose a planner entry that takes only destination paths and drop this copy.
+            // TODO: ChangeNamespaceEngine derives a file's declared namespace privately (DeclaredNamespacesAsync); expose a planner entry that takes only destination paths and drop this copy.
             var declared = root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
                 .Where(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
                 .Select(node => string.Join(".", node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(ns => ns.Name.ToString())))
@@ -1360,7 +1360,7 @@ public class WholeFileWriteService
                         {
                             [targetPath] = newContent
                         };
-                        // TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
+                        // TODO: no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
                         var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                         if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
@@ -1502,7 +1502,7 @@ public class WholeFileWriteService
                     {
                         [targetPath] = newContent
                     };
-                    // TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
+                    // TODO: no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };

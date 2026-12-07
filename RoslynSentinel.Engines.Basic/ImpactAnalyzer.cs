@@ -36,7 +36,7 @@ public class ImpactAnalyzer
             var documentLookup = DocumentLookup.TryGetDocument(solution, filePath);
             if (!documentLookup.TryGetDocument(out var document))
             {
-                // TODO this returned lookup miss carries no ErrorCode (it reads as Exception); pass documentLookup.Code so it is NotFound or Ambiguous
+                // TODO: this returned lookup miss carries no ErrorCode (it reads as Exception); pass documentLookup.Code so it is NotFound or Ambiguous
                 return new ImpactReport("", "", [], 0, 0, Error: documentLookup.Describe());
             }
 
@@ -77,7 +77,7 @@ public class ImpactAnalyzer
             // Metadata (BCL/referenced) symbols have no source location; reporting their references would be a silent mis-resolution
             if (!symbol.Locations.Any(l => l.IsInSource))
             {
-                // TODO offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact
+                // TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact
                 return new ImpactReport("", "", [], 0, 0, Error: $"'{symbol.ToDisplayString()}' is not declared in this solution: the snippet resolved to a referenced (metadata) symbol such as a library type or constructor, which has no source references to report. A snippet on the declared name, or one narrowed with lineBefore/lineAfter, resolves to a source symbol.", ErrorCode: ToolErrorCode.NotFound);
             }
 

@@ -9,7 +9,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 
 // SubAgentModelRun.AwaitSolutionLoadAsync only waits when a load is running (SolutionLoadStatus.Loading).
 // FakeWorkspaceManager never reports Loading, so only the "nothing to wait for" path is covered here.
-// TODO cover the Loading-and-times-out path (needs a fake whose SolutionLoadStatus is Loading and whose WaitForLoadAsync returns Loading)
+// TODO: cover the Loading-and-times-out path (needs a fake whose SolutionLoadStatus is Loading and whose WaitForLoadAsync returns Loading)
 [TestFixture]
 public class SubAgentModelRunTests
 {

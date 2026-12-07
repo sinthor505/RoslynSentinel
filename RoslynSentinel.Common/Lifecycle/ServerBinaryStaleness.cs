@@ -282,7 +282,7 @@ public static class ServerBinaryStaleness
     /// Pure parser for <c>git status --porcelain</c> output: counts entries whose repo-relative path starts with one of
     /// <paramref name="pathPrefixes"/> and describes the first one; null when none match.
     /// </summary>
-    // TODO production no longer calls this (DescribeUncommittedServerSource reads typed rows via RepoQueryProvider.Current and DescribeUncommittedChanges); kept only for its text-parser tests in ServerBinaryStalenessTests. Delete it with them.
+    // TODO: production no longer calls this (DescribeUncommittedServerSource reads typed rows via RepoQueryProvider.Current and DescribeUncommittedChanges); kept only for its text-parser tests in ServerBinaryStalenessTests. Delete it with them.
     internal static string? ParseUncommittedStatus(string porcelainOutput, IReadOnlyList<string> pathPrefixes)
     {
         var count = 0;
@@ -340,7 +340,7 @@ public static class ServerBinaryStaleness
     /// path line never contains one) and a blank line. Returns, in log order, the commits with at least one path that
     /// starts with one of <paramref name="pathPrefixes"/> (ordinal, '/' separators).
     /// </summary>
-    // TODO production no longer calls this (EvaluateGit reads typed commits via RepoQueryProvider.Current and FilterServerSourceCommits); kept only for its text-parser tests in ServerBinaryStalenessTests. Delete it with them.
+    // TODO: production no longer calls this (EvaluateGit reads typed commits via RepoQueryProvider.Current and FilterServerSourceCommits); kept only for its text-parser tests in ServerBinaryStalenessTests. Delete it with them.
     internal static IReadOnlyList<StaleCommit> ParseGitLog(string output, IReadOnlyList<string> pathPrefixes)
     {
         var commits = new List<StaleCommit>();

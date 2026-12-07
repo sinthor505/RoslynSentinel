@@ -44,7 +44,7 @@ public static class EolResolver
         return Environment.NewLine;
     }
 
-    // TODO consolidate with EolUtilities.DetectDominantEol (plan_eol_policy_and_write_chokepoint.md Step 4 slice C)
+    // TODO: consolidate with EolUtilities.DetectDominantEol (plan_eol_policy_and_write_chokepoint.md Step 4 slice C)
     /// <summary>Returns "\r\n" for CRLF-only text, "\n" for LF-only text, otherwise null (no newlines, mixed, or CR-only).</summary>
     private static string? DetectSingleStyle(string? text)
     {

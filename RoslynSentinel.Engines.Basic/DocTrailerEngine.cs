@@ -727,7 +727,7 @@ public static class DocTrailerEngine
     /// </summary>
     private static (string Text, int Fixed) RewriteLinks(string text, LinkMap map)
     {
-        // TODO reference-style link definitions ("[label]: target") and angle-bracket targets are not rewritten.
+        // TODO: reference-style link definitions ("[label]: target") and angle-bracket targets are not rewritten.
         // Parked: none exist in the repo; scripts/Test-GuidanceHygiene.ps1 reports them as LINK-FORM, which is the
         // trigger to implement this.
         if (!text.Contains("](", StringComparison.Ordinal))

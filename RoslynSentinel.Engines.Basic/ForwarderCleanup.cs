@@ -254,7 +254,7 @@ public static class ForwarderCleanup
             var remaining = callShaped.Count;
             var targetType = forwarder.TargetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 
-            // TODO a forwarder that overrides or implements an interface member can reach zero references here and still be required; keep it instead of removing it
+            // TODO: a forwarder that overrides or implements an interface member can reach zero references here and still be required; keep it instead of removing it
             ForwarderDispositionKind kind;
             if (remaining == 0 && removeForwarders)
             {

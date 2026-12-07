@@ -70,7 +70,7 @@ public sealed class WorkspaceLookupMissTests
         var r = Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListWorkspaceSolutionsTool(reason: "test message", missing);
 
         Assert.That(r.IsError, Is.True);
-        // TODO the code is still InvalidArgument (a missing directory is a NotFound); the text is what this slice changed.
+        // TODO: the code is still InvalidArgument (a missing directory is a NotFound); the text is what this slice changed.
         Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo("InvalidArgument"));
         Assert.That(r.ErrorData.Message, Does.Contain("is not an existing directory (nothing exists at that path)."));
         Assert.That(r.ErrorData.Message, Does.Not.Contain("Directory not found"));
