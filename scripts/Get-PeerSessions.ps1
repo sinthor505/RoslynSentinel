@@ -43,7 +43,10 @@ function Get-LastAiTitle([string]$path) {
 $rows = foreach ($f in Get-ChildItem $sessionsDir -Filter '*.json' -File) {
     try {
         $j = Get-Content $f.FullName -Raw | ConvertFrom-Json
-        if (-not $j.sessionId -or -not (Get-Process -Id $j.pid -ErrorAction SilentlyContinue)) { continue }
+        $proc = if ($j.sessionId) { Get-Process -Id $j.pid -ErrorAction SilentlyContinue }
+        # A dead session's file stays behind and Windows reuses its PID: a process that started after the
+        # file was last written cannot be its owner.
+        if (-not $proc -or $proc.StartTime -gt $f.LastWriteTime) { continue }
         $title = ''
         foreach ($pd in Get-ChildItem $projectsDir -Directory) {
             $tp = Join-Path $pd.FullName "$($j.sessionId).jsonl"
