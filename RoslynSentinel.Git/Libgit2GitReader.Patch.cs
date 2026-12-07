@@ -116,7 +116,6 @@ internal sealed partial class Libgit2GitReader
     }
 
     /// <summary>The commits of a plain refA..refB (null when a side does not resolve to a commit, so the CLI reports git's own error); the same rules as <see cref="GetNameStatus"/>.</summary>
-    // TODO: GetNameStatus carries a copy of this range resolution; have it call this helper
     private static (Commit From, Commit To)? ResolveRangeSides(Repository repo, string workingDirectory, string target, IReadOnlyList<string>? paths)
     {
         // refA..refB with a plain revision each side: tree to tree. refA...refB (merge base) and an empty side (meaning HEAD) are left to git.
@@ -428,7 +427,6 @@ internal sealed partial class Libgit2GitReader
     /// each file, info/attributes, core.attributesFile (or the XDG default) and the system gitattributes. A pattern is matched case-insensitively and a pattern this reader cannot
     /// translate matches everything below its file, so the check can only decline more than git would apply (never less); a macro definition that mentions diff declines every path.
     /// </summary>
-    // TODO: git also falls back to the index copy of an attributes file that is missing from the working tree; only the working-tree files are read here
     private static void RequireNoDiffAttributes(Repository repo, List<string> paths)
     {
         if (paths.Count == 0)
@@ -443,9 +441,20 @@ internal sealed partial class Libgit2GitReader
             sources.Add((Path.Combine(workdir, directory + ".gitattributes"), directory));
         }
 
+        // git reads the index copy of a .gitattributes that is missing from the working tree; that copy is not parsed here.
+        var missingFromWorkingTree = sources.Where(source => !File.Exists(source.File)).Select(source => source.BaseDirectory + ".gitattributes").ToList();
+        if (missingFromWorkingTree.Count > 0)
+        {
+            RequireNoSplitIndex(repo);
+            if (missingFromWorkingTree.FirstOrDefault(relative => repo.Index[relative] is not null) is { } indexOnly)
+            {
+                throw Decline($"'{indexOnly}' is in the index but not in the working tree; git reads the index copy, so git answers.");
+            }
+        }
+
         sources.Add((Path.Combine(CommonDirectory(repo), "info", "attributes"), string.Empty));
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (EffectiveConfigValue(repo, "core.attributesfile") is { Length: > 0 } configured)
+        if (ConfigValue(repo, "core.attributesfile") is { Length: > 0 } configured)
         {
             sources.Add((configured.StartsWith('~') ? home + configured[1..] : configured, string.Empty));
         }

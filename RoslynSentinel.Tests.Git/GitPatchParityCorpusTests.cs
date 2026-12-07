@@ -93,7 +93,7 @@ public class GitPatchParityCorpusTests
         TestContext.Out.WriteLine(scenario + "\t" + target + "\t" + outcome);
     }
 
-    private static Task PinAsync(string scenario, string directory, string target, bool routed) =>
+    internal static Task PinAsync(string scenario, string directory, string target, bool routed) =>
     routed
         ? GitPatchParityHarness.AssertRoutedIdenticalAsync(scenario, directory, target)
         : GitPatchParityHarness.AssertDeclinedAsync(scenario, directory, target);

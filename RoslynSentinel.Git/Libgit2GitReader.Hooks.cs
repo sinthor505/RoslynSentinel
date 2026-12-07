@@ -5,7 +5,7 @@ namespace RoslynSentinel.Git;
 /// <summary>
 /// The repository facts the hook runner (<see cref="GitHooks"/>, step 5c-2 of proposal_libgit2sharp_in_process_git.md) needs, read through the reader's own doors so it declines exactly where the
 /// reader does: <see cref="Open"/> (process environment in <c>OverridingEnvironmentVariables</c>, <c>extensions.worktreeConfig</c> with a <c>config.worktree</c>) and the commondir-aware
-/// <see cref="CommonDirectory"/> / <see cref="EffectiveConfigValue"/> (a linked worktree reads <c>&lt;commondir&gt;/config</c> plus the global and system levels, local over global as git does).
+/// <see cref="CommonDirectory"/> / <see cref="ConfigValue"/> (a linked worktree reads <c>&lt;commondir&gt;/config</c> plus the global and system levels, local over global as git does).
 /// </summary>
 internal sealed partial class Libgit2GitReader
 {
@@ -26,7 +26,7 @@ internal sealed partial class Libgit2GitReader
         return new HookRepositoryLayout(
             workTree is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(workTree)),
             CommonDirectory(repo),
-            EffectiveConfigValue(repo, "core.hookspath"),
+            ConfigValue(repo, "core.hookspath"),
             EffectiveConfigHasEntryWithPrefix(repo, "hook."));
     }
 
@@ -47,7 +47,7 @@ internal sealed partial class Libgit2GitReader
         return null;
     }
 
-    /// <summary>True when any config entry at any level (same level rules as <see cref="EffectiveConfigValue"/>) has a key starting with <paramref name="prefix"/> (case-insensitive).</summary>
+    /// <summary>True when any config entry at any level (same level rules as <see cref="ConfigValue"/>) has a key starting with <paramref name="prefix"/> (case-insensitive).</summary>
     private static bool EffectiveConfigHasEntryWithPrefix(Repository repo, string prefix)
     {
         if (!IsLinkedWorktree(repo))

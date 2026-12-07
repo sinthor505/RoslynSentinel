@@ -95,6 +95,25 @@ public class GitHintNoteGoldenTests
     }
 
     [Test]
+    public async Task TagDelete_TagOnATree_OffersNoUndoFactAsync()
+    {
+        var tree = GitTestRepo.RunGit(_repoDir, "rev-parse", "HEAD^{tree}").Trim();
+        GitTestRepo.RunGit(_repoDir, "tag", "v3", tree);
+
+        var result = await _gitRemote.GitRemoteTool(
+            reason: "golden tag delete tree",
+            GitRemoteOperation.tag,
+            action: GitAction.delete,
+            tagName: "v3");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var data = (GitTagResult)result.SuccessData!;
+        Assert.That(data.Deleted, Is.EqualTo("v3"));
+        Assert.That(data.Note, Is.EqualTo("Deleted locally only. The tag did not point at a commit, so this tool cannot recreate it."));
+        Assert.That(data.Facts, Is.Empty);
+    }
+
+    [Test]
     public async Task StashPush_TrackedChanges_PinsNoteAsync()
     {
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");

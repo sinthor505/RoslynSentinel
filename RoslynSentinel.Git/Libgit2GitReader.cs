@@ -1234,28 +1234,12 @@ internal sealed partial class Libgit2GitReader : IGitReader
         }
         else
         {
-            // refA..refB with a plain revision each side: tree to tree. refA...refB (merge base) and an empty side (meaning HEAD) are left to git.
-            var sides = target.Split("..");
-            if (sides.Length != 2 || target.Contains("...", StringComparison.Ordinal) || sides.Any(side => side.Length == 0))
-            {
-                throw new NotSupportedException($"'{target}' is not a plain refA..refB range, so git resolves it.");
-            }
-
-            // A "--" in the command (paths given, even none) makes a name that is both a revision and a file unambiguous.
-            var pathsGiven = paths is not null;
-            if (!pathsGiven && PathExists(workingDirectory, target))
-            {
-                throw new NotSupportedException($"'{target}' is also a path in the working directory; git decides whether that is ambiguous.");
-            }
-
-            var from = ResolveSimpleCommit(repo, workingDirectory, sides[0], pathsGiven);
-            var to = ResolveSimpleCommit(repo, workingDirectory, sides[1], pathsGiven);
-            if (from is null || to is null)
+            if (ResolveRangeSides(repo, workingDirectory, target, paths) is not { } range)
             {
                 return null;
             }
 
-            changes = repo.Diff.Compare<TreeChanges>(from.Tree, to.Tree, options);
+            changes = repo.Diff.Compare<TreeChanges>(range.From.Tree, range.To.Tree, options);
         }
 
         using (changes)
@@ -1370,7 +1354,7 @@ internal sealed partial class Libgit2GitReader : IGitReader
             throw new NotSupportedException("The index is a split index (a sharedindex file exists); libgit2 cannot read its 'link' extension, so git answers.");
         }
 
-        if (EffectiveConfigValue(repo, "core.splitindex") is { } value && !IsFalseLike(value))
+        if (ConfigValue(repo, "core.splitindex") is { } value && !IsFalseLike(value))
         {
             throw new NotSupportedException($"core.splitindex is '{value}': the index may become a split index, which libgit2 cannot read, so git answers.");
         }

@@ -256,6 +256,24 @@ public class GitPatchParityCorpusMoreTests
         await PinCFunctionScenarioAsync("13c_CppDriverAttribute", dir, gitattributes: "*.c diff=cpp\n", routed: false);
     }
 
+    // git reads the index copy of a .gitattributes that is missing from the working tree, so the diff driver still applies and the range goes to the CLI.
+    [Test]
+    public async Task Scenario13d_DriverAttributeOnlyInTheIndexAsync()
+    {
+        var dir = NewRepo("s13d");
+        var lines = CSourceLines();
+        WriteText(dir, ".gitattributes", "*.c diff=cpp\n");
+        WriteLines(dir, "foo.c", lines);
+        CommitAll(dir, "base");
+        var baseSha = Head(dir);
+        lines[12] = "    step 009 changed;";
+        WriteLines(dir, "foo.c", lines);
+        CommitAll(dir, "change");
+        File.Delete(Path.Combine(dir, ".gitattributes"));
+
+        await GitPatchParityCorpusTests.PinAsync("13d_IndexOnlyAttributes", dir, baseSha + ".." + Head(dir), routed: false);
+    }
+
     [Test]
     [TestCaseSource(nameof(Scenario14Rows))]
     [Explicit("thorough variant; Scenario14_DiffAndColorConfig_OneRepoAsync covers the default run")]

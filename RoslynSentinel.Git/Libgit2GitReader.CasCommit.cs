@@ -162,14 +162,14 @@ internal sealed partial class Libgit2GitReader
     {
         foreach (var key in CommitIdentityConfigKeys)
         {
-            if (EffectiveConfigValue(repo, key) is not null)
+            if (ConfigValue(repo, key) is not null)
             {
                 throw Decline($"{key} is configured; git prefers it over user.*, libgit2 does not.");
             }
         }
 
-        var name = EffectiveConfigValue(repo, "user.name");
-        var email = EffectiveConfigValue(repo, "user.email");
+        var name = ConfigValue(repo, "user.name");
+        var email = ConfigValue(repo, "user.email");
         if (name is null || email is null)
         {
             throw Decline("user.name or user.email is not configured; git auto-detects an identity or refuses, in its own words.");
@@ -283,7 +283,7 @@ internal sealed partial class Libgit2GitReader
     private static Dictionary<string, IndexEntry> RequireNoUnmergedOrIntentToAdd(Repository repo, Commit? tip, HashSet<string>? wanted)
     {
         var mayHaveIntentToAdd = IndexMayHoldIntentToAdd(repo);
-        var trustsExecutableBit = wanted is null || !(EffectiveConfigValue(repo, "core.filemode") is { } filemode && IsFalseLike(filemode));
+        var trustsExecutableBit = wanted is null || !(ConfigValue(repo, "core.filemode") is { } filemode && IsFalseLike(filemode));
         var underWanted = new Dictionary<string, IndexEntry>(StringComparer.Ordinal);
         foreach (var entry in repo.Index)
         {

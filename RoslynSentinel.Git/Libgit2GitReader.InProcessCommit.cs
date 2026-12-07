@@ -4,7 +4,7 @@ namespace RoslynSentinel.Git;
 /// The repository-level declines of the in-process commit route (<see cref="InProcessCommitRoute"/>, step 5c-4 of proposal_libgit2sharp_in_process_git.md) that need this reader's private helpers:
 /// the config that makes git sign or sign off a commit, and, for a commit of listed paths, anything that makes git store different bytes than the working-tree file holds
 /// (a conversion attribute anywhere that applies, or a carriage return, which core.autocrlf / core.eol / text would convert). Read through the reader's own doors
-/// (<see cref="Open"/>: process environment, worktree config; <see cref="EffectiveConfigValue"/>: every config level of a linked worktree), so it declines exactly where the other in-process operations do.
+/// (<see cref="Open"/>: process environment, worktree config; <see cref="ConfigValue"/>: every config level of a linked worktree), so it declines exactly where the other in-process operations do.
 /// </summary>
 internal sealed partial class Libgit2GitReader
 {
@@ -27,7 +27,7 @@ internal sealed partial class Libgit2GitReader
             return "A bare repository has no index to commit.";
         }
 
-        if (EffectiveConfigValue(repo, "commit.gpgsign") is { } sign && !IsFalseLike(sign))
+        if (ConfigValue(repo, "commit.gpgsign") is { } sign && !IsFalseLike(sign))
         {
             return $"commit.gpgsign is '{sign}': git would sign the commit and this route cannot.";
         }

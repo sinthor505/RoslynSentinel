@@ -283,13 +283,13 @@ internal sealed partial class Libgit2GitReader
 
             foreach (var key in IndexFeatureKeys)
             {
-                if (EffectiveConfigValue(repo, key) is { } value && !IsFalseLike(value))
+                if (ConfigValue(repo, key) is { } value && !IsFalseLike(value))
                 {
                     throw Decline($"{key} is '{value}': the index would need extensions or flags libgit2's rewrite does not carry over.");
                 }
             }
 
-            if (EffectiveConfigValue(repo, "index.version") is { } version)
+            if (ConfigValue(repo, "index.version") is { } version)
             {
                 throw Decline($"index.version is '{version}': git decides the index format.");
             }
@@ -303,27 +303,12 @@ internal sealed partial class Libgit2GitReader
         }
     }
 
-    /// <summary>
-    /// A config value at every level (local over global over system) also for a linked worktree, whose <c>repo.Config</c> misses the main repository's config (see
-    /// <see cref="ConfigValue"/>): the main repository is opened for the read, which sees the global and system files as well.
-    /// </summary>
-    private static string? EffectiveConfigValue(Repository repo, string key)
-    {
-        if (!IsLinkedWorktree(repo))
-        {
-            return repo.Config.Get<string>(key)?.Value;
-        }
-
-        using var main = new Repository(CommonDirectory(repo));
-        return main.Config.Get<string>(key)?.Value;
-    }
-
     private static bool IsFalseLike(string value) => value.Trim().ToLowerInvariant() is "false" or "no" or "off" or "0";
 
     /// <summary>S5: core.safecrlf=true makes git fail an add whose conversion is not reversible; false-like and warn only print.</summary>
     private static void RequireSafeCrlfNotFatal(Repository repo)
     {
-        if (EffectiveConfigValue(repo, "core.safecrlf") is { } value && !IsFalseLike(value) && !value.Trim().Equals("warn", StringComparison.OrdinalIgnoreCase))
+        if (ConfigValue(repo, "core.safecrlf") is { } value && !IsFalseLike(value) && !value.Trim().Equals("warn", StringComparison.OrdinalIgnoreCase))
         {
             throw Decline($"core.safecrlf is '{value}': git may refuse the add where libgit2 would not.");
         }
@@ -461,7 +446,7 @@ internal sealed partial class Libgit2GitReader
         }
 
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (EffectiveConfigValue(repo, "core.attributesfile") is { Length: > 0 } configured)
+        if (ConfigValue(repo, "core.attributesfile") is { Length: > 0 } configured)
         {
             sources.Add(configured.StartsWith('~') ? home + configured[1..] : configured);
         }

@@ -522,7 +522,6 @@ public class GitEngine : IGitOperations
         var kindRaw = await RunGitAsync(gitRoot, ["for-each-ref", "--format=%(objecttype)", $"refs/tags/{name}"], cancellationToken);
         var wasAnnotated = kindRaw.ExitCode == 0 && kindRaw.Stdout.Trim() == "tag";
         var prevRaw = await RunGitAsync(gitRoot, ["rev-parse", "--short", "--verify", "--quiet", $"refs/tags/{name}^{{commit}}"], cancellationToken);
-        // TODO: a tag on a tree or blob leaves previous empty, so the TagDeleted undo call gets an empty ref
         var previous = prevRaw.ExitCode == 0 ? prevRaw.Stdout.Trim() : "";
 
         // Exactly one literal name: never -f and never a pattern.
@@ -538,6 +537,9 @@ public class GitEngine : IGitOperations
         var note = "Deleted locally only.";
         if (wasAnnotated)
             note += " The tag was annotated; recreating it does not restore its message and tagger (pass message to make the recreated tag annotated).";
+        // A tag on a tree or blob has no commit to name, and tag create accepts only commit refs, so no undo call is offered.
+        if (previous.Length == 0)
+            note += " The tag did not point at a commit, so this tool cannot recreate it.";
         return new GitTagResult
         {
             Action = "delete",
@@ -545,7 +547,7 @@ public class GitEngine : IGitOperations
             Deleted = name,
             PreviousTargetHash = previous,
             Note = note,
-            Facts = [new GitHint(GitHintKey.TagDeleted) { Name = name, Hash = previous }],
+            Facts = previous.Length == 0 ? [] : [new GitHint(GitHintKey.TagDeleted) { Name = name, Hash = previous }],
         };
     }
 

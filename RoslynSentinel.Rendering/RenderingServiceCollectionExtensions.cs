@@ -1,12 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace RoslynSentinel.Rendering;
 
 /// <summary>DI registration for the fact rendering pipeline.</summary>
 public static class RenderingServiceCollectionExtensions
 {
-    // TODO: not idempotent: calling AddRendering twice on one collection registers duplicate renderers and the dispatcher throws.
-    /// <summary>Registers the fact rendering services.</summary>
+    /// <summary>Registers the fact rendering services. Calling it again on the same collection adds nothing.</summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddRendering(this IServiceCollection services)
@@ -18,10 +18,10 @@ public static class RenderingServiceCollectionExtensions
                 continue;
             }
 
-            services.AddSingleton(typeof(IFactRenderer), type);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(IFactRenderer), type));
         }
 
-        services.AddSingleton<FactRenderDispatcher>();
+        services.TryAddSingleton<FactRenderDispatcher>();
         return services;
     }
 }

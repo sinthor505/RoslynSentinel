@@ -48,6 +48,14 @@ public class FactRendererCoverageTests
         Assert.That(provider.GetRequiredService<FactRenderDispatcher>(), Is.Not.Null);
     }
 
+    [Test]
+    public void AddRendering_CalledTwice_StillResolvesTheDispatcher()
+    {
+        using var provider = new ServiceCollection().AddRendering().AddRendering().BuildServiceProvider();
+
+        Assert.That(provider.GetRequiredService<FactRenderDispatcher>(), Is.Not.Null);
+    }
+
     // Production assemblies are loaded by name, not scanned from AppDomain, so the result does not depend on which earlier tests ran.
     // Walks RoslynSentinel.* references transitively from the server plus the Tools and Rendering roots (the compiler may drop
     // unused references). RoslynSentinel.Tests* assemblies are excluded so test fakes such as FakeFact are never counted.
