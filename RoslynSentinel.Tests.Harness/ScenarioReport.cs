@@ -2,9 +2,10 @@ using RoslynSentinel.Common.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
-/// <summary>Parses the Report block of a final message: lines after the DONE:/BLOCKED: line, form "label: value".</summary>
+/// <summary>Parses the Report block of a final message: lines after the DONE:/BLOCKED: line, form "label: value". A label of more than MaxLabelWords (5) whitespace-separated words is prose that happens to contain a colon, so that line is not a Report line.</summary>
 public static class ScenarioReport
 {
+    private const int MaxLabelWords = 5;
     private static readonly char[] LeadingNoise = { '-', '*', '>', '`', '|', ' ', '\t' };
     private static readonly char[] LabelNoise = { '*', '_', '`', '|', ' ', '\t' };
     private static readonly char[] ValueNoise = { '`', '|', ' ', '\t' };
@@ -81,7 +82,7 @@ public static class ScenarioReport
             }
 
             var label = line[..colon].Trim(LabelNoise);
-            if (label.Length == 0)
+            if (label.Length == 0 || label.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length > MaxLabelWords)
             {
                 continue;
             }

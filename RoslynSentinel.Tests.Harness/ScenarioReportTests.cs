@@ -83,4 +83,30 @@ public class ScenarioReportTests
     {
         Assert.That(ScenarioReport.StructuredLines(message), Is.Empty);
     }
+
+    [Test]
+    public void Parse_LabelOfSixWords_IsNotAReportLine()
+    {
+        var fields = ScenarioReport.Parse("DONE: ok\nOne two three four five six: prose kept out");
+
+        Assert.That(fields, Is.Empty);
+    }
+
+    [Test]
+    public void StructuredLines_LabelOfSixWords_IsNotAReportLine()
+    {
+        var lines = ScenarioReport.StructuredLines("DONE: ok\nOne two three four five six: prose kept out");
+
+        Assert.That(lines, Is.EqualTo(new[] { "DONE: ok" }));
+    }
+
+    [Test]
+    public void Parse_LabelOfFiveWords_IsAReportLine()
+    {
+        var fields = ScenarioReport.Parse("DONE: ok\nOne two three four five: kept");
+        var lines = ScenarioReport.StructuredLines("DONE: ok\nOne two three four five: kept");
+
+        Assert.That(fields["One two three four five"], Is.EqualTo("kept"));
+        Assert.That(lines, Is.EqualTo(new[] { "DONE: ok", "One two three four five: kept" }));
+    }
 }
