@@ -568,6 +568,11 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(pointer.ContainsKey("omitted"), Is.False);
         Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain($"(file lines 1540-{1539 + lines})"));
         Assert.That(source, Does.StartWith(envelope["successData"]!["source"]!.GetValue<string>()));
+        JsonNode read = envelope["successData"]!["envelope"]!;
+        Assert.That(read["isComplete"]!.GetValue<bool>(), Is.False);
+        Assert.That(read["returnedFromLine"]!.GetValue<int>(), Is.EqualTo(1540));
+        Assert.That(read["returnedToLine"]!.GetValue<int>(), Is.EqualTo(1539 + lines));
+        Assert.That(read["lineCount"]!.GetValue<int>(), Is.EqualTo(1500), "the member's total is not a page fact");
     }
 
     // ---- the second reader ----

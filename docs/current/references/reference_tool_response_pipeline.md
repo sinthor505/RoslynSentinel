@@ -268,9 +268,11 @@ intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDAT
 
 ## Gotchas
 
-- **A cut result can contradict itself.** `StripToolPaging` touches only top-level fields, so a cut `GetMethodSource` page
-  still has `successData.envelope` with `isComplete: true` and the pre-cut `returnedToLine`. Trust `largeResult` and the
-  top-level `hasMoreData`. Seen live 2026-11-06; a `// TODO` in `PageSequenceAsync` marks it.
+- **A page's self-description is rewritten, the stored result's is not.** `SequenceMessages.MarkPartialPage` (both the
+  marshaller and `GetLargeResult`) sets `successData.envelope.isComplete: false` and, for a line sequence, narrows
+  `returnedFromLine`/`returnedToLine` and `startLine`/`endLine` to the page. With a chunked overlong line the end line is
+  dropped, and the start line too after the first page. `lineCount`/`totalLines` stay totals. A `ResultPager.Fit` cut is not
+  marked (`// TODO` in `FitAndStoreAsync`): trust `largeResult` there.
 - **Text the marshaller never saw is not fitted.** That covers filter-built bodies and pass-through return kinds. Exception
   bodies come from filter 8, outside the offload filter, so nothing measures them.
 - **What outer filters add is not measured.** The echo (about 2.3K) and the stamps (a few hundred chars each) run outside

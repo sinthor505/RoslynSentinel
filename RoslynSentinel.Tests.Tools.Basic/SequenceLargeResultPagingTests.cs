@@ -213,6 +213,63 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     }
 
     [Test]
+    public async Task ReadLikeResult_SecondPage_DescribesItsOwnLines_NotTheWholeResult()
+    {
+        int count = LineCount();
+        string text = string.Concat(Enumerable.Range(0, count).Select(i => Line(i)));
+        var data = new
+        {
+            envelope = new
+            {
+                lineCount = count,
+                isComplete = true,
+                returnedFromLine = 100,
+                returnedToLine = 99 + count
+            },
+            startLine = 100,
+            endLine = 99 + count,
+            source = text,
+        };
+        var (resultId, first) = await MarshalAsync(new SentinelCallToolResult<object> { IsError = false, SuccessData = data });
+        int nextOffset = first["largeResult"]!["nextOffset"]!.GetValue<int>();
+
+        EnvelopePageResult page = PageOf(await PageAsync(resultId, nextOffset));
+
+        JsonNode shape = page.Envelope!["successData"]!;
+        JsonNode read = shape["envelope"]!;
+        int from = 100 + page.Offset;
+        int to = from + page.Returned - 1;
+        Assert.That(read["isComplete"]!.GetValue<bool>(), Is.False);
+        Assert.That(read["returnedFromLine"]!.GetValue<int>(), Is.EqualTo(from));
+        Assert.That(read["returnedToLine"]!.GetValue<int>(), Is.EqualTo(to));
+        Assert.That(read["lineCount"]!.GetValue<int>(), Is.EqualTo(count));
+        Assert.That(shape["startLine"]!.GetValue<int>(), Is.EqualTo(from));
+        Assert.That(shape["endLine"]!.GetValue<int>(), Is.EqualTo(to));
+    }
+
+    [Test]
+    public async Task ReadLikeResult_WithAChunkedLine_CarriesNoLineNumberItCannotDerive()
+    {
+        string text = new string('z', 3 * LargeResultHelper.DefaultBudgetChars) + "\n";
+        var data = new { envelope = new { isComplete = true, returnedFromLine = 100, returnedToLine = 100 }, startLine = 100, endLine = 100, source = text };
+        var (resultId, first) = await MarshalAsync(new SentinelCallToolResult<object> { IsError = false, SuccessData = data });
+        int nextOffset = first["largeResult"]!["nextOffset"]!.GetValue<int>();
+
+        EnvelopePageResult page = PageOf(await PageAsync(resultId, nextOffset));
+
+        var firstShape = first["successData"]!.AsObject();
+        Assert.That(firstShape["startLine"]!.GetValue<int>(), Is.EqualTo(100), "the first page starts where the result starts");
+        Assert.That(firstShape.ContainsKey("endLine"), Is.False);
+        var shape = page.Envelope!["successData"]!.AsObject();
+        var read = shape["envelope"]!.AsObject();
+        Assert.That(read["isComplete"]!.GetValue<bool>(), Is.False);
+        Assert.That(read.ContainsKey("returnedFromLine"), Is.False);
+        Assert.That(read.ContainsKey("returnedToLine"), Is.False);
+        Assert.That(shape.ContainsKey("startLine"), Is.False);
+        Assert.That(shape.ContainsKey("endLine"), Is.False);
+    }
+
+    [Test]
     public async Task OffsetBeyondTotal_ReturnsAnEmptyCompletePage_NotAnError()
     {
         TwoLists source = BigTwoLists();

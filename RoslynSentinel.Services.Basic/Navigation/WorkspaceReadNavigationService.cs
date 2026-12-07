@@ -1816,6 +1816,7 @@ public class WorkspaceReadNavigationService
             // The page record is the only cursor: the stored tool's own hasMoreData/nextOffset/totalRecords and any re-query hint
             // in its statusMessage would contradict it, so the inner envelope copy carries none of them.
             SequenceMessages.StripToolPaging(built.Page);
+            SequenceMessages.MarkPartialPage(full, sequence, built);
             string message = SequenceMessages.ForPage(full, sequence, built, built.NextOffset is { } next ? FetchHint(next) : null);
             if (!string.IsNullOrWhiteSpace(path))
             {

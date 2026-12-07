@@ -41,8 +41,7 @@ public static class SequenceMessages
             return $"{prefix} {what}{suffix}{capped}";
         }
 
-        string text = ResultPager.SelectNode(full, sequence.Paths[0]) is JsonValue value && value.TryGetValue(out string? s) ? s : string.Empty;
-        bool chunked = ResultPager.SplitLines(text).Count != page.Total;
+        bool chunked = IsChunked(full, sequence, page);
         string fileRange = string.Empty;
         // ReadFile reports startLine; GetMethodSource reports the same thing as envelope.returnedFromLine (the line its source begins on).
         var dataObject = full["successData"] as JsonObject;
@@ -79,6 +78,77 @@ public static class SequenceMessages
             {
                 envelope.Remove(key);
             }
+        }
+    }
+
+    /// <summary>
+    /// Makes the self-description of a read result agree with the part a sequence page holds: <c>successData.envelope.isComplete</c>
+    /// becomes false, and for a line sequence the line range (<c>envelope.returnedFromLine</c>/<c>returnedToLine</c>,
+    /// <c>successData.startLine</c>/<c>endLine</c>) is narrowed to the page's lines. When an overlong line was chunked, units are
+    /// not file lines: the end line is removed, and so is the start line on any page after the first. An empty page gets neither.
+    /// Totals (<c>lineCount</c>, <c>totalLines</c>) are left as they are and nothing is added. A page that holds the whole
+    /// sequence is not changed. Only <see cref="SequencePage.Page"/> (a copy) is modified, never <paramref name="full"/>.
+    /// </summary>
+    /// <param name="full">The full wire envelope the sequence was resolved on.</param>
+    /// <param name="sequence">The resolved sequence.</param>
+    /// <param name="page">The page to mark.</param>
+    public static void MarkPartialPage(JsonObject full, SequenceDescriptor sequence, SequencePage page)
+    {
+        ArgumentNullException.ThrowIfNull(full);
+        ArgumentNullException.ThrowIfNull(sequence);
+        ArgumentNullException.ThrowIfNull(page);
+        bool holdsAll = page.Offset == 0 && page.NextOffset is null;
+        if (holdsAll || page.Page["successData"] is not JsonObject data)
+        {
+            return;
+        }
+
+        var envelope = data["envelope"] as JsonObject;
+        if (envelope?.ContainsKey("isComplete") == true)
+        {
+            envelope["isComplete"] = false;
+        }
+
+        if (sequence.Kind != SequenceKind.Lines)
+        {
+            return;
+        }
+
+        bool chunked = IsChunked(full, sequence, page);
+        NarrowRange(envelope, "returnedFromLine", "returnedToLine", page, chunked);
+        NarrowRange(data, "startLine", "endLine", page, chunked);
+    }
+
+    // A chunk of an overlong line is a unit of its own, so the unit count then differs from the line count.
+    private static bool IsChunked(JsonObject full, SequenceDescriptor sequence, SequencePage page)
+    {
+        string text = ResultPager.SelectNode(full, sequence.Paths[0]) is JsonValue value && value.TryGetValue(out string? s) ? s : string.Empty;
+        return ResultPager.SplitLines(text).Count != page.Total;
+    }
+
+    // Moves a from/to line pair, when the object has one, onto the page's lines (see MarkPartialPage).
+    private static void NarrowRange(JsonObject? holder, string fromKey, string toKey, SequencePage page, bool chunked)
+    {
+        if (holder?[fromKey] is not JsonValue fromNode || !fromNode.TryGetValue(out int start))
+        {
+            return;
+        }
+
+        if (page.Returned == 0 || (chunked && page.Offset > 0))
+        {
+            holder.Remove(fromKey);
+            holder.Remove(toKey);
+            return;
+        }
+
+        holder[fromKey] = start + page.Offset;
+        if (chunked)
+        {
+            holder.Remove(toKey);
+        }
+        else if (holder.ContainsKey(toKey))
+        {
+            holder[toKey] = start + page.Offset + page.Returned - 1;
         }
     }
 }

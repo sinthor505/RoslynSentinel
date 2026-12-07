@@ -263,8 +263,8 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         // The sequence pager cut this result, so the tool's own re-query hint (ReadFile's "call ReadFile(startLine..endLine)")
         // and its paging fields must not sit beside the largeResult offset call; the envelope-level hasMoreData is set to
         // true to agree with largeResult.nextOffset. The stored full text keeps the tool's original fields.
-        // TODO: StripToolPaging leaves successData.envelope untouched: a cut GetMethodSource page still says isComplete:true and the pre-cut returnedToLine/lineCount, contradicting largeResult.
         SequenceMessages.StripToolPaging(page.Page);
+        SequenceMessages.MarkPartialPage(parsed, sequence, page);
         page.Page["hasMoreData"] = true;
 
         var (resultId, filePath, storeFailure) = await TryStoreAsync(toolName, text, omitted: null, sequence, cancellationToken).ConfigureAwait(false);
@@ -331,6 +331,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             }
         }
 
+        // TODO: a Fit cut leaves successData.envelope.isComplete and the line range as before the cut (only sequence pages are marked).
         var (inline, omitted) = ResultPager.Fit(parsed, budget, options, successType);
         if (omitted.Count == 0 || inline is not JsonObject fitted)
         {
