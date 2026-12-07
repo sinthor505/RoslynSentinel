@@ -632,7 +632,7 @@ public class ResultStatusTests
     [Test]
     public void FailureCountHelpers_SomeFailedSomeSucceeded_IsPartialFailureWithCountMessage()
     {
-        Assert.That(ResultStatusExtensions.FromFailureCount(2, 3), Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(ResultStatusExtensions.FromFailureCount(2, 3), Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(ResultStatusExtensions.FailureCountMessage(3, 2), Is.EqualTo("2 of 5 failed"));
     }
 
@@ -643,9 +643,9 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void PartialFailure_IsAnErrorStatus()
+    public void PartialSuccess_IsNotAnErrorStatus()
     {
-        Assert.That(ResultStatus.PartialFailure.IsErrorStatus(), Is.True);
+        Assert.That(ResultStatus.PartialSuccess.IsErrorStatus(), Is.False);
     }
 
     private static OperationSummary SummarizeCounts(int succeeded, int alreadySatisfied, int failed, int blocked) =>
@@ -672,7 +672,7 @@ public class ResultStatusTests
 
         Assert.That(summary.Outcome, Is.EqualTo(OperationOutcome.PartialProgress));
         Assert.That(summary.IsError, Is.True);
-        Assert.That(summary.Status, Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(summary.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(summary.Code, Is.EqualTo(ToolErrorCode.Exception));
         Assert.That(summary.Message, Is.EqualTo("2 of 5 failed"));
     }
@@ -738,7 +738,7 @@ public class ResultStatusTests
         var result = new AsyncifyLoopResult { TotalSucceeded = 3, TotalFailed = 2 };
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
         Assert.That(result.Message, Is.EqualTo("2 of 5 failed"));
     }
@@ -761,7 +761,7 @@ public class ResultStatusTests
         var result = new BridgeAsyncMethodsResult { Summary = new BatchResultSummary { Succeeded = 3, Failed = 2 } };
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
         Assert.That(result.Message, Is.EqualTo("2 of 5 failed"));
     }
@@ -784,7 +784,7 @@ public class ResultStatusTests
         var result = new UpliftCallersResult { Summary = new BatchResultSummary { Succeeded = 3, Failed = 2 } };
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
         Assert.That(result.Message, Is.EqualTo("2 of 5 failed"));
     }
@@ -967,7 +967,7 @@ public class ResultStatusTests
         });
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
         Assert.That(result.Message, Is.EqualTo("1 of 2 failed"));
     }

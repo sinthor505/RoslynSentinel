@@ -249,7 +249,7 @@ public class AdvancedResultStatusTests
         };
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
         Assert.That(result.Message, Is.EqualTo("1 of 2 failed"));
     }
@@ -305,7 +305,7 @@ public class AdvancedResultStatusTests
         };
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialFailure));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
         Assert.That(result.Message, Is.EqualTo("1 of 2 failed"));
     }

@@ -63,7 +63,7 @@ public sealed class OperationSummary : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => (Failed + Blocked) > 0 || Outcome == OperationOutcome.NoProgress;
 
-    /// <summary>PartialFailure when some items failed and some succeeded, Failed when none succeeded; AlreadyInState when nothing was attempted; otherwise Success.</summary>
+    /// <summary>PartialSuccess when some items failed and some succeeded, Failed when none succeeded; AlreadyInState when nothing was attempted; otherwise Success.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => IsError
         // A NoProgress outcome with no failed or blocked count (hand-built summary) is still an error: Failed, never Success.

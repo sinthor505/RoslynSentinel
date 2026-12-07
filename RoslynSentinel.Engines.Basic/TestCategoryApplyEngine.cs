@@ -56,7 +56,7 @@ public sealed record TestCategoryApplyResult(IReadOnlyList<TestCategoryProjectAp
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Projects.Any(p => p.IsError);
 
-    /// <summary>Success when no project failed, Failed when none succeeded, PartialFailure when some of each.</summary>
+    /// <summary>Success when no project failed, Failed when none succeeded, PartialSuccess when some of each.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Projects.Count(p => p.IsError), Projects.Count(p => !p.IsError));
 

@@ -34,16 +34,16 @@ public enum ResultStatus
     /// <summary>The operation failed for a reason none of the other members describes.</summary>
     Failed,
 
-    /// <summary>Some items of an aggregate failed and some succeeded. An error status; set only by <see cref="ResultStatusExtensions.FromFailureCount"/>.</summary>
-    PartialFailure
+    /// <summary>Some items of an aggregate failed and some succeeded. Not an error status; set only by <see cref="ResultStatusExtensions.FromFailureCount"/>.</summary>
+    PartialSuccess
 }
 
 /// <summary>Single source of truth for which <see cref="ResultStatus"/> values are errors and how a tool error code maps to one.</summary>
 public static class ResultStatusExtensions
 {
-    /// <summary>True for every status except <see cref="ResultStatus.Success"/> and <see cref="ResultStatus.AlreadyInState"/>.</summary>
+    /// <summary>True for every status except <see cref="ResultStatus.Success"/>, <see cref="ResultStatus.AlreadyInState"/> and <see cref="ResultStatus.PartialSuccess"/>.</summary>
     public static bool IsErrorStatus(this ResultStatus status) =>
-        status is not (ResultStatus.Success or ResultStatus.AlreadyInState);
+        status is not (ResultStatus.Success or ResultStatus.AlreadyInState or ResultStatus.PartialSuccess);
 
     /// <summary>
     /// Maps a <see cref="ToolErrorCode"/> string to its canonical status. A null or empty code means no error was
@@ -80,12 +80,12 @@ public static class ResultStatusExtensions
     /// <summary>
     /// Status for an aggregate of <paramref name="failed"/> failed and <paramref name="succeeded"/> succeeded items:
     /// <see cref="ResultStatus.Success"/> when none failed, <see cref="ResultStatus.Failed"/> when all failed (none succeeded),
-    /// otherwise <see cref="ResultStatus.PartialFailure"/>.
+    /// otherwise <see cref="ResultStatus.PartialSuccess"/>.
     /// </summary>
     public static ResultStatus FromFailureCount(int failed, int succeeded) =>
         failed == 0 ? ResultStatus.Success
         : succeeded == 0 ? ResultStatus.Failed
-        : ResultStatus.PartialFailure;
+        : ResultStatus.PartialSuccess;
 
     /// <summary>Message for an aggregate with failures, for example "2 of 5 failed"; null when none failed.</summary>
     public static string? FailureCountMessage(int succeeded, int failed) =>

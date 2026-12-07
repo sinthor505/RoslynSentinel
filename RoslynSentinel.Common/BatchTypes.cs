@@ -180,7 +180,7 @@ public record AsyncifyLoopResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => TotalFailed > 0;
 
-    /// <summary>Success when no iteration failed, Failed when none succeeded, PartialFailure when some of each (TotalFailed, TotalSucceeded).</summary>
+    /// <summary>Success when no iteration failed, Failed when none succeeded, PartialSuccess when some of each (TotalFailed, TotalSucceeded).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(TotalFailed, TotalSucceeded);
 
@@ -409,7 +409,7 @@ public class BridgeAsyncMethodsResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Summary.Failed > 0;
 
-    /// <summary>Success when no method failed, Failed when none succeeded, PartialFailure when some of each (Summary.Failed, Summary.Succeeded).</summary>
+    /// <summary>Success when no method failed, Failed when none succeeded, PartialSuccess when some of each (Summary.Failed, Summary.Succeeded).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Summary.Failed, Summary.Succeeded);
 
@@ -441,7 +441,7 @@ public class UpliftCallersResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Summary.Failed > 0;
 
-    /// <summary>Success when no uplift failed, Failed when none succeeded, PartialFailure when some of each (Summary.Failed, Summary.Succeeded).</summary>
+    /// <summary>Success when no uplift failed, Failed when none succeeded, PartialSuccess when some of each (Summary.Failed, Summary.Succeeded).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Summary.Failed, Summary.Succeeded);
 
