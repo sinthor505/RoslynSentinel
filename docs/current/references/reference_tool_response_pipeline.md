@@ -1,6 +1,6 @@
 # Reference: how a tool's return value becomes the response (result marshaller and call-tool filters)
 
-**Status:** CURRENT 2026-11-26. Budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
+**Status:** CURRENT 2026-12-07. Transport stamp and refusal bodies updated 2026-12-07; budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
 
 ## Purpose
 
@@ -25,7 +25,8 @@ request
   -> MarshalResult hook: SentinelToolFactory.MarshalResultAsync -> ToolResultMarshaller.MarshalAsync
   -> a string, which the SDK emits verbatim as the text content
   -> filters unwind, innermost first: WirePathRelativize, LargeResultOffload (backstop), Drift, exception
-     catch-all, ToolError, WorkspaceStaleStamp, HaltStamp, ToolTelemetry, ToolCallTranscript (logs only), ToolCallEcho
+     catch-all, ToolError, WorkspaceStaleStamp, HaltStamp, TransportStamp, ToolTelemetry, ToolCallTranscript (logs
+     only), ToolCallEcho
 response
 ```
 
@@ -122,7 +123,7 @@ has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconn
 ### Call-tool filters
 
 First added is outermost (csharp-sdk `McpServerImpl.BuildFilterPipeline` folds from the last filter inward). The order is
-the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationExtensionsBasic.cs` (16 fixed filters, including `ConfigurationHalt` last, plus the optional `NearMissRecord` and `ErrorPolicy`; the call transcript, the loop latch and the error policy are listed as 2a, 3a and 7a to keep the older item numbers), pinned by
+the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationExtensionsBasic.cs` (17 fixed filters, including `ConfigurationHalt` last, plus the optional `NearMissRecord` and `ErrorPolicy`; the call transcript, the transport stamp, the loop latch and the error policy are listed as 2a, 3s, 3a and 7a to keep the older item numbers), pinned by
 `ToolTelemetryFilterOrderTests` via `CallToolFilterNames`. In registration order:
 
 1. `AddAgentIdentityFilter` (`Server.Advanced/AgentIdentityCapture.cs`): strips `_agentId`/`_agentType`/`_sessionId` from the
@@ -142,16 +143,23 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
    tool (success / error / error code / duration) for `McpServerStatus.toolTelemetry`. Fourth on purpose, so it wraps the
    argument-validation and breaker refusals and sees the `IsError` that the ToolError filter (item 7) copied from the body.
    Records after `next` returns, so a status call is counted only from the following call on.
+3s. `AddTransportStampFilter` (`Server.Advanced/TransportStamp.cs`): the one owner of `isServerBinaryStale`, `launchWarning`
+   and `workspaceVersion`; the envelope record has no such properties and no tool or service sets them. Appends the non-null
+   values as the last properties of the first text block by string splicing (no parse), `workspaceVersion` always last.
+   Outside the loop latch and argument validation, so refusals and thrown errors carry them too. A body that is not a JSON
+   object is left unchanged, and the launch warning is then not consumed. Never fails a call. Payload members named
+   `workspaceVersion` inside `successData` are separate.
 3a. `AddLoopLatchFilter` (`Server.Advanced/LoopLatchFilter.cs`, state `Common/ToolLoopLatch.cs`, flag `--loop-latch`, off by
    default and then a pure pass-through): when the same tool fails the same way twice (same tool + `errorData.errorCode` + first
    diagnostic id for a compile-gate rejection; arguments not part of the key) with no successful call in between, refuses that
    tool's next call WITHOUT running it, for that caller agent id only (no id = one shared `default` key), as a `TargetIneligible`
    failure body whose message starts "{Tool} is DISABLED until another tool succeeds". Any successful call releases the agent's
-   latch. Sits fifth, outside argument validation, so plain-text validation rejections count and the refusal precedes them.
+   latch. Sits outside argument validation, so validation rejections count and the refusal precedes them.
    `McpServerStatus.loopLatch` lists latched tools per agent (only while the flag is on). Harness side: `ModelAgentRunner` records a
    refusal as a `latch` assist and stops with `AgentStopReason.LoopLatchIgnored` after the model calls the refused tool twice more.
 4. `AddArgumentValidationFilter` (`Server.Advanced/ToolArgumentValidator.cs`): repairs parameter-name case,
-   rejects unknown/missing parameters before the SDK binder runs.
+   rejects unknown/missing parameters before the SDK binder runs. A rejection is a JSON failure envelope with
+   `errorData.errorCode` `InvalidArgument` (built by `BreakerFilters.BuildErrorResult`, like the breaker refusals).
 5. `AddHaltStampFilter` (`Server.Advanced/HaltStamp.cs`): while any breaker is tripped or the drift latch is set, inserts
    four top-level properties into the first text block of the response: `isSessionHalted`, `sessionHaltKind`,
    `sessionHaltReason`, `sessionHaltRecovery`, so the model learns the recovery call without a discovery call. The
@@ -165,7 +173,7 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
    filter asks the server's tool collection (`IOptions<McpServerOptions>` -> `ToolCollection.TryGetPrimitive`, the
    same collection `ToolsetService` mutates), which is correct for static modes, claude-lean and tools switched on
    by `McpToolsetControl`; failure to resolve counts as "not active" (recovery says to stop and report). A body that
-   is not a JSON object (for example the plain-text refusal from the breaker filters) is wrapped as
+   is not a JSON object (for example a plain-string return) is wrapped as
    `{"isSessionHalted":...,"message":"<original text>"}`. Any failure is swallowed (a diagnostic aid never breaks a
    call); nothing is stamped when nothing is tripped.
 6. `AddWorkspaceStaleStampFilter`: while a workspace reload has failed and not yet succeeded, stamps `workspaceStale`,
@@ -211,7 +219,8 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
     (`Common/UnrecoverableBreakerAttribute.cs`, resolved by `UnrecoverableBreakerPolicy.IsAllowed` via reflection).
     Absent attribute = refused. Currently 8 names are allowed: `ReadFile`, `ListAll`, `ListSolutionItems`,
     `GetFileOutline`, `GetOperationDetail`, `GetWorkspaceHealth`, `ExternalFileDrift`, `Git`. A tool name declared by
-    both a facade (`WorkspaceTools`) and its own class needs the attribute on both.
+    both a facade (`WorkspaceTools`) and its own class needs the attribute on both. Both refusals are JSON failure
+    envelopes: `OrientationRequired` from the orientation breaker, `SessionHalted` from the unrecoverable breaker.
 
 ### Stored results and detached payloads
 
@@ -270,7 +279,8 @@ intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDAT
 - **`[InlineBudget]` needs the marshaller.** In mode `off` no signal is written, so a tagged tool's non-error result
   between the two thresholds is offloaded; error-only failures still get `Whole` through the body's `isError`.
 - **The stored text is the marshaller's, not the final wire text:** no echo or stamps, and paths not yet relativized.
-  Pages are relativized on their way out like any other response.
+  Pages are relativized on their way out like any other response. A page carries the `workspaceVersion` of the
+  `GetLargeResult` call, not of the original call.
 - **Two offload paths still exist.** `largeResult.resultType` tells them apart: `Envelope` is the marshaller, `Raw` is the
   backstop or a side store.
 - **`sizeBytes` in the pointer is UTF-8 bytes**, while the budget is chars. Do not compare the two.

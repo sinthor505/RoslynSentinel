@@ -59,8 +59,8 @@ public static class ToolTelemetryRecorder
 
     /// <summary>
     /// The <c>errorData.errorCode</c> of the first JSON text block (the body shape ToolErrorMapper writes), else a
-    /// top-level <c>errorCode</c>, else <see cref="ToolTelemetry.UnknownErrorCode"/> (plain-text refusals such as the
-    /// breakers' messages carry no code).
+    /// top-level <c>errorCode</c>, else <see cref="ToolTelemetry.UnknownErrorCode"/> (a body that is not a JSON object,
+    /// or has neither field).
     /// </summary>
     public static string ExtractErrorCode(CallToolResult result)
     {
@@ -102,7 +102,7 @@ public static class ToolTelemetryRecorder
         }
         catch (JsonException)
         {
-            // Not JSON (plain-text refusal): no code to read.
+            // Not JSON: no code to read.
         }
         catch (Exception ex)
         {

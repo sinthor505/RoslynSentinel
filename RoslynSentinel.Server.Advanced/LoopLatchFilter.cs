@@ -77,7 +77,7 @@ public static class LoopLatchFilter
     /// <summary>
     /// The error code (<see cref="ToolTelemetryRecorder.ExtractErrorCode"/>), the message, and the text to search for a
     /// diagnostic id (message plus <c>errorData.structuredDetail</c>) of a failed result. A body that is not a JSON failure
-    /// envelope (a plain-text refusal such as an argument-validation rejection) has the whole text as its message.
+    /// envelope (plain text; the server's refusals are coded envelopes) has the whole text as its message.
     /// </summary>
     public static (string Code, string? Message, string? DiagnosticText) ReadFailure(CallToolResult result)
     {
