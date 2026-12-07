@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Next: plan for steps 0 and 1. Roadmap Phase 4.1e.
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Plan for steps 0 and 1: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/plan_result_envelope_goldens_and_failures_as_success.md). Roadmap Phase 4.1e.
 
 ## Motivation
 
@@ -325,6 +325,18 @@ Dated entries; later entries do not override earlier ones unless they say so.
   members is a single unit. Giving the hint another carrier, such as an interface on the DTO, only moves the knowledge and is
   rejected. Default for the step-6 plan: the pager pages a nested list itself when one row is larger than a page; then
   `Paging`, `PagingPaths` and the template are deleted.
+- **2026-12-06, D63 (owner; amends D61): existing wording does not have to be reproduced exactly when that complicates the
+  design.** A clean design comes first. D61's mapping without the "{context} failed: " prefix is needed only if it is the simpler
+  form. Goldens show a reworded message as a reviewed diff (step 0 and 1 plan, Q12).
+- **2026-12-06, D64 (owner): codes first, and tests move from text to codes as they are touched.** (1) Before a step
+  restructures a path, each distinct failure on that path has its own code or typed field. (2) When a step breaks a check on message
+  text, the check is replaced by one on the code or field, not by one on the new wording. A ratchet test lets the number of
+  text checks only fall. It was built separately, ahead of step 3 (owner, 2026-12-06; commit b1d71f0f, baseline 3689 checks in 439 files): the existing `MessageTextRatchetTests`
+  (`Tests.Basic`), which counted only `Does.Contain` of a literal of 35 or more characters, now counts all message text checks. Why: tests that check message text make wording part of the contract, and a failure
+  without a code makes callers infer its cause (the defect of step 1). Regex line counts of 2026-12-06, so sizes and not exact
+  totals: about 3,400 test lines in 403 files check part of a message, summary or error text; about 1,400 in 310 files check a
+  code; 101 production lines in 47 files use `ToolErrorCode.Exception`. Step 7 is probably larger than its envelope sites
+  suggest; its plan counts the text checks per service.
 - **2026-12-06, readiness round 5 corrections (no owner decision; recorded in "Proposal" and the pipeline proposal).**
   Per-step wire diffs listed (steps 1-4 are not byte-neutral: D52 refusal bodies, D21, the step-3 status changes and the
   step-4 removals; the byte-equality gate covers only the pipeline refactor share). The D28 getters and payload-wins both
@@ -381,7 +393,7 @@ Dated entries; later entries do not override earlier ones unless they say so.
 
 ## Current design
 
-- Built: see "Proposal" (D1-D62); the typed pipeline (D47) and the `data` slot (D44) are parked until step 8 (D60).
+- Built: see "Proposal" (D1-D64); the typed pipeline (D47) and the `data` slot (D44) are parked until step 8 (D60).
 - Left out: loop-latch and breaker behaviour changes (D8; D52 changes only the refusal body); `ErrorClass` (D36, moves to
   the latch redesign); success-versus-error unions (D2); pre-existing versus new test failures (D9); the workspace-changed
   flag (D24); named DTOs for list and string payloads (D53).
@@ -467,7 +479,7 @@ Counts are `Search(mode: text)` line counts, non-test unless noted.
 
 ## Proposal
 
-All of this section is decided (D1-D62) except where an open item under "Risks and open decisions" is named; each line names its decision. Items marked "implementer default" are design
+All of this section is decided (D1-D64) except where an open item under "Risks and open decisions" is named; each line names its decision. Items marked "implementer default" are design
 defaults that the owning step's plan-design session may refine (D59). Site lists are built in each step's plan from the
 rules below (D54).
 
@@ -612,6 +624,8 @@ Rules for every step:
 - The central owner is added first, then the hand-set sites are deleted file by file.
 - A ratchet test lets the count of the old pattern only fall.
 - The build is green and no test fails after each change (D51), and the work can stop after any step.
+- Codes first: each distinct failure on a path has its own code or typed field before the path is restructured (D64).
+- A broken check on message text becomes a check on the code or field, not on the new wording (D64).
 
 Counts are text searches of 2026-12-06; each plan re-measures its own.
 
@@ -620,7 +634,7 @@ Counts are text searches of 2026-12-06; each plan re-measures its own.
 | 0 | Golden tests of today's responses through the real filters and marshaller | tests only, about 120 lines of harness plus goldens | none | design in the superseded step-1 plan draft (its Q8, Q9) |
 | 1 | Failures reported as success: three unmapped write refusals and `GenerateToStringSafe` | `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`, `CodeTransformTools.cs:1375` | `isError` on those paths | D1, D6 |
 | 2 | `workspaceVersion` has one owner, with `launchWarning` and `isServerBinaryStale` read at send time | set by the marshaller and `CallToolFailureHandler`, then 24 hand stamps in 7 `Services.Basic` files deleted; one test asserts it | on every tool result and thrown error; on the three refusals from step 4 | D16, D21 |
-| 3 | Layering pilot: the wrapper, and `TypePlacementService` returns DTOs | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads | none (D61) | D10, D60, D61 |
+| 3 | Layering pilot (the text-check ratchet is built separately, ahead of this step; its plan settles the other counts of item 75): the wrapper, and `TypePlacementService` returns DTOs | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads | none, except wording (D63) | D10, D60, D61, D63, D64 |
 | 4 | Three plain-text refusals become envelopes with a code | `BreakerFilters.cs:102`, the orientation breaker and argument validation in `ServiceRegistrationExtensionsBasic.cs` | those three bodies | D29, D52 |
 | 5 | One `isError` rule, one tool family per change: `ScanTools`; Asyncify and the batch tools; `Search` symbol mode and `LocateSymbol` with zero hits; Build and RunTest with Phase 4.2b | per family | `isError` of that family | D1, D2, D4, D6, D9, D15, D27, D30 |
 | 6 | Transport fields out of services, one per change: `Paging` hints (`GetFileOutline`, `OutlineGrouper`, `SequencePager`; no key, page cuts may move), `hasMoreData` (13 setters), `warningDetails` (18), top-level `findings` (about 30), `totalRecords` with `listSummary` (31 or more), `statusMessage` (56; about 183 test lines) | per field | that key | D5, D17-D20, D34, D40, D62 |
@@ -726,6 +740,14 @@ equivalence, neutral paths and budget, reader, single-slot writer) are in the pi
     `GetOperationDetail` and `ScanAsyncMigrationCandidates` (own offset). Recommendation: these report domain facts (the range
     returned, the total, the cap), and only the marshaller and `GetLargeResult` write `hasMoreData` and `nextOffset`. The
     same plan checks whether the `[ResultRecords]` markers on DTOs are still needed.
+75. PARTLY SETTLED (D64). The text-check ratchet is built separately, ahead of step 3 (owner, 2026-12-06): all message text checks,
+    per test file, only falling. The rules for tests are in
+    [reference_nunit5_test_conventions.md](../references/reference_nunit5_test_conventions.md), "What to assert".
+    OPEN, for the step-3 plan: the other counts. Recommendation: two more that only fall (code checks against a string literal instead
+    of the constant, production uses of `ToolErrorCode.Exception`), and the number of code checks and the totals per test project
+    printed but not enforced. A count of code checks cannot be a ratchet that only rises: merging or deleting tests lowers it for
+    good reasons.
+
 Before Q72 these were settled: Q1-Q67 are settled in the Decision log (Q53, Q56, Q58, Q60 and Q62 moved to the pipeline proposal by
 D47; Q49 and Q51 void by D44). Implementer defaults and investigation records:
 
