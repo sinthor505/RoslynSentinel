@@ -233,7 +233,7 @@ public class MemberAddManyTests
         var summary = (AppliedChangeSummary)result.SuccessData!;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added 2 members: Method 'Gamma', Method 'Delta' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(result.StatusMessage, Is.EqualTo("Would add 2 members: Method 'Gamma', Method 'Delta' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(summary.DryRun, Is.True);
             Assert.That(summary.Status, Is.EqualTo("dry_run_ok"));
             Assert.That(summary.Diff, Is.Not.Null.And.Not.Empty);
