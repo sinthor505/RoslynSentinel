@@ -23,6 +23,17 @@ public class MemberMoveEngine
     }
 
     /// <summary>
+    /// Refuses a move that would write a new class file over a file that already exists, either on disk or as a document in the solution.
+    /// </summary>
+    private static void RequireNewClassFileFree(Solution solution, string newFilePath, string targetClassName)
+    {
+        if (File.Exists(newFilePath) || solution.GetDocumentIdsWithFilePath(newFilePath).Any())
+        {
+            throw new ToolInvalidArgumentException($"A new class '{targetClassName}' would be written to '{newFilePath}', but that file already exists. Nothing was written. Options: pass a different targetClassName, or declare class '{targetClassName}' first and move the members into it.");
+        }
+    }
+
+    /// <summary>
     /// Refuses oldMember keep-mode requests this slice cannot honour, before any route runs or any write.
     /// With oldMember remove it rejects a forwarderReceiver (which would otherwise be a silent no-op). A plain move of an extension
     /// method is refused only when a reduced call site exists (<see cref="RequireNoReducedExtensionCallsAsync"/>, which needs the solution).
@@ -1121,8 +1132,8 @@ public class MemberMoveEngine
         editsByDocument[sourceDocument.Id] = sourceEdits;
 
         var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
-        // TODO: no check that this file already exists (also in AddInstanceMoveStructuralEditsAsync); its content may be overwritten.
         var newFilePath = Path.Combine(Path.GetDirectoryName(filePath)!, $"{newClassName}.cs");
+        RequireNewClassFileFree(sourceDocument.Project.Solution, newFilePath, newClassName);
         // Edits are reported only for EXISTING files (the source and any caller files). The new class file has no original
         // text to apply edits to, so it never gets an entry and the write chokepoint leaves it unchecked.
         var appliedEdits = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>();
@@ -1218,6 +1229,7 @@ public class MemberMoveEngine
         {
             var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
             var newFilePath = Path.Combine(Path.GetDirectoryName(sourceDocument.FilePath)!, $"{targetClassName}.cs");
+            RequireNewClassFileFree(sourceDocument.Project.Solution, newFilePath, targetClassName);
             newFiles[newFilePath] = MoveMemberTextEdits.BuildNewClassFileText(root.Usings.Select(u => u.ToString()).ToList(), ns?.Name.ToString(), ns is FileScopedNamespaceDeclarationSyntax, targetClassName, sourceText, membersToMove, insideMovedMemberEdits, eolResolver.ResolveEol(newFilePath, string.Empty));
         }
 
