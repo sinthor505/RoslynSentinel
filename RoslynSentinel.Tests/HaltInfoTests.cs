@@ -76,7 +76,7 @@ public class HaltInfoTests
         Assert.That(info!.Kind, Is.EqualTo("unrecoverable"));
         Assert.That(info.Reason, Is.EqualTo(_unrecoverable.StateMessage()));
         Assert.That(info.Recovery, Does.Contain("No reset exists"));
-        Assert.That(info.Recovery, Does.Contain("operator"));
+        Assert.That(info.Recovery, Does.Contain("server restart"));
         Assert.That(info.Recovery, Does.Contain("Read-only"));
     }
 
@@ -143,11 +143,11 @@ public class HaltInfoTests
     }
 
     [Test]
-    public void From_Mutation_ResetToolInactive_RecoveryStopsAndReports()
+    public void From_Mutation_ResetToolInactive_RecoverySaysResetToolUnavailable()
     {
         TripMutation();
         var info = Resolve(resetMutationBreakerActive: false);
-        Assert.That(info!.Recovery, Does.Contain("Stop and report"));
+        Assert.That(info!.Recovery, Does.Contain("not available in this tool set"));
         Assert.That(info.Recovery, Does.Not.Contain("ResetMutationBreaker"));
     }
 

@@ -33,12 +33,11 @@ public static class ToolErrorDetail
         // small and capped by the engine, far under the offload threshold, and ToResultError is
         // synchronous, so it is inlined rather than offloaded.
         var detail = (ex as IOperationError)?.StructuredDetail;
-        // Detail carries ex.Message only when Message does not already embed it (ToCodeAndMessage
-        // currently always does, so Detail is normally null) - avoids sending the same text twice.
-        var extraDetail = ex.Message.Length > 0 && !message.Contains(ex.Message, StringComparison.Ordinal) ? ex.Message : null;
+        // Detail stays unset: a ToolException's text is already in Message, and for any other exception
+        // Detail would put the unsanitised text back on the wire.
         if (detail is { Count: > 0 })
-            return new ResultError(code, message, extraDetail, StructuredDetail: detail);
-        return new ResultError(code, message, extraDetail);
+            return new ResultError(code, message, StructuredDetail: detail);
+        return new ResultError(code, message);
     }
 
     /// <summary>
@@ -57,17 +56,19 @@ public static class ToolErrorDetail
             return (toolEx.ErrorCode, $"{context} failed: {toolEx.Message}");
         }
 
+        // Text of any other exception is not written for callers: only its sanitised first line goes out.
+        var cause = WorkspaceReloadCause.Sanitize(ex.Message);
+
         if (ex is OperationCanceledException)
         {
-            return (ToolErrorCode.Cancelled, $"{context} was cancelled before it finished. Data: {ex.Message}");
+            return (ToolErrorCode.Cancelled, $"{context} was cancelled before it finished. Data: {cause}");
         }
 
         if (ex is TimeoutException)
         {
-            return (ToolErrorCode.TimedOut, $"{context} timed out before it finished. Data: {ex.Message}");
+            return (ToolErrorCode.TimedOut, $"{context} timed out before it finished. Data: {cause}");
         }
 
-        // TODO the exception type and raw message reach the wire here, against the CLAUDE.md rule on tool errors
-        return (ToolErrorCode.Exception, $"{context} failed unexpectedly ({ex.GetType().Name}). Data: {ex.Message}");
+        return (ToolErrorCode.Exception, $"{context} failed unexpectedly ({ex.GetType().Name}). Data: {cause}");
     }
 }

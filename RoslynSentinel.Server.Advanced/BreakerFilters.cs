@@ -104,7 +104,7 @@ public static class BreakerFilters
                             Content = [new ModelContextProtocol.Protocol.TextContentBlock
                                 {
                                     Text = breaker.StateMessage()
-                                        ?? "The server recorded an unrecoverable integrity failure. This session cannot continue. Stop and report to the user/operator."
+                                        ?? "The server recorded an unrecoverable integrity failure. This session cannot continue."
                                 }],
                             IsError = true,
                         };

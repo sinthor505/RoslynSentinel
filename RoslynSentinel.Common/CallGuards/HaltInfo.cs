@@ -8,7 +8,7 @@ namespace RoslynSentinel.Common.CallGuards;
 /// </summary>
 /// <param name="Kind">One of "unrecoverable", "externalDrift", "orientation", "mutation".</param>
 /// <param name="Reason">What tripped.</param>
-/// <param name="Recovery">What the caller should do next.</param>
+/// <param name="Recovery">The facts and options for getting past the halt.</param>
 public sealed record HaltInfo(string Kind, string Reason, string Recovery)
 {
     /// <summary>Kind value for a server-integrity fault that no agent action can clear.</summary>
@@ -21,7 +21,7 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
     public const string KindMutation = "mutation";
 
     private const string UnrecoverableRecovery =
-        "No reset exists for this halt; stop and report it to the operator. " +
+        "No reset exists for this halt in this session; a server restart clears it. " +
         "Read-only tools (ReadFile, GetFileOutline, Search, GetMethodSource, Git status/log/diff) still work.";
 
     private static string OrientationReason =>
@@ -32,10 +32,10 @@ public sealed record HaltInfo(string Kind, string Reason, string Recovery)
         "Asyncify/BulkComment-style batch tools are disabled.";
 
     private static string MutationRecoveryWithReset =>
-        $"Review why the batches failed, fix the cause, then call {ToolCallHint.Call("ResetMutationBreaker")}.";
+        $"{ToolCallHint.Call("ResetMutationBreaker")} clears this halt.";
 
     private const string MutationRecoveryWithoutReset =
-        "Stop and report to the user/operator; the tool that resets this breaker is not available in this tool set.";
+        "The tool that resets this breaker is not available in this tool set.";
 
     /// <summary>
     /// Returns the highest-precedence active halt, or null when nothing is tripped.

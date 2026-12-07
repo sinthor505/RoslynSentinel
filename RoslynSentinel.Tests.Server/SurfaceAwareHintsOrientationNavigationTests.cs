@@ -18,7 +18,7 @@ public class SurfaceAwareHintsOrientationNavigationTests
     private static string ListSolutionItemsCall() => ToolCallHint.Call("ListSolutionItems", ("kind", "all"));
 
     private static string FullSurfaceText() =>
-        SearchCall() + " is DISABLED. You MUST call " + ListAllCall() + " or " + ListSolutionItemsCall() + " now.";
+        SearchCall() + " is DISABLED. " + ListAllCall() + " or " + ListSolutionItemsCall() + " lists what exists.";
 
     [Test]
     public void FullSurface_NullIsCallable_NamesBothListingToolsAsToday()
@@ -49,7 +49,7 @@ public class SurfaceAwareHintsOrientationNavigationTests
     {
         var text = RoslynSentinelServiceExtensionsBasic.OrientationBreakerFallbackText(name => LeanCallable.Contains(name));
 
-        Assert.That(text, Is.EqualTo(SearchCall() + " is DISABLED. You MUST call " + ListSolutionItemsCall() + " now."));
+        Assert.That(text, Is.EqualTo(SearchCall() + " is DISABLED. " + ListSolutionItemsCall() + " lists what exists."));
         Assert.That(text, Does.Not.Contain("ListAll"));
         foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(text, @"\b([A-Z][A-Za-z]+)\(reason:"))
         {

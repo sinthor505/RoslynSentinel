@@ -43,12 +43,13 @@ public sealed record WorkspaceReloadFailure(WorkspaceReloadTriggerKind Trigger, 
 
 /// <summary>
 /// Turns exception and message text into a short, single-line, path-free cause string that is safe
-/// to expose on a tool result.
+/// to expose on a tool result. Used for workspace reload causes and for <see cref="ToolErrorDetail"/>.
 /// </summary>
 public static class WorkspaceReloadCause
 {
     private const int MaxLength = 200;
 
+    // TODO the match stops at whitespace, so a path with spaces (C:\Program Files\...) keeps its folders after the first space
     private static readonly Regex PathPattern = new(
         @"(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s""'<>|]*|\\\\[^\s""'<>|]+|(?<![\w.])/[^\s""'<>|/]+/[^\s""'<>|]*",
         RegexOptions.CultureInvariant);
@@ -100,8 +101,8 @@ public static class WorkspaceReloadCause
 /// </summary>
 public static class WorkspaceStaleText
 {
-    /// <summary>How to recover from a stale workspace: fix the cause, then force a reload.</summary>
-    public static string Recovery => $"Fix the cause (for example a broken .csproj or .sln file), then call {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}. Edits to .csproj, .sln and .slnx files are still allowed.";
+    /// <summary>How a stale workspace is recovered: a forced reload once the cause is fixed.</summary>
+    public static string Recovery => $"{ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} reloads the workspace once the cause (for example a broken .csproj or .sln file) is fixed. Edits to .csproj, .sln and .slnx files are still allowed.";
 
     /// <summary>One-line reason naming the failed reload trigger, its file (when known) and its cause.</summary>
     public static string Reason(WorkspaceReloadFailure failure)

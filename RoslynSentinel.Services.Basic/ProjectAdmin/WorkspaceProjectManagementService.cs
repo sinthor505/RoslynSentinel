@@ -878,6 +878,7 @@ public class WorkspaceProjectManagementService
         catch (Exception ex)
         {
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);
+            // TODO raw ex.Message reaches the wire here and at the other sites listed in docs/current/INBOX.md (2026-12-07); sanitise as ToolErrorDetail does
             var codeAndMessage = ex is ToolException toolEx
                 ? (toolEx.ErrorCode, toolEx.Message)
                 : (ToolErrorCode.Exception, $"failed unexpectedly ({ex.GetType().Name}): {ex.Message}");

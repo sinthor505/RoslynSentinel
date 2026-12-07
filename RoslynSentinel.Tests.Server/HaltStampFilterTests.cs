@@ -241,7 +241,7 @@ public class HaltStampFilterTests
     }
 
     [Test]
-    public async Task MutationBreakerTripped_WithoutResetTool_RecoverySaysStopAndReport()
+    public async Task MutationBreakerTripped_WithoutResetTool_RecoverySaysResetToolUnavailable()
     {
         var manager = ManagerOf(_host);
         TripMutationBreaker(manager);
@@ -252,7 +252,7 @@ public class HaltStampFilterTests
         var body = ParseBody(text);
         AssertStampedAs(body, "mutation");
         var recovery = body["sessionHaltRecovery"]!.GetValue<string>();
-        Assert.That(recovery, Does.Contain("Stop and report"));
+        Assert.That(recovery, Does.Contain("not available in this tool set"));
         Assert.That(recovery, Does.Not.Contain("ResetMutationBreaker"));
     }
 

@@ -896,7 +896,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
         return listingCalls.Count == 0
             ? $"{searchCall} is DISABLED. No listing tool is callable on this surface."
-            : $"{searchCall} is DISABLED. You MUST call {string.Join(" or ", listingCalls)} now.";
+            : $"{searchCall} is DISABLED. {string.Join(" or ", listingCalls)} lists what exists.";
     }
 
     private static void AddHaltStampFilter(IMcpRequestFilterBuilder filters)
@@ -929,7 +929,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                     // The live tool collection is the authoritative answer to "is ResetMutationBreaker
                     // exposed right now" (static modes, allow-lists and McpToolsetControlTool all land in it).
-                    // Any failure to resolve it counts as "not active": the safe recovery text is "stop and report".
+                    // Any failure to resolve it counts as "not active": the safe recovery text names no reset call.
                     var resetActive = false;
                     try
                     {

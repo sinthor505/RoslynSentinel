@@ -13,6 +13,26 @@ public class ToolErrorDetailTests
         Assert.That(ToolErrorDetail.ToStructuredDetail(new List<AmbiguousCandidate>()), Is.Null);
     }
 
+    private static IEnumerable<TestCaseData> NonToolExceptions()
+    {
+        const string message = "Could not open C:\\secret\\folder\\Widget.cs\r\nsecond line of detail";
+        yield return new TestCaseData(new InvalidOperationException(message), ToolErrorCode.Exception);
+        yield return new TestCaseData(new OperationCanceledException(message), ToolErrorCode.Cancelled);
+        yield return new TestCaseData(new TimeoutException(message), ToolErrorCode.TimedOut);
+    }
+
+    [TestCaseSource(nameof(NonToolExceptions))]
+    public void ToResultError_NonToolException_SendsOnlyFirstLineWithFileName(Exception exception, string expectedCode)
+    {
+        var error = ToolErrorDetail.ToResultError(exception, "Op");
+
+        Assert.That(error.ErrorCode, Is.EqualTo(expectedCode));
+        Assert.That(error.Message, Does.EndWith("Data: Could not open Widget.cs"));
+        Assert.That(error.Message, Does.Not.Contain("secret").And.Not.Contain("second line"));
+        Assert.That(error.Detail, Is.Null);
+        Assert.That(ToolErrorDetail.ToErrorMessage(exception, "Op"), Is.EqualTo(error.Message));
+    }
+
     [Test]
     public void ToStructuredDetail_NonEmpty_ReturnsCandidatesInOrder()
     {
