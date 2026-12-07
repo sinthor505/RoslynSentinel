@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common;
+
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
@@ -255,7 +255,7 @@ public class MemberMoveEngine
         INamedTypeSymbol? targetClassSymbol = null;
         if (!targetIsBaseType)
         {
-            // TODO: a targetFilePath that matches no document yields an empty search here, so a misspelt targetFilepath looks like "no existing class" (a new class is synthesized). Callers also pass the not-yet-existing <targetClassName>.cs for a new class, so refusing every miss needs an owner decision on which misses to report
+            // TODO: a targetFilePath that matches no document yields an empty search here, so a misspelt targetFilePath looks like "no existing class" (a new class is synthesized). Callers also pass the not-yet-existing <targetClassName>.cs for a new class, so refusing every miss needs an owner decision on which misses to report
             var targetSearchDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
             var targetClassMatches = new List<TypeDeclarationSyntax>();
             foreach (var doc in targetSearchDocs)

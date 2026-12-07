@@ -2918,7 +2918,7 @@
           "description": "Existing base type: members are pulled up. Other existing class: members move as-is (receivers rewritten per callSiteFixups). Existing STATIC class: stateless instance members become static and callers use \u0027Target.Member\u0027. Unknown name: creates a new class.",
           "type": "string"
         },
-        "targetFilepath": {
+        "targetFilePath": {
           "description": "Narrows which class named targetClassName to use, if ambiguous.",
           "type": [
             "string",

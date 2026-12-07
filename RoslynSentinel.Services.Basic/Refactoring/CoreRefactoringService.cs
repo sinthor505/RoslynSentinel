@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
+
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
@@ -268,7 +268,7 @@ public class CoreRefactoringService
     }
 
     public async Task<SentinelCallToolResult<AppliedChangeSummary>> ChangeSignatureTool(ToolCallReason reason, string filePath, string methodName, ChangeSignatureParameterInput[] parameters, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          // [ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
+                                                                                                                                                                                               // [ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
@@ -448,9 +448,9 @@ public class CoreRefactoringService
         };
     }
 
-        // CONDITIONAL-PARAM-REVIEW-REQUIRED: target is required for scope=file (a file path) and scope=project (a project name); ignored for scope=solution. Enforced at runtime, not by the schema.
+    // CONDITIONAL-PARAM-REVIEW-REQUIRED: target is required for scope=file (a file path) and scope=project (a project name); ignored for scope=solution. Enforced at runtime, not by the schema.
     public async Task<SentinelCallToolResult<object>> MoveAllTypesToFilesTool(ToolCallReason reason, ToolScope scope, string? target = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
-                                                                                                                                                                                                                                                                                                                                                                                         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage)] bool autoStage = true,
+                                                                                                                                             // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
@@ -508,7 +508,7 @@ public class CoreRefactoringService
         }
     }
 
-        // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of newNamespace and matchFolder=true must be supplied (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
+    // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of newNamespace and matchFolder=true must be supplied (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
     public async Task<SentinelCallToolResult<AppliedChangeSummary>> ChangeNamespaceTool(ToolCallReason reason, string filePath, string? newNamespace = null, bool matchFolder = false, bool dryRun = false, CancellationToken cancellationToken = default)
     {
         static SentinelCallToolResult<AppliedChangeSummary> Failed(ResultError error) => new() { IsError = true, ErrorData = error };
@@ -611,14 +611,14 @@ public class CoreRefactoringService
         return text;
     }
 
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveMemberTool(ToolCallReason reason, string filePath, string className, string[] memberNames, string targetClassName, string? targetFilepath = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
+    public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveMemberTool(ToolCallReason reason, string sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, string? targetFilePath = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+                                                                                                                                                                                                                                      // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, bool autoResolveCallSites = true, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? fieldMap = null, MoveMemberOldMember oldMember = MoveMemberOldMember.remove, string? forwarderReceiver = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        FilePathWrapper resolvedSourceFilePath = _workspaceManager.ResolveFromWire(sourceFilePath);
         try
         {
             if (memberNames == null || memberNames.Length == 0)
@@ -630,14 +630,14 @@ public class CoreRefactoringService
                 };
             }
 
-            FilePathWrapper? targetFilePath = string.IsNullOrEmpty(targetFilepath) ? (FilePathWrapper?)null : _workspaceManager.ResolveFromWire(targetFilepath);
-            var result = await _memberMoveEngine.MoveMemberAsync(resolvedFilePath, className, memberNames, targetClassName, targetFilePath, cancellationToken, autoResolveCallSites, callSiteFixups, fieldMap, oldMember, forwarderReceiver);
+            FilePathWrapper? resolvedTargetFilePath = string.IsNullOrEmpty(targetFilePath) ? (FilePathWrapper?)null : _workspaceManager.ResolveFromWire(targetFilePath);
+            var result = await _memberMoveEngine.MoveMemberAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, cancellationToken, autoResolveCallSites, callSiteFixups, fieldMap, oldMember, forwarderReceiver);
             if (!autoStage)
             {
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, result.Changes, cancellationToken), null, result.Changes.Keys.ToList(), $"Move [{string.Join(", ", memberNames)}] from '{className}' to '{targetClassName}'.", dryRun: false, diff: null, changedContent: result.Changes.Count == 0 ? null : result.Changes, validated: false)
+                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, result.Changes, cancellationToken), null, result.Changes.Keys.ToList(), $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", dryRun: false, diff: null, changedContent: result.Changes.Count == 0 ? null : result.Changes, validated: false)
                 };
             }
 
@@ -650,9 +650,9 @@ public class CoreRefactoringService
 
             // Moved effects (see EditEffect) only for a real apply that removes the source member: a keep mode leaves a forwarder under the old name, so "moved" would be false for a later lookup.
             var recordMoved = !dryRun && oldMember == MoveMemberOldMember.remove && ToolCallContext.Current is not null
-                ? await RecordMovedEffectAsync(resolvedFilePath, className, memberNames, targetClassName, targetFilePath, result.Changes, cancellationToken)
+                ? await RecordMovedEffectAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, result.Changes, cancellationToken)
                 : null;
-            var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{className}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved);
+            var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved);
             if (apply.Error is not null)
             {
                 // A collateral-change or EOL-change refusal is the real cause on its own (a step after the engine's edits
@@ -698,7 +698,7 @@ public class CoreRefactoringService
                 };
             }
 
-            var summaryNote = $"Moved [{string.Join(", ", memberNames)}] from '{className}' to '{targetClassName}'.";
+            var summaryNote = $"Moved [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.";
             IReadOnlyList<RewrittenCallSite> rewrittenCallSites = result.RewrittenCallSites ?? [];
             var conversionFindings = (result.Notes ?? []).Select(n => new Finding("MoveMember", n, FindingSeverity.Caution))
                 .Concat(rewrittenCallSites.Take(25).Select(r => new Finding("MoveMember", $"Rewrote same-class call {r.OldText} -> {r.NewText} ({r.FilePath}:{r.Line})", FindingSeverity.Caution)))
@@ -730,7 +730,7 @@ public class CoreRefactoringService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "MoveMember failed for [{MemberNames}] in '{ClassName}'", string.Join(", ", memberNames ?? []), className);
+            _logger.LogError(ex, "MoveMember failed for [{MemberNames}] in '{ClassName}'", string.Join(", ", memberNames ?? []), sourceClassName);
             return new SentinelCallToolResult<AppliedChangeSummary>()
             {
                 IsError = true,
