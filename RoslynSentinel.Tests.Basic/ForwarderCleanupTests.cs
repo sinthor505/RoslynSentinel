@@ -312,4 +312,90 @@ public class ForwarderCleanupTests
         Assert.That(result.RemovedHolderFields[0].FieldName, Is.EqualTo("_old"));
         Assert.That(ChangedTextOf(result, workspace), Does.Not.Contain("_old"));
     }
+
+    // Nothing calls any forwarder, but each one is required by a contract: removing it would break the build.
+    [TestCase("Ping", false)]
+    [TestCase("Pong", true)]
+    [TestCase("Explicit", true)]
+    [TestCase("ForDerived", true)]
+    [TestCase("Overridden", true)]
+    public async Task RemoveForwarders_ContractForwarderWithNoReferences_IsKept(string memberName, bool obsoleteAdded)
+    {
+        const string source = """
+            namespace Shapes;
+
+            public class Target
+            {
+                public void Ping(int x)
+                {
+                }
+
+                public void Pong(int x)
+                {
+                }
+
+                public void Explicit(int x)
+                {
+                }
+
+                public void ForDerived(int x)
+                {
+                }
+
+                public void Overridden(int x)
+                {
+                }
+            }
+
+            public abstract class OldBase
+            {
+                public abstract void Ping(int x);
+            }
+
+            public interface IPong
+            {
+                void Pong(int x);
+            }
+
+            public interface IExplicit
+            {
+                void Explicit(int x);
+            }
+
+            public interface IForDerived
+            {
+                void ForDerived(int x);
+            }
+
+            public class Old : OldBase, IPong, IExplicit
+            {
+                private readonly Target _target = new Target();
+
+                public override void Ping(int x) => _target.Ping(x);
+
+                public void Pong(int x) => _target.Pong(x);
+
+                void IExplicit.Explicit(int x) => _target.Explicit(x);
+
+                public void ForDerived(int x) => _target.ForDerived(x);
+
+                public virtual void Overridden(int x) => _target.Overridden(x);
+            }
+
+            public class Derived : Old, IForDerived
+            {
+                public override void Overridden(int x)
+                {
+                }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+
+        var result = await RetargetAsync(workspace, removeForwarders: true);
+
+        var disposition = result.Forwarders.Single(f => f.ForwarderName.EndsWith(memberName, StringComparison.Ordinal));
+        Assert.That(disposition.Kind, Is.EqualTo(ForwarderDispositionKind.KeptContractMember));
+        Assert.That(disposition.ObsoleteAdded, Is.EqualTo(obsoleteAdded));
+        Assert.That(ChangedTextOf(result, workspace), Does.Contain("_target." + memberName + "(x)"));
+    }
 }

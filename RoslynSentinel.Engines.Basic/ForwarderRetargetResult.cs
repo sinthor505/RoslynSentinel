@@ -35,4 +35,7 @@ public enum ForwarderDispositionKind
     KeptUnresolvedCallers,
     KeptReferencesRemain,
     KeptRemovalNotRequested,
+
+    /// <summary>Unreferenced, but required: it overrides, is overridden, or implements an interface member.</summary>
+    KeptContractMember,
 }

@@ -21,6 +21,7 @@ public static class ForwarderCleanup
     /// Cleanup on the forked solution (after the retarget): removes each old holder field of the old class that has no
     /// remaining use (D17), then removes each forwarder nothing outside its own declaration references when
     /// <paramref name="removeForwarders"/> is set (D5), and marks each kept forwarder that lacks [Obsolete] (D18).
+    /// A forwarder that overrides, is overridden or implements an interface member is never removed, and an override is not marked.
     /// The forwarders are re-read from <paramref name="solutionAfterRetarget"/>; symbols of the original snapshot are not valid here.
     /// ForwarderName is the method name, or Name(ParamType, ...) (minimal display) when the old class declares several methods of that name.
     /// </summary>
@@ -254,11 +255,12 @@ public static class ForwarderCleanup
             var remaining = callShaped.Count;
             var targetType = forwarder.TargetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 
-            // TODO: a forwarder that overrides or implements an interface member can reach zero references here and still be required; keep it instead of removing it
             ForwarderDispositionKind kind;
             if (remaining == 0 && removeForwarders)
             {
-                kind = ForwarderDispositionKind.Removed;
+                kind = await IsContractMemberAsync(solution, forwarder.Symbol, cancellationToken)
+                    ? ForwarderDispositionKind.KeptContractMember
+                    : ForwarderDispositionKind.Removed;
             }
             else if (callShaped.Contains(true))
             {
@@ -279,8 +281,9 @@ public static class ForwarderCleanup
                 removals.Add(declaration);
                 targets.Add(declaration);
             }
-            else if (!forwarder.HasObsolete)
+            else if (!forwarder.HasObsolete && !forwarder.Symbol.IsOverride)
             {
+                // [Obsolete] on an override of a member that is not obsolete is CS0809, so overrides are left unmarked.
                 obsoleteMessages[declaration] = BuildUseMessage(targetType, forwarder.Symbol.Name);
                 targets.Add(declaration);
                 obsoleteAdded = true;
@@ -299,6 +302,26 @@ public static class ForwarderCleanup
         }
 
         return current;
+    }
+
+    // True when something other than a call requires the method: it overrides, a derived class overrides it, or it implements an
+    // interface member of its own class or (inherited) of a derived class. None of these shows up as a reference.
+    private static async Task<bool> IsContractMemberAsync(Solution solution, IMethodSymbol method, CancellationToken cancellationToken)
+    {
+        if (method.IsOverride || method.ExplicitInterfaceImplementations.Length > 0)
+        {
+            return true;
+        }
+
+        if ((method.IsVirtual || method.IsAbstract) && (await SymbolFinder.FindOverridesAsync(method, solution, cancellationToken: cancellationToken)).Any())
+        {
+            return true;
+        }
+
+        var derived = await SymbolFinder.FindDerivedClassesAsync(method.ContainingType, solution, transitive: true, cancellationToken: cancellationToken);
+        return derived.Prepend(method.ContainingType).Any(type => type.AllInterfaces
+            .SelectMany(i => i.GetMembers(method.Name).OfType<IMethodSymbol>())
+            .Any(member => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), method)));
     }
 
     // The one place the "Use X.Y" message is built (D18).
