@@ -1,6 +1,6 @@
 # Plan: Result envelope steps 2-4 - central workspaceVersion, tool-method wrapper pilot, refusals with a code (roadmap Phase 4.1e)
 
-**Status:** APPROVED 2026-12-07. Proposal steps 2-4 in 14 steps, no open questions.
+**Status:** IN PROGRESS 2026-12-07. Steps 1-5A done (0215609c, e80fa634, 892dbf36).
 
 ## Problem
 
@@ -142,6 +142,7 @@ No new test starts another process.
 - Defaults: no other member; behaviour not listed is a RESCOPE.
 - Lane: implementer
 - Effort: S
+- Done: 0215609c
 
 ### Step 2 - Delete the hand stamps
 - Files: in `RoslynSentinel.Services.Basic`: `Refactoring/RefactoringStructuralService.cs` (6 sites),
@@ -162,6 +163,7 @@ No new test starts another process.
   text to be unique.
 - Lane: implementer-sweep
 - Effort: S
+- Done: 892dbf36
 
 ### Step 3 - Tests of the stamp function
 - Files: `RoslynSentinel.Tests.Server/TransportStampTests.cs` (new)
@@ -172,6 +174,7 @@ No new test starts another process.
 - Defaults: assert on parsed JSON, except the unchanged-prefix and unchanged-text checks. The dispatcher runs the tests.
 - Lane: test-writer
 - Effort: S
+- Done: e80fa634
 
 ### Step 4 - Remove the three envelope properties
 - Files: `RoslynSentinel.Common/SentinelCallToolResult.cs`, `RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs`,
@@ -185,6 +188,7 @@ No new test starts another process.
 - Defaults: payload copies of `workspaceVersion` stay (proposal step 6).
 - Lane: implementer
 - Effort: S
+- Done: 892dbf36
 
 ### Step 5 - Register the stamp filter and regenerate the goldens
 - Files: `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`,
@@ -210,6 +214,7 @@ No new test starts another process.
   32 goldens change; any other kind of difference is a RESCOPE.
 - Lane: implementer; the dispatcher regenerates the goldens
 - Effort: S
+- Done: 892dbf36
 
 ### Step 5A - The filter writes the live version
 - Files: `RoslynSentinel.Tests.Server/TransportStampFilterTests.cs` (new)
@@ -224,6 +229,7 @@ No new test starts another process.
   `[NonParallelizable]` with its `// writes` comment.
 - Lane: test-writer
 - Effort: S
+- Done: 892dbf36
 
 ### Step 6 - The `Tools.Core` project
 - Files: `RoslynSentinel.Tools.Core/RoslynSentinel.Tools.Core.csproj` (new), `RoslynSentinel.slnx`,
@@ -393,7 +399,11 @@ with the new project.
 
 ## Risks and open decisions
 
-No open questions.
+No open design questions. Deferred to the owner (found in the run, not caused by it):
+
+- `MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline` fails on 3 checks in
+  `RoslynSentinel.Tests.Basic/ToolErrorDetailTests.cs` (from 6dc204f3). Recommendation: mark that test
+  `[Category("MessageTextSubject")]`, since the sanitised message text is what it tests.
 
 - `LaunchWarning` and `isServerBinaryStale` are null in the goldens and the test host; `TransportStampTests` covers their
   placement, and nothing tests the live sources through the filter.
