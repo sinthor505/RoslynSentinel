@@ -103,15 +103,6 @@ public class WholeFileWriteService
                 };
             }
 
-            if (result.IsError)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.Exception, $"WriteFile failed to write '{filePathResolved}': {result.Summary}")
-                };
-            }
-
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, exists ? "replace_file" : "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
             var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
@@ -179,15 +170,6 @@ public class WholeFileWriteService
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
             if (WriteRefusal.TryMap("DeleteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                 return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-
-            if (result.IsError)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.Exception, $"DeleteFile failed to delete '{filePathResolved}': {result.Summary}")
-                };
-            }
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "delete_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
@@ -1253,8 +1235,6 @@ public class WholeFileWriteService
                                 "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
                                 renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
                         };
-                    if (result.IsError)
-                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result.RefusalCode ?? ToolErrorCode.Exception, $"ApplyDiff failed to apply the change set: {result.Summary}") };
                     var changeId = Guid.NewGuid().ToString("n")[..8];
                     var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
                     // PreImages (full pre-edit file content) is dropped from the default response -
@@ -1382,7 +1362,6 @@ public class WholeFileWriteService
                         };
                         // TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
                         var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-                        // TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)
                         if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                         IReadOnlyList<Finding>? nearMissFindings = null;
@@ -1525,7 +1504,6 @@ public class WholeFileWriteService
                     };
                     // TODO no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-                    // TODO a non-mapped, non-validation refusal (IsError without ValidationResult) falls through to IsError = false below; map it once decided (plan_stale_read_guard_followups open decision 9)
                     if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
                     IReadOnlyList<Finding>? nearMissFindings = null;

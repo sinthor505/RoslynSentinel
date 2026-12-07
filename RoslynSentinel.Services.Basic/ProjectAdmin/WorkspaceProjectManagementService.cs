@@ -1021,11 +1021,10 @@ public class WorkspaceProjectManagementService
             {
                 if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                     return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                var reason = apply.ValidationResult is not null ? $"introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult.Diagnostics.ToJson()}" : $"failed to write to disk: {apply.Summary}";
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError(apply.ValidationResult is not null ? ToolErrorCode.ValidationFailed : ToolErrorCode.Exception, $"DeleteUnusedSymbol {reason}")
+                    ErrorData = new ResultError(ToolErrorCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}")
                 };
             }
 
