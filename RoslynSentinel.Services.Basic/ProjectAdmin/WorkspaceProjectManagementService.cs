@@ -237,7 +237,7 @@ public class WorkspaceProjectManagementService
             return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
             {
                 IsError = true,
-                ErrorData = new ResultError("InvalidArgument", $"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported.")
+                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported.")
             };
         }
 
@@ -255,7 +255,7 @@ public class WorkspaceProjectManagementService
                         return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
                         {
                             IsError = true,
-                            ErrorData = new ResultError("InvalidArgument", $"workspacePath '{workspacePath}' contains more than {ListWorkspaceSolutionsMaxFilesWalked} matching files - this looks like too broad a root. Pass a narrower project/repo directory instead.")
+                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' contains more than {ListWorkspaceSolutionsMaxFilesWalked} matching files - this looks like too broad a root. Pass a narrower project/repo directory instead.")
                         };
                     }
                 }

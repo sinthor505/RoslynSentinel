@@ -62,7 +62,7 @@ public class ToolsetControlTools
             {
                 IsError = true,
                 ErrorData = new ResultError(
-                    ErrorCode: "ToolsetsUnavailable",
+                    ErrorCode: ToolErrorCode.ToolsetsUnavailable,
                     Message: "This server cannot switch tools at runtime (no mutable tool collection or enabled-name filter).",
                     Detail: "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime."),
             };

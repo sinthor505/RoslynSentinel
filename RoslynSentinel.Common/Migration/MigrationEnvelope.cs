@@ -6,7 +6,7 @@ namespace RoslynSentinel.Common.Migration;
 public static class MigrationErrorCode
 {
     public const string SolutionNotLoaded = "SolutionNotLoaded";
-    public const string InvalidArgument = "InvalidArgument";
+    public const string InvalidArgument = ToolErrorCode.InvalidArgument;
     public const string Exception = "Exception";
 }
 
