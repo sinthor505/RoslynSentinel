@@ -56,7 +56,11 @@ public sealed record CallBindingScope(IReadOnlyCollection<string> AffectedNames,
 /// <param name="CallText">The bound expression, single-line and shortened.</param>
 /// <param name="BoundId">Doc-comment id of the bound symbol's original definition (the static definition for a reduced extension call); "~" display string when it has none; "candidates:" + sorted ids when there is no single symbol; "unbound" when nothing bound.</param>
 /// <param name="BoundDisplay">Readable form of the bound symbol(s) for messages.</param>
-public sealed record CallBindingObservation(string ProjectName, string EnclosingMemberId, string Name, int Occurrence, string FilePath, int Line, string CallText, string BoundId, string BoundDisplay);
+public sealed record CallBindingObservation(string ProjectName, string EnclosingMemberId, string Name, int Occurrence, string FilePath, int Line, string CallText, string BoundId, string BoundDisplay)
+{
+    /// <summary>True when the site failed to bind: no symbol, and either no candidates (reason None) or an overload-resolution failure. A method group (nameof) and a dynamic call are not failures.</summary>
+    public bool FailedToBind { get; init; }
+}
 
 /// <summary>The observations of one solution, plus any problem that stopped part of the capture (which makes the check fail closed).</summary>
 /// <param name="Observations">Every captured occurrence.</param>
@@ -259,7 +263,8 @@ public static class CallBindingCheck
             var occurrence = counters.GetValueOrDefault(counterKey);
             counters[counterKey] = occurrence + 1;
             var line = anchor.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-            observations.Add(new CallBindingObservation(project.Name, memberId, name, occurrence, documentPath, line, ShortCallText(bindNode), boundId, boundDisplay));
+            var failedToBind = info.Symbol is null && ((info.CandidateSymbols.Length == 0 && info.CandidateReason == CandidateReason.None) || info.CandidateReason == CandidateReason.OverloadResolutionFailure);
+            observations.Add(new CallBindingObservation(project.Name, memberId, name, occurrence, documentPath, line, ShortCallText(bindNode), boundId, boundDisplay) { FailedToBind = failedToBind });
         }
     }
 

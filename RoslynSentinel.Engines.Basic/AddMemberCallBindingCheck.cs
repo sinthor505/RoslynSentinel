@@ -152,7 +152,11 @@ public static class AddMemberCallBindingCheck
                 after = WithoutAddedCandidate(after, newId);
             }
 
-            return CallBindingCheck.Compare(before, after, new CallBindingExpectations { AddedMemberIds = newIds });
+            return CallBindingCheck.Compare(before, after, new CallBindingExpectations
+            {
+                AddedMemberIds = newIds,
+                ExpectedTargetsForSite = site => site.FailedToBind ? new[] { site.BoundId }.Concat(newIds).ToList() : null,
+            });
         }
         catch (OperationCanceledException)
         {

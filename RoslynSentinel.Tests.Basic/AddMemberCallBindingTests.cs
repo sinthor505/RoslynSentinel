@@ -382,4 +382,91 @@ public class AddMemberCallBindingTests
 
         Assert.That(result.UpdatedText, Does.Contain("public CtorRb(string s) { }"), "The constructor is added");
     }
+
+    [Test]
+    public async Task AddMember_CallThatNeverBound_SucceedsAsync()
+    {
+        SetFiles(("T.cs", Lines(
+            "public class T",
+            "{",
+            "    public void Run() => Helper(1);",
+            "}")));
+
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", "public void Helper(int v) { }");
+
+        Assert.That(result.UpdatedText, Does.Contain("public void Helper(int v) { }"), "The helper is added");
+    }
+
+    [Test]
+    public async Task AddOverload_CallWithWrongArityBeforeTheOverload_SucceedsAsync()
+    {
+        SetFiles(("T.cs", Lines(
+            "public class T",
+            "{",
+            "    public void Save(int a) { }",
+            "    public void Run() => Save(1, 2);",
+            "}")));
+
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", "public void Save(int a, int b) { }");
+
+        Assert.That(result.UpdatedText, Does.Contain("public void Save(int a, int b) { }"), "The overload is added");
+    }
+
+    [Test]
+    public async Task CheckAsync_OnlySiteThatBoundBeforeIsReported_Async()
+    {
+        var source = Lines(
+            "public class T",
+            "{",
+            "    public void Save(long v) { }",
+            "    public void Run() => Save(1);",
+            "    public void Run2() => Save(1, 2);",
+            "}");
+        var updated = Lines(
+            "public class T",
+            "{",
+            "    public void Save(long v) { }",
+            "    public void Run() => Save(1);",
+            "    public void Run2() => Save(1, 2);",
+            "    public void Save(int v) { }",
+            "    public void Save(int a, int b) { }",
+            "}");
+        SetFiles(("T.cs", source));
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var document = solution.Projects.Single().Documents.Single(d => d.Name == "T.cs");
+        var root = await document.GetSyntaxRootAsync();
+        var container = root!.DescendantNodes().OfType<ClassDeclarationSyntax>().Single();
+        var newMembers = new[]
+        {
+            SyntaxFactory.ParseMemberDeclaration("public void Save(int v) { }")!,
+            SyntaxFactory.ParseMemberDeclaration("public void Save(int a, int b) { }")!,
+        };
+
+        var check = await AddMemberCallBindingCheck.CheckAsync(solution, document.Id, container, newMembers, container.Members.Count, updated);
+
+        Assert.That(check.Discrepancies.Select(d => d.CallText).ToList(), Is.EqualTo(new[] { "Save(1)" }), "Only the site that bound to Save(long) is re-pointed; the Save(1, 2) site was unbound and may bind to the new overload");
+    }
+
+    [Test]
+    public async Task ReplaceMemberWithAdditions_LocalFunctionMovedToTypeMember_SucceedsAsync()
+    {
+        SetFiles(("T.cs", Lines(
+            "public class T",
+            "{",
+            "    public void Run()",
+            "    {",
+            "        int Helper(int v) => v;",
+            "        Helper(1);",
+            "    }",
+            "}")));
+
+        var result = await _memberEditEngine.ReplaceMemberWithAdditionsAsync("T.cs", "Run", Lines(
+            "public void Run()",
+            "{",
+            "    Helper(1);",
+            "}",
+            "private int Helper(int v) => v;"));
+
+        Assert.That(result.UpdatedText, Does.Contain("private int Helper(int v) => v;"), "The helper is added as a type member");
+    }
 }
