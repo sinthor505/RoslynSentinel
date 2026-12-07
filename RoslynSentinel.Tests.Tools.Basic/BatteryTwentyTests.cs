@@ -946,12 +946,50 @@ public class BatteryTwentyTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyDiff_Diff_Validate_ReturnsDiagnosticReport()
     {
-        SetSource(SimpleSource, "Test.cs");
-        var diff = "--- Test.cs\n+++ Test.cs\n@@ -1,1 +1,1 @@\n-namespace TestProj; public class Order { public int Id { get; set; } }\n+namespace TestProj; public class Order { public int Id { get; set; } public string Name { get; set; } }";
+        using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        var result = await _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: diff);
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument)); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyDiff: 'filePath' ('Test.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.")); // TODO: in-memory workspace has no root directory, so the diff tools cannot target an in-memory file
+        var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.validate, filePath: workspace.PathOf("Test.cs"), unifiedDiff: AddNameDiff);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData, Is.TypeOf<DiagnosticReport>());
+        Assert.That(((DiagnosticReport)result.SuccessData!).IsError, Is.False);
+        Assert.That(workspace.ReadText("Test.cs"), Is.EqualTo(SimpleSource), "validate must not write");
     }
+
+    // The relative-path refusal of a solution with no root directory, one test per diff tool.
+    [Test]
+    [Category("WholeFileWriteTools")]
+    [Category("MessageTextSubject")] // the refusal text names the cause; the code alone is shared by several refusals
+    public async Task ApplyDiff_RelativePathWithoutSolutionRoot_ReturnsInvalidArgument()
+    {
+        SetSource(SimpleSource, "Test.cs");
+
+        var result = await _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyDiff: 'filePath' ('Test.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
+    }
+
+    [Test]
+    [Category("WholeFileWriteTools")]
+    [Category("MessageTextSubject")] // the refusal text names the cause; the code alone is shared by several refusals
+    public async Task ApplyUnifiedDiff_RelativePathWithoutSolutionRoot_ReturnsInvalidArgument()
+    {
+        SetSource(SimpleSource, "Test.cs");
+
+        var result = await _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'filePath' ('Test.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
+    }
+
+    // Adds a property to the one-line SimpleSource.
+    private const string AddNameDiff = "--- Test.cs\n+++ Test.cs\n@@ -1,1 +1,1 @@\n-namespace TestProj; public class Order { public int Id { get; set; } }\n+namespace TestProj; public class Order { public int Id { get; set; } public string Name { get; set; } }";
+
+    private static WholeFileWriteTools BuildInMemoryWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
+        TestTools.WholeFileWriteTools(workspaceManager, BuildInMemoryTools(workspaceManager));
 
     [Test]
     [Category("WholeFileWriteTools")] // sentinel:auto-category
@@ -970,11 +1008,13 @@ public class BatteryTwentyTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyDiff_Diff_Apply_NonExistentFile_ReturnsStructuredError()
     {
-        SetSource(SimpleSource, "Test.cs");
-        var result = await _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: "NonExistent.cs", unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new");
+        using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument)); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyDiff: 'filePath' ('NonExistent.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.")); // TODO: in-memory workspace has no root directory, so the diff tools cannot target an in-memory file
-        Assert.That(result.ErrorData, Is.Not.Null);
+        var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(workspace.ReadText("Test.cs"), Is.EqualTo(SimpleSource));
     }
 
     // --- ApplyUnifiedDiffTool (diff-only sibling of ApplyDiffTool; filepath+unifiedDiff always required) ---
@@ -983,10 +1023,14 @@ public class BatteryTwentyTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyUnifiedDiff_Validate_ReturnsDiagnosticReport()
     {
-        SetSource(SimpleSource, "Test.cs");
-        var diff = "--- Test.cs\n+++ Test.cs\n@@ -1,1 +1,1 @@\n-namespace TestProj; public class Order { public int Id { get; set; } }\n+namespace TestProj; public class Order { public int Id { get; set; } public string Name { get; set; } }";
-        var result = await _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: diff);
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument)); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'filePath' ('Test.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.")); // TODO: in-memory workspace has no root directory, so the diff tools cannot target an in-memory file
+        using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
+
+        var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.validate, filePath: workspace.PathOf("Test.cs"), unifiedDiff: AddNameDiff);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData, Is.TypeOf<DiagnosticReport>());
+        Assert.That(((DiagnosticReport)result.SuccessData!).IsError, Is.False);
+        Assert.That(workspace.ReadText("Test.cs"), Is.EqualTo(SimpleSource), "validate must not write");
     }
 
     [Test]
@@ -1004,10 +1048,11 @@ public class BatteryTwentyTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyUnifiedDiff_MissingUnifiedDiff_ReturnsInvalidArgument()
     {
-        SetSource(SimpleSource, "Test.cs");
-        var result = await _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: "Test.cs", unifiedDiff: "");
+        using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'filePath' ('Test.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.")); // TODO: in-memory workspace has no root directory, so the diff tools cannot target an in-memory file
+        var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: workspace.PathOf("Test.cs"), unifiedDiff: "");
+
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'unifiedDiff' is required."));
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 
@@ -1015,11 +1060,13 @@ public class BatteryTwentyTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyUnifiedDiff_Apply_NonExistentFile_ReturnsStructuredError()
     {
-        SetSource(SimpleSource, "Test.cs");
-        var result = await _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: "NonExistent.cs", unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new");
+        using var workspace = InMemoryWorkspace.Create(("Test.cs", SimpleSource));
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument)); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'filePath' ('NonExistent.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.")); // TODO: in-memory workspace has no root directory, so the diff tools cannot target an in-memory file
-        Assert.That(result.ErrorData, Is.Not.Null);
+        var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(workspace.ReadText("Test.cs"), Is.EqualTo(SimpleSource));
     }
 
     [Test]
