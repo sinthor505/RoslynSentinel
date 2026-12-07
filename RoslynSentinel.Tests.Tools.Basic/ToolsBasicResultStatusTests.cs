@@ -195,16 +195,38 @@ public class ToolsBasicResultStatusTests
     }
 
     [Test]
-    public void TestCategoryAppliedSummary_PartiallyApplied_IsFailedWithCountMessage()
+    public void TestCategoryAppliedSummary_PartiallyApplied_IsPartialSuccessAndNotAnError()
     {
         TestCategoryAppliedSummary summary = MakeSummary(1, true, MakeOutcome("applied"), MakeOutcome("failed", null, "boom"));
         IOperationResult view = summary;
 
         Assert.That(summary.Status, Is.EqualTo("partially_applied"));
+        Assert.That(view.Status, Is.EqualTo(ResultStatus.PartialSuccess));
+        Assert.That(summary.IsError, Is.False);
+        Assert.That(summary.Code, Is.Null);
+        Assert.That(summary.Message, Is.EqualTo("1 of 2 failed"));
+    }
+
+    [Test]
+    public void TestCategoryAppliedSummary_AllProjectsFailed_IsAllItemsFailed()
+    {
+        TestCategoryAppliedSummary summary = MakeSummary(1, false, MakeOutcome("failed", null, "boom"));
+        IOperationResult view = summary;
+
         Assert.That(view.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(summary.IsError, Is.True);
-        Assert.That(summary.Code, Is.EqualTo(ToolErrorCode.Exception));
-        Assert.That(summary.Message, Is.EqualTo("1 of 2 failed"));
+        Assert.That(summary.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+    }
+
+    [Test]
+    public void TestCategoryAppliedSummary_OneFailedOneNoChanges_IsPartialSuccess()
+    {
+        TestCategoryAppliedSummary summary = MakeSummary(1, false, MakeOutcome("no_changes"), MakeOutcome("failed", null, "boom"));
+        IOperationResult view = summary;
+
+        Assert.That(view.Status, Is.EqualTo(ResultStatus.PartialSuccess));
+        Assert.That(summary.IsError, Is.False);
+        Assert.That(summary.Code, Is.Null);
     }
 
     [Test]

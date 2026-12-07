@@ -59,27 +59,30 @@ public sealed class OperationSummary : IOperationResult
         get; init;
     }
 
-    /// <summary>True when any item failed or was blocked, or when the outcome is NoProgress.</summary>
+    /// <summary>True when no progress was made (see <see cref="Status"/>); partial progress is not an error.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => (Failed + Blocked) > 0 || Outcome == OperationOutcome.NoProgress;
+    public bool IsError => Status.IsErrorStatus();
 
-    /// <summary>PartialSuccess when some items failed and some succeeded, Failed when none succeeded; AlreadyInState when nothing was attempted; otherwise Success.</summary>
+    /// <summary>
+    /// Failed when the outcome is NoProgress; PartialSuccess when some items failed or were blocked and some succeeded;
+    /// Success when nothing was attempted; AlreadyInState when every attempted item needed nothing done; otherwise Success.
+    /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => IsError
+    public ResultStatus Status =>
         // A NoProgress outcome with no failed or blocked count (hand-built summary) is still an error: Failed, never Success.
-        ? (Failed + Blocked == 0 ? ResultStatus.Failed : ResultStatusExtensions.FromFailureCount(Failed + Blocked, Succeeded))
-        : Outcome == OperationOutcome.NothingToDo ? ResultStatus.AlreadyInState
+        Outcome == OperationOutcome.NoProgress ? ResultStatus.Failed
+        : Failed + Blocked > 0 ? ResultStatusExtensions.FromFailureCount(Failed + Blocked, Succeeded)
+        : Outcome == OperationOutcome.NothingToDo && Attempted > 0 ? ResultStatus.AlreadyInState
         : ResultStatus.Success;
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
-    /// <summary>"N of M failed" when items failed; "No progress was made" otherwise; null when not an error.</summary>
+    /// <summary>"N of M failed" when items failed; "No progress was made" for an error without a count; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => IsError
-        ? (ResultStatusExtensions.FailureCountMessage(Succeeded, Failed + Blocked) ?? "No progress was made")
-        : null;
+    public string? Message => ResultStatusExtensions.FailureCountMessage(Succeeded, Failed + Blocked)
+        ?? (IsError ? "No progress was made" : null);
 
     public bool BreakerOpen
     {

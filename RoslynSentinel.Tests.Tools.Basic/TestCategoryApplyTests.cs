@@ -220,6 +220,8 @@ namespace FixturesBad
             TestCategoryFramework.Auto, dryRun: false);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(((IOperationResult)result.SuccessData!).Status, Is.EqualTo(ResultStatus.PartialSuccess));
+        Assert.That(((IOperationResult)result.SuccessData!).IsError, Is.False);
         var json = JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
         Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("partially_applied"));
         Assert.That(json.GetProperty("failed").GetInt32(), Is.GreaterThan(0));

@@ -44,6 +44,21 @@ public interface IManualCircuitBreaker : ICircuitBreaker
     void RecordBatchOutcome(int succeeded, int failed, int rolledBack, int skipped);
 }
 
+/// <summary>Refusal helper for tools guarded by the mutation breaker.</summary>
+public static class ManualCircuitBreakerExtensions
+{
+    // An extension, not a default interface method: the interface-map snapshot of PersistentWorkspaceManager requires the
+    // class to declare every interface member itself.
+    /// <summary>Throws <see cref="MutationBreakerOpenException"/> carrying the directive when the breaker is open.</summary>
+    public static void ThrowIfOpen(this IManualCircuitBreaker breaker)
+    {
+        if (breaker.CheckBreaker() is { } halt)
+        {
+            throw new MutationBreakerOpenException(halt.Directive);
+        }
+    }
+}
+
 /// <summary>Orientation breaker: trips after repeated zero-match SearchSolutionText calls, restricting the agent to a small orienting-tool allowlist. Auto-resets on a successful allowlisted call -> no manual reset tool.</summary>
 public interface IAutomaticCircuitBreaker : ICircuitBreaker
 {

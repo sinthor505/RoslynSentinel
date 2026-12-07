@@ -237,7 +237,39 @@ public class AdvancedResultStatusTests
     }
 
     [Test]
-    public void UpliftBatchMultiResult_PartialFailure_IsPartialFailureWithCountMessage()
+    public void UpliftBatchMultiResult_AllFailed_IsAllItemsFailed()
+    {
+        var result = new UpliftBatchMultiResult
+        {
+            PerMethod = new List<UpliftBatchMultiMethodResult> { new() { BridgedMethodName = "a", Error = "boom" } },
+        };
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+    }
+
+    [Test]
+    public void PropagateCtBatchResult_AllFailed_IsAllItemsFailed()
+    {
+        var result = new PropagateCtBatchResult { Failed = new List<PropagateCtFileFailure> { new() } };
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+    }
+
+    [Test]
+    public void PropagateCtBatchResult_Empty_IsSuccess()
+    {
+        var result = new PropagateCtBatchResult();
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Success));
+    }
+
+    [Test]
+    public void UpliftBatchMultiResult_PartialFailure_IsPartialSuccessAndNotAnError()
     {
         var result = new UpliftBatchMultiResult
         {
@@ -248,9 +280,9 @@ public class AdvancedResultStatusTests
             },
         };
 
-        Assert.That(result.IsError, Is.True);
+        Assert.That(result.IsError, Is.False);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.Null);
         Assert.That(result.Message, Is.EqualTo("1 of 2 failed"));
     }
 
@@ -276,7 +308,7 @@ public class AdvancedResultStatusTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.Message, Is.EqualTo("1 of 1 failed"));
     }
 
@@ -296,7 +328,7 @@ public class AdvancedResultStatusTests
     }
 
     [Test]
-    public void PropagateCtBatchResult_PartialFailure_IsPartialFailureWithCountMessage()
+    public void PropagateCtBatchResult_PartialFailure_IsPartialSuccessAndNotAnError()
     {
         var result = new PropagateCtBatchResult
         {
@@ -304,9 +336,9 @@ public class AdvancedResultStatusTests
             Failed = new List<PropagateCtFileFailure> { new() },
         };
 
-        Assert.That(result.IsError, Is.True);
+        Assert.That(result.IsError, Is.False);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.PartialSuccess));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.Null);
         Assert.That(result.Message, Is.EqualTo("1 of 2 failed"));
     }
 

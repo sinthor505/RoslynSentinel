@@ -196,17 +196,17 @@ public class UpliftBatchMultiResult : IOperationResult
 {
     public List<UpliftBatchMultiMethodResult> PerMethod { get; set; } = new();
 
-    /// <summary>True when any method failed.</summary>
+    /// <summary>True when every method failed (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => PerMethod.Any(m => m.IsError);
+    public bool IsError => Status.IsErrorStatus();
 
     /// <summary>Success when no method failed, Failed when none succeeded, PartialSuccess when some of each.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(PerMethod.Count(m => m.IsError), PerMethod.Count(m => !m.IsError));
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when methods failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -310,17 +310,17 @@ public class PropagateCtFileResult : IOperationResult
     public string FilePath { get; set; } = "";
     public List<PropagateCtResult> PerMethod { get; set; } = new();
 
-    /// <summary>True when any method failed. A file with no methods is not an error.</summary>
+    /// <summary>True when every method failed (see <see cref="Status"/>). A file with no methods is not an error.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => PerMethod.Any(m => m.IsError);
+    public bool IsError => Status.IsErrorStatus();
 
     /// <summary>Success when no method failed, Failed when none succeeded, PartialSuccess when some of each. A file with no methods is Success.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(PerMethod.Count(m => m.IsError), PerMethod.Count(m => !m.IsError));
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when methods failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -386,17 +386,17 @@ public class PropagateCtBatchResult : IOperationResult
 {
     public List<PropagateCtFileResult> Applied { get; set; } = new();
 
-    /// <summary>True when any file failed to propagate (Failed.Count > 0).</summary>
+    /// <summary>True when every file failed to propagate (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Failed.Count > 0;
+    public bool IsError => Status.IsErrorStatus();
 
     /// <summary>Success when no file failed, Failed when none succeeded (Applied is empty), PartialSuccess when some of each (Failed.Count, Applied.Count).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Failed.Count, Applied.Count);
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when files failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

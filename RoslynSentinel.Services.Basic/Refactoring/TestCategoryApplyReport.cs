@@ -89,20 +89,22 @@ public sealed record TestCategoryAppliedSummary(
         ? "partially_applied"
         : AffectedFiles.Count == 0 ? "no_changes" : "applied";
 
-    /// <summary>True when any project failed.</summary>
+    /// <summary>True when every project failed; a "no_changes" project counts as not failed.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Projects.Any(p => p.IsError);
+    public bool IsError => ((IOperationResult)this).Status.IsErrorStatus();
 
     /// <summary>
-    /// Explicit: the public <c>Status</c> is the string verdict, so the IOperationResult view is exposed here. Any failed
-    /// project makes the summary Failed; "no_changes" is AlreadyInState; anything else is Success.
+    /// Explicit: the public <c>Status</c> is the string verdict, so the IOperationResult view is exposed here. With a failed
+    /// project it is Failed or PartialSuccess by count; otherwise "no_changes" is AlreadyInState and anything else is Success.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    ResultStatus IOperationResult.Status => IsError ? ResultStatus.Failed : Status == "no_changes" ? ResultStatus.AlreadyInState : ResultStatus.Success;
+    ResultStatus IOperationResult.Status => Projects.Any(p => p.IsError)
+        ? ResultStatusExtensions.FromFailureCount(Projects.Count(p => p.IsError), Projects.Count(p => !p.IsError))
+        : Status == "no_changes" ? ResultStatus.AlreadyInState : ResultStatus.Success;
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" over the per-project outcomes when any failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -149,6 +151,8 @@ internal static class TestCategoryApplyReport
             plan.Warnings.ToList());
     }
 
+    // TODO: this envelope rule (and QualifyCrefsService's attempted-all-failed rule) is an error for one failed plus one
+    // no_changes project, while the summary's own status calls that PartialSuccess (D30)
     /// <summary>True when at least one project had edits to write and none of them landed.</summary>
     public static bool AllFailed(TestCategoryApplyResult result) =>
         result.Projects.Any(p => p.Error is not null) && result.Projects.All(p => p.Error is not null || p.AffectedFiles.Count == 0);

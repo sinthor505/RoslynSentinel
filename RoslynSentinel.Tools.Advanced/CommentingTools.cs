@@ -9,6 +9,7 @@ using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Common.CallGuards;
 
 namespace RoslynSentinel.Tools.Advanced;
 
@@ -87,19 +88,9 @@ public class CommentingTools
             };
         }
 
-        var halt = _workspaceManager.CheckBreaker();
-        if (halt != null)
-        {
-            return new SentinelCallToolResult<CommentingResult>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.Exception,
-                    $"Circuit breaker is open: {halt.Directive}")
-            };
-        }
-
         try
         {
+            _workspaceManager.ThrowIfOpen();
             var result = await RunAsync(scope, projectName, resolvedFilePath, dryRun, maxMembers, maxRuntimeSeconds, cancellationToken);
             return new SentinelCallToolResult<CommentingResult> { IsError = false, SuccessData = result };
         }
@@ -183,6 +174,7 @@ public class CommentingTools
                     Severity = "halt",
                     BreakerOpen = _workspaceManager.GetBreakerStatus().Open,
                     DryRun = false,
+                    FailureCode = seedApply.RefusalCode ?? ToolErrorCode.ValidationFailed,
                 };
                 ApplySampling(abortResult, seedChanges.Keys.Select(path => new FailureDetail
                 {
@@ -376,6 +368,11 @@ public class CommentingTools
             BreakerOpen = status.Open,
             DryRun = false,
             BlobName = blobName,
+            // Nothing landed although there was work: members failed, or were left out because their project's
+            // ContentHash attribute was unresolved (so a model outage reads the same on a first and a later run).
+            FailureCode = succeeded == 0 && (failed > 0 || staleMembers.Count < allStaleMembers.Count)
+                ? ToolErrorCode.AllItemsFailed
+                : null,
         };
         ApplySampling(finalResult, skipped);
         return finalResult;

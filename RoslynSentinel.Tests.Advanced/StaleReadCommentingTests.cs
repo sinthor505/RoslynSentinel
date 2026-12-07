@@ -101,6 +101,7 @@ public class StaleReadCommentingTests
         Assert.That(reasons, Has.Some.Contain("StaleRead"),
             "The abort reason must carry the StaleRead summary. Reasons: " + string.Join(" | ", reasons));
         Assert.That(result.SuccessData.Seeded, Is.Zero, "A refused seed phase must not count any seeded member.");
+        Assert.That(result.SuccessData.Code, Is.EqualTo(ToolErrorCode.StaleRead));
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A refused seed write must leave the externally written disk text untouched.");
     }
@@ -139,6 +140,7 @@ public class StaleReadCommentingTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Seeded, Is.Zero, "The seed phase must have nothing to write for this fixture.");
+        Assert.That(result.SuccessData.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         var reasons = result.SuccessData.SkippedByReason.Keys.ToList();
         Assert.That(reasons, Has.Some.Contain("write refused"),
             "The per-file write must be refused with a write-refused reason. Reasons: " + string.Join(" | ", reasons));
@@ -146,6 +148,37 @@ public class StaleReadCommentingTests
             "The per-file refusal must carry the StaleRead summary. Reasons: " + string.Join(" | ", reasons));
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A refused per-file write must leave the externally written disk text untouched.");
+    }
+
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_BreakerOpen_IsRefusedWithMutationBreakerOpenAndWritesNothing()
+    {
+        var source = Source.Replace("\r\n", "\n");
+        SetSource(source, "OrderService.cs");
+        var path = PathOf("OrderService.cs");
+        for (var i = 0; i < 8; i++)
+        {
+            _workspaceManager.RecordBatchOutcome(0, 1, 0, 0);
+        }
+
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MutationBreakerOpen));
+        Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+    }
+
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_File_DryRun_PayloadIsNotAnError()
+    {
+        SetSource(Source.Replace("\r\n", "\n"), "OrderService.cs");
+
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: PathOf("OrderService.cs"), dryRun: true);
+
+        Assert.That(result.SuccessData!.IsError, Is.False);
+        Assert.That(result.SuccessData.Code, Is.Null);
     }
 
     [Test, CancelAfter(60000)]
@@ -166,6 +199,7 @@ public class StaleReadCommentingTests
 
         Assert.That(first.IsError, Is.False, first.ErrorData?.ToString());
         Assert.That(first.SuccessData, Is.Not.Null);
+        Assert.That(first.SuccessData!.Code, Is.EqualTo(ToolErrorCode.FoldPending));
         var firstReasons = first.SuccessData!.SkippedByReason.Keys.ToList();
         Assert.That(firstReasons, Has.Some.Contain("seed_write_refused"),
             "The first call must be refused once while memory differs from disk. Reasons: " + string.Join(" | ", firstReasons));

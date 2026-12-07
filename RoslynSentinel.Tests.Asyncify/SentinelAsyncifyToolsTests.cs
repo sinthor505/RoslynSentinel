@@ -313,6 +313,35 @@ public class Svc
         Assert.That(result.SuccessData.SuggestedUpliftTargets, Is.Empty);
     }
 
+    [Test, CancelAfter(10000)]
+    public async Task BatchTools_BreakerOpen_ThrowMutationBreakerOpenBeforeAnyWork()
+    {
+        SetSource("public class C { public void M() {} }", "C.cs");
+        for (var i = 0; i < 8; i++)
+        {
+            _workspaceManager.RecordBatchOutcome(0, 1, 0, 0);
+        }
+
+        var calls = new (string Name, Func<Task> Call)[]
+        {
+            ("FlagAsyncMigrationCandidates", () => _asyncifyTools.FlagAsyncMigrationCandidates()),
+            ("BridgeAsyncMethods", () => _asyncifyTools.BridgeAsyncMethodsTool(reason: "test message", targets: [])),
+            ("UpliftCallers", () => _asyncifyTools.UpliftCallersTool(reason: "test message", targets: [])),
+            ("PropagateCancellationToken", () => _asyncifyTools.PropagateCancellationTokenTool(reason: "test message", targets: [])),
+            ("AddCancellationToken", () => _asyncifyTools.AddCancellationTokenTool(reason: "test message", targets: [])),
+            ("ExtractEventHandlers", () => _asyncifyTools.ExtractEventHandlersTool(reason: "test message", targets: [])),
+            ("EventHandlersToAsync", () => _asyncifyTools.EventHandlersToAsyncTool(reason: "test message")),
+            ("Asyncify", () => _asyncifyTools.AsyncifyTool(reason: "test message")),
+            ("AsyncifyLoop", () => _asyncifyTools.AsyncifyLoopTool(reason: "test message")),
+        };
+
+        foreach (var (name, call) in calls)
+        {
+            var refused = await Assert.ThrowsAsync<MutationBreakerOpenException>(async () => await call(), name);
+            Assert.That(refused!.ErrorCode, Is.EqualTo(ToolErrorCode.MutationBreakerOpen), name);
+        }
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // T9 – FlagAsyncMigrationCandidates, scope=targets, DryRun=true -> succeeded
     // ══════════════════════════════════════════════════════════════════════════

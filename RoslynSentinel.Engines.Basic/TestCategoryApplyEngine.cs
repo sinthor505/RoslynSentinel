@@ -52,17 +52,17 @@ public sealed record TestCategoryProjectApplyResult(
 /// <summary>Per-project outcomes of an apply run, in plan order.</summary>
 public sealed record TestCategoryApplyResult(IReadOnlyList<TestCategoryProjectApplyResult> Projects) : IOperationResult
 {
-    /// <summary>True when any project's batch was rejected.</summary>
+    /// <summary>True when every project's batch was rejected (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Projects.Any(p => p.IsError);
+    public bool IsError => Status.IsErrorStatus();
 
     /// <summary>Success when no project failed, Failed when none succeeded, PartialSuccess when some of each.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Projects.Count(p => p.IsError), Projects.Count(p => !p.IsError));
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when projects failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

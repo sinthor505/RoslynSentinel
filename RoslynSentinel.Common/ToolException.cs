@@ -342,6 +342,19 @@ public sealed class GlobSyntaxException : ToolException
     }
 }
 
+/// <summary>
+/// A batch tool was refused at its start because the mutation breaker is open; the message is the breaker's directive.
+/// Maps to <see cref="ToolErrorCode.MutationBreakerOpen"/>.
+/// </summary>
+public sealed class MutationBreakerOpenException : ToolException
+{
+    public override string ErrorCode => ToolErrorCode.MutationBreakerOpen;
+
+    public MutationBreakerOpenException(string message) : base(message)
+    {
+    }
+}
+
 // TODO: area exceptions (BatchEditFailure, DiffApplyException, ToolBatchEditException) take their area namespaces in their area plans (D-Q3)
 /// <summary>One failed edit inside a rejected batch: its position in the batch, the target it named, and the failure.</summary>
 public sealed record BatchEditFailure(int Index, string Target, string ErrorCode, string Message);

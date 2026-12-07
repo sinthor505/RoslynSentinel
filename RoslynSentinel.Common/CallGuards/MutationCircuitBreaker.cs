@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common.CallGuards;
 
@@ -96,11 +97,7 @@ public class MutationCircuitBreaker : IManualCircuitBreaker
                 BlobName = "",
                 Severity = "halt",
                 BreakerOpen = true,
-                Directive = $"Circuit breaker open. All mutating tools disabled until reset_breaker is called by the user. " +
-                              $"(streak={_consecutiveFailureStreak}/{BreakerStreakThreshold}, " +
-                              $"attempts={_totalAttempts}, " +
-                              $"failureRate={failureRatePct:F1}%/{BreakerRateThreshold * 100:F0}%, " +
-                              $"rollbackScore={_weightedRollbackScore}/{BreakerRollbackScoreThreshold})",
+                Directive = ComputeDirectiveUnlocked("halt", failureRatePct),
             };
         }
     }
@@ -212,7 +209,7 @@ public class MutationCircuitBreaker : IManualCircuitBreaker
     {
         return severity switch
         {
-            "halt" => $"Circuit breaker open. All mutating tools disabled until reset_breaker is called by the user. " +
+            "halt" => $"Circuit breaker open. All mutating tools are disabled until {ToolCallHint.Call("ResetMutationBreaker")} is called. " +
                       $"(streak={_consecutiveFailureStreak}/{BreakerStreakThreshold}, " +
                       $"attempts={_totalAttempts}, " +
                       $"failureRate={failureRatePct:F1}%/{BreakerRateThreshold * 100:F0}%, " +

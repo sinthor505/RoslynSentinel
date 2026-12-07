@@ -6,8 +6,24 @@ namespace RoslynSentinel.Common.Data;
 /// to finish the scope; because progress is tracked via <c>[ContentHash]</c> attributes on disk,
 /// re-invoking with the same scope resumes for free.
 /// </summary>
-public sealed class CommentingResult
+public sealed class CommentingResult : IOperationResult
 {
+    /// <summary>Set by the tool when the run did none of the work it should have; null for a successful run.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? FailureCode { get; set; }
+
+    /// <summary>Success when <see cref="FailureCode"/> is null, otherwise Failed.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ResultStatus Status => FailureCode is null ? ResultStatus.Success : ResultStatus.Failed;
+
+    /// <summary>True when the run failed (see <see cref="Status"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsError => Status.IsErrorStatus();
+
+    /// <summary>The failure code when IsError; null otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => FailureCode;
+
     /// <summary>Total members in scope (methods, constructors, properties, enums).</summary>
     public int TotalMembers { get; set; }
 

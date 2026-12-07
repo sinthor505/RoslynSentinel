@@ -66,7 +66,7 @@ public record AsyncifyPhaseBreakdown
 }
 
 /// <summary>Agent-facing return from every batch-first mutation tool.</summary>
-public record BatchResultSummary
+public record BatchResultSummary : IOperationResult
 {
     public string ChangeId { get; init; } = string.Empty;
     public string BlobName { get; init; } = "";
@@ -148,6 +148,22 @@ public record BatchResultSummary
     /// </summary>
     public static DirectiveKind DeriveDirectiveKind(int succeeded, int failed, int skipped) =>
         failed > 0 || (succeeded == 0 && skipped == 0) ? DirectiveKind.ReviewRequired : DirectiveKind.Proceed;
+
+    /// <summary>True when every attempted item failed (see <see cref="Status"/>); a partial or empty batch is not an error.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsError => Status.IsErrorStatus();
+
+    /// <summary>Success when nothing failed (also an empty batch), Failed when none succeeded, PartialSuccess when some of each.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Failed, Succeeded);
+
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+
+    /// <summary>"N of M failed" when items failed; null otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Message => ResultStatusExtensions.FailureCountMessage(Succeeded, Failed);
 }
 
 /// <summary>Return type for <c>AsyncifyLoop</c> -> aggregates per-iteration Asyncify results.</summary>
@@ -176,17 +192,17 @@ public record AsyncifyLoopResult : IOperationResult
     /// <summary>One entry per completed iteration, in order.</summary>
     public List<BatchResultSummary> Iterations { get; init; } = new();
 
-    /// <summary>True when any iteration failed (TotalFailed > 0).</summary>
+    /// <summary>True when every attempted item failed (see <see cref="Status"/>); a partial or empty run is not an error.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => TotalFailed > 0;
+    public bool IsError => Status.IsErrorStatus();
 
     /// <summary>Success when no iteration failed, Failed when none succeeded, PartialSuccess when some of each (TotalFailed, TotalSucceeded).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(TotalFailed, TotalSucceeded);
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -405,17 +421,17 @@ public class BridgeAsyncMethodsResult : IOperationResult
     /// </summary>
     public List<UpliftTarget> SuggestedUpliftTargets { get; init; } = new();
 
-    /// <summary>True when any bridged method failed (Summary.Failed > 0).</summary>
+    /// <summary>True when every attempted method failed (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Summary.Failed > 0;
+    public bool IsError => Status.IsErrorStatus();
 
     /// <summary>Success when no method failed, Failed when none succeeded, PartialSuccess when some of each (Summary.Failed, Summary.Succeeded).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Summary.Failed, Summary.Succeeded);
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -437,17 +453,17 @@ public class UpliftCallersResult : IOperationResult
     /// </summary>
     public List<BatchTarget> SuggestedPropagateTargets { get; init; } = new();
 
-    /// <summary>True when any caller uplift failed (Summary.Failed > 0).</summary>
+    /// <summary>True when every attempted caller uplift failed (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Summary.Failed > 0;
+    public bool IsError => Status.IsErrorStatus();
 
     /// <summary>Success when no uplift failed, Failed when none succeeded, PartialSuccess when some of each (Summary.Failed, Summary.Succeeded).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Summary.Failed, Summary.Succeeded);
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
