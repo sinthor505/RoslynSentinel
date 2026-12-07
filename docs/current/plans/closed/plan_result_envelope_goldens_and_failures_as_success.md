@@ -1,12 +1,12 @@
 # Plan: Result envelope steps 0 and 1 - wire goldens, and failures no longer reported as success (roadmap Phase 4.1e)
 
-**Status:** IN PROGRESS 2026-12-06. Steps 1-9 done (bfadd7d6, d5f46577, 5435236d, f7beca16, 59b2fb36, efba339d, 8ef63737, 45fe9156); tool-level tests and docs (Steps 10-11) left.
+**Status:** IMPLEMENTED 2026-12-06. bfadd7d6, d5f46577, 5435236d, f7beca16, 59b2fb36, efba339d, 8ef63737, 45fe9156, 7e4718ca, 9ab6243f; full suite of 9ab6243f: 13255 passed, 0 failed, 178 skipped.
 
 ## Problem
 
 Steps 0 and 1 of section 5 (D60) of
-[proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md);
-background in [finding_result_pipeline_accreted_wire_concerns.md](../findings/finding_result_pipeline_accreted_wire_concerns.md).
+[proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md);
+background in [finding_result_pipeline_accreted_wire_concerns.md](../../findings/finding_result_pipeline_accreted_wire_concerns.md).
 
 - Step 0: the later steps change what reaches the wire one key or one path at a time. Nothing pins today's complete
   responses through the real call filters and the real marshaller, so an unintended wire change would go unseen.
@@ -341,6 +341,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
   core library reference in the helper. The ratchet entry joins the group of `StaleReadWriteToolsTests.cs`.
 - Lane: test-writer
 - Effort: M
+- Done: 7e4718ca
 
 ### Step 11 - Docs and acceptance
 - Files: `docs/current/references/reference_code_file_write_paths.md` (lines 59-62, 84-87), `docs/current/references/reference_file_watcher_and_drift_detection.md`
@@ -354,6 +355,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: no live write failure is staged (it would need a read-only file in the repo; the tool tests and goldens run the real code). No eval. The changed paths are rare failures, and section 7 of the proposal asks for an eval only with the status rules of its step 5.
 - Lane: main session
 - Effort: S
+- Done: 9ab6243f (the restarted server reports servedSha 521452b6, not HEAD: only tests and docs changed after it, and it is not stale)
 
 ## Out of scope
 

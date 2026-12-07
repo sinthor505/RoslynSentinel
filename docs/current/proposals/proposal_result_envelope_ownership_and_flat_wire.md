@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Plan for steps 0 and 1: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/plan_result_envelope_goldens_and_failures_as_success.md). Roadmap Phase 4.1e.
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Roadmap Phase 4.1e.
 
 ## Motivation
 

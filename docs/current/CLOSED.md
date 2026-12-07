@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope steps 0 and 1 - resolved (2026-12-06)
+
+Result envelope steps 0 and 1, roadmap Phase 4.1e (2026-12-06) - wire goldens of complete responses, then every refused or failed write and a failed `generate_to_string_safe` become errors with their own code; 11 steps, run with `/implement-plan`; effort M - [plan](plans/closed/plan_result_envelope_goldens_and_failures_as_success.md)
+
+Evidence: 9ab6243f; plans/closed/plan_result_envelope_goldens_and_failures_as_success.md; full suite 0 failures
+
 ## Plan: Result envelope step 1 - envelope contract, pipeline core and ownership prep (roadmap Phase 4.1e) - resolved (2026-12-06)
 
 Plan: Result envelope step 1 - envelope contract, pipeline core and ownership prep (roadmap Phase 4.1e) - [doc](plans/closed/plan_result_envelope_step1_contract_and_pipeline_core.md)
