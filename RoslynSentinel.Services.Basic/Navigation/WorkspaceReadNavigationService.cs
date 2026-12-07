@@ -124,7 +124,7 @@ public class WorkspaceReadNavigationService
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
-        return new("FileNotFound", FileNotFoundMessage.Build(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), isCallable, DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath)));
+        return new(ToolErrorCode.FileNotFound, FileNotFoundMessage.Build(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), isCallable, DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath)));
     }
 
     /// <summary>
@@ -234,7 +234,7 @@ public class WorkspaceReadNavigationService
             ? "This file declares no methods or constructors."
             : "Methods and constructors in this file: " + string.Join(", ", fileMethodNames.Take(12)) + (fileMethodNames.Count > 12 ? $" (+{fileMethodNames.Count - 12} more)" : ""));
 
-        return new ResultError("MethodNotFound", string.Join(" ", parts));
+        return new ResultError(ToolErrorCode.MethodNotFound, string.Join(" ", parts));
     }
 
     /// <summary>Name of the nearest enclosing class, struct, record or interface of <paramref name="member"/>, or null when there is none.</summary>
@@ -335,7 +335,7 @@ public class WorkspaceReadNavigationService
                 return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError("SyntaxRootNotFound", "Syntax root not found.")
+                    ErrorData = new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found.")
                 };
             }
 
@@ -413,7 +413,7 @@ public class WorkspaceReadNavigationService
                 return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError("MethodNotFound", missMessage, null, ToolErrorDetail.ToStructuredDetail(missCandidates))
+                    ErrorData = new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(missCandidates))
                 };
             }
 
@@ -509,7 +509,7 @@ public class WorkspaceReadNavigationService
                 return new SentinelCallToolResult<FileOutlineResult, ResultError>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError("SyntaxRootNotFound", "Syntax root not found.")
+                    ErrorData = new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found.")
                 };
             }
 

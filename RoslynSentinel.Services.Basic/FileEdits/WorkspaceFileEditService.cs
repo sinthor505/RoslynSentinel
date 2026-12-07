@@ -373,7 +373,7 @@ public class WorkspaceFileEditService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError("NoOperationBlobFound",
+                    ErrorData = new ResultError(ToolErrorCode.NoOperationBlobFound,
                         $"No operation blob found for changeId '{changeId}' under .roslynsentinel/operations/. " +
                         "This does not mean the change failed - it may well be on disk. It means no undo record " +
                         "exists for that id here. Check the id against the value the applying tool returned, and " +
@@ -409,7 +409,7 @@ public class WorkspaceFileEditService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError("NoReversibleItems",
+                    ErrorData = new ResultError(ToolErrorCode.NoReversibleItems,
                         $"The operation blob for changeId '{changeId}' was found, but none of its items carry the " +
                         "original file contents needed to revert. The change itself completed - this is a gap in " +
                         "what was recorded, not a failed apply, and it is most common for operations that renamed " +
@@ -744,7 +744,7 @@ public class WorkspaceFileEditService
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
-        return new("FileNotFound", FileNotFoundMessage.Build(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), isCallable, DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath)));
+        return new(ToolErrorCode.FileNotFound, FileNotFoundMessage.Build(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), isCallable, DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath)));
     }
 
     private async Task<SentinelCallToolResult<object>> ReadFileWithoutSolutionAsync(string absolutePath, int? startLine, int? endLine, CancellationToken cancellationToken, LineEndingDisplay showLineEndings = LineEndingDisplay.None)
@@ -757,7 +757,7 @@ public class WorkspaceFileEditService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError("FileNotFound", $"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}")
+                    ErrorData = new ResultError(ToolErrorCode.FileNotFound, $"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}")
                 };
             }
 
