@@ -118,6 +118,12 @@ public class ToolParameterAliasTests
         _host.Dispose();
         try
         {
+            // Git object files are read-only on Windows; clear that before the recursive delete.
+            foreach (var file in Directory.EnumerateFiles(_solutionDirectory, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
             Directory.Delete(_solutionDirectory, recursive: true);
         }
         catch (IOException)
@@ -200,9 +206,10 @@ public class ToolParameterAliasTests
     [TestCase("reset", "branchName", "ref")]
     public async Task GitAlias_IsRenamed_AndNoteNamesTheDeclaredParameter(string operation, string alias, string canonical)
     {
-        // Slice 6a folded Git's target/commitHash into ref and files into paths. The repo state does not
-        // matter here: the rename and its note happen before the tool runs, so even a git failure carries them.
-        // TODO: repo state DOES matter for operation 'show': 'show HEAD' returns the HEAD patch, so a HEAD commit whose diff contains the text "Unknown parameter" fails the Not.Contain assert below; use a fixture repo or a ref with a known diff.
+        // Slice 6a folded Git's target/commitHash into ref and files into paths.
+        // The solution folder is its own one-commit repo: 'show HEAD' returns that commit's patch, which the asserts below scan.
+        GitTestRepo.InitRepo(_solutionDirectory);
+        GitTestRepo.CommitAll(_solutionDirectory, "fixture baseline");
         var result = await _client.CallToolAsync(
             "Git",
             new Dictionary<string, object?>

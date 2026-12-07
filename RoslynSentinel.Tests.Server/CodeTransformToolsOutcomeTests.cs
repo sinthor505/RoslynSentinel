@@ -177,7 +177,8 @@ public class Counter
     [Test]
     public async Task AddGuardClauses_NoReferenceTypeParameters_StaysASuccess()
     {
-        var path = SetSource("Counter.cs", "public class Counter\n{\n    public int Twice(int x) { return x * 2; }\n}");
+        const string source = "public class Counter\n{\n    public int Twice(int x) { return x * 2; }\n}";
+        var path = SetSource("Counter.cs", source);
 
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Twice", "add_guard_clauses");
 
@@ -186,7 +187,7 @@ public class Counter
         var transform = (SourceTransformResult)result.SuccessData!;
         Assert.That(transform.WroteToFile, Is.False);
         Assert.That(transform.WorkspaceUpdated, Is.False);
-        // TODO: add_guard_clauses no-op returns a SourceTransformResult, not the 'No parameters eligible' text; assert UpdatedSource equals the input once confirmed
+        Assert.That(transform.UpdatedSource, Is.EqualTo(source));
     }
 
     [Test]

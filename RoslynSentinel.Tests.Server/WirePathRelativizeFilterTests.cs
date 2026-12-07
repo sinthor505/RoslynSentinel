@@ -211,10 +211,8 @@ public class WirePathRelativizeFilterTests
     [Test]
     public async Task LargeResultAndSolutionPath_StayAbsolute()
     {
-        // Test that largeResult.filePath and solutionPath (if present) remain absolute.
-        // For this, we'll call a tool that might return solutionPath (if available in active modes).
-
-        // First, verify that offloaded large results keep absolute paths in largeResult.
+        // An offloaded result is replaced by a pointer stub (OffloadPointerResult: solutionRoot and resultId, no file path).
+        // Its solutionRoot must stay absolute.
         var (result, text) = await CallAsync("FindReferences", new Dictionary<string, object?>
         {
             ["reason"] = "test offload scenario",
@@ -228,7 +226,8 @@ public class WirePathRelativizeFilterTests
 
         Assert.That(stub.ContainsKey("offloaded") && stub["offloaded"]!.GetValue<bool>(), Is.True,
             "FindReferences on the offload fixture must be offloaded to a large result.");
-        // TODO: offloaded stub has no largeResult object (audit expected largeResult.filePath); assert it is rooted once the stub shape is confirmed
+        Assert.That(Path.IsPathRooted(stub["solutionRoot"]!.GetValue<string>()), Is.True);
+        Assert.That(stub["resultId"]!.GetValue<string>(), Is.Not.Empty);
     }
 
     [Test]

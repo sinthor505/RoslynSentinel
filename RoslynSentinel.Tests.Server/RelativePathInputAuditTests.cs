@@ -60,6 +60,11 @@ public class RelativePathInputAuditTests
         var relative = Path.GetRelativePath(_solutionDirectory, absolutePath);
         _relativeProbeFilePath = relative.Replace(Path.DirectorySeparatorChar, '/');
 
+        await StartHostAsync(ActiveModes, source, projectDirectory);
+    }
+
+    private async Task StartHostAsync(HashSet<string> activeModes, string source, string projectDirectory)
+    {
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
@@ -68,7 +73,7 @@ public class RelativePathInputAuditTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, ActiveModes);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, activeModes);
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         services.AddSingleton(new ToolCallEchoSettings(true));
 
@@ -93,6 +98,26 @@ public class RelativePathInputAuditTests
             loggerFactory: NullLoggerFactory.Instance);
 
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
+    }
+
+    // Declaration and ParameterEdit exist only in claude-lean, on demand: restart the host there and enable the tool class.
+    private async Task RestartAsLeanWithAsync(string toolClass)
+    {
+        await _client.DisposeAsync();
+        await _host.StopAsync();
+        _host.Dispose();
+
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
+        var source = File.ReadAllText(Path.Combine(projectDirectory, "RelativePathAuditProbe.cs"));
+        await StartHostAsync(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }, source, projectDirectory);
+
+        var (result, text) = await CallAsync("McpToolsetControl", new Dictionary<string, object?>
+        {
+            ["reason"] = "audit test",
+            ["names"] = new[] { toolClass },
+            ["enabled"] = true,
+        });
+        AssertCallSucceeded("McpToolsetControl", result, text);
     }
 
     [TearDown]
@@ -129,15 +154,6 @@ public class RelativePathInputAuditTests
         {
             Assert.That(text, Does.Contain(probe), $"{tool} output does not reference '{probe}': {text}");
         }
-    }
-
-    private bool IsPathResolutionError(string errorMsg)
-    {
-        return errorMsg.Contains("NotFound", StringComparison.OrdinalIgnoreCase)
-            || errorMsg.Contains("FileNotFound", StringComparison.OrdinalIgnoreCase)
-            || errorMsg.Contains("InvalidArgument", StringComparison.OrdinalIgnoreCase)
-            || errorMsg.Contains("InvalidPath", StringComparison.OrdinalIgnoreCase)
-            || errorMsg.Contains("not found", StringComparison.OrdinalIgnoreCase);
     }
 
     // Row 1: GetFileOutlineTool with relative path
@@ -183,22 +199,24 @@ public class RelativePathInputAuditTests
         AssertCallSucceeded("ReadFile", result, text, "RelativePathAuditProbe");
     }
 
-    // Row 4: DeclarationTool (read-only) with relative path
+    // Row 4: DeclarationTool (accessibility, dry run) with relative path
     [Test]
     [Category("RelativePathInputAudit")]
-    public async Task Declaration_View_AcceptsRelativePath()
+    public async Task Declaration_AccessibilityDryRun_AcceptsRelativePath()
     {
+        await RestartAsLeanWithAsync("DeclarationTools");
+
         var (result, text) = await CallAsync("Declaration", new Dictionary<string, object?>
         {
             ["reason"] = "audit test",
-            ["operation"] = "view",
+            ["operation"] = "accessibility",
             ["filePath"] = _relativeProbeFilePath,
-            ["symbolName"] = "RelativePathAuditProbe",
+            ["targetName"] = "AuditTarget",
+            ["accessibility"] = "internal",
+            ["dryRun"] = true,
         });
 
-        // TODO: Declaration is not registered in the Workspace or Refactor modes (Unknown tool), so this row passes vacuously - run it in a mode that registers it.
-        Assert.That(!IsPathResolutionError(text), Is.True,
-            $"Declaration (view) failed with a path resolution error: {text}");
+        AssertCallSucceeded("Declaration", result, text);
     }
 
     // Row 5: ParameterEditTool (view action) with relative path
@@ -206,6 +224,8 @@ public class RelativePathInputAuditTests
     [Category("RelativePathInputAudit")]
     public async Task ParameterEdit_View_AcceptsRelativePath()
     {
+        await RestartAsLeanWithAsync("ParameterEditTools");
+
         var (result, text) = await CallAsync("ParameterEdit", new Dictionary<string, object?>
         {
             ["reason"] = "audit test",
@@ -215,9 +235,7 @@ public class RelativePathInputAuditTests
             ["methodName"] = "AuditTarget",
         });
 
-        // TODO: ParameterEdit is not registered in the Workspace or Refactor modes (Unknown tool), so this row passes vacuously - run it in a mode that registers it.
-        Assert.That(!IsPathResolutionError(text), Is.True,
-            $"ParameterEdit (view) failed with a path resolution error: {text}");
+        AssertCallSucceeded("ParameterEdit", result, text);
     }
 
     // Row 6: DeleteUnusedSymbolTool with relative path

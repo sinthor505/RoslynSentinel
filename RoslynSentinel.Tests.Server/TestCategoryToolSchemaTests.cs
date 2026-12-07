@@ -1,10 +1,14 @@
 // TagTestCategoriesTool' `framework` parameter is the closed TestCategoryFramework enum. These tests run the real MCP
 // dispatch pipeline (McpClient over an in-process pipe transport, same host shape as SchemaDataTagOptionTests) and check
 // (1) the EMITTED input schema lists the enum as string names (never integers) with default "Auto", and
-// (2) how a wrong-case value is treated by the argument-validation filter. No solution load is needed.
+// (2) how a wrong-case value is treated by the argument-validation filter. No solution load is needed; the one test that
+// pins a success outcome seeds an in-memory solution.
 using System.IO.Pipelines;
 using System.Text.Json;
 
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,7 +28,7 @@ public class TestCategoryToolSchemaTests
 {
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "TestCategories" };
 
-    private static async Task<T> WithClientAsync<T>(Func<McpClient, Task<T>> body)
+    private static async Task<T> WithClientAsync<T>(Func<McpClient, Task<T>> body, Solution? solution = null)
     {
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -46,6 +50,11 @@ public class TestCategoryToolSchemaTests
         }
 
         using var host = hostBuilder.Build();
+        if (solution is not null)
+        {
+            host.Services.GetRequiredService<IWorkspaceManager>().SetTestSolution(solution);
+        }
+
         var hostRun = host.RunAsync();
 
         var clientTransport = new StreamClientTransport(
@@ -113,7 +122,7 @@ public class TestCategoryToolSchemaTests
         Assert.That(required, Does.Not.Contain("applyProjects"));
     }
 
-    private static async Task<(bool IsError, string Text)> CallWithFrameworkAsync(string framework)
+    private static async Task<(bool IsError, string Text)> CallWithFrameworkAsync(string framework, Solution? solution = null)
     {
         return await WithClientAsync(async client =>
         {
@@ -128,18 +137,39 @@ public class TestCategoryToolSchemaTests
                 cancellationToken: TestContext.CurrentContext.CancellationToken);
             var text = string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
             return (result.IsError == true, text);
-        });
+        }, solution);
+    }
+
+    // A "Targets" project without NUnit references (so it is not classified as a test project) and a test project that uses it.
+    private static Solution BuildSolution()
+    {
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
+        var targets = new AdhocWorkspace().CurrentSolution
+            .AddProject("Targets", "Targets", LanguageNames.CSharp)
+            .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+            .AddMetadataReferences(references
+                .Where(p => !Path.GetFileName(p).StartsWith("nunit.", StringComparison.OrdinalIgnoreCase))
+                .Select(p => MetadataReference.CreateFromFile(p)))
+            .AddDocument("Targets.cs", SourceText.From("namespace Targets { public class Alpha { public void Run() { } } }"), filePath: @"C:\fake\Targets\Targets.cs")
+            .Project;
+
+        return targets.Solution
+            .AddProject("Fixtures", "Fixtures", LanguageNames.CSharp)
+            .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+            .AddMetadataReferences(references.Select(p => MetadataReference.CreateFromFile(p)))
+            .AddProjectReference(new ProjectReference(targets.Id))
+            .AddDocument("Tests.cs", SourceText.From("using NUnit.Framework; [TestFixture] public class Drawer { [Test] public void T1() { new Targets.Alpha().Run(); } }"), filePath: @"C:\fake\Fixtures\Tests.cs")
+            .Project.Solution;
     }
 
     [Test]
     [Description("An exact enum name reaches the tool body (no binding or validation error about framework)")]
     public async Task Call_WithExactEnumName_PassesValidation()
     {
-        var (_, text) = await CallWithFrameworkAsync("NUnit");
+        var (isError, text) = await CallWithFrameworkAsync("NUnit", BuildSolution());
 
         Assert.That(text, Does.Not.Contain("not a valid value for parameter 'framework'"));
-        // TODO: isError is true here (SolutionNotLoaded, no solution in this fixture); load a solution fixture to pin a success outcome.
-        Assert.That(text, Does.Contain("TagTestCategories failed"));
+        Assert.That(isError, Is.False, text);
     }
 
     [Test]
