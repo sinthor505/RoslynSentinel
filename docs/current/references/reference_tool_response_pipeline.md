@@ -108,7 +108,7 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 
 | Hint | Where | Use |
 | --- | --- | --- |
-| `[ResultRecords]` | Property on the `SuccessData` type | The default sequence would pick the wrong list. Today: `TextSearchResult.LiteralResults`, `EnvelopePageResult.Items`, `BuildResult.Errors` |
+| `[ResultRecords]` | Property on the `SuccessData` type | The default sequence would pick the wrong list. Today: `EnvelopePageResult.Items`, `BuildResult.Errors` |
 | `SentinelCallToolResult.Paging` (`PagingHints`) | Set on the envelope; never serialized | Several lists form one sequence, or anonymous and bare-list shapes that cannot carry an attribute |
 | `SentinelCallToolResult.Detach(name, list)` / `ToolCallContext.DetachCurrent` | Set on the result or the call context; never serialized | A payload that must be stored, not inline (RunTest `fullResults`, apply `changedFiles`). Must be an array or string |
 | `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
