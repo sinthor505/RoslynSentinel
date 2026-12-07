@@ -48,6 +48,7 @@ public class ModernizationTools
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         try
         {
+            // TODO: the result is neither written to disk nor visible to the caller (UpdatedText is JsonIgnore); decide apply vs preview.
             var result = await _logicOptimizationEngine.InvertBooleanLogicAsync(resolvedFilePath, boolName, cancellationToken);
             return new SentinelCallToolResult<object>
             {
