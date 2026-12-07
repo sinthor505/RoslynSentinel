@@ -48,38 +48,24 @@ public class MessageTextRatchetTests
         }
 
         TestContext.Out.WriteLine($"grand total: {total}");
-        var baselinePath = Path.Combine(repo, BaselineRelativePath);
-
-        if (Environment.GetEnvironmentVariable(UpdateEnvVar) == "1")
+        var headerLines = new[]
         {
-            WriteBaseline(baselinePath, files);
-            TestContext.Out.WriteLine($"baseline files: {files.Count}; total checks: {total}");
-            return;
-        }
-
-        var baseline = LoadBaseline(baselinePath);
-        var problems = new List<string>();
-        var lower = new List<string>();
-        foreach (var file in files.Keys.Union(baseline.Keys, StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
-        {
-            files.TryGetValue(file, out var count);
-            baseline.TryGetValue(file, out var allowed);
-            if (count > allowed)
-            {
-                problems.Add(
-                    $"NEW message text check in {file}: {count} checks, baseline {allowed}. Options: assert the code or a typed field (ErrorAssert.Is(error, ToolErrorCode.X) without a fragment, result.Code, StructuredDetail); report SIGNAL-GAP when no code or field identifies the failure; [Category(\"MessageTextSubject\")] when the wording is the behaviour under test. See docs/current/references/reference_nunit5_test_conventions.md, What to assert.");
-            }
-            else if (count < allowed)
-            {
-                lower.Add($"{file} to {count}");
-            }
-        }
-
-        Assert.That(problems, Is.Empty, string.Join(Environment.NewLine, problems));
-        if (lower.Count > 0)
-        {
-            Assert.Warn($"lower the baseline in {BaselineRelativePath} for {string.Join("; ", lower)} (the ratchet only shrinks)");
-        }
+            "# Message-text checks per test file (message-text ratchet baseline). Counted by MessageTextRatchetTests.",
+            "# The file name still says \"long\" although every message-text check counts, not only long literals; the name is kept.",
+            "# A check is an Assert.That reading a message member with a text matcher, a text matcher on a .Message, or an ErrorAssert.Is fragment.",
+            "# Growth fails: assert a code or a typed field instead of wording. A decrease passes with a warning.",
+            "# Classes and methods marked [Category(\"MessageTextSubject\")] are not counted.",
+            "# Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run",
+            "# MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.",
+            "# Line format: <File.cs> | <count> (file name, not path; equal names are summed)",
+        };
+        SourceCountBaseline.Verify(
+            repo,
+            BaselineRelativePath,
+            files,
+            headerLines,
+            "Options: assert the code or a typed field (ErrorAssert.Is(error, ToolErrorCode.X) without a fragment, result.Code, StructuredDetail); report SIGNAL-GAP when no code or field identifies the failure; [Category(\"MessageTextSubject\")] when the wording is the behaviour under test. See docs/current/references/reference_nunit5_test_conventions.md, What to assert.",
+            UpdateEnvVar);
     }
 
     [Test]
@@ -584,50 +570,5 @@ public class MessageTextRatchetTests
     {
         var dot = qualifiedName.LastIndexOf('.');
         return dot < 0 ? qualifiedName : qualifiedName[(dot + 1)..];
-    }
-
-    private static Dictionary<string, int> LoadBaseline(string path)
-    {
-        var result = new Dictionary<string, int>(StringComparer.Ordinal);
-        if (!File.Exists(path))
-        {
-            return result;
-        }
-
-        foreach (var raw in File.ReadAllLines(path))
-        {
-            var line = raw.Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
-            {
-                continue;
-            }
-
-            var split = line.LastIndexOf(" | ", StringComparison.Ordinal);
-            if (split < 0 || !int.TryParse(line[(split + 3)..], out var count))
-            {
-                throw new InvalidDataException("Malformed message-text baseline line: " + line);
-            }
-
-            result[line[..split]] = count;
-        }
-
-        return result;
-    }
-
-    private static void WriteBaseline(string path, SortedDictionary<string, int> found)
-    {
-        var lines = new List<string>
-        {
-            "# Message-text checks per test file (message-text ratchet baseline). Counted by MessageTextRatchetTests.",
-            "# The file name still says \"long\" although every message-text check counts, not only long literals; the name is kept.",
-            "# A check is an Assert.That reading a message member with a text matcher, a text matcher on a .Message, or an ErrorAssert.Is fragment.",
-            "# Growth fails: assert a code or a typed field instead of wording. A decrease passes with a warning.",
-            "# Classes and methods marked [Category(\"MessageTextSubject\")] are not counted.",
-            "# Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run",
-            "# MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.",
-            "# Line format: <File.cs> | <count> (file name, not path; equal names are summed)",
-        };
-        lines.AddRange(found.Select(pair => $"{pair.Key} | {pair.Value}"));
-        File.WriteAllLines(path, lines);
     }
 }

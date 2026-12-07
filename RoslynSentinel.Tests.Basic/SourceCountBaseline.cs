@@ -7,8 +7,6 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 // warning that the baseline can be lowered. Refresh by setting UpdateEnvVar to 1 and running the ratchet test.
 internal static class SourceCountBaseline
 {
-    // TODO: move MessageTextRatchetTests onto SourceCountBaseline; it keeps its own copy of the read, compare and write.
-
     public const string UpdateEnvVar = "ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES";
 
     // Adds n to the count of fileName. Zero counts are ignored, so files without matches never enter the map.
@@ -30,10 +28,11 @@ internal static class SourceCountBaseline
         string baselineRelativePath,
         SortedDictionary<string, int> measured,
         IReadOnlyList<string> headerLines,
-        string failureAdvice)
+        string failureAdvice,
+        string updateEnvVar = UpdateEnvVar)
     {
         var baselinePath = Path.Combine(repoRoot, baselineRelativePath);
-        if (Environment.GetEnvironmentVariable(UpdateEnvVar) == "1")
+        if (Environment.GetEnvironmentVariable(updateEnvVar) == "1")
         {
             Write(baselinePath, measured, headerLines);
             TestContext.Out.WriteLine($"baseline written: {baselinePath}; files: {measured.Count}");
@@ -64,14 +63,14 @@ internal static class SourceCountBaseline
 
         if (fell.Count > 0)
         {
-            Assert.Warn("Counts below baseline; lower the baseline with " + UpdateEnvVar + "=1:\n  " + string.Join("\n  ", fell));
+            Assert.Warn("Counts below baseline; lower the baseline with " + updateEnvVar + "=1:\n  " + string.Join("\n  ", fell));
         }
 
         Assert.That(
             problems,
             Is.Empty,
             "Counts above baseline:\n  " + string.Join("\n  ", problems) + "\n" + failureAdvice
-                + "\nRefresh only after a deliberate change: set " + UpdateEnvVar + "=1 and rerun this test.");
+                + "\nRefresh only after a deliberate change: set " + updateEnvVar + "=1 and rerun this test.");
     }
 
     private static int CountOf(IDictionary<string, int> map, string name) =>
@@ -107,8 +106,12 @@ internal static class SourceCountBaseline
 
     private static void Write(string path, SortedDictionary<string, int> measured, IReadOnlyList<string> headerLines)
     {
-        var lines = new List<string>(headerLines);
-        lines.AddRange(measured.Where(pair => pair.Value > 0).Select(pair => $"{pair.Key} | {pair.Value}"));
+        var entries = measured.Where(pair => pair.Value > 0).ToList();
+        var lines = new List<string>(headerLines)
+        {
+            "# Total: " + entries.Sum(pair => pair.Value),
+        };
+        lines.AddRange(entries.Select(pair => $"{pair.Key} | {pair.Value}"));
         File.WriteAllLines(path, lines);
     }
 }

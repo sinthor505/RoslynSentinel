@@ -4,6 +4,7 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # LiteralErrorCodeRatchetTests.LiteralErrorCodeChecks_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
+# Total: 55
 ApplyDiffSizeGuardTests.cs | 3
 BatteryTwentyTests.cs | 3
 CallableToolHintTests.cs | 2
