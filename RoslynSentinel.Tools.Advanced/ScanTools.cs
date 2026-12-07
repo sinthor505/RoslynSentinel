@@ -689,11 +689,7 @@ public class ScanTools
                     {
                         if (string.IsNullOrEmpty(scopeName))
                         {
-                            return new SentinelCallToolResult<object>()
-                            {
-                                IsError = true,
-                                SuccessData = "duplicate_blocks_in_hierarchy requires scopeName to be the root type name."
-                            };
+                            return SentinelCallToolResult<object>.Fail(new ResultError(ToolErrorCode.InvalidArgument, "duplicate_blocks_in_hierarchy requires scopeName to be the root type name."));
                         }
 
                         var result82 = await _cloneDetectionEngine.FindDuplicateBlocksInHierarchyAsync(scopeName, null, 4, cancellationToken: cancellationToken);
@@ -793,11 +789,7 @@ public class ScanTools
                         SuccessData = result94
                     };
                 default:
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        SuccessData = $"Unknown detector '{detector}'. Call describe_scan_detectors() for the full list."
-                    };
+                    return SentinelCallToolResult<object>.Fail(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown detector '{detector}'. Call {ToolCallHint.Call("DescribeScanDetectors")} for the full list."));
             }
         }
         catch (ArgumentException aex)
@@ -839,7 +831,7 @@ public class ScanTools
             {
                 if (!Enum.TryParse<DetectorId>(detector, ignoreCase: true, out var detectorEnum))
                 {
-                    return Task.FromResult(new SentinelCallToolResult<object>() { IsError = true, SuccessData = $"Unknown detector '{detector}'." });
+                    return Task.FromResult(SentinelCallToolResult<object>.Fail(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown detector '{detector}'.")));
                 }
 
                 entries = entries.Where(e => e.Id == detectorEnum);
@@ -900,11 +892,7 @@ public class ScanTools
                         SuccessData = resultUnreachableCode
                     };
                 default:
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        SuccessData = $"Unknown aspect '{aspect}'. Valid values: controlFlow, dataFlow, pathCoverage, unreachableCode."
-                    };
+                    return SentinelCallToolResult<object>.Fail(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown aspect '{aspect}'. Valid values: controlFlow, dataFlow, pathCoverage, unreachableCode."));
             }
         }
         catch (Exception ex)
@@ -1203,7 +1191,7 @@ public class ScanTools
         sb.AppendLine("scopeName: resolvedFilePath for scope=file; projectName for scope=project; omit for solution.");
         sb.AppendLine("  For duplicate_blocks_in_hierarchy, scopeName is the root type name.");
         sb.AppendLine("File-scope-only detectors require scope=\"file\". unused_references requires scope=\"project\".");
-        sb.Append("Call describe_scan_detectors for per-detector scope hints and descriptions.");
+        sb.Append("Call " + ToolCallHint.Call("DescribeScanDetectors") + " for per-detector scope hints and descriptions.");
         return new ToolOptionsResult
         {
             Description = sb.ToString(),
