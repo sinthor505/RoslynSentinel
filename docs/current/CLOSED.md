@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## GitRemote after toolset enable retested (punchlist #4) - resolved (2026-12-07)
+
+Retest the "GitRemote not callable after toolset enable" blocker (2026-12-07) - retest it: it may be stale, or a bug stops it enabling while other tools show live; effort S - [blocker](blockers/blocking_error_gitremote_not_callable_after_toolset_enable.md)
+
+Evidence: Not reproduced 2026-12-07 in a main session: enable, ToolSearch, worktree list all worked; blocker moved to blockers/closed/
+
 ## Implementer offload tripwire ignores unechoed changedFiles (punchlist #23) - resolved (2026-12-07)
 
 Implementer offload tripwire fires on apply tools' stored changedFiles (2026-12-05) - small responses stop an implementer (.claude/agents/implementer.md:79, implementer-sweep.md:58); effort S

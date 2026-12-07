@@ -11,3 +11,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-12-07 16:22 EvalRunReader drops the error code of an offload pointer (LargeResult shape returns before reading errorData/errorCode) - seen while adding Get-ResponseErrorCode (plan_result_envelope_status_rules Step 2c) - scripts/eval-review/EvalRunReader.ps1 ConvertTo-EvalShapeResult
+- 2026-12-07 16:35 The dog-fooding hook block message suggests `McpToolsetControl(toolSet: git, enabled: true)`, but the tool takes `names` and `git` is not a toolset name ("Not a tool, class or toolset name: 'git' (closest: Git)") - .claude/hooks/enforce-dogfood.ps1 - no code spot
