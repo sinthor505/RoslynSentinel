@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-163 markers in 114 files. Links are relative to this file.
+162 markers in 113 files. Links are relative to this file.
 
 ## RoslynSentinel.AgentLoop/LmStudioAgentClient.cs (1)
 
@@ -21,7 +21,7 @@
 
 ## RoslynSentinel.Common/ErrorPolicy/ErrorPolicyIntentTable.cs (1)
 
-- [217](../../RoslynSentinel.Common/ErrorPolicy/ErrorPolicyIntentTable.cs#L217) `// TODO: error-policy: a numeric selector (enum ordinal) falls back to the tool default; only string values are matched`
+- [216](../../RoslynSentinel.Common/ErrorPolicy/ErrorPolicyIntentTable.cs#L216) `// TODO: error-policy: a numeric selector (enum ordinal) falls back to the tool default; only string values are matched`
 
 ## RoslynSentinel.Common/LineEndings/EolFileWriter.cs (1)
 
@@ -34,6 +34,10 @@
 ## RoslynSentinel.Common/McpToolSchemaPatcher.cs (1)
 
 - [599](../../RoslynSentinel.Common/McpToolSchemaPatcher.cs#L599) `// TODO: remove ReplaceSnippet's lineBefore/lineAfter parameters and SnippetEdit.LineBefore/LineAfter once no caller sends them (hidden from the schema 2026-11-09; widen oldContent or use matchLine instead).`
+
+## RoslynSentinel.Common/MultiDocumentEditResult.cs (1)
+
+- [7](../../RoslynSentinel.Common/MultiDocumentEditResult.cs#L7) `// TODO: no production producer since InvertBooleanLogic was removed (only ResultStatusTests uses it); delete or reuse.`
 
 ## RoslynSentinel.Common/NonProjectFile.cs (1)
 
@@ -116,10 +120,6 @@
 - [2005](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2005) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 - [2044](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2044) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 - [2219](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2219) `// TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
-
-## RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs (1)
-
-- [693](../../RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs#L693) `// TODO: values written to the symbol (assignments, initializers, ref/out, method returns) are not negated, so`
 
 ## RoslynSentinel.Engines.Advanced/OutParamRefactoringEngine.cs (1)
 
@@ -220,7 +220,7 @@
 
 ## RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs (1)
 
-- [487](../../RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs#L487) `// TODO: invertBoolean on a member with no initializer keeps default false, so the rewritten !NewName reads start as true.`
+- [539](../../RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs#L539) `// TODO: a static member read by an earlier static initializer is still false at that read, so the negated read sees true.`
 
 ## RoslynSentinel.Engines.Basic/SignatureEditEngine.cs (2)
 
@@ -464,10 +464,6 @@
 ## RoslynSentinel.Tools.Advanced/AdvancedRefactoringTools.cs (1)
 
 - [70](../../RoslynSentinel.Tools.Advanced/AdvancedRefactoringTools.cs#L70) `// TODO: this wrapper has no recordEffects parameter, so the 23 apply sites in this class record no EditEffects (CoreRefactoringTools.ValidateAndApplyAsync passes one); GenerationTools.ValidateAndApplyAsync has the same gap`
-
-## RoslynSentinel.Tools.Advanced/ModernizationTools.cs (1)
-
-- [51](../../RoslynSentinel.Tools.Advanced/ModernizationTools.cs#L51) `// TODO: the result is neither written to disk nor visible to the caller (UpdatedText is JsonIgnore); decide apply vs preview.`
 
 ## RoslynSentinel.Tools.Advanced/SubAgentModelRun.cs (1)
 
