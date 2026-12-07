@@ -1,6 +1,6 @@
 # Plan: one `isError` rule across tool families (result envelope step 5)
 
-**Status:** APPROVED 2026-12-07. 13 steps, not started; all 24 design questions settled.
+**Status:** IN PROGRESS 2026-12-07. Steps 1-2 done (467d59a5..934fc7f5); all 24 design questions settled.
 
 ## Problem
 
@@ -126,6 +126,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Defaults: no `ResultStatusExtensions.FromErrorCode` arm is added or changed; the harness's lowercase `"unknown"` in
   `AgentTranscript` and scripts stays.
 - Effort: M
+- Done: 467d59a5, a1a9d5f5, 6f3631df, 1cc0b92b
 
 ### Step 2 - One reader for a response's error code
 - Files: `Common/Telemetry/ResponseErrorCode.cs` (new); `Server.Advanced/ToolTelemetryRecorder.cs:65-112`
@@ -147,6 +148,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Defaults: `ModelAgentRunner.BuildFailureSignature` already finds a top-level code: leave it. A script that cannot
   dot-source the shared file keeps its own two-line fallback with a comment naming the function.
 - Effort: M
+- Done: e238358c, 03ddb8c8, 3df86c7b, 934fc7f5
 
 ### Step 3 - Batch statuses (payload side only)
 - Files: `Common/IResultStatus.cs:38, 46-47, 85-88`; `Common/EditOutcomeExtensions.cs:28`; `Common/BatchTypes.cs`;
