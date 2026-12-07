@@ -551,8 +551,8 @@ public class ModifyBaseTypeBatchTests
             action: AddRemoveAction.remove,
             dryRun: false, returnDiff: false, cancellationToken: default);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Is.EqualTo(before));
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText(MatchFixtureRelativePath), Is.EqualTo(before), "A no-op remove must not write the file.");
     }
 
     // ---- RoslynFormattingHelper.ReplaceNodesFormattedAsync must not skip an unlocatable replacement silently ----

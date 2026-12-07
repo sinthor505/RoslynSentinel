@@ -110,7 +110,7 @@ public static class BaseTypeTextEditBuilder
 
     private static string NormalizeTypeText(TypeSyntax type)
     {
-        var text = type.NormalizeWhitespace().ToString();
+        var text = string.Concat(type.DescendantTokens().Select(t => t.Text));
         return text.StartsWith("global::", StringComparison.Ordinal) ? text.Substring("global::".Length) : text;
     }
 
