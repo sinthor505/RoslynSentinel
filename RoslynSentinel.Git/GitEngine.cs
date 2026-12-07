@@ -2542,11 +2542,15 @@ public class GitEngine : IGitOperations
                     if (nameOnly || stat || !string.IsNullOrWhiteSpace(paths))
                         return new GitShowResult { IsError = true, Error = $"nameOnly, stat and paths do not apply to a <rev>:<path> target ('{target}')." };
 
-                    var blobRaw = await RunGitAsync(gitRoot, ["cat-file", "blob", target], cancellationToken);
+                    var blobRaw = await RunGitBytesAsync(gitRoot, ["cat-file", "blob", target], cancellationToken);
                     if (blobRaw.ExitCode != 0)
                         return new GitShowResult { IsError = true, Error = CleanGitStderr(blobRaw.Stderr) };
 
-                    var content = CapToUtf8Bytes(blobRaw.Stdout, maxBytes);
+                    // Verbatim blob text: no line-ending rewrite. A leading BOM is dropped, as a text reader would.
+                    var blobText = Encoding.UTF8.GetString(blobRaw.Stdout);
+                    if (blobText.Length > 0 && blobText[0] == '﻿')
+                        blobText = blobText[1..];
+                    var content = CapToUtf8Bytes(blobText, maxBytes);
                     return new GitShowResult { IsError = false, Content = content, Warning = DetectDecodeCorruption(content) };
                 }
             }

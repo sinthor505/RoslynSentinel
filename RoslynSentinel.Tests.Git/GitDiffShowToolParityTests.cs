@@ -993,16 +993,16 @@ public class GitDiffShowToolParityTests
     public async Task Show_FileAtRevision_ReturnsItsTextAndNoCommitContentAsync()
     {
         CommitBaseline();
-        Write(_repo, "a.txt", "second\n");
+        Write(_repo, "a.txt", "second\nthird\n");
         CommitAll(_repo, "second commit");
 
-        var file = await ShowBothAsync(_repo, "HEAD:a.txt");
-        var commit = await ShowBothAsync(_repo, "HEAD");
+        var file = await ShowBothAsync(_repo, "HEAD:a.txt", nameOnly: false);
+        var commit = await ShowBothAsync(_repo, "HEAD", nameOnly: false);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(file.IsError, Is.False);
-            Assert.That(file.Content, Is.EqualTo("second\n"));
+            Assert.That(file.Content, Is.EqualTo("second\nthird\n"));
             Assert.That(commit.IsError, Is.False);
             Assert.That(commit.Content, Is.Null);
         }
@@ -1013,8 +1013,8 @@ public class GitDiffShowToolParityTests
     {
         CommitBaseline();
 
-        var missing = await ShowBothAsync(_repo, "HEAD:no-such-file.txt");
-        var directory = await ShowBothAsync(_repo, "HEAD:dir");
+        var missing = await ShowBothAsync(_repo, "HEAD:no-such-file.txt", nameOnly: false);
+        var directory = await ShowBothAsync(_repo, "HEAD:dir", nameOnly: false);
 
         using (Assert.EnterMultipleScope())
         {
