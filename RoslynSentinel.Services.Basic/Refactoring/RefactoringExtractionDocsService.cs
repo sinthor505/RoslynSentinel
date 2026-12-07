@@ -190,11 +190,14 @@ public class RefactoringExtractionDocsService
                 ? await _refactoringEngine.AddSummaryCommentAsync(filePathResolved, targetName, summaryText!, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken: cancellationToken, preferredTarget: preferredTarget)
                 : await _refactoringEngine.RemoveSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken: cancellationToken, preferredTarget: preferredTarget);
 
+            // On success the engine's Message names the declaration the summary landed on.
+            var landedOn = updated.Outcome == EditOutcome.Modified && updated.Message is { Length: > 0 } resolvedTarget ? resolvedTarget : $"'{targetName}'";
+
             if (!autoStage)
             {
                 var noStageDescription = operation == AddRemoveViewAction.add
-                    ? $"Added XML summary comment to '{targetName}' in {Path.GetFileName(filePathResolved)}."
-                    : $"Removed XML summary comment from '{targetName}' in {Path.GetFileName(filePathResolved)}.";
+                    ? $"Added XML summary comment to {landedOn} in {Path.GetFileName(filePathResolved)}."
+                    : $"Removed XML summary comment from {landedOn} in {Path.GetFileName(filePathResolved)}.";
                 var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText)
                     ? new DocumentChangeSet()
                     : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
@@ -208,11 +211,9 @@ public class RefactoringExtractionDocsService
             if (RefactoringToolHelpers.RequireUpdatedText(updated, "SummaryComment", filePathResolved) is { } guardResult)
                 return guardResult;
 
-            // TODO: SummaryComment dry run reports "Added XML summary comment" in statusMessage although nothing was written; word it "Would add" when dryRun
-            // TODO: SummaryComment names only "to 'X'" (targetName), not the class or constructor the summary landed on; include the resolved target kind and containing type
             var description = operation == AddRemoveViewAction.add
-                ? $"Added XML summary comment to '{targetName}' in {Path.GetFileName(filePathResolved)}."
-                : $"Removed XML summary comment from '{targetName}' in {Path.GetFileName(filePathResolved)}.";
+                ? $"{(dryRun ? "Would add" : "Added")} XML summary comment to {landedOn} in {Path.GetFileName(filePathResolved)}."
+                : $"{(dryRun ? "Would remove" : "Removed")} XML summary comment from {landedOn} in {Path.GetFileName(filePathResolved)}.";
 
             var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             var apply = await ValidateAndApplyAsync(changes, description, "SummaryComment", dryRun, returnDiff, cancellationToken: cancellationToken);

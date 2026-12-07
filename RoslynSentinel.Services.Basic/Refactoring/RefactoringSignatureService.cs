@@ -124,7 +124,6 @@ public class RefactoringSignatureService
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
-                // TODO: resolver codes other than SymbolNotResolved and MissingParameterListOverloads (e.g. an ambiguous symbol) fall through to Exception; map each EngineErrorCode in SymbolWireResolver.ToToolErrorCode
                 ErrorData = SymbolWireResolver.ToResultError(resolution.Error!)
             };
         }
@@ -165,16 +164,6 @@ public class RefactoringSignatureService
 
         RenameSymbolResult result = await _refactoringEngine.RenameSymbolAsync(
             resolution.Handle, resolution.Symbol!, newName, cancellationToken);
-
-        // TODO: dead branch: RenameSymbolAsync never sets Error (single construction with Error null); remove or give the engine real error codes
-        if (result.Error is not null)
-        {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception, result.Error)
-            };
-        }
 
         // TODO: "produced no file changes" is coded Exception; if the cause is a rename to the same name it is an idempotent no-op and should be a success, otherwise classify the cause
         if (result.PendingChanges.Count == 0)
@@ -257,7 +246,6 @@ public class RefactoringSignatureService
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
 
         // Remember the moves so a later read of the OLD path is told the new one (FileNotFoundMessage). A dry run moved nothing.
-        // TODO: MoveType (RefactoringStructuralService) and any other tool that deletes a file and creates another do not record their moves; only RenameSymbol and SyncTypeAndFilename (the two TypeFileRename.MoveInto callers) do
         if (!apply.DryRun)
         {
             foreach (var (from, to) in fileMoves)
@@ -294,11 +282,19 @@ public class RefactoringSignatureService
 
             // H3: remember the old and new text of each rewritten line, so a later ReplaceSnippet whose oldContent still has the old text is told so.
             // The written files' older rows are stale now (this write replaced them), so forget them first.
-            // TODO: the rows below are keyed by the PRE-move path for a file this rename moved, so a later ReplaceSnippet on the new path finds no note; key a moved file by its new path
+            // A file this rename moved is keyed by its new path: that is the path a later edit names.
             foreach (var writtenPath in result.PendingChanges.Keys)
                 RewrittenLineMemory.Shared.Forget(writtenPath.ToString());
-            RewrittenLineMemory.Shared.Remember("RenameSymbol",
-                await RenameLifter.RewrittenLinePairsAsync(committedForMoves, result.PendingChanges, cancellationToken));
+            var rewrittenRows = new Dictionary<string, IReadOnlyList<(int Line, string OldText, string NewText)>>(
+                await RenameLifter.RewrittenLinePairsAsync(committedForMoves, result.PendingChanges, cancellationToken), StringComparer.OrdinalIgnoreCase);
+            foreach (var (from, to) in fileMoves)
+            {
+                RewrittenLineMemory.Shared.Forget(to.Absolute);
+                if (rewrittenRows.Remove(from.ToString(), out var movedRows))
+                    rewrittenRows[to.Absolute] = movedRows;
+            }
+
+            RewrittenLineMemory.Shared.Remember("RenameSymbol", rewrittenRows);
         }
 
         // Deliberately not wired into ForPossiblyLargeDataAsync: this
@@ -309,29 +305,20 @@ public class RefactoringSignatureService
         {
             IsError = false,
             Hints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)],
-            // TODO: SuccessData is an anonymous object; give it a named result type (dto-conventions 1a)
-            SuccessData = new
-            {
-                changeId = apply.ChangeId,
-                dryRun = apply.DryRun,
-                diff = apply.Diff,
-                oldName = result.OldName,
-                newName = result.NewName,
-                filesChanged = result.PendingChanges.Count,
-                updatedHandle = result.UpdatedHandle is SymbolHandle h
-                    ? new
-                    {
-                        h.ProjectName,
-                        h.DocCommentId
-                    }
-                    : null,
-                residualMentions = residualView,
-                residualMentionsNote = residualNote,
+            SuccessData = new RenameSymbolView(
+                apply.ChangeId,
+                apply.DryRun,
+                apply.Diff,
+                result.OldName,
+                result.NewName,
+                result.PendingChanges.Count,
+                result.UpdatedHandle,
+                residualView,
+                residualNote,
                 docCommentIdNote,
                 fileRenamed,
                 fileRenameNote,
-                callSites
-            }
+                callSites)
         };
     }
 

@@ -126,7 +126,7 @@ public class ResponseHintsWireShapeTests
     }
 
     private static IReadOnlyList<RewrittenFileSites>? CallSites(SentinelCallToolResult<object> result) =>
-        result.SuccessData?.GetType().GetProperty("callSites")?.GetValue(result.SuccessData) as IReadOnlyList<RewrittenFileSites>;
+        result.SuccessData?.GetType().GetProperty("CallSites")?.GetValue(result.SuccessData) as IReadOnlyList<RewrittenFileSites>;
 
     private static JsonElement Wire(SentinelCallToolResult<object> result)
     {

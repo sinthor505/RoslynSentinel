@@ -182,7 +182,7 @@ namespace MyApp.Services
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData?.GetType().GetProperty("callSitesNote"), Is.Null, "the text callSitesNote is replaced by the typed callSites");
-        var callSites = result.SuccessData?.GetType().GetProperty("callSites")?.GetValue(result.SuccessData) as IReadOnlyList<RewrittenFileSites>;
+        var callSites = result.SuccessData?.GetType().GetProperty("CallSites")?.GetValue(result.SuccessData) as IReadOnlyList<RewrittenFileSites>;
         Assert.That(callSites, Is.Not.Null, "RenameSymbol's success data must carry callSites");
         var file = callSites!.Single();
         using (Assert.EnterMultipleScope())

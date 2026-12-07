@@ -9,6 +9,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
@@ -370,6 +371,23 @@ public class RenameSymbolRenamesFileTests
             Assert.That(files, Does.Not.Contain("Calc.cs"), "the pre-move file name must not appear");
             Assert.That(files, Does.Contain("User.cs"), "an unmoved file keeps its name");
             Assert.That(rename.Hints?.Select(hint => hint.Kind), Does.Contain(ResponseHintKind.DoNotRepeat));
+        }
+    }
+
+    // A later edit names the moved file by its new path, so the rewritten-line memory must be keyed by that path.
+    [Test]
+    public async Task RenameSymbol_FileMoved_RemembersRewrittenLinesUnderTheNewPathAsync()
+    {
+        using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
+
+        var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
+
+        Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
+        var newText = await h.TextOfAsync("StandardCalc.cs");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(RewrittenLineMemory.Shared.Explain(h.PathOf("StandardCalc.cs"), "public class Calc", newText), Is.Not.Null);
+            Assert.That(RewrittenLineMemory.Shared.Explain(h.PathOf("Calc.cs"), "public class Calc", newText), Is.Null);
         }
     }
 

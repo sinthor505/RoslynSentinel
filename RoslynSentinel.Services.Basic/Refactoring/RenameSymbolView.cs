@@ -1,0 +1,22 @@
+using System.Text.Json.Serialization;
+
+using RoslynSentinel.Engines.Basic;
+
+namespace RoslynSentinel.Services.Basic.Refactoring;
+
+// RenameSymbol's SuccessData. The JSON names are pinned on the properties so the shape does not depend on the serializer's
+// naming policy; declaration order is the wire order.
+public sealed record RenameSymbolView(
+    [property: JsonPropertyName("changeId")] string? ChangeId,
+    [property: JsonPropertyName("dryRun")] bool DryRun,
+    [property: JsonPropertyName("diff")] string? Diff,
+    [property: JsonPropertyName("oldName")] string OldName,
+    [property: JsonPropertyName("newName")] string NewName,
+    [property: JsonPropertyName("filesChanged")] int FilesChanged,
+    [property: JsonPropertyName("updatedHandle")] SymbolHandle? UpdatedHandle,
+    [property: JsonPropertyName("residualMentions")] ResidualMentionsView? ResidualMentions,
+    [property: JsonPropertyName("residualMentionsNote")] string? ResidualMentionsNote,
+    [property: JsonPropertyName("docCommentIdNote")] string? DocCommentIdNote,
+    [property: JsonPropertyName("fileRenamed")] RenameSymbolFileRenamed? FileRenamed,
+    [property: JsonPropertyName("fileRenameNote")] string? FileRenameNote,
+    [property: JsonPropertyName("callSites")] IReadOnlyList<RewrittenFileSites>? CallSites);

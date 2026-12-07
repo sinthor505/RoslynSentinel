@@ -1267,6 +1267,30 @@ public class BasicRefactoringEngine
         return await AddSummaryCommentCoreAsync(document, filePath, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken, preferredTarget);
     }
 
+    // A name alone does not say whether a class or its same-named constructor was picked, so a successful summary edit
+    // reports the resolved declaration's kind and containing type in DocumentEditResult.Message.
+    private static string DescribeSummaryTarget(SyntaxNode target, string targetName)
+    {
+        var kind = target.Kind() switch
+        {
+            SyntaxKind.ClassDeclaration => "class",
+            SyntaxKind.StructDeclaration => "struct",
+            SyntaxKind.InterfaceDeclaration => "interface",
+            SyntaxKind.RecordDeclaration or SyntaxKind.RecordStructDeclaration => "record",
+            SyntaxKind.EnumDeclaration => "enum",
+            SyntaxKind.EnumMemberDeclaration => "enum member",
+            SyntaxKind.ConstructorDeclaration => "constructor",
+            SyntaxKind.MethodDeclaration => "method",
+            SyntaxKind.PropertyDeclaration => "property",
+            SyntaxKind.FieldDeclaration => "field",
+            SyntaxKind.EventDeclaration or SyntaxKind.EventFieldDeclaration => "event",
+            SyntaxKind.DelegateDeclaration => "delegate",
+            _ => "declaration",
+        };
+        var containingType = target.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
+        return containingType is null ? $"{kind} '{targetName}'" : $"{kind} '{targetName}' in '{containingType}'";
+    }
+
     /// <summary>
     /// Core of <see cref="AddSummaryCommentAsync"/>, factored out to accept a <see cref="Document"/>
     /// directly instead of always resolving one from <c>_workspaceManager.GetSolutionAsync(ReadSource.Committed, ...)</c>.
@@ -1332,6 +1356,7 @@ public class BasicRefactoringEngine
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
+            Message = DescribeSummaryTarget(target, targetName),
             UpdatedText = newRoot.ToFullString()
         };
     }
@@ -1455,6 +1480,7 @@ public class BasicRefactoringEngine
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
+            Message = DescribeSummaryTarget(target, targetName),
             UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, target, target.WithLeadingTrivia(SyntaxFactory.TriviaList(stripped)), await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken, RoslynFormattingHelper.TriviaEditIntent.ReplaceLeading)
         };
     }

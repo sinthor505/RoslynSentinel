@@ -755,7 +755,7 @@ public class C
         {
             await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "RunBatchNotFound.cs",
-                [(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
+                [new(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -772,7 +772,7 @@ public class C
         {
             await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "NoSuchFile.cs",
-                [(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
+                [new(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
         });
 
         Assert.That(ex.Message, Does.Contain("NoSuchFile"));
@@ -788,8 +788,8 @@ public class C
             await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "RunBatchMixed.cs",
                 [
-                    (0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null),
-                    (1, "Run", "static", AddRemoveAction.add, "public void Run(", null, null)
+                    new(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null),
+                    new(1, "Run", "static", AddRemoveAction.add, "public void Run(", null, null)
                 ]);
         });
 
@@ -806,7 +806,7 @@ public class C
         {
             await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "AttrBatchNotFound.cs",
-                [(0, "NoSuchMember", "Obsolete", AttributeModifyAction.add, null, null, null, null)]);
+                [new(0, "NoSuchMember", "Obsolete", AttributeModifyAction.add, null, null, null, null)]);
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -823,7 +823,7 @@ public class C
         {
             await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "NoSuchFile.cs",
-                [(0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null)]);
+                [new(0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null)]);
         });
 
         Assert.That(ex.Message, Does.Contain("NoSuchFile"));
@@ -839,8 +839,8 @@ public class C
             await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "AttrBatchMixed.cs",
                 [
-                    (0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null),
-                    (1, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(", null, null)
+                    new(0, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(double d)", null, null),
+                    new(1, "Run", "Obsolete", AttributeModifyAction.add, null, "public void Run(", null, null)
                 ]);
         });
 
@@ -862,7 +862,7 @@ public class C
         {
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchNotFound.cs",
-                [(0, "NoSuchType", "IDisposable", AddRemoveAction.add, null, null, null)]);
+                [new(0, "NoSuchType", "IDisposable", AddRemoveAction.add, null, null, null)]);
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -879,7 +879,7 @@ public class C
         {
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchAmbiguous.cs",
-                [(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
+                [new(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
@@ -897,8 +897,8 @@ public class C
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchMixed.cs",
                 [
-                    (0, "Dup", "IDisposable", AddRemoveAction.add, "no such text anywhere", null, null),
-                    (1, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)
+                    new(0, "Dup", "IDisposable", AddRemoveAction.add, "no such text anywhere", null, null),
+                    new(1, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)
                 ]);
         });
 
@@ -915,7 +915,7 @@ public class C
         {
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "NoSuchFile.cs",
-                [(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
+                [new(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
         });
 
         Assert.That(ex.Message, Does.Contain("NoSuchFile"));

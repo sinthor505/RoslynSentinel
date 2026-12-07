@@ -126,6 +126,13 @@ public class RefactoringStructuralService
         return trimmed.Length > 0 ? trimmed : fallbackLabel;
     }
 
+    // A dry run writes nothing, so an "Added"/"Inserted" description is reworded as what would happen.
+    private static string WordForRun(string description, bool dryRun) =>
+        !dryRun ? description
+        : description.StartsWith("Added ", StringComparison.Ordinal) ? "Would add " + description["Added ".Length..]
+        : description.StartsWith("Inserted ", StringComparison.Ordinal) ? "Would insert " + description["Inserted ".Length..]
+        : description;
+
     /// <summary>
     /// ModifyModifierTool add static on methods/properties: makes them static AND rewrites their instance-qualified callers as one
     /// change set (see StaticConversionEngine.ConvertMembersToStaticAsync). Returns null when the conversion took over none of the
@@ -215,6 +222,14 @@ public class RefactoringStructuralService
             {
                 perEditErrors.Add($"batchEdits[{i}] ({edits[i].FilePath}): targetName is required.");
             }
+            if (!edits[i].HasModifier)
+            {
+                perEditErrors.Add($"batchEdits[{i}] ({edits[i].FilePath}): modifier is required.");
+            }
+            if (!edits[i].HasAction)
+            {
+                perEditErrors.Add($"batchEdits[{i}] ({edits[i].FilePath}): action is required.");
+            }
         }
 
         if (perEditErrors.Count > 0)
@@ -289,7 +304,7 @@ public class RefactoringStructuralService
                 continue;
             }
 
-            var engineEdits = fileGroup.Select(pair => (
+            var engineEdits = fileGroup.Select(pair => new ModifierBatchItem(
                 pair.index,
                 pair.edit.TargetName,
                 pair.edit.Modifier.ToString(),
@@ -326,8 +341,7 @@ public class RefactoringStructuralService
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
 
         var description = $"Applied {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s)." + (handledByStaticConversion.Count > 0 ? $" {handledByStaticConversion.Count} add-static edit(s) also rewrote instance-qualified callers." : string.Empty);
-        // TODO: validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
-        var summary = AppliedChangeSummary.From(apply, touchedFiles, description, validated: false);
+        var summary = AppliedChangeSummary.From(apply, touchedFiles, description);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary, Findings = staticNotes.Select(n => new Finding("ModifyModifier", n, FindingSeverity.Caution)).ToList() };
     }
 
@@ -419,7 +433,7 @@ public class RefactoringStructuralService
                 continue;
             }
 
-            var engineEdits = fileGroup.Select(pair => (
+            var engineEdits = fileGroup.Select(pair => new AttributeBatchItem(
                 pair.index,
                 pair.edit.TargetName,
                 pair.edit.ExistingAttribute,
@@ -489,8 +503,7 @@ public class RefactoringStructuralService
         var description = noEffect.Count == 0
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
             : $"Applied {appliedIndexes.Count} of {edits.Count} attribute edit(s) across {touchedFiles.Count} file(s); no effect: {string.Join(", ", noEffect)}.";
-        // TODO: validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
-        var summary = AppliedChangeSummary.From(apply, touchedFiles, description, validated: false);
+        var summary = AppliedChangeSummary.From(apply, touchedFiles, description);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary };
     }
 
@@ -548,7 +561,7 @@ public class RefactoringStructuralService
                 continue;
             }
 
-            var engineEdits = fileGroup.Select(pair => (
+            var engineEdits = fileGroup.Select(pair => new BaseTypeBatchItem(
                 pair.index,
                 pair.edit.TypeName,
                 pair.edit.BaseTypeName,
@@ -585,8 +598,7 @@ public class RefactoringStructuralService
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
 
         var description = $"Applied {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).";
-        // TODO: validated: false although ValidateAndApplyAsync ran the compile gate (flip like Member replace/remove)
-        var summary = AppliedChangeSummary.From(apply, touchedFiles, description, validated: false);
+        var summary = AppliedChangeSummary.From(apply, touchedFiles, description);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary };
     }
 
@@ -897,7 +909,7 @@ public class RefactoringStructuralService
                     validated: false)
             };
         }
-        var topLevelDescription = $"Added new top-level type to {Path.GetFileName(filePathResolved)}.";
+        var topLevelDescription = WordForRun($"Added new top-level type to {Path.GetFileName(filePathResolved)}.", dryRun);
 
         var topLevelChanges = new DocumentChangeSet { [filePathResolved] = topLevelResult.UpdatedText };
         var topLevelApply = await ValidateAndApplyAsync(topLevelChanges, topLevelDescription, "Member", dryRun, returnDiff || dryRun, cancellationToken: cancellationToken,
@@ -957,7 +969,7 @@ public class RefactoringStructuralService
             };
         }
 
-        var enumAddDescription = $"Added member to enum '{containerName}' in {Path.GetFileName(filePathResolved)}.";
+        var enumAddDescription = WordForRun($"Added member to enum '{containerName}' in {Path.GetFileName(filePathResolved)}.", dryRun);
         var enumAddChanges = new DocumentChangeSet { [filePathResolved] = enumAdded.UpdatedText };
         var enumAddApply = await ValidateAndApplyAsync(enumAddChanges, enumAddDescription, "Member", dryRun, returnDiff || dryRun, cancellationToken: cancellationToken,
             recordEffects: RecordAddedEffect(MemberEditEffectFacts.DescribeAdded(newMemberSource, EditEffectNames.SimpleName(containerName), isEnumMember: true), filePathResolved));
@@ -985,7 +997,6 @@ public class RefactoringStructuralService
         if (insertAfterMemberName is null && insertBeforeMemberName is null)
         {
             updated = await _memberEditEngine.AddMembersAsync(filePathResolved, containerName!, newMemberSource!, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
-            // TODO: Member dry run reports "Added new member" in statusMessage although nothing was written; word it "Would add" when dryRun
             description = $"{DescribeMemberOutcome(updated, "Added new member")} to '{containerName}' in {Path.GetFileName(filePathResolved)}.";
         }
         else if (insertAfterMemberName is not null)
@@ -1029,6 +1040,7 @@ public class RefactoringStructuralService
         CancellationToken cancellationToken,
         Action? recordEffects = null)
     {
+        description = WordForRun(description, dryRun);
         var addChanges = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var addApply = await ValidateAndApplyAsync(addChanges, description, operationName, dryRun, returnDiff || dryRun, cancellationToken: cancellationToken, recordEffects: recordEffects);
         if (addApply.Error is not null)

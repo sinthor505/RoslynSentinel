@@ -198,4 +198,30 @@ public class ModifyModifierBatchTests
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("20"));
     }
+
+    // An omitted enum field would otherwise take the enum's first value and apply an edit nobody asked for.
+    [Test]
+    public async Task ModifyModifier_BatchEntryOmittingModifierOrAction_RejectsWithoutWritingAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(FixtureRelativePath);
+        var originalContent = workspace.ReadText(FixtureRelativePath);
+
+        var result = await tools.ModifyModifierTool(
+            reason: "batch test omitted modifier and action",
+            batchEdits:
+            [
+                new ModifierEdit { FilePath = path, TargetName = "MethodOne", Action = AddRemoveAction.add },
+                new ModifierEdit { FilePath = path, TargetName = "MethodTwo", Modifier = NonAccessibilityModifier.@static },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent));
+        }
+    }
 }
