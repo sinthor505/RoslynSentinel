@@ -67,6 +67,7 @@ public static class ToolErrorDetail
             return (ToolErrorCode.TimedOut, $"{context} timed out before it finished. Data: {ex.Message}");
         }
 
+        // TODO the exception type and raw message reach the wire here, against the CLAUDE.md rule on tool errors
         return (ToolErrorCode.Exception, $"{context} failed unexpectedly ({ex.GetType().Name}). Data: {ex.Message}");
     }
 }

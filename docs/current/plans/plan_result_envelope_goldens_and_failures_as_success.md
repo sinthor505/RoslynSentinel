@@ -1,6 +1,6 @@
 # Plan: Result envelope steps 0 and 1 - wire goldens, and failures no longer reported as success (roadmap Phase 4.1e)
 
-**Status:** APPROVED 2026-12-06. Wire goldens of today's responses, then every refused or failed write and a failed `generate_to_string_safe` become errors with their own code; 11 steps, nothing built yet.
+**Status:** IN PROGRESS 2026-12-06. Steps 1-2 done (bfadd7d6, d5f46577); 43 wire goldens recorded, no production change yet.
 
 ## Problem
 
@@ -191,6 +191,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
   that cannot be normalized is a RESCOPE.
 - Lane: test-writer
 - Effort: M
+- Done: bfadd7d6
 
 ### Step 2 - All golden cases
 - Files: the two files of Step 1 in `WireGoldens/`, more `Resources/Golden/wire/*.txt`
@@ -205,6 +206,7 @@ No new test starts another process, except that `TestSolutionFixture` loads a sm
 - Defaults: as Step 1.
 - Lane: test-writer
 - Effort: M
+- Done: d5f46577
 
 ### Step 3 - The rule and the code
 - Files: `RoslynSentinel.Common/ApplyChangesResult.cs`, `RoslynSentinel.Common/SentinelCallToolResult.cs`, `RoslynSentinel.Tests.Basic/ResultStatusTests.cs`
