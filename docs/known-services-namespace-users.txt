@@ -11,6 +11,7 @@ RoslynSentinel.Common/DocumentLookup.cs
 RoslynSentinel.Common/DriftMessages.cs
 RoslynSentinel.Common/FileNotFoundMessage.cs
 RoslynSentinel.Common/CallGuards/HaltInfo.cs
+RoslynSentinel.Common/CallGuards/MutationCircuitBreaker.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/LedgerMessages.cs
