@@ -265,17 +265,6 @@ public class WholeFileRewriteAgentTests
         Report what you changed and the verification result.
         """;
 
-    // "Refactor" (not "Refactoring") and "Workspace" are the exact mode strings
-    // AddRoslynSentinelToolsBasic checks -> these two together register everything the prompts in
-    // this file need (ApplyDiffTool, BuildTool, ReadFileTool, Search, ListSolutionItemsTool via
-    // SentinelWorkspaceTools; SentinelRefactoringTools for edits) without
-    // pulling in Advanced's much larger scanner/analyzer/asyncify tool catalog, which only adds
-    // context bloat and slows the model down for tasks that never call those tools.
-    private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Refactor", "Workspace",
-    };
-
     private ModelEvalMcpEnvironment? _environment;
 
     // Aliases of _environment's members, assigned in SetUp so the test bodies keep their field names; _environment owns disposal.
@@ -303,13 +292,16 @@ public class WholeFileRewriteAgentTests
             TestContext.CurrentContext.Test.Name,
             DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
 
+        // Edit arm comes from ROSLYNSENTINEL_MODELEVAL_EDIT_ARM (unset = ReplaceSnippet). The Basic modes are
+        // Refactor and Workspace (what this file's prompts need, without the Advanced catalog); the EditSnippets
+        // arm adds EditSnippetsExperiment and hides ReplaceSnippet and ReplaceRange.
         _environment = await ModelEvalMcpEnvironment.CreateAsync(
             _runDirectory,
             restorePackages: false,
             beforeLoad: null,
             afterLoad: StageFilesAsync,
             TestContext.CurrentContext.CancellationToken,
-            configureToolSurface: ConfigureToolSurface);
+            configureToolSurface: EditArmToolSurface.RegisterBasic);
         _host = _environment.Host;
         _mcpClient = _environment.Client;
         _fixture = _environment.Fixture;
@@ -333,26 +325,6 @@ public class WholeFileRewriteAgentTests
         if (_runDirectory is not null)
         {
             ModelTestingResultsArchiver.ArchiveRunDirectory(_runDirectory);
-        }
-    }
-
-    private static void ConfigureToolSurface(IMcpServerBuilder mcpBuilder, IServiceCollection services)
-    {
-        // TODO: ReplaceRange arm not wired here (#12 covers the chain and scenario tests only); see EditArmToolSurface.
-        // A/B arm switch for proposal_edit_snippets_batch_only_ab_test; unset = arm A (ReplaceSnippet).
-        var editArm = Environment.GetEnvironmentVariable("ROSLYNSENTINEL_MODELEVAL_EDIT_ARM");
-        var editSnippetsArm = string.Equals(editArm, "EditSnippets", StringComparison.OrdinalIgnoreCase);
-        TestContext.Out.WriteLine(editSnippetsArm ? "Edit arm: EditSnippets" : "Edit arm: ReplaceSnippet (default)");
-        if (editSnippetsArm)
-        {
-            mcpBuilder.AddRoslynSentinelToolsBasic(
-                services,
-                new HashSet<string>(ActiveModes, StringComparer.OrdinalIgnoreCase) { "EditSnippetsExperiment" },
-                hideTools: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ReplaceSnippet" });
-        }
-        else
-        {
-            ModelEvalToolSurfaces.Basic(mcpBuilder, services);
         }
     }
 
