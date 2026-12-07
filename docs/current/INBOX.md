@@ -10,3 +10,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-07 16:22 EvalRunReader drops the error code of an offload pointer (LargeResult shape returns before reading errorData/errorCode) - seen while adding Get-ResponseErrorCode (plan_result_envelope_status_rules Step 2c) - scripts/eval-review/EvalRunReader.ps1 ConvertTo-EvalShapeResult

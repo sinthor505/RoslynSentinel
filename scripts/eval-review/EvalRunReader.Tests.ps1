@@ -67,6 +67,16 @@ try {
     $r5 = ConvertFrom-EvalToolResult -ResultJson $calls[5].ResultJson
     Assert-That ($r5.Shape -eq 'Json' -and $r5.IsError -eq $false -and $null -eq $r5.ErrorCode) 'ResultJsonShapes[5]: Json, IsError false, no ErrorCode'
 
+    # Error code rule: top-level errorCode when errorData has none; errorData.errorCode wins when both are present.
+    $top = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"errorCode":"TestRunFailed","successData":{}}'
+    Assert-That ($top.Shape -eq 'Json' -and $top.ErrorCode -eq 'TestRunFailed' -and $null -eq $top.ErrorData) 'ErrorCode: top-level code is read when there is no errorData'
+    $topWrapped = ConvertFrom-EvalToolResult -ResultJson '{"toolCall":{"name":"RunTest"},"isError":true,"errorCode":"TestRunFailed"}'
+    Assert-That ($topWrapped.Shape -eq 'ToolCallWrapper' -and $topWrapped.ErrorCode -eq 'TestRunFailed') 'ErrorCode: top-level code survives the ToolCallWrapper unwrap'
+    $both = ConvertFrom-EvalToolResult -ResultJson '{"errorCode":"TopCode","errorData":{"errorCode":"NestedCode"}}'
+    Assert-That ($both.ErrorCode -eq 'NestedCode') 'ErrorCode: errorData.errorCode wins over the top-level code'
+    $blank = ConvertFrom-EvalToolResult -ResultJson '{"errorCode":"TopCode","errorData":{"errorCode":" "}}'
+    Assert-That ($blank.ErrorCode -eq 'TopCode') 'ErrorCode: a blank nested code falls back to the top-level code'
+
     # MissingHeader: CommitHash and ErrorPolicyMode removed.
     $missingPath = New-FixtureVariant 'missing-header.transcript.json' {
         param($obj)

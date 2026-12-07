@@ -5,7 +5,8 @@
 
 .DESCRIPTION
   Input is the *.jsonl transcripts under ~\.claude\projects. A failed MCP call appears as a tool_result whose
-  content is the server's JSON envelope: toolCall.{name,arguments} and errorData.{errorCode,message}.
+  content is the server's JSON envelope: toolCall.{name,arguments} and errorData.{errorCode,message}, or a
+  top-level errorCode when there is no errorData (see Get-ResponseErrorCode).
   For every such failure whose errorCode matches -CodePattern the script records the message and then looks
   at the NEXT tool_use in the same transcript and its result:
 
@@ -25,7 +26,7 @@
 .PARAMETER ProjectsRoot  Transcript root. Default: ~\.claude\projects
 .PARAMETER Since         Only transcript files modified on/after this date.
 .PARAMETER Tool          Only this tool name (exact, case-insensitive), e.g. Search.
-.PARAMETER CodePattern   Regex on errorData.errorCode. Default covers the not-found family.
+.PARAMETER CodePattern   Regex on the response's error code. Default covers the not-found family.
 .PARAMETER Top           Message templates to print per tool+code group. Default 3.
 .PARAMETER CsvPath       Also write every occurrence to this CSV.
 .PARAMETER Detail        Also list every occurrence (session, time, args, full message).
@@ -69,6 +70,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'roslynsentinel-transcriptmetrics.ps1')
 # Claude Code transcripts stay the default input; agent-log input replaces them unless -ProjectsRoot is explicit.
 $useTranscripts = $PSBoundParameters.ContainsKey('ProjectsRoot') -or -not ($AgentLogRoot -or $AgentLog)
 if ($useTranscripts) {
@@ -120,6 +122,7 @@ foreach ($f in $files) {
 
         # Resumed sessions and sub-agent copies repeat whole lines; count each tool_use_id once.
         if ($idm.Success -and -not $seenIds.Add($idm.Groups['id'].Value)) { continue }
+        # Cheap text pre-filter; it matches a nested and a top-level errorCode alike.
         $isErr = $line.Contains('errorCode\":\"')
         $maybeZero = -not $ErrorsOnly -and $line.Contains('isError\":false') -and $line.Contains('statusMessage\":\"')
         if (-not $isErr -and -not $maybeZero) { continue }
@@ -131,10 +134,11 @@ foreach ($f in $files) {
             $e = $env | ConvertFrom-Json
         } catch { continue }
         if (-not $e.toolCall) { continue }
-        if ($e.errorData) {
-            $code = [string]$e.errorData.errorCode
+        $code = [string](Get-ResponseErrorCode $e)
+        if ($e.errorData -or $code) {
             if (-not $AllErrors -and $code -notmatch $CodePattern) { continue }
-            $msg = [string]$e.errorData.message
+            # A failure without errorData describes itself in statusMessage.
+            $msg = if ($e.errorData) { [string]$e.errorData.message } else { [string]$e.statusMessage }
         } else {
             # Success envelope (isError false) whose statusMessage reports an empty result.
             $msg = [string]$e.statusMessage
@@ -183,11 +187,16 @@ if ($AgentLogRoot -or $AgentLog) {
             $c = $calls[$ci]
             $o = $c.ResultOrError
             if ($null -eq $o) { continue }   # no result line (run killed) - nothing to judge
-            $code = $null; $msg = $null
+            $msg = $null
+            $code = Get-ResponseErrorCode $o
             $raw = if ($o.PSObject.Properties['RawUnparsedText']) { [string]$o.RawUnparsedText } else { $null }
             $errObj = if ($o.PSObject.Properties['errorData']) { $o.errorData } elseif ($o.PSObject.Properties['error']) { $o.error } else { $null }
             if ($errObj -is [string]) { $msg = $errObj }
-            elseif ($errObj -and $errObj.PSObject.Properties['errorCode']) { $code = [string]$errObj.errorCode; $msg = [string]$errObj.message }
+            elseif ($errObj -and $errObj.PSObject.Properties['errorCode']) {
+                if (-not $code) { $code = [string]$errObj.errorCode }   # older envelopes carry it under 'error'
+                $msg = [string]$errObj.message
+            }
+            elseif ($code) { $msg = [string]$(if ($o.PSObject.Properties['message']) { $o.message } else { $o.statusMessage }) }
             elseif ($o.PSObject.Properties['message'] -and $c.Success -eq $false) { $msg = [string]$o.message }
             elseif ($raw -and $c.Success -eq $false) { $msg = $raw }   # plain-text refusals (e.g. orientation breaker)
 

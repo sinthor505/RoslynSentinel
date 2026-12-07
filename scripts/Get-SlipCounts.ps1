@@ -100,7 +100,7 @@ function Get-SiteColumns([string]$RunFolder) {
 
 function Get-ErrorCode([bool]$IsError, [string]$ResultJson) {
     if (-not $IsError -or -not $ResultJson) { return '' }
-    try { return [string](($ResultJson | ConvertFrom-Json -ErrorAction Stop).errorData.errorCode) }
+    try { return [string](Get-ResponseErrorCode ($ResultJson | ConvertFrom-Json -ErrorAction Stop)) }
     catch { return '' }
 }
 

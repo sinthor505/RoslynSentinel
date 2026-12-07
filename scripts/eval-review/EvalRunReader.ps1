@@ -1,8 +1,11 @@
 # Reader for model-eval run folders used by the run review pipeline (plan_modeleval_run_review_pipeline, Step 3a).
 #
-# Functions only: dot-source this file, then call the functions. It has no top-level code, so
+# Functions only: dot-source this file, then call the functions. Its only top-level code dot-sources
+# ..\roslynsentinel-transcriptmetrics.ps1 (variables and functions, no side effects), so
 #   pwsh -NoProfile -Command ". ./scripts/eval-review/EvalRunReader.ps1"
 # loads it and exits 0. Vocabulary lists are read from vocabulary.json; do not copy them into code.
+
+. (Join-Path $PSScriptRoot '..\roslynsentinel-transcriptmetrics.ps1')
 
 # True when the object has a top-level property with that name (absent or null both give false for Test-EvalValue).
 function Test-EvalProperty($Object, [string]$Name) {
@@ -103,6 +106,7 @@ function ConvertTo-EvalShapeResult($Object) {
         $ref = if (Test-EvalValue (Get-EvalProperty $large 'filePath')) { $large.filePath } else { Get-EvalProperty $large 'resultId' }
         return New-EvalToolResult -Shape 'LargeResult' -LargeResultRef $ref
     }
+    # TODO: an offload pointer can carry an error code (errorData or errorCode) and this shape drops it.
     if ((Get-EvalProperty $Object 'offloaded') -eq $true) {
         return New-EvalToolResult -Shape 'LargeResult' -LargeResultRef (Get-EvalProperty $Object 'resultId')
     }
@@ -110,9 +114,9 @@ function ConvertTo-EvalShapeResult($Object) {
     $isError = Get-EvalProperty $Object 'isError'
     if (-not ($isError -is [bool])) { $isError = $null }
     $result = New-EvalToolResult -Shape 'Json' -IsError $isError
+    $result.ErrorCode = Get-ResponseErrorCode $Object
     $errorData = Get-EvalProperty $Object 'errorData'
     if ($null -ne $errorData) {
-        $result.ErrorCode = Get-EvalProperty $errorData 'errorCode'
         $result.Message = Get-EvalProperty $errorData 'message'
         $result.ErrorData = $errorData
     }

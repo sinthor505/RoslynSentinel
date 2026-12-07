@@ -54,6 +54,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'roslynsentinel-transcriptmetrics.ps1')
 
 # Names in the AgentStopReason enum order (RoslynSentinel.AgentLoop/AgentTranscript.cs); the file stores the number.
 $StopReasonNames = @(
@@ -103,24 +104,12 @@ function Get-SumOrNull($values) {
     return $total
 }
 
-# root.errorData.errorCode of a tool result; "unknown" when the result is not JSON or lacks a string code (mirrors ToolErrorCodeOf).
+# Error code of a tool result (Get-ResponseErrorCode); "unknown" when the result is not JSON or has no code (mirrors ToolErrorCodeOf).
 function Get-ToolErrorCode([string]$resultJson) {
-    try {
-        $node = $NodeType::Parse($resultJson, $null, $docOptions)
-        if ($node -is $JsonObjectType) {
-            $errorData = $node['errorData']
-            if ($errorData -is $JsonObjectType) {
-                $code = $errorData['errorCode']
-                if ($code -is $JsonValueType -and $code.GetValueKind() -eq [System.Text.Json.JsonValueKind]::String) {
-                    return $code.GetValue[string]()
-                }
-            }
-        }
-        return 'unknown'
-    }
-    catch {
-        return 'unknown'
-    }
+    $code = $null
+    try { $code = Get-ResponseErrorCode ($resultJson | ConvertFrom-Json) } catch { }
+    if ($null -eq $code) { return 'unknown' }
+    return $code
 }
 
 function Add-Count($table, [string]$key) {

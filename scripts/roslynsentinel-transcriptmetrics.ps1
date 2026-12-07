@@ -5,6 +5,7 @@
     Read-Run (per-transcript parsing and the outcome, header and argument-failure rules) stays in the caller
     (Get-ToolResultFormatArmTable.ps1). Get-EvalTranscripts emits one object per transcript.json and reads no transcript;
     it reads one or more machines' job folders (default every machine in eval-hosts.json) and can filter by -Commit.
+    Get-ResponseErrorCode is the one rule for a tool response's error code (also used outside the arm scripts).
     Dot-source this file; it runs nothing by itself.
 #>
 
@@ -20,6 +21,22 @@ $SourceTextFields = @('oldContent', 'newContent', 'content', 'newMemberSource', 
 $CategoryBatchFields = @('batchEdits', 'edits')
 $WriteToolNames = @('ReplaceSnippet', 'ReplaceRange', 'ApplyDiff', 'EditSnippets', 'WriteFile', 'CreateFile', 'Member', 'MethodSignature')
 $ReadToolNames = @('ReadFile', 'GetFileOutline', 'GetMethodSource', 'Search', 'InspectSymbol', 'GetDiagnostics')
+
+# Error code of one parsed tool response (ConvertFrom-Json object): errorData.errorCode when it is a non-blank string,
+# else the top-level errorCode when it is a non-blank string, else $null. Same rule as the C# reader
+# RoslynSentinel.Common/Telemetry/ResponseErrorCode. Safe under Set-StrictMode and for $null or non-object input.
+function Get-ResponseErrorCode($Response) {
+    if ($null -eq $Response) { return $null }
+    $holders = @()
+    $errorData = $Response.PSObject.Properties['errorData']
+    if ($null -ne $errorData -and $null -ne $errorData.Value) { $holders += $errorData.Value }
+    $holders += $Response
+    foreach ($holder in $holders) {
+        $code = $holder.PSObject.Properties['errorCode']
+        if ($null -ne $code -and $code.Value -is [string] -and -not [string]::IsNullOrWhiteSpace($code.Value)) { return $code.Value }
+    }
+    return $null
+}
 
 function Get-EnvValue($jobEnv, [string]$name) {
     if ($null -eq $jobEnv) { return '-' }

@@ -27,7 +27,7 @@
     counts once. escapeCopyCalls = calls with at least one counted line.
 
     Argument failures (Q20). A call counts when its ArgumentsJson does not parse as JSON, or its result's
-    errorData.errorCode is an argument or validation code of ToolErrorCode (RoslynSentinel.Common/SentinelCallToolResult.cs):
+    error code (Get-ResponseErrorCode) is an argument or validation code of ToolErrorCode (RoslynSentinel.Common/SentinelCallToolResult.cs):
       InvalidArgument   (line 80)
       ValidationFailed  (line 137)
 
@@ -128,7 +128,7 @@ function Read-Run([string]$transcriptPath, [string]$jobFormat, [string]$jobThink
             }
             $code = $null
             if ($isError -and $c.ResultJson) {
-                try { $code = [string](($c.ResultJson | ConvertFrom-Json -ErrorAction Stop).errorData.errorCode) } catch { }
+                try { $code = [string](Get-ResponseErrorCode ($c.ResultJson | ConvertFrom-Json -ErrorAction Stop)) } catch { }
             }
             if (-not $parsed -or $code -in $ArgumentErrorCodes) { $argFail++ }
 

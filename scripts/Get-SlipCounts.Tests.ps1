@@ -199,10 +199,16 @@ try {
         (New-SynthCall 'ReadFile' (New-JsonArgs @{ filePath = $fp }) $false $okJson)
     )
 
+    # A top-level errorCode (no errorData) is read the same way: a write refused InvalidArgument is MalformedArgs.
+    New-SynthRun 'topcode' 'T5a-topcode' 'VA' 'Fail' @(
+        (New-SynthCall 'ReplaceSnippet' (New-JsonArgs @{ filePath = $fp; oldContent = 'a'; newContent = 'b' }) $true '{"isError":true,"errorCode":"InvalidArgument"}')
+    )
+
     # Per-run output, one root invocation over every synthetic folder. Warnings are captured.
     $rowsRaw = @(& $slipScript -Path $root -WarningVariable slipWarnings)
     foreach ($r in $rowsRaw) { $byName[(Split-Path -Leaf $r.RunFolder)] = $r }
-    Assert-That ($rowsRaw.Count -eq 20) "one row per synthetic run folder (20, actual $($rowsRaw.Count))"
+    Assert-That ($rowsRaw.Count -eq 21) "one row per synthetic run folder (21, actual $($rowsRaw.Count))"
+    Assert-Fields 'topcode' @{ Writes = 1; MalformedArgs = 1; SlippedWrites = 1; GateRefusals = 0 }
 
     Assert-Fields 'typed-near' @{ Writes = 1; NearWindowNotFound = 1; SlippedWrites = 1; UnparsedNotFound = 0; RunClass = 'FailWithSlips' }
     Assert-Fields 'typed-far' @{ Writes = 1; NearWindowNotFound = 0; SlippedWrites = 0; UnparsedNotFound = 0; RunClass = 'FailNoSlips' }
