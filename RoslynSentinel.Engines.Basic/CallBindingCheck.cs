@@ -511,7 +511,8 @@ public static class CallBindingCheck
     /// </summary>
     /// <param name="bindsElsewhereFix">Optional fix text (no trailing period) for a call that would re-point to another method; null keeps the default text.</param>
     /// <param name="unmatchedFix">Optional fix text (no trailing period) for every other discrepancy kind; null keeps the default text.</param>
-    public static string FormatRefusal(CallBindingCheckResult result, string operation, int maxListed = DefaultMaxListed, string? bindsElsewhereFix = null, string? unmatchedFix = null)
+    /// <param name="solutionRoot">Root the site paths are shown relative to (forward slashes); null keeps them as they are.</param>
+    public static string FormatRefusal(CallBindingCheckResult result, string operation, int maxListed = DefaultMaxListed, string? bindsElsewhereFix = null, string? unmatchedFix = null, string? solutionRoot = null)
     {
         if (!result.IsRefusal)
         {
@@ -523,7 +524,9 @@ public static class CallBindingCheck
             return $"Cannot {operation}: the call bindings could not be verified ({result.FailureReason}), and an unchecked change can silently re-point a call at a different method. Nothing was written.";
         }
 
-        var shown = result.Discrepancies.Take(Math.Max(1, maxListed)).ToList();
+        var shown = result.Discrepancies.Take(Math.Max(1, maxListed))
+            .Select(d => d with { FilePath = WirePathRewriter.RelativeOrSame(d.FilePath, solutionRoot) })
+            .ToList();
         var entries = string.Join(" | ", shown.Select((d, index) => $"{index + 1}) {DescribeDiscrepancy(d, bindsElsewhereFix, unmatchedFix)}"));
         var more = result.TotalDiscrepancies > shown.Count ? $" ... {result.TotalDiscrepancies - shown.Count} more not shown." : string.Empty;
         var first = shown[0];

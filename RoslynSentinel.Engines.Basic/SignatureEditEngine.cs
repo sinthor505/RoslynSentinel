@@ -845,8 +845,7 @@ public class SignatureEditEngine
     /// name in order (null when the target is not found), read from the committed solution. Call it before the change is applied; the tool uses it to say whether a change
     /// removed a parameter and to refuse an entry that asks to retype or rename a kept parameter.
     /// </summary>
-    // TODO: Q8: tuple result with nested tuple list; replace with a named record
-    public async Task<(int ParameterCount, bool IsConstructor, IReadOnlyList<(string Type, string Name)> Parameters)?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<ChangeSignatureTargetShape?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -857,7 +856,7 @@ public class SignatureEditEngine
         }
 
         var target = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-        return target is null ? null : (target.ParameterList.Parameters.Count, target is ConstructorDeclarationSyntax, target.ParameterList.Parameters.Select(p => (p.Type?.ToString() ?? string.Empty, p.Identifier.Text)).ToList());
+        return target is null ? null : new ChangeSignatureTargetShape(target is ConstructorDeclarationSyntax, target.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? string.Empty, p.Default?.Value.ToString())).ToList());
     }
 
     // TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
@@ -1940,8 +1939,7 @@ public class SignatureEditEngine
             var fix = check.Status == CallBindingCheckStatus.Discrepancies
                 ? " Fix for this change: pick a parameter list that does not make those calls applicable to another overload, rename or remove the competing overload first, or update those calls by hand before changing the signature."
                 : string.Empty;
-            // TODO: rebind refusals show file paths with backslashes, unlike other results (paths come from declPath.ToString() and skippedSites FilePath.ToString())
-            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"change the signature of '{methodName}'") + fix);
+            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"change the signature of '{methodName}'", solutionRoot: Path.GetDirectoryName(solution.FilePath)) + fix);
         }
     }
 

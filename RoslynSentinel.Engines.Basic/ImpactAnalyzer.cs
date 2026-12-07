@@ -123,9 +123,15 @@ public class ImpactAnalyzer
                 Findings: constructionFindings
             );
         }
+        catch (ToolException ex)
+        {
+            // Authored for callers (snippet miss or ambiguity): passed through as written.
+            return new ImpactReport("", "", [], 0, 0, Error: ex.Message);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return new ImpactReport("", "", [], 0, 0, Error: ex.Message);
+            _logger.LogError(ex, "Impact analysis failed for {FilePath}", filePath);
+            return new ImpactReport("", "", [], 0, 0, Error: $"Impact analysis failed: {WorkspaceReloadCause.Sanitize(ex)}");
         }
     }
 

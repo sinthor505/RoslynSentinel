@@ -717,4 +717,17 @@ public class ChangeSignatureCallBindingTests
         var after = AfterChange(result, files);
         AssertNoCrefDiagnostics(after);
     }
+
+    [Test]
+    public void FormatRefusal_WithSolutionRoot_ShowsSitePathsRelativeWithForwardSlashes()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bindingRoot");
+        var discrepancy = new CallBindingDiscrepancy(CallBindingDiscrepancyKind.BindsElsewhere, "P", "M:C.Run", "Save", Path.Combine(root, "Proj", "Caller.cs"), 8, "Save(1)", "C.Save(long)", "C.Save(int)", [], string.Empty);
+        var result = new CallBindingCheckResult(CallBindingCheckStatus.Discrepancies, [discrepancy], 1, null);
+
+        var text = CallBindingCheck.FormatRefusal(result, "change the signature of 'Save'", solutionRoot: root);
+
+        Assert.That(text, Does.Contain("Proj/Caller.cs:8"));
+        Assert.That(text, Does.Not.Contain(root));
+    }
 }

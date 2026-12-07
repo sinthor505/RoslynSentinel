@@ -1741,7 +1741,7 @@ public class MemberMoveEngine
 
         if (check.IsRefusal)
         {
-            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, operation));
+            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, operation, solutionRoot: Path.GetDirectoryName(solution.FilePath)));
         }
 
         return planned;

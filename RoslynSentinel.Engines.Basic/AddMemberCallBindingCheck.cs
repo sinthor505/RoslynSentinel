@@ -87,19 +87,20 @@ public static class AddMemberCallBindingCheck
         }
 
         var target = container.Identifier.ValueText;
+        var solutionRoot = Path.GetDirectoryName(solution.FilePath);
         if (newMembers.Count > 1)
         {
             var listed = string.Join(", ", newMembers.Select(DescribeMember));
-            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"add members {listed} to '{target}'", bindsElsewhereFix: "rename the new member or members, or cast the captured call's argument to the original parameter type", unmatchedFix: "review that call by hand before retrying, or rename the new member or members"));
+            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"add members {listed} to '{target}'", bindsElsewhereFix: "rename the new member or members, or cast the captured call's argument to the original parameter type", unmatchedFix: "review that call by hand before retrying, or rename the new member or members", solutionRoot: solutionRoot));
         }
 
         if (newMembers[0] is ConstructorDeclarationSyntax)
         {
             // Rename does not apply to a constructor (it must carry the type's name): the fix is the argument or the parameters.
-            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"add a constructor to '{target}'", bindsElsewhereFix: "cast the captured call's argument to the original parameter type, or change the new constructor's parameters", unmatchedFix: "review that call by hand before retrying, or change the new constructor's parameters"));
+            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"add a constructor to '{target}'", bindsElsewhereFix: "cast the captured call's argument to the original parameter type, or change the new constructor's parameters", unmatchedFix: "review that call by hand before retrying, or change the new constructor's parameters", solutionRoot: solutionRoot));
         }
 
-        throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"add {DescribeMember(newMembers[0])} to '{target}'", bindsElsewhereFix: "rename the new member, or cast the captured call's argument to the original parameter type", unmatchedFix: "review that call by hand before retrying, or rename the new member"));
+        throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"add {DescribeMember(newMembers[0])} to '{target}'", bindsElsewhereFix: "rename the new member, or cast the captured call's argument to the original parameter type", unmatchedFix: "review that call by hand before retrying, or rename the new member", solutionRoot: solutionRoot));
     }
 
     /// <summary>

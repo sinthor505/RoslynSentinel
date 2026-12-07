@@ -2707,10 +2707,8 @@ public class SymbolNavigationEngine
     /// NearMissList hint shape (line + first-line preview, up to 3, "+N more" suffix) so an agent sees
     /// the same style of actionable error across every tool in this codebase that resolves by
     /// name+contextSnippet, not just the BasicRefactoringEngine mutation tools. Use it when a
-    /// contextSnippet did not match although the name exists in the file. For a name that resolved to
-    /// nothing, use <see cref="DescribeNearMissCandidatesAsync"/>; for an ambiguous solution-wide name
-    /// that needs a retry, use <see cref="DescribeCandidateLocations"/>.
-    /// <seealso cref="DescribeNearMissCandidatesAsync"/>
+    /// contextSnippet did not match although the name exists in the file. For an ambiguous solution-wide
+    /// name that needs a retry, use <see cref="DescribeCandidateLocations"/>.
     /// <seealso cref="DescribeCandidateLocations"/>
     /// </summary>
     public static string DescribeNameOnlyCandidates(IReadOnlyList<SyntaxNode> candidates, string symbolName)
@@ -2738,100 +2736,10 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// Builds a "Did you mean: ...?" hint for a symbolName that resolved to zero candidates anywhere
-    /// in the solution (ResolveSymbolByNameAsync returned null). Input: the Solution, symbolName, and
-    /// kind (passed to the follow-up call). Scans every project's compilation with a case-insensitive
-    /// substring predicate on Compilation.GetSymbolsWithName (SymbolFilter.TypeAndMember), so an
-    /// approximately-remembered name still surfaces real candidates inline. Collects up to 40 distinct
-    /// matches (label "Name (ContainingType)", or just the name when the containing namespace is the
-    /// global one), orders exact-name matches first and then by RankCandidate, and lists at most 5
-    /// labels. When matches exist the returned string ends with the FindReferences next call from
-    /// BuildFindReferencesNextCall for the first-ranked match. Returns an empty string when nothing
-    /// similar is found, so the caller message degrades to a plain "not found". Only ever called on the
-    /// already-failing path, so a successful resolution pays no cost. Capped at 5 labels (wider than the
-    /// 3 of <see cref="DescribeNameOnlyCandidates"/>) because these hits span the whole solution. Use it
-    /// for a name that resolved to nothing; for a name found in one file whose contextSnippet missed, use
-    /// <see cref="DescribeNameOnlyCandidates"/>; for an ambiguous name needing a retry, use
-    /// <see cref="DescribeCandidateLocations"/>.
-    /// <seealso cref="DescribeNameOnlyCandidates"/>
-    /// <seealso cref="DescribeCandidateLocations"/>
-    /// </summary>
-    // TODO: remove DescribeNearMissCandidatesAsync (and the cref mentions of it) once no document refers to it; FindCallers and FindImplementations moved to DescribeSymbolMissInSolutionAsync
-    [Obsolete("Use DescribeSymbolMissInSolutionAsync, which ranks through SymbolNotFoundDetail")]
-    public static async Task<string> DescribeNearMissCandidatesAsync(
-        Solution solution, string symbolName, string kind, CancellationToken cancellationToken)
-    {
-        var matches = new List<(string Label, ISymbol Symbol)>();
-
-        foreach (var project in solution.Projects)
-        {
-            if (matches.Count >= 40)
-            {
-                break;
-            }
-
-            Compilation? compilation = null;
-            try
-            {
-                compilation = await project.GetCompilationAsync(cancellationToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // Same "unbuildable project can't be scanned" tolerance as ResolveSymbolByNameAsync -
-                // a near-miss hint is best-effort, not worth failing the whole error message over.
-            }
-
-            if (compilation == null)
-            {
-                continue;
-            }
-
-            var found = compilation.GetSymbolsWithName(
-                name => name.Contains(symbolName, StringComparison.OrdinalIgnoreCase),
-                SymbolFilter.TypeAndMember,
-                cancellationToken);
-
-            foreach (var match in found)
-            {
-                if (matches.Count >= 40)
-                {
-                    break;
-                }
-
-                var containingType = match.ContainingType?.Name ?? string.Empty;
-                // A top-level type has no containing type -> render just the name instead of a dangling "Foo ()".
-                var label = containingType.Length == 0 ? match.Name : $"{match.Name} ({containingType})";
-                if (!matches.Any(m => m.Label == label))
-                {
-                    matches.Add((label, match));
-                }
-            }
-        }
-
-        if (matches.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        var ordered = matches
-            .OrderByDescending(m => string.Equals(m.Symbol.Name, symbolName, StringComparison.OrdinalIgnoreCase))
-            .ThenBy(m => RankCandidate(m.Symbol))
-            .ToList();
-        var labels = ordered.Take(5).Select(m => m.Label);
-        var first = ordered[0].Symbol;
-        var candidate = new SemanticSymbolCandidate(
-            first,
-            first.ContainingAssembly?.Name ?? string.Empty,
-            first.Locations.FirstOrDefault(l => l.IsInSource)?.SourceTree?.FilePath,
-            first.Locations.Any(l => l.IsInSource));
-        return $"Did you mean: {string.Join(", ", labels)}?" + BuildFindReferencesNextCall(first.Name, kind, new[] { candidate });
-    }
-
-    /// <summary>
     /// The detail that follows a by-name symbol miss (FindCallers, FindImplementations): <see cref="SymbolNotFoundDetail.BuildAsync"/>
     /// over every project of <paramref name="solution"/>, so the ranked "did you mean" candidates (each with a prefilled
     /// FindReferences call for <paramref name="kind"/> pinned to the candidate's file) or, when none is similar, the no-similar-name
-    /// fact and one orientation call. Replaces <see cref="DescribeNearMissCandidatesAsync"/>.
+    /// fact and one orientation call.
     /// </summary>
     private static async Task<string> DescribeSymbolMissInSolutionAsync(Solution solution, string symbolName, string kind, CancellationToken cancellationToken, Func<string, bool>? isCallable, bool wholeSolutionMiss = true)
     {
@@ -3709,10 +3617,8 @@ public class SymbolNavigationEngine
     /// one candidate - both cases where silently picking FirstOrDefault() would resolve to an
     /// arbitrary same-named symbol instead of the one the caller meant. Use it for an ambiguous name
     /// that needs a retry; for a name found in one file whose contextSnippet missed, see
-    /// <see cref="DescribeNameOnlyCandidates"/>; for a name that resolved to nothing, see
-    /// <see cref="DescribeNearMissCandidatesAsync"/>.
+    /// <see cref="DescribeNameOnlyCandidates"/>.
     /// <seealso cref="DescribeNameOnlyCandidates"/>
-    /// <seealso cref="DescribeNearMissCandidatesAsync"/>
     /// </summary>
     public static string DescribeCandidateLocations(
         List<SemanticSymbolCandidate> candidates,

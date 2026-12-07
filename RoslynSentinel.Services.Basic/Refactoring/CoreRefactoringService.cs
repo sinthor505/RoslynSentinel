@@ -202,7 +202,7 @@ public class CoreRefactoringService
     /// an existing parameter missing from the list is a remove; kept parameters out of ascending index order is a reorder). Falls back to "Changes" when none of
     /// those is detectable, e.g. the declaration could not be read.
     /// </summary>
-    private static string DescribeSignatureChange(string methodName, IReadOnlyList<SignatureParameterSpec> specs, (int ParameterCount, bool IsConstructor, IReadOnlyList<(string Type, string Name)> Parameters)? targetShape, string fileName)
+    private static string DescribeSignatureChange(string methodName, IReadOnlyList<SignatureParameterSpec> specs, ChangeSignatureTargetShape? targetShape, string fileName)
     {
         var keptIndexes = specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex).ToList();
         var verbs = new List<string>();
@@ -238,7 +238,7 @@ public class CoreRefactoringService
     /// request would be silently dropped); and a list that equals the current parameters exactly (nothing would change). A missing/empty type or name, or one equal to
     /// the existing (type compared ignoring whitespace), is not a difference.
     /// </summary>
-    private static ResultError? RefuseUnchangeableParameterList(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<(string Type, string Name)> existing)
+    private static ResultError? RefuseUnchangeableParameterList(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing)
     {
         static string WithoutWhitespace(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
         for (var i = 0; i < entries.Count; i++)
@@ -250,15 +250,15 @@ public class CoreRefactoringService
             }
 
             var current = existing[index];
-            var typeDiffers = !string.IsNullOrWhiteSpace(entry.Type) && WithoutWhitespace(entry.Type) != WithoutWhitespace(current.Type);
-            var nameDiffers = !string.IsNullOrWhiteSpace(entry.Name) && entry.Name.Trim() != current.Name;
+            var typeDiffers = !string.IsNullOrWhiteSpace(entry.Type) && WithoutWhitespace(entry.Type) != WithoutWhitespace(current.ParamType);
+            var nameDiffers = !string.IsNullOrWhiteSpace(entry.Name) && entry.Name.Trim() != current.ParamName;
             if (!typeDiffers && !nameDiffers)
             {
                 continue;
             }
 
             var asks = typeDiffers && nameDiffers ? $"type {entry.Type} / name {entry.Name}" : typeDiffers ? $"type {entry.Type}" : $"name {entry.Name}";
-            return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type and name; entry {i} (0-based) has originalIndex {index} and asks for {asks}, the existing parameter is {current.Type} {current.Name}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
+            return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type and name; entry {i} (0-based) has originalIndex {index} and asks for {asks}, the existing parameter is {current.ParamType} {current.ParamName}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
         }
 
         var isIdentity = entries.Count == existing.Count && entries.Select((entry, position) => entry.OriginalIndex == position).All(same => same);

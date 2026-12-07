@@ -97,6 +97,35 @@ public sealed class ImpactMissAdvancedTests
         AssertFactsAndOptionsOnly(message);
     }
 
+    // An exception that is not a ToolException is not written for callers: the error carries its sanitised form only.
+    [Test]
+    [Category("ImpactAnalyzer")]
+    public async Task AnalyzeImpact_UnexpectedException_DoesNotLeakItsPathAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
+        var analyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, new ThrowingInformationLogger());
+
+        var report = await analyzer.AnalyzeImpactAsync(workspace.PathOf(FileName), "ComputeTotal");
+
+        Assert.That(report.Error, Does.Contain("InvalidOperationException"));
+        Assert.That(report.Error, Does.Not.Contain(@"C:\secret"));
+    }
+
+    private sealed class ThrowingInformationLogger : Microsoft.Extensions.Logging.ILogger<ImpactAnalyzer>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == Microsoft.Extensions.Logging.LogLevel.Information)
+            {
+                throw new InvalidOperationException(@"Cannot open C:\secret\folder\internal.bin");
+            }
+        }
+    }
+
     // ---- Engine-direct: no tool calls these three ----
 
     [Test]
