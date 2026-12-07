@@ -174,6 +174,8 @@ bottleneck rather than a supervisor:
 - `implementer` reports `NEED-ADVICE:` -> run the advice loop above; don't escalate yet.
 - `implementer`/`test-writer` reports `ESCALATE:` -> dispatch the matching `-senior` agent with that
   report as its brief, and continue driving the plan once it resolves.
+- A report contains `SIGNAL-GAP:` -> handle it as the `dispatch-implementer` skill says (small additive signal in
+  the same batch, otherwise an INBOX line) and continue.
 - A CS#### or MCP tool blocker surfaces -> dispatch `blocker-writer` immediately (per CLAUDE.md, this
   is not deferred), note the doc path, and continue.
 - A senior agent *also* gets stuck, or resolving something requires a genuine design decision (a

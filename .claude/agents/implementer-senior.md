@@ -69,7 +69,9 @@ the kind of judgment call it was told to escalate rather than assert.
 4. Apply the fix via the MCP tools and build clean; same bar as `implementer`: do not run tests
    (the dispatcher runs them in the background after committing), and list the test classes you
    added or touched in your report. Exception: an escalation whose question is a failing test may
-   run that one test via `RunTest` to read the current failure.
+   run that one test via `RunTest` to read the current failure. Tests you add or change follow "What to
+   assert" in `docs/current/references/reference_nunit5_test_conventions.md` (codes, typed fields and
+   effects, not message text; report a missing signal as `SIGNAL-GAP:`).
 
 ## When you're also stuck
 

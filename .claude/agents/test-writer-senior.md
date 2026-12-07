@@ -45,6 +45,9 @@ call it was told to escalate rather than assert.
    scoped task rather than absorbing it into this one.
 4. Apply the test fix via MCP tools, run it green, and check you haven't weakened what it verifies -
    a test that now passes because it asserts less is not a fix.
+5. Follow "What to assert" in `docs/current/references/reference_nunit5_test_conventions.md`: codes, typed
+   fields and effects, not message text. Replacing a text check with an equally specific code or field
+   check is not weakening. If no such signal exists, add the `SIGNAL-GAP:` line described there to your report.
 
 ## When you're also stuck
 
@@ -61,4 +64,4 @@ stop and report that plainly rather than guessing at what the test "should" asse
   `blocker-writer`.
 
 Report back: which side was actually wrong and why (one or two sentences, cite `file:line`), what
-you changed, and pass/fail status.
+you changed, pass/fail status, and any `SIGNAL-GAP:` lines.

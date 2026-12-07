@@ -6,10 +6,13 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Ratchet for message-text pins. An Assert.That whose actual value is a message-like member (Message, Hint, Detail, ...) and
-// whose constraint contains Does.Contain of a 35-character-or-longer literal pins wording. The pins are counted per file name
-// in docs/known-long-message-pins.txt: growth fails (use ErrorAssert.Is with a code and a short fragment), a decrease passes
-// with a warning to lower the baseline. Classes and methods marked [Category("MessageTextSubject")] are exempt.
+// Ratchet for message-text checks. A message-text check is one assertion that reads wording: an Assert.That whose actual
+// value is a message-like member (Message, Hint, Detail, Summary, ...) or a local initialised from one and whose constraint
+// has a text matcher (Contains, StartsWith, Matches, EqualTo with a string, ...); a text matcher that reads a .Message of a
+// non-message actual value; a Contains/StartsWith/EndsWith/IndexOf on a message-like receiver inside an Assert.That actual
+// value; and an ErrorAssert.Is with a distinguishing fragment. The counts are kept per test file name in
+// docs/known-long-message-pins.txt: growth fails (assert a code or a typed field instead), a decrease passes with a warning
+// to lower the baseline. Classes and methods marked [Category("MessageTextSubject")] are exempt.
 [TestFixture]
 [Category("Ratchet")]
 [Category("MessageTextRatchet")]
@@ -19,38 +22,52 @@ public class MessageTextRatchetTests
     private const string UpdateEnvVar = "ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE";
     private const string ExemptCategory = "MessageTextSubject";
     private const string TestProjectPrefix = "RoslynSentinel.Tests";
-    private const int MinimumLiteralLength = 35;
 
     private static readonly string[] MessageMemberNames =
     {
         "Message", "ErrorMessage", "StatusMessage", "Hint", "Detail", "Details", "Reason", "Next", "Error",
+        "Summary", "Msg", "Note", "Warning", "WarningDetails",
     };
+
+    private static readonly string[] TextMatcherNames =
+    {
+        "Contain", "Contains", "StartWith", "StartsWith", "EndWith", "EndsWith", "Match", "Matches", "Substring",
+    };
+
+    private static readonly string[] TextInvocationNames = { "Contains", "StartsWith", "EndsWith", "IndexOf" };
 
     [Test]
     public void LongMessagePins_NeverExceedTheBaseline()
     {
         var repo = RepoRootLocator.Find(AppContext.BaseDirectory);
-        var found = ScanTestProjects(repo);
+        var (files, projects) = ScanTestProjects(repo);
+        var total = projects.Values.Sum();
+        foreach (var (project, count) in projects)
+        {
+            TestContext.Out.WriteLine($"{project}: {count}");
+        }
+
+        TestContext.Out.WriteLine($"grand total: {total}");
         var baselinePath = Path.Combine(repo, BaselineRelativePath);
 
         if (Environment.GetEnvironmentVariable(UpdateEnvVar) == "1")
         {
-            WriteBaseline(baselinePath, found);
-            TestContext.Out.WriteLine($"baseline files: {found.Count}; total pins: {found.Values.Sum()}");
+            WriteBaseline(baselinePath, files);
+            TestContext.Out.WriteLine($"baseline files: {files.Count}; total checks: {total}");
             return;
         }
 
         var baseline = LoadBaseline(baselinePath);
         var problems = new List<string>();
         var lower = new List<string>();
-        foreach (var file in found.Keys.Union(baseline.Keys, StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
+        foreach (var file in files.Keys.Union(baseline.Keys, StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
         {
-            found.TryGetValue(file, out var count);
+            files.TryGetValue(file, out var count);
             baseline.TryGetValue(file, out var allowed);
             if (count > allowed)
             {
                 problems.Add(
-                    $"NEW long message pin in {file}: {count} pins, baseline {allowed}; use ErrorAssert.Is(error, ToolErrorCode.X, \"<short fragment>\") for a failure with a code, or pin a short fragment.");
+                    $"NEW message text check in {file}: {count} checks, baseline {allowed}. Options: assert the code or a typed field (ErrorAssert.Is(error, ToolErrorCode.X) without a fragment, result.Code, StructuredDetail); report SIGNAL-GAP when no code or field identifies the failure; [Category(\"MessageTextSubject\")] when the wording is the behaviour under test. See docs/current/references/reference_nunit5_test_conventions.md, What to assert.");
             }
             else if (count < allowed)
             {
@@ -66,23 +83,11 @@ public class MessageTextRatchetTests
     }
 
     [Test]
-    public void Scan_ThirtyFiveCharacterLiteralCounts()
+    public void Scan_OneCharacterLiteralCounts()
     {
-        var literal = new string('a', 35);
-
-        var count = CountLongMessagePins(PinSource("Does.Contain(\"" + literal + "\")"));
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"a\")"));
 
         Assert.That(count, Is.EqualTo(1));
-    }
-
-    [Test]
-    public void Scan_ThirtyFourCharacterLiteralDoesNotCount()
-    {
-        var literal = new string('a', 34);
-
-        var count = CountLongMessagePins(PinSource("Does.Contain(\"" + literal + "\")"));
-
-        Assert.That(count, Is.EqualTo(0));
     }
 
     [Test]
@@ -90,7 +95,7 @@ public class MessageTextRatchetTests
     {
         var literal = new string('a', 35);
 
-        var count = CountLongMessagePins(PinSource("Does.Contain(\"" + literal + "\")", classAttributes: "[Category(\"MessageTextSubject\")]"));
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"" + literal + "\")", classAttributes: "[Category(\"MessageTextSubject\")]"));
 
         Assert.That(count, Is.EqualTo(0));
     }
@@ -100,7 +105,7 @@ public class MessageTextRatchetTests
     {
         var literal = new string('a', 35);
 
-        var count = CountLongMessagePins(PinSource("Does.Contain(\"" + literal + "\")", methodAttributes: "[Category(\"MessageTextSubject\")]"));
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"" + literal + "\")", methodAttributes: "[Category(\"MessageTextSubject\")]"));
 
         Assert.That(count, Is.EqualTo(0));
     }
@@ -108,9 +113,7 @@ public class MessageTextRatchetTests
     [Test]
     public void Scan_NonMessageExpressionIsIgnored()
     {
-        var literal = new string('a', 35);
-
-        var count = CountLongMessagePins(PinSource("Does.Contain(\"" + literal + "\")", member: "result.Status"));
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"a\")", member: "result.Status"));
 
         Assert.That(count, Is.EqualTo(0));
     }
@@ -118,27 +121,23 @@ public class MessageTextRatchetTests
     [Test]
     public void Scan_InterpolatedLiteralCounts()
     {
-        var count = CountLongMessagePins(PinSource("Does.Contain($\"the value {name} is not allowed in this position\")"));
+        var count = CountMessageTextChecks(PinSource("Does.Contain($\"the value {name} is not allowed in this position\")"));
 
         Assert.That(count, Is.EqualTo(1));
     }
 
     [Test]
-    public void Scan_DoesNotContainIsIgnored()
+    public void Scan_DoesNotContainCounts()
     {
-        var literal = new string('a', 35);
+        var count = CountMessageTextChecks(PinSource("Does.Not.Contain(\"a\")"));
 
-        var count = CountLongMessagePins(PinSource("Does.Not.Contain(\"" + literal + "\")"));
-
-        Assert.That(count, Is.EqualTo(0));
+        Assert.That(count, Is.EqualTo(1));
     }
 
     [Test]
     public void Scan_AndChainCountsEachLiteral()
     {
-        var literal = new string('a', 35);
-
-        var count = CountLongMessagePins(PinSource("Does.Contain(\"" + literal + "\").And.Contain(\"" + literal + "\")"));
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"a\").And.Contain(\"b\")"));
 
         Assert.That(count, Is.EqualTo(2));
     }
@@ -146,37 +145,286 @@ public class MessageTextRatchetTests
     [Test]
     public void Scan_NullForgivingAndConditionalAccessAreLookedThrough()
     {
-        var literal = new string('a', 35);
-
-        var count = CountLongMessagePins(PinSource("Does.Contain(\"" + literal + "\")", member: "error?.Message!"));
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"a\")", member: "error?.Message!"));
 
         Assert.That(count, Is.EqualTo(1));
     }
 
-    private static int CountLongMessagePins(string sourceText)
+    [Test]
+    public void Scan_EqualToStringLiteralCounts()
+    {
+        var count = CountMessageTextChecks(PinSource("Is.EqualTo(\"a\")"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_EqualToEnumMemberDoesNotCount()
+    {
+        var count = CountMessageTextChecks(PinSource("Is.EqualTo(SomeEnum.X)", member: "error.Reason"));
+
+        Assert.That(count, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Scan_VariableArgumentToContainCounts()
+    {
+        var count = CountMessageTextChecks(PinSource("Does.Contain(expected)"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_StartWithCounts()
+    {
+        var count = CountMessageTextChecks(PinSource("Does.StartWith(\"a\")"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_SummaryMemberCounts()
+    {
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"a\")", member: "result.Summary"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_LocalInitialisedFromMessageCounts()
+    {
+        var count = CountMessageTextChecks(PinSource("Does.Contain(\"a\")", member: "m", preamble: "var m = error!.Message;"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_ThrowsWithMessageContainsCounts()
+    {
+        var count = CountMessageTextChecks(PinSource("Throws.TypeOf<InvalidOperationException>().With.Message.Contains(\"a\")", member: "ex"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_LambdaFirstArgumentMessageContainsCounts()
+    {
+        var count = CountMessageTextChecks(PinSource("Is.True", member: "findings.Any(f => f.Message.Contains(\"a\"))"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_ErrorAssertWithFragmentCounts()
+    {
+        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, ToolErrorCode.X, \"some fragment\");"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_ErrorAssertWithoutFragmentDoesNotCount()
+    {
+        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, ToolErrorCode.X);"));
+
+        Assert.That(count, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Scan_ErrorAssertWithNullFragmentDoesNotCount()
+    {
+        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, ToolErrorCode.X, null);"));
+
+        Assert.That(count, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Scan_MatcherInsideMatcherArgumentCountsOnce()
+    {
+        var count = CountMessageTextChecks(PinSource("Does.Contain(Does.Contain(\"a\"))"));
+
+        Assert.That(count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Scan_IsNotNullAndIsEmptyOnMessageDoNotCount()
+    {
+        var count = CountMessageTextChecks(MethodSource("Assert.That(error.Message, Is.Not.Null); Assert.That(error.Message, Is.Empty);"));
+
+        Assert.That(count, Is.EqualTo(0));
+    }
+
+    private static int CountMessageTextChecks(string sourceText)
     {
         var root = CSharpSyntaxTree.ParseText(sourceText).GetRoot();
         var count = 0;
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (!IsAssertThat(invocation))
+            if (IsExempt(invocation))
             {
                 continue;
             }
 
-            var arguments = invocation.ArgumentList.Arguments;
-            if (arguments.Count < 2 || !IsMessageMember(arguments[0].Expression) || IsExempt(invocation))
+            if (IsAssertThat(invocation))
             {
-                continue;
+                count += CountAssertThat(invocation);
             }
-
-            count += CountContainPins(arguments[1].Expression);
+            else if (IsErrorAssertIs(invocation) && HasDistinguishingFragment(invocation))
+            {
+                count++;
+            }
         }
 
         return count;
     }
 
-    private static string PinSource(string constraint, string classAttributes = "", string methodAttributes = "", string member = "error.Message") => $$"""
+    private static int CountAssertThat(InvocationExpressionSyntax invocation)
+    {
+        var arguments = invocation.ArgumentList.Arguments;
+        if (arguments.Count == 0)
+        {
+            return 0;
+        }
+
+        var actual = arguments[0].Expression;
+        var count = 0;
+        if (arguments.Count >= 2)
+        {
+            var actualIsMessageLike = IsMessageLike(actual);
+            var matchers = new List<InvocationExpressionSyntax>();
+            CollectTextMatchers(arguments[1].Expression, matchers);
+            foreach (var matcher in matchers)
+            {
+                if (actualIsMessageLike || ReachesMessageMember(matcher.Expression))
+                {
+                    count++;
+                }
+            }
+        }
+
+        foreach (var call in actual.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+        {
+            if (call.Expression is MemberAccessExpressionSyntax access
+                && TextInvocationNames.Contains(access.Name.Identifier.ValueText)
+                && IsMessageLike(access.Expression))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // Walks the constraint chain (receivers, both sides of & and |) without descending into matcher arguments.
+    private static void CollectTextMatchers(ExpressionSyntax? node, List<InvocationExpressionSyntax> into)
+    {
+        switch (node)
+        {
+            case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.BitwiseAndExpression) || binary.IsKind(SyntaxKind.BitwiseOrExpression):
+                CollectTextMatchers(binary.Left, into);
+                CollectTextMatchers(binary.Right, into);
+                return;
+            case ParenthesizedExpressionSyntax parenthesized:
+                CollectTextMatchers(parenthesized.Expression, into);
+                return;
+            case InvocationExpressionSyntax invocation:
+                if (IsTextMatcher(invocation))
+                {
+                    into.Add(invocation);
+                }
+
+                CollectTextMatchers(invocation.Expression, into);
+                return;
+            case MemberAccessExpressionSyntax access:
+                CollectTextMatchers(access.Expression, into);
+                return;
+            default:
+                return;
+        }
+    }
+
+    private static bool IsTextMatcher(InvocationExpressionSyntax invocation)
+    {
+        if (IsNamed(invocation.Expression, "EqualTo"))
+        {
+            return invocation.ArgumentList.Arguments.Count > 0 && ContainsStringText(invocation.ArgumentList.Arguments[0].Expression);
+        }
+
+        return TextMatcherNames.Any(name => IsNamed(invocation.Expression, name));
+    }
+
+    private static bool ContainsStringText(ExpressionSyntax expression) => expression switch
+    {
+        LiteralExpressionSyntax literal => literal.IsKind(SyntaxKind.StringLiteralExpression),
+        InterpolatedStringExpressionSyntax => true,
+        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AddExpression) => ContainsStringText(binary.Left) || ContainsStringText(binary.Right),
+        _ => false,
+    };
+
+    // True when a .Message member access or a .Property("Message") call sits in the receiver chain of a matcher.
+    private static bool ReachesMessageMember(ExpressionSyntax? node)
+    {
+        var current = node;
+        while (current is not null)
+        {
+            switch (current)
+            {
+                case MemberAccessExpressionSyntax access:
+                    if (access.Name.Identifier.ValueText == "Message")
+                    {
+                        return true;
+                    }
+
+                    current = access.Expression;
+                    break;
+                case InvocationExpressionSyntax invocation:
+                    if (IsNamed(invocation.Expression, "Property")
+                        && invocation.ArgumentList.Arguments.Count > 0
+                        && invocation.ArgumentList.Arguments[0].Expression is LiteralExpressionSyntax literal
+                        && literal.Token.ValueText == "Message")
+                    {
+                        return true;
+                    }
+
+                    current = invocation.Expression;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsErrorAssertIs(InvocationExpressionSyntax invocation) =>
+        invocation.Expression is MemberAccessExpressionSyntax member
+        && member.Name.Identifier.ValueText == "Is"
+        && LastIdentifier(member.Expression) == "ErrorAssert";
+
+    private static bool HasDistinguishingFragment(InvocationExpressionSyntax invocation)
+    {
+        var arguments = invocation.ArgumentList.Arguments;
+        for (var index = 0; index < arguments.Count; index++)
+        {
+            var argument = arguments[index];
+            var isFragment = argument.NameColon is { Name.Identifier.ValueText: "distinguishingFragment" }
+                || (argument.NameColon is null && index == 2);
+            if (isFragment && !IsNullLiteral(argument.Expression))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsNullLiteral(ExpressionSyntax expression) =>
+        expression is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.NullLiteralExpression);
+
+    private static string PinSource(string constraint, string classAttributes = "", string methodAttributes = "", string member = "error.Message", string preamble = "") =>
+        MethodSource($"{preamble} Assert.That({member}, {constraint});", classAttributes, methodAttributes);
+
+    private static string MethodSource(string statements, string classAttributes = "", string methodAttributes = "") => $$"""
         using NUnit.Framework;
 
         {{classAttributes}}
@@ -186,16 +434,18 @@ public class MessageTextRatchetTests
             [Test]
             public void Runs()
             {
-                Assert.That({{member}}, {{constraint}});
+                {{statements}}
             }
         }
         """;
 
-    private static SortedDictionary<string, int> ScanTestProjects(string repo)
+    private static (SortedDictionary<string, int> Files, SortedDictionary<string, int> Projects) ScanTestProjects(string repo)
     {
-        var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var files = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var projects = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (var projectDir in Directory.EnumerateDirectories(repo, TestProjectPrefix + "*").OrderBy(dir => dir, StringComparer.Ordinal))
         {
+            var projectTotal = 0;
             foreach (var file in Directory.EnumerateFiles(projectDir, "*.cs", SearchOption.AllDirectories))
             {
                 var segments = Path.GetRelativePath(repo, file).Split('\\', '/');
@@ -204,19 +454,22 @@ public class MessageTextRatchetTests
                     continue;
                 }
 
-                var pins = CountLongMessagePins(File.ReadAllText(file));
-                if (pins == 0)
+                var checks = CountMessageTextChecks(File.ReadAllText(file));
+                projectTotal += checks;
+                if (checks == 0)
                 {
                     continue;
                 }
 
                 var name = Path.GetFileName(file);
-                counts.TryGetValue(name, out var existing);
-                counts[name] = existing + pins;
+                files.TryGetValue(name, out var existing);
+                files[name] = existing + checks;
             }
+
+            projects[Path.GetFileName(projectDir)] = projectTotal;
         }
 
-        return counts;
+        return (files, projects);
     }
 
     private static bool IsAssertThat(InvocationExpressionSyntax invocation)
@@ -231,10 +484,38 @@ public class MessageTextRatchetTests
             && member.Name.Identifier.ValueText == "That";
     }
 
-    private static bool IsMessageMember(ExpressionSyntax expression)
+    // Message-like: the last identifier is a message member name (case-insensitive), or a plain identifier that is a local
+    // of the same enclosing member initialised from one (var m = ex!.Message;).
+    private static bool IsMessageLike(ExpressionSyntax expression)
     {
         var name = LastIdentifier(expression);
-        return name is not null && MessageMemberNames.Contains(name);
+        if (name is null)
+        {
+            return false;
+        }
+
+        if (MessageMemberNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return expression is IdentifierNameSyntax identifier && IsLocalFromMessage(identifier);
+    }
+
+    private static bool IsLocalFromMessage(IdentifierNameSyntax identifier)
+    {
+        var name = identifier.Identifier.ValueText;
+        var member = identifier.Ancestors().FirstOrDefault(node => node is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax);
+        if (member is null)
+        {
+            return false;
+        }
+
+        return member.DescendantNodes().OfType<VariableDeclaratorSyntax>().Any(declarator =>
+            declarator.Identifier.ValueText == name
+            && declarator.Initializer is { Value: var value }
+            && LastIdentifier(value) is { } source
+            && MessageMemberNames.Contains(source, StringComparer.OrdinalIgnoreCase));
     }
 
     private static string? LastIdentifier(ExpressionSyntax expression)
@@ -265,53 +546,12 @@ public class MessageTextRatchetTests
         }
     }
 
-    private static int CountContainPins(ExpressionSyntax constraint)
-    {
-        // Any negated constraint is not a pin of wording: Does.Not.Contain and Is.Not.* are skipped as a whole.
-        if (constraint.DescendantTokens().Any(token => token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == "Not"))
-        {
-            return 0;
-        }
-
-        var count = 0;
-        foreach (var invocation in constraint.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
-        {
-            if (!IsNamed(invocation.Expression, "Contain") || invocation.ArgumentList.Arguments.Count == 0)
-            {
-                continue;
-            }
-
-            if (TextLength(invocation.ArgumentList.Arguments[0].Expression) >= MinimumLiteralLength)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
     private static bool IsNamed(ExpressionSyntax expression, string name) => expression switch
     {
         MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText == name,
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText == name,
         _ => false,
     };
-
-    // A plain literal counts its decoded value; an interpolated string counts the text between its quotes with holes as written.
-    private static int TextLength(ExpressionSyntax argument) => argument switch
-    {
-        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression) => literal.Token.ValueText.Length,
-        InterpolatedStringExpressionSyntax interpolated => InterpolatedInnerText(interpolated).Length,
-        _ => 0,
-    };
-
-    private static string InterpolatedInnerText(InterpolatedStringExpressionSyntax interpolated)
-    {
-        var text = interpolated.ToString();
-        var open = text.IndexOf('"');
-        var close = text.LastIndexOf('"');
-        return close > open ? text[(open + 1)..close] : string.Empty;
-    }
 
     private static bool IsExempt(SyntaxNode node)
     {
@@ -365,7 +605,7 @@ public class MessageTextRatchetTests
             var split = line.LastIndexOf(" | ", StringComparison.Ordinal);
             if (split < 0 || !int.TryParse(line[(split + 3)..], out var count))
             {
-                throw new InvalidDataException("Malformed long-message-pin baseline line: " + line);
+                throw new InvalidDataException("Malformed message-text baseline line: " + line);
             }
 
             result[line[..split]] = count;
@@ -378,10 +618,12 @@ public class MessageTextRatchetTests
     {
         var lines = new List<string>
         {
-            "# Long message pins per test file (message-text ratchet baseline). Counts Assert.That(<message member>, Does.Contain(<35+ char literal>)).",
-            "# Growth fails: use ErrorAssert.Is(error, ToolErrorCode.X, \"<short fragment>\") instead of a sentence. A decrease passes with a warning.",
+            "# Message-text checks per test file (message-text ratchet baseline). Counted by MessageTextRatchetTests.",
+            "# The file name still says \"long\" although every message-text check counts, not only long literals; the name is kept.",
+            "# A check is an Assert.That reading a message member with a text matcher, a text matcher on a .Message, or an ErrorAssert.Is fragment.",
+            "# Growth fails: assert a code or a typed field instead of wording. A decrease passes with a warning.",
             "# Classes and methods marked [Category(\"MessageTextSubject\")] are not counted.",
-            "# Refresh after lowering pins: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run",
+            "# Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run",
             "# MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.",
             "# Line format: <File.cs> | <count> (file name, not path; equal names are summed)",
         };

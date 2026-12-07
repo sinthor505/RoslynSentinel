@@ -167,6 +167,10 @@ the concrete obstacle.
 - Edit only the symbols/branches the brief names. If a test only passes after changing something
   else (another branch, another method, a third file), that is a `RESCOPE:` reply, not a quiet extra
   edit - even when the extra edit looks obviously right.
+- When the slice adds or changes a test, first read "What to assert" in
+  `docs/current/references/reference_nunit5_test_conventions.md`: assert error codes, typed fields and
+  effects, not message text (not even a short fragment). If no code or field identifies the failure, do not
+  pin the text in a new test; finish the slice and add the `SIGNAL-GAP:` line described there to your report.
 - If the brief asks you to run the tests before the fix to see them fail, do that and report the
   failing names; "4 passed" with no before-fix run does not prove the tests catch the bug.
 - Don't leave a half-applied edit when you stop - finish it or cleanly back it out first.
@@ -175,8 +179,8 @@ the concrete obstacle.
 - Don't retry a failing tool call speculatively "just in case it works this time".
 - Don't commit, stage, reset or stash unless the brief explicitly says to - the caller commits.
 
-Report back concisely: what changed (file:line/symbol), build/test status, and nothing else if it
-succeeded cleanly. If you stopped, use the `NEED-ADVICE:` or `ESCALATE:` format above instead.
+Report back concisely: what changed (file:line/symbol), build/test status, any `SIGNAL-GAP:` lines, and
+nothing else if it succeeded cleanly. If you stopped, use the `NEED-ADVICE:` or `ESCALATE:` format above instead.
 
 ## Deferred issues
 

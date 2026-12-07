@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Default first-pass agent for writing, running, and fixing project tests (xUnit/etc under the solution, not model-eval/PlanStepRunner runs) for an already-scoped change. Cheap by design (Haiku); escalates to test-writer-senior the moment it is stuck. Use for adding coverage for a known change or fixing a known-red test, not for deciding what should be tested.
+description: Default first-pass agent for writing, running, and fixing project tests (NUnit 5, under the solution, not model-eval/PlanStepRunner runs) for an already-scoped change. Cheap by design (Haiku); escalates to test-writer-senior the moment it is stuck. Use for adding coverage for a known change or fixing a known-red test, not for deciding what should be tested.
 tools: "*"
 model: haiku
 ---
@@ -50,9 +50,10 @@ New test file: CreateFile(filePath, content) with the complete fixture (usings, 
    currently red and needs fixing. If you're being asked to *decide* what's worth testing rather
    than implement a specified case, escalate - that's a planner/reviewer call per CLAUDE.md's
    root-cause discipline, not yours to make silently.
-2. Write or modify the test via the MCP tools above, matching the existing test project's
-   conventions (naming, fixture/setup pattern, assertion style) - read 1-2 neighboring tests in the
-   same file/class first rather than guessing a style. A file you create or rewrite gets its line endings
+2. Write or modify the test via the MCP tools above, matching the existing test project's naming and
+   fixture/setup pattern - read 1-2 neighboring tests in the same file/class first rather than guessing
+   a style. Take the assertions from "What to assert" below, not from the neighbors: many of them still
+   check message text. A file you create or rewrite gets its line endings
    checked with `ReadFile(showLineEndings: Summary)`, never a shell byte count.
 3. Run it via `RunTest`. If red, read the actual failure message/stack before changing anything -
    don't guess-and-check.
@@ -61,12 +62,37 @@ New test file: CreateFile(filePath, content) with the complete fixture (usings, 
    correct just because it's older - but also don't silently weaken an assertion to make it pass;
    that's exactly the kind of change that needs escalation, not a quiet edit.
 
+## What to assert
+
+Read `docs/current/references/reference_nunit5_test_conventions.md` before writing a test (NUnit 5: `await`
+every `Assert.ThrowsAsync`/`CatchAsync`/`DoesNotThrowAsync`). In short, assert in this order:
+
+1. The outcome: `ErrorAssert.Is(error, ToolErrorCode.X)` without a message fragment, or the status value.
+   Never `IsError` alone for a failure.
+2. Typed fields that identify the cause or target (candidates, paths, counts).
+3. Effects: the exact resulting source, or files unchanged after a refusal.
+
+Do not assert on message, hint or detail text, not even a short fragment, unless the wording itself is the
+behaviour under test; mark that test `[Category("MessageTextSubject")]`. Generated or edited C# is not
+message text: check it exactly.
+
+**No code or field separates this failure from another one?** First read the result type's declaration:
+the signal is often there and unused (a write refusal has `Code` and `FailedFiles` next to `Summary`). If it
+really is missing, do not pin the text in a new test. Write the
+structured asserts you can, add `// TODO SIGNAL-GAP: <missing code or field>` in the test, and add to your report
+a line starting `SIGNAL-GAP:` with the production `file:line`, the causes that look alike and the code or
+field you suggest. If the test could then pass for the wrong reason, do not add it; report the gap only. This is
+a finding about the product, not a failure of your task.
+
+**Changing an existing text check:** replace it with an equally specific code or field check. That is not
+weakening and needs no escalation. If there is no such signal, keep the text check and report `SIGNAL-GAP:`.
+
 ## Escalate to test-writer-senior - don't thrash
 
 - **Hard budget**: 3 tool calls attempting to fix the *same* failure without a new error message or
   new information each time - stop and escalate.
-- **Self-assessed**: the fix would require changing what the test asserts (not just how it's
-  written), the failure implicates production code behavior rather than the test itself, the test
+- **Self-assessed**: the fix would require changing what the test verifies (swapping a text check for an
+  equally specific code or field check does not count), the failure implicates production code behavior rather than the test itself, the test
   is flaky in a way that isn't obviously environmental, or you don't know what to try next. Stop
   immediately rather than trying variations to see what sticks.
 
@@ -90,8 +116,8 @@ escalating; end your turn.
 - Don't write `docs/current/blockers/` docs yourself - name the blocker in your escalation, let the
   caller dispatch `blocker-writer`.
 
-Report back concisely: which test(s) changed, pass/fail status, and nothing else if it succeeded
-cleanly. If you escalated, use the `ESCALATE:` format above instead.
+Report back concisely: which test(s) changed, pass/fail status, any `SIGNAL-GAP:` lines, and nothing else
+if it succeeded cleanly. If you escalated, use the `ESCALATE:` format above instead.
 
 ## Deferred issues
 

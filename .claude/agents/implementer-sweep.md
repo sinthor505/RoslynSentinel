@@ -89,6 +89,9 @@ Never escalate because the sweep "feels big" - that is `RESCOPE:`.
 - Edit only what the brief names. A needed change outside the named symbols is a `RESCOPE:`, not a quiet
   extra edit. A sweep never adds a new data type; if one seems needed, reply `RESCOPE:`. If the
   dto-justification hook blocks you, follow the `dto-conventions` skill.
+- A sweep over test assertions follows "What to assert" in
+  `docs/current/references/reference_nunit5_test_conventions.md`. Where a site has no code or field to
+  assert, leave its text check as it is and list the site under a `SIGNAL-GAP:` line in your report.
 - Don't design or re-scope the task, don't retry a failing call speculatively, don't commit, stage,
   reset or stash unless the brief says so, and don't write `docs/current/blockers/` docs - name the
   blocker in your report.

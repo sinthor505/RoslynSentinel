@@ -73,7 +73,7 @@ Per-call recipe, facts table and refusals: [reference_split_folder_into_new_proj
 - Engine-direct tests that asserted text now applied on the tool side (one line-range test asserted `ErrorDetail`; it now asserts the `HunkSelection` hint).
 - Reflection "probe table covers every interface method" tests when an interface gains inherited members (`IGitReader : IRepoQuery`): `ProbeTable_CoversEveryIGitReaderMethod` in `GitReaderEnvironmentTests.cs:161` and `GitRelativeWorktreeTests.cs:186` (fixed in decf3ad8).
 - `ArchitectureDocFreshnessTests` (regenerate, never hand-edit `docs/generated/`).
-- New error text: `MessageTextRatchetTests` (`docs/known-long-message-pins.txt`; growth fails; assert with `ErrorAssert.Is` and a code plus a short fragment) and `ToolHintRatchetTests` (`docs/known-handwritten-tool-hints.txt`; build hints with `ToolCallHint.Next`/`Call`).
+- New error text: `MessageTextRatchetTests` (`docs/known-long-message-pins.txt`; growth fails; assert a code or typed field, see "What to assert" in `reference_nunit5_test_conventions.md`) and `ToolHintRatchetTests` (`docs/known-handwritten-tool-hints.txt`; build hints with `ToolCallHint.Next`/`Call`).
 - Why a full run matters: the first full run after batch B found 3 deterministic failures (the probe tables twice, one engine-direct test) that ten filtered runs of the pin classes had not touched. Filtered runs prove only the classes they name.
 
 ## Usage

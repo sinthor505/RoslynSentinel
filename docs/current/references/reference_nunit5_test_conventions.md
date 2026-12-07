@@ -31,6 +31,43 @@ changed to `await`). Sources: docs.nunit.org V5BreakingChanges / V5NewFeatures.
   do not add `using NUnit.Framework.Legacy;` (the repo has no remaining uses of it or `ClassicAssert`).
 - Targets are `net462`, `net8.0`, `net10.0` (no net6.0). Repo tests are `net10.0`.
 
+## What to assert
+
+Applies to every agent that adds or changes a test. Goal: no test depends on message wording unless the wording is
+the behaviour under test. A failure that can only be recognised by its prose is a product defect (callers cannot
+recognise it either), so report it instead of pinning the text.
+
+Assert, in this order:
+
+1. **Outcome.** A failure: `ErrorAssert.Is(error, ToolErrorCode.X)` (`RoslynSentinel.Tests/Support/ErrorAssert.cs`),
+   with the constant and without the message fragment argument. A success: the status or outcome value. `IsError` or
+   "an exception was thrown" alone is not enough for a failure; it passes when the call fails for the wrong reason.
+2. **Typed fields** that identify the cause or target: candidates, paths, line numbers, counts, `StructuredDetail`.
+3. **Effects.** The exact resulting source, or the files unchanged after a refusal.
+
+Message text is `Message`, `StatusMessage`, `Hint`, `Detail`, `Reason` and similar prose, in any form: `Does.Contain`,
+`Is.EqualTo`, a short fragment, or the `ErrorAssert.Is` fragment argument. Generated or edited C# and file content are
+not message text; exact checks on them are wanted.
+
+**Wording under test** (a message builder, a required next-call hint): assert the text and mark the test or fixture
+`[Category("MessageTextSubject")]`. Never use the category to get past `MessageTextRatchetTests`.
+A golden file of a complete response may contain message text: a rewording regenerates it and shows as a reviewed diff.
+
+**No suitable signal (`SIGNAL-GAP`).** When no code or field separates this failure from another one:
+
+- First read the members of the result type, inherited and computed ones included; the signal is often there and unused.
+  Example: a write refusal (`ApplyChangesResult`) has `Code` and `FailedFiles`, so matching "stale" in `Summary` is not needed.
+- Write the structured asserts that are possible, put `// TODO SIGNAL-GAP: <missing code or field>` in the test, and
+  report `SIGNAL-GAP:` with the production `file:line`, the causes that look alike, and the suggested signal. Suggest a
+  typed field when the difference is data (a name, a path, a count); a new code only when a caller would react differently.
+- If the test could then pass for the wrong reason, do not add it; report the gap and the missing test.
+- The dispatcher handles the report: `dispatch-implementer` skill, "Replies and what to do with them".
+
+**Existing text checks.** Copy a neighbouring test's naming and setup, not its text checks. When a change breaks a text
+check, replace it with an equally specific code or field check, not with the new wording. That is not weakening the
+test. With no equally specific signal, keep the text check (updated to the new wording) and report the `SIGNAL-GAP:`;
+never drop it without a replacement. Leave text checks the task does not touch.
+
 ## Process-wide writes
 
 Test assemblies with `[assembly: Parallelizable]` run fixtures side by side, so prefer passing a setting in (DI or a

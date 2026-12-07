@@ -90,6 +90,9 @@ Implementers never run tests; dispatchers run them in the background so no slice
 - **Code and its tests in one dispatch** when the test file fits in the tier's `Files:` limit: list the
   test file and name the tests to add/invert in `Symbols:`. A separate `test-writer` dispatch only when
   the tests would exceed the limit or need new fixture design.
+- **Name the signal, not the wording.** For each failure test, give the expected `ToolErrorCode` or typed
+  field in the brief, never a message fragment. Rule: "What to assert" in
+  `docs/current/references/reference_nunit5_test_conventions.md`. If you cannot name one, the slice needs a signal first.
 - **Pipeline a separate test dispatch.** Once slice N is committed, pair its `test-writer` with the next
   independent implementation slice N+1 (the test project and the source project are disjoint, preferably
   different projects), not one after the other. Condition: N+1 does not change the behaviour N's tests
@@ -167,6 +170,13 @@ Put two more lines in the brief:
 | `NEED-ADVICE:` | blocked | send to `implementer-advisor`, resume the same agent with the answer |
 | `TOOL-GAP:` | no tool does this as one semantic step | record it (see below), then dispatch whatever staged slice is possible |
 | `ESCALATE:` | design decision or tool defect | `implementer-senior` (tool defect: blocker workflow) |
+| `SIGNAL-GAP:` (line in a report, also from `test-writer`) | a failure has no code or typed field a test can assert | see below; not a failure of the dispatch |
+
+**`SIGNAL-GAP:` handling.** Check the claim against `ToolErrorCode` and the result type first. If an existing
+code fits or the missing field is a small additive change, dispatch it in the same batch, then the test that
+asserts it. A new `ToolErrorCode`, a wire-shape change or anything that needs design: append one
+`docs/current/INBOX.md` line starting `SIGNAL-GAP` with the production `file:line` and the suggested signal,
+and continue. Never answer a gap by telling the agent to pin the message text.
 
 **`TOOL-GAP:` handling.** Do not let the agent do it by hand and do not do it by hand yourself. Record
 the gap as a one-line `docs/current/TODO.md` item, or a proposal doc if the fix needs design, quoting
