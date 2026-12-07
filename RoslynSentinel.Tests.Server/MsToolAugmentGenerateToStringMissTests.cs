@@ -6,8 +6,8 @@ namespace RoslynSentinel.Tests.Server;
 /// Lookup misses of MsToolAugmentEngine.GenerateToStringSafeAsync reached through CodeTransformTools.Generate(generate_to_string_safe)
 /// (plan_not_found_error_orientation Step 5e slice 4): the type miss (a near name gives the ranked retry, no near name gives the
 /// no-similar-name fact and a GetFileOutline option) and the file miss of the shared ReadSourceAsync (a near file gives the candidate list,
-/// no near file gives the no-similar-name fact). The type miss comes back as the failed MsAugmentResult the tool returns as its payload
-/// (see the TODO at the call in CodeTransformTools); the file miss is a thrown ToolNotFoundException the tool maps to a NotFound error.
+/// no near file gives the no-similar-name fact). The type miss comes back as a NotFound error (ErrorData);
+/// the file miss is a thrown ToolNotFoundException the tool maps to a NotFound error.
 /// Neither writes: the tool never writes for this kind, and no transform result carries new text.
 /// </summary>
 [TestFixture]
@@ -30,15 +30,13 @@ public class MsToolAugmentGenerateToStringMissTests : CodeTransformMissFixtureBa
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    // The failed MsAugmentResult the tool returns as its payload: NotFound code, no new text.
+    // The type miss is the NotFound error of the tool: no success payload, no generated text.
     private static string AssertFailedResult(SentinelCallToolResult<object> result)
     {
-        Assert.That(result.SuccessData, Is.TypeOf<MsAugmentResult>());
-        var failed = (MsAugmentResult)result.SuccessData!;
-        Assert.That(failed.IsError, Is.True);
-        Assert.That(failed.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(failed.UpdatedContent, Is.Null, "nothing was generated or written");
-        return failed.Error!;
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.SuccessData, Is.Null, "nothing was generated or written");
+        return result.ErrorData!.Message;
     }
 
     [Test]

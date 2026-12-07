@@ -631,7 +631,7 @@ public class MsToolAugmentEngine
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
             if (apply.IsError)
             {
-                return new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: apply.Summary, ErrorCode: apply.RefusalCode ?? ToolErrorCode.Exception);
+                return new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: apply.Summary, ErrorCode: apply.Code!);
             }
         }
 
