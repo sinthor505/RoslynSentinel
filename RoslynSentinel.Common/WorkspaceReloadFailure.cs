@@ -49,9 +49,17 @@ public static class WorkspaceReloadCause
 {
     private const int MaxLength = 200;
 
-    // TODO: the match stops at whitespace, so a path with spaces (C:\Program Files\...) keeps its folders after the first space
+    // Four alternatives, tried in order: single-quoted path, double-quoted path, Windows drive or UNC path,
+    // Unix path. Folder segments may contain spaces; an unquoted path ends at whitespace.
     private static readonly Regex PathPattern = new(
-        @"(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s""'<>|]*|\\\\[^\s""'<>|]+|(?<![\w.])/[^\s""'<>|/]+/[^\s""'<>|]*",
+        // 1. Single-quoted: the path runs to the closing quote; a bare leading "/" needs a second segment.
+        @"(?<=')(?:[A-Za-z]:[\\/]|\\\\|/(?=[^\r\n""'<>|/]+/))[^\r\n""<>|]*?(?='(?![\w\\/]))" + "|" +
+        // 2. Double-quoted: the path runs to the closing quote; a bare leading "/" needs a second segment.
+        @"(?<="")(?:[A-Za-z]:[\\/]|\\\\|/(?=[^\r\n""'<>|/]+/))[^\r\n""<>|]*(?="")" + "|" +
+        // 3. Windows drive or UNC path: folder segments may contain spaces, the last segment stops at whitespace.
+        @"(?<![A-Za-z0-9])(?:[A-Za-z]:[\\/]|\\\\)(?:[^\\/\r\n""<>|:]*[^\\/\r\n""<>|: ][\\/])*[^\s""'<>|]*" + "|" +
+        // 4. Unix path with at least two segments: folder segments may contain spaces.
+        @"(?<![\w.])/[^\s""'<>|/]+/(?:[^\\/\r\n""<>|:]*[^\\/\r\n""<>|: ]/)*[^\s""'<>|]*",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex WhitespaceRun = new(@"\s+", RegexOptions.CultureInvariant);

@@ -25,6 +25,13 @@ public class WorkspaceReloadFailureTests
     [TestCase(null, "unknown")]
     [TestCase("", "unknown")]
     [TestCase("   \t  ", "unknown")]
+    [TestCase(@"C:\Program Files\My App\Foo.dll", "Foo.dll")]
+    [TestCase(@"Could not find file 'C:\Users\x y\My Project\Foo.cs'.", "Could not find file 'Foo.cs'.")]
+    [TestCase(@"\\server\share name\dir\Foo.cs", "Foo.cs")]
+    [TestCase("/home/u/my src/Foo.sln", "Foo.sln")]
+    [TestCase(@"Access to the path 'C:\Users\O'Brien\proj\Foo.cs' is denied.", "Access to the path 'Foo.cs' is denied.")]
+    [TestCase(@"C:\a b\Foo.cs was not found", "Foo.cs was not found")]
+    [TestCase("'/' expected", "'/' expected")]
     public void Sanitize_String_ReturnsExpectedCause(string? input, string expected)
     {
         Assert.That(WorkspaceReloadCause.Sanitize(input), Is.EqualTo(expected));
