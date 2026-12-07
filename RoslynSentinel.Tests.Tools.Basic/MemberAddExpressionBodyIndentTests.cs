@@ -29,7 +29,7 @@ public class MemberAddExpressionBodyIndentTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Fixture(alpha, "", beta)));
         var engine = TestEngines.MemberEditEngine(workspace.Manager);
 
-        var result = await engine.AddMemberAsync(workspace.PathOf(FixtureRelativePath), "ExprBodyTarget", "public int X() =>\r\n        1 + 2;");
+        var result = await engine.AddMembersAsync(workspace.PathOf(FixtureRelativePath), "ExprBodyTarget", "public int X() =>\r\n        1 + 2;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
         Assert.That(result.UpdatedText, Is.EqualTo(Fixture(alpha, "", beta, "", "    public int X() =>\r\n        1 + 2;")));

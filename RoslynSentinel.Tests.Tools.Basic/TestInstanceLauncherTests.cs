@@ -501,6 +501,8 @@ public class TestInstanceLauncherTests
             Assert.That(stopped.Single().Pid, Is.EqualTo(launched.Pid));
             Assert.That(IsProcessGone(launched.Pid), Is.True, "stopped test instance must not be running");
             Assert.That(launcher.List(), Is.Empty);
+            Assert.That(Directory.Exists(Path.Combine(launched.WorkingDir, "server")), Is.False, "the copied server folder is deleted on stop");
+            Assert.That(Directory.Exists(outputDirectory), Is.True, "the source build output is never deleted");
             pid = null;
         }
         finally

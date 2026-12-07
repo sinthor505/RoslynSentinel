@@ -222,7 +222,11 @@ public class SemanticRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var sourceText = await document.GetTextAsync(cancellationToken);
-        // TODO: a line range outside the file throws ArgumentOutOfRangeException from the line lookup on the next line; state the file's line count there too
+        if (startLine < 1 || endLine > sourceText.Lines.Count || endLine < startLine)
+        {
+            throw new ToolInvalidArgumentException($"Lines {startLine}-{endLine} are not a line range of '{filePath}', which has {sourceText.Lines.Count} line(s). startLine and endLine are 1-based and endLine is not before startLine.");
+        }
+
         var span = Microsoft.CodeAnalysis.Text.TextSpan.FromBounds(sourceText.Lines[startLine - 1].Start, sourceText.Lines[endLine - 1].End);
 
         var nodes = root?.DescendantNodes(span).Where(n => n is StatementSyntax && n.Parent is BlockSyntax).Cast<StatementSyntax>().ToList();

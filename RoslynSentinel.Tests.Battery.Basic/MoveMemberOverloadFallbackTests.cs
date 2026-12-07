@@ -260,7 +260,7 @@ public class MoveMemberOverloadFallbackTests
     {
         var (workspace, engine, callerText) = WideningFixture(TargetField, "        return a.Save(1);");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(() => MoveAsync(workspace, engine, ["Save(int)"], autoResolveCallSites: false));
+        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => MoveAsync(workspace, engine, ["Save(int)"], autoResolveCallSites: false));
 
         AssertNothingWritten(workspace, callerText);
     }

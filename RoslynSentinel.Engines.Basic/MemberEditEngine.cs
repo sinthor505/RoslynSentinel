@@ -49,7 +49,7 @@ public class MemberEditEngine
 
         if (container is not TypeDeclarationSyntax typeDecl)
         {
-            // Fallback: append (also covers enum containers, which AddMemberAsync rejects loudly
+            // Fallback: append (also covers enum containers, which AddMembersAsync rejects loudly
             // rather than silently no-op'ing - see docs/current/issue_member_add_silent_persistence.md).
             return await AddMembersAsync(filePath, containerName, newMemberSource, null, null, null, cancellationToken);
         }
@@ -96,7 +96,7 @@ public class MemberEditEngine
 
         if (container is not TypeDeclarationSyntax typeDecl)
         {
-            // Fallback: append (also covers enum containers, which AddMemberAsync rejects loudly
+            // Fallback: append (also covers enum containers, which AddMembersAsync rejects loudly
             // rather than silently no-op'ing - see docs/current/issue_member_add_silent_persistence.md).
             return await AddMembersAsync(filePath, containerName, newMemberSource, null, null, null, cancellationToken);
         }
@@ -160,7 +160,6 @@ public class MemberEditEngine
             candidates);
     }
 
-    // TODO: drop RequireSingleDeclaration once the typed callers move to AddMembersAsync
     /// <summary>Guard for the typed callers AddFieldAsync/AddPropertyAsync, which keep accepting exactly one declaration.</summary>
     private static void RequireSingleDeclaration(string source)
     {
@@ -182,7 +181,7 @@ public class MemberEditEngine
 
             var constSource = $"{accessibility} const {fieldType} {fieldName} = {initializer};";
             RequireSingleDeclaration(constSource);
-            return await AddMemberAsync(filePath, containerName, constSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            return await AddMembersAsync(filePath, containerName, constSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
         }
 
         var parts = new System.Text.StringBuilder();
@@ -206,7 +205,7 @@ public class MemberEditEngine
         parts.Append(';');
         var source = parts.ToString();
         RequireSingleDeclaration(source);
-        return await AddMemberAsync(filePath, containerName, source, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        return await AddMembersAsync(filePath, containerName, source, contextSnippet, lineBefore, lineAfter, cancellationToken);
     }
 
     public async Task<DocumentEditResult> SortMembersAsync(FilePathWrapper filePath, string containerName, CancellationToken cancellationToken = default)
@@ -263,7 +262,7 @@ public class MemberEditEngine
         var setter = hasSetter ? (isInit ? " init;" : " set;") : "";
         var source = $"{accessibility} {propertyType} {propertyName} {{ get;{setter} }}";
         RequireSingleDeclaration(source);
-        return await AddMemberAsync(filePath, containerName, source, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        return await AddMembersAsync(filePath, containerName, source, contextSnippet, lineBefore, lineAfter, cancellationToken);
     }
 
     /// <summary>
@@ -338,7 +337,6 @@ public class MemberEditEngine
         // Must run before the ContainsDiagnostics check below: a multi-member source always has
         // parse diagnostics (the 2nd declaration is skipped-token trivia on the 1st), so checking
         // diagnostics first misreported it as "not a valid member declaration".
-        // TODO: the tool layer (Step 6) still calls this single-declaration path; ReplaceMemberWithAdditionsAsync takes N declarations when exactly one matches the target by name and kind
         var multipleMembersIssue = MemberSnippetParser.DetectMultipleMemberDeclarations(newSource, "replace", memberName);
         if (multipleMembersIssue != null)
         {
@@ -574,12 +572,6 @@ public class MemberEditEngine
         return SyntaxFactory.TriviaList(oldLeading.Take(keepCount).Concat(newLeading.Skip(newDocStart)));
     }
 
-    // TODO: fold the AddMemberAsync wrapper into callers once TypedMember callers move to AddMembersAsync
-    public Task<DocumentEditResult> AddMemberAsync(FilePathWrapper filePath, string containerName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
-    {
-        return AddMembersAsync(filePath, containerName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
-    }
-
     /// <summary>Adds one or more member declarations in one write: all new members are inserted together and bound-checked once.</summary>
     public async Task<DocumentEditResult> AddMembersAsync(FilePathWrapper filePath, string containerName, string newMemberSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
@@ -636,7 +628,7 @@ public class MemberEditEngine
 
     /// <summary>
     /// Adds a brand-new top-level type declaration (enum/class/record/struct/interface) to a file,
-    /// for the case AddMemberAsync can't handle: there is no existing BaseTypeDeclarationSyntax to
+    /// for the case AddMembersAsync can't handle: there is no existing BaseTypeDeclarationSyntax to
     /// target because the type being added doesn't exist yet. It resolves to the file's namespace
     /// (NamespaceDeclarationSyntax or FileScopedNamespaceDeclarationSyntax) when namespaceName is
     /// null and exactly one namespace is present, or to the CompilationUnitSyntax itself for a file

@@ -21,7 +21,8 @@ public class ErrorPolicyKindRatchetTests
     // Exactly the number of kind sites CollectKindSites finds in ScannedProjects (measured 196 at HEAD 121e33c1 by running this class with the floor raised
     // and reading the count from the assertion message). Lower it only with a deliberate site removal; a drop means the scan stopped matching throw sites.
     // 196 -> 194: the two "Solution path not found" throws became ToolPreconditionException (no missing-target kind).
-    private const int MinimumKindSites = 194;
+    // 194 -> 189: five refusals that are not lookup misses became ToolTargetIneligibleException or SnippetLookup.ResolveOrThrow (MemberMove, ProjectStructure, SyntaxUpgrade).
+    private const int MinimumKindSites = 189;
     private const string FactoryType = "MemberRefactoringNotFound";
     private const string FactoryFile = "RoslynSentinel.Engines.Basic/MemberRefactoringNotFound.cs";
 

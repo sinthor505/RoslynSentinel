@@ -32,8 +32,7 @@ public class SolutionStructureEngine
         var fileDir = Path.GetDirectoryName(filePath);
         if (projectDir == null || fileDir == null || !fileDir.StartsWith(projectDir))
         {
-            // TODO: not a lookup miss (the file resolved, a precondition failed): reclassify as ToolTargetIneligibleException so the error code is not NotFound
-            throw new ToolNotFoundException($"File '{filePath}' is outside the project directory, so its namespace cannot be checked. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project of this file.", MissingTargetKinds.Document, filePath);
+            throw new ToolTargetIneligibleException($"File '{filePath}' is outside the project directory, so its namespace cannot be checked. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project of this file.");
         }
 
         var relativePath = fileDir.Substring(projectDir.Length).Trim(Path.DirectorySeparatorChar);
@@ -71,8 +70,7 @@ public class SolutionStructureEngine
         var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
         if (nsNode == null)
         {
-            // TODO: zero-result, not a lookup miss: the file resolved and simply declares no namespace; reclassify as ToolTargetIneligibleException so the error code is not NotFound
-            throw new ToolNotFoundException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a namespace.", MissingTargetKinds.Namespace);
+            throw new ToolTargetIneligibleException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a namespace.");
         }
 
         var ns = nsNode.Name.ToString();
@@ -82,8 +80,7 @@ public class SolutionStructureEngine
         if (projectDir == null)
         {
             // TODO: names ListAll unconditionally: its only caller is the PreviewMoveFileToNamespaceFolder tool, which is not on the lean ModelEval surface (plan_modeleval_lean_tool_surface Step 2c); make it surface-aware if that changes
-            // TODO: not a lookup miss (the project resolved but has no directory on disk): reclassify as ToolTargetIneligibleException so the error code is not NotFound
-            throw new ToolNotFoundException($"Project directory not found for '{filePath}'. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project.", MissingTargetKinds.Project);
+            throw new ToolTargetIneligibleException($"Project directory not found for '{filePath}'. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project.");
         }
 
         // Strip the default namespace from the beginning of the file's namespace

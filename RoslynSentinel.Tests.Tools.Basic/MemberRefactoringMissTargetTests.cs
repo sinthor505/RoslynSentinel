@@ -280,4 +280,16 @@ public sealed class MemberRefactoringMissTargetTests
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A no-op edit must not write the file.");
     }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task ModifyBaseTypeRemove_BaseListWithoutTheName_ReportsTheMissAndWritesNothingAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, "public interface IPriced { }\r\npublic class PricedHolder : IPriced { }\r\n"));
+        var before = workspace.ReadText(FileName);
+        var result = await StructuralTools(workspace).ModifyBaseTypeTool(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "PricedHolder", baseTypeName: "IDisposable", action: AddRemoveAction.remove);
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.StatusMessage ?? string.Empty, Does.Contain("Base type 'IDisposable' was not found in the base list of 'PricedHolder'."));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A no-op edit must not write the file.");
+    }
 }

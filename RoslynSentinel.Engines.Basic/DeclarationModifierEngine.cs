@@ -180,7 +180,7 @@ public class DeclarationModifierEngine
     }
 
     /// <summary>
-    /// Enum equivalent of AddMemberAsync/InsertMemberAfterAsync/InsertMemberBeforeAsync -> enums can't
+    /// Enum equivalent of AddMembersAsync/InsertMemberAfterAsync/InsertMemberBeforeAsync -> enums can't
     /// use those (EnumMemberDeclarationSyntax isn't a MemberDeclarationSyntax, and enum bodies use
     /// comma-separated syntax, not the member grammar SyntaxFactory.ParseMemberDeclaration expects).
     /// <paramref name="newMemberToken"/> is a single "Name" or "Name=IntValue" token, matching one
@@ -968,8 +968,18 @@ public class DeclarationModifierEngine
             };
         }
 
-        // TODO: a base list that exists but names nothing matching baseTypeName falls through to Modified with unchanged text; return MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container) as AlreadyInTargetState so a near name gets its Did-you-mean retry.
         var remaining = container.BaseList.Types.Where(t => !t.ToString().Contains(baseTypeName)).ToList();
+        if (remaining.Count == container.BaseList.Types.Count)
+        {
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.AlreadyInTargetState,
+                FilePath = filePath,
+                Message = MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container),
+                UpdatedText = root.ToFullString()
+            };
+        }
+
         var newContainer = remaining.Count == 0 ? container.WithBaseList(null) : container.WithBaseList(container.BaseList.WithTypes(SyntaxFactory.SeparatedList(remaining)));
         return new DocumentEditResult
         {

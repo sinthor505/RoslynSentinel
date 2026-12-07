@@ -271,7 +271,7 @@ public static class MemberSelection
 
     // Not-found guidance: a 'Did you mean' per missing entry plus one prefilled retry; with no similar name for any
     // missing entry, the no-match fact (and where the member does not exist) instead.
-    private static string BuildNotFoundHints(string[] memberNames, IReadOnlyList<string> missing, List<MemberDeclarationSyntax> members, string className, string toolName)
+    private static string BuildNotFoundHints(string[] memberNames, IReadOnlyList<string> missing, List<MemberDeclarationSyntax> members, string className, string toolName, string? filePath)
     {
         var names = members.SelectMany(m => DeclaredNames(m)).Distinct(StringComparer.Ordinal).ToList();
         var topByEntry = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -288,7 +288,10 @@ public static class MemberSelection
 
         if (topByEntry.Count == 0)
         {
-            return $" No member of class '{className}' has a similar name to [{string.Join(", ", missing)}]. " + SpeculativeAdvice.Resolve($"A requested member that is not in the found list (and the class is not partial) does not exist in '{className}'.");
+            var outline = string.IsNullOrEmpty(filePath)
+                ? string.Empty
+                : $" {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} lists the members of the file.";
+            return $" No member of class '{className}' has a similar name to [{string.Join(", ", missing)}]. " + SpeculativeAdvice.Resolve($"A requested member that is not in the found list (and the class is not partial) does not exist in '{className}'.") + outline;
         }
 
         var retryNames = memberNames.Select(n => topByEntry.TryGetValue(n, out var top) ? top : n).Distinct(StringComparer.Ordinal);
@@ -304,7 +307,7 @@ public static class MemberSelection
     /// toolName and verb only word the errors (the retry hint's tool and the action); MoveMember is the default,
     /// ExtractMembers passes ("ExtractMembers", "extract") and its own method/property subset of the class members.
     /// </summary>
-    public static List<MemberDeclarationSyntax> SelectMembers(IEnumerable<MemberDeclarationSyntax> classMembers, string[] memberNames, string className, string toolName = "MoveMember", string verb = "move")
+    public static List<MemberDeclarationSyntax> SelectMembers(IEnumerable<MemberDeclarationSyntax> classMembers, string[] memberNames, string className, string toolName = "MoveMember", string verb = "move", string? filePath = null)
     {
         var members = classMembers.ToList();
         var overloaded = FindOverloadedNames(members, memberNames);
@@ -337,8 +340,7 @@ public static class MemberSelection
         var result = members.Where(selected.Contains).ToList();
         if (result.Count == 0)
         {
-            // TODO: no filePath reaches SelectMembers, so the no-candidate case cannot prefill GetFileOutline(filePath)
-            throw new ToolNotFoundException($"None of the requested member(s) [{string.Join(", ", memberNames)}] were found in class '{className}' (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]).{BuildNotFoundHints(memberNames, missing, members, className, toolName)}", MissingTargetKinds.Member);
+            throw new ToolNotFoundException($"None of the requested member(s) [{string.Join(", ", memberNames)}] were found in class '{className}' (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]).{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
         }
 
         // A requested entry that matches no member in this file is otherwise dropped silently while the rest moves (e.g. the
@@ -346,8 +348,7 @@ public static class MemberSelection
         // so the caller can copy one.
         if (missing.Count > 0)
         {
-            // TODO: no filePath reaches SelectMembers, so the no-candidate case cannot prefill GetFileOutline(filePath)
-            throw new ToolNotFoundException($"Requested member(s) [{string.Join(", ", missing)}] were not found in class '{className}' in this file (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]). Nothing was {PastTense(verb)}. If the class is partial, the member may be declared in another part; pass that file's path.{BuildNotFoundHints(memberNames, missing, members, className, toolName)}", MissingTargetKinds.Member);
+            throw new ToolNotFoundException($"Requested member(s) [{string.Join(", ", missing)}] were not found in class '{className}' in this file (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]). Nothing was {PastTense(verb)}. If the class is partial, the member may be declared in another part; pass that file's path.{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
         }
 
         return result;

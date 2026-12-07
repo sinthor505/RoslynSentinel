@@ -63,7 +63,7 @@ public class AddMemberCallBindingTests
             "}");
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMemberAsync("T.cs", "T", "public void Save(int v) { }"));
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "T", "public void Save(int v) { }"));
 
         Assert.That(error!.Message, Does.Contain("Save(1)"), "The refusal quotes the existing call");
         Assert.That(error.Message, Does.Contain("T.cs:"), "The site is reported with its file and line");
@@ -116,7 +116,7 @@ public class AddMemberCallBindingTests
             "}");
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMemberAsync("T.cs", "T", "public void Save(int v) { }"));
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "T", "public void Save(int v) { }"));
 
         Assert.That(error!.Message, Does.Contain("Save(1)"), "The refusal quotes the extension call that the instance member would capture");
         Assert.That(error.Message, Does.Contain("T.cs:"), "The site is reported with its file and line");
@@ -138,7 +138,7 @@ public class AddMemberCallBindingTests
             "    }",
             "}")));
 
-        var result = await _memberEditEngine.AddMemberAsync("T.cs", "T", "public void Save(string s) { }");
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", "public void Save(string s) { }");
 
         Assert.That(result.UpdatedText, Does.Contain("public void Save(string s) { }"), "The overload is added");
         Assert.That(result.UpdatedText, Does.Contain("public void Save(long v) { }"), "The existing overload is kept");
@@ -156,7 +156,7 @@ public class AddMemberCallBindingTests
             "    public string Name => nameof(Save);",
             "}")));
 
-        var result = await _memberEditEngine.AddMemberAsync("T.cs", "T", "public void Save(string s) { }");
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", "public void Save(string s) { }");
 
         Assert.That(result.UpdatedText, Does.Contain("public void Save(string s) { }"), "The overload is added");
         Assert.That(result.UpdatedText, Does.Contain("nameof(Save)"), "The nameof stays as written");
@@ -186,7 +186,7 @@ public class AddMemberCallBindingTests
             "    public void Run() { }",
             "}")));
 
-        var result = await _memberEditEngine.AddMemberAsync("T.cs", "T", "public void Uniquely() { }");
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", "public void Uniquely() { }");
 
         Assert.That(result.UpdatedText, Does.Contain("public void Uniquely() { }"), "The method is added");
     }
@@ -237,7 +237,7 @@ public class AddMemberCallBindingTests
             "}");
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMemberAsync("T.cs", "Derived", "public int Count => 0;"));
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "Derived", "public int Count => 0;"));
 
         Assert.That(error!.Message, Does.Contain("'Count'"), "The refusal names the property");
         Assert.That(error.Message, Does.Contain("T.cs:"), "The site is reported with its file and line");
@@ -254,7 +254,7 @@ public class AddMemberCallBindingTests
             "    public void Run() { }",
             "}")));
 
-        var result = await _memberEditEngine.AddMemberAsync("T.cs", "T", "public int Total { get; set; }");
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "T", "public int Total { get; set; }");
 
         Assert.That(result.UpdatedText, Does.Contain("public int Total { get; set; }"), "The property is added");
     }
@@ -282,7 +282,7 @@ public class AddMemberCallBindingTests
             "}");
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMemberAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
 
         AssertConstructorRefusal(error!, "new CtorRb(\"x\")", "CtorRb(object)", "CtorRb(string)");
         Assert.That(await CurrentTextAsync("T.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
@@ -303,7 +303,7 @@ public class AddMemberCallBindingTests
             "}");
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMemberAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
 
         AssertConstructorRefusal(error!, "new(\"x\")", "CtorRb(object)", "CtorRb(string)");
         Assert.That(await CurrentTextAsync("T.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
@@ -320,7 +320,7 @@ public class AddMemberCallBindingTests
             "}");
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMemberAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
 
         AssertConstructorRefusal(error!, "this(\"x\")", "CtorRb(object)", "CtorRb(string)");
         Assert.That(await CurrentTextAsync("T.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
@@ -340,7 +340,7 @@ public class AddMemberCallBindingTests
             "}");
         SetFiles(("T.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMemberAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
+        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("T.cs", "CtorRb", "public CtorRb(string s) { }"));
 
         AssertConstructorRefusal(error!, "base(\"x\")", "CtorRb(object)", "CtorRb(string)");
         Assert.That(await CurrentTextAsync("T.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
@@ -361,7 +361,7 @@ public class AddMemberCallBindingTests
             "    public Derived() : base(\"z\") { }",
             "}")));
 
-        var result = await _memberEditEngine.AddMemberAsync("T.cs", "CtorRb", "public CtorRb(int a, int b) { }");
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "CtorRb", "public CtorRb(int a, int b) { }");
 
         Assert.That(result.UpdatedText, Does.Contain("public CtorRb(int a, int b) { }"), "The constructor is added");
         Assert.That(result.UpdatedText, Does.Contain("new CtorRb(\"y\")"), "The existing creation is untouched");
@@ -378,7 +378,7 @@ public class AddMemberCallBindingTests
             "}")));
 
         // new CtorRb(1) binds CtorRb(object) both before and after: CtorRb(string) does not accept an int.
-        var result = await _memberEditEngine.AddMemberAsync("T.cs", "CtorRb", "public CtorRb(string s) { }");
+        var result = await _memberEditEngine.AddMembersAsync("T.cs", "CtorRb", "public CtorRb(string s) { }");
 
         Assert.That(result.UpdatedText, Does.Contain("public CtorRb(string s) { }"), "The constructor is added");
     }

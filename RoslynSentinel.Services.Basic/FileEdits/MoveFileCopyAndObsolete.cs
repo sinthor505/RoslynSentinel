@@ -75,7 +75,7 @@ internal static class MoveFileCopyAndObsolete
             cancellationToken: cancellationToken,
             verbatim: true,
             preValidatedAgainst: solution,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, isToolActive: activeToolSurface is null ? null : activeToolSurface.IsCallable),
+            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: activeToolSurface is null ? null : activeToolSurface.IsCallable),
             describeEditImpact: EditImpactGate.Describer(workspaceManager, changes, activeToolSurface));
 
         if (apply.Error is { } error)

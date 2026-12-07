@@ -100,14 +100,9 @@ public class SyntaxUpgradeEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var text = await document.GetTextAsync(cancellationToken);
-        var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError) ? snippetMatch.Start : -1;
-        if (pos < 0)
-        {
-            // TODO: the snippet family wraps ambiguous and no-match outcomes alike as NotFound with SnippetLookup's text; the snippet-sweep slice owns this site.
-            throw new ToolNotFoundException($"{snippetError}", MissingTargetKinds.Snippet, contextSnippet);
-        }
+        var snippetMatch = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
 
-        var node = root?.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, snippetMatch!.Length))
+        var node = root?.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(snippetMatch.Start, snippetMatch.Length))
             .DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault(l => l.IsKind(SyntaxKind.StringLiteralExpression));
 
         if (node != null)

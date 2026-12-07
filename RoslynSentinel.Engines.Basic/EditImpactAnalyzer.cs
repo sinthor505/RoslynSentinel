@@ -530,13 +530,13 @@ public static class EditImpactAnalyzer
         IReadOnlyDictionary<string, IReadOnlyList<TextSpan>>? editedRegions)
     {
         var path = diagnostic.FilePath.ToString();
-        var edited = editedPaths.FirstOrDefault(e => SameFile(e, path));
+        var edited = editedPaths.FirstOrDefault(e => ValidateAndApplyHelper.IsSameFilePath(e, path));
         if (edited is null)
         {
             return true;
         }
 
-        if (editedRegions is null || editedRegions.FirstOrDefault(kv => SameFile(kv.Key, path)).Value is not { } regions
+        if (editedRegions is null || editedRegions.FirstOrDefault(kv => ValidateAndApplyHelper.IsSameFilePath(kv.Key, path)).Value is not { } regions
             || !candidateTexts.TryGetValue(edited, out var candidateText) || candidateText is null)
         {
             return false;
@@ -948,7 +948,7 @@ public static class EditImpactAnalyzer
         }
 
         var path = diagnostic.FilePath.ToString();
-        var match = unchangedTexts.FirstOrDefault(kv => SameFile(kv.Key, path));
+        var match = unchangedTexts.FirstOrDefault(kv => ValidateAndApplyHelper.IsSameFilePath(kv.Key, path));
         if (match.Value is null)
         {
             return null;
@@ -969,27 +969,6 @@ public static class EditImpactAnalyzer
         }
 
         return null;
-    }
-
-    // TODO: unify with the SameFile local in ValidateAndApplyHelper.DescribeUntouchedFileErrors once that file is free
-    private static bool SameFile(string a, string b)
-    {
-        a = a.Trim().Replace('/', '\\');
-        b = b.Trim().Replace('/', '\\');
-        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        bool aRooted = Path.IsPathRooted(a);
-        bool bRooted = Path.IsPathRooted(b);
-        if (aRooted != bRooted)
-        {
-            var (absolute, relative) = aRooted ? (a, b) : (b, a);
-            return absolute.EndsWith("\\" + relative, StringComparison.OrdinalIgnoreCase);
-        }
-
-        return false;
     }
 
     /// <summary>

@@ -130,7 +130,6 @@ public sealed class TestInstanceLauncher
     {
         var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
         var workingDirectory = CreateInstanceWorkingDirectory(solutionDirectory);
-        // TODO: delete <workingDirectory>\server when the instance is stopped (KillHandle/Stop); today the copy stays until the instances dir is swept.
         var copiedDirectory = CopyServerOutput(serverOutputDirectory, workingDirectory);
         var (fileName, firstArgument, exePath) = ResolveExecutable(copiedDirectory);
         var stdoutPath = Path.Combine(workingDirectory, "stdout.txt");
@@ -177,7 +176,9 @@ public sealed class TestInstanceLauncher
         process.ErrorDataReceived += (_, e) => stderr.Add(e.Data);
         process.Exited += (_, _) => exited.TrySetResult(true);
 
-        var handle = new TestInstanceHandle(process, stdout, stderr);
+        // CopyServerOutput returns the SOURCE folder when the source is missing; only the copy under the instance folder is ever deleted.
+        var isCopy = string.Equals(copiedDirectory, Path.Combine(workingDirectory, "server"), StringComparison.OrdinalIgnoreCase);
+        var handle = new TestInstanceHandle(process, stdout, stderr) { CopiedServerDirectory = isCopy ? copiedDirectory : null };
         var registered = false;
         try
         {
@@ -516,6 +517,25 @@ public sealed class TestInstanceLauncher
         }
 
         handle.Dispose();
+        DeleteCopiedServer(handle.CopiedServerDirectory);
+    }
+
+    // Best effort: a file still locked by a process that did not exit stays until the instances folder is swept.
+    private static void DeleteCopiedServer(string? copiedDirectory)
+    {
+        if (copiedDirectory is null || !Directory.Exists(copiedDirectory))
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.Delete(copiedDirectory, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine($"Test instance server copy was not deleted: {ex.Message}");
+        }
     }
 
     // ---- pure helpers (unit-tested) ----
@@ -779,6 +799,7 @@ public sealed class TestInstanceLauncher
         private string _exePath = string.Empty;
 
         public Process Process { get; } = process;
+        public string? CopiedServerDirectory { get; init; }
         public OutputCapture Stdout { get; } = stdout;
         public OutputCapture Stderr { get; } = stderr;
         public int Pid { get; private set; }

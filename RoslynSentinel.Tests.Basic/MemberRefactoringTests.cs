@@ -87,7 +87,7 @@ public class MemberRefactoringTests
 public record Person(string Name, int Age);
 ", "Person.cs");
 
-        var result = await _memberEditEngine.AddMemberAsync("Person.cs", "Person", "public string Greet() => $\"Hello {Name}\";");
+        var result = await _memberEditEngine.AddMembersAsync("Person.cs", "Person", "public string Greet() => $\"Hello {Name}\";");
 
         Assert.That(result.UpdatedText, Does.Contain("Greet"), "Method should be added to record.");
         Assert.That(result.UpdatedText, Does.Contain("Person"), "Record declaration should still be present.");
@@ -104,7 +104,7 @@ public struct Point
 }
 ", "Point.cs");
 
-        var result = await _memberEditEngine.AddMemberAsync("Point.cs", "Point", "public double Length() => Math.Sqrt(X * X + Y * Y);");
+        var result = await _memberEditEngine.AddMembersAsync("Point.cs", "Point", "public double Length() => Math.Sqrt(X * X + Y * Y);");
 
         Assert.That(result.UpdatedText, Does.Contain("Length"), "Method should be added to struct.");
         Assert.That(result.UpdatedText, Does.Contain("Point"), "Struct declaration should still be present.");
@@ -120,7 +120,7 @@ public class Animal
 }
 ", "Animal.cs");
 
-        var result = await _memberEditEngine.AddMemberAsync("Animal.cs", "Animal", "public string Speak() => \"...\";");
+        var result = await _memberEditEngine.AddMembersAsync("Animal.cs", "Animal", "public string Speak() => \"...\";");
 
         Assert.That(result.UpdatedText, Does.Contain("Speak"), "Method should be added to class.");
     }
@@ -139,7 +139,7 @@ public class Animal
         """;
         SetSource(source, "Calc.cs");
 
-        var result = await _memberEditEngine.AddMemberAsync("Calc.cs", "Calc", "public int Third() => 3;");
+        var result = await _memberEditEngine.AddMembersAsync("Calc.cs", "Calc", "public int Third() => 3;");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("public int Third() => 3;"));
@@ -170,7 +170,7 @@ public enum ToolScope
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberEditEngine.AddMemberAsync("ToolScope.cs", "ToolScope", "reproScratchMarker");
+            await _memberEditEngine.AddMembersAsync("ToolScope.cs", "ToolScope", "reproScratchMarker");
         });
 
         Assert.That(ex!.Message, Does.Contain("Cannot add a member to enum"), "Enum containers must be rejected loudly, not silently returned unchanged.");
@@ -629,7 +629,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberEditEngine.AddMemberAsync("HolderAddNotFound.cs", "Holder", "public void Added() { }", contextSnippet: "public class Missing");
+            await _memberEditEngine.AddMembersAsync("HolderAddNotFound.cs", "Holder", "public void Added() { }", contextSnippet: "public class Missing");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -663,7 +663,7 @@ public class C
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberEditEngine.AddMemberAsync("MissingFileForNotFoundPin.cs", "Holder", "public void Added() { }");
+            await _memberEditEngine.AddMembersAsync("MissingFileForNotFoundPin.cs", "Holder", "public void Added() { }");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -2814,7 +2814,7 @@ public class OrderService
         var member = "public int NewField;";
 
         // Act
-        var result = await _memberEditEngine.AddMemberAsync("C.cs", "C", member);
+        var result = await _memberEditEngine.AddMembersAsync("C.cs", "C", member);
 
         // Assert
         Assert.That(result.UpdatedText, Contains.Substring("public int NewField;"));
@@ -3149,7 +3149,7 @@ public class C
         // Separate case from the arity-1 type: a naive "strip everything from the first '<'" fix
         // handles Foo<T> but a comma-splitting one does not, and the whitespace variant is the
         // spelling a caller copying from a declaration line actually produces.
-        var result = await _memberEditEngine.AddMemberAsync(
+        var result = await _memberEditEngine.AddMembersAsync(
             _workspaceManager.ResolveFromWire("Wrappers.cs"),
             containerName,
             "public int Added { get; set; }");
@@ -3165,7 +3165,7 @@ public class C
     {
         // Normalization must not disturb the ordinary case, which is the overwhelming majority of
         // calls through this chokepoint.
-        var result = await _memberEditEngine.AddMemberAsync(
+        var result = await _memberEditEngine.AddMembersAsync(
             _workspaceManager.ResolveFromWire("Wrappers.cs"),
             "PlainType",
             "public int Added { get; set; }");
@@ -3183,7 +3183,7 @@ public class C
         // in one turn instead of guessing, and immediately reveals a wrong-file mistake.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
         {
-            await _memberEditEngine.AddMemberAsync(
+            await _memberEditEngine.AddMembersAsync(
                 _workspaceManager.ResolveFromWire("Wrappers.cs"),
                 "NoSuchType",
                 "public int Added { get; set; }");
@@ -3280,7 +3280,7 @@ public class Helper
     [TestCase("EngineResultWrapper`1")]
     public async Task AddMember_ResolvesEverySpellingOfAGenericContainerAsync(string containerName)
     {
-        var result = await _memberEditEngine.AddMemberAsync(
+        var result = await _memberEditEngine.AddMembersAsync(
             _workspaceManager.ResolveFromWire("Wrappers.cs"),
             containerName,
             "public int Added { get; set; }");
@@ -3891,5 +3891,19 @@ public class Calc
         var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceNoTypeMatch.cs", "Run", preferredTarget: PreferredTarget.@class);
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("method"));
+    }
+
+    [TestCase(0, 1)]
+    [TestCase(1, 999)]
+    [TestCase(3, 2)]
+    public async Task WrapInUsing_LineRangeOutsideTheFile_ThrowsInvalidArgument(int startLine, int endLine)
+    {
+        SetSource(SnippetMissSource, "WrapUsingRange.cs");
+        var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
+
+        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+            await semanticEngine.WrapInUsingAsync("WrapUsingRange.cs", startLine, endLine, "d"));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 }

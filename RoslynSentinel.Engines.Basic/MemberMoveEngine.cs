@@ -211,7 +211,7 @@ public class MemberMoveEngine
     ///    (ClassA.Foo() -> ClassB.Foo()). STATIC MEMBERS ONLY -> an instance member has no such
     ///    unambiguous rewrite (a call site may use the same source-class variable for other members
     ///    that stay behind, so there's no single correct receiver substitution); those are rejected
-    ///    up front with a ToolNotFoundException rather than attempting a partial/guessed rewrite.
+    ///    up front with a ToolTargetIneligibleException rather than attempting a partial/guessed rewrite.
     ///  - No existing class named targetClassName: synthesizes a new class (same behavior as the
     ///    former ExtractMembers as=class). STATIC MEMBERS ONLY, same reasoning as above.
     /// </summary>
@@ -240,7 +240,7 @@ public class MemberMoveEngine
         // memberNames entries are bare names or signatures like "Save(int)" (see MemberSelection). One shared selection, also used by
         // the dry-run preview, so the two cannot disagree: an overloaded bare name is refused as ambiguous and an entry matching nothing
         // is refused as not found, all before any write.
-        var membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className);
+        var membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className, filePath: filePath.ToString());
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         var classSymbol = semanticModel?.GetDeclaredSymbol(classNode, cancellationToken) as INamedTypeSymbol;
@@ -255,7 +255,7 @@ public class MemberMoveEngine
         INamedTypeSymbol? targetClassSymbol = null;
         if (!targetIsBaseType)
         {
-            // TODO: a targetFilePath that matches no document yields an empty search here, so a misspelt targetFilepath looks like "no existing class" (a new class is synthesized); route it through DocumentLookup so the miss is reported
+            // TODO: a targetFilePath that matches no document yields an empty search here, so a misspelt targetFilepath looks like "no existing class" (a new class is synthesized). Callers also pass the not-yet-existing <targetClassName>.cs for a new class, so refusing every miss needs an owner decision on which misses to report
             var targetSearchDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
             var targetClassMatches = new List<TypeDeclarationSyntax>();
             foreach (var doc in targetSearchDocs)
@@ -383,8 +383,7 @@ public class MemberMoveEngine
                     FieldDeclarationSyntax field => string.Join(", ", field.Declaration.Variables.Select(v => v.Identifier.Text)),
                     _ => "?"
                 }));
-                // TODO: not a lookup miss: the target exists and is not a base class of the source, so this is a refusal coded NotFound; the factories of MemberRefactoringNotFound do not apply (prose fix only)
-            throw new ToolNotFoundException($"Cannot move instance member(s) [{names}] to '{targetClassName}': it is not an existing base class of '{className}'. " + "Moving an instance member elsewhere requires rewriting every call site's receiver expression. Pass " + "autoResolveCallSites:true (the default) to have this resolved automatically where unambiguous, or " + "make the member(s) static first, or move to an existing base class of the source type.", MissingTargetKinds.Class, missingTargetName: targetClassName);
+                throw new ToolTargetIneligibleException($"Cannot move instance member(s) [{names}] to '{targetClassName}': it is not an existing base class of '{className}'. " + "Moving an instance member elsewhere requires rewriting every call site's receiver expression. Pass " + "autoResolveCallSites:true (the default) to have this resolved automatically where unambiguous, or " + "make the member(s) static first, or move to an existing base class of the source type.");
             }
 
             return await CheckedAsync(await MoveInstanceMembersAsync(solution, filePath, className, membersToMove, targetClassName, memberNames, targetFilePath, targetDoc, targetClassNode, callSiteFixups, fieldMap, oldMember, forwarderReceiver, cancellationToken));
@@ -1852,7 +1851,7 @@ public class MemberMoveEngine
         }
 
         // The same selection MoveMemberAsync makes (bare names and signatures like "Save(int)"), so a dry run refuses exactly what the real move refuses.
-        var membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className);
+        var membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className, filePath: filePath.ToString());
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (semanticModel == null)

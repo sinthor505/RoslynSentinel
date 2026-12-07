@@ -1225,4 +1225,32 @@ public class CompilerErrorLookupHelperTests
         Assert.That(description, Is.EqualTo(
             "Files:\n  [1] src/Core/A.cs\n  [2] D:\\other\\B.cs\nCS1002 at [1]:7: ; expected\nCS1003 at [1]:9: Syntax error\nCS1026 at [2]:3: ) expected"));
     }
+
+    [Test]
+    public async Task DescribeAsync_Cs1061NoMember_NamesTheExtensionLookupOnlyWhenItIsCallable()
+    {
+        var report = await CompileAndGetErrorsAsync(
+            ("Calc.cs", """
+            namespace TestProj;
+
+            public class Calc
+            {
+                public int Run(Calc other)
+                {
+                    return other.Frobnicate();
+                }
+            }
+            """));
+
+        var callable = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, isToolActive: _ => true);
+        var gated = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, isToolActive: name => name != "QuerySymbolRelationships");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(callable, Does.Contain("QuerySymbolRelationships(").And.Contain("extensionsFor"));
+            Assert.That(gated, Does.Not.Contain("QuerySymbolRelationships"));
+            Assert.That(callable, Does.Not.Contain("FindExtensionMethods"));
+            Assert.That(gated, Does.Not.Contain("FindExtensionMethods"));
+        }
+    }
 }

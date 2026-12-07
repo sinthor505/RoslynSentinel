@@ -99,7 +99,7 @@ public class WholeFileWriteService
                     IsError = true,
                     ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, _activeToolSurface,
                         "WriteFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n",
-                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
+                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
                 };
             }
 
@@ -834,8 +834,8 @@ public class WholeFileWriteService
         return withEdges;
     }
 
-    private Task<string> DescribeMoveValidationFailureAsync(DiagnosticReport report, CancellationToken cancellationToken) =>
-        CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+    private Func<DiagnosticReport, CancellationToken, Task<string>> MoveValidationFailureDescriber(IReadOnlyDictionary<FilePathWrapper, string> changes) =>
+        (report, cancellationToken) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
 
     // The edit-impact describer plus the grouped-refusal wrapper (Step 15): the same text, plus one structured item that groups the errors by the set file they bind to.
     private Func<DiagnosticReport, CancellationToken, Task<(string? Text, IReadOnlyList<object>? StructuredDetail)>> MoveEditImpactDescriber(
@@ -895,7 +895,7 @@ public class WholeFileWriteService
             cancellationToken: cancellationToken,
             deletePaths: plan.DeletePaths,
             verbatim: true,
-            describeValidationFailure: DescribeMoveValidationFailureAsync,
+            describeValidationFailure: MoveValidationFailureDescriber(changes),
             describeEditImpact: MoveEditImpactDescriber(plan, changes),
             recordEffects: RecordMoveEffects(plan),
             preValidatedAgainst: preValidatedAgainst);
@@ -934,7 +934,7 @@ public class WholeFileWriteService
                 if (compiled.Report.IsError)
                 {
                     var rejection = await _validateAndApply.BuildValidationRejectionAsync(
-                        MoveFileOperation.Name, compiled.Report, plan.Changes, _workspaceManager, DescribeMoveValidationFailureAsync, MoveEditImpactDescriber(plan, plan.Changes), cancellationToken);
+                        MoveFileOperation.Name, compiled.Report, plan.Changes, _workspaceManager, MoveValidationFailureDescriber(plan.Changes), MoveEditImpactDescriber(plan, plan.Changes), cancellationToken);
                     last = new ApplyOutcome(null, rejection, dryRun, Validation: compiled.Report);
                     if (await CommittedIsAsync(committed, cancellationToken))
                     {
@@ -1233,7 +1233,7 @@ public class WholeFileWriteService
                             IsError = true,
                             ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, normalizedChanges, result.ValidationResult, _activeToolSurface,
                                 "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
+                                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: normalizedChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
                         };
                     var changeId = Guid.NewGuid().ToString("n")[..8];
                     var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
@@ -1379,7 +1379,7 @@ public class WholeFileWriteService
                                 IsError = true,
                                 ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, _activeToolSurface,
                                     "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                                    renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
+                                    renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
                             };
                         var changeId = Guid.NewGuid().ToString("n")[..8];
                         var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
@@ -1521,7 +1521,7 @@ public class WholeFileWriteService
                             IsError = true,
                             ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, _activeToolSurface,
                                 "ApplyUnifiedDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
+                                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
                         };
                     var changeId = Guid.NewGuid().ToString("n")[..8];
                     var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_unified_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);

@@ -469,14 +469,13 @@ public static class MoveMemberTextEdits
     /// </summary>
     public static async Task<DocumentChangeSet> MaterializeDocumentEditsAsync(Solution solution, Dictionary<DocumentId, List<TextChange>> editsByDocument, Dictionary<DocumentId, SourceText> knownTexts, CancellationToken cancellationToken) => (await MaterializeDocumentEditsWithAppliedEditsAsync(solution, editsByDocument, knownTexts, cancellationToken)).Texts;
 
-    // TODO: replace the tuple with a named record (signature carried over from MemberRefactoringEngine)
     /// <summary>
     /// The single definition of "apply each document's edits to its ORIGINAL text": returns the new full text keyed by file
     /// path (<c>Texts</c>) together with the exact edits applied to produce each of those texts (<c>AppliedEdits</c>, same
     /// keys, positions in the document's original text). Both dictionaries are built in the same loop, so the recorded edits
     /// can never differ from the ones that made the text. Documents with no edits or no file path are omitted from both.
     /// </summary>
-    public static async Task<(DocumentChangeSet Texts, Dictionary<FilePathWrapper, IReadOnlyList<TextChange>> AppliedEdits)> MaterializeDocumentEditsWithAppliedEditsAsync(Solution solution, Dictionary<DocumentId, List<TextChange>> editsByDocument, Dictionary<DocumentId, SourceText> knownTexts, CancellationToken cancellationToken)
+    public static async Task<MaterializedDocumentEdits> MaterializeDocumentEditsWithAppliedEditsAsync(Solution solution, Dictionary<DocumentId, List<TextChange>> editsByDocument, Dictionary<DocumentId, SourceText> knownTexts, CancellationToken cancellationToken)
     {
         var result = new DocumentChangeSet();
         var appliedEdits = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>();
@@ -493,6 +492,9 @@ public static class MoveMemberTextEdits
             appliedEdits[document.FilePath] = edits.ToList();
         }
 
-        return (result, appliedEdits);
+        return new MaterializedDocumentEdits(result, appliedEdits);
     }
 }
+
+/// <summary>The new full text of each edited document, and the edits (positions in the original text) that made it; same keys.</summary>
+public sealed record MaterializedDocumentEdits(DocumentChangeSet Texts, Dictionary<FilePathWrapper, IReadOnlyList<TextChange>> AppliedEdits);

@@ -25,11 +25,11 @@ public static class ValidateAndApplyHelper
     /// <param name="atomicRouteHint">Optional wording for the one-call route; defaults to a batch or a call-site-updating refactoring tool.</param>
     public static string? DescribeUntouchedFileErrors(IEnumerable<string> editedFilePaths, IEnumerable<string?> diagnosticFilePaths, string? atomicRouteHint = null)
     {
-        var edited = editedFilePaths.Select(NormalizeSeparators).ToList();
+        var edited = editedFilePaths.ToList();
         var untouched = diagnosticFilePaths
             .Where(p => !string.IsNullOrWhiteSpace(p))
-            .Select(p => NormalizeSeparators(p!))
-            .Where(p => !edited.Any(e => SameFile(e, p)))
+            .Select(p => p!.Trim().Replace('/', '\\'))
+            .Where(p => !edited.Any(e => IsSameFilePath(e, p)))
             .Select(p => Path.GetFileName(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -45,38 +45,41 @@ public static class ValidateAndApplyHelper
             // Facts and options only: the imperative "Make the change and every affected use in ONE call" steered models to
             // edit callers in tasks that require them unchanged (WideningRejectedByGate, 2026-11-23 overnight runs).
             $"Options: an edit that leaves those uses compiling, or one call that carries this edit and every affected use: {route}.";
+    }
 
-        static string NormalizeSeparators(string path) => path.Trim().Replace('/', '\\');
-
-        // A workspace-relative path matches an absolute one when the absolute path ends with it.
-        static bool SameFile(string a, string b)
+    /// <summary>
+    /// True when two path strings name the same file: either separator, case-insensitive, and a workspace-relative path
+    /// matches an absolute one that ends with it.
+    /// </summary>
+    public static bool IsSameFilePath(string first, string second)
+    {
+        var a = first.Trim().Replace('/', '\\');
+        var b = second.Trim().Replace('/', '\\');
+        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
         {
-            if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
+            return true;
+        }
 
-            bool aRooted = Path.IsPathRooted(a);
-            bool bRooted = Path.IsPathRooted(b);
-            if (aRooted != bRooted)
-            {
-                var (absolute, relative) = aRooted ? (a, b) : (b, a);
-                return absolute.EndsWith("\\" + relative, StringComparison.OrdinalIgnoreCase);
-            }
+        bool aRooted = Path.IsPathRooted(a);
+        bool bRooted = Path.IsPathRooted(b);
+        if (aRooted != bRooted)
+        {
+            var (absolute, relative) = aRooted ? (a, b) : (b, a);
+            return absolute.EndsWith("\\" + relative, StringComparison.OrdinalIgnoreCase);
+        }
 
-            if (!aRooted)
-            {
-                return false;
-            }
+        if (!aRooted)
+        {
+            return false;
+        }
 
-            try
-            {
-                return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
-            }
-            catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
-            {
-                return false;
-            }
+        try
+        {
+            return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            return false;
         }
     }
 

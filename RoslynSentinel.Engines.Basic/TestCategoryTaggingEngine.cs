@@ -817,7 +817,7 @@ public sealed class TestCategoryTaggingEngine
         _ => "NUnit.Framework.CategoryAttribute",
     };
 
-    private static bool IsGeneratedPath(string path)
+    internal static bool IsGeneratedPath(string path)
     {
         var name = Path.GetFileName(path);
         if (name.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)

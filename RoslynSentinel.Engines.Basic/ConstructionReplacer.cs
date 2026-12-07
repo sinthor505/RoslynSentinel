@@ -473,7 +473,7 @@ public static class ConstructionReplacer
         return $"factory: '{factory.ToDisplayString()}' returns '{factory.ReturnType.ToDisplayString()}', which is neither '{openType.ToDisplayString()}' nor a subtype of any constructed form of it, so rewritten sites could stop compiling. Pass a factory whose return type derives from '{openType.ToDisplayString()}'.";
     }
 
-    private static List<string>? ParseProjectFilter(string? projectFilter)
+    internal static List<string>? ParseProjectFilter(string? projectFilter)
     {
         if (string.IsNullOrWhiteSpace(projectFilter))
         {
@@ -512,6 +512,10 @@ public static class ConstructionReplacer
 
         return (null, null);
     }
+
+    // The first symbol any project resolves the docCommentId to, or null.
+    internal static async Task<ISymbol?> ResolveSymbolAsync(Solution solution, string docCommentId, CancellationToken ct) =>
+        (await ResolveAsync(solution, docCommentId, ct)).Symbol;
 
     // The docCommentId a parameter carried resolved in no project: the shared text (ranked candidates with their exact ids and the
     // SemanticFindReplace retry call, or the no-similar-name fact and one orientation call), prefixed with the parameter it concerns.

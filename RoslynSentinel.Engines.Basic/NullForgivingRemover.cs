@@ -37,7 +37,7 @@ internal static class NullForgivingRemover
             return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
         }
 
-        var (targetSymbol, _) = await ResolveAsync(solution, symbolDocCommentId, ct);
+        var targetSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, symbolDocCommentId, ct);
         if (targetSymbol is null)
         {
             var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, symbolDocCommentId, retryId => RetryCall(retryId, projectFilter, fileFilter), ct);
@@ -63,7 +63,7 @@ internal static class NullForgivingRemover
 
         var targetId = targetSymbol.OriginalDefinition.GetDocumentationCommentId() ?? symbolDocCommentId;
 
-        var filter = ParseProjectFilter(projectFilter);
+        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
         if (filter is not null)
         {
             var projectNames = solution.Projects.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -218,38 +218,6 @@ internal static class NullForgivingRemover
 
     private static SemanticReplaceOutcome Fail(string code, string message) =>
     new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace removeNullForgiving: {message}"));
-
-    // TODO: ParseProjectFilter and ResolveAsync duplicate the private helpers in ConstructionReplacer; share one copy.
-    private static async Task<(ISymbol? Symbol, Compilation? Compilation)> ResolveAsync(Solution solution, string docCommentId, CancellationToken ct)
-    {
-        foreach (var project in solution.Projects)
-        {
-            var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null)
-            {
-                continue;
-            }
-
-            var symbol = DocumentationCommentId.GetFirstSymbolForDeclarationId(docCommentId, compilation);
-            if (symbol is not null)
-            {
-                return (symbol, compilation);
-            }
-        }
-
-        return (null, null);
-    }
-
-    private static List<string>? ParseProjectFilter(string? projectFilter)
-    {
-        if (string.IsNullOrWhiteSpace(projectFilter))
-        {
-            return null;
-        }
-
-        var names = projectFilter.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        return names.Count == 0 ? null : names;
-    }
 
     /// <summary>Translates a glob ('*' within a segment, '**' across segments, '?' one non-separator character) into an anchored, case-insensitive regex.</summary>
     private static Regex BuildGlobRegex(string glob)

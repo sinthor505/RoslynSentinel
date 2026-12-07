@@ -209,6 +209,14 @@ public class BuildIsolationTests
         Assert.That(BuildIsolation.SanitizeInstanceId(new string('a', 200))!.Length, Is.EqualTo(64));
     }
 
+    [TestCase("win:1", @"C:\instances\tab-1", "win_1")]
+    [TestCase(null, @"C:\instances\tab-1\", "tab-1")]
+    [TestCase("  ", @"C:\instances\tab 1", "tab_1")]
+    public void ResolveInstanceId_PrefersEnvironmentThenExplicitWorkingDirLeaf(string? fromEnvironment, string? workingDir, string expected)
+    {
+        Assert.That(BuildIsolation.ResolveInstanceId(fromEnvironment, workingDir), Is.EqualTo(expected));
+    }
+
     [Test]
     [NonParallelizable] // mutates a process-wide environment variable
     public void ResolveInstanceId_UsesEnvironmentVariableWhenSetElseProcessId()

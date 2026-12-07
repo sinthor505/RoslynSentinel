@@ -227,7 +227,6 @@ internal static class MemberSnippetParser
     /// <param name="source">The caller-supplied newMemberSource.</param>
     /// <param name="operation">"replace" or "addMember" - selects the recovery advice. "replace" is the live rejection for multi-declaration source. "addMember" now serves only the AddFieldAsync / AddPropertyAsync single-declaration guard (RequireSingleDeclaration); the member add and insert paths batch through AddMembersAsync and no longer call it.</param>
     /// <param name="targetMemberName">replace only: the member being replaced.</param>
-    // TODO: drop the operation parameter of DetectMultipleMemberDeclarations once the typed callers move to AddMembersAsync
     internal static string? DetectMultipleMemberDeclarations(string source, string operation, string? targetMemberName = null)
     {
         if (string.IsNullOrWhiteSpace(source))

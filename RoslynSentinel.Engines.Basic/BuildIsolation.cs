@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Management;
 using System.Runtime.Versioning;
+
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Telemetry;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -109,13 +111,21 @@ public static class BuildIsolation
         return path;
     }
 
-    // TODO: Part 3: replace with the ServerInstancePaths working-dir leaf name (plan_build_isolation_prod_instances_and_test_servers.md).
     /// <summary>The id naming this instance's artifacts directory: <see cref="InstanceIdEnvironmentVariable"/>
-    /// when set (sanitised to a safe folder name), otherwise the process id.</summary>
+    /// when set, else the leaf folder of an explicitly passed working directory (--working-dir), else the process id.</summary>
     public static string ResolveInstanceId()
     {
-        var fromEnvironment = SanitizeInstanceId(ToolTelemetry.InstanceIdSetting.Value);
-        return fromEnvironment ?? Environment.ProcessId.ToString();
+        var paths = ServerInstancePaths.Current;
+        return ResolveInstanceId(ToolTelemetry.InstanceIdSetting.Value, paths.IsExplicit ? paths.WorkingDir : null);
+    }
+
+    /// <summary>The rule behind <see cref="ResolveInstanceId()"/>; both names are sanitised to a safe folder name.</summary>
+    public static string ResolveInstanceId(string? fromEnvironment, string? explicitWorkingDir)
+    {
+        var leaf = explicitWorkingDir is null
+            ? null
+            : Path.GetFileName(explicitWorkingDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        return SanitizeInstanceId(fromEnvironment) ?? SanitizeInstanceId(leaf) ?? Environment.ProcessId.ToString();
     }
 
     /// <summary>Reduces <paramref name="raw"/> to letters, digits, '.', '_' and '-' (anything else becomes '_'),
@@ -420,117 +430,5 @@ public static class BuildIsolation
         {
             return false;
         }
-    }
-}
-
-// TODO: move the three BuildGate types below into their own BuildGate.cs; CreateFile's compile gate rejected a new file here (CS0518 on the seeded class), so they live beside BuildIsolation for now.
-
-/// <summary>Thrown by <see cref="BuildGate.AcquireAsync"/> when the bounded wait elapsed while another
-/// build or test run held the gate. The message names the in-flight operation and its start time (UTC).</summary>
-public sealed class BuildGateBusyException : Exception
-{
-    public BuildGateBusyException(string? inFlightOperation, DateTime? inFlightStartedUtc, string requestedOperation)
-        : base(BuildGate.DescribeBusy(inFlightOperation, inFlightStartedUtc))
-    {
-        InFlightOperation = inFlightOperation;
-        InFlightStartedUtc = inFlightStartedUtc;
-        RequestedOperation = requestedOperation;
-    }
-
-    /// <summary>The operation holding the gate, or null when it was released between the timeout and the read.</summary>
-    public string? InFlightOperation
-    {
-        get;
-    }
-
-    /// <summary>When the holder acquired the gate (UTC), or null as for <see cref="InFlightOperation"/>.</summary>
-    public DateTime? InFlightStartedUtc
-    {
-        get;
-    }
-
-    /// <summary>The operation that gave up waiting.</summary>
-    public string RequestedOperation
-    {
-        get;
-    }
-}
-
-/// <summary>Holds a <see cref="BuildGate"/> until disposed. Disposing more than once is harmless.</summary>
-public sealed class BuildGateLease : IDisposable
-{
-    private BuildGate? _gate;
-
-    internal BuildGateLease(BuildGate gate) => _gate = gate;
-
-    public void Dispose() => Interlocked.Exchange(ref _gate, null)?.Release();
-}
-
-/// <summary>Serialises the `dotnet build` / `dotnet test` subprocesses one server spawns: they share the
-/// solution's obj/ and the instance's artifacts directory, so two at once would race each other. Callers
-/// (<see cref="BuildEngine.RunFullBuildAsync"/>, <see cref="TestRunEngine.RunAsync"/>) take the lease once
-/// around the whole operation and never call each other while holding it, so there is no nested
-/// acquisition (the semaphore is not re-entrant). quickBuild is in-memory and does not take the gate.
-/// Production code uses <see cref="Shared"/>; tests create their own instance.</summary>
-public sealed class BuildGate
-{
-    /// <summary>Default bounded wait: the longest RunTest.</summary>
-    public static readonly TimeSpan DefaultMaxWait = TimeSpan.FromMinutes(10);
-
-    /// <summary>The one gate for this server process.</summary>
-    public static BuildGate Shared { get; } = new();
-
-    /// <summary>True while a build or test run holds the gate. A point-in-time read for the idle-restart guard; it can change immediately after the call returns.</summary>
-    public bool IsBusy => _semaphore.CurrentCount == 0;
-
-    private readonly SemaphoreSlim _semaphore = new(1, 1);
-    private readonly Lock _holderLock = new();
-    private string? _holderOperation;
-    private DateTime? _holderStartedUtc;
-
-    /// <summary>Waits up to <paramref name="maxWait"/> for the gate. Throws <see cref="BuildGateBusyException"/>
-    /// on timeout and <see cref="OperationCanceledException"/> when <paramref name="cancellationToken"/> fires
-    /// (nothing is held in either case).</summary>
-    public async Task<BuildGateLease> AcquireAsync(string operationName, TimeSpan maxWait, CancellationToken cancellationToken = default)
-    {
-        if (!await _semaphore.WaitAsync(maxWait, cancellationToken))
-        {
-            string? operation;
-            DateTime? startedUtc;
-            lock (_holderLock)
-            {
-                operation = _holderOperation;
-                startedUtc = _holderStartedUtc;
-            }
-
-            throw new BuildGateBusyException(operation, startedUtc, operationName);
-        }
-
-        lock (_holderLock)
-        {
-            _holderOperation = operationName;
-            _holderStartedUtc = DateTime.UtcNow;
-        }
-
-        return new BuildGateLease(this);
-    }
-
-    /// <summary>The message shared by the timeout exception and the engines' not-run results.</summary>
-    public static string DescribeBusy(string? inFlightOperation, DateTime? inFlightStartedUtc)
-    {
-        var what = string.IsNullOrEmpty(inFlightOperation) ? "build or test run" : inFlightOperation;
-        var since = inFlightStartedUtc is { } started ? $" started {started:yyyy-MM-dd HH:mm:ss} UTC" : string.Empty;
-        return $"Another {what}{since} is still running in this server; retry when it finishes.";
-    }
-
-    internal void Release()
-    {
-        lock (_holderLock)
-        {
-            _holderOperation = null;
-            _holderStartedUtc = null;
-        }
-
-        _semaphore.Release();
     }
 }

@@ -149,18 +149,8 @@ public static class CompilerErrorLookupHelper
 
                 var memberName = match.Groups[2].Value;
 
-                // TODO: share the member-name lookup with DescribeMissingMemberAsync
                 var simpleTypeName = match.Groups[1].Value.Split('.').Last().Split('<').First();
-                var typeMembers = await symbolNavigationEngine.LocateSymbolAsync(
-                    "", exactMatch: false, containingType: simpleTypeName, includeTests: false, cancellationToken: cancellationToken);
-                var memberNames = typeMembers
-                    .Where(c => string.Equals(c.ContainingType, simpleTypeName, StringComparison.OrdinalIgnoreCase)
-                        && c.Accessibility != "Private"
-                        && !c.SymbolName.StartsWith('<')
-                        && !c.SymbolName.StartsWith('.'))
-                    .Select(c => c.SymbolName)
-                    .Distinct()
-                    .ToList();
+                var memberNames = await LocateVisibleMemberNamesAsync(simpleTypeName, symbolNavigationEngine, cancellationToken);
 
                 var closestMember = CorrectedLineHint.FindClosest(memberName, memberNames);
                 return closestMember == null
@@ -194,7 +184,7 @@ public static class CompilerErrorLookupHelper
         }
     }
 
-    // TODO: pass editedFilePaths to DescribeAsync at the remaining callers
+    // TODO: pass editedFilePaths to DescribeAsync in WorkspaceFileEditService (undo, CreateFile) and the Refactoring{ExtractionDocs,Signature,Structural}Service ValidateAndApplyAsync callers
     // isToolActive: whether a tool may be named to the caller (ActiveToolSurface.IsCallable); null names no tool, so existing callers keep today's text.
     // renamedAwayNames: names the edit renamed away; a CS0103 for one of them is explained by the edit-impact attribution, so DescribeCs0103Async drops the typo/closest-name text.
     // isBatchEdit: the report comes from a batchEdits call; a CS1501/CS7036 then gets the callee-declaration hint (DescribeCallArityAsync), which assumes no batch item edited that declaration.
@@ -310,7 +300,7 @@ public static class CompilerErrorLookupHelper
 
         if (diagnostic.Id is "CS0117" or "CS1061")
         {
-            return HideNameInHint(diagnostic, await DescribeMissingMemberAsync(diagnostic, symbolNavigationEngine, cancellationToken, editedFilePaths));
+            return HideNameInHint(diagnostic, await DescribeMissingMemberAsync(diagnostic, symbolNavigationEngine, cancellationToken, editedFilePaths, isToolActive));
         }
 
         if (diagnostic.Id == "CS0122")
@@ -797,7 +787,8 @@ public static class CompilerErrorLookupHelper
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken,
-        IReadOnlyCollection<string>? editedFilePaths)
+        IReadOnlyCollection<string>? editedFilePaths,
+        Func<string, bool>? isToolActive)
     {
         var match = MissingMemberRegex.Match(diagnostic.Message);
         if (!match.Success)
@@ -839,36 +830,29 @@ public static class CompilerErrorLookupHelper
 
         if (candidates.Count == 0)
         {
-            // TODO: FindExtensionMethods is named unconditionally; name it only when active (gated-tool rule)
             if (isExtensionCandidate)
             {
+                var extensionLookup = isToolActive?.Invoke("QuerySymbolRelationships") == true
+                    ? $" - {ToolCallHint.Call("QuerySymbolRelationships", ("name", simpleTypeName), ("searchKind", "extensionsFor"))} lists the extension methods of the type."
+                    : ".";
                 return (hide
-                    ? $"  No member or extension method with that name was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using` - check FindExtensionMethods if one is expected to exist."
-                    : $"  No member or extension method named '{memberName}' was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using` - check FindExtensionMethods if one is expected to exist.")
+                    ? $"  No member or extension method with that name was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using`{extensionLookup}"
+                    : $"  No member or extension method named '{memberName}' was found anywhere in the solution for type '{typeName}'. This is likely a typo, a member that needs to be added to '{typeName}', or an extension method whose defining namespace needs a `using`{extensionLookup}")
                     + (IsEdited(diagnostic.FilePath.ToString()) ? " If this edit renames a use of an existing member, change the member's declaration in the same call." : string.Empty);
             }
 
             // Name the members that exist on the named type so a misspelled member can be fixed from the list.
             // Private members are left out: the caller cannot reach them anyway.
-            List<SymbolLocation> typeMembers;
+            List<string> allMemberNames;
             try
             {
-                typeMembers = await symbolNavigationEngine.LocateSymbolAsync(
-                    "", exactMatch: false, containingType: simpleTypeName, includeTests: false, cancellationToken: cancellationToken);
+                allMemberNames = await LocateVisibleMemberNamesAsync(simpleTypeName, symbolNavigationEngine, cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                typeMembers = [];
+                allMemberNames = [];
             }
 
-            var allMemberNames = typeMembers
-                .Where(c => string.Equals(c.ContainingType, simpleTypeName, StringComparison.OrdinalIgnoreCase)
-                    && c.Accessibility != "Private"
-                    && !c.SymbolName.StartsWith('<')
-                    && !c.SymbolName.StartsWith('.'))
-                .Select(c => c.SymbolName)
-                .Distinct()
-                .ToList();
             var memberNames = allMemberNames.Take(20).ToList();
 
             // The closest name leads the message, with both spellings, so a misspelled receiver member
@@ -946,8 +930,24 @@ public static class CompilerErrorLookupHelper
         return explanation + "\n" + string.Join("\n", suggestions);
     }
 
-    // Duplicates the path rule of ValidateAndApplyHelper.DescribeUntouchedFileErrors, because Engines cannot reuse its local functions.
-    // TODO: share path matching with ValidateAndApplyHelper.DescribeUntouchedFileErrors
+    // Names of the non-private members declared on types with this simple name; compiler-generated names are left out.
+    private static async Task<List<string>> LocateVisibleMemberNamesAsync(
+        string simpleTypeName,
+        SymbolNavigationEngine symbolNavigationEngine,
+        CancellationToken cancellationToken)
+    {
+        var typeMembers = await symbolNavigationEngine.LocateSymbolAsync(
+            "", exactMatch: false, containingType: simpleTypeName, includeTests: false, cancellationToken: cancellationToken);
+        return typeMembers
+            .Where(c => string.Equals(c.ContainingType, simpleTypeName, StringComparison.OrdinalIgnoreCase)
+                && c.Accessibility != "Private"
+                && !c.SymbolName.StartsWith('<')
+                && !c.SymbolName.StartsWith('.'))
+            .Select(c => c.SymbolName)
+            .Distinct()
+            .ToList();
+    }
+
     private static bool IsEditedPath(IReadOnlyCollection<string>? editedFilePaths, string? path)
     {
         if (editedFilePaths is null || string.IsNullOrWhiteSpace(path))
@@ -955,40 +955,7 @@ public static class CompilerErrorLookupHelper
             return false;
         }
 
-        var target = NormalizePath(path);
-        return editedFilePaths.Any(e => SamePath(NormalizePath(e), target));
-    }
-
-    private static string NormalizePath(string p) => p.Trim().Replace('/', '\\');
-
-    private static bool SamePath(string edited, string target)
-    {
-        if (string.Equals(edited, target, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        bool editedRooted = Path.IsPathRooted(edited);
-        bool targetRooted = Path.IsPathRooted(target);
-        if (editedRooted != targetRooted)
-        {
-            var (absolute, relative) = editedRooted ? (edited, target) : (target, edited);
-            return absolute.EndsWith("\\" + relative, StringComparison.OrdinalIgnoreCase);
-        }
-
-        if (!editedRooted)
-        {
-            return false;
-        }
-
-        try
-        {
-            return string.Equals(Path.GetFullPath(edited), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
-        {
-            return false;
-        }
+        return editedFilePaths.Any(e => ValidateAndApplyHelper.IsSameFilePath(e, path));
     }
 
     private static async Task<string> DescribeCs0122Async(
@@ -1086,7 +1053,7 @@ public static class CompilerErrorLookupHelper
         string otherNote;
         if (!diagnosticEdited && editedFilePaths is { Count: > 0 })
         {
-            others = editedFilePaths.Where(e => !SamePath(NormalizePath(e), NormalizePath(diagnosticFile))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            others = editedFilePaths.Where(e => !ValidateAndApplyHelper.IsSameFilePath(e, diagnosticFile)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             otherNote = " (changed by this edit)";
         }
         else
@@ -1103,7 +1070,7 @@ public static class CompilerErrorLookupHelper
 
             others = candidates.Select(c => c.FilePath?.ToString())
                 .OfType<string>()
-                .Where(p => !string.IsNullOrEmpty(p) && !SamePath(NormalizePath(p), NormalizePath(diagnosticFile)))
+                .Where(p => !string.IsNullOrEmpty(p) && !ValidateAndApplyHelper.IsSameFilePath(p, diagnosticFile))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             otherNote = string.Empty;
@@ -1115,7 +1082,7 @@ public static class CompilerErrorLookupHelper
         }
 
         // File names; the full path when the names collide.
-        string Show(string path) => Path.GetFileName(NormalizePath(path)) is { Length: > 0 } fileName && !others.Concat([diagnosticFile]).Any(o => o != path && Path.GetFileName(NormalizePath(o)) == fileName) ? fileName : path;
+        string Show(string path) => Path.GetFileName(path.Trim()) is { Length: > 0 } fileName && !others.Concat([diagnosticFile]).Any(o => o != path && Path.GetFileName(o.Trim()) == fileName) ? fileName : path;
         var diagnosticShown = Show(diagnosticFile);
         var othersShown = string.Join(" or ", others.Select(Show));
         var what = containerName is null ? $"'{name}'" : $"'{name}' in '{containerName}'";
@@ -1190,7 +1157,7 @@ public static class CompilerErrorLookupHelper
             // the same edit four times (batch G R4, run 20261111-074907-352, T12-T24).
             var diagnosticFile = diagnostic.FilePath.ToString();
             var sameFile = candidates
-                .Where(c => !string.IsNullOrEmpty(c.FilePath) && SamePath(NormalizePath(c.FilePath), NormalizePath(diagnosticFile)))
+                .Where(c => !string.IsNullOrEmpty(c.FilePath) && ValidateAndApplyHelper.IsSameFilePath(c.FilePath, diagnosticFile))
                 .OrderBy(c => c.Line == diagnostic.StartLine ? 1 : 0)
                 .FirstOrDefault();
             if (sameFile != null)

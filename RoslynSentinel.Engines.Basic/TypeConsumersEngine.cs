@@ -242,7 +242,7 @@ public sealed class TypeConsumersEngine
         var gate = new object();
         await Parallel.ForEachAsync(project.Documents, parallelOptions, async (document, token) =>
         {
-            if (document.FilePath is not null && IsGeneratedPath(document.FilePath))
+            if (document.FilePath is not null && TestCategoryTaggingEngine.IsGeneratedPath(document.FilePath))
             {
                 return;
             }
@@ -269,22 +269,6 @@ public sealed class TypeConsumersEngine
             }
         });
         return uses;
-    }
-
-    // TODO: consolidate with TestCategoryTaggingEngine.IsGeneratedPath
-    private static bool IsGeneratedPath(string path)
-    {
-        var name = Path.GetFileName(path);
-        if (name.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".g.i.cs", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".generated.cs", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        var objSegment = Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar;
-        return path.Contains(objSegment, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Mutable per-type accumulator filled while the project documents are scanned; becomes a <see cref="DeclaredTypeUsage"/> for the planner.</summary>

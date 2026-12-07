@@ -3012,7 +3012,7 @@ public class SymbolNavigationEngine
     /// <summary>
     /// Cheap pre-check so callers (e.g. Member's dispatch) can route to the enum-specific
     /// Add/Remove/ReplaceEnumMemberAsync methods instead of the class/struct/interface/record-only
-    /// AddMemberAsync/RemoveMemberAsync/ReplaceMemberAsync/InsertMemberAfterAsync/InsertMemberBeforeAsync
+    /// AddMembersAsync/RemoveMemberAsync/ReplaceMemberAsync/InsertMemberAfterAsync/InsertMemberBeforeAsync
     /// family. Returns false (not an error) if the container isn't found at all -> callers should let
     /// the normal resolution path in whichever method they call next surface the real "not found"
     /// error, rather than this pre-check swallowing it.
