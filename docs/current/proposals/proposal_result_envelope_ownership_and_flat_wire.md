@@ -337,6 +337,13 @@ Dated entries; later entries do not override earlier ones unless they say so.
   totals: about 3,400 test lines in 403 files check part of a message, summary or error text; about 1,400 in 310 files check a
   code; 101 production lines in 47 files use `ToolErrorCode.Exception`. Step 7 is probably larger than its envelope sites
   suggest; its plan counts the text checks per service.
+- **2026-12-07, D65 (owner): step 3 builds an envelope-reference ratchet.** It counts references to
+  `SentinelCallToolResult` per production file in `Services.*` and `Engines.*`; the counts only fall, and the baseline file
+  is the migration status of steps 3 and 7. References, not only constructions: a method that returns the envelope also
+  counts. If the shared wrapper (D60) is placed in one of these projects, its file is exempt by name. Why: the project
+  references cannot enforce this while the envelope is in `Common`. Rejected: separate `IEngineResult`/`IServiceResult`
+  interfaces in place of `IOperationResult`; both would be in `Common`, so they enforce nothing, and a type can change
+  interface while its service still builds envelopes.
 - **2026-12-06, readiness round 5 corrections (no owner decision; recorded in "Proposal" and the pipeline proposal).**
   Per-step wire diffs listed (steps 1-4 are not byte-neutral: D52 refusal bodies, D21, the step-3 status changes and the
   step-4 removals; the byte-equality gate covers only the pipeline refactor share). The D28 getters and payload-wins both
@@ -393,7 +400,7 @@ Dated entries; later entries do not override earlier ones unless they say so.
 
 ## Current design
 
-- Built: see "Proposal" (D1-D64); the typed pipeline (D47) and the `data` slot (D44) are parked until step 8 (D60).
+- Built: see "Proposal" (D1-D65); the typed pipeline (D47) and the `data` slot (D44) are parked until step 8 (D60).
 - Left out: loop-latch and breaker behaviour changes (D8; D52 changes only the refusal body); `ErrorClass` (D36, moves to
   the latch redesign); success-versus-error unions (D2); pre-existing versus new test failures (D9); the workspace-changed
   flag (D24); named DTOs for list and string payloads (D53).
@@ -479,7 +486,7 @@ Counts are `Search(mode: text)` line counts, non-test unless noted.
 
 ## Proposal
 
-All of this section is decided (D1-D64) except where an open item under "Risks and open decisions" is named; each line names its decision. Items marked "implementer default" are design
+All of this section is decided (D1-D65) except where an open item under "Risks and open decisions" is named; each line names its decision. Items marked "implementer default" are design
 defaults that the owning step's plan-design session may refine (D59). Site lists are built in each step's plan from the
 rules below (D54).
 
@@ -634,7 +641,7 @@ Counts are text searches of 2026-12-06; each plan re-measures its own.
 | 0 | DONE 2026-12-06. Golden tests of today's responses through the real filters and marshaller | tests only, about 120 lines of harness plus goldens | none | design in the superseded step-1 plan draft (its Q8, Q9) |
 | 1 | DONE 2026-12-06. Failures reported as success: three unmapped write refusals and `GenerateToStringSafe` | `WholeFileWriteService.cs:1385, 1528`, `WorkspaceFileEditService.cs:1623`, `CodeTransformTools.cs:1375` | `isError` on those paths | D1, D6 |
 | 2 | `workspaceVersion` has one owner, with `launchWarning` and `isServerBinaryStale` read at send time | set by the marshaller and `CallToolFailureHandler`, then 24 hand stamps in 7 `Services.Basic` files deleted; one test asserts it | on every tool result and thrown error; on the three refusals from step 4 | D16, D21 |
-| 3 | Layering pilot (the text-check ratchet is built separately, ahead of this step; its plan settles the other counts of item 75): the wrapper, and `TypePlacementService` returns DTOs | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads | none, except wording (D63) | D10, D60, D61, D63, D64 |
+| 3 | Layering pilot (the text-check ratchet is built separately, ahead of this step; its plan settles the other counts of item 75): the wrapper, `TypePlacementService` returns DTOs, and an envelope-reference ratchet over `Services.*` and `Engines.*` (D65) | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads, one new ratchet test and its baseline file | none, except wording (D63) | D10, D60, D61, D63, D64, D65 |
 | 4 | Three plain-text refusals become envelopes with a code | `BreakerFilters.cs:102`, the orientation breaker and argument validation in `ServiceRegistrationExtensionsBasic.cs` | those three bodies | D29, D52 |
 | 5 | One `isError` rule, one tool family per change: `ScanTools`; Asyncify and the batch tools; `Search` symbol mode and `LocateSymbol` with zero hits; Build and RunTest with Phase 4.2b | per family | `isError` of that family | D1, D2, D4, D6, D9, D15, D27, D30 |
 | 6 | Transport fields out of services, one per change: `Paging` hints (`GetFileOutline`, `OutlineGrouper`, `SequencePager`; no key, page cuts may move), `hasMoreData` (13 setters), `warningDetails` (18), top-level `findings` (about 30), `totalRecords` with `listSummary` (31 or more), `statusMessage` (56; about 183 test lines) | per field | that key | D5, D17-D20, D34, D40, D62 |
