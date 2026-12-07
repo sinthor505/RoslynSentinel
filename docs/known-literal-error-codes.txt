@@ -1,0 +1,31 @@
+# Error-code checks written against a string literal in the test projects (RoslynSentinel.Tests*), per source file.
+# Counted by LiteralErrorCodeRatchetTests: Assert.That(error code, Is.EqualTo or Is.Not.EqualTo of a literal) and ErrorAssert.Is(error, literal).
+# Growth fails: use a ToolErrorCode constant, adding one if the code has none. A decrease passes with a warning.
+# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
+# LiteralErrorCodeRatchetTests.LiteralErrorCodeChecks_NeverExceedTheBaseline.
+# Line format: <File.cs> | <count> (file name, not path; equal names are summed)
+ApplyDiffSizeGuardTests.cs | 3
+BatteryTwentyTests.cs | 3
+CallableToolHintTests.cs | 2
+DescribeAdvancedToolOptionsToolTests.cs | 1
+EditEffectNoteWiringTests.cs | 1
+ErrorVariantReplayPipelineTests.cs | 2
+FileBareNameAutoResolveTests.cs | 2
+FileNotFoundDeclaringTypeTests.cs | 2
+GetMethodSourceTests.cs | 10
+GitToolsSmokeTests.cs | 3
+MemberRemoveTests.cs | 4
+NotFoundEvidenceWiringTests.cs | 2
+ReadFileTests.cs | 1
+RenameNamespaceTests.cs | 1
+RenameSymbolTests.cs | 1
+ResultPagerTests.cs | 1
+RunTestTests.cs | 1
+SavedTranscriptScoringTests.cs | 1
+ScenarioScorerTests.cs | 2
+SnippetErrorFormatterTests.cs | 1
+ToolErrorClassTests.cs | 3
+UndoChangeCreatedAndValidationTests.cs | 1
+UndoChangeTests.cs | 3
+UsingDocsTypedMemberTests.cs | 2
+WorkspaceLookupMissTests.cs | 2

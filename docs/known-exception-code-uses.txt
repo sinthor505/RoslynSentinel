@@ -1,0 +1,52 @@
+# ToolErrorCode.Exception member-access uses per source file in the product projects (not the Tests projects).
+# Counted by ExceptionCodeUseRatchetTests: member-access expressions only, so comments and doc crefs do not count.
+# Growth fails: use a specific ToolErrorCode, adding one if the failure has none. A decrease passes with a warning.
+# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
+# ExceptionCodeUseRatchetTests.ExceptionCodeUses_NeverExceedTheBaseline.
+# Line format: <File.cs> | <count> (file name, not path; equal names are summed)
+AdminTools.cs | 2
+AdvancedRefactoringTools.cs | 1
+AsyncBatchEngine.cs | 6
+BasicRefactoringEngine.cs | 1
+BatchTypes.cs | 3
+CodeGenerationEngine.cs | 1
+CodeTransformTools.cs | 4
+CommentingEngine.cs | 1
+ControlFlowEngine.cs | 2
+CopyAndObsoleteMigration.cs | 1
+DocListResult.cs | 1
+DocReadResult.cs | 1
+DocWriteResult.cs | 1
+DocumentationService.cs | 2
+EditOutcomeExtensions.cs | 2
+ImpactReport.cs | 1
+IntelligenceTools.cs | 1
+MsToolAugmentEngine.cs | 9
+OperationSummary.cs | 1
+OutParamRefactoringEngine.cs | 1
+QualifyCrefsReport.cs | 2
+QualifyCrefsService.cs | 1
+RefactoringExtractionDocsService.cs | 2
+RefactoringSignatureService.cs | 2
+RefactoringToolHelpers.cs | 3
+SubAgentChildServerLauncher.cs | 2
+SubAgentEvalResult.cs | 1
+SubAgentEvalService.cs | 1
+SubAgentResult.cs | 1
+SubAgentService.cs | 1
+SymbolNavigationEngine.cs | 1
+SymbolWireResolver.cs | 1
+TestCategoryApplyEngine.cs | 2
+TestCategoryApplyReport.cs | 2
+TestCategoryTaggingEngine.cs | 1
+TestCategoryTaggingService.cs | 1
+TestInstanceLauncher.cs | 2
+TestingEngine.cs | 1
+ToolErrorDetail.cs | 1
+TypeHierarchyReport.cs | 1
+VariableLifetimeReport.cs | 1
+WholeFileWriteService.cs | 2
+WorkspaceBuildTestService.cs | 3
+WorkspaceFileEditService.cs | 1
+WorkspaceProjectManagementService.cs | 3
+WorkspaceReadNavigationService.cs | 2

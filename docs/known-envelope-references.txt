@@ -1,0 +1,27 @@
+# SentinelCallToolResult identifier tokens per source file in the Services and Engines projects.
+# Counted by EnvelopeReferenceRatchetTests: identifier tokens only, so comments, doc crefs and string literals do not count.
+# Growth fails: services and engines return DTOs and throw; the tool class builds the envelope. A decrease passes with a warning.
+# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
+# EnvelopeReferenceRatchetTests.SentinelCallToolResultReferences_NeverExceedTheBaseline.
+# Line format: <File.cs> | <count> (file name, not path; equal names are summed)
+CoreRefactoringService.cs | 42
+DocumentationService.cs | 3
+GitRemoteService.cs | 11
+GitService.cs | 15
+MoveFileCopyAndObsolete.cs | 3
+NamedArgumentsService.cs | 8
+QualifyCrefsService.cs | 7
+RefactoringExtractionDocsService.cs | 27
+RefactoringSignatureService.cs | 36
+RefactoringStructuralService.cs | 116
+RefactoringToolHelpers.cs | 15
+SemanticFindReplaceService.cs | 10
+SymbolNavigationService.cs | 21
+SymbolRelationshipService.cs | 20
+TestCategoryTaggingService.cs | 10
+WholeFileWriteService.cs | 53
+WorkspaceBuildTestService.cs | 23
+WorkspaceFileEditService.cs | 78
+WorkspaceHealthMiscService.cs | 12
+WorkspaceProjectManagementService.cs | 44
+WorkspaceReadNavigationService.cs | 46

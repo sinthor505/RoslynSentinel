@@ -296,6 +296,7 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | TestHarnessSettings.TestEnvPassthrough |  | `ROSLYNSENTINEL_TEST_ENV_PASSTHROUGH` | string | `(none)` | TestHarness | Live | Environment variable names passed through to the test server. |
 | TestHarnessSettings.TestKeep |  | `ROSLYNSENTINEL_TEST_KEEP` | string | `(none)` | TestHarness | Live | Keep test output files when set. |
 | TestHarnessSettings.TestServerOutput |  | `ROSLYNSENTINEL_TEST_SERVER_OUTPUT` | string | `(none)` | TestHarness | Live | Show test server output when set. |
+| TestHarnessSettings.UpdateCodeRatchetBaselines |  | `ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES` | string | `(none)` | TestHarness | Live | Rewrite the code ratchet baselines (source-count ratchets) when set. |
 | TestHarnessSettings.UpdateGeneratedDocs |  | `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS` | string | `(none)` | TestHarness | Live | Rewrite the generated docs when set. |
 | TestHarnessSettings.UpdateHintBaseline |  | `ROSLYNSENTINEL_UPDATE_HINT_BASELINE` | string | `(none)` | TestHarness | Live | Rewrite the hint baseline when set. |
 | TestHarnessSettings.UpdateLongMessageBaseline |  | `ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE` | string | `(none)` | TestHarness | Live | Rewrite the long message baseline when set. |
