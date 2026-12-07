@@ -29,6 +29,7 @@ namespace RoslynSentinel.Common;
 /// <para><see cref="NeedsFullReload"/> is <c>true</c> when a structural file in the write set (project, props, targets) queued a
 /// full workspace reload instead of the per-document fold; <see cref="WorkspaceInSync"/> is then <c>false</c> until the reload
 /// lands. Omitted from the wire when <c>false</c>.</para>
+/// <para><see cref="RollbackFailedFiles"/> lists files changed by this call whose restore failed; no-op files are not listed. Null when none.</para>
 /// </summary>
 public record ApplyChangesResult(
     bool IsError,
@@ -46,15 +47,20 @@ public record ApplyChangesResult(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool NeedsFullReload = false,
     [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyDictionary<string, string?>? PostImages = null,
     [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyList<string>? CreatedFiles = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ChangeId = null
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ChangeId = null,
+    [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyList<string>? RollbackFailedFiles = null
 ) : IOperationResult
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
-    /// <summary>Failure code: <see cref="RefusalCode"/> when the write chokepoint refused, <see cref="ToolErrorCode.ValidationFailed"/> when the compile gate rejected the change (ValidationResult set), else Exception. Null on success.</summary>
+    /// <summary>True when the compile gate rejected the change: IsError, no RefusalCode, and a ValidationResult with IsError set.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? RefusalCode ?? (ValidationResult is not null ? ToolErrorCode.ValidationFailed : ToolErrorCode.Exception) : null;
+    public bool IsCompileRejection => IsError && RefusalCode is null && ValidationResult is { IsError: true };
+
+    /// <summary>Failure code: <see cref="RefusalCode"/> when the write chokepoint refused, <see cref="ToolErrorCode.ValidationFailed"/> when <see cref="IsCompileRejection"/> holds, else <see cref="ToolErrorCode.WriteFailed"/> (the OS refused a write or delete). Null on success.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => IsError ? RefusalCode ?? (IsCompileRejection ? ToolErrorCode.ValidationFailed : ToolErrorCode.WriteFailed) : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => IsError ? Summary : null;

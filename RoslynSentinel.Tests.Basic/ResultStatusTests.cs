@@ -247,12 +247,22 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ApplyChangesResult_ErrorWithoutRefusalOrValidation_CodeIsException()
+    public void ApplyChangesResult_ErrorWithoutRefusalOrValidation_CodeIsWriteFailed()
     {
         var result = new ApplyChangesResult(true, [], [], "write failed");
 
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WriteFailed));
         Assert.That(result.Status.IsErrorStatus(), Is.True);
+    }
+
+    [Test]
+    public void ApplyChangesResult_FailedWriteWithPassingReport_IsNotACompileRejection()
+    {
+        var passing = new DiagnosticReport(false, []);
+        var result = new ApplyChangesResult(true, [], [], "write failed", ValidationResult: passing);
+
+        Assert.That(result.IsCompileRejection, Is.False);
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WriteFailed));
     }
 
     [Test]
