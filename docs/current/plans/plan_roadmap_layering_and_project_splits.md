@@ -5,11 +5,27 @@ commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
-- Next (owner, 2026-12-07): the Phase 4.1e step 5 plan ([plan](closed/plan_result_envelope_status_rules.md), IMPLEMENTED 2026-12-07), then
-  Phase 4.2, 4.2b, the 4.3 move, then Phase 4.1e steps 6-7. Phase 5 does not gate the 4.3 move.
-- 2026-12-08 (owner): Phase 4.1e step 6 moved ahead of Phase 4.2. Its plan 1 (paging and count fields,
-  [plan](closed/plan_result_envelope_paging_and_counts.md)) was implemented 2026-12-08; plan 2 (`statusMessage`, `warningDetails`, `findings`) is not designed.
-- Open: Phase 0.3 (doc hygiene), the owner registering the nightly task (Phase 1), Phase 4.1e step 8, and Phases 5, 5.0, 5.2b, 6 and 7.
+- Order (owner, 2026-12-07, amended 2026-12-08): Phase 4.1e step 6, then Phase 4.2, 4.2b, the 4.3 move, then
+  Phase 4.1e step 7. Phase 5 does not gate the 4.3 move.
+
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| Phases 0.1, 2, 3, 4.0, 4.1, 4.1b, 4.1r, 4.1c, 5.1, 5.2 | done | - |
+| Phase 1: nightly full test run | done; owner action open: register the nightly task | S |
+| Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; **next**: step 6 plan 2 | L |
+| Phase 4.2: Build/RunTest extraction | open, after Phase 4.1e step 6 plan 2 | L |
+| Phase 4.2b: Build/RunTest DTOs without the two envelope slots | open, after Phase 4.2 | M |
+| Phase 4.3: Build/RunTest move | open, after Phase 4.2 (Phase 4.2b preferred first) | M |
+| Phase 4.0b: Common family namespace sweep | partial: hub plan not written, tool-layer families wait for Phase 6 | U |
+| Phase 0.3: doc hygiene | open | S |
+| Phase 5: shared text builders, engine areas by tier | open, after Phase 4.2 | M (several plans) |
+| Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
+| Phase 5.2b: service tests into `*Service` test projects | open | DS |
+| Phase 6: rest of Common | open, after Phase 5 | L (several plans) |
+| Phase 7: `ToolException` family rename | deferred, after Phase 6 | M |
+| Phase 0.2: agent-loop support files leave Common | dropped | - |
 
 ## Problem
 

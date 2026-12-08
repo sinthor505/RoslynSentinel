@@ -79,4 +79,4 @@ Per the reference.
 ## 8. Summary (end of run)
 
 Update TODO.md / CLOSED.md leftovers and the tracker; close the `project_` memory; final message
-per the reference's end-of-run summary.
+per the reference's end-of-run summary, which ends with next-step commands and progress tables.

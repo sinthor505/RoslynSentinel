@@ -32,6 +32,8 @@ checks it; the `tidy-guidance` skill cleans up and promotes memory entries).
 - A large or unrelated design topic in an implementation session (or one with work in flight): sketch
   it and suggest a fresh chat. An exploratory or design session continues in place.
 - A new `[McpServerToolType]` class needs a fresh chat session as well as a server restart.
+- Name plan parts in full in every message and dialog, never a bare "step 6" or "P2". End finished work
+  and follow-up suggestions per `docs/current/references/reference_next_steps_block.md`.
 - Comment intentional deviations from a codebase pattern, and a `[Test]` that fails only on full/parallel runs.
 - A guard param for a known weak-model failure is optional or mode-enabled; mandatory only if free for strong callers.
 - In agent/plan docs state the allowed workflow positively; never name a tool that is gated off.

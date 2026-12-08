@@ -124,7 +124,8 @@ tracker is the handoff: bring it up to date, then follow the `wrapup` skill.
 
 Commits per batch, the last full-run test result, counts done/partial/deferred/stale, the morning
 checklist, deferred decisions (question + recommendation each), new TODOs. Point to the tracker for
-detail; do not repeat it.
+detail; do not repeat it. End with the next-step commands and progress tables of
+[reference_next_steps_block.md](reference_next_steps_block.md).
 
 ## Gotchas
 

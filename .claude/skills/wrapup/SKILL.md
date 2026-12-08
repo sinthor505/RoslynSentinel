@@ -104,6 +104,7 @@ Rules for the log:
 
 ## 6. Final message
 
-Reply with 3-6 lines: commit hash(es) (or "not committed: <reason>"), build/test status, the
-handoff log path, and the single first NEXT item. Tell the user to start the next session with:
-"Resume from handoff <sid8>" (or the full log path).
+Reply with 3-6 lines: commit hash(es) (or "not committed: <reason>"), build/test status and the
+handoff log path. Then end with the next-step commands and, for work under a larger plan, the progress
+tables (`docs/current/references/reference_next_steps_block.md`). The first command is
+`Resume from handoff <sid8>` (or the full log path).

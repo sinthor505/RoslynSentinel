@@ -2,6 +2,9 @@
 
 **Status:** <DRAFT | APPROVED | IN PROGRESS | IMPLEMENTED> <YYYY-MM-DD>. <One sentence; commit hashes once built.>
 
+**Part of:** <[parent plan or proposal](link), and which part of it this is. Omit the line if none; rules in
+`references/reference_next_steps_block.md`.>
+
 ## Problem
 <!-- What is wrong and the evidence. Link the proposal/design doc if one exists. -->
 

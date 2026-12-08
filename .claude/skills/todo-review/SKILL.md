@@ -87,7 +87,8 @@ answer invalidates the scoping.
 - **Design now:** small designs are worked out in the session and written up by
   `design-doc-scribe` in the folder templates/README.md prescribes; the TODO.md line links it and
   becomes `[READY]` if the design leaves no open question. A large design gets a stub doc (problem,
-  constraints, open questions) and a suggestion to design it in a fresh chat; the line stays `[OPEN]`.
+  constraints, open questions) and the `/plan-design <doc path>` command for a fresh chat; the line stays
+  `[OPEN]`.
 - **Stale / dropped:** `scripts/Close-TodoItem.ps1 -Prefix -Title -Evidence` (evidence: commit,
   test, or "dropped by owner <date>: <reason>").
 - **Parked:** tag `[PARKED]`; the line says why and what would unpark it.
@@ -104,4 +105,5 @@ TODO.md stays one line per entry; design prose goes in the linked doc, never in 
 - `Git(status)`, then commit TODO.md, CLOSED.md and the docs written this session with scope
   `listed` and the `Co-Authored-By` trailer. Never push.
 - Final message: counts per outcome, the commit hash, the review record path, and the `[READY]`
-  items grouped by effort as a ready-made punchlist candidate.
+  items grouped by effort as a ready-made punchlist candidate, then the next-step commands and progress
+  tables per `docs/current/references/reference_next_steps_block.md`.

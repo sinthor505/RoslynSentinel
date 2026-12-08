@@ -16,8 +16,8 @@ CLAUDE.md applies throughout.
 - Resolve the doc from the name or path (`plans/plan_<slug>.md`, `proposals/proposal_<slug>.md`;
   `Glob` on `docs/current/**/*<name>*.md`; built-in tools are fine for Markdown). Several matches:
   ask which.
-- **Gate (before the review).** Stop and propose `plan-design` in a fresh chat, stating how many owner
-  decisions are open, when the doc is a proposal with open design questions, a plan with no
+- **Gate (before the review).** Stop and propose `plan-design` in a fresh chat (give the command,
+  `reference_next_steps_block.md`), stating how many owner decisions are open, when the doc is a proposal with open design questions, a plan with no
   `Readiness (plan-design)` Decision entry, or a plan whose "Risks and open decisions" holds more than 3
   owner decisions. Without the gate a run pays for the missing design in mid-run questions and rework.
   The owner may override; record it as an owner ruling in the tracker, then phase 2 settles them.
@@ -110,3 +110,6 @@ done, the actual size by the same scale (slices dispatched, senior needed, sessi
   match; deferred decisions go to the plan's "Risks and open decisions" as well as the tracker.
 - Close the `project_` memory; final message per the reference's end-of-run summary, plus the plan's
   final Status line and one line of estimate vs actual (e.g. "est 3S 2M, actual 2S 3M; Step 4 S->M").
+- Follow the plan's `Part of:` chain, update each parent's `## Progress` table in the closing commit (done
+  or not), and end the final message with the next-step commands and those tables
+  (`docs/current/references/reference_next_steps_block.md`). A run that stops early ends the same way.

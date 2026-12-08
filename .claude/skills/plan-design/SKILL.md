@@ -250,6 +250,9 @@ marked fixed or not plus any new ones; after a structural rewrite, use a fresh r
 - TODO.md: one `[READY]` line per plan, linking it (replace the source doc's line if it has one).
 - `Git(status)`, then commit the plan(s), the source doc and TODO.md with scope `listed`, a
   `Plan: <plan id>` trailer and the `Co-Authored-By` trailer. Never push.
+- A plan that is part of a larger one gets its `**Part of:**` line, and each parent's `## Progress` table
+  is updated in the same commit.
 - Final message: the plan path(s), step count, lanes, the test table size, the measurement and its
-  thresholds, decisions settled (count), owner-approved exceptions, the commit hash, and a suggestion
-  to run `/implement-plan <plan>` in a fresh chat.
+  thresholds, decisions settled (count), owner-approved exceptions, the commit hash, then the next-step
+  commands (`/implement-plan <plan path>`, one per plan) and progress tables per
+  `docs/current/references/reference_next_steps_block.md`.
