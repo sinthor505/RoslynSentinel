@@ -9,6 +9,8 @@ with `plan_json_toolset_definitions.md` is decided: this plan lands first (Risks
 [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md) (its "Deliver" stage); this plan
 is independent of it and can land first.
 Scope trimmed 2026-12-07: only Steps 2, 3, 5 (HTTP push) and the HTTP checks of Step 8 remain (see "Decisions (todo review 2026-12-07)").
+Progress 2026-12-07: Steps 2 (94a179c7), 3 (caea330b) and 5 (055202d3) done; Step 8 outcomes B-E recorded below; only
+outcome G is left (needs a real Claude Code client over HTTP).
 
 ## Decisions (todo review 2026-12-07)
 
@@ -230,6 +232,15 @@ Order: Step 1 (done) and Step 3 add no wire text; Steps 2, 4, 5 and 6 are behavi
   - **G. A real Claude Code client over HTTP:** `session` (it used initialize and gets pushes) | `per-request-no-push`
     (it stayed on 2026-07-28; see the Decision 2 Risk).
 - Done when: A-E and G recorded (F if reachable).
+- Results 2026-12-07 (LaunchTestInstance, claude-lean, caea330b, raw JSON-RPC):
+  - **B:** `session-id-present` (negotiated 2025-11-25, `tools.listChanged` true).
+  - **C:** `served-stateless` (200, no `Mcp-Session-Id` on the reply).
+  - **D:** `listed` (`McpToolsetControl` on `TypedMember`, then listed by a per-request and by the session `tools/list`).
+  - **E:** `work` (both snippets, taken from a nested instance so they came from the new binary). The old shape gets
+    HTTP 400.
+  - **G:** not run; owner check.
+  - Note: `declarations` (Step 3 text) is a retired group name that `McpToolsetControl` and `--toolsets` refuse; the
+    tests and this check use the tool name `TypedMember`.
 
 ## Out of scope
 

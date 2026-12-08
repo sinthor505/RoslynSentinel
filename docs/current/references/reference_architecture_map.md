@@ -75,8 +75,10 @@ class name, then tool name (ordinal; this is the `tools/list` order).
 
 The exposed surface is the registry filtered by one live name set, `ToolSurfaceFilter`. `ToolSurfaceStartupPopulation`
 (an `IPostConfigureOptions<McpServerOptions>` singleton) adds the enabled tools to every `McpServerOptions` it sees,
-on every options build (stateless HTTP builds one per request), so a runtime change is visible on the next
-`tools/list`. The collection is always created, empty when no tool is selected.
+on every options build (HTTP builds one per request or session), so a runtime change is visible on the next
+`tools/list`. The collection is always created, empty when no tool is selected. The HTTP host
+(`McpHttpTransportSetup`) then swaps in the singleton options' collection, so every session shares one live
+collection and `initialize` clients get `tools/list_changed`.
 
 **Toolsets are JSON files** (`Common/ToolSurface/Shipped/*.json`, embedded; or `--toolset-file=<path>`): `tools`,
 `exclude`, `extends`; entries are tool names, class names or `"*"`. `ToolsetResolver` computes the enabled names;

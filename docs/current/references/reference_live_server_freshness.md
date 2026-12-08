@@ -102,9 +102,12 @@ Built by `docs/current/plans/plan_prebuild_and_idle_stale_server_restart.md`.
 `McpServerControl(operation: LaunchTestInstance)` runs the throwaway build output on a free loopback port
 (`--port=0 --bind=loopback --respawn=none`) and returns the URL plus paste-ready PowerShell requests.
 Your session keeps its own stdio server (a session cannot add or reconnect an MCP server); drive the test
-instance with raw JSON-RPC. The stateless Streamable HTTP endpoint needs `Content-Type: application/json`
+instance with raw JSON-RPC. The Streamable HTTP endpoint needs `Content-Type: application/json`
 and `Accept: application/json, text/event-stream` (both, else HTTP 406) and always answers as SSE (`data:`
-line). `ListTestInstances` / `StopTestInstance` manage them; the parent's shutdown kills them.
+line). A request without a session is served only in the 2026-07-28 shape (headers `MCP-Protocol-Version`,
+`Mcp-Method`, `Mcp-Name` on `tools/call`, and `params._meta`), else HTTP 400; the returned snippets carry it.
+An `initialize` request opens a session (`Mcp-Session-Id`). `ListTestInstances` / `StopTestInstance` manage
+them; the parent's shutdown kills them.
 
 ## LoadSolution does not rebind the executing binary
 
