@@ -77,7 +77,8 @@ public class ValidateAndApplyServiceTests
         Assert.That(result.Error.Facts[0], Is.EqualTo(fact));
     }
 
-    public sealed class ThrowingProxy : System.Reflection.DispatchProxy
+    // Not sealed: DispatchProxy rejects a sealed base type, so the proxy class must stay inheritable.
+    public class ThrowingProxy : System.Reflection.DispatchProxy
     {
         public Exception? ToThrow { get; set; }
 
