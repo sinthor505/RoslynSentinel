@@ -1,6 +1,7 @@
 # Plan: put every live-model fixture in one `.Live` test project, then fix test project folders and namespaces
 
-**Status:** IN PROGRESS 2026-12-07. Step 1 done (baseline at `9cc5760a`).
+**Status:** IN PROGRESS 2026-12-07. Steps 1-5, 7 and 8 done (`023bec74`, `044c2215`, `5d0ca96b`; full run at
+`5d0ca96b` 0 failed, `Tests.ModelEval` included). Left: namespaces (Steps 9-11) and close (Step 12).
 
 ## Problem
 
