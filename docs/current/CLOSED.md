@@ -8,6 +8,18 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Toolset stage G small leftovers (punchlist #31) - resolved (2026-12-07)
+
+Toolset stage G small leftovers (2026-12-01) - one test stays on the obsolete `SetEnabled` until McpServerStatus can name the toolset of a tool enabled by name (it reports a bare `toolset:`; code TODO at ExposedBy in ServerStatusTools.cs); order and comments done (d08e1565); effort S
+
+Evidence: 002af7cc (with d08e1565); owner decision 2026-12-07: ExposedBy is toolset:<name> or runtime; McpServerStatusToolListingTests
+
+## Expose ConvertMethodToPropertyAsync (punchlist #63) - resolved (2026-12-07)
+
+Expose ConvertMethodToPropertyAsync (2026-11-29, rest done in ff1a9c05) - the engine rewrites call sites and is tested, but no ApplyMethodCodeTransform transform writes, so exposing it there needs a write step (owner decision: write through validate-and-apply with dryRun, or return Changes only); code TODO in CodeTransformTools.ApplyMethodCodeTransform; effort S
+
+Evidence: d0ed0af8, 992a2759; owner decision 2026-12-07: transform convert_method_to_property writes through validate-and-apply with dryRun; CodeTransformMethodToPropertyTests
+
 ## Flaky and load-sensitive tests (punchlist #12) - resolved (2026-12-07)
 
 Flaky and load-sensitive tests (2026-12-07) - code done (94a35f39, 22be709f; the warm-up metrics CSV had no marker left after e8a0e6af); remaining: three full runs with 0 failures (git timeouts moved to the concurrent RunTest entry); effort S
