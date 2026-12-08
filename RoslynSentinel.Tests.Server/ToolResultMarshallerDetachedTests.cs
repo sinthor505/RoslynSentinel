@@ -121,7 +121,6 @@ public class ToolResultMarshallerDetachedTests
                     .Select(i => new { filePath = $"RoslynSentinel.Common/File{i}.cs", line = i, preview = $"var value{i} = Compute({i});" })
                     .ToList(),
             },
-            TotalRecords = count,
             StatusMessage = "pinned status message",
         };
 
@@ -197,7 +196,7 @@ public class ToolResultMarshallerDetachedTests
             StderrTail: null,
             Duration: TimeSpan.FromSeconds(1));
         var projected = RoslynSentinel.Engines.Basic.TestRunResultProjector.Project(unprojected, TestResultsFilter.failed, includeOutput: false);
-        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = projected, TotalRecords = 1, StatusMessage = "1 of 1 tests failed" };
+        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = projected, StatusMessage = "1 of 1 tests failed" };
         result.Detach(Name, unprojected.Results.ToList());
 
         string text = await MarshalAsync(Marshaller(_root), result);

@@ -149,9 +149,7 @@ public class LargeResultOffloadFilterHandlerTests
         {
             ["isError"] = false,
             ["statusMessage"] = statusMessage,
-            ["totalRecords"] = 2,
-            ["listSummary"] = new JsonObject { ["totalCount"] = 2, ["fileCount"] = 1 },
-            ["successData"] = pad,
+            ["successData"] = new JsonObject { ["items"] = new JsonArray(1, 2), ["text"] = pad },
         });
 
         var result = await RunFilterAsync(() => ValueTask.FromResult(TextResult(body)));
@@ -163,7 +161,7 @@ public class LargeResultOffloadFilterHandlerTests
         Assert.That(TopLevelKeys(text), Is.EquivalentTo(new[]
         {
             "solutionRoot", "offloaded", "resultId", "sizeBytes", "sizeChars",
-            "itemCount", "isError", "statusMessage", "listSummary", "message",
+            "itemCount", "isError", "statusMessage", "message",
         }));
         Assert.That(NullValueKeys(text), Is.Empty);
         Assert.That(text, Does.Not.Contain("\\u00"));

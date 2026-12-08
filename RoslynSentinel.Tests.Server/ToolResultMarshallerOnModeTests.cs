@@ -94,7 +94,6 @@ public class ToolResultMarshallerOnModeTests
                     .Select(i => new { filePath = $"RoslynSentinel.Common/File{i}.cs", line = i, preview = $"var value{i} = Compute({i}); // café" })
                     .ToList(),
             },
-            TotalRecords = count,
             HasMoreData = false,
             StatusMessage = "pinned status message",
             WarningDetails = "pinned warning",
@@ -163,7 +162,6 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(envelope["isError"]!.GetValue<bool>(), Is.False);
         Assert.That(envelope["statusMessage"]!.GetValue<string>(), Is.EqualTo("pinned status message"));
         Assert.That(envelope["warningDetails"]!.GetValue<string>(), Is.EqualTo("pinned warning"));
-        Assert.That(envelope["totalRecords"]!.GetValue<int>(), Is.EqualTo(400), "domain totalRecords is untouched");
 
         var pointer = envelope["largeResult"]!.AsObject();
         Assert.That(pointer["resultType"]!.GetValue<string>(), Is.EqualTo("Envelope"));

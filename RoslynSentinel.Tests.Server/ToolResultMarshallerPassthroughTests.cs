@@ -157,7 +157,6 @@ public class ToolResultMarshallerPassthroughTests
                         EnclosingMember = i % 3 == 0 ? null : "Member" + i,
                     }).ToList(),
                 },
-                TotalRecords = 300,
                 HasMoreData = true,
                 NextOffset = 50,
                 StatusMessage = "300 matches across 300 files.",
@@ -179,7 +178,6 @@ public class ToolResultMarshallerPassthroughTests
                         ["endLine"] = i * 3 + 2,
                     })
                     .ToList(),
-                TotalRecords = 120,
             });
 
         [McpServerTool(Name = "FixtureMember")]

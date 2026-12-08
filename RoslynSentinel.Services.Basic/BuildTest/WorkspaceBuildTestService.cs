@@ -574,7 +574,12 @@ public class WorkspaceBuildTestService
                 statusMessage += " " + FullTestMarkerStore.Describe(stale, now);
             }
 
-            var toolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = WithoutTailsWhenClean(projected), TotalRecords = testRunResult.FailedCount, StatusMessage = statusMessage, ListSummary = SummarizeListResult.Build(failedRows, TestClassOf) };
+            if (failedRows.Count > 0)
+            {
+                projected = projected with { FailuresByTestClass = SummarizeListResult.Build(failedRows, TestClassOf) };
+            }
+
+            var toolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = WithoutTailsWhenClean(projected), StatusMessage = statusMessage };
             var finalResult = toolResult with { StatusMessage = statusMessage };
 
             // The unprojected rows (full messages, stack traces, Output) are stored by the marshaller under

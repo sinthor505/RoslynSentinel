@@ -2,7 +2,7 @@ namespace RoslynSentinel.Tests;
 
 /// <summary>
 /// The list statusMessage carries counts only: the per-file paths already travel in
-/// <c>listSummary.byFile</c> of the same envelope, so repeating them in the message just doubled
+/// <c>summary.byFile</c> of the same response, so repeating them in the message just doubled
 /// every file path in a list response.
 /// </summary>
 [TestFixture]

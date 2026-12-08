@@ -154,17 +154,14 @@ public static class LargeResultOffloadFilter
                 // is 1 big hit or 300 small ones, instead of forcing a GetLargeResultTool round
                 // trip just to find out. Shape-agnostic by design (this filter runs for
                 // every tool, typed and untyped alike) -> parsed straight from the raw JSON
-                // rather than any tool-specific DTO. itemCount looks for the envelope's own
-                // totalRecords first (set by ForPossiblyLargeDataAsync callers), then falls
-                // back to LargeResultHelper.CountResultItems, which sums every array found
-                // under successData (recursing through nested objects) - covers untyped
-                // tools like FindReferencesTool that set SuccessData directly.
+                // rather than any tool-specific DTO. itemCount comes from
+                // LargeResultHelper.CountResultItems, which sums every array found under
+                // successData (recursing through nested objects).
                 // statusMessage is relayed whenever the tool already populated one (e.g.
                 // FindReferencesTool/SearchSolutionTextTool's SummarizeListResult-based summary) so
                 // that hint survives the offload instead of being silently dropped.
                 int? itemCount = null;
                 string? statusMessage = null;
-                JsonNode? listSummary = null;
                 bool? isError = null;
                 ResultError? errorData = null;
                 int? errorMessageTotalChars = null;
@@ -181,22 +178,7 @@ public static class LargeResultOffloadFilter
                             isError = isErrorNode.GetValue<bool>();
                         }
 
-                        // listSummary (per-file counts, already capped by SummarizeListResult) is
-                        // the only per-file hint once a list tool's statusMessage stops repeating
-                        // the file paths, and a raw offload drops it unless it is relayed here.
-                        if (rootObject.TryGetPropertyValue("listSummary", out var listSummaryNode) &&
-                            listSummaryNode is JsonObject)
-                        {
-                            listSummary = listSummaryNode;
-                        }
-
-                        if (rootObject.TryGetPropertyValue("totalRecords", out var totalRecordsNode) &&
-                            totalRecordsNode != null &&
-                            totalRecordsNode.GetValueKind() == System.Text.Json.JsonValueKind.Number)
-                        {
-                            itemCount = totalRecordsNode.GetValue<int>();
-                        }
-                        else if (rootObject.TryGetPropertyValue(LargeResultHelper.SuccessDataKey, out var successDataNode) && successDataNode != null)
+                        if (rootObject.TryGetPropertyValue(LargeResultHelper.SuccessDataKey, out var successDataNode) && successDataNode != null)
                         {
                             itemCount = LargeResultHelper.CountResultItems(successDataNode);
                         }
@@ -267,7 +249,6 @@ public static class LargeResultOffloadFilter
                     ItemCount = itemCount,
                     IsError = isError,
                     StatusMessage = statusMessage,
-                    ListSummary = listSummary,
                     Message = $"Result is {text.Length} chars (threshold: {threshold}).{hint} Use {LargeResultHints.FetchCall(stored.resultId!)} to page through results.",
                     ErrorData = errorData,
                     ErrorMessageTotalChars = errorMessageTotalChars,

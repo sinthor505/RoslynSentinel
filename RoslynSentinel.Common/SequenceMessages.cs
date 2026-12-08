@@ -34,11 +34,7 @@ public static class SequenceMessages
             string what = page.Offset == 0 && nextFetchCall is not null
                 ? $"{page.Returned} of {page.Total} records returned."
                 : $"records {first}-{last} of {page.Total} returned.";
-            // On the last page the tool's own totalRecords can exceed the stored rows when the tool capped the list.
-            string capped = nextFetchCall is null && full["totalRecords"] is JsonValue totalNode && totalNode.TryGetValue(out int totalRecords) && totalRecords > page.Total
-                ? $" The tool capped this list at {page.Total} of {totalRecords} records; narrow the query to see the rest."
-                : string.Empty;
-            return $"{prefix} {what}{suffix}{capped}";
+            return $"{prefix} {what}{suffix}";
         }
 
         bool chunked = IsChunked(full, sequence, page);
@@ -62,8 +58,7 @@ public static class SequenceMessages
     /// instruction left is the sequence pager's (<c>largeResult</c> on the first response, the page record on later ones):
     /// the envelope-level <c>hasMoreData</c> and <c>nextOffset</c>, and the <c>statusMessage</c> when it carries a tool-call
     /// hint (for example ReadFile's "call ReadFile(startLine, endLine) for the rest"). A <c>statusMessage</c> without a call
-    /// hint is information about the result and stays, as does <c>totalRecords</c> (the tool's own count, not an instruction);
-    /// data, findings and warnings are never touched.
+    /// hint is information about the result and stays; data, findings and warnings are never touched.
     /// </summary>
     public static void StripToolPaging(JsonObject envelope)
     {

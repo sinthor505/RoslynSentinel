@@ -54,7 +54,6 @@ public class SequencePagerTests
             ["toolCall"] = new JsonObject { ["toolCallId"] = "abc123", ["name"] = "Probe" },
             ["isError"] = false,
             ["findings"] = new JsonArray(),
-            ["totalRecords"] = 3,
             ["hasMoreData"] = false,
             ["statusMessage"] = "pinned status",
         };

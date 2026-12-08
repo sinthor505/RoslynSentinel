@@ -71,12 +71,11 @@ public interface IAutomaticCircuitBreaker : ICircuitBreaker
     /// <summary>Resets this breaker to its initial, untripped state.</summary>
     void Reset();
     /// <summary>
-    /// Records a SearchSolutionText outcome. matchCount is the tool's totalRecords. Returns true
+    /// Records a SearchSolutionText outcome. matchCount is that search's match count. Returns true
     /// only on the exact call that flips the breaker from untripped to tripped, so a caller can
     /// attach a one-time Finding to that call's own result instead of relying on a separate
     /// pre-check on the next call.
     /// </summary>
-    // TODO: the summary above calls matchCount "the tool's totalRecords"; SearchSolutionText passes its own match count.
     bool RecordSearchOutcome(int matchCount);
 }
 

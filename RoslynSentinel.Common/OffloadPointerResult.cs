@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace RoslynSentinel.Common;
 
 /// <summary>
@@ -31,9 +29,6 @@ public sealed record OffloadPointerResult
 
     /// <summary>Status message carried by the offloaded body, when present.</summary>
     public string? StatusMessage { get; init; }
-
-    /// <summary>Compact summary of the list items, when the body is a list.</summary>
-    public JsonNode? ListSummary { get; init; }
 
     /// <summary>Human-readable pointer text for the caller.</summary>
     public string Message { get; init; } = string.Empty;

@@ -95,6 +95,13 @@ public record TestRunResult(
     /// <summary>Detail, or a count or incomplete-run text, when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => !IsError ? null : (Detail ?? (Outcome == TestRunOutcome.TestsFailed ? $"{FailedCount} of {TotalCount} tests failed" : "Test run did not complete"));
+
+    /// <summary>
+    /// The failed result rows grouped by test class; set by the RunTest tool on a completed run, null when there are no
+    /// failed rows. Omitted from JSON when null.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ListSummary? FailuresByTestClass { get; init; }
 }
 
 public class TestRunEngine

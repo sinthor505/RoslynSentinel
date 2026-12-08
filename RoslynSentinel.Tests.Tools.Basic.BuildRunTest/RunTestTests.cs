@@ -120,6 +120,7 @@ public class RunTestTests
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.PassedCount, Is.EqualTo(2));
         Assert.That(data.FailedCount, Is.EqualTo(1));
+        Assert.That(data.FailuresByTestClass?.TotalCount, Is.EqualTo(1));
         var failure = data.Results.Single(r => r.Outcome == TestOutcome.Failed);
         Assert.That(failure.ErrorMessage, Is.Not.Null.And.Not.Empty);
         // Tails are diagnostic material for a run that went wrong -> kept when the run is not clean.
@@ -143,6 +144,7 @@ public class RunTestTests
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.Passed));
         Assert.That(data.StdoutTail, Is.Null);
         Assert.That(data.StderrTail, Is.Null);
+        Assert.That(data.FailuresByTestClass, Is.Null);
         Assert.That(result.StatusMessage, Does.Contain("Tests passed").And.Contain($"{data.TotalCount} tests"));
     }
 

@@ -6,7 +6,7 @@
 .DESCRIPTION
     The payloads are synthetic but follow the real wire envelope of SentinelCallToolResult as the server emits it
     (camelCase; toolCall echo, solutionRoot, isServerBinaryStale, isError, successData | errorData, findings,
-    totalRecords, hasMoreData, workspaceVersion, statusMessage, listSummary). Sizes match the cases named in
+    hasMoreData, workspaceVersion, statusMessage). Sizes match the cases named in
     docs/current/plans/closed/plan_wire_result_marshaller.md Step 3: a 2000-error Build, a 300-hit Search, a 44 KB
     Git(diff), a 122-site SemanticFindReplace preview and a big error. Deterministic: no randomness, no clock.
     The JSON is checked in; rerun this script only to regenerate it after a deliberate shape change.
@@ -63,11 +63,9 @@ $e.successData = [ordered]@{
     buildVerification = [ordered]@{ success = $false; level = 'fullBuildThrowaway'; errorCount = 2000; warningCount = 0; durationMs = 41873; outputTail = $tail }
 }
 $e.findings = @()
-$e.totalRecords = 2000
 $e.hasMoreData = $false
 $e.workspaceVersion = 7
 $e.statusMessage = 'Build Failed: 2000 error(s), 0 warning(s) in 0m41s.'
-$e.listSummary = [ordered]@{ totalCount = 2000; fileCount = 250; byFile = @([ordered]@{ filePath = 'RoslynSentinel.Tools.Basic/Generated/Module000.cs'; count = 8 }); truncatedFileCount = 249 }
 Write-Golden 'build_2000_errors.json' $e
 
 # ---- 2. Search with 300 hits ----
@@ -136,11 +134,9 @@ for ($i = 1; $i -le 122; $i++) {
 $e = New-Envelope 'SemanticFindReplace' ([ordered]@{ pattern = 'OldApi.Run($x)'; replacement = 'NewApi.RunAsync($x, cancellationToken)'; apply = $false }) $false
 $e.successData = [ordered]@{ mode = 'preview'; applied = $false; siteCount = 122; fileCount = 91; sites = $sites }
 $e.findings = @()
-$e.totalRecords = 122
 $e.hasMoreData = $false
 $e.workspaceVersion = 7
 $e.statusMessage = 'Preview: 122 site(s) in 91 file(s); nothing written.'
-$e.listSummary = [ordered]@{ totalCount = 122; fileCount = 91; byFile = @([ordered]@{ filePath = 'RoslynSentinel.Tools.Basic/Area01/Consumer001.cs'; count = 2 }); truncatedFileCount = 90 }
 Write-Golden 'semantic_find_replace_preview_122_sites.json' $e
 
 # ---- 5. A big error ----

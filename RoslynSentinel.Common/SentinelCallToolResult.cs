@@ -108,7 +108,7 @@ public static class ToolErrorCode
     public const string SessionHalted = "SessionHalted";
 
     /// <summary>
-    /// Legacy code: a search that matches nothing is now a successful, empty result (isError false, totalRecords 0, a statusMessage with guidance). Kept for compatibility; no tool returns it.
+    /// Legacy code: a search that matches nothing is now a successful, empty result (isError false, empty payload, a statusMessage with guidance). Kept for compatibility; no tool returns it.
     /// </summary>
     public const string NoMatches = "NoMatches";
 
@@ -482,15 +482,6 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     public IReadOnlyList<IEngineHint> Facts =>
         (SuccessData as IHasFacts)?.Facts is { Count: > 0 } successFacts ? successFacts : (ErrorData as IHasFacts)?.Facts ?? [];
 
-    /// <summary>
-    /// Total number of records before pagination was applied.
-    /// Null when result is a summary (<c>summarize=true</c>) or when paging was not used.
-    /// </summary>
-    public int? TotalRecords
-    {
-        get; init;
-    }
-
     // TODO: Non-nullable, so hasMoreData:false is serialized on every response; omit-when-default is a wire-shape change, see TODO.md.
     /// <summary>True when there are additional pages beyond the current offset+limit window.</summary>
     public bool HasMoreData
@@ -518,11 +509,6 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     }
 
     public string? StatusMessage
-    {
-        get; init;
-    }
-
-    public ListSummary? ListSummary
     {
         get; init;
     }

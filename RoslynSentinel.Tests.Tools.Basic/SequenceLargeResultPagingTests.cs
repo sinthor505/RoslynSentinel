@@ -76,26 +76,6 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
 
     private static List<string> Strings(JsonNode? array) => array is JsonArray a ? a.Select(n => n!.GetValue<string>()).ToList() : [];
 
-    // Marshals a stored list (declaring totalRecords) and pages it to the last page, returning that page's status message.
-    private async Task<string?> LastPageStatusAsync(TwoLists source, int? totalRecords)
-    {
-        var (resultId, first) = await MarshalAsync(new SentinelCallToolResult<TwoLists> { IsError = false, SuccessData = source, TotalRecords = totalRecords });
-        int nextOffset = first["largeResult"]!["nextOffset"]!.GetValue<int>();
-        for (int guard = 0; guard < 100; guard++)
-        {
-            var result = await PageAsync(resultId, nextOffset);
-            EnvelopePageResult page = PageOf(result);
-            if (!page.HasMoreData)
-            {
-                return result.StatusMessage;
-            }
-
-            nextOffset = page.NextOffset!.Value;
-        }
-
-        return null;
-    }
-
     [Test]
     public async Task TwoLists_ChainedToTheEnd_ReturnEveryRecordOnce_Interleaved_WithANextOffsetChain()
     {
@@ -121,7 +101,6 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Assert.That(page.Items, Is.Null);
             Assert.That(page.Text, Is.Null);
             Assert.That(result.NextOffset, Is.Null, "no second cursor at the envelope level");
-            Assert.That(result.TotalRecords, Is.Null);
 
             JsonNode shape = page.Envelope!["successData"]!;
             List<string> a = Strings(shape["alpha"]);
@@ -152,26 +131,6 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(pages, Is.GreaterThan(2), "the fixture must need several pages");
         Assert.That(alpha, Is.EqualTo(source.Alpha), "every alpha record exactly once, in order");
         Assert.That(beta, Is.EqualTo(source.Beta), "every beta record exactly once, in order");
-    }
-
-    [Test]
-    public async Task CappedList_LastPageSaysTheToolCappedItAndNamesTheTrueTotal()
-    {
-        const int trueTotal = 19356;
-        TwoLists source = BigTwoLists();
-        int stored = source.Alpha.Count + source.Beta.Count;
-        string? status = await LastPageStatusAsync(source, totalRecords: trueTotal);
-        Assert.That(status, Does.StartWith("COMPLETE:").And.Contain("That is the end of the sequence; there is nothing more to fetch."));
-        Assert.That(status, Does.Contain($"The tool capped this list at {stored} of {trueTotal} records; narrow the query to see the rest."));
-    }
-
-    [Test]
-    public async Task UncappedList_LastPageDoesNotSayCapped()
-    {
-        TwoLists source = BigTwoLists();
-        string? status = await LastPageStatusAsync(source, totalRecords: source.Alpha.Count + source.Beta.Count);
-        Assert.That(status, Does.StartWith("COMPLETE:").And.Contain("nothing more to fetch"));
-        Assert.That(status, Does.Not.Contain("capped"));
     }
 
     [Test]
@@ -386,7 +345,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(page.NextOffset, Is.EqualTo(20));
         Assert.That(result.NextOffset, Is.EqualTo(20), "path-based pages keep the envelope-level cursor");
         Assert.That(result.HasMoreData, Is.True);
-        Assert.That(result.TotalRecords, Is.EqualTo(page.Total));
+        Assert.That(page.Total, Is.EqualTo(omitted[0].Total));
         Assert.That(WireLength(result), Is.LessThanOrEqualTo(PageBudget));
     }
 
@@ -548,7 +507,6 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             IsError = false,
             SuccessData = BigTwoLists(),
             HasMoreData = false,
-            TotalRecords = 5,
             StatusMessage = toolHint,
             WarningDetails = "keep this warning",
         };
@@ -557,7 +515,6 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         // First response: the tool's re-query hint is gone, its warning stays, and the one hasMoreData agrees with largeResult.nextOffset.
         Assert.That(first["statusMessage"], Is.Null);
         Assert.That(first["nextOffset"], Is.Null);
-        Assert.That(first["totalRecords"]!.GetValue<int>(), Is.EqualTo(5), "the tool's own count is data, not a paging instruction");
         Assert.That(first["warningDetails"]!.GetValue<string>(), Is.EqualTo("keep this warning"));
         Assert.That(Occurrences(first, "hasMoreData").Select(n => n!.GetValue<bool>()), Is.All.True);
         Assert.That(first["largeResult"]!["nextOffset"], Is.Not.Null);
@@ -573,7 +530,6 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(flags, Has.Count.EqualTo(2), "the wrapper and the page record, nothing inside the envelope");
         Assert.That(flags.Distinct().Count(), Is.EqualTo(1), "all hasMoreData flags agree");
         Assert.That(Occurrences(wire, "nextOffset"), Has.Count.EqualTo(1), "exactly one nextOffset");
-        Assert.That(result.TotalRecords, Is.Null, "the wrapper repeats no count");
         JsonObject inner = page.Envelope!;
         Assert.That(inner["statusMessage"], Is.Null, "the stored tool's re-query hint is dropped");
         Assert.That(inner["warningDetails"]!.GetValue<string>(), Is.EqualTo("keep this warning"));

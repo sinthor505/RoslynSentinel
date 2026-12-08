@@ -1394,7 +1394,7 @@ public class WorkspaceReadNavigationService
     // A symbol search first tries the recorded edit effect for its query (EditEffectEvidence); when that names a rename or move, it replaces the attribution lookup.
     public SentinelCallToolResult<object> AddZeroHitEvidence(SearchMode mode, string? query, SentinelCallToolResult<object> result)
     {
-        // Zero hit is judged from SuccessData alone (IsZeroHit); the envelope TotalRecords and ListSummary are not read here.
+        // Zero hit is judged from SuccessData alone (IsZeroHit).
         if (result.IsError || mode == SearchMode.text || !IsZeroHit(result.SuccessData))
         {
             return result;
@@ -1827,7 +1827,7 @@ public class WorkspaceReadNavigationService
         SentinelCallToolResult<object> Wrap(SequencePage built)
         {
             bool more = built.NextOffset is not null;
-            // The page record is the only cursor: the stored tool's own hasMoreData/nextOffset/totalRecords and any re-query hint
+            // The page record is the only cursor: the stored tool's own hasMoreData/nextOffset and any re-query hint
             // in its statusMessage would contradict it, so the inner envelope copy carries none of them.
             SequenceMessages.StripToolPaging(built.Page);
             SequenceMessages.MarkPartialPage(full, sequence, built);
@@ -1852,7 +1852,7 @@ public class WorkspaceReadNavigationService
                     Envelope = built.Page,
                 },
                 // The non-optional envelope flag is kept truthful (a false here while the page has more would stop a reader);
-                // nextOffset and totalRecords are not repeated at the envelope level.
+                // nextOffset is not repeated at the envelope level.
                 HasMoreData = more,
                 StatusMessage = message,
                 WarningDetails = built.ContractViolation
@@ -1978,7 +1978,6 @@ public class WorkspaceReadNavigationService
             {
                 IsError = false,
                 SuccessData = page,
-                TotalRecords = total,
                 HasMoreData = more,
                 NextOffset = more ? next : null,
                 WarningDetails = warning,

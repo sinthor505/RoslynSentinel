@@ -38,12 +38,10 @@ public class ResultPagerTests
             ["toolCall"] = new JsonObject { ["toolCallId"] = "abc123", ["name"] = "Probe" },
             ["isError"] = errorData is not null,
             ["findings"] = new JsonArray(),
-            ["totalRecords"] = 3,
             ["hasMoreData"] = false,
             ["warningDetails"] = "pinned warning",
             ["workspaceVersion"] = 7,
             ["statusMessage"] = "pinned status",
-            ["listSummary"] = new JsonObject { ["totalCount"] = 3 },
         };
         if (successData is not null)
         {
