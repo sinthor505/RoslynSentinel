@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Live plan-mode check for the read tools (punchlist #13) - resolved (2026-12-07)
+
+Live plan-mode check for the `ReadOnly = true` read tools (2026-11-22) - code half done and recorded in CLOSED.md; remaining: a live Claude Code plan-mode call of ReadFile on a restarted server must succeed (owner morning checklist); effort S
+
+Evidence: ReadFile succeeded in Claude Code plan mode on a restarted server (build 992a2759), 2026-12-07
+
 ## Toolset stage G small leftovers (punchlist #31) - resolved (2026-12-07)
 
 Toolset stage G small leftovers (2026-12-01) - one test stays on the obsolete `SetEnabled` until McpServerStatus can name the toolset of a tool enabled by name (it reports a bare `toolset:`; code TODO at ExposedBy in ServerStatusTools.cs); order and comments done (d08e1565); effort S

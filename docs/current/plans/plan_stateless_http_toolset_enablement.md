@@ -238,7 +238,9 @@ Order: Step 1 (done) and Step 3 add no wire text; Steps 2, 4, 5 and 6 are behavi
   - **D:** `listed` (`McpToolsetControl` on `TypedMember`, then listed by a per-request and by the session `tools/list`).
   - **E:** `work` (both snippets, taken from a nested instance so they came from the new binary). The old shape gets
     HTTP 400.
-  - **G:** not run; owner check.
+  - **G:** `per-request-no-push` (headless `claude -p` 2.1.339 over HTTP, LaunchTestInstance at 9cc5760a): the client
+    stayed on 2026-07-28, `toolListSubscriptionRequests` 0, `toolListChangedRaised` 1, and `ToolSearch` still did not find
+    `TypedMember` after enabling it. The Risk below applies (switch to `Stateful`); not yet done.
   - Note: `declarations` (Step 3 text) is a retired group name that `McpToolsetControl` and `--toolsets` refuse; the
     tests and this check use the tool name `TypedMember`.
 
