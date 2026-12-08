@@ -23,7 +23,7 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CompilationWarmupOptions.Depth | `--warmup-depth` | `ROSLYNSENTINEL_WARMUP_DEPTH` | CompilationWarmupDepth | `Models` | Server | Startup | Warm-up depth: off, compilations (build every project's compilation) or models (also bind every tree's semantic model). |
-| CompilationWarmupOptions.OnReload | `--warmup-on-reload` | `ROSLYNSENTINEL_WARMUP_ON_RELOAD` | bool | `false` | Server | Startup | Also run a warm-up pass after a workspace swap from a reload. |
+| CompilationWarmupOptions.OnReload | `--warmup-on-reload` | `ROSLYNSENTINEL_WARMUP_ON_RELOAD` | bool | `true` | Server | Startup | Also run a warm-up pass after a workspace swap from a reload. |
 | CompilationWarmupOptions.ReloadDebounceMs | `--warmup-reload-debounce-ms` | `ROSLYNSENTINEL_WARMUP_RELOAD_DEBOUNCE_MS` | int | `30000` | Server | Startup | Quiet time in milliseconds after a reload swap before the reload warm-up pass starts. |
 
 ## Error policy

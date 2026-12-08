@@ -15,7 +15,7 @@ public static class CompilationWarmupOptions
 
     public static readonly StartupSetting<CompilationWarmupDepth> DepthSetting = StartupSetting.Enum("--warmup-depth", "ROSLYNSENTINEL_WARMUP_DEPTH", CompilationWarmupDepth.Models, "Warm-up depth: off, compilations (build every project's compilation) or models (also bind every tree's semantic model).", SettingScope.Server);
 
-    public static readonly StartupSetting<bool> OnReloadSetting = StartupSetting.Bool("--warmup-on-reload", "ROSLYNSENTINEL_WARMUP_ON_RELOAD", false, "Also run a warm-up pass after a workspace swap from a reload.", SettingScope.Server);
+    public static readonly StartupSetting<bool> OnReloadSetting = StartupSetting.Bool("--warmup-on-reload", "ROSLYNSENTINEL_WARMUP_ON_RELOAD", true, "Also run a warm-up pass after a workspace swap from a reload.", SettingScope.Server);
 
     public static readonly StartupSetting<int> ReloadDebounceMsSetting = StartupSetting.Int("--warmup-reload-debounce-ms", "ROSLYNSENTINEL_WARMUP_RELOAD_DEBOUNCE_MS", DefaultReloadDebounceMs, "Quiet time in milliseconds after a reload swap before the reload warm-up pass starts.", SettingScope.Server, minValue: 0);
 

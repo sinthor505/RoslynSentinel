@@ -55,12 +55,12 @@ public class CompilationWarmupOptionsTests
     }
 
     [Test]
-    public void Defaults_AreModelsDepthNoReloadPassAndTheConstantDebounce()
+    public void Defaults_AreModelsDepthReloadPassAndTheConstantDebounce()
     {
         CompilationWarmupOptions.Configure(Array.Empty<string>());
 
         Assert.That(CompilationWarmupOptions.Depth, Is.EqualTo(CompilationWarmupDepth.Models));
-        Assert.That(CompilationWarmupOptions.OnReload, Is.False);
+        Assert.That(CompilationWarmupOptions.OnReload, Is.True);
         Assert.That(CompilationWarmupOptions.ReloadDebounceMs, Is.EqualTo(CompilationWarmupOptions.DefaultReloadDebounceMs));
     }
 

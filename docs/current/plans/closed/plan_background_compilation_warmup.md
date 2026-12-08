@@ -1,11 +1,11 @@
 # Plan: warm project compilations in the background after LoadSolution
 
-**Status:** IN PROGRESS 2026-11-30. Steps 1-11 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd, c7de10cb, 1281dd37, e631fba3, 285f28ea, 23aec696); full suite 0 failures at 23aec696. Step 12 A/B done 2026-11-30 (result note in Step 12: keep `models` as default depth). Reload experiment decided 2026-12-07: the reload toggle defaults on. Left: that default flip and closing this plan (see "Decisions (todo review 2026-12-07)").
+**Status:** IMPLEMENTED 2026-12-07. Steps 1-11 done (140e44f0, d4064eb1, d260225a, a4942351, a3a48f81, b38f0afd, c7de10cb, 1281dd37, e631fba3, 285f28ea, 23aec696); full suite 0 failures at 23aec696. Step 12 A/B done 2026-11-30 (result note in Step 12: keep `models` as default depth). Reload experiment decided 2026-12-07: the reload toggle defaults on (flipped; see "Decisions (todo review 2026-12-07)").
 
 ## Problem
 The first tool call that needs compilations after a load or restart pays for building all of them.
 `TypeConsumers(RoslynSentinel.Common)` took 44.5 s cold and 20.0 s warm on the live 27-project solution
-(about 24 s of compilation build). Source: [idea_background_compilation_warmup.md](../ideas/idea_background_compilation_warmup.md).
+(about 24 s of compilation build). Source: [idea_background_compilation_warmup.md](../../ideas/idea_background_compilation_warmup.md).
 Likely also affects `Search` (references, callers), `GetDiagnostics` and `Build` (unmeasured).
 
 ## Decision
