@@ -1,6 +1,6 @@
 # Plan: remove statusMessage, warningDetails and top-level findings from the result envelope
 
-**Status:** APPROVED 2026-12-08. 16 steps, effort L; no open questions.
+**Status:** IN PROGRESS 2026-12-08. Steps 1-4 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 6 plan 2.
@@ -136,6 +136,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 ## Steps
 
 ### Step 1 - Rename the record and its properties
+- Done: 6a48c04c
 - Files: those `RenameSymbol` changes; `docs/known-common-root-namespace-files.txt` (line 41 names `Finding.cs`).
 - Depends on: none
 - Effect: behaviour-changing: write results serialize `otherData` instead of `findings`.
@@ -149,6 +150,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 2 - OtherData on result types
+- Done: 7f1694e0
 - Files: `Common/Finding.cs` (renamed `OtherDataItem.cs`), `Common/LargeResultHelper.cs`,
   `Common/ValidateAndApplyService.cs`, `RoslynSentinel.Git/GitResult.cs` (base class, 14 subclasses) and the declaring
   files of `TestRunResult`, `DiagnosticReport`, `DiagnosticsSummaryResult`, `DiagnosticSummary`, `CallersSearchResult`,
@@ -177,6 +179,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 3 - Wrapper result types
+- Done: 3183aa9f
 - Files (new, one per type): `RoslynSentinel.Engines.Basic`: `SymbolSearchResult`, `TypeMembersResult` (beside
   `SymbolLocation`, `TypeMemberDetail`); `RoslynSentinel.Tools.Advanced`: `ScanDetectorResult`; SB/FileEdits:
   `FileSourceResult`, `UndoChangeResult`; SB/Navigation: `SymbolRelationshipsResult`; SB/ProjectAdmin:
@@ -198,6 +201,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 4 - Core: the lists reach the wire
+- Done: eabb1cb6
 - Files: `Common/SentinelCallToolResult.cs`, `Common/AppliedChangeSummary.cs`, `Common/Data/ImpactReport.cs`,
   `Common/ToolResultMarshaller.cs`, `Server.Advanced/CallToolFailureHandler.cs`, `Common/SequencePager.cs`,
   `Common/LargeResultHelper.cs`, `Rendering/RenderingResultMarshaller.cs` (only if the interface change needs it).
