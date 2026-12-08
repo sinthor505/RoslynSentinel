@@ -52,6 +52,10 @@ namespace RoslynSentinel.Common
             get; init;
         }
 
+        /// <summary>True when the removed constructor parameter's backing field was also deleted. Not serialized, so <see cref="ToJsonSummary"/> output is unchanged.</summary>
+        [JsonIgnore]
+        public bool BackingFieldRemoved { get; init; }
+
         public DocumentChangeSet Changes { get; init; } = new DocumentChangeSet();
 
         // DEFERRED (accepted 2026-10-22, finding #22): UpdatedText is excluded from JSON summaries, so generate-style tools do not show the generated text.

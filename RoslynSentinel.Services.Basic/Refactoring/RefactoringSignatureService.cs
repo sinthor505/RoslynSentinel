@@ -565,7 +565,7 @@ public class RefactoringSignatureService
                 var noStageDescription = operation == AddRemoveViewAction.add
                     ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'."
                     : $"Removed '{paramName}' DI parameter from '{className}' in {Path.GetFileName(filePathResolved)}."
-                        + (updated.Message?.Contains("fieldRemoved='True'") == true ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
+                        + (updated.BackingFieldRemoved ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
                 var noStageChanges = cascade?.Changes ?? (string.IsNullOrEmpty(updated.UpdatedText)
                     ? new DocumentChangeSet()
                     : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText });
@@ -579,7 +579,7 @@ public class RefactoringSignatureService
             var description = operation == AddRemoveViewAction.add
                 ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'."
                 : $"Removed '{paramName}' DI parameter from '{className}' in {Path.GetFileName(filePathResolved)}."
-                    + (updated.Message?.Contains("fieldRemoved='True'") == true ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
+                    + (updated.BackingFieldRemoved ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
 
             if (cascade is { CallSitesUpdated: > 0 } || cascade is { CallSitesLeftToDefault: > 0 })
             {
