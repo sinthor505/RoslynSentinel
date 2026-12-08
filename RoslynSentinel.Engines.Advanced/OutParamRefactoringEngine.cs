@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.FindSymbols;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Advanced;
@@ -248,7 +249,8 @@ public class OutParamRefactoringEngine
         var declaringDoc = updatedSolution.GetDocument(document.Id)!;
         var editor = await DocumentEditor.CreateAsync(declaringDoc, cancellationToken);
         var currentDecl = editor.OriginalRoot.GetAnnotatedNodes(methodMarker).Single();
-        editor.ReplaceNode(currentDecl, RewriteDeclarationForTuple(currentDecl, tupleType, outParams, isVoid));
+        var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
+        editor.ReplaceNode(currentDecl, RewriteDeclarationForTuple(currentDecl, tupleType, outParams, isVoid, eol));
 
         updatedSolution = editor.GetChangedDocument().Project.Solution;
 
@@ -288,7 +290,7 @@ public class OutParamRefactoringEngine
         declaration is LocalFunctionStatementSyntax local ? local.ReturnType : ((MethodDeclarationSyntax)declaration).ReturnType;
 
     private static SyntaxNode RewriteDeclarationForTuple(
-        SyntaxNode declaration, string tupleType, List<ParameterSyntax> outParams, bool isVoid)
+        SyntaxNode declaration, string tupleType, List<ParameterSyntax> outParams, bool isVoid, string eol)
     {
         var returnType = ReturnTypeOf(declaration);
         var newReturnType = SyntaxFactory.ParseTypeName(tupleType).WithTriviaFrom(returnType);
@@ -302,7 +304,7 @@ public class OutParamRefactoringEngine
             var newLocal = local.WithReturnType(newReturnType).WithParameterList(newParamList);
             if (local.ExpressionBody is { } localArrow)
             {
-                var block = BlockFromExpressionBody(local, localArrow, local.SemicolonToken, isVoid);
+                var block = BlockFromExpressionBody(local, localArrow, local.SemicolonToken, isVoid, eol);
                 newLocal = newLocal.WithExpressionBody(null).WithSemicolonToken(default)
                     .WithBody(RewriteBodyForTuple(block, outParams, isVoid));
                 return EndHeaderLine(newLocal);
@@ -315,7 +317,7 @@ public class OutParamRefactoringEngine
         var newMethod = method.WithReturnType(newReturnType).WithParameterList(newParamList);
         if (method.ExpressionBody is { } arrow)
         {
-            var block = BlockFromExpressionBody(method, arrow, method.SemicolonToken, isVoid);
+            var block = BlockFromExpressionBody(method, arrow, method.SemicolonToken, isVoid, eol);
             newMethod = newMethod.WithExpressionBody(null).WithSemicolonToken(default)
                 .WithBody(RewriteBodyForTuple(block, outParams, isVoid));
             return EndHeaderLine(newMethod);
@@ -326,7 +328,7 @@ public class OutParamRefactoringEngine
 
     // '=> expr;' becomes the equivalent block, which then takes the same rewrite as a block body.
     private static BlockSyntax BlockFromExpressionBody(
-        SyntaxNode declaration, ArrowExpressionClauseSyntax arrow, SyntaxToken semicolon, bool isVoid)
+        SyntaxNode declaration, ArrowExpressionClauseSyntax arrow, SyntaxToken semicolon, bool isVoid, string eol)
     {
         var indent = declaration.GetLeadingTrivia().LastOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia)).ToString();
         var expression = arrow.Expression.WithoutTrivia();
@@ -334,7 +336,7 @@ public class OutParamRefactoringEngine
             : isVoid ? $"{expression};"
             : $"return {expression};";
 
-        var block = (BlockSyntax)SyntaxFactory.ParseStatement($"{{\n{indent}    {statement}\n{indent}}}");
+        var block = (BlockSyntax)SyntaxFactory.ParseStatement($"{{{eol}{indent}    {statement}{eol}{indent}}}");
         return block
             .WithLeadingTrivia(SyntaxFactory.Whitespace(indent))
             .WithTrailingTrivia(semicolon.TrailingTrivia);
@@ -346,8 +348,9 @@ public class OutParamRefactoringEngine
         var body = declaration.ChildNodes().OfType<BlockSyntax>().Single();
         var lastHeaderToken = body.OpenBraceToken.GetPreviousToken();
         var comments = lastHeaderToken.TrailingTrivia.Where(t => !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia));
+        // The parsed opening brace already ends in the resolved line ending; the header line takes the same one.
         var trailing = SyntaxFactory.TriviaList(comments.SelectMany(c => new[] { SyntaxFactory.Space, c }))
-            .Add(SyntaxFactory.EndOfLine("\n"));
+            .AddRange(body.OpenBraceToken.TrailingTrivia);
         return declaration.ReplaceToken(lastHeaderToken, lastHeaderToken.WithTrailingTrivia(trailing));
     }
 

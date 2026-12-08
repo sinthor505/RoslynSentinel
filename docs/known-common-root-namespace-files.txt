@@ -68,7 +68,6 @@ RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
 RoslynSentinel.Common/MissingParameterListResolver.cs
 RoslynSentinel.Common/MissingTargetKinds.cs
-RoslynSentinel.Common/MultiDocumentEditResult.cs
 RoslynSentinel.Common/NameTargetLookup.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/NonProjectFile.cs
