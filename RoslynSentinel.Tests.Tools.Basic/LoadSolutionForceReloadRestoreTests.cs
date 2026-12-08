@@ -37,7 +37,7 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(calls[0].Path, Is.EqualTo(fixture.SolutionPath));
         Assert.That(calls[0].LoadedAtDuringRestore, Is.EqualTo(firstLoadedAt), "the restore must run before the reload replaces the workspace");
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.GreaterThan(firstLoadedAt), "the reload must still happen after the restore");
-        Assert.That(result.SuccessData?.ToString(), Does.Contain("reloaded").And.Contain("Restored the solution first"));
+        Assert.That(((LoadSolutionResult)result.SuccessData!).Message, Does.Contain("reloaded").And.Contain("Restored the solution first"));
     }
 
     [Test]
@@ -57,7 +57,7 @@ public class LoadSolutionForceReloadRestoreTests
 
         Assert.That(first.IsError, Is.False);
         Assert.That(again.IsError, Is.False);
-        Assert.That(again.SuccessData?.ToString(), Does.Contain("already loaded"));
+        Assert.That(((LoadSolutionResult)again.SuccessData!).Message, Does.Contain("already loaded"));
         // The TestSolutionFixture copy has no obj/, so the first load restores automatically; the repeat is the already-loaded no-op.
         Assert.That(restoreCalls, Is.EqualTo(1), "only the first load of an unrestored solution restores; the already-loaded no-op must not");
     }
@@ -76,7 +76,7 @@ public class LoadSolutionForceReloadRestoreTests
 
         Assert.That(result.IsError, Is.False, "a restore failure must not block the load");
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.GreaterThan(firstLoadedAt));
-        var text = result.SuccessData?.ToString();
+        var text = ((LoadSolutionResult)result.SuccessData!).Message;
         Assert.That(text, Does.Contain("exit code 1").And.Contain("NU1101").And.Contain("existing restore state"));
     }
 
@@ -91,7 +91,7 @@ public class LoadSolutionForceReloadRestoreTests
         var result = await tool.LoadSolution(new ToolCallReason("restore throws but the load goes ahead"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
 
         Assert.That(result.IsError, Is.False, "an unexpected restore exception must not block the load");
-        var text = result.SuccessData?.ToString();
+        var text = ((LoadSolutionResult)result.SuccessData!).Message;
         Assert.That(text, Does.Contain("could not run"));
         Assert.That(text, Does.Not.Contain("secret internal detail").And.Not.Contain("C:\\internal"));
     }
@@ -150,7 +150,7 @@ public class LoadSolutionForceReloadRestoreTests
         var result = await tool.LoadSolution(new ToolCallReason("first load of an unrestored solution, restore fails"), fixture.SolutionPath, timeoutSeconds: 120);
 
         Assert.That(result.IsError, Is.False, "a restore failure must not block the load");
-        var text = result.SuccessData?.ToString();
+        var text = ((LoadSolutionResult)result.SuccessData!).Message;
         Assert.That(text, Does.Contain("ended with exit code 1").And.Contain("the existing restore state was kept"));
         Assert.That(text, Does.Contain("Unrestored project(s)").And.Contain("forceReload"));
         Assert.That(text, Does.Not.Contain("Build(").And.Not.Contain("dotnet restore"));
@@ -180,8 +180,8 @@ public class LoadSolutionForceReloadRestoreTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(restoreCalls, Is.EqualTo(0), "a solution whose projects all have a current assets file must not restore");
-        Assert.That(result.SuccessData?.ToString(), Does.Not.Contain("Restored"));
-        Assert.That(result.Findings, Is.Null.Or.None.Matches<OtherDataItem>(f => f.Source == "RestoreState"), "nothing is unrestored");
+        Assert.That(((LoadSolutionResult)result.SuccessData!).Message, Does.Not.Contain("Restored"));
+        Assert.That(((LoadSolutionResult)result.SuccessData!).OtherData, Is.Null.Or.None.Matches<OtherDataItem>(f => f.Source == "RestoreState"), "nothing is unrestored");
     }
 
     // The unrestored count is the behaviour under test and Finding has no typed field for it.
@@ -207,10 +207,10 @@ public class LoadSolutionForceReloadRestoreTests
             .LoadSolution(new ToolCallReason("second load, restore is skipped"), fixture.SolutionPath, timeoutSeconds: 120);
 
         Assert.That(first.IsError, Is.False);
-        Assert.That(first.Findings, Is.Null.Or.None.Matches<OtherDataItem>(f => f.Source == "RestoreState"), "the restore ran, so nothing was skipped");
+        Assert.That(((LoadSolutionResult)first.SuccessData!).OtherData, Is.Null.Or.None.Matches<OtherDataItem>(f => f.Source == "RestoreState"), "the restore ran, so nothing was skipped");
         Assert.That(second.IsError, Is.False);
         Assert.That(restoreCalls, Is.EqualTo(1), "an already advised unrestored state is not restored again");
-        var finding = second.Findings?.SingleOrDefault(f => f.Source == "RestoreState");
+        var finding = ((LoadSolutionResult)second.SuccessData!).OtherData?.SingleOrDefault(f => f.Source == "RestoreState");
         Assert.That(finding, Is.Not.Null);
         Assert.That(finding!.Message, Does.StartWith($"{projectCount} "));
     }

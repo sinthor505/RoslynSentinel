@@ -449,7 +449,9 @@ public sealed class MemberRemoveTests
         var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), symbolName: "Legacy");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Not.Contain("class Legacy"));
-        Assert.That(result.WarningDetails, Does.Contain("Loader.cs:5"));
+        var warnings = ((AppliedChangeSummary)result.SuccessData!).OtherData!.Where(item => item.Source == OtherDataItem.Sources.DeleteUnusedSymbol).ToList();
+        Assert.That(warnings, Is.Not.Empty, "the string-literal reference must surface as a DeleteUnusedSymbol payload item");
+        Assert.That(string.Join("\n", warnings.Select(item => item.Message)), Does.Contain("Loader.cs:5"));
     }
 
     [Test]

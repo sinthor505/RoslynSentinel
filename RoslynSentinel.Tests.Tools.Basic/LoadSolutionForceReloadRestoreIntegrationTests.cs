@@ -62,7 +62,7 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
         var reload = await tool.LoadSolution(new ToolCallReason("reloads after adding project B"), solutionPath, forceReload: true, timeoutSeconds: 120);
 
         Assert.That(reload.IsError, Is.False, reload.ErrorData?.Message);
-        Assert.That(reload.SuccessData?.ToString(), Does.Contain("Restored the solution first"));
+        Assert.That(((LoadSolutionResult)reload.SuccessData!).Message, Does.Contain("Restored the solution first"));
         Assert.That(workspaceManager.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));
         var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         Assert.That(solution!.Projects.Select(p => p.Name), Is.SupersetOf(new[] { "A", "B" }));

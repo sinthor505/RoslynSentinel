@@ -41,7 +41,7 @@ public class LoadSolutionWaitTests
         var result = await toolCall;
 
         Assert.That(result.IsError, Is.False, "the call must wait for the running load and succeed");
-        Assert.That(result.SuccessData?.ToString(), Does.Contain("already loaded"));
+        Assert.That(((LoadSolutionResult)result.SuccessData!).Message, Does.Contain("already loaded"));
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.EqualTo(loadedAt), "the same-path call must not start a second load");
     }
 
@@ -60,7 +60,7 @@ public class LoadSolutionWaitTests
         var result = await toolCall;
 
         Assert.That(result.IsError, Is.False, "the forced call must wait for the running load and then reload it");
-        Assert.That(result.SuccessData?.ToString(), Does.Contain("reloaded"));
+        Assert.That(((LoadSolutionResult)result.SuccessData!).Message, Does.Contain("reloaded"));
         Assert.That(firstLoadedAt, Is.Not.Null);
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.Not.Null);
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.GreaterThan(firstLoadedAt), "the forced reload must produce a later load timestamp");

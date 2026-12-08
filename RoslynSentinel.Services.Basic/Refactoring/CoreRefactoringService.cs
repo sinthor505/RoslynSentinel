@@ -335,8 +335,7 @@ public class CoreRefactoringService
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    Findings = reflectiveFindings,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false)
+                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false)
                 };
             }
 
@@ -382,11 +381,11 @@ public class CoreRefactoringService
             }
 
             wrapperFindings.AddRange(reflectiveFindings);
+            var changeSignatureSummary = AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true);
             return new SentinelCallToolResult<AppliedChangeSummary>()
             {
                 IsError = false,
-                Findings = wrapperFindings,
-                SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true)
+                SuccessData = changeSignatureSummary with { OtherData = OtherDataItem.Merge(changeSignatureSummary.OtherData, wrapperFindings) }
             };
         }
         catch (Exception ex)
@@ -549,8 +548,7 @@ public class CoreRefactoringService
                 return new SentinelCallToolResult<AppliedChangeSummary>
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false),
-                    Findings = facts
+                    SuccessData = AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false)
                 };
             }
 
@@ -582,11 +580,11 @@ public class CoreRefactoringService
             }
 
             var description = DescribeNamespaceChange(plan, newNamespace, matchFolder, apply.DryRun, solutionRoot);
+            var namespaceSummary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
             return new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false),
-                Findings = (apply.OtherData ?? []).Concat(facts).ToList()
+                SuccessData = namespaceSummary with { OtherData = OtherDataItem.Merge(namespaceSummary.OtherData, facts) }
             };
         }
         catch (Exception ex)
@@ -721,11 +719,11 @@ public class CoreRefactoringService
             // single-file operations do. The moved text is NOT echoed on a real apply or a dry run:
             // returnDiff defaults to false and AppliedChangeSummary drops ChangedContent unless
             // InlineOnApply is on. Fetch it via the largeResult handle (apply), or pass returnDiff: true.
+            var moveSummary = AppliedChangeSummary.From(apply, result.Changes.Keys.ToList(), summaryNote, changedContent: result.Changes, validated: true, editSpans: apply.DryRun ? AppliedEditSpan.FromEdits(result.AppliedEdits) : null);
             return new SentinelCallToolResult<AppliedChangeSummary>()
             {
                 IsError = false,
-                Findings = conversionFindings,
-                SuccessData = AppliedChangeSummary.From(apply, result.Changes.Keys.ToList(), summaryNote, changedContent: result.Changes, validated: true, editSpans: apply.DryRun ? AppliedEditSpan.FromEdits(result.AppliedEdits) : null)
+                SuccessData = moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, conversionFindings) }
             };
         }
         catch (Exception ex)

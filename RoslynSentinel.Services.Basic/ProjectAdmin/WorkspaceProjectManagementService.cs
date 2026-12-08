@@ -840,7 +840,7 @@ public class WorkspaceProjectManagementService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = $"Solution '{currentPath}' is already loaded - no changes made. Pass forceReload:true to discard in-memory state and re-open it from disk."
+                    SuccessData = new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made. Pass forceReload:true to discard in-memory state and re-open it from disk.")
                 };
             }
 
@@ -862,8 +862,7 @@ public class WorkspaceProjectManagementService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = $"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}",
-                    Findings = (restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null) ?? []
+                    SuccessData = new LoadSolutionResult($"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}", (restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null)?.ToList())
                 };
             }
             else
@@ -1039,11 +1038,13 @@ public class WorkspaceProjectManagementService
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
             await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "safe_delete_unused_symbol", apply, changeId, cancellationToken);
+            // ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'.
+            var deleteSummary = AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.OtherData, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId };
+            var deleteNotes = new[] { resolutionNote }.Concat(result.Warnings ?? []).Where(note => !string.IsNullOrEmpty(note));
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = /* ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'. */ AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.OtherData, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId },
-                WarningDetails = string.Join(" ", new[] { resolutionNote }.Concat(result.Warnings ?? []).Where(note => !string.IsNullOrEmpty(note))) is { Length: > 0 } notes ? notes : null
+                SuccessData = deleteSummary with { OtherData = OtherDataItem.Merge(deleteSummary.OtherData, deleteNotes.Select(note => new OtherDataItem(OtherDataItem.Sources.DeleteUnusedSymbol, note, FindingSeverity.Caution)).ToList()) }
             };
         }
 
