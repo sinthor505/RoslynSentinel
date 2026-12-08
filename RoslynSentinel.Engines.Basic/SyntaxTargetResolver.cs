@@ -478,7 +478,8 @@ public static class SyntaxTargetResolver
             }
 
             var text = c.Preview.Length > 50 ? string.Concat(c.Preview.AsSpan(0, 47), "...") : c.Preview;
-            return $"line {c.StartLine} `{text}`";
+            var inNamespace = IsTopLevelType(c) && NamespaceOf(c.Node) is { } ns ? $" in namespace {ns}" : string.Empty;
+            return $"line {c.StartLine} `{text}`{inNamespace}";
         });
         var count = candidates.Count;
         var suffix = count > 3 ? $" (+{count - 3} more)" : "";
@@ -533,6 +534,16 @@ public static class SyntaxTargetResolver
             _ => default,
         };
         return identifier == default ? string.Empty : sourceText.Lines.GetLineFromPosition(identifier.SpanStart).ToString().Trim();
+    }
+
+    private static bool IsTopLevelType(SyntaxNodeCandidate candidate) =>
+        candidate.ContainingTypeName is null && candidate.Node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax;
+
+    /// <summary>Dotted name of the namespaces enclosing <paramref name="node"/>, or null in the global namespace.</summary>
+    private static string? NamespaceOf(SyntaxNode node)
+    {
+        var names = node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(n => n.Name.ToString()).ToList();
+        return names.Count == 0 ? null : string.Join(".", names);
     }
 
     private static string GetMemberName(LocalFunctionStatementSyntax localFunction) => localFunction.Identifier.Text;
@@ -833,9 +844,14 @@ public static class SyntaxTargetResolver
             var snippet = inRange ? lines[index].ToString().Trim() : string.Empty;
             var lineBefore = inRange && index > 0 ? lines[index - 1].ToString().Trim() : string.Empty;
             var isUnique = lines.Where(l => l.ToString().Trim() == snippet).Count() == 1;
+            var isTopLevel = IsTopLevelType(c);
             result.Add(new AmbiguousCandidate(
                 filePath, c.StartLine, c.Kind.ToString().ToLowerInvariant(), c.Preview,
-                c.ContainingTypeName ?? string.Empty, snippet, isUnique ? null : lineBefore, true));
+                c.ContainingTypeName, snippet, isUnique ? null : lineBefore, true)
+            {
+                IsTopLevel = isTopLevel,
+                ContainingNamespace = isTopLevel ? NamespaceOf(c.Node) : null,
+            });
         }
 
         return result;

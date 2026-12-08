@@ -707,7 +707,7 @@ public class SyntaxTargetResolverTests
     [Test]
     public async Task BuildContainerMissDetail_TopLevelDeclaration_SaysOmitTheContainerAndDropsTheContainerArgument()
     {
-        var source = "public class Run\n{\n}\n";
+        var source = "namespace Outer.Inner;\npublic class Run\n{\n}\n";
         var compilation = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Sample.cs", source)]);
         var document = compilation.Projects.First().Documents.First();
         var root = document.GetSyntaxRootAsync().Result!;
@@ -718,7 +718,9 @@ public class SyntaxTargetResolverTests
             "ReadFile(filePath: \"{file}\", memberName: \"{member}\", containerName: \"{container}\")", methodsOnly: false, includeTypeKinds: true);
 
         Assert.That(candidates, Has.Count.EqualTo(1));
-        Assert.That(candidates[0].ContainingType, Is.Empty);
+        Assert.That(candidates[0].ContainingType, Is.Null);
+        Assert.That(candidates[0].IsTopLevel, Is.True);
+        Assert.That(candidates[0].ContainingNamespace, Is.EqualTo("Outer.Inner"));
         Assert.That(message, Does.Contain("the declaration is top level, so omit the container"));
         Assert.That(message, Does.Contain("Retry ReadFile(filePath: \"Sample.cs\", memberName: \"Run\"); the declaration is top level"));
         Assert.That(message, Does.Not.Contain("Retry ReadFile(filePath: \"Sample.cs\", memberName: \"Run\", containerName:"));

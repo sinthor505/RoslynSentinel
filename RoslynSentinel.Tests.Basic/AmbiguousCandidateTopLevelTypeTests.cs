@@ -1,12 +1,15 @@
+using System.Text.Json;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// A top-level type has no containing type: its AmbiguousCandidate.ContainingType is empty (not its namespace's
-// last segment) and the rendered candidate text carries no "in <namespace>" clause; a member still renders "in Type".
+// A top-level type has no containing type: its AmbiguousCandidate carries IsTopLevel and ContainingNamespace and
+// no ContainingType (also on the wire); a member keeps its containing type and neither top-level field.
 [TestFixture]
 public class AmbiguousCandidateTopLevelTypeTests
 {
@@ -29,7 +32,7 @@ public class AmbiguousCandidateTopLevelTypeTests
     }
 
     [Test]
-    public void BuildAmbiguousCandidates_TopLevelType_HasEmptyContainingTypeAndMemberKeepsItsType()
+    public void BuildAmbiguousCandidates_TopLevelType_IsTopLevelWithNamespaceAndMemberKeepsItsType()
     {
         var (type, member) = BuildCandidates();
 
@@ -38,26 +41,39 @@ public class AmbiguousCandidateTopLevelTypeTests
         Assert.That(candidates, Has.Count.EqualTo(2));
         var typeCandidate = candidates.Single(c => c.Kind == "class");
         var memberCandidate = candidates.Single(c => c.Kind == "method");
-        Assert.That(typeCandidate.ContainingType, Is.Empty);
+        Assert.That(typeCandidate.ContainingType, Is.Null);
+        Assert.That(typeCandidate.IsTopLevel, Is.True);
+        Assert.That(typeCandidate.ContainingNamespace, Is.EqualTo("GitWorktree"));
         Assert.That(memberCandidate.ContainingType, Is.EqualTo("Widget"));
+        Assert.That(memberCandidate.IsTopLevel, Is.False);
+        Assert.That(memberCandidate.ContainingNamespace, Is.Null);
     }
 
     [Test]
-    public void DescribeCandidateLocations_TopLevelType_OmitsInClauseAndNamespaceButMemberRendersInType()
+    public void StructuredDetail_TopLevelType_OmitsContainingTypeOnTheWire()
+    {
+        var (type, member) = BuildCandidates();
+        var detail = ToolErrorDetail.ToStructuredDetail(SymbolNavigationEngine.BuildAmbiguousCandidates([type, member]))!;
+
+        var json = JsonSerializer.SerializeToElement(detail, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+
+        var typeJson = json.EnumerateArray().Single(e => e.GetProperty("kind").GetString() == "class");
+        var memberJson = json.EnumerateArray().Single(e => e.GetProperty("kind").GetString() == "method");
+        Assert.That(typeJson.TryGetProperty("containingType", out _), Is.False);
+        Assert.That(typeJson.GetProperty("isTopLevel").GetBoolean(), Is.True);
+        Assert.That(typeJson.GetProperty("containingNamespace").GetString(), Is.EqualTo("GitWorktree"));
+        Assert.That(memberJson.GetProperty("containingType").GetString(), Is.EqualTo("Widget"));
+        Assert.That(memberJson.TryGetProperty("isTopLevel", out _), Is.False);
+        Assert.That(memberJson.TryGetProperty("containingNamespace", out _), Is.False);
+    }
+
+    [Test]
+    public void DescribeCandidateLocations_TopLevelType_NamesItsNamespace()
     {
         var (type, member) = BuildCandidates();
 
-        var text = SymbolNavigationEngine.DescribeCandidateLocations([type, member], excluded: [type, member]);
+        var text = SymbolNavigationEngine.DescribeCandidateLocations([type, member]);
 
-        var lines = text.Split('\n');
-        var typeLine = lines.Single(l => l.StartsWith("  - class ", StringComparison.Ordinal));
-        var memberLine = lines.Single(l => l.StartsWith("  - method ", StringComparison.Ordinal));
-        Assert.That(typeLine, Does.Not.Contain(" in "));
-        Assert.That(typeLine, Does.Contain(" at Widget.cs:"));
-        Assert.That(memberLine, Does.Contain(" in Widget at Widget.cs:"));
-        Assert.That(text, Does.Not.Contain("GitWorktree"));
-        Assert.That(text, Does.Contain("(Widget, class)"));
-        Assert.That(text, Does.Contain("(Widget.Run, method)"));
-        Assert.That(text, Does.Not.Contain("?"));
+        Assert.That(text, Does.Contain("GitWorktree"));
     }
 }

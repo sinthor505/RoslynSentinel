@@ -3573,14 +3573,18 @@ public class SymbolNavigationEngine
             var signature = c.Symbol is IMethodSymbol m
                 ? m.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)
                 : c.Symbol.Name;
-            // A top-level type has no containing type: empty (not its namespace), so renderers omit the "in X" clause.
-            var containingType = c.Symbol.ContainingType?.Name ?? string.Empty;
+            var containingType = c.Symbol.ContainingType?.Name;
+            var isTopLevel = c.Symbol is INamedTypeSymbol { ContainingType: null };
             var kind = !counted && c.Symbol.ContainingType?.TypeKind == TypeKind.Interface
                 ? "interface member"
                 : DescribeKind(c.Symbol);
             return new AmbiguousCandidate(
                 site.File, site.Line, kind, signature, containingType, site.Snippet,
-                site.IsUnique ? null : site.LineBefore, counted);
+                site.IsUnique ? null : site.LineBefore, counted)
+            {
+                IsTopLevel = isTopLevel,
+                ContainingNamespace = isTopLevel ? NamespaceOfTopLevelType(c.Symbol) : null,
+            };
         }
 
         var result = new List<AmbiguousCandidate>();
@@ -3605,8 +3609,8 @@ public class SymbolNavigationEngine
     /// + contextSnippet of the one you mean):" block from SemanticSymbolCandidate (ISymbol-backed matches,
     /// not one file's syntax nodes). Input: candidates (solution-wide, as the callers pass them) and
     /// optional excluded candidates that a contextSnippet narrowed away. Output: up to 10 counted
-    /// candidates in RankCandidate order, each as "  - kind signature [in containingType] at file:line (the "in" clause
-    /// is omitted for a top-level type),
+    /// candidates in RankCandidate order, each as "  - kind signature [in containingType] at file:line (a top-level type
+    /// says "in namespace X"; no clause in the global namespace),
     /// contextSnippet="..."" plus lineBefore="..." when the declaration line is not unique in its file,
     /// then a "(+N more)" line when there are more than 10. If excluded candidates were passed, a
     /// "Not counted (pass filePath to select): file:line (Type.Name, kind), ..." tail lists all of them
@@ -3632,7 +3636,9 @@ public class SymbolNavigationEngine
         var sb = new System.Text.StringBuilder("Candidates (retry with filePath + contextSnippet of the one you mean):");
         foreach (var a in BuildAmbiguousCandidates(candidates))
         {
-            var inClause = a.ContainingType.Length == 0 ? string.Empty : $" in {a.ContainingType}";
+            var inClause = a.ContainingType is { Length: > 0 } ? $" in {a.ContainingType}"
+                : a.ContainingNamespace is { } ns ? $" in namespace {ns}"
+                : string.Empty;
             sb.Append($"\n  - {a.Kind} {a.Signature}{inClause} at {a.FilePath}:{a.Line}");
             sb.Append($", contextSnippet=\"{a.ContextSnippet}\"");
             if (a.LineBefore is not null)
@@ -3657,7 +3663,10 @@ public class SymbolNavigationEngine
                 var qualifiedName = c.Symbol.ContainingType is { } containingType
                     ? $"{containingType.Name}.{c.Symbol.Name}"
                     : c.Symbol.Name;
-                return $"{site.File}:{site.Line} ({qualifiedName}, {kind})";
+                var inNamespace = c.Symbol is INamedTypeSymbol { ContainingType: null } && NamespaceOfTopLevelType(c.Symbol) is { } ns
+                    ? $" in namespace {ns}"
+                    : string.Empty;
+                return $"{site.File}:{site.Line} ({qualifiedName}, {kind}){inNamespace}";
             });
             sb.Append("\nNot counted (pass filePath to select): ").Append(string.Join(", ", dropped));
         }
@@ -3665,6 +3674,9 @@ public class SymbolNavigationEngine
         sb.Append('\n');
         return sb.ToString();
     }
+
+    private static string? NamespaceOfTopLevelType(ISymbol type) =>
+        type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null;
 
     private static string DescribeKind(ISymbol symbol) => symbol switch
     {
