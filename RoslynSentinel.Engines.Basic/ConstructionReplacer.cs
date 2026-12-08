@@ -414,7 +414,7 @@ public static class ConstructionReplacer
         return targetCtorId is null || ctor.OriginalDefinition.GetDocumentationCommentId() == targetCtorId;
     }
 
-    private static bool IsGenericContainer(INamedTypeSymbol type)
+    internal static bool IsGenericContainer(INamedTypeSymbol type)
     {
         for (var current = type; current is not null; current = current.ContainingType)
         {
@@ -484,7 +484,7 @@ public static class ConstructionReplacer
         return names.Count == 0 ? null : names;
     }
 
-    private static string DescribeKind(ISymbol symbol) => symbol switch
+    internal static string DescribeKind(ISymbol symbol) => symbol switch
     {
         IMethodSymbol { MethodKind: MethodKind.Constructor } => "constructor",
         IMethodSymbol => "method",

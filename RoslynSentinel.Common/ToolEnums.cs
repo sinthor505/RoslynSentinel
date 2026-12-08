@@ -480,7 +480,10 @@ public enum SemanticReplaceOperation
     replaceConstruction,
 
     /// <summary>Delete the redundant postfix null-forgiving operator (!) from every use of a non-nullable property or field.</summary>
-    removeNullForgiving
+    removeNullForgiving,
+
+    /// <summary>Rewrite calls of one static method into calls of another static method with a matching parameter list.</summary>
+    replaceInvocation
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

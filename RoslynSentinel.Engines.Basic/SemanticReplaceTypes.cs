@@ -28,7 +28,10 @@ public enum SemanticReplaceRole
     Construction,
 
     /// <summary>Postfix null-forgiving operator (!) deleted from a use of a non-nullable member (removeNullForgiving).</summary>
-    NullForgiving
+    NullForgiving,
+
+    /// <summary>Static method call rewritten into a call of another static method (replaceInvocation). Skipped sites use Unsupported with an UnsupportedReason.</summary>
+    Invocation
 }
 
 /// <summary>

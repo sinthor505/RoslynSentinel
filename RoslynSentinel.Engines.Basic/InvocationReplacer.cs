@@ -1,0 +1,472 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common;
+using RoslynSentinel.Services.Core.Hints;
+
+namespace RoslynSentinel.Engines.Basic;
+
+/// <summary>
+/// Plans the <c>replaceInvocation</c> operation of SemanticFindReplace: rewrites every call of one static method into a
+/// call of another static method with a matching parameter list, keeping the argument list text untouched.
+/// </summary>
+/// <remarks>
+/// A signature that differs (parameter count, type, ref kind, params, optional default, caller-info attribute, generic
+/// arity or constraints, incompatible return type) refuses the whole operation, because no site could be rewritten safely.
+/// Only the callee expression is replaced, so nested calls never produce overlapping edits. Each rewritten call is
+/// speculatively bound at its site and must resolve to the target; every other use of the source method (method group,
+/// nameof, extension syntax, mismatched named arguments, calls inside the target's own type) is reported as skipped.
+/// </remarks>
+public static class InvocationReplacer
+{
+    private static string MethodHint => $"Pass the id of a static method such as 'M:Ns.Type.Method(System.Int32)' (from {ToolCallHint.Call("Search", ("mode", "symbol"))}).";
+
+    /// <summary>Plans the rewrite. Rewritten sites have Role Invocation; skipped sites have Role Unsupported and an UnsupportedReason.</summary>
+    /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
+    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(symbolId))
+        {
+            return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {MethodHint}");
+        }
+
+        if (string.IsNullOrWhiteSpace(factoryId))
+        {
+            return Fail(ToolErrorCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {MethodHint}");
+        }
+
+        var sourceSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, symbolId, ct);
+        if (sourceSymbol is null)
+        {
+            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct));
+        }
+
+        var targetSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, factoryId, ct);
+        if (targetSymbol is null)
+        {
+            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct));
+        }
+
+        if (sourceSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } source)
+        {
+            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {MethodHint}");
+        }
+
+        if (targetSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } target)
+        {
+            return Fail(ToolErrorCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {MethodHint}");
+        }
+
+        var sourceId = source.OriginalDefinition.GetDocumentationCommentId();
+        var targetId = target.OriginalDefinition.GetDocumentationCommentId();
+        if (sourceId is null || targetId is null)
+        {
+            return Fail(ToolErrorCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {MethodHint}");
+        }
+
+        if (sourceId == targetId)
+        {
+            return Fail(ToolErrorCode.InvalidArgument, $"symbol and factory both name '{source.ToDisplayString()}', so there is nothing to replace.");
+        }
+
+        foreach (var (parameter, method) in new[] { ("symbol", source), ("factory", target) })
+        {
+            if (!method.IsStatic || ConstructionReplacer.IsGenericContainer(method.ContainingType))
+            {
+                return Fail(ToolErrorCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {MethodHint}");
+            }
+        }
+
+        // TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.
+        var difference = DescribeSignatureDifference(source, target)
+            ?? await DescribeReturnDifferenceAsync(solution, sourceId, targetId, source, target, ct);
+        if (difference is not null)
+        {
+            return Fail(ToolErrorCode.TargetIneligible,
+                $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches.");
+        }
+
+        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
+        if (filter is not null)
+        {
+            var projectNames = solution.Projects.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var unknown = filter.Where(n => !projectNames.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
+            if (unknown.Count > 0)
+            {
+                return Fail(ToolErrorCode.InvalidArgument,
+                    $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.");
+            }
+        }
+
+        // TODO: XML doc crefs to the source are not listed, and recursion through a helper outside the target's type is not detected.
+        var targetTypeIds = new HashSet<string>(StringComparer.Ordinal);
+        for (var container = target.ContainingType; container is not null; container = container.ContainingType)
+        {
+            var id = container.OriginalDefinition.GetDocumentationCommentId();
+            if (id is not null)
+            {
+                targetTypeIds.Add(id);
+            }
+        }
+
+        var sites = new List<SemanticReplaceSite>();
+        var editsByFile = new Dictionary<string, List<(TextSpan Span, string NewText)>>(StringComparer.Ordinal);
+        var textByFile = new Dictionary<string, SourceText>(StringComparer.Ordinal);
+        var seen = new HashSet<(string Path, int Start)>();
+
+        foreach (var project in solution.Projects)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (filter is not null && !filter.Contains(project.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var compilation = await project.GetCompilationAsync(ct);
+            if (compilation is null || DocumentationCommentId.GetFirstSymbolForDeclarationId(sourceId, compilation) is null)
+            {
+                // The project cannot see the source method, so it cannot call it.
+                continue;
+            }
+
+            var targetHere = DocumentationCommentId.GetFirstSymbolForDeclarationId(targetId, compilation) as IMethodSymbol;
+
+            foreach (var document in project.Documents)
+            {
+                if (document.FilePath is null)
+                {
+                    continue;
+                }
+
+                var root = await document.GetSyntaxRootAsync(ct);
+                if (root is null)
+                {
+                    continue;
+                }
+
+                var names = root.DescendantNodes().OfType<SimpleNameSyntax>()
+                    .Where(n => n.Identifier.ValueText == source.Name)
+                    .ToList();
+                if (names.Count == 0)
+                {
+                    continue;
+                }
+
+                var model = await document.GetSemanticModelAsync(ct);
+                if (model is null)
+                {
+                    continue;
+                }
+
+                var text = await document.GetTextAsync(ct);
+                foreach (var name in names)
+                {
+                    var info = model.GetSymbolInfo(name, ct);
+                    var matched = info.Symbol is not null
+                        ? Matches(info.Symbol, sourceId)
+                        : info.CandidateSymbols.Any(c => Matches(c, sourceId));
+                    if (!matched || !seen.Add((document.FilePath, name.SpanStart)))
+                    {
+                        continue;
+                    }
+
+                    ExpressionSyntax callee = name.Parent switch
+                    {
+                        MemberAccessExpressionSyntax access when access.Name == name => access,
+                        MemberBindingExpressionSyntax binding when binding.Name == name => binding,
+                        _ => name,
+                    };
+                    var invocation = callee.Parent is InvocationExpressionSyntax parent && parent.Expression == callee ? parent : null;
+                    var line = text.Lines.GetLineFromPosition(name.SpanStart).LineNumber + 1;
+                    var before = invocation is null ? callee.ToString() : invocation.ToString();
+
+                    string? newCallee = null;
+                    string? skipReason;
+                    if (IsInNameOf(name, model, ct))
+                    {
+                        skipReason = "reference is inside nameof, not a call";
+                    }
+                    else if (invocation is null)
+                    {
+                        skipReason = "method group use (for example a delegate conversion), not a call";
+                    }
+                    else if (info.Symbol is not IMethodSymbol bound)
+                    {
+                        skipReason = "call does not bind to a single method (dynamic argument or compile error)";
+                    }
+                    else if (bound.MethodKind == MethodKind.ReducedExtension)
+                    {
+                        skipReason = "call uses extension-method syntax; the receiver would have to move into the argument list";
+                    }
+                    else
+                    {
+                        skipReason = GetSkipReason(invocation, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
+                    }
+
+                    if (skipReason is not null)
+                    {
+                        sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Unsupported, before, before, skipReason));
+                        continue;
+                    }
+
+                    var after = newCallee + invocation!.ArgumentList.ToString();
+                    sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Invocation, before, after, null));
+                    if (!editsByFile.TryGetValue(document.FilePath, out var fileEdits))
+                    {
+                        fileEdits = [];
+                        editsByFile[document.FilePath] = fileEdits;
+                        textByFile[document.FilePath] = text;
+                    }
+
+                    fileEdits.Add((callee.Span, newCallee!));
+                }
+            }
+        }
+
+        var changes = new DocumentChangeSet();
+        foreach (var (path, fileEdits) in editsByFile)
+        {
+            var result = textByFile[path].ToString();
+            foreach (var edit in fileEdits.OrderByDescending(e => e.Span.Start))
+            {
+                result = result.Remove(edit.Span.Start, edit.Span.Length).Insert(edit.Span.Start, edit.NewText);
+            }
+
+            changes[path] = result;
+        }
+
+        sites = sites.OrderBy(s => s.FilePath, StringComparer.Ordinal).ThenBy(s => s.Line).ToList();
+        return new SemanticReplaceOutcome(sites, changes, null);
+    }
+
+    private static string? GetSkipReason(
+        InvocationExpressionSyntax invocation,
+        SemanticModel model,
+        IMethodSymbol source,
+        IMethodSymbol target,
+        IMethodSymbol? targetHere,
+        HashSet<string> targetTypeIds,
+        string projectName,
+        out string? newCallee)
+    {
+        newCallee = null;
+        var position = invocation.SpanStart;
+
+        // The whole containing type is excluded, not only the target method: the target may reach a sibling helper that
+        // calls the source, and rewriting that helper would recurse while still compiling.
+        var enclosing = model.GetEnclosingSymbol(position);
+        for (var container = enclosing as INamedTypeSymbol ?? enclosing?.ContainingType; container is not null; container = container.ContainingType)
+        {
+            var id = container.OriginalDefinition.GetDocumentationCommentId();
+            if (id is not null && targetTypeIds.Contains(id))
+            {
+                return $"site is inside the target's containing type '{target.ContainingType.Name}'; rewriting it could make the target call itself";
+            }
+        }
+
+        if (targetHere is null)
+        {
+            return $"project '{projectName}' does not reference the assembly that declares the target";
+        }
+
+        if (!model.IsAccessible(position, targetHere))
+        {
+            return "target is not accessible from this site";
+        }
+
+        foreach (var argument in invocation.ArgumentList.Arguments)
+        {
+            if (argument.NameColon is null)
+            {
+                continue;
+            }
+
+            var argumentName = argument.NameColon.Name.Identifier.ValueText;
+            if (OrdinalOf(source, argumentName) != OrdinalOf(target, argumentName))
+            {
+                return $"named argument '{argumentName}' does not name the parameter at the same position on the target";
+            }
+        }
+
+        var callee = invocation.Expression;
+        if (callee.DescendantTrivia().Any(t => callee.Span.Contains(t.Span) && !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia)))
+        {
+            return "the called name has a comment or directive inside it, which a rewrite would drop";
+        }
+
+        var calledName = callee switch
+        {
+            MemberAccessExpressionSyntax access => access.Name,
+            SimpleNameSyntax simple => simple,
+            _ => null,
+        };
+        var typeArguments = calledName is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : string.Empty;
+        var methodName = SyntaxFacts.GetKeywordKind(targetHere.Name) == SyntaxKind.None ? targetHere.Name : "@" + targetHere.Name;
+
+        // The shortest qualification first; the global:: form covers a site where the short name binds to something else.
+        var qualifiers = new[]
+        {
+            targetHere.ContainingType.ToMinimalDisplayString(model, position),
+            targetHere.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+        };
+        foreach (var qualifier in qualifiers)
+        {
+            var candidate = $"{qualifier}.{methodName}{typeArguments}";
+            var probe = SyntaxFactory.ParseExpression(candidate + invocation.ArgumentList.ToString());
+            if (model.GetSpeculativeSymbolInfo(position, probe, SpeculativeBindingOption.BindAsExpression).Symbol is IMethodSymbol bound
+                && SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, targetHere.OriginalDefinition))
+            {
+                newCallee = candidate;
+                return null;
+            }
+        }
+
+        return $"the rewritten call would not bind to {target.ContainingType.Name}.{target.Name} here (another overload or a conversion applies)";
+    }
+
+    private static int OrdinalOf(IMethodSymbol method, string parameterName) =>
+        method.Parameters.FirstOrDefault(p => p.Name == parameterName)?.Ordinal ?? -1;
+
+    private static bool Matches(ISymbol symbol, string sourceId) =>
+        symbol is IMethodSymbol method && (method.ReducedFrom ?? method).OriginalDefinition.GetDocumentationCommentId() == sourceId;
+
+    private static bool IsInNameOf(SyntaxNode node, SemanticModel model, CancellationToken ct) =>
+        node.Ancestors().OfType<InvocationExpressionSyntax>()
+            .Any(i => i.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } && model.GetOperation(i, ct) is INameOfOperation);
+
+    private static string? DescribeSignatureDifference(IMethodSymbol source, IMethodSymbol target)
+    {
+        if (source.Arity != target.Arity)
+        {
+            return $"generic arity differs ({source.Arity} and {target.Arity})";
+        }
+
+        if (source.IsVararg != target.IsVararg || source.Parameters.Length != target.Parameters.Length)
+        {
+            return $"parameter count differs ({source.Parameters.Length} and {target.Parameters.Length})";
+        }
+
+        for (var i = 0; i < source.Parameters.Length; i++)
+        {
+            var from = source.Parameters[i];
+            var to = target.Parameters[i];
+            var number = i + 1;
+            if (TypeKey(from.Type) != TypeKey(to.Type))
+            {
+                return $"parameter {number} type differs ('{from.Type.ToDisplayString()}' and '{to.Type.ToDisplayString()}')";
+            }
+
+            if (from.RefKind != to.RefKind)
+            {
+                return $"parameter {number} ref kind differs ({from.RefKind} and {to.RefKind})";
+            }
+
+            if (from.IsParams != to.IsParams)
+            {
+                return $"parameter {number} differs in 'params'";
+            }
+
+            if (from.IsOptional != to.IsOptional
+                || from.HasExplicitDefaultValue != to.HasExplicitDefaultValue
+                || (from.HasExplicitDefaultValue && !Equals(from.ExplicitDefaultValue, to.ExplicitDefaultValue)))
+            {
+                return $"parameter {number} optional default differs";
+            }
+
+            if (!CallerInfoAttributes(from).SequenceEqual(CallerInfoAttributes(to)))
+            {
+                return $"parameter {number} differs in caller-information attributes";
+            }
+        }
+
+        for (var i = 0; i < source.Arity; i++)
+        {
+            var from = source.TypeParameters[i];
+            var to = target.TypeParameters[i];
+            // A looser target constraint is safe; a stricter one could reject a type argument a site uses today.
+            if ((to.HasReferenceTypeConstraint && !from.HasReferenceTypeConstraint)
+                || (to.HasValueTypeConstraint && !from.HasValueTypeConstraint)
+                || (to.HasUnmanagedTypeConstraint && !from.HasUnmanagedTypeConstraint)
+                || (to.HasConstructorConstraint && !from.HasConstructorConstraint && !from.HasValueTypeConstraint)
+                || to.ConstraintTypes.Select(TypeKey).Except(from.ConstraintTypes.Select(TypeKey)).Any())
+            {
+                return $"type parameter {i + 1} has a stricter constraint on the target";
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<string> CallerInfoAttributes(IParameterSymbol parameter) =>
+        parameter.GetAttributes()
+            .Select(a => a.AttributeClass?.Name ?? string.Empty)
+            .Where(n => n.StartsWith("Caller", StringComparison.Ordinal))
+            .OrderBy(n => n, StringComparer.Ordinal);
+
+    // Comparable across compilations; method type parameters compare by position, not by name.
+    private static string TypeKey(ITypeSymbol type) => type switch
+    {
+        ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method } parameter => "!!" + parameter.Ordinal,
+        IArrayTypeSymbol array => $"{TypeKey(array.ElementType)}[{array.Rank}]",
+        IPointerTypeSymbol pointer => TypeKey(pointer.PointedAtType) + "*",
+        IDynamicTypeSymbol => "dynamic",
+        INamedTypeSymbol named => (named.ContainingType is not null ? TypeKey(named.ContainingType) : named.ContainingNamespace?.ToDisplayString())
+            + "." + named.MetadataName + "<" + string.Join(",", named.TypeArguments.Select(TypeKey)) + ">",
+        _ => type.ToDisplayString(),
+    };
+
+    // The same return type, or an implicit reference conversion to the source's return type; anything else (void against
+    // non-void, numeric or boxing conversions) could change what a call site means.
+    private static async Task<string?> DescribeReturnDifferenceAsync(Solution solution, string sourceId, string targetId, IMethodSymbol source, IMethodSymbol target, CancellationToken ct)
+    {
+        var difference = $"return type differs ('{source.ReturnType.ToDisplayString()}' and '{target.ReturnType.ToDisplayString()}') with no implicit reference conversion";
+        if (source.RefKind != target.RefKind || source.ReturnsVoid != target.ReturnsVoid)
+        {
+            return difference;
+        }
+
+        if (TypeKey(source.ReturnType) == TypeKey(target.ReturnType))
+        {
+            return null;
+        }
+
+        foreach (var project in solution.Projects)
+        {
+            var compilation = await project.GetCompilationAsync(ct);
+            if (compilation is null
+                || DocumentationCommentId.GetFirstSymbolForDeclarationId(sourceId, compilation) is not IMethodSymbol from
+                || DocumentationCommentId.GetFirstSymbolForDeclarationId(targetId, compilation) is not IMethodSymbol to)
+            {
+                continue;
+            }
+
+            var toReturn = to.Arity > 0 ? to.Construct(from.TypeParameters.ToArray<ITypeSymbol>()).ReturnType : to.ReturnType;
+            var conversion = compilation.ClassifyCommonConversion(toReturn, from.ReturnType);
+            var isReference = conversion.IsImplicit && !conversion.IsUserDefined && !conversion.IsNumeric
+                && toReturn.IsReferenceType && from.ReturnType.IsReferenceType;
+            return isReference && from.RefKind == RefKind.None ? null : difference;
+        }
+
+        return difference;
+    }
+
+    private static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)
+        => $"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, id, retryCall, ct);
+
+    // The calling tool's own call with only the one id corrected; preview so the retry writes nothing.
+    private static string RetryCall(string symbolId, string factoryId, string? projectFilter)
+    {
+        var pairs = new List<(string Name, string Value)> { ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview") };
+        if (!string.IsNullOrWhiteSpace(projectFilter))
+        {
+            pairs.Add(("projectFilter", projectFilter));
+        }
+
+        return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
+    }
+
+    private static SemanticReplaceOutcome Fail(string code, string message) =>
+        new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceInvocation: {message}"));
+}

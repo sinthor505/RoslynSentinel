@@ -606,4 +606,246 @@ public class SemanticFindReplaceConstructionTests
     "namespace Cf;\r\n\r\npublic class GizmoConsumers\r\n{\r\n"
     + string.Concat(members.Select(m => "    " + m + "\r\n"))
     + "}\r\n";
+
+    // ── replaceInvocation ──────────────────────────────────────────────────
+
+    private const string CalleesPath = "ContosoOrders.Core/Inv/Callees.cs";
+
+    private const string CallersPath = "ContosoOrders.Core/Inv/Callers.cs";
+
+    private const string TestsTargetPath = "ContosoOrders.Tests/InvTests/Targets.cs";
+
+    private const string OldAdd = "M:Inv.Lib.Old.Add(System.Int32,System.Int32)";
+
+    private const string NewAdd = "M:Inv.Lib.New.Add(System.Int32,System.Int32)";
+
+    private const string CalleesSource = """
+        namespace Inv.Lib;
+
+        public static class Old
+        {
+            public static int Add(int left, int right = 2) => left + right;
+            public static T Echo<T>(T value) => value;
+            public static int Wide(long value) => 0;
+            public static int Twice(this int value) => value * 2;
+            public static void Shape(int a, int b) { }
+            public static void Text(string a) { }
+        }
+
+        public static class New
+        {
+            public static int Add(int left, int right = 2) => Old.Add(left, right);
+            public static int Swapped(int right, int left = 2) => 0;
+            public static T Echo<T>(T value) => value;
+            public static int Wide(long value) => 0;
+            public static int Wide(int value) => 1;
+            public static int Double(int value) => value * 2;
+            private static int Hidden(int left, int right = 2) => 0;
+        }
+
+        public class Mismatch
+        {
+            public static void Count(int a) { }
+            public static void Type(int a, long b) { }
+            public static void Ref(int a, ref int b) { }
+            public static void Out(int a, out int b) { b = 0; }
+            public static void Params(string[] a) { }
+            public static void ParamsArray(params string[] a) { }
+            public static void Optional(int a, int b = 1) { }
+            public static void Arity<T>(int a, int b) { }
+            public static int Returns(int a, int b) => 0;
+            public void Instance(int a, int b) { }
+            public static int AddOtherDefault(int left, int right = 3) => 0;
+        }
+        """;
+
+    private const string CallersSource = """
+        using static Inv.Lib.Old;
+
+        namespace App;
+
+        public class Callers
+        {
+            public int Bare() => Add(1);
+            public int Nested() => Inv.Lib.Old.Add(1, Add(2, 3));
+            public int Named() => Inv.Lib.Old.Add(right: 5, left: 4);
+            public System.Func<int, int, int> Group() => Inv.Lib.Old.Add;
+            public string Name() => nameof(Inv.Lib.Old.Add);
+        }
+        """;
+
+    private Task SeedInvocationAsync(string callersSource, params (string Path, string Content)[] extra) =>
+        SeedInMemoryAsync([(CalleesPath, CalleesSource), (CallersPath, callersSource), .. extra]);
+
+    private static string CallersFile(params string[] members) =>
+        "namespace App;\n\npublic class Callers\n{\n    " + string.Join("\n    ", members) + "\n}\n";
+
+    private Task<SentinelCallToolResult<object>> RunInvocationAsync(
+        SemanticReplaceMode mode, string symbol, string? factory, string? projectFilter = null) =>
+        _tool.SemanticFindReplaceTool(
+            new ToolCallReason("testing replaceInvocation"),
+            SemanticReplaceOperation.replaceInvocation,
+            symbol,
+            mode,
+            factory: factory,
+            projectFilter: projectFilter);
+
+    private static void AssertSkipped(JsonElement data, string before)
+    {
+        var site = FindSite(data, "Callers.cs", before);
+        Assert.That(site.GetProperty("UnsupportedReason").ValueKind, Is.EqualTo(JsonValueKind.String), before);
+        Assert.That(site.GetProperty("After").GetString(), Is.EqualTo(before));
+    }
+
+    [Test]
+    [Description("Bare using-static, qualified, nested and named calls are rewritten and qualified; method group, nameof and the call inside the target are skipped")]
+    public async Task ReplaceInvocation_PreviewThenApply_RewritesCallsAndSkipsOtherUses()
+    {
+        await SeedInvocationAsync(CallersSource);
+
+        var preview = Data(await RunInvocationAsync(SemanticReplaceMode.preview, OldAdd, NewAdd));
+        Assert.That(preview.GetProperty("rewritten").GetInt32(), Is.EqualTo(4));
+        Assert.That(preview.GetProperty("skipped").GetInt32(), Is.EqualTo(3));
+        AssertSkipped(preview, "Inv.Lib.Old.Add");
+        var recursive = FindSite(preview, "Callees.cs", "Old.Add(left, right)");
+        Assert.That(recursive.GetProperty("UnsupportedReason").ValueKind, Is.EqualTo(JsonValueKind.String));
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(CallersSource), "Preview writes nothing");
+        AssertNothingApplied();
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, OldAdd, NewAdd));
+        Assert.That(data.GetProperty("rewritten").GetInt32(), Is.EqualTo(4));
+        Assert.That(data.GetProperty("filesChanged").GetInt32(), Is.EqualTo(1));
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(CallersSource
+            .Replace("=> Add(1);", "=> Inv.Lib.New.Add(1);")
+            .Replace("Inv.Lib.Old.Add(1, Add(2, 3))", "Inv.Lib.New.Add(1, Inv.Lib.New.Add(2, 3))")
+            .Replace("Inv.Lib.Old.Add(right:", "Inv.Lib.New.Add(right:")));
+        Assert.That(ReadSeeded(CalleesPath), Is.EqualTo(CalleesSource));
+    }
+
+    [Test]
+    [Description("A named argument whose name sits at another position on the target is skipped; the positional call is rewritten")]
+    public async Task ReplaceInvocation_TargetParameterNamesDiffer_SkipsNamedCallOnly()
+    {
+        var callers = CallersFile(
+            "public int Positional() => Inv.Lib.Old.Add(1, 2);",
+            "public int Named() => Inv.Lib.Old.Add(left: 1, right: 2);");
+        await SeedInvocationAsync(callers);
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, OldAdd, "M:Inv.Lib.New.Swapped(System.Int32,System.Int32)"));
+
+        AssertSkipped(data, "Inv.Lib.Old.Add(left: 1, right: 2)");
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers.Replace("Old.Add(1, 2)", "New.Swapped(1, 2)")));
+    }
+
+    [Test]
+    [Description("Explicit type arguments carry over and the using directive in scope shortens the qualifier")]
+    public async Task ReplaceInvocation_ExplicitTypeArguments_AreKept()
+    {
+        var callers = "using Inv.Lib;\n\n" + CallersFile("public int Generic() => Old.Echo<int>(7);", "public int Inferred() => Old.Echo(8);");
+        await SeedInvocationAsync(callers);
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Lib.Old.Echo``1(``0)", "M:Inv.Lib.New.Echo``1(``0)"));
+
+        Assert.That(data.GetProperty("rewritten").GetInt32(), Is.EqualTo(2));
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers.Replace("Old.Echo", "New.Echo")));
+    }
+
+    [Test]
+    [Description("Extension-method syntax is skipped; the static form of the same method is rewritten")]
+    public async Task ReplaceInvocation_ExtensionSyntax_IsSkipped()
+    {
+        var callers = "using Inv.Lib;\n\n" + CallersFile("public int Reduced() => 5.Twice();", "public int Static() => Old.Twice(6);");
+        await SeedInvocationAsync(callers);
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Lib.Old.Twice(System.Int32)", "M:Inv.Lib.New.Double(System.Int32)"));
+
+        AssertSkipped(data, "5.Twice()");
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers.Replace("Old.Twice(6)", "New.Double(6)")));
+    }
+
+    [Test]
+    [Description("A site where another overload of the target would win is skipped and nothing is written")]
+    public async Task ReplaceInvocation_CompetingOverload_SkipsSiteWithoutChangeId()
+    {
+        var callers = CallersFile("public int Narrow() => Inv.Lib.Old.Wide(1);");
+        await SeedInvocationAsync(callers);
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Lib.Old.Wide(System.Int64)", "M:Inv.Lib.New.Wide(System.Int64)"));
+
+        AssertSkipped(data, "Inv.Lib.Old.Wide(1)");
+        Assert.That(data.TryGetProperty("changeId", out _), Is.False);
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers));
+        AssertNothingApplied();
+    }
+
+    [Test]
+    [Description("A target that is private, or declared in a project the call site does not reference, skips the site")]
+    [TestCase("M:Inv.Lib.New.Hidden(System.Int32,System.Int32)")]
+    [TestCase("M:InvTests.Targets.Add(System.Int32,System.Int32)")]
+    public async Task ReplaceInvocation_TargetNotReachable_SkipsSite(string target)
+    {
+        var callers = CallersFile("public int Call() => Inv.Lib.Old.Add(1);");
+        await SeedInvocationAsync(callers, (TestsTargetPath,
+            "namespace InvTests;\n\npublic static class Targets\n{\n    public static int Add(int left, int right = 2) => 0;\n}\n"));
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, OldAdd, target, "ContosoOrders.Core"));
+
+        AssertSkipped(data, "Inv.Lib.Old.Add(1)");
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers));
+        AssertNothingApplied();
+    }
+
+    // SIGNAL-GAP: every refusal below carries TargetIneligible only; which difference was found is message text.
+    [Test]
+    [Description("A signature difference or a non-static method refuses the whole request")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Count(System.Int32)")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Type(System.Int32,System.Int64)")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Ref(System.Int32,System.Int32@)")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Out(System.Int32,System.Int32@)")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Optional(System.Int32,System.Int32)")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Arity``1(System.Int32,System.Int32)")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Returns(System.Int32,System.Int32)")]
+    [TestCase("Shape(System.Int32,System.Int32)", "Instance(System.Int32,System.Int32)")]
+    [TestCase("Add(System.Int32,System.Int32)", "AddOtherDefault(System.Int32,System.Int32)")]
+    public async Task ReplaceInvocation_IneligibleTarget_IsRefused(string source, string target)
+    {
+        var callers = CallersFile("public void Call() => Inv.Lib.Old.Shape(1, 2);");
+        await SeedInvocationAsync(callers);
+
+        var result = await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Lib.Old." + source, "M:Inv.Lib.Mismatch." + target);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers));
+        AssertNothingApplied();
+    }
+
+    [Test]
+    [Description("A target that differs only in 'params', or a non-static source method, is refused")]
+    [TestCase("ParamsArray(System.String[])", "Params(System.String[])")]
+    [TestCase("Instance(System.Int32,System.Int32)", "Out(System.Int32,System.Int32@)")]
+    public async Task ReplaceInvocation_ParamsOrInstanceSource_IsRefused(string source, string target)
+    {
+        await SeedInvocationAsync(CallersFile());
+
+        var result = await RunInvocationAsync(SemanticReplaceMode.preview, "M:Inv.Lib.Mismatch." + source, "M:Inv.Lib.Mismatch." + target);
+
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+    }
+
+    [Test]
+    [Description("A missing, unresolved, non-method or identical target is refused with the matching code")]
+    [TestCase(null, ToolErrorCode.InvalidArgument)]
+    [TestCase("M:Inv.Lib.New.Missing", ToolErrorCode.NotFound)]
+    [TestCase("T:Inv.Lib.New", ToolErrorCode.InvalidArgument)]
+    [TestCase(OldAdd, ToolErrorCode.InvalidArgument)]
+    public async Task ReplaceInvocation_BadTargetId_IsRefused(string? target, string expectedCode)
+    {
+        await SeedInvocationAsync(CallersFile());
+
+        var result = await RunInvocationAsync(SemanticReplaceMode.apply, OldAdd, target);
+
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(expectedCode));
+        AssertNothingApplied();
+    }
 }

@@ -5,10 +5,10 @@ using RoslynSentinel.Services.Core;
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
-/// Semantic find-replace with three operations. invertBoolean renames a bool property or field and
+/// Semantic find-replace with four operations. invertBoolean renames a bool property or field and
 /// inverts its polarity at every site. replaceConstruction rewrites object-creation expressions of a
 /// type into calls to a static factory method. removeNullForgiving deletes the redundant postfix ! on a
-/// non-nullable property or field. All resolve symbols by docCommentId and rewrite with
+/// non-nullable property or field. replaceInvocation rewrites calls of one static method into another. All resolve symbols by docCommentId and rewrite with
 /// fixed rules (not free-form templates). Edits go through the compile gate before applying.
 /// Supports preview mode (list sites without writing) or apply mode (write the changes).
 /// </summary>
@@ -60,6 +60,13 @@ public class SemanticFindReplaceService
                 }
 
                 break;
+            case SemanticReplaceOperation.replaceInvocation:
+                if (string.IsNullOrWhiteSpace(factory))
+                {
+                    return InvalidArgument("factory cannot be empty for operation replaceInvocation. Pass the docCommentId of the static method to call instead, for example 'M:Ns.Type.Method(System.Int32)'.");
+                }
+
+                break;
             case SemanticReplaceOperation.removeNullForgiving:
                 if (!string.IsNullOrWhiteSpace(newName))
                 {
@@ -68,7 +75,7 @@ public class SemanticFindReplaceService
 
                 if (!string.IsNullOrWhiteSpace(factory))
                 {
-                    return InvalidArgument("factory is not accepted for operation removeNullForgiving; it is used only by replaceConstruction. Omit it.");
+                    return InvalidArgument("factory is not accepted for operation removeNullForgiving; it is used only by replaceConstruction and replaceInvocation. Omit it.");
                 }
 
                 break;
@@ -80,7 +87,7 @@ public class SemanticFindReplaceService
 
                 break;
             default:
-                return InvalidArgument($"operation '{operation}' is not supported. Use invertBoolean, replaceConstruction or removeNullForgiving.");
+                return InvalidArgument($"operation '{operation}' is not supported. Use invertBoolean, replaceConstruction, replaceInvocation or removeNullForgiving.");
         }
 
         // Call the engine
@@ -89,9 +96,12 @@ public class SemanticFindReplaceService
         {
             try
             {
-                outcome = operation == SemanticReplaceOperation.replaceConstruction
-                    ? await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken)
-                    : await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken);
+                outcome = operation switch
+                {
+                    SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
+                    SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(symbol, factory!, projectFilter, cancellationToken),
+                    _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
+                };
             }
             catch (OperationCanceledException)
             {
@@ -126,6 +136,9 @@ public class SemanticFindReplaceService
         var skipped = outcome.Sites.Count - rewritten;
         var (listedSites, skippedSitesNotListed) = CapSkippedSites(outcome.Sites);
 
+        // Both factory-style rewrites report skipped sites the same way and write nothing when no site qualifies.
+        var skipsSites = operation is SemanticReplaceOperation.replaceConstruction or SemanticReplaceOperation.replaceInvocation;
+
         // Preview mode: return sites without writing
         if (mode == SemanticReplaceMode.preview)
         {
@@ -134,7 +147,7 @@ public class SemanticFindReplaceService
                 IsError = false,
                 SuccessData = operation switch
                 {
-                    SemanticReplaceOperation.replaceConstruction => new
+                    SemanticReplaceOperation.replaceConstruction or SemanticReplaceOperation.replaceInvocation => new
                     {
                         mode = "preview",
                         rewritten,
@@ -157,8 +170,8 @@ public class SemanticFindReplaceService
             };
         }
 
-        // A replaceConstruction apply with nothing to rewrite writes nothing and issues no changeId.
-        if (operation == SemanticReplaceOperation.replaceConstruction && outcome.Changes.Count == 0)
+        // A replaceConstruction or replaceInvocation apply with nothing to rewrite writes nothing and issues no changeId.
+        if (skipsSites && outcome.Changes.Count == 0)
         {
             return new SentinelCallToolResult<object>
             {
@@ -170,7 +183,9 @@ public class SemanticFindReplaceService
                     skipped,
                     skippedSitesNotListed,
                     filesChanged = 0,
-                    message = "No creation site could be rewritten, so nothing was written. See sites for the construction sites that were found and why each was skipped.",
+                    message = operation == SemanticReplaceOperation.replaceConstruction
+                        ? "No creation site could be rewritten, so nothing was written. See sites for the construction sites that were found and why each was skipped."
+                        : "No call site could be rewritten, so nothing was written. See sites for the uses of the method that were found and why each was skipped.",
                     sites = listedSites
                 }
             };
@@ -215,7 +230,7 @@ public class SemanticFindReplaceService
         return new SentinelCallToolResult<object>
         {
             IsError = false,
-            SuccessData = operation == SemanticReplaceOperation.replaceConstruction
+            SuccessData = skipsSites
                 ? new
                 {
                     mode = "apply",
