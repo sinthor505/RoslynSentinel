@@ -1421,8 +1421,8 @@ public class WorkspaceReadNavigationService
     // A symbol search first tries the recorded edit effect for its query (EditEffectEvidence); when that names a rename or move, it replaces the attribution lookup.
     public SentinelCallToolResult<object> AddZeroHitEvidence(SearchMode mode, string? query, SentinelCallToolResult<object> result)
     {
-        // FindReferences leaves TotalRecords null on a zero-reference success; its ListSummary still reports TotalCount 0.
-        if (result.IsError || !(result.TotalRecords == 0 || (result.TotalRecords is null && result.ListSummary is { TotalCount: 0 })) || mode == SearchMode.text)
+        // Zero hit is judged from SuccessData alone (IsZeroHit); the envelope TotalRecords and ListSummary are not read here.
+        if (result.IsError || mode == SearchMode.text || !IsZeroHit(result.SuccessData))
         {
             return result;
         }
@@ -1434,6 +1434,20 @@ public class WorkspaceReadNavigationService
         }
 
         return result with { Findings = [.. (result.Findings ?? []), .. notes] };
+    }
+
+    // A relationship result is a zero hit when its Summary counts none; a dictionary is never one; any other collection is one when empty.
+    private static bool IsZeroHit(object? data)
+    {
+        return data switch
+        {
+            CallersSearchResult callers => callers.Summary.TotalCount == 0,
+            ImplementationsSearchResult implementations => implementations.Summary.TotalCount == 0,
+            ReferencesSearchResult references => references.Summary.TotalCount == 0,
+            System.Collections.IDictionary => false,
+            System.Collections.ICollection collection => collection.Count == 0,
+            _ => false,
+        };
     }
 
     // Globs without a path separator (e.g. "*.cs", "OrderService.cs") are matched against the
