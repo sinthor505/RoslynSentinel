@@ -477,7 +477,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_services_exception_channel_pilot.md | IMPLEMENTED 2026-12-02 (close e608373b) | 4.1b | done; 4.1c and 4.2 unblocked |
 | plans/plan_render_hints_at_top_layer.md | built 2026-12-04 (3760249e) | 4.1r | done |
 | plans/closed/plan_git_hints_onto_fact_channel.md | IMPLEMENTED 2026-12-05 (last code 751170d5) | 4.1c | done; 4.1e and 4.2 unblocked |
-| plans/plan_stateless_http_toolset_enablement.md | APPROVED, not started | ordered against 4.2 | run before or after, not during |
+| plans/closed/plan_stateless_http_toolset_enablement.md | IMPLEMENTED 2026-12-08 (70d3659f) | ordered against 4.2 | done |
 | references/reference_tool_error_text_facts_options_policy.md | CURRENT | 3 | rule 2 states which layer holds the callable check |
 | findings/finding_engine_layer_anonymous_and_untyped_returns.md | OPEN | 3, then 5 | `RefactoringToolHelpers` returns the tool envelope from Engines.Basic |
 | proposals/proposal_dto_ownership_role_lineage.md | APPROVED, no plan, untracked | 3 (namespace convention), 6 (DTO moves) | reconcile |

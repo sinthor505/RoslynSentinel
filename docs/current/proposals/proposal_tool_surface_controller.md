@@ -204,7 +204,7 @@ problem by elimination.
 - [proposal_tool_parameter_surface_options.md](closed/proposal_tool_parameter_surface_options.md) and
   [plan_tool_parameter_surface_options.md](../plans/closed/plan_tool_parameter_surface_options.md) - parameter rules;
   the plan is paused after Step 3 pending this proposal.
-- [plan_stateless_http_toolset_enablement.md](../plans/plan_stateless_http_toolset_enablement.md) - shared
+- [plan_stateless_http_toolset_enablement.md](../plans/closed/plan_stateless_http_toolset_enablement.md) - shared
   collection and delivery routes; independent and can land first.
 - [proposal_json_toolset_definitions.md](proposal_json_toolset_definitions.md) and
   [plan_json_toolset_definitions.md](../plans/closed/plan_json_toolset_definitions.md) - becomes a layer source.

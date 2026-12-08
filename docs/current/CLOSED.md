@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## HTTP tool-list push over 2026-07-28 subscriptions - resolved (2026-12-08)
+
+HTTP tool-list push over 2026-07-28 subscriptions (2026-12-01) - owner 2026-12-07: do not switch to `Stateful` sessions; the goal is to stay on 2026-07-28 and set up `subscriptions/listen`; outcome G saw Claude Code 2.1.339 send no subscription, cause not checked - [plan](plans/closed/plan_stateless_http_toolset_enablement.md)
+
+Evidence: 70d3659f adds `ToolListSubscriptionHandler` on the HTTP host; 6 new tests in `HttpToolsetEnablementTests`; live: Claude Code 2.1.339 over HTTP stayed on 2026-07-28, subscribed, and found `TypedMember` right after the enable without a reconnect. Cause: the stateless SDK path does not advertise `tools.listChanged` or grant a subscription without a custom handler
+
 ## ModelEval test project placement - resolved (2026-12-08)
 
 Move the remaining model-free Tests.ModelEval fixtures into Tests.Harness (2026-11-23) - piecemeal moves parked for one placement session over the eval test projects; unpark when that session writes its placement plan - [issue](issues/issue_modeleval_test_project_placement.md)

@@ -1,12 +1,14 @@
 # Plan: Toolset changes reach every client without a /mcp reconnect (stdio and HTTP, 2025-11-25 and 2026-07-28)
 
-**Status:** APPROVED 2026-11-23 (design rewritten; owner accepted shared toolset state). Not started. Diagnostics landed
+**Status:** IMPLEMENTED 2026-12-08 for HTTP: Steps 2, 3, 5 and a `subscriptions/listen` handler (70d3659f, see "Result
+2026-12-08" in Step 8). Steps 4, 6 and 7 were dropped from this plan on 2026-12-07.
+APPROVED 2026-11-23 (design rewritten; owner accepted shared toolset state). Diagnostics landed
 first: 014e4110 (protocol log lines, `McpServerStatus.toolListSubscriptionRequests`), a86b5afd (schema budget).
 Supersedes the 2026-10-11 draft of this plan (per-request TryAdd hook, plain `Stateless = true`).
 Review fixes applied 2026-11-23 (read-only review against SDK v2.4.0 and source): Step 1 answered from the SDK, Step 6
 names the test it flips, Step 4 delivery table reordered, test-impact and Risk corrections; the cross-plan conflict
 with `plan_json_toolset_definitions.md` is decided: this plan lands first (Risks). Long-term home of the delivery logic:
-[proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md) (its "Deliver" stage); this plan
+[proposal_tool_surface_controller.md](../../proposals/proposal_tool_surface_controller.md) (its "Deliver" stage); this plan
 is independent of it and can land first.
 Scope trimmed 2026-12-07: only Steps 2, 3, 5 (HTTP push) and the HTTP checks of Step 8 remain (see "Decisions (todo review 2026-12-07)").
 Progress 2026-12-07: Steps 2 (94a179c7), 3 (caea330b) and 5 (055202d3) done; Step 8 outcomes B-E recorded below; only
@@ -243,13 +245,18 @@ Order: Step 1 (done) and Step 3 add no wire text; Steps 2, 4, 5 and 6 are behavi
     `TypedMember` after enabling it.
   - **Owner ruling 2026-12-07:** the switch to `Stateful` (the Risk below) is parked. The goal is to use 2026-07-28 and set
     up `subscriptions/listen`. Not checked: whether the stateless HTTP server advertises or serves a subscription.
+  - **Result 2026-12-08 (70d3659f), G again:** `subscribed-received`, same client (headless `claude -p` 2.1.339 over HTTP). The
+    cause of the earlier result: on a stateless request the SDK drops `tools.listChanged` from `server/discover` and its built-in
+    listen handler grants nothing, unless a custom `SubscriptionsListenHandler` is set. With `ToolListSubscriptionHandler`
+    set in `McpHttpTransportSetup`, the client stayed on 2026-07-28, sent `subscriptions/listen` with `toolsListChanged: true`
+    (`toolListSubscriptionRequests` 1), and `ToolSearch` found `TypedMember` right after the enable, with no reconnect.
   - Note: `declarations` (Step 3 text) is a retired group name that `McpToolsetControl` and `--toolsets` refuse; the
     tests and this check use the tool name `TypedMember`.
 
 ## Out of scope
 
 - Per-client toolset isolation over HTTP (needs a client key; shared state accepted).
-- A custom `SubscriptionsListenHandler` for stateless 2026-07-28 HTTP clients.
+- A custom `SubscriptionsListenHandler` for stateless 2026-07-28 HTTP clients (added after all on 2026-12-08, owner approved).
 - Why Claude Code falls back to 2025-11-25 after `server/discover`; the counter and log lines from 014e4110 make a later
   investigation possible (capturing the `server/discover` response is the next diagnostic if needed).
 - Changing the `claude-lean` allow-list or stdio transport setup.
