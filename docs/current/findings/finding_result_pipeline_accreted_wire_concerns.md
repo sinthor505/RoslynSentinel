@@ -2,7 +2,7 @@
 
 **Status:** DECISION 2026-12-06. Layering fix in small steps (result envelope proposal D60-D62, steps in its section 5): services
 return domain results and the tool method builds the envelope. The typed pipeline and the single slot are parked until
-step 8. Steps 0-4 implemented 2026-12-07; step 5 planned ([plan](../plans/plan_result_envelope_status_rules.md), APPROVED).
+step 8. Steps 0-5 implemented 2026-12-07 ([step 5 plan](../plans/closed/plan_result_envelope_status_rules.md)).
 
 ## Context
 

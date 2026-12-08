@@ -1,15 +1,15 @@
 # Plan: one `isError` rule across tool families (result envelope step 5)
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-12 done (467d59a5..f38c1659); Step 13 left; two mid-run questions open.
+**Status:** IMPLEMENTED 2026-12-07. 467d59a5..f38c1659 (Steps 1-12), 18744e3f (mid-run D30 fix); full run at 18744e3f: 0 failures.
 
 ## Problem
 
 `isError` differs between similar situations. A failed test run is `isError:false` while a failed build is `isError:true`;
 an Asyncify batch where every item failed is `isError:false`; `Search` symbol mode reports zero hits as an error while the
 other query modes do not; `ScanTools` puts failure text in `successData`. Source:
-[proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
+[proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
 (section 5 row 5; D1, D2, D4, D6, D9, D15, D27, D30) and
-[finding_result_pipeline_accreted_wire_concerns.md](../findings/finding_result_pipeline_accreted_wire_concerns.md).
+[finding_result_pipeline_accreted_wire_concerns.md](../../findings/finding_result_pipeline_accreted_wire_concerns.md).
 Roadmap Phase 4.1e.
 
 Goal: `isError:true` means the operation did not do what it exists to do (D1). It worked when each family below follows
@@ -63,6 +63,12 @@ Proposal decisions D1-D65 apply unless an entry here reopens one. All entries ar
 - **Q11.** One plan; each family is its own commit.
 - **Q19.** The default system prompt's stop rule is reworded: "failed twice with nothing changed in between", and "the
   result offers no match" in place of "the error offers no match".
+- **Mid-run, D30 in the two report tools.** `QualifyCrefs` and `TagTestCategories` stop returning `errorData` when one
+  project failed and the rest needed no change: that is `PartialSuccess`, not an error. They stay errors when every
+  project failed.
+- **Mid-run, wrapped diff writes.** The `ApplyDiff`/`ApplyUnifiedDiff` response wrapper carries the inner payload's
+  outcome, so a failed write is `isError:true` with `returnDiff` or hunk findings too. Result: the gap did not exist
+  (every failed write becomes an error before the wrapper); a test was added, no production change.
 - **Q13, no eval.** Unit and wire tests only. Reopens proposal section 7 and the eval parts of D25 and D55 for this step;
   the effect on weak models is unmeasured and accepted. **Q20:** no thresholds; any later run is reported to the owner.
 - **Q4 and Q12 (probes)** are under "Grounding". **Q8-Q10** are implementer defaults, spelled out in Steps 6, 7-9.

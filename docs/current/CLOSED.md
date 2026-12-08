@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope step 5: one isError rule across tool families - resolved (2026-12-07)
+
+Result envelope step 5: one `isError` rule across tool families (2026-12-07) - 13 steps, no eval; run `/implement-plan`; effort L - [plan](plans/plan_result_envelope_status_rules.md)
+
+Evidence: 467d59a5..f38c1659, 18744e3f, 5c88b002; full run at 18744e3f: 0 failures; plan in plans/closed/
+
 ## ChangeSignature layout for a single argument on its own line - resolved (2026-12-07)
 
 ChangeSignature layout for a single argument on its own line (2026-12-07) - put each new argument on its own line too and update the pinning test (ChangeSignatureLayoutTests.cs); effort S

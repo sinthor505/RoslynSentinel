@@ -112,13 +112,29 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 | `SentinelCallToolResult.Paging` (`PagingHints`) | Set on the envelope; never serialized | Several lists form one sequence, or anonymous and bare-list shapes that cannot carry an attribute |
 | `SentinelCallToolResult.Detach(name, list)` / `ToolCallContext.DetachCurrent` | Set on the result or the call context; never serialized | A payload that must be stored, not inline (RunTest `fullResults`, apply `changedFiles`). Must be an array or string |
 | `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
-| `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Today only RenameSymbol and the ReplaceSnippet rename lift set it (`DoNotRepeat`) |
+| `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Set by RenameSymbol and the ReplaceSnippet rename lift (`DoNotRepeat`), and by a symbol zero hit and an options lookup with no table (`Caveat`) |
 
 `hints` rides the envelope inline: the marshaller, `ResultPager`, `SequencePager` and `StripToolPaging` leave it alone, and it is
 never paged or stored on the marshaller path. The `LargeResultOffloadFilter` backstop (`OffloadPointerResult`) keeps only
-`statusMessage`, `listSummary`, `errorData` and `isError`, so a hint on an exception body or string return is dropped there.
+`statusMessage`, `listSummary`, `errorData`, `errorCode` and `isError`, so a hint on an exception body or string return is
+dropped there.
 `WirePathRewriter` skips the key `text`, so hint text is not path-relativized: never embed an absolute path in it. The envelope
 has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconnect.
+
+### `isError` and the error code
+
+`isError:true` means the operation did not do what it exists to do. The envelope derives it
+(`Common/SentinelCallToolResult.cs`): `ErrorData is not null`, else the payload's `IOperationResult.IsError`, else the
+flag the tool set. The payload outranks the flag. A result with neither payload nor error is an error (`UnknownError`).
+
+- A response with `errorData` carries the code in `errorData.errorCode`. A failed response without `errorData` carries a
+  top-level `errorCode` (the payload's `Code`, else `UnknownError`). The code is never sent twice. Readers use
+  `Common/Telemetry/ResponseErrorCode.cs` (PowerShell: `Get-ResponseErrorCode`); an offload pointer keeps the code.
+- Batch tools: nothing written is `AllItemsFailed`; some written and some failed is `PartialSuccess`, not an error; a
+  `no_changes` item counts as not failed. A batch refused by the open mutation breaker throws `MutationBreakerOpen`.
+- A failed test run and a non-converged sub-agent run are errors; a symbol search with zero hits is not.
+- `OperationResultCodeSweepTests` (Tests.Server): every `IOperationResult` implementer declares its own `Code`, and no
+  payload has a serialized `ResultError` member (both with shrinking allowlists).
 
 ### Call-tool filters
 

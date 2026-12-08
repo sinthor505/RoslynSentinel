@@ -5,7 +5,7 @@ commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
-- Next (owner, 2026-12-07): the Phase 4.1e step 5 plan ([plan](plan_result_envelope_status_rules.md), APPROVED 2026-12-07), then
+- Next (owner, 2026-12-07): the Phase 4.1e step 5 plan ([plan](closed/plan_result_envelope_status_rules.md), IMPLEMENTED 2026-12-07), then
   Phase 4.2, 4.2b, the 4.3 move, then Phase 4.1e steps 6-7. Phase 5 does not gate the 4.3 move.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task (Phase 1), Phase 4.1e step 8, and Phases 5, 5.0, 5.2b, 6 and 7.
 
@@ -258,7 +258,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Change: one issue per step (D60): (0) golden tests of today's responses; (1) failures reported as success; (2) central
   `workspaceVersion`; (3) layering pilot, `TypePlacementService` returns DTOs and the tool method builds the envelope through
   one wrapper; (4) plain-text refusals become envelopes; (5) one `isError` rule, per tool family, including the RunTest
-  status ([plan_result_envelope_status_rules.md](plan_result_envelope_status_rules.md)); (6) paging hints and the other transport fields leave the services, one per change; (7) the other services
+  status ([plan_result_envelope_status_rules.md](closed/plan_result_envelope_status_rules.md)); (6) paging hints and the other transport fields leave the services, one per change; (7) the other services
   return DTOs, smallest first; (8) decide again on the stamp filters, the typed pipeline and the single `data` slot.
 - Inventory (2026-12-04, text search): 955 non-test `new SentinelCallToolResult` sites (Services.Basic 487, Tools.Advanced
   327, Tools.Experimental 116, Tools.Basic 14, Engines.Basic 9, Server.Advanced 2), 689 of them `<object>`; about 20
@@ -279,7 +279,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 4.2b - Build/RunTest DTOs without the two envelope slots (Phase 4.1e step 5)
 - Doc: to be written; it is the Build/RunTest DTO part of Phase 4.1e step 5. The `isError` rule, the top-level `errorCode`
-  (proposal item 73) and the RunTest status are in [plan_result_envelope_status_rules.md](plan_result_envelope_status_rules.md).
+  (proposal item 73) and the RunTest status are in [plan_result_envelope_status_rules.md](closed/plan_result_envelope_status_rules.md).
 - Depends on: Phase 4.1e step 5 plan, Phase 4.2. Preferred before Phase 4.3, so the moved project carries its final
   DTOs; not a gate on 4.3.
 - Effect: same information (wire shape of Build and RunTest changes; new goldens pin it).
