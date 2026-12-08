@@ -1,4 +1,4 @@
-// Coverage for the nested GetFileOutline shape (paging hints per type with members, filter zero-match lists)
+// Coverage for the nested GetFileOutline shape (members nested under type rows, filter zero-match lists)
 // and for the overload Signature/ContextSnippet fields on declaration rows from ListAll and SearchSolution.
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -80,20 +80,14 @@ public class GetFileOutlineNestedShapeTests
     }
 
     [Test]
-    public async Task Outline_IsNested_WithPagingHintsPerTypeWithMembersAsync()
+    public async Task Outline_IsNestedAsync()
     {
         var result = await _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: null, kind: ListAllKind.all);
 
         Assert.That(result.IsError, Is.False);
         var types = result.SuccessData!.Types!;
         Assert.That(types, Is.Not.Empty);
-        Assert.That(result.Paging, Is.Not.Null);
-        var expected = Enumerable.Range(0, types.Count)
-            .Where(i => types[i].Members.Count > 0)
-            .Select(i => string.Format(OutlineGrouper.TypesMembersPathTemplate, i))
-            .ToList();
-        Assert.That(result.Paging!.RecordsPaths, Is.EqualTo(expected));
-        Assert.That(result.Paging.Order, Is.EqualTo(PagingOrder.Linear));
+        Assert.That(types.Single(t => t.Name == "Other").Members.Select(m => m.Name), Is.EqualTo(new[] { "Run" }));
     }
 
     [Test]

@@ -1,7 +1,6 @@
 // Coverage for EnvelopePageResult.DisplayPath: paths that differ only in numeric [i] indexes collapse to [*],
 // unrelated paths stay joined, and a single path is returned unchanged.
 
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -13,7 +12,7 @@ public class EnvelopePageResultDisplayPathTests
     [Test]
     public void CollapsesIndexedSiblings_LeavesOthersJoined()
     {
-        const string template = OutlineGrouper.TypesMembersPathTemplate;
+        const string template = "successData.types[{0}].members";
 
         Assert.That(
             EnvelopePageResult.DisplayPath(new[] { string.Format(template, 0), string.Format(template, 3) }),

@@ -19,41 +19,66 @@ namespace RoslynSentinel.Tests.Server;
 [NonParallelizable] // flips the process-wide ROSLYNSENTINEL_RESULT_MARSHALLER env var in SetUp/TearDown
 public class GetFileOutlinePagingTests
 {
-    // The marshaller is registered only when the mode is not off at host build, so this fixture always runs mode on: the outline
-    // of a file with two large classes must page by member through the largeResult pointer.
-    private const int MembersPerType = 200;
+    // The marshaller is registered only when the mode is not off at host build, so this fixture always runs mode on.
+    // OversizeMembers makes one type larger than a page; MidSizeMembers makes a type that fits a page while two do not.
+    private const int OversizeMembers = 400;
+    private const int MidSizeMembers = 170;
     private const int PageCap = 100;
     private const string SeedRelativePath = "ContosoOrders.Core/OutlineBigClasses.cs";
 
     private string? _previousMarshallerMode;
+    private string _solutionDirectory = null!;
 
-    private IHost _host = null!;
-    private McpClient _client = null!;
+    private IHost? _host;
+    private McpClient? _client;
 
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
 
     [SetUp]
-    public async Task SetUp()
+    public void SetUp()
     {
         _previousMarshallerMode = Environment.GetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName);
         Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, "on");
         // Per-test temp directory standing in for the solution directory; no MSBuild load, no sample copy.
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "GetFileOutlinePagingTests_" + Guid.NewGuid().ToString("N"));
-        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
-        Directory.CreateDirectory(projectDirectory);
+        Directory.CreateDirectory(Path.Combine(_solutionDirectory, "ContosoOrders.Core"));
+    }
 
-        // Two classes of MembersPerType one-line methods each: the GetFileOutline response is well over the Default inline budget.
-        var bigOne = Enumerable.Range(0, MembersPerType).Select(i => $"    public void BigOneM{i}() {{ }}");
-        var bigTwo = Enumerable.Range(0, MembersPerType).Select(i => $"    public void BigTwoM{i}() {{ }}");
+    [TearDown]
+    public async Task TearDown()
+    {
+        if (_client is not null)
+        {
+            await _client.DisposeAsync();
+            _client = null;
+        }
+        if (_host is not null)
+        {
+            await _host.StopAsync();
+            _host.Dispose();
+            _host = null;
+        }
+        try
+        {
+            Directory.Delete(_solutionDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Best-effort temp cleanup; a lingering handle must not fail the test.
+        }
+        Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
+    }
+
+    // Seeds one file with the given classes of one-line methods and starts an in-process server and client over it.
+    private async Task StartAsync(params (string ClassName, int Members)[] classes)
+    {
+        var projectDirectory = Path.Combine(_solutionDirectory, "ContosoOrders.Core");
         var source = "namespace ContosoOrders.Core;" + Environment.NewLine +
-                     "public class BigOne" + Environment.NewLine +
-                     "{" + Environment.NewLine +
-                     string.Join(Environment.NewLine, bigOne) + Environment.NewLine +
-                     "}" + Environment.NewLine +
-                     "public class BigTwo" + Environment.NewLine +
-                     "{" + Environment.NewLine +
-                     string.Join(Environment.NewLine, bigTwo) + Environment.NewLine +
-                     "}" + Environment.NewLine;
+                     string.Concat(classes.Select(c =>
+                         "public class " + c.ClassName + Environment.NewLine +
+                         "{" + Environment.NewLine +
+                         string.Join(Environment.NewLine, MethodNames(c.ClassName, c.Members).Select(n => $"    public void {n}() {{ }}")) + Environment.NewLine +
+                         "}" + Environment.NewLine));
 
         var seededPath = Path.Combine(_solutionDirectory, SeedRelativePath);
         File.WriteAllText(seededPath, source);
@@ -91,111 +116,106 @@ public class GetFileOutlinePagingTests
         _client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
     }
 
-    private string _solutionDirectory = null!;
+    private static IEnumerable<string> MethodNames(string className, int count) =>
+        Enumerable.Range(0, count).Select(i => $"{className}M{i}");
 
-    [TearDown]
-    public async Task TearDown()
+    private async Task<JsonElement> CallJsonAsync(string toolName, Dictionary<string, object?> arguments)
     {
-        await _client.DisposeAsync();
-        await _host.StopAsync();
-        _host.Dispose();
-        try
-        {
-            Directory.Delete(_solutionDirectory, recursive: true);
-        }
-        catch (IOException)
-        {
-            // Best-effort temp cleanup; a lingering handle must not fail the test.
-        }
-        Environment.SetEnvironmentVariable(RoslynSentinel.Common.ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
+        var result = await _client!.CallToolAsync(toolName, arguments!, cancellationToken: TestContext.CurrentContext.CancellationToken);
+        Assert.That(result.IsError, Is.Not.True);
+
+        var blocks = result.Content.OfType<TextContentBlock>().ToList();
+        Assert.That(blocks, Has.Count.EqualTo(1), "A paged result must arrive as a single JSON text block.");
+
+        using var document = JsonDocument.Parse(blocks[0].Text);
+        return document.RootElement.Clone();
     }
 
-    // Collects the member names of every type row in a types array (page 1 under successData, later pages under envelope.successData).
-    private static void CollectMemberNames(JsonElement types, List<string> names)
+    // Page 1 of the outline plus every later GetLargeResult page payload, following nextOffset until it is absent.
+    private async Task<(JsonElement FirstPage, List<JsonElement> LaterPages)> ReadOutlinePagesAsync()
     {
-        foreach (var type in types.EnumerateArray())
+        var firstPage = await CallJsonAsync(
+            "GetFileOutline",
+            new Dictionary<string, object?> { ["reason"] = "test message", ["filePath"] = Path.Combine(_solutionDirectory, SeedRelativePath) });
+        var pointer = firstPage.GetProperty("largeResult");
+        var resultId = pointer.GetProperty("resultId").GetString();
+        int? nextOffset = NextOffsetOf(pointer);
+
+        var laterPages = new List<JsonElement>();
+        while (nextOffset is not null)
         {
-            if (type.TryGetProperty("members", out var members) && members.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var member in members.EnumerateArray())
-                {
-                    names.Add(member.GetProperty("name").GetString()!);
-                }
-            }
+            var page = await CallJsonAsync(
+                "GetLargeResult",
+                new Dictionary<string, object?> { ["reason"] = "test message", ["resultId"] = resultId, ["offset"] = nextOffset.Value });
+            var data = page.GetProperty("successData");
+            laterPages.Add(data);
+            nextOffset = NextOffsetOf(data);
+            Assert.That(laterPages, Has.Count.LessThan(PageCap), "Paging should terminate.");
         }
+
+        return (firstPage, laterPages);
+    }
+
+    private static int? NextOffsetOf(JsonElement element) =>
+        element.TryGetProperty("nextOffset", out var next) && next.ValueKind != JsonValueKind.Null ? next.GetInt32() : null;
+
+    private static JsonElement TypesOfLaterPage(JsonElement pageData) =>
+        pageData.GetProperty("envelope").GetProperty("successData").GetProperty("types");
+
+    private static List<string> MemberNamesOf(JsonElement types) =>
+        types.EnumerateArray()
+            .SelectMany(type => type.TryGetProperty("members", out var members) && members.ValueKind == JsonValueKind.Array
+                ? members.EnumerateArray().Select(member => member.GetProperty("name").GetString()!).ToList()
+                : [])
+            .ToList();
+
+    [Test]
+    public async Task SingleOversizeType_PagesMembers()
+    {
+        await StartAsync(("BigOne", OversizeMembers));
+
+        var (firstPage, laterPages) = await ReadOutlinePagesAsync();
+
+        var pointer = firstPage.GetProperty("largeResult");
+        var firstNames = MemberNamesOf(firstPage.GetProperty("successData").GetProperty("types"));
+        Assert.That(pointer.GetProperty("returned").GetInt32(), Is.EqualTo(firstNames.Count));
+        Assert.That(laterPages, Is.Not.Empty);
+
+        var memberNames = new List<string>(firstNames);
+        foreach (var page in laterPages)
+        {
+            Assert.That(page.GetProperty("path").GetString(), Is.EqualTo("successData.types[0].members"));
+            Assert.That(page.GetProperty("total").GetInt32(), Is.EqualTo(OversizeMembers));
+            Assert.That(page.GetProperty("offset").GetInt32(), Is.EqualTo(memberNames.Count));
+            var pageNames = MemberNamesOf(TypesOfLaterPage(page));
+            Assert.That(page.GetProperty("returned").GetInt32(), Is.EqualTo(pageNames.Count));
+            memberNames.AddRange(pageNames);
+        }
+
+        Assert.That(memberNames, Is.EqualTo(MethodNames("BigOne", OversizeMembers).ToList()));
     }
 
     [Test]
-    public async Task TwoLargeClassesOutline_PagesByMember_AndGetLargeResultReturnsTheRest_ModeOn()
+    public async Task TwoMidSizeTypes_PageByType()
     {
-        var cancellationToken = TestContext.CurrentContext.CancellationToken;
-        var seededPath = Path.Combine(_solutionDirectory, SeedRelativePath);
+        await StartAsync(("BigOne", MidSizeMembers), ("BigTwo", MidSizeMembers));
 
-        var outlineResult = await _client.CallToolAsync(
-            "GetFileOutline",
-            new Dictionary<string, object?> { ["reason"] = "test message", ["filePath"] = seededPath }!,
-            cancellationToken: cancellationToken);
-        Assert.That(outlineResult.IsError, Is.Not.True, "GetFileOutline on the seeded two-class file must succeed.");
+        var (firstPage, laterPages) = await ReadOutlinePagesAsync();
 
-        var blocks = outlineResult.Content.OfType<TextContentBlock>().ToList();
-        Assert.That(blocks, Has.Count.EqualTo(1), "A paged outline must arrive as a single JSON text block.");
+        var pointer = firstPage.GetProperty("largeResult");
+        Assert.That(pointer.GetProperty("returned").GetInt32(), Is.EqualTo(1));
+        var firstTypes = firstPage.GetProperty("successData").GetProperty("types");
+        Assert.That(firstTypes.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(MemberNamesOf(firstTypes), Is.EqualTo(MethodNames("BigOne", MidSizeMembers).ToList()));
 
-        using var firstDoc = JsonDocument.Parse(blocks[0].Text);
-        var firstPage = firstDoc.RootElement;
-        Assert.That(firstPage.TryGetProperty("largeResult", out var pointer), Is.True,
-            $"The outline exceeds the inline budget, so page 1 must carry a largeResult pointer. Got: {blocks[0].Text}");
-        var resultId = pointer.GetProperty("resultId").GetString();
-        Assert.That(resultId, Is.Not.Null.And.Not.Empty);
-        Assert.That(pointer.GetProperty("nextOffset").ValueKind, Is.Not.EqualTo(JsonValueKind.Null),
-            $"Page 1 must name the next offset to fetch. Got: {blocks[0].Text}");
-        int? nextOffset = pointer.GetProperty("nextOffset").GetInt32();
-
-        var pageTypes = firstPage.GetProperty("successData").GetProperty("types");
-        var typeRows = pageTypes.EnumerateArray()
-            .ToDictionary(t => t.GetProperty("name").GetString()!, t => t.GetProperty("memberCount").GetInt32());
-        Assert.That(typeRows, Does.ContainKey("BigOne"), $"Page 1 must list the BigOne type row. Got: {blocks[0].Text}");
-        Assert.That(typeRows, Does.ContainKey("BigTwo"), $"Page 1 must list the BigTwo type row. Got: {blocks[0].Text}");
-        Assert.That(typeRows["BigOne"], Is.EqualTo(MembersPerType));
-        Assert.That(typeRows["BigTwo"], Is.EqualTo(MembersPerType));
-
-        var memberNames = new List<string>();
-        CollectMemberNames(pageTypes, memberNames);
-
-        // Page to the end through GetLargeResult, following nextOffset until it is absent.
-        var paths = new List<string>();
-        var pageCount = 1;
-        while (nextOffset is not null)
-        {
-            var page = await _client.CallToolAsync(
-                "GetLargeResult",
-                new Dictionary<string, object?> { ["reason"] = "test message", ["resultId"] = resultId, ["offset"] = nextOffset.Value }!,
-                cancellationToken: cancellationToken);
-            Assert.That(page.IsError, Is.Not.True);
-
-            var pageBlocks = page.Content.OfType<TextContentBlock>().ToList();
-            Assert.That(pageBlocks, Has.Count.EqualTo(1));
-            using var pageDoc = JsonDocument.Parse(pageBlocks[0].Text);
-            var data = pageDoc.RootElement.GetProperty("successData");
-
-            paths.Add(data.GetProperty("path").GetString()!);
-            var envelopeTypes = data.GetProperty("envelope").GetProperty("successData").GetProperty("types");
-            CollectMemberNames(envelopeTypes, memberNames);
-
-            nextOffset = data.TryGetProperty("nextOffset", out var next) && next.ValueKind != JsonValueKind.Null
-                ? next.GetInt32()
-                : null;
-            pageCount++;
-            Assert.That(pageCount, Is.LessThan(PageCap), "Paging should terminate; too many pages indicates a broken offset/hasMore computation.");
-        }
-
-        Assert.That(pageCount, Is.GreaterThan(1), "Two 200-member classes must need more than one page.");
-        Assert.That(paths, Does.Contain(string.Format(OutlineGrouper.TypesMembersPathTemplate, "*")),
-            "A later page must page the members across all type rows, not a literal type index.");
-
-        var expected = Enumerable.Range(0, MembersPerType).Select(i => $"BigOneM{i}")
-            .Concat(Enumerable.Range(0, MembersPerType).Select(i => $"BigTwoM{i}"))
-            .ToList();
-        Assert.That(memberNames, Is.EquivalentTo(expected),
-            "Every member of both classes must appear exactly once across page 1 and the GetLargeResult pages.");
+        Assert.That(laterPages, Has.Count.EqualTo(1));
+        var page = laterPages[0];
+        Assert.That(page.GetProperty("path").GetString(), Is.EqualTo("successData.types"));
+        Assert.That(page.GetProperty("total").GetInt32(), Is.EqualTo(2));
+        Assert.That(page.GetProperty("offset").GetInt32(), Is.EqualTo(1));
+        Assert.That(page.GetProperty("returned").GetInt32(), Is.EqualTo(1));
+        var laterTypes = TypesOfLaterPage(page);
+        Assert.That(laterTypes.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(MemberNamesOf(laterTypes), Is.EqualTo(MethodNames("BigTwo", MidSizeMembers).ToList()));
     }
 }

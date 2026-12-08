@@ -520,8 +520,6 @@ public class WorkspaceReadNavigationService
             {
                 readFindings.Add(new Finding(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containingType '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
             }
-            var pagingPaths = OutlineGrouper.PagingPaths(filtered);
-            var paging = pagingPaths.Count > 0 ? new PagingHints(pagingPaths, PagingOrder.Linear) : null;
 
             var fileText = await document.GetTextAsync(cancellationToken);
             // records the whole-file hash so a later write is checked for staleness; success path only
@@ -542,7 +540,6 @@ public class WorkspaceReadNavigationService
                     AvailableKinds = filtered.AvailableKinds
                 },
                 Findings = readFindings,
-                Paging = paging,
             };
         }
         catch (Exception ex)

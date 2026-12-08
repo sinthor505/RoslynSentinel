@@ -7,12 +7,9 @@ using RoslynSentinel.Common.Data;
 
 namespace RoslynSentinel.Engines.Basic;
 
-/// <summary>Groups and filters the flat outline entries into type rows with nested members, and derives paging paths for the grouped result.</summary>
+/// <summary>Groups and filters the flat outline entries into type rows with nested members.</summary>
 public static class OutlineGrouper
 {
-    /// <summary>Outline path template for a type row's members; {0} is the type index.</summary>
-    public const string TypesMembersPathTemplate = "successData.types[{0}].members";
-
     /// <summary>Error code returned when a containingType/kind filter matches no outline rows.</summary>
     public const string FilterNoMatchCode = "OutlineFilterNoMatch";
 
@@ -148,21 +145,6 @@ public static class OutlineGrouper
 
         return string.Equals(typeChain, filter, StringComparison.Ordinal)
             || typeChain.EndsWith("." + filter, StringComparison.Ordinal);
-    }
-
-    /// <summary>One path per type index that has members, built from TypesMembersPathTemplate.</summary>
-    public static IReadOnlyList<string> PagingPaths(OutlineGroupResult grouped)
-    {
-        var paths = new List<string>();
-        for (int i = 0; i < grouped.Types.Count; i++)
-        {
-            if (grouped.Types[i].Members.Count > 0)
-            {
-                paths.Add(string.Format(TypesMembersPathTemplate, i));
-            }
-        }
-
-        return paths;
     }
 
     /// <summary>Dotted chain of the enclosing type declarations (outermost first), or null when the node has none.</summary>

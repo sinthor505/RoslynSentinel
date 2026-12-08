@@ -183,21 +183,6 @@ public class OutlineGrouperTests
             Is.EqualTo(new[] { OutlineKinds.Class, OutlineKinds.Method, OutlineKinds.Property, OutlineKinds.Field }));
     }
 
-    [Test]
-    public void PagingPaths_OnePathPerTypeWithMembers()
-    {
-        var grouped = GroupFixture();
-
-        var expected = grouped.Types
-            .Select((row, index) => (row, index))
-            .Where(pair => pair.row.Members.Count > 0)
-            .Select(pair => string.Format(OutlineGrouper.TypesMembersPathTemplate, pair.index))
-            .ToList();
-
-        Assert.That(expected.Count, Is.EqualTo(5));
-        Assert.That(OutlineGrouper.PagingPaths(grouped), Is.EqualTo(expected));
-    }
-
     private static OutlineGroupResult GroupFixture() => GroupCode(FixtureCode);
 
     private static OutlineGroupResult GroupCode(string code) =>
