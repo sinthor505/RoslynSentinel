@@ -1,6 +1,6 @@
 # Plan: paging and count fields leave the services (result envelope step 6, plan 1 of 2)
 
-**Status:** IN PROGRESS 2026-12-08. Steps 0-7 done (`58b16430`, `a656477b`, `29e8adab`, `d6c01f08`, `934d8f82`, `744841d9`, `8457e6fd`).
+**Status:** IN PROGRESS 2026-12-08. Steps 0-10 done (last: `084815fd`, `fda4d642`, `0d8a33ce`).
 
 ## Problem
 
@@ -323,6 +323,7 @@ NEW-DTO: none (`TextSearchResult` members change; `ListSummary` is reused).
   with `ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1`).
 - Defaults: `Summary` is set exactly when today's `ListSummary` was set.
 - Effort: M
+- Done: `084815fd`
 
 NEW-DTO: SymbolListResult (Result, Common.Data)
 Evaluated: ListSummary - counts only, no rows; OperationDetailResult - operation-shaped items
@@ -341,6 +342,7 @@ Wire impact: new tool output field(s)
 - Done when: `Build` 0 errors; `MigrationScanResultTests` and `SentinelAsyncifyToolsTests` pass.
 - Defaults: `TotalCandidates` is the post-filter total, as `totalRecords` is today.
 - Effort: S
+- Done: `fda4d642`
 
 NEW-DTO: MigrationCandidatePageResult (Result, Common.Migration)
 Evaluated: MigrationScanSummary - summarize path, no rows; EnvelopePageResult - JSON nodes for GetLargeResult
@@ -364,6 +366,7 @@ Wire impact: new tool output field(s)
 - Done when: `Build` 0 errors; the listed fixtures and `WireGoldenTests` pass.
 - Defaults: nothing is added to a payload.
 - Effort: M
+- Done: `0d8a33ce`. One `ToolCallEchoFilterTests` case fails when run alone, also at `b9764eeb` (INBOX; not from this plan).
 
 ### Step 11 - `RunTest` grouping, then delete the two properties
 - Files: `RoslynSentinel.Engines.Basic/TestRunEngine.cs` (`TestRunResult`, :51-98), WBTS (:560-577),
