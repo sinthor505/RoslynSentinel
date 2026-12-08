@@ -51,8 +51,9 @@ public class McpServerStatusWireSizeTests
             toolListing: McpServerStatusToolListing.all,
             settings: McpServerStatusSettingsListing.all);
 
-        string wire = JsonSerializer.Serialize(result, SentinelToolFactory.WireSerializerOptions);
-        // TODO: length depends on build state: binaryStaleness adds about 6k chars when a newer bin/ exists and pushes this over the threshold
+        // Pin binaryStaleness to the no-stale value so the measured length does not depend on build state.
+        var sized = result with { SuccessData = result.SuccessData! with { BinaryStaleness = new ServerBinaryStalenessReport(false, [], null) } };
+        string wire = JsonSerializer.Serialize(sized, SentinelToolFactory.WireSerializerOptions);
         int length = wire.Length;
 
         // Sanity first: the envelope must be over the default threshold, or the Whole assert below could pass vacuously.
@@ -65,6 +66,31 @@ public class McpServerStatusWireSizeTests
             length,
             Is.LessThanOrEqualTo(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Whole)),
             $"McpServerStatus toolListing=all settings=all serialized to {length} chars, over the Whole offload threshold of {LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Whole)} chars");
+    }
+
+    [Test]
+    public void BinaryStalenessCapped_KeepsFirstEntriesAndCountsOmitted()
+    {
+        var assemblies = Enumerable.Range(1, 8)
+            .Select(i => new StaleAssembly($"RoslynSentinel.A{i}", $"C:/bin/A{i}.dll", DateTime.UtcNow, $"C:/new/A{i}.dll", DateTime.UtcNow))
+            .ToList();
+        var commits = Enumerable.Range(1, 7)
+            .Select(i => new StaleCommit($"abc{i:D4}", $"commit {i}"))
+            .ToList();
+        var report = new ServerBinaryStalenessReport(true, assemblies, "C:/repo", commits);
+
+        var capped = report.Capped(5);
+
+        Assert.That(capped.StaleAssemblies, Has.Count.EqualTo(5));
+        Assert.That(capped.StaleCommits, Has.Count.EqualTo(5));
+        Assert.That(capped.OmittedStaleAssemblies, Is.EqualTo(3));
+        Assert.That(capped.OmittedStaleCommits, Is.EqualTo(2));
+        Assert.That(capped.IsStale, Is.True);
+
+        var within = new ServerBinaryStalenessReport(true, assemblies.Take(2).ToList(), "C:/repo", commits.Take(2).ToList()).Capped(5);
+
+        Assert.That(within.OmittedStaleAssemblies, Is.Null);
+        Assert.That(within.OmittedStaleCommits, Is.Null);
     }
 
     [Test]

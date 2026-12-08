@@ -20,6 +20,9 @@ public class ServerStatusTools
 {
     public const string ToolName = ToolSurfaceNames.StatusTool;
 
+    /// <summary>Max stale assemblies and stale commits listed in the status report; the rest are counted in the Omitted* fields.</summary>
+    private const int MaxListedStaleEntries = 5;
+
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ActiveToolSurface _activeToolSurface;
     private readonly StoppedByScriptMarker _stoppedByScriptMarker;
@@ -163,7 +166,7 @@ public class ServerStatusTools
                 // On-disk DLL mtime, not the loaded assembly's identity: compare against the last source edit.
                 ServerBuildTimeUtc: ServerBuildInfo.BuildTimeUtc,
                 ServerBinaryPath: ServerBuildInfo.BinaryPath,
-                BinaryStaleness: ServerBinaryStaleness.CheckNow(),
+                BinaryStaleness: ServerBinaryStaleness.CheckNow().Capped(MaxListedStaleEntries),
                 SessionHalted: _workspaceManager.IsSessionHalted(),
                 IsFreshStartup: _workspaceManager.LoadState.IsFreshStartup,
                 SolutionLoadStatus: _workspaceManager.SolutionLoadStatus,

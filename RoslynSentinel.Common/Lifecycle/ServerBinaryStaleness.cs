@@ -20,7 +20,42 @@ public sealed record StaleCommit(string Hash, string Subject);
 /// MVID scan (unstamped binary); <paramref name="StaleCommits"/> is non-null only on the git path (stamped binary),
 /// where it lists the commits since the build sha that touch server source (empty when none).
 /// </summary>
-public sealed record ServerBinaryStalenessReport(bool IsStale, IReadOnlyList<StaleAssembly> StaleAssemblies, string? ScanRoot, IReadOnlyList<StaleCommit>? StaleCommits = null);
+public sealed record ServerBinaryStalenessReport(bool IsStale, IReadOnlyList<StaleAssembly> StaleAssemblies, string? ScanRoot, IReadOnlyList<StaleCommit>? StaleCommits = null)
+{
+    /// <summary>How many <see cref="StaleAssemblies"/> entries <see cref="Capped"/> cut; null when none were cut.</summary>
+    public int? OmittedStaleAssemblies { get; init; }
+
+    /// <summary>How many <see cref="StaleCommits"/> entries <see cref="Capped"/> cut; null when none were cut or the list is null.</summary>
+    public int? OmittedStaleCommits { get; init; }
+
+    /// <summary>
+    /// Returns a copy whose <see cref="StaleAssemblies"/> and <see cref="StaleCommits"/> keep only the first
+    /// <paramref name="maxEntries"/> entries, recording in the Omitted* properties how many were cut.
+    /// <see cref="IsStale"/>, <see cref="ScanRoot"/> and a null <see cref="StaleCommits"/> are unchanged.
+    /// </summary>
+    public ServerBinaryStalenessReport Capped(int maxEntries)
+    {
+        var assemblies = StaleAssemblies.Take(maxEntries).ToList();
+        int omittedAssemblies = StaleAssemblies.Count - assemblies.Count;
+
+        IReadOnlyList<StaleCommit>? commits = null;
+        int? omittedCommits = null;
+        if (StaleCommits is not null)
+        {
+            commits = StaleCommits.Take(maxEntries).ToList();
+            int cut = StaleCommits.Count - commits.Count;
+            omittedCommits = cut > 0 ? cut : null;
+        }
+
+        return this with
+        {
+            StaleAssemblies = assemblies,
+            StaleCommits = commits,
+            OmittedStaleAssemblies = omittedAssemblies > 0 ? omittedAssemblies : null,
+            OmittedStaleCommits = omittedCommits,
+        };
+    }
+}
 
 /// <summary>
 /// Detects that the running server executes older code than the repo holds. Two paths:
