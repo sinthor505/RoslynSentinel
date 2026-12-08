@@ -1454,10 +1454,14 @@ public class MsToolAugmentEngine
     /// <paramref name="lineBefore"/> and <paramref name="lineAfter"/> are ignored.
     /// Expression-bodied methods are not supported in this mode.
     /// </param>
+    /// <param name="bodyNameParameter">
+    /// The caller's parameter that carried the method name, used in the error text of the <paramref name="extractEntireBody"/> mode.
+    /// </param>
     public async Task<MsAugmentResult> ExtractMethodSafeAsync(
         FilePathWrapper filePath, string newMethodName, string contextSnippet,
         string? lineBefore = null, string? lineAfter = null,
         bool extractEntireBody = false,
+        string bodyNameParameter = "contextSnippet",
         CancellationToken cancellationToken = default)
     {
         if (!SyntaxFacts.IsValidIdentifier(newMethodName))
@@ -1486,27 +1490,36 @@ public class MsToolAugmentEngine
                 .Where(m => m.Identifier.Text == contextSnippet)
                 .ToList();
 
+            var bodyNameIsSnippet = bodyNameParameter == nameof(contextSnippet);
+
             if (candidates.Count == 0)
             {
-                // With extractEntireBody, contextSnippet carries the method name, so the wanted name and the retry parameter are contextSnippet.
+                // contextSnippet carries the method name here; bodyNameParameter is the caller's name for it, so it is the retry parameter.
                 return MsAugmentResult.Fail(
-                    MemberRefactoringNotFound.DeclarationMessage("method", contextSnippet, nameof(contextSnippet), MemberRefactoringNotFound.MethodNames(root), filePath.Absolute)
-                    + " With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted.", ToolErrorCode.NotFound);
+                    MemberRefactoringNotFound.DeclarationMessage("method", contextSnippet, bodyNameParameter, MemberRefactoringNotFound.MethodNames(root), filePath.Absolute)
+                    + (bodyNameIsSnippet
+                        ? " With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."
+                        : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), ToolErrorCode.NotFound);
             }
 
             if (candidates.Count > 1)
             {
+                var listed = string.Join("; ", candidates.Select(m =>
+                    $"{(m.Parent as TypeDeclarationSyntax)?.Identifier.Text}.{m.Identifier.Text}{m.TypeParameterList}{m.ParameterList} at line {sourceText.Lines.GetLineFromPosition(m.Identifier.SpanStart).LineNumber + 1}"));
                 return MsAugmentResult.Fail(
-                    $"'{contextSnippet}' is overloaded ({candidates.Count} declarations). " +
-                    "Use contextSnippet + lineBefore/lineAfter to identify the correct overload.", ToolErrorCode.Ambiguous);
+                    $"'{contextSnippet}' is declared {candidates.Count} times in this file: {listed}. " +
+                    (bodyNameIsSnippet
+                        ? "Use contextSnippet + lineBefore/lineAfter to identify the correct overload."
+                        : $"{bodyNameParameter} takes a name only; exactSourceBlock (with lineBefore/lineAfter) selects statements inside one of them."), ToolErrorCode.Ambiguous);
             }
 
             var sourceMethod = candidates[0];
             if (sourceMethod.Body == null)
             {
                 return MsAugmentResult.Fail(
-                    $"'{contextSnippet}' has an expression body (=> ...) which is not supported " +
-                    "with extractEntireBody. Use the contextSnippet path instead.", ToolErrorCode.TargetIneligible);
+                    sourceMethod.ExpressionBody != null
+                        ? $"'{contextSnippet}' has an expression body (=> ...), so it has no statement block to extract."
+                        : $"'{contextSnippet}' is declared without a body, so there is nothing to extract.", ToolErrorCode.TargetIneligible);
             }
 
             block = sourceMethod.Body;
@@ -1855,6 +1868,7 @@ public class MsToolAugmentEngine
         var newRoot1 = root.ReplaceNode(block, newBlock);
 
         // Locate the containing type in the modified tree (by name) and add the new method
+        // TODO: lookup by simple name picks the first match, so two same-named types in one file can receive the method in the wrong one
         var newContainingType = newRoot1.DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .FirstOrDefault(t => t.Identifier.Text == containingType.Identifier.Text);

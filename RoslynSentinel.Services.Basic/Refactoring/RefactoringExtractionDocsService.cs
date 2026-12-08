@@ -280,7 +280,8 @@ public class RefactoringExtractionDocsService
         ToolCallReason reason,
         string filePath,
         string newMethodName,
-        string exactSourceBlock,
+        string? exactSourceBlock = null,
+        string? wholeBodyOf = null,
         string? lineBefore = null,
         string? lineAfter = null,
         bool autoStage = true,
@@ -295,8 +296,28 @@ public class RefactoringExtractionDocsService
         }
         try
         {
+            var useWholeBody = !string.IsNullOrWhiteSpace(wholeBodyOf);
+            if (useWholeBody == !string.IsNullOrWhiteSpace(exactSourceBlock))
+            {
+                return new SentinelCallToolResult<AppliedChangeSummary>
+                {
+                    IsError = true,
+                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ExtractMethod takes exactly one of exactSourceBlock or wholeBodyOf; {(useWholeBody ? "both were" : "neither was")} given. exactSourceBlock selects the pasted statements; wholeBodyOf selects the whole body of the named method.")
+                };
+            }
+
+            if (useWholeBody && (!string.IsNullOrWhiteSpace(lineBefore) || !string.IsNullOrWhiteSpace(lineAfter)))
+            {
+                return new SentinelCallToolResult<AppliedChangeSummary>
+                {
+                    IsError = true,
+                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ExtractMethod: lineBefore and lineAfter locate exactSourceBlock and have no effect with wholeBodyOf.")
+                };
+            }
+
             var result = await _msToolAugmentEngine.ExtractMethodSafeAsync(
-                filePathResolved, newMethodName, exactSourceBlock, lineBefore, lineAfter, cancellationToken: cancellationToken);
+                filePathResolved, newMethodName, useWholeBody ? wholeBodyOf! : exactSourceBlock!, lineBefore, lineAfter,
+                extractEntireBody: useWholeBody, bodyNameParameter: nameof(wholeBodyOf), cancellationToken: cancellationToken);
 
             if (result.IsError)
             {

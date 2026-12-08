@@ -3857,7 +3857,7 @@ public class AsyncifyTools
                     target.LineBefore,
                     target.LineAfter,
                     target.ExtractEntireBody,
-                    cancellationToken);
+                    cancellationToken: cancellationToken);
             }
             catch (Exception ex)
             {

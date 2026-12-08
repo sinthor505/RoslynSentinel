@@ -84,14 +84,16 @@ public class RefactoringExtractionDocsTools
 
     [McpServerTool(Name = "ExtractMethod")]
     [Produces(DataTag.ChangeId)]
-    [Description("Extracts selected statements into a new method with the return type inferred from the selection. Returns changeId.")]
+    [Description("Extracts selected statements into a new method with the return type inferred from the selection. Select with exactly one of exactSourceBlock or wholeBodyOf. Returns changeId.")]
     // Fixes MS BUG: where selections ending with "return <expression>" are extracted into a method declared "private void MethodName(...)", causing a compile error. This tool uses Roslyn's SemanticModel to determine the actual type of the returned expression, and DataFlowAnalysis to find the correct parameter list. Requires a loaded solution (via set_solution_path or equivalent).
     public Task<SentinelCallToolResult<AppliedChangeSummary>> ExtractMethodTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [ExternalInputRequired(DataTag.MethodName, required: true)] string newMethodName,
         [Description("The exact statements to extract, copied verbatim from a prior ReadFile/GetMethodSource result, including blank lines/comments inside the range. Not a search anchor like contextSnippet: the matched span is the extraction boundary, so a partial block silently extracts only that part - include the whole block.")]
-        [Consumes(DataTag.ContextSnippet, required: true)] string exactSourceBlock,
+        [Consumes(DataTag.ContextSnippet)] string? exactSourceBlock = null,
+        [Description("Name of a method in filePath whose whole block body is extracted, instead of exactSourceBlock.")]
+        [Consumes(DataTag.MethodName)] string? wholeBodyOf = null,
         [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null,
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
@@ -102,6 +104,6 @@ public class RefactoringExtractionDocsTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _service.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
+        return _service.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, wholeBodyOf, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
     }
 }
