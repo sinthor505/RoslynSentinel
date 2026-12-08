@@ -550,7 +550,7 @@ public class CodeTransformTools
                             return new SentinelCallToolResult<object>
                             {
                                 IsError = true,
-                                ErrorData = new ResultError(ToolErrorCode.Exception, $"convert_method_to_property produced no changes for '{methodName}' in '{resolvedFilePath}'.")
+                                ErrorData = new ResultError(ToolErrorCode.TargetIneligible, $"convert_method_to_property produced no changes for '{methodName}' in '{resolvedFilePath}'.")
                             };
                         }
 
