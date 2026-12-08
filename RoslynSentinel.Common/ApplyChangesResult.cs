@@ -32,7 +32,7 @@ namespace RoslynSentinel.Common;
 /// <para><see cref="RollbackFailedFiles"/> lists files changed by this call whose restore failed; no-op files are not listed. Null when none.</para>
 /// </summary>
 public record ApplyChangesResult(
-    bool IsError,
+    [property: System.Text.Json.Serialization.JsonIgnore] bool IsError,
     List<string> SucceededFiles,
     Dictionary<FilePathWrapper, string> FailedFiles,
     string Summary,

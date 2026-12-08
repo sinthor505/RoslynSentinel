@@ -4,7 +4,7 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Common.BuildModel;
 
 public record DiagnosticReport(
-    bool IsError,
+    [property: System.Text.Json.Serialization.JsonIgnore] bool IsError,
     List<DiagnosticInfo> Diagnostics
 ) : IOperationResult
 {

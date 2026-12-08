@@ -233,7 +233,7 @@ public class ResultStatusTests
         Assert.That(refused.Status.IsErrorStatus(), Is.True);
 
         string json = JsonSerializer.Serialize((ApplyChangesResult)failed);
-        Assert.That(json, Does.Not.Contain("\"Status\"").And.Not.Contain("\"Code\"").And.Not.Contain("\"Message\""));
+        Assert.That(json, Does.Not.Contain("\"Status\"").And.Not.Contain("\"Code\"").And.Not.Contain("\"Message\"").And.Not.Contain("\"IsError\""));
     }
 
     [Test]
@@ -297,7 +297,7 @@ public class ResultStatusTests
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((DiagnosticReport)bad));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-        Assert.That(rootProperties, Is.EquivalentTo(new[] { "IsError", "Diagnostics" }));
+        Assert.That(rootProperties, Is.EquivalentTo(new[] { "Diagnostics" }));
     }
 
     [Test]
