@@ -2151,6 +2151,7 @@ public class Widget
         Assert.That(result.UpdatedText, Does.Not.Contain("int size"));
         Assert.That(result.UpdatedText, Does.Not.Contain("_size = size"));
         Assert.That(result.UpdatedText, Does.Not.Contain("_size;"));
+        Assert.That(result.BackingFieldRemoved, Is.True);
         Assert.That(result.UpdatedText, Does.Contain("_name = name"));
         Assert.That(result.UpdatedText, Does.Contain("public string Describe()"));
     }
