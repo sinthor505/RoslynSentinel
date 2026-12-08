@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>Model-free checks of the DONE:/BLOCKED: token that starts a final message.</summary>
 [TestFixture]

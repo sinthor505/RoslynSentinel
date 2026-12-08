@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Classification of recorded versus live tool schemas (<see cref="ToolSchemaComparer"/>) and the metadata that

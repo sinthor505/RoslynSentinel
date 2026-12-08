@@ -25,7 +25,7 @@ public class ModernizationIntegrationTests
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
         _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
-        _codeStyleEngine = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
+        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
     }
 
     [TearDown]

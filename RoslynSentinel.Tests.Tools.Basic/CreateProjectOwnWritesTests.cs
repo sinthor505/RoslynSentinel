@@ -5,7 +5,7 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // CreateProject registers the files it writes (csproj, solution, template .cs, EOL pass) as its own writes, so the
 // drift guard does not read them as external edits. Uses a real disk-backed temp solution (TestSolutionFixture), never the

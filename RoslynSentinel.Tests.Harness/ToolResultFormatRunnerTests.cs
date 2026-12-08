@@ -14,7 +14,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The model-facing tool output follows the requested <see cref="ToolResultFormat"/>: <see cref="ModelAgentRunner"/> renders

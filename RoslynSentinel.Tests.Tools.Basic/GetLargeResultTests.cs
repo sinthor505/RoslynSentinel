@@ -11,7 +11,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Tests for WorkspaceTools.GetLargeResultTool (file resolution, load, the Envelope branch and the old-file error):

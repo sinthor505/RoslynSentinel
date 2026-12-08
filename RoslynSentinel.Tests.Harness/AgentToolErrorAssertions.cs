@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>Coarse class of one failed tool call; see <see cref="AgentToolErrorAssertions.ClassifyError"/>.</summary>
 public enum ToolErrorClass

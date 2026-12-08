@@ -22,7 +22,7 @@ public class FireAndForgetAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -276,7 +276,7 @@ public class SemaphoreAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -448,7 +448,7 @@ public class MismatchedAwaitAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -773,7 +773,7 @@ public class PerformanceAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -1483,7 +1483,7 @@ public class ExceptionHandlingAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -1711,7 +1711,7 @@ public class FireAndForgetTaskAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -1807,7 +1807,7 @@ public class SecurityEngineAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -1952,7 +1952,7 @@ public class MissingDisposeAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2048,7 +2048,7 @@ public class EnumSwitchExhaustivenessTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2137,7 +2137,7 @@ public class PerformanceEngine2AccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2255,7 +2255,7 @@ public class CaptiveDependencyAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2330,7 +2330,7 @@ public class SafetyEngineExtendedAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2421,7 +2421,7 @@ public class AntiPatternExtendedTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2536,7 +2536,7 @@ public class MissingGenericConstraintTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
     }
 
     [TearDown]
@@ -2610,7 +2610,7 @@ public class JsonAntiPatternTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2704,7 +2704,7 @@ public class PerformanceEngineExtendedTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -2834,7 +2834,7 @@ public class AnalysisEngineExtended2Tests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
     }
 
     [TearDown]
@@ -2850,7 +2850,7 @@ public class C : System.IDisposable {
     public void Dispose() { }
     ~C() { /* no disposed guard */ Dispose(); }
 }");
-        var results = await Battery.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
+        var results = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
         Assert.That(results, Has.Count.EqualTo(1), "IDisposable class with unguarded finalizer should be flagged");
         Assert.That(results[0], Does.Contain("Class 'C' implements IDisposable and declares a finalizer"));
     }
@@ -2865,7 +2865,7 @@ public class C : System.IDisposable {
     public void Dispose() { _disposed = true; }
     ~C() { if (_disposed) return; Dispose(); }
 }");
-        var results = await Battery.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
+        var results = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
         Assert.That(results, Is.Empty, "Finalizer with _disposed guard is the correct pattern - must not be flagged");
     }
 
@@ -2944,7 +2944,7 @@ public class AntiPatternEngine2Tests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3005,7 +3005,7 @@ public class ReDoSDetectionTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3049,7 +3049,7 @@ public class AsyncSafetyEngineExtendedTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3133,7 +3133,7 @@ public class MutableCollectionPropertyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.CodeStyleAnalysisEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleAnalysisEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3190,7 +3190,7 @@ public class ThrowInFinallyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3239,7 +3239,7 @@ public class LinqRedundantWhereTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3304,7 +3304,7 @@ public class StaticEventSubscriptionTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3355,7 +3355,7 @@ public class UnvalidatedRegexSourceTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3403,7 +3403,7 @@ public class UnawakedDisposeAsyncTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -3456,7 +3456,7 @@ public class RegexNewInLoopTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
     [TearDown]

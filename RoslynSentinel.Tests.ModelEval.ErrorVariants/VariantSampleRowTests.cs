@@ -1,7 +1,7 @@
 using System.Globalization;
 using NUnit.Framework;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 [TestFixture]
 public sealed class VariantSampleRowTests

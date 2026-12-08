@@ -2,7 +2,7 @@ using LibGit2Sharp;
 using RoslynSentinel.Git;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git.ProcessState;
 
 /// <summary>
 /// Compares <see cref="IGitReader.GetConfigValue"/> across <see cref="CliGitReader"/>, <see cref="Libgit2GitReader"/> and the production composite

@@ -1,5 +1,5 @@
 using RoslynSentinel.Common;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

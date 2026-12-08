@@ -6,7 +6,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Golden pins for the inline worktree texts (a tool call inside an engine sentence, or a whole sentence with a tool call in
 // ErrorData.Detail, and the success notes that name a tool), pinned through GitRemoteTools (operation worktree), not GitService.

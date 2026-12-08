@@ -7,7 +7,7 @@ using RoslynSentinel.Tests.Fakes;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// The Git tool classifies the paths it is asked to stage, commit or hunk-stage by reading the index (ls-files), HEAD's tree (ls-tree) and the

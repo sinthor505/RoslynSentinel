@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Console-only provider for the default (brief) model-eval output: prints each turn's metrics line

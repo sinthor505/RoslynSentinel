@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// ChangeSignature on a class or struct with a primary constructor (target = the type name) rewrites the type's parameter list and every

@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Runs the samples of one targeted scenario one after another, scores each one and appends one results CSV line per sample.

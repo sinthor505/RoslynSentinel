@@ -5,7 +5,7 @@ using System.IO;
 using NUnit.Framework;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 // Process-wide environment variables are mutated, so these tests must not run in parallel with each other.
 [TestFixture]

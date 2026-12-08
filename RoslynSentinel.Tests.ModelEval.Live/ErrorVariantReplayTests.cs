@@ -1,5 +1,5 @@
 using RoslynSentinel.Common.Llm;
-using RoslynSentinel.Tests.ErrorVariants;
+using RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;
 

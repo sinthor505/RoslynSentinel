@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Model-free checks of ScenarioTask.Render: fixed field order, skipped optional fields,

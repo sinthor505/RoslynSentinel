@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

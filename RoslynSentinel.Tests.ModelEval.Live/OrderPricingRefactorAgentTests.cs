@@ -13,7 +13,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness;
+using RoslynSentinel.Tests.Harness.Fixtures;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;

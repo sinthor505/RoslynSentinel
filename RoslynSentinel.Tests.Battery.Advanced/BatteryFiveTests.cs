@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Advanced;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 

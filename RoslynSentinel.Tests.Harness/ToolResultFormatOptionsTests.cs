@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="ToolResultFormatOptions.FromEnvironment"/> reads <c>ROSLYNSENTINEL_MODELEVAL_TOOL_RESULT_FORMAT</c>

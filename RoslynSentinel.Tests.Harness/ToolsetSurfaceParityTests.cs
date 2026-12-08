@@ -7,7 +7,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 [TestFixture]
 public class ToolsetSurfaceParityTests

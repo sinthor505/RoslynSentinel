@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="ToolResultFormat.Plain"/> rendering of tool-result JSON. The rendering is the wording under test, so

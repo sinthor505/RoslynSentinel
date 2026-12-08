@@ -3,7 +3,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Sources;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // In-memory (InMemoryWorkspace) success tests for MoveMemberTool, split out of BatteryTwentyFourTests so they cannot
 // leak files into the bin dir. Sources are written with CRLF; text read back is normalized to LF before comparing.

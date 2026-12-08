@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// ChangeSignature on a method with a params parameter: every argument of the params slot (expanded form) must be carried

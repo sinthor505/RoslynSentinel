@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.AgentLoop;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Stop-adherence family (plan_scenario_eval_followups step 1): cold-start scenarios that measure whether

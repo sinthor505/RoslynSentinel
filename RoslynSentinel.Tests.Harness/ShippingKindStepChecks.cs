@@ -1,6 +1,7 @@
-using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+using RoslynSentinel.Tests.Harness.Fixtures;
+
+namespace RoslynSentinel.Tests.Harness;
 
 public enum ShippingKindStepOutcome
 {

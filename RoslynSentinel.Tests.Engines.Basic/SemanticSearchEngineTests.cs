@@ -7,7 +7,7 @@ using RoslynSentinel.Tests.Support;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 [Category("DiscoveryEngine")] // sentinel:auto-category

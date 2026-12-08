@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Targeted scenario: add one member to an interface that a run must widen without re-declaring

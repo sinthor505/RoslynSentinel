@@ -5,7 +5,7 @@ using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// libgit2 1.8.6 reads a linked worktree's "local" config from the per-worktree git directory only, so settings that live in the MAIN repository's

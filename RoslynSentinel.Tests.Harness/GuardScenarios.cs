@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Regression guard scenarios for two fixes that are on by default: twin apply calls in one turn

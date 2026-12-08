@@ -68,56 +68,56 @@ public class ComprehensiveToolTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
-        _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
-        _apiGenerationEngine = Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
-        _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _asyncBatchEngine = Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(_workspaceManager, _asyncOptimizationEngine, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager), new MigrationLedger(), NullLogger<AsyncBatchEngine>.Instance);
-        _asyncSafetyEngine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
-        _codeFlowEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+        _advancedLogicEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
+        _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+        _apiGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
+        _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+        _asyncBatchEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(_workspaceManager, _asyncOptimizationEngine, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager), new MigrationLedger(), NullLogger<AsyncBatchEngine>.Instance);
+        _asyncSafetyEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
+        _codeFlowEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
         _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _codeHealingEngine = Battery.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, _config);
-        _codeStyleEngine = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
-        _controlFlowEngine = Battery.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
-        _deadCodeEngine = Battery.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
-        _dependencyInjectionEngine = Battery.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
+        _codeHealingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, _config);
+        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
+        _controlFlowEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
+        _deadCodeEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
+        _dependencyInjectionEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
         _diagnosticEngine = Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
         _diffEngine = Support.Basic.TestEngines.DiffEngine();
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _documentationEngine = Battery.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager);
+        _documentationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager);
         _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
-        _ideStyleEngine = Battery.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
+        _ideStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
         _impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance);
         _inventoryEngine = Support.Basic.TestEngines.InventoryEngine(_workspaceManager);
-        _logicOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
-        _metricsEngine = Battery.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
-        _modernizationEngine = Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config);
-        _performanceEngine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
-        _healthOrchestrationEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _solutionStructureEngine, _config, Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config));
+        _logicOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        _mappingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
+        _metricsEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
+        _modernizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config);
+        _performanceEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
+        _healthOrchestrationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _solutionStructureEngine, _config, RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config));
         _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-        _securityEngine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        _securityEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
         _semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
         _semanticSearchEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
         _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
         _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
         _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
-        _testingEngine = Battery.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
+        _testingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
 
-        _advancedRefactoringTools = Battery.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
+        _advancedRefactoringTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
 
         _workspaceTools =Support.Basic.TestTools.WorkspaceTools(_workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), _symbolNavigationEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager),Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), WriteToolAdviceHelper.WithAllToolsExposed());
 
         // The tool classes resolve their own engines from the factory container (same wiring, fresh instances, shared manager).
-        _intelligenceTools = Battery.Advanced.TestToolsAdvanced.IntelligenceTools(_workspaceManager);
+        _intelligenceTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.IntelligenceTools(_workspaceManager);
 
 
-        _qualityTools = Battery.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
+        _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
 
-        _generationTools = Battery.Advanced.TestToolsAdvanced.GenerationTools(_workspaceManager, NullLogger<GenerationTools>.Instance);
+        _generationTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.GenerationTools(_workspaceManager, NullLogger<GenerationTools>.Instance);
     }
 
     [TearDown]

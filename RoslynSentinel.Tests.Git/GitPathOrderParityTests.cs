@@ -2,7 +2,7 @@ using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// The index and tree listings (<see cref="IGitReader.ListTrackedPaths"/>, <see cref="IGitReader.ListIndexPathsMatching"/>,

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="ThinkingOptions"/> parsing from the job environment and the trigger decision matrix. FromEnvironment is

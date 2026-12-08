@@ -1,7 +1,7 @@
 using RoslynSentinel.Git;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="GitProcess.Run"/> / <see cref="GitProcess.RunAsync"/>: completion, byte-exact stdout, prefix args, start

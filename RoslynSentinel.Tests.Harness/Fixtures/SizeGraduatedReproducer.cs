@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace RoslynSentinel.Tests.ModelEval.Fixtures;
+namespace RoslynSentinel.Tests.Harness.Fixtures;
 
 /// <summary>
 /// Size-parameterized variant of <see cref="WholeFileRewriteReproducer"/>, built to bisect the file

@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// One test per branch of <see cref="FileNotFoundMessage.Build"/>: directory, project file, file on disk outside the

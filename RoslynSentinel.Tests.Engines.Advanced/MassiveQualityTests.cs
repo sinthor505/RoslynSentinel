@@ -19,7 +19,7 @@ public class MassiveQualityTests
     {
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _securityEngine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        _securityEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
     }
 
     [TearDown]

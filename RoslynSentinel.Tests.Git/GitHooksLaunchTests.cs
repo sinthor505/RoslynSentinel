@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using RoslynSentinel.Git;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
-using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
-using static RoslynSentinel.Tests.Tools.Basic.GitHookTestSupport;
+using static RoslynSentinel.Tests.Git.CasCommitTestSupport;
+using static RoslynSentinel.Tests.Git.GitHookTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="GitHooks.LaunchPostHook"/> with marker hooks (a <c>#!/bin/sh</c> script that writes a marker file) in real temporary repositories and the real <c>sh.exe</c>: the launch returns

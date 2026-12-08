@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval.Fixtures;
+namespace RoslynSentinel.Tests.Harness.Fixtures;
 
 /// <summary>
 /// Multi-step refactoring fixture -> unlike <see cref="WholeFileRewriteReproducer"/> and

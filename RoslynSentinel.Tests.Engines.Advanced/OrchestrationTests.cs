@@ -22,7 +22,7 @@ public class OrchestrationTests
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
-        _healthEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _structureEngine, config, Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config));
+        _healthEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _structureEngine, config, RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config));
     }
 
     [TearDown]

@@ -1,7 +1,7 @@
 using RoslynSentinel.Git;
-using static RoslynSentinel.Tests.Tools.Basic.GitHookTestSupport;
+using static RoslynSentinel.Tests.Git.GitHookTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="GitShellLocator.Locate"/>: the real git installation (no hard-coded path), and fake installation layouts under a temp directory for the probe order, the

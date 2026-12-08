@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="RunTotals.FromTranscript"/> counts the turns whose model message content still carries a close think tag

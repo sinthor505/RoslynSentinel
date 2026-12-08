@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Pins the shipped scripts/eval-review/vocabulary.json (copied to the test output dir) stopReasons array to the AgentStopReason enum order. No live model.

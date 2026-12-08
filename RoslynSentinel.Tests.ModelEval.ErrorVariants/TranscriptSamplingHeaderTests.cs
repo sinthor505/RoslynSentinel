@@ -2,7 +2,7 @@ using System.Text.Json;
 using NUnit.Framework;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 [TestFixture]
 public sealed class TranscriptSamplingHeaderTests

@@ -9,7 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.SubAgent;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Run naming, argument validation, and the recursion guard on the child server's launch arguments.

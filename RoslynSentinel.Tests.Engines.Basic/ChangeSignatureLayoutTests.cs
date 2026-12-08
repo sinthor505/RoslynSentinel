@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// ChangeSignature keeps the multi-line layout of argument lists and parameter lists: a kept item keeps its own line and

@@ -11,7 +11,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Checks that <c>ConsoleMode.ListTools</c> (the <c>--list-tools</c> manifest, written with <c>full: true</c>) names exactly the

@@ -16,7 +16,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Parallelizable(ParallelScope.All)]

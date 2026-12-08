@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// One targeted model-eval scenario: staged files, a prompt, a turn cap, a declared expected outcome and a final-state check.

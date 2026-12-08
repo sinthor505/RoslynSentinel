@@ -1,6 +1,6 @@
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// The rules of <see cref="GitCommitMessage.Format"/> that need no git process: cleanup, trailer placement for the shapes the commit tool produces, and the typed declines. The expected texts

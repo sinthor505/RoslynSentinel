@@ -8,7 +8,7 @@ internal static class BatteryToolFactory
 {
     internal static AdvancedRefactoringTools CreateAdvancedRefactoringTools(IWorkspaceManager workspaceManager)
     {
-        return Battery.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(workspaceManager);
     }
 
     internal static CoreRefactoringTools CreateCoreRefactoringTools(IWorkspaceManager workspaceManager)
@@ -18,7 +18,7 @@ internal static class BatteryToolFactory
 
     internal static GenerationTools CreateGenerationTools(IWorkspaceManager workspaceManager)
     {
-        return Battery.Advanced.TestToolsAdvanced.GenerationTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.GenerationTools(workspaceManager);
     }
 
     internal static RefactoringExtractionDocsTools CreateRefactoringExtractionDocsTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.RefactoringExtractionDocsTools(workspaceManager);
@@ -31,12 +31,12 @@ internal static class BatteryToolFactory
 
     internal static QualityTools CreateQualityTools(IWorkspaceManager workspaceManager)
     {
-        return Battery.Advanced.TestToolsAdvanced.QualityTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.QualityTools(workspaceManager);
     }
 
     internal static IntelligenceTools CreateIntelligenceTools(IWorkspaceManager workspaceManager)
     {
-        return Battery.Advanced.TestToolsAdvanced.IntelligenceTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.IntelligenceTools(workspaceManager);
     }
 
     internal static SymbolRelationshipTools CreateSymbolRelationshipTools(IWorkspaceManager workspaceManager) => Support.Basic.TestTools.SymbolRelationshipTools(workspaceManager);
@@ -45,6 +45,6 @@ internal static class BatteryToolFactory
 
     internal static ScanTools CreateScanTools(IWorkspaceManager workspaceManager)
     {
-        return Battery.Advanced.TestToolsAdvanced.ScanTools(workspaceManager);
+        return RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ScanTools(workspaceManager);
     }
 }

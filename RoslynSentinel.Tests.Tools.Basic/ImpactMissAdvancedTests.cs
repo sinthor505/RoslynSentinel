@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Not-found text of the ImpactAnalyzer lookups that moved onto the shared helpers (plan_not_found_error_orientation, Step 5e slice 2).
 // AnalyzeImpactAsync is driven through InspectSymbol(aspect: blastRadius), the tool that reaches it: the file miss (candidate and no-candidate),

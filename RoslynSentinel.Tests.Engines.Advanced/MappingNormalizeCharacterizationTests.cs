@@ -28,7 +28,7 @@ public class MappingNormalizeCharacterizationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
     }
 
     [TearDown]

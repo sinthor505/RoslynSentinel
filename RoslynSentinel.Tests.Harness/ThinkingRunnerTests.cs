@@ -13,7 +13,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="ModelAgentRunner"/> thinking decisions (<see cref="ThinkingOptions"/>) against a scripted model and a fake

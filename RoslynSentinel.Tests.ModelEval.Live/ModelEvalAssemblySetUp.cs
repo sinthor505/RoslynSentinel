@@ -4,6 +4,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;
 

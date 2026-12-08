@@ -3,9 +3,9 @@ using LibGit2Sharp;
 using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
-using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
+using static RoslynSentinel.Tests.Git.CasCommitTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="Libgit2Native"/>: the function-pointer binding to the libgit2 library LibGit2Sharp loaded. Pins that the library name is read from the package (no hard-coded

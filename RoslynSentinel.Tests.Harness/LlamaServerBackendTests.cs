@@ -17,7 +17,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The llama-server branches of <see cref="LmStudioAgentClient"/> and <see cref="ModelAgentRunner"/>. The host

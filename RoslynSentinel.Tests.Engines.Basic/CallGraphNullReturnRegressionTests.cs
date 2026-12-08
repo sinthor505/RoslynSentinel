@@ -4,7 +4,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Regression tests for call graph null-return bug:

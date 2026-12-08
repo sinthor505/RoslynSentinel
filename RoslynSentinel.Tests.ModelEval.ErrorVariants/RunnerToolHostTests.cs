@@ -8,7 +8,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// The tool message the model reads is built from the tool host's raw result: the first block is

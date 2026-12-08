@@ -1,6 +1,6 @@
 using RoslynSentinel.Utilities.PlanStepRunner;
 
-namespace RoslynSentinel.Tests.PlanStepRunner;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// DotnetProcess.BuildAsync runs `dotnet build` through the bounded child-process runner; these tests prove a

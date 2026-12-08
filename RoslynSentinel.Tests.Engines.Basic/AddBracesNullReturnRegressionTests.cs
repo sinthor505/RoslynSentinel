@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Regression tests for AddBraces and UpgradePatternMatching null-return bugs:

@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 // Q-7b (2026-11-22): the fixture runs in parallel with other fixtures; only the debounce/watcher tests below keep a method-level [NonParallelizable] (timing-sensitive real debounce, no shared static or path).

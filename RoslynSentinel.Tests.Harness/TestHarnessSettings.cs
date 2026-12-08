@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 [StartupSettingGroup("Test harness")]
 public static class TestHarnessSettings

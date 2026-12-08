@@ -1,7 +1,7 @@
 using System.Text.Json;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 [TestFixture]
 public class ScenarioRescoringTests

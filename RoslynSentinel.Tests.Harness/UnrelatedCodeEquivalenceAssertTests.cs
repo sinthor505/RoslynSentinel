@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 // UnrelatedCodeEquivalenceAssert takes the expected member as a bare snippet; it must be found even
 // though a bare method parses as a top-level local function.

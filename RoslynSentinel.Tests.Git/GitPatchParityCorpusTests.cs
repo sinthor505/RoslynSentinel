@@ -1,6 +1,6 @@
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Corpus for the libgit2-patch parity probe (see <c>GitPatchParityHarness</c>). Each scenario records the outcome for a

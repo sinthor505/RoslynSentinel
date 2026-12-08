@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The pure parts of the resume-from-transcript mode (<see cref="TranscriptResume"/>): settings, keeping turns 1..K,

@@ -8,7 +8,7 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Battery #2 -> Tests using realistic code patterns from a real .NET microservices project

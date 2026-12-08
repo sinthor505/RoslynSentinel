@@ -36,18 +36,18 @@ public class MassiveRefactoringTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
         var sr = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config);
-        var mapping = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
+        var mapping = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
         var semLib = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-        var advLogic = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        var style = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
-        var codeFlow = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        var advRefactoring = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
-        var logicOpt = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        var modernization = Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
+        var advLogic = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        var style = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
+        var codeFlow = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        var advRefactoring = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
+        var logicOpt = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        var modernization = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
         var nav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
-        _structuralRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+        _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
+        _structuralRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
 
         _refactoringStructuralTools =Support.Basic.TestTools.RefactoringStructuralTools(Support.Basic.TestTools.RefactoringStructuralService(
             _basicRefactoringEngine,
@@ -69,7 +69,7 @@ public class MassiveRefactoringTests
             new ValidateAndApplyService(null)));
 
         // ExtractMembersTool / MoveTypeTool moved to AdvancedRefactoringTools in the server split.
-        _advancedRefactoringTools = Battery.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
+        _advancedRefactoringTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
     }
 
     [TearDown]

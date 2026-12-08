@@ -12,7 +12,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// One isolated world for a non-live "fake model" test: a real in-process MCP server (Advanced engines, tasks store, a tool

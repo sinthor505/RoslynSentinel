@@ -6,7 +6,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Golden pins for the inline (hand-written) failure texts of the tag, stash and config operations (ErrorData.Message and
 // ErrorData.Detail), pinned through the tool classes (GitTools / GitRemoteTools), not GitService. Literals are captured from

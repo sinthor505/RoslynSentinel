@@ -4,7 +4,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Model-free checks of EvalContractOptions: env-var resolution, the composed system prompt, the rendered

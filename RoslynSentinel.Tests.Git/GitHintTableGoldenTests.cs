@@ -6,7 +6,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Golden pins for the error code, message (ErrorData.Message and ErrorData.Detail) and facts of Git refusals,
 // pinned through the tool classes (GitTools / GitRemoteTools), not GitService.

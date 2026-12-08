@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

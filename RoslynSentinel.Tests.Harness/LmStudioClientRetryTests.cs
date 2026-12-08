@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Retry behaviour of <see cref="LmStudioAgentClient.CompleteAsync"/>: a context-size overflow (HTTP 500 with

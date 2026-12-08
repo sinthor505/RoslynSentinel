@@ -9,7 +9,8 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness;
+using RoslynSentinel.Tests.Harness.Fixtures;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;
 
@@ -39,7 +40,7 @@ namespace RoslynSentinel.Tests.ModelEval.Live;
 ///   rename that ripples into both its own file's class declaration and `OrderCheckout`'s
 ///   construction call, without touching the interface name, member shape, or `OrderCheckout`'s
 ///   public constructor (which the shared front-door test in
-///   <see cref="Fixtures.OrderPricingRefactorReproducer.CheckoutFrontDoorTestsFileContent"/>
+///   <see cref="RoslynSentinel.Tests.Harness.Fixtures.OrderPricingRefactorReproducer.CheckoutFrontDoorTestsFileContent"/>
 ///   depends on staying parameterless across every rung -> DI-style constructor injection was
 ///   deliberately ruled out here for that reason).
 /// - Rung 6 (9 steps, <see cref="Model_AppliesNineChainedRefactors"/>): + widen

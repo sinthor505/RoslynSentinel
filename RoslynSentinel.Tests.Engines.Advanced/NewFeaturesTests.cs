@@ -26,7 +26,7 @@ public class NewFeaturesTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _cloneEngine = new CloneDetectionEngine(_workspaceManager);
         _outParamEngine = new OutParamRefactoringEngine(_workspaceManager);
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
     }
 
     [TearDown]

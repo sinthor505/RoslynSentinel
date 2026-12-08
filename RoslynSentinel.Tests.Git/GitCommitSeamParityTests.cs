@@ -6,7 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// The reads and checks <c>GitService.CommitAsync</c> makes around <c>git commit</c> that plan 5a slice 3 moved onto the reader seam:

@@ -1,3 +1,4 @@
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.InstructionAdherence;
 
 namespace RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Transcription;

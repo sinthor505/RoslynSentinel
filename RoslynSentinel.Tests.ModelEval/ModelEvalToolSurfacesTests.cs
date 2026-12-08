@@ -1,6 +1,7 @@
 using ModelContextProtocol.Client;
 
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;

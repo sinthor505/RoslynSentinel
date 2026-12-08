@@ -5,7 +5,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// A fake <see cref="IAgentToolHost"/> that answers a replayed run from a saved transcript (plan Step 6). The tool list comes

@@ -1,8 +1,8 @@
 using RoslynSentinel.Git;
-using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
-using static RoslynSentinel.Tests.Tools.Basic.GitCommitMessageTestSupport;
+using static RoslynSentinel.Tests.Git.CasCommitTestSupport;
+using static RoslynSentinel.Tests.Git.GitCommitMessageTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Byte parity of <see cref="GitCommitMessage.Format"/> with the installed git (step 5c-3 of proposal_libgit2sharp_in_process_git.md): every case commits with the real

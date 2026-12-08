@@ -56,11 +56,11 @@ public class StaleReadBatchEngineTests
 
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(
             _workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _batchEngine = Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
+        _batchEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
             _workspaceManager,
-            Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager),
+            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager),
             validationEngine,
-            Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager),
+            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager),
             new MigrationLedger(),
             NullLogger<AsyncBatchEngine>.Instance);
     }

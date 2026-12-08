@@ -24,7 +24,7 @@ public class Bug578RegressionTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+        _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
     }
 
     [TearDown]
@@ -67,7 +67,7 @@ public class Bug578RegressionTests
             """;
 
         SetSource(source, "MyWorker.cs");
-        var antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        var antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         var findings = await antiPatternEngine.DetectAntiPatternsAsync("MyWorker.cs");
 
         var blockingFindings = findings.Where(f => f.Pattern == "BlockingTaskWait").ToList();
@@ -94,7 +94,7 @@ public class Bug578RegressionTests
             """;
 
         SetSource(source, "BlockingService.cs");
-        var antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        var antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         var findings = await antiPatternEngine.DetectAntiPatternsAsync("BlockingService.cs");
 
         var blockingFindings = findings.Where(f => f.Pattern == "BlockingTaskWait").ToList();
@@ -121,7 +121,7 @@ public class Bug578RegressionTests
             """;
 
         SetSource(source, "ResultService.cs");
-        var antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        var antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         var findings = await antiPatternEngine.DetectAntiPatternsAsync("ResultService.cs");
 
         var blockingFindings = findings.Where(f => f.Pattern == "BlockingTaskWait").ToList();

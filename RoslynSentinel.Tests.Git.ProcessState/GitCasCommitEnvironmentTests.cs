@@ -3,9 +3,9 @@ using System.Reflection;
 using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
-using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
+using static RoslynSentinel.Tests.Git.CasCommitTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git.ProcessState;
 
 /// <summary>
 /// The commit primitive must DECLINE (typed result, nothing written, no index.lock left) while a process environment variable is set that git honours for a commit and libgit2 does not:

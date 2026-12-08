@@ -13,7 +13,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// The deterministic replacement for the retired ModelEval ReadFile-only scenario: ReadFile on the 300-method TierRates.cs

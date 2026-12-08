@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.Asyncify;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Tests for spec §6 -> Operation Outcome Classification + ToolGraph-Routed Failure Hints.

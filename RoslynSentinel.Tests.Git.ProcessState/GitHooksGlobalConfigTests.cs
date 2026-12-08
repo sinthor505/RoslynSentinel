@@ -3,10 +3,10 @@ using LibGit2Sharp;
 using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
-using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
-using static RoslynSentinel.Tests.Tools.Basic.GitHookTestSupport;
+using static RoslynSentinel.Tests.Git.CasCommitTestSupport;
+using static RoslynSentinel.Tests.Git.GitHookTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git.ProcessState;
 
 /// <summary>
 /// <c>core.hooksPath</c> set in the GLOBAL git config, by git's precedence (local over global). The real global config is never written: libgit2's global search path is pointed at a temporary

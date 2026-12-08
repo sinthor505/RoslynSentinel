@@ -11,10 +11,12 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Server;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Extends the harness proven in <see cref="McpTasksHarnessTests"/> (see

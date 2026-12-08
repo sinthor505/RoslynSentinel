@@ -4,7 +4,7 @@ using System.Text.Json;
 
 using ModelContextProtocol.Protocol;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 [TestFixture]
 [NonParallelizable] // sets the process-wide ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN variable

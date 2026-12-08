@@ -3,7 +3,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// Regenerate mode (cut turn 0): the model generates every turn live, the host scripts ALL recorded turns and serves the variant when

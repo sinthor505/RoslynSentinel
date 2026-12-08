@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>Reads the eval workflow contract env vars and builds the system prompt, rendered task and contract stamp from them.</summary>
 public static class EvalContractOptions

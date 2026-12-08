@@ -9,7 +9,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("RefactoringStructuralTools")] // sentinel:auto-category

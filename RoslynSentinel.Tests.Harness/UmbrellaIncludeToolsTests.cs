@@ -4,7 +4,7 @@
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 [TestFixture]
 [NonParallelizable] // mutates the process-wide SchemaOptions and ReplaceSnippetOptions and the ROSLYNSENTINEL_* environment

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>What a tool does to the workspace, as far as replaying a recorded result is concerned.</summary>
 public enum ToolEffect

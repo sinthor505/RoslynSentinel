@@ -98,7 +98,7 @@ public class ScanDetectorRuleNoteToolLevelTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         // One provider so the tool and the engines share the SentinelConfiguration singleton the test toggles.
-        var provider = Battery.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
+        var provider = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _scanTools = ActivatorUtilities.CreateInstance<ScanTools>(provider);
 

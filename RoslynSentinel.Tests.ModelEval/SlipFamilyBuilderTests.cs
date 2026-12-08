@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 

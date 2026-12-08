@@ -42,7 +42,7 @@ public class SeededEngineFindingTests
                 public int Len(string text) { return text.Length; }
             }
             """);
-        var engine = Battery.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
+        var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
 
         var issues = await engine.DetectMissingNullChecksAsync("Test.cs");
 
@@ -67,7 +67,7 @@ public class SeededEngineFindingTests
             }
             """);
 
-        var result = await Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration())
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration())
             .MakeClassImmutableAsync("Test.cs", "Holder");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
@@ -96,7 +96,7 @@ public class SeededEngineFindingTests
                 }
             }
             """);
-        var engine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
+        var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
 
         var issues = await engine.AnalyzePerformanceAsync("Test.cs");
 
@@ -123,7 +123,7 @@ public class SeededEngineFindingTests
                 private string password = "hunter2secret";
             }
             """);
-        var engine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+        var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
 
         var issues = await engine.AnalyzeSecurityAsync("Test.cs");
 
@@ -147,7 +147,7 @@ public class SeededEngineFindingTests
                 public void C() { }
             }
             """);
-        var engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
 
         var result = await engine.GenerateCallTreeAsync("Test.cs", "Chain.A");
 

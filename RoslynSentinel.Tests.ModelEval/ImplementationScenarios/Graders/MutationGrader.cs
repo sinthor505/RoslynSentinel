@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 

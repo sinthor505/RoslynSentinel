@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Non-model checks for the stop-adherence missing-target scenarios. Each scenario is staged into a real

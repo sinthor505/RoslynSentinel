@@ -9,7 +9,7 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// Whitespace initiative C5c-3 characterization tests for the raw format sites of <c>BasicRefactoringEngine</c>

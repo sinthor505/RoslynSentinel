@@ -6,7 +6,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Tests for the 5 new tools added in Session 10:

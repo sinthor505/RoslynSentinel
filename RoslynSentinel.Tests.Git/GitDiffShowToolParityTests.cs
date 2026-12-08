@@ -7,7 +7,7 @@ using RoslynSentinel.Tests.Fakes;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Runs the Git tool's diff and show (<see cref="GitEngine.DiffAsync"/>, <see cref="GitEngine.ShowAsync"/>) with a libgit2-only reader and a CLI-only reader on

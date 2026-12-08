@@ -29,7 +29,7 @@ public class ConvertToAsyncBridgeTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _tempDir = Path.Combine(Path.GetTempPath(), "ConvertToAsyncBridgeTests_" + Guid.NewGuid().ToString("N"));
     }
 

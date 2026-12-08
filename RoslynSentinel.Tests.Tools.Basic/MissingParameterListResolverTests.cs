@@ -4,7 +4,7 @@ using RoslynSentinel.Tests.Support.Basic;
 
 using CommonResolver = RoslynSentinel.Common.MissingParameterListResolver;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// The shared parameter-list-less method id fallback (<see cref="CommonResolver"/>, decision 3 of

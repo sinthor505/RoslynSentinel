@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Locking;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [NonParallelizable]

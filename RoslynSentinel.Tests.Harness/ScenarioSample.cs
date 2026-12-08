@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// One model-eval sample, written as one results CSV line. Score is null exactly when InconclusiveReason is non-empty.

@@ -1,7 +1,7 @@
 using System.Globalization;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 [TestFixture]
 [NonParallelizable]

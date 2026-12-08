@@ -3,6 +3,7 @@ using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 
 namespace RoslynSentinel.Tests.ModelEval;

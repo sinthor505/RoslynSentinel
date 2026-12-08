@@ -69,11 +69,11 @@ public interface IOrderRepository
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-        _apiGenerationEngine = Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
-        _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+        _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+        _apiGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
+        _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
-        _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
+        _mappingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _generationTools = new GenerationTools(_codeGenerationEngine, _apiGenerationEngine, _mappingEngine, _symbolNavigationEngine, _validationEngine, _workspaceManager, NullLogger<GenerationTools>.Instance, new ValidateAndApplyService(null));
     }

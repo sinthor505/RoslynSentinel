@@ -3,7 +3,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.PlanStepRunner;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Covers <see cref="FilteringToolHost"/>: the model-side allow-list that limits what the PlanStepRunner model

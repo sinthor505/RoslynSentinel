@@ -6,7 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git.ProcessState;
 
 /// <summary>
 /// The in-process commit route of <c>GitService.CommitAsync</c> in linked worktrees and in repositories without a local

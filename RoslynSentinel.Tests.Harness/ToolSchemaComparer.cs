@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>How a recorded tool schema differs from the live one. Higher values take precedence.</summary>
 public enum SchemaDifferenceKind

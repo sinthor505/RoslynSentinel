@@ -8,7 +8,7 @@ using RoslynSentinel.Tests.Fakes;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Runs the Git tool's log path (<see cref="GitEngine.LogAsync"/>, the code behind <c>Git(operation: log)</c>) with a libgit2-only reader and a

@@ -12,9 +12,10 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Tools.Advanced;
 
 [TestFixture]
 [Category("TestFactories")]

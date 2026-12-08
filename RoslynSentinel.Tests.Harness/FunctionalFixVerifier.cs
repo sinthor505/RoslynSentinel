@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using RoslynSentinel.Common.ChildProcess;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Builds the fixture's ContosoOrders.Core project after a model's edit and reflection-invokes

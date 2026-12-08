@@ -8,7 +8,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Search(references/callers) and InspectSymbol(blastRadius) on a constructor or a type list its reflective construction sites

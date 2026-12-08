@@ -8,7 +8,7 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 [TestFixture]
 public class ReasoningReplayPolicyTests

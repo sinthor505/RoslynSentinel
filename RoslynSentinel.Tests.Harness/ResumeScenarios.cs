@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Resume scenarios (type 2): history is seeded from a tracked capture in ResumeTranscripts and the live

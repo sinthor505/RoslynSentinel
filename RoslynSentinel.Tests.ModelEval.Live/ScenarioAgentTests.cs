@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;
 

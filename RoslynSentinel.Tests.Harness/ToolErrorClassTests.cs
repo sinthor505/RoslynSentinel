@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 // Result envelopes copied from archived transcripts (C:\tmp\rs_batchA\samples_3a.json). Each literal is that
 // sample's resultJson string body verbatim, so its escapes decode to the real envelope. Only toolCall.arguments

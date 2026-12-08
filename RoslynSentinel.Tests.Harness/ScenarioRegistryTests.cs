@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 [TestFixture]
 public class ScenarioRegistryTests

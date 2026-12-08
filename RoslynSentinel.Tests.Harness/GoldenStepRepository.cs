@@ -1,6 +1,6 @@
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 public sealed class GoldenStepRepository
 {

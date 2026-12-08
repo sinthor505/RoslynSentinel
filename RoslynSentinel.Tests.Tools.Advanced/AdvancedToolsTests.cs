@@ -22,11 +22,11 @@ public class AdvancedToolsTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _asyncSafetyEngine = Battery.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
+        _asyncSafetyEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _config = Support.Basic.TestEngines.SentinelConfiguration();
         _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
-        _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, _config);
+        _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+        _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, _config);
     }
 
     [TearDown]
@@ -306,7 +306,7 @@ public class C {
         var a = age;
     }
 }", "C.cs");
-        var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "CreateUser");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "CreateUser");
         Assert.That(result.UpdatedText, Does.Contain("record CreateUserParameters"));
         Assert.That(result.UpdatedText, Does.Contain("request"));
         Assert.That(result.UpdatedText, Does.Contain("request.Name"));
@@ -324,7 +324,7 @@ public class C {
         var a = age;
     }
 }", "C.cs");
-        var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "CreateUser", "UserNameEmail", new[] { "name", "email" });
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "CreateUser", "UserNameEmail", new[] { "name", "email" });
         Assert.That(result.UpdatedText, Does.Contain("record UserNameEmail"));
         // age should remain as a separate parameter
         Assert.That(result.UpdatedText, Does.Contain("int age"));
@@ -341,7 +341,7 @@ public class C {
         var y = count;
     }
 }", "C.cs");
-        var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "Process");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterObjectAsync("C.cs", "Process");
         // Record should be emitted and params rewritten
         Assert.That(result.UpdatedText, Does.Contain("record ProcessParameters"));
         Assert.That(result.UpdatedText, Does.Contain("ProcessParameters request"));

@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.ErrorRecovery;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.InstructionAdherence;
 

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>The one capability axis a scenario primarily measures (proposal_modeleval_standing_workflow_contract section 3).</summary>
 public enum EvalAxis

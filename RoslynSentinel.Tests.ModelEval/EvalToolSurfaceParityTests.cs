@@ -9,6 +9,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

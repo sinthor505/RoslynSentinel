@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Ratchet for the in-process commit route (plan_libgit2sharp_followups Step 18). Once the in-process route is default-on, a
 // fixture that commits through GitService or the Git tool without pinning the route silently exercises the in-process route

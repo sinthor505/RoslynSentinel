@@ -3,7 +3,7 @@ using RoslynSentinel.Tools.Advanced;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.SubAgent;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The worktree lifecycle a SubAgentTool call relies on, against a real throwaway git repo: create a

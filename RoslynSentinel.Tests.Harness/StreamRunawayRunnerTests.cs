@@ -18,7 +18,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="ModelAgentRunner"/> with a scripted model whose streamed responses never finish cleanly. Every chat request

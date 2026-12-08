@@ -21,7 +21,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
 // Same namespace as ModelEvalToolSurfaces (also in this project), so the ModelEval project needs no extra using.
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Builds the tool surface of a registration in-process and compares it with committed golden files.

@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="ToolResultFormat.Xml"/> rendering of tool-result JSON: raw tags, no entity escaping in values. The rendering

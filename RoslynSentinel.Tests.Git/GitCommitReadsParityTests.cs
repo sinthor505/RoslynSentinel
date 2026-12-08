@@ -8,7 +8,7 @@ using RoslynSentinel.Tests.Fakes;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// The reads <c>GitService.CommitAsync</c> and <c>RevertAsync</c> make around <c>git commit</c> (plan 5a): HEAD with its parents (<see cref="IGitReader.GetHeadWithParents"/>),

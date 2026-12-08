@@ -12,7 +12,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// plan_wire_result_marshaller.md Step 5: GetLargeResult pages a stored <see cref="ResultWrapperType.Envelope"/> file by

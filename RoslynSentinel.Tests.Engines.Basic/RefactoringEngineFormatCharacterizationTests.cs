@@ -7,7 +7,7 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
 /// C5b-2b characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md).

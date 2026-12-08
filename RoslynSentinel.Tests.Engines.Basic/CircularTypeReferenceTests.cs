@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 [Category("SolutionStructureEngine")] // sentinel:auto-category

@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Pure gates for a resume scenario (types 2 and 4): whether the live server still offers the tools the kept turns

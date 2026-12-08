@@ -1,6 +1,6 @@
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Not-found text of the StructuralRefinementEngine lookups that moved onto the shared helpers (plan_not_found_error_orientation, Step 5e slice 2).
 // Each producer is driven through the tool that hosts it: SyncTypeAndFilenameAsync through SyncTypeAndFilename (file miss, type miss with ranked

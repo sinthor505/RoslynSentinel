@@ -7,7 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Tool-level proof that MoveMemberTool surfaces the collateral-change refusal unmasked. The test-only engine

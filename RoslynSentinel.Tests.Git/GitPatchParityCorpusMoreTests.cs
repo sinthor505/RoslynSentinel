@@ -2,7 +2,7 @@ using System.Text;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Second corpus for the libgit2-patch parity probe (see <c>GitPatchParityHarness</c>), scenarios 9 to 16. Same contract as

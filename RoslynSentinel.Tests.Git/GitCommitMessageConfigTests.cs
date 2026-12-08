@@ -1,8 +1,8 @@
 using System.Text;
 using RoslynSentinel.Git;
-using static RoslynSentinel.Tests.Tools.Basic.GitCommitMessageTestSupport;
+using static RoslynSentinel.Tests.Git.GitCommitMessageTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// The configuration declines of <see cref="GitCommitMessage.FormatForRepository"/> (step 5c-3 of proposal_libgit2sharp_in_process_git.md). Each decline test also commits with the real git

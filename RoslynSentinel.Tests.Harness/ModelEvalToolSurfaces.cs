@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Server.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Ready-made <c>configureToolSurface</c> callbacks for <c>ModelEvalMcpEnvironment.CreateAsync</c>, for worlds that

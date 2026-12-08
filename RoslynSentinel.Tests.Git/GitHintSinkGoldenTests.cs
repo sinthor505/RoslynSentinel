@@ -8,7 +8,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Golden pins for the text that passes through each pass-through sink of GitService: the methods that copy Error and
 // ErrorDetail from one result into another. A sink that stops carrying a hint would change one of these literals.

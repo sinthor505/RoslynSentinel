@@ -4,7 +4,7 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// End to end for the rejected-filter branch of <see cref="TestRunEngine"/> (RunOneProjectAsync: the TRX exists, holds no tests, and

@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// ExtractMethod async handling. A selection containing await must extract to an async

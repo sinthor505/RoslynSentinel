@@ -19,7 +19,7 @@ public class AnalyzerRuleGateGapTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
         _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
     }
 

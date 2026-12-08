@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Runs git for a test through <see cref="ChildProcessCapture"/>: the timeout is armed before any read and fires even when git or a grandchild

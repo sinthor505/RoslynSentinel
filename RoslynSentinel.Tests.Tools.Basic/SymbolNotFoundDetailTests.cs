@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// The shared symbol-candidate builder (<see cref="SymbolNotFoundDetail"/>): candidate lookup, container resolution, the

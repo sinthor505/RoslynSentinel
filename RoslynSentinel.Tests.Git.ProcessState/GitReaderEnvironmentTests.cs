@@ -5,7 +5,7 @@ using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git.ProcessState;
 
 /// <summary>
 /// What the libgit2 reader must DECLINE (<see cref="NotSupportedException"/>, counted as a planned decline by <see cref="FallbackGitReader"/>, never a failure) because git sees something

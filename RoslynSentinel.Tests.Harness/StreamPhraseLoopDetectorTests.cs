@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="StreamPhraseLoopDetector"/> in isolation (internal; visible through the AgentLoop InternalsVisibleTo): sentence cutting

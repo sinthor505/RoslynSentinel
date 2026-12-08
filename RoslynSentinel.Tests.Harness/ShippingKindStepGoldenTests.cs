@@ -1,6 +1,7 @@
-using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+using RoslynSentinel.Tests.Harness.Fixtures;
+
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// No-model self-test for the ShippingKind stepped scenario goldens. Each step's golden must pass that step's check,

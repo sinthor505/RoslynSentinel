@@ -3,7 +3,7 @@ using System.Text.Json;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// The whole replay pipeline with a scripted stand-in for LM Studio (no model, no MCP server): one classified row plus a loadable

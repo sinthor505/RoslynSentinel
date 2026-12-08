@@ -1,3 +1,4 @@
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.InstructionAdherence;
 

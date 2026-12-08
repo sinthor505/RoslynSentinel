@@ -4,7 +4,7 @@ using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // In-memory (FakeWorkspaceManager) Member(replace) tests for a local function target (plan_member_local_function_targets, Step 4).
 [TestFixture]

@@ -5,7 +5,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <c>GitService.CommitAsync</c> with untracked files: the pre-stage <c>git add</c> (scope listed) and the stage of scope all run through the in-process stage of the reader seam, with the

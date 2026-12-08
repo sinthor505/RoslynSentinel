@@ -18,7 +18,7 @@ internal class AsyncOptimizationEngineTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+        _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
     }
 
     [TearDown]

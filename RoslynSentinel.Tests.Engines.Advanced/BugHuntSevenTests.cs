@@ -36,7 +36,7 @@ namespace RoslynSentinel.Tests.Engines.Advanced
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         }
 
         [TearDown]
@@ -170,7 +170,7 @@ namespace RoslynSentinel.Tests.Engines.Advanced
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         }
 
         [TearDown]
@@ -297,7 +297,7 @@ namespace RoslynSentinel.Tests.Engines.Advanced
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Battery.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
         }
 
         [TearDown]
@@ -406,7 +406,7 @@ namespace RoslynSentinel.Tests.Engines.Advanced
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Battery.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityAndSafetyEngine(_workspaceManager);
         }
 
         [TearDown]
@@ -509,7 +509,7 @@ namespace RoslynSentinel.Tests.Engines.Advanced
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         }
 
         [TearDown]

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Guards the ModelEval fixtures' shared <c>AddLmStudioAgentClient</c> registration without needing

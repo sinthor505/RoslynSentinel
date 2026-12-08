@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Tests.Battery.Advanced;
+using RoslynSentinel.Tests.Support.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618

@@ -6,7 +6,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Golden pins for the success notes (SuccessData.Note) that the engine builds from hand-written text, a tool call or
 // the shared StashDiskNote property, pinned through the tool classes (GitTools / GitRemoteTools), not GitService.

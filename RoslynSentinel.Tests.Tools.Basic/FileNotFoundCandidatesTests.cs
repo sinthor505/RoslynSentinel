@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// The file-candidate lookup (<see cref="DocumentLookup.FindFileCandidates"/>) that feeds the "did you mean" text, and the

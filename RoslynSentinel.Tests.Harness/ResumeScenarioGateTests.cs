@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The pure gates of the resume scenarios: schema drift for the tools the kept turns called, and replay mismatch and

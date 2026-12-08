@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>Parses the Report block of a final message: lines after the DONE:/BLOCKED: line, form "label: value". A label of more than MaxLabelWords (5) whitespace-separated words is prose that happens to contain a colon, so that line is not a Report line.</summary>
 public static class ScenarioReport

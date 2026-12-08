@@ -1,5 +1,6 @@
 using System.Text;
 
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 
 namespace RoslynSentinel.Tests.ModelEval;

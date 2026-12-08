@@ -27,7 +27,7 @@ public class ApiGenerationEngineTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
-        _engine = Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager);
     }
 
 

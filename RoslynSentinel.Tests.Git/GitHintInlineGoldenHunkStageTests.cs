@@ -6,7 +6,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Golden pins for the inline hunk and stage texts (Error and ErrorDetail, with the tool calls rendered), pinned through the
 // tool class GitTools, not GitService. Literals were captured from the pre-extraction source; a changed literal is a wording

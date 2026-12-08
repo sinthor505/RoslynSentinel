@@ -22,7 +22,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 public class B18_ContextHelper_CaseSensitiveKeywords

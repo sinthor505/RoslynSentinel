@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>Model-free checks of the label: value Report block that follows a DONE:/BLOCKED: line.</summary>
 [TestFixture]

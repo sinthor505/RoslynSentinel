@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// ErrorVariantReplay.CheckModelLoadedAsync against a llama-server model list (data[] with loaded fields), and the unchanged

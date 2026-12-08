@@ -40,9 +40,9 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _healing = Battery.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
-        _style = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
-        _ide = Battery.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
+        _healing = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
+        _style = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
+        _ide = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
     }
 
     [TearDown]

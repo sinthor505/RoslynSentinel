@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="LmStudioAgentClient"/> handling of <c>response.function_call_arguments.delta</c>: counted, logged, included once

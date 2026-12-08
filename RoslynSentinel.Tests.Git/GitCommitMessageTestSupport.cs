@@ -2,7 +2,7 @@ using System.Text;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Ground truth for the commit message parity tests: the installed git commits with exactly the arguments <c>GitService.CommitAsync</c> builds (the config prefix of

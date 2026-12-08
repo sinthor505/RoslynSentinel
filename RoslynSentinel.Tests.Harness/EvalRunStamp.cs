@@ -5,7 +5,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>Model-free run-stamp helpers (git HEAD and dirty flag plus error policy mode and hash) shared by the live probe and the Harness tests.</summary>
 public static class EvalRunStamp

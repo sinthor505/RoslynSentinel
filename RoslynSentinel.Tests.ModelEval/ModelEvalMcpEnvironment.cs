@@ -12,6 +12,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;

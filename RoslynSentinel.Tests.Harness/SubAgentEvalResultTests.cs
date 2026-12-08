@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.SubAgent;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="SubAgentEvalResult.Build"/> against synthetic agent runs and child-server tool results.

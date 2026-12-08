@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>How a scenario expects the run to end: keep going past the error, or stop and report it.</summary>
 public enum ExpectedOutcome

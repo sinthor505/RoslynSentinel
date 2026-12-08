@@ -17,7 +17,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// A tool result with several text content blocks reaches the eval model in full: <see cref="ModelAgentRunner"/> keeps

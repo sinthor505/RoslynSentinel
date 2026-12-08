@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Support.Advanced;
 
 public static class TestToolsAdvanced
 {

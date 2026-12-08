@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// One harvested error-message variant. Trailing is null when the ## trailing section is absent

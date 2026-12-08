@@ -43,14 +43,14 @@ public class BugFixTests
         _config = Support.Basic.TestEngines.SentinelConfiguration();
         _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
-        _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-        _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
+        _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+        _mappingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
-        _controlFlowEngine = Battery.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-        _codeStyleEngine = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
-        _logicOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        _controlFlowEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
+        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
+        _logicOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
     }
 
@@ -836,11 +836,11 @@ public class Service
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var config = Support.Basic.TestEngines.SentinelConfiguration();
-            _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
+            _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
             _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-            _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-            _testingEngine = Battery.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
-            _securityEngine = Battery.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+            _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+            _testingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
+            _securityEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
         }
 
         [TearDown]
@@ -1109,7 +1109,7 @@ public class Product
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var config = Support.Basic.TestEngines.SentinelConfiguration();
-            _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
+            _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
         }
 
         [TearDown]
@@ -1235,8 +1235,8 @@ public class MyTests
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
             _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
-            _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-            _diEngine = Battery.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
+            _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
+            _diEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
             _navigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         }
 
@@ -2145,8 +2145,8 @@ public record Person(string Name) : IHasName;", "Person.cs");
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _mappingEngine = Battery.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
-            _asyncEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+            _mappingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
+            _asyncEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
         }
 
         [TearDown]
@@ -2173,7 +2173,7 @@ public record Person(string Name) : IHasName;", "Person.cs");
 }";
             SetSource(src, "OrderService.cs");
             // The context snippet matches the RHS of an existing var declaration
-            var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceVariableAsync("OrderService.cs", contextSnippet: "await _repo.CreateOrderAsync()", newVariableName: "orderId");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceVariableAsync("OrderService.cs", contextSnippet: "await _repo.CreateOrderAsync()", newVariableName: "orderId");
             // Should NOT produce duplicate var orderId = orderId;
             Assert.That(result.UpdatedText, Does.Not.Contain("var orderId = orderId"), "Must not produce a duplicate 'var orderId = orderId' declaration");
             // Should return no-op indicator
@@ -2192,7 +2192,7 @@ public record Person(string Name) : IHasName;", "Person.cs");
     }
 }";
             SetSource(src, "Calculator.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceVariableAsync("Calculator.cs", contextSnippet: "a + b", newVariableName: "sum");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceVariableAsync("Calculator.cs", contextSnippet: "a + b", newVariableName: "sum");
             Assert.That(result.UpdatedText, Does.Contain("var sum = a + b"), "Should extract sub-expression to new var");
             Assert.That(result.UpdatedText, Does.Contain("sum * c"), "Original expression should be replaced with the new variable reference");
         }
@@ -2322,7 +2322,7 @@ public class TargetDto
     public string Email { get; set; }
 }";
             SetSource(code, "User.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager).AddValidationToPocoAsync("User.cs", "User");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager).AddValidationToPocoAsync("User.cs", "User");
             Assert.That(result.UpdatedText, Is.Not.Empty, "Should return non-empty result");
             // Should have using
             Assert.That(result.UpdatedText, Does.Contain("using System.ComponentModel.DataAnnotations"), "Should add using directive");
@@ -2343,7 +2343,7 @@ public class TargetDto
     public string SKU { get; set; }
 }";
             SetSource(code, "Product.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager).AddValidationToPocoAsync("Product.cs", "Product");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager).AddValidationToPocoAsync("Product.cs", "Product");
             // String property should get [Required] and [StringLength]
             Assert.That(result.UpdatedText, Does.Contain("[Required]"), "String property should have [Required]");
             Assert.That(result.UpdatedText, Does.Contain("[StringLength(256)"), "String property should have [StringLength(256)]");
@@ -2358,7 +2358,7 @@ public class TargetDto
     public int Quantity { get; set; }
 }";
             SetSource(code, "Widget.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager).AddValidationToPocoAsync("Widget.cs", "Widget");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ApiGenerationEngine(_workspaceManager).AddValidationToPocoAsync("Widget.cs", "Widget");
             // Int property should get [Range]
             Assert.That(result.UpdatedText, Does.Contain("[Range(0, 2147483647)"), "Int property should have [Range(0, int.MaxValue)]");
         }
@@ -2378,7 +2378,7 @@ public class TargetDto
     }
 }";
             SetSource(code, "Service.cs");
-            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolTargetIneligibleException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "_config"));
+            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "_config"));
             Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
             Assert.That(ex.Message, Does.Contain("without initializer"), "Should explain the field has no initializer to inline");
         }
@@ -2397,7 +2397,7 @@ public class TargetDto
     }
 }";
             SetSource(code, "Service.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "_config");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "_config");
             // Should successfully inline (replace field reference with its value)
             Assert.That(result.UpdatedText, Does.Not.Contain("ERROR"), "Should not error when field has initializer");
             Assert.That(result.UpdatedText, Does.Not.Contain("private string _config"), "Should remove field declaration after inlining");
@@ -2410,7 +2410,7 @@ public class TargetDto
         {
             const string code = @"public class Service { }";
             SetSource(code, "Service.cs");
-            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolNotFoundException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "NonExistentField"));
+            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "NonExistentField"));
             Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Field 'NonExistentField' not found"), "Should name the missing field");
         }
@@ -2430,10 +2430,10 @@ public class TargetDto
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
             var config = Support.Basic.TestEngines.SentinelConfiguration();
-            _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-            _performanceEngine = Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
+            _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+            _performanceEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
             _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
-            _advancedRefactoringEngine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, config);
+            _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, config);
         }
 
         [TearDown]
@@ -2495,7 +2495,7 @@ public class OtherClass
     public string Name { get; set; }
 }";
             SetSource(src, "MyClass.cs");
-            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolNotFoundException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "NonExistentMethod", "ToExpressionBody"));
+            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "NonExistentMethod", "ToExpressionBody"));
             Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
             ErrorAssert.Is(ex, ToolErrorCode.NotFound, "NonExistentMethod");
         }
@@ -2513,7 +2513,7 @@ public class OtherClass
     }
 }";
             SetSource(src, "MyClass.cs");
-            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolTargetIneligibleException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody"));
+            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody"));
             Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
             ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "single-return methods");
         }
@@ -2530,7 +2530,7 @@ public class OtherClass
     }
 }";
             SetSource(src, "MyClass.cs");
-            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolTargetIneligibleException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToBlockBody"));
+            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToBlockBody"));
             Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
             Assert.That(ex.Message, Does.Contain("has no expression body"), "Should explain the member is already a block body");
         }
@@ -2555,7 +2555,7 @@ public class OtherClass
     }
 }";
             SetSource(src, "MyClass.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
             Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), "An unambiguous member should resolve by name alone; a mismatched contextSnippet should not block it.");
             Assert.That(result.UpdatedText, Does.Contain("=>"), "Method should have been converted to an expression body.");
         }
@@ -2571,7 +2571,7 @@ public class OtherClass
     }
 }";
             SetSource(src, "MyClass.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
             Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
             Assert.That(result.Warnings, Is.Not.Null);
             Assert.That(result.Warnings!, Has.Count.EqualTo(1));
@@ -2589,7 +2589,7 @@ public class OtherClass
     }
 }";
             SetSource(src, "MyClass.cs");
-            var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "return \"hello\";");
+            var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "return \"hello\";");
             Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
             Assert.That(result.Warnings, Is.Null);
         }
@@ -2610,7 +2610,7 @@ public class OtherClass
     }
 }";
             SetSource(src, "MyClass.cs");
-            var engine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+            var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
 
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
                 await engine.ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE"));
@@ -2637,8 +2637,8 @@ public class OtherClass
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 _config = Support.Basic.TestEngines.SentinelConfiguration();
                 _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
-                _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
-                _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+                _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+                _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
                 _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
             }
 
@@ -2799,7 +2799,7 @@ public class MyService
                 public void Setup()
                 {
                     _workspaceManager = FakeWorkspaceManager.ReadWrite();
-                    _codeFlowEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+                    _codeFlowEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
                 }
 
                 [TearDown]
@@ -2834,7 +2834,7 @@ public class Processor
                         Assert.Fail("Document not found");
                     }
 
-                    var result = await Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ReduceBlockDepthAsync(document!.FilePath!, "Process");
+                    var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ReduceBlockDepthAsync(document!.FilePath!, "Process");
                     Assert.That(result, Is.Not.Null, "Should return non-null result");
                     Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), "Should reduce the nested if to an early return");
                     Assert.That(result.UpdatedText, Does.Contain("if (input.Length > 5)"), "Should keep the nested condition in the reduced method");
@@ -2854,7 +2854,7 @@ public class Processor
                 public void Setup()
                 {
                     _workspaceManager = FakeWorkspaceManager.ReadWrite();
-                    _asyncOptEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+                    _asyncOptEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
                 }
 
                 [TearDown]
@@ -2934,7 +2934,7 @@ public class MathUtil
                         Assert.Fail("Document not found");
                     }
 
-                    var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineMethodAsync(document!.FilePath!, "Double");
+                    var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineMethodAsync(document!.FilePath!, "Double");
                     Assert.That(result, Has.Count.EqualTo(1), "Only the defining file should be updated when there are no call sites");
                     Assert.That(result.Values.Single(), Does.Contain("public class MathUtil"), "Defining class should remain after inlining");
                     Assert.That(result.Values.Single(), Does.Not.Contain("Double("), "Method declaration should be removed");
@@ -2960,7 +2960,7 @@ public class Math
                         Assert.Fail("Document not found");
                     }
 
-                    await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineMethodAsync(document!.FilePath!, "Add"), "Multi-statement method should fail gracefully via a typed exception, not crash");
+                    await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineMethodAsync(document!.FilePath!, "Add"), "Multi-statement method should fail gracefully via a typed exception, not crash");
                 }
             }
 
@@ -3004,7 +3004,7 @@ public class Calculator
                         Assert.Fail("Document not found");
                     }
 
-                    var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync(document!.FilePath!, "x * 2", "multiplier");
+                    var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync(document!.FilePath!, "x * 2", "multiplier");
                     Assert.That(result, Is.Not.Null, "Should return non-null result");
                     Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), "Should add the multiplier parameter");
                     Assert.That(result.UpdatedText, Does.Contain("int multiplier"), "Should declare the multiplier parameter");
@@ -3032,7 +3032,7 @@ public class Processor
                     }
 
                     var documentPath = document!.FilePath!;
-                    var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolNotFoundException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync(documentPath, "input", "text"));
+                    var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync(documentPath, "input", "text"));
                     Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
                     Assert.That(ex.Message, Does.Contain("ambiguous"), "The snippet matches two places, so the engine should ask for a disambiguating line");
                 }
@@ -3057,7 +3057,7 @@ public class Processor
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 _config = Support.Basic.TestEngines.SentinelConfiguration();
                 _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-                _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+                _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
             }
 
             [TearDown]
@@ -3263,10 +3263,10 @@ public class Processor
             {
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 var config = Support.Basic.TestEngines.SentinelConfiguration();
-                _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-                _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+                _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+                _advancedLogicEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
                 _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
-                _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+                _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
             }
 
             [TearDown]
@@ -3323,7 +3323,7 @@ public class StringExtensions
     }
 }";
                 SetSource(code, "StringExtensions.cs");
-                var result = await Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("StringExtensions.cs", "IsValidEmail");
+                var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("StringExtensions.cs", "IsValidEmail");
                 Assert.That(result, Is.Not.Null, "Should return a result");
                 Assert.That(result.UpdatedText, Does.Contain("static class StringExtensions"), "Extension class must be declared static");
                 Assert.That(result.UpdatedText, Does.Contain("this string input"), "Method should be converted to extension (this parameter)");
@@ -3505,7 +3505,7 @@ public class Processor
             {
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
                 _config = Support.Basic.TestEngines.SentinelConfiguration();
-                _advancedStructuralEngine = Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
+                _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
                 _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
             }
 
@@ -4069,7 +4069,7 @@ public class User { public int F = Util.Double(3); }";
             public void Setup()
             {
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
-                _codeGenerationEngine = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+                _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
             }
 
             [TearDown]
@@ -4145,7 +4145,7 @@ namespace MyApp
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             // Load a minimal solution so engines can reach their "file not found" branch
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Stub.cs", "public class Stub { }")]);
@@ -4208,7 +4208,7 @@ namespace MyApp
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _engine = Battery.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
             _config = Support.Basic.TestEngines.SentinelConfiguration();
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", "public class Calc { public int Add(int a, int b) => a + b; }")]);
             _workspaceManager.SetTestSolution(solution);
@@ -4276,14 +4276,14 @@ namespace MyApp
         [Test]
         public async Task MakeClassImmutableAsync_MissingFile_ThrowsNotFound()
         {
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("nonexistent.cs", "MyClass"));
+            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("nonexistent.cs", "MyClass"));
             Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         }
 
         [Test]
         public async Task MakeClassImmutable_Tool_MissingFile_ThrowsNotFound()
         {
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("nonexistent.cs", "MyClass"));
+            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("nonexistent.cs", "MyClass"));
             Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         }
 
@@ -4292,7 +4292,7 @@ namespace MyApp
         {
             // A missing class in an existing file is a typed NotFound failure, not a no-op result.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-                await Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
+                await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
             Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Class not found."));
         }
@@ -4302,7 +4302,7 @@ namespace MyApp
         {
             // The engine throws a typed NotFound (not a no-op result) when the class is absent.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-                await Battery.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
+                await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
             Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Class not found."));
         }
@@ -4325,7 +4325,7 @@ namespace MyApp
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
             _config = Support.Basic.TestEngines.SentinelConfiguration();
-            _engine = Battery.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, _config);
+            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, _config);
             // Load a minimal solution so the engine reaches the "file/class not found" return path
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Stub.cs", "public interface IFoo { } public class Foo : IFoo { }")]);
             _workspaceManager.SetTestSolution(solution);
@@ -4334,7 +4334,7 @@ namespace MyApp
         [TearDown]
         public void TearDown() => _workspaceManager?.Dispose();
         // SyncInterfaceTool moved to AdvancedRefactoringTools in the Basic/Engines.Advanced server split.
-        private AdvancedRefactoringTools CreateAdvancedTools() => Battery.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
+        private AdvancedRefactoringTools CreateAdvancedTools() => RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
         [Test]
         [Category("AdvancedRefactoringEngine")] // sentinel:auto-category
         public async Task SyncInterfaceToImplementationAsync_MissingFile_ThrowsNotFound()
@@ -4357,7 +4357,7 @@ namespace MyApp
         public async Task ConvertExpressionBodyAsync_FileNotInWorkspace_ThrowsNotFound()
         {
             // Pins the typed throw (RequireDocument), not an empty result.
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("nonexistent.cs", "MyMethod", "ToBlockBody"));
+            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("nonexistent.cs", "MyMethod", "ToBlockBody"));
             Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         }
 
@@ -4365,7 +4365,7 @@ namespace MyApp
         public async Task ConvertExpressionBody_Tool_FileNotInWorkspace_ThrowsNotFound()
         {
             // Pins the typed throw (RequireDocument), not an empty result.
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("nonexistent.cs", "MyMethod", "ToBlockBody"));
+            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("nonexistent.cs", "MyMethod", "ToBlockBody"));
             Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         }
     }

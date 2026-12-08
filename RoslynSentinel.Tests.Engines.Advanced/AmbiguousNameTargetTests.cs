@@ -30,11 +30,11 @@ public class AmbiguousNameTargetTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _asyncOptimization = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _codeGeneration = Battery.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-        _codeStyle = Battery.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
-        _deadCode = Battery.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
-        _dependencyInjection = Battery.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
+        _asyncOptimization = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+        _codeGeneration = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+        _codeStyle = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
+        _deadCode = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
+        _dependencyInjection = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
         _cloneDetection = new CloneDetectionEngine(_workspaceManager);
     }
 

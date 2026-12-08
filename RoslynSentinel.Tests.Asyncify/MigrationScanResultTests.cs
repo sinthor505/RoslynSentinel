@@ -58,11 +58,11 @@ public class MigrationScanResultTests
     public void SetUp()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
+        _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
         _diffEngine = Support.Basic.TestEngines.DiffEngine();
 
-        _qualityTools = Battery.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
+        _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.QualityTools(_workspaceManager);
 
         // The async-migration scan/progress tools moved from QualityTools to
         // AsyncifyTools during the Basic/Advanced server split.
@@ -71,7 +71,7 @@ public class MigrationScanResultTests
         _asyncifyTools = new AsyncifyTools(
             _antiPatternEngine,
             _asyncOptimizationEngine,
-            Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
+            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
                 _workspaceManager,
                 _asyncOptimizationEngine,
                 validationEngine,
@@ -87,7 +87,7 @@ public class MigrationScanResultTests
 
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _scanTools = Battery.Advanced.TestToolsAdvanced.ScanTools(_workspaceManager);
+        _scanTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ScanTools(_workspaceManager);
 
         _workspaceTools = Support.Basic.TestTools.WorkspaceTools(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Support.Basic.TestEngines.DiffEngine(), Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance), WriteToolAdviceHelper.WithAllToolsExposed());
 
@@ -444,12 +444,12 @@ public class Svc
         manager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
         manager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(DocumentRoot, "TestProj.csproj"), [("Service.cs", @"public class Svc { public async System.Threading.Tasks.Task DoWork() {} }", PathOf("Service.cs"))]));
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var asyncOptimizationEngine = Battery.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(manager);
-        var antiPatternEngine = Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(manager);
+        var asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(manager);
+        var antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(manager);
         var asyncifyTools = new AsyncifyTools(
             antiPatternEngine,
             asyncOptimizationEngine,
-            Battery.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
+            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
                 manager,
                 asyncOptimizationEngine,
                 validationEngine,

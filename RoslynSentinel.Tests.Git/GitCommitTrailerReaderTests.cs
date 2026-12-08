@@ -2,7 +2,7 @@ using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="IGitReader.FindCommitByTrailer"/> and <see cref="IGitReader.GetBoolConfig"/> through <see cref="Libgit2GitReader"/> and

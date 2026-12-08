@@ -6,7 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Whole-file <c>stage</c> (<c>git add</c>, <c>add -u</c>, <c>add -A</c>) and <c>unstage</c> (<c>git reset -- paths</c>) of the Git tool run through the reader seam.

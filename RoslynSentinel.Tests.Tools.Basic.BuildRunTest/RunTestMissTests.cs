@@ -1,6 +1,6 @@
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// The scope=project miss of TestRunEngine, reached through the RunTest tool (plan_not_found_error_orientation, Step 5e slice 4): a near project

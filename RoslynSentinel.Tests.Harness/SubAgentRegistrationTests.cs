@@ -11,7 +11,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.SubAgent;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The two SubAgentTool tool classes against the real production registration path. Adding a tool needs a

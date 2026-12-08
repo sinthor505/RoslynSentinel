@@ -1,7 +1,7 @@
 using System.IO;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The error-policy Markdown file used by the error-policy A/B. The project copies

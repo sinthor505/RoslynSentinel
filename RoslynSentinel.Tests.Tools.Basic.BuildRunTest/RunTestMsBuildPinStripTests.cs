@@ -2,7 +2,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// End to end for the MSBuild-pin strip (blocking_error_runtest_no_trx_in_git_worktree): the real <see cref="TestRunEngine"/> runs the

@@ -3,8 +3,9 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Tests.Harness;
+using RoslynSentinel.Tests.Harness.Fixtures;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;
 

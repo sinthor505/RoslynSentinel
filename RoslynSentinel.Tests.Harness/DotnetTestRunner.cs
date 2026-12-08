@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.ChildProcess;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Result of a single `dotnet test` invocation, parsed from the console summary line

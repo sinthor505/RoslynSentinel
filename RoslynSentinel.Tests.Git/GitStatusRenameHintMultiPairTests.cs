@@ -2,7 +2,7 @@ using RoslynSentinel.Services.Basic.GitOps;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="GitStatusRenameHints.ReadMovePairs"/> over <c>move_file</c> blobs that move several files (plan Step 19, rows T19.1-T19.4).

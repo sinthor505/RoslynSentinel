@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 

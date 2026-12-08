@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Pins the shipped scripts/eval-hosts.json (copied to the test output dir and read via <see cref="EvalHostTable.DefaultPath"/>) to the table's rules. No live model.

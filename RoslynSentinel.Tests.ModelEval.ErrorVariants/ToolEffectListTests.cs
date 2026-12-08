@@ -1,7 +1,7 @@
 using System.Text.Json;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 [TestFixture]
 public sealed class ToolEffectListTests

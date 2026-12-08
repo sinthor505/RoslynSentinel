@@ -14,7 +14,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Pipeline check for the error-policy side channel: a real <c>InspectSymbol</c> miss over the

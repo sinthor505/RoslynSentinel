@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Advanced
+namespace RoslynSentinel.Tests.Engines.Basic
 {
     [TestFixture]
     [Category("ThreadSafetyEngine")] // sentinel:auto-category

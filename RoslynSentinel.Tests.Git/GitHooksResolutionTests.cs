@@ -3,10 +3,10 @@ using System.Reflection;
 using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
-using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
-using static RoslynSentinel.Tests.Tools.Basic.GitHookTestSupport;
+using static RoslynSentinel.Tests.Git.CasCommitTestSupport;
+using static RoslynSentinel.Tests.Git.GitHookTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="GitHooks.ResolveHookPath"/> and <see cref="GitHooks.HasBlockingHook"/> against <c>git rev-parse --path-format=absolute --git-path hooks/&lt;name&gt;</c> (run in the work tree root) as ground truth, in real temporary

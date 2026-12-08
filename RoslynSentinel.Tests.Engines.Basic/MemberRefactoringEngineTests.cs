@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 [Category("MemberRefactoringEngine")] // sentinel:auto-category

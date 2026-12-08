@@ -7,6 +7,7 @@ using ModelContextProtocol.Extensions.Tasks;
 
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;

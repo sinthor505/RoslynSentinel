@@ -1,9 +1,9 @@
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Support.Basic;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
-using static RoslynSentinel.Tests.Tools.Basic.CasCommitTestSupport;
+using static RoslynSentinel.Tests.Git.CasCommitTestSupport;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="Libgit2GitReader.CommitWithCompareAndSwap"/> (step 5c-1 of the in-process git proposal): the compare-and-swap commit primitive. Pinned here: a lost race returns

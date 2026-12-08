@@ -12,10 +12,10 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness.Fixtures;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Replays a previously-recorded <see cref="AgentTranscript"/> (transcript.json, written by
@@ -75,7 +75,7 @@ public class TranscriptReplayTests
     /// is an on-demand troubleshooting tool, not part of the regular suite.
     /// </summary>
     [Test]
-    [Explicit("Requires loaded model. Manually run using roslynsentinel-modeleval.ps1")]
+    [Explicit("On-demand troubleshooting replay; no model is called. Set ROSLYNSENTINEL_MODELEVAL_REPLAY_TRANSCRIPT.")]
     public async Task ReplayTranscript()
     {
         var transcriptPath = Environment.GetEnvironmentVariable("ROSLYNSENTINEL_MODELEVAL_REPLAY_TRANSCRIPT");

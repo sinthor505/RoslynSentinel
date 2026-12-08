@@ -5,7 +5,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Repositories whose linked worktrees use relative paths (git 2.48+: <c>worktree.useRelativePaths=true</c>, which makes <c>git worktree add</c> write

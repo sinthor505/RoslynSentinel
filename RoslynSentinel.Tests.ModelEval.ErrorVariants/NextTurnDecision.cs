@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// What the first assistant turn after a cut did, and how the run ended. Built by <see cref="Classify"/>

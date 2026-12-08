@@ -7,7 +7,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("DocReadResult")] // sentinel:auto-category

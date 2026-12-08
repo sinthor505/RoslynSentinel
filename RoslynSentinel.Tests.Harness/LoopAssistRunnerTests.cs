@@ -16,7 +16,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="ModelAgentRunner"/> with a scripted model against the real in-process MCP server (same wiring as

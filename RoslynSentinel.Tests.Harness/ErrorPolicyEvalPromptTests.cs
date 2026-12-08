@@ -3,7 +3,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Unit-level checks of the coding-agent prompt composition used by the ModelEval harness. Never calls a model.

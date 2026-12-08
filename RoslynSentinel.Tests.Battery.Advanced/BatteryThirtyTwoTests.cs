@@ -26,6 +26,7 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Advanced;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 

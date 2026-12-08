@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Measurement harness: does a libgit2 <c>Patch</c> reproduce the text that <c>GitService.DiffAsync</c> shows for the same

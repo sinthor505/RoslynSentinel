@@ -3,7 +3,7 @@ using System.Text;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Helpers shared by the hook runner test classes. Paths are compared in their long form because the temp directory of this machine is reached through an 8.3 name

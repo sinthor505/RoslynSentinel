@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 
 namespace RoslynSentinel.Tests.ModelEval.ImplementationScenarios.AmbiguityResolution;

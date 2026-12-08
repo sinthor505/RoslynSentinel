@@ -2,7 +2,7 @@ using System.IO;
 using NUnit.Framework;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 [TestFixture]
 public sealed class ScenarioSampleCsvTests

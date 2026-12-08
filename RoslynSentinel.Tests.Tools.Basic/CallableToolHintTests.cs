@@ -7,7 +7,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// FileNotFound and orientation-breaker text must not tell a model to call a tool the server does not serve to it

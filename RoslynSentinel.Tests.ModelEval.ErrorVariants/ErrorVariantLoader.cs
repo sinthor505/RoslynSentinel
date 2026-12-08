@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// Loads error-message variants from ErrorVariants/&lt;errorCode&gt;/&lt;id&gt;.md (copied to the output folder).

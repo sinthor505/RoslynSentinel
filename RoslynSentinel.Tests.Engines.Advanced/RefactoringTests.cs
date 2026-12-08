@@ -26,8 +26,8 @@ public class RefactoringTests
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        _advancedLogicEngine = Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        _healingEngine = Battery.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
+        _advancedLogicEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
+        _healingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
     }
 
     [TearDown]
@@ -98,7 +98,7 @@ public class RefactoringTests
     {
         var source = "public class C { public int GetTen() { return 10; } public void M() { var x = GetTen(); } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
-        var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineMethodAsync("C.cs", "GetTen");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineMethodAsync("C.cs", "GetTen");
         var updatedContent = result.Values.FirstOrDefault(v => !v.StartsWith("// ErrorDetails:")) ?? "";
         Assert.That(updatedContent, Contains.Substring("var x = 10;"));
         Assert.That(updatedContent, Does.Not.Contain("GetTen()"));
@@ -110,7 +110,7 @@ public class RefactoringTests
     {
         var source = "public static class Ext { public static void M(this string s) { } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var result = await Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ExtensionToStaticAsync("Ext.cs", "M");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ExtensionToStaticAsync("Ext.cs", "M");
         Assert.That(result.UpdatedText, Contains.Substring("public static void M(string s)"));
         Assert.That(result.UpdatedText, Does.Not.Contain("this string"));
     }
@@ -121,7 +121,7 @@ public class RefactoringTests
     {
         var source = "public static class Ext { public static void M(string s) { } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var result = await Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M");
         Assert.That(result.UpdatedText, Contains.Substring("public static void M(this string s)"));
     }
 
@@ -133,7 +133,7 @@ public class RefactoringTests
     public async Task ConvertStaticToExtension_PartialClass_PutsStaticBeforePartial_NoCS0267(string source, string expectedDeclaration)
     {
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var result = await Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M");
         Assert.That(result.UpdatedText, Does.Contain(expectedDeclaration));
         Assert.That(result.UpdatedText, Does.Not.Contain("partial static"));
         var syntaxErrors = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(result.UpdatedText)
@@ -152,7 +152,7 @@ public class RefactoringTests
         // Outer and Inner both "contain" a method named M; only Inner declares it. A nested host cannot be an extension container.
         var source = "public class Outer { public int X; public class Inner { public static void M(string s) { } } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("nested"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }
@@ -163,7 +163,7 @@ public class RefactoringTests
     {
         var source = "public class Box<T> { public static void M(string s) { } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("generic"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }
@@ -174,7 +174,7 @@ public class RefactoringTests
     {
         var source = "public struct S { public static void M(string s) { } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("struct"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }
@@ -185,7 +185,7 @@ public class RefactoringTests
     {
         var source = "public class Outer { public static class Inner { public static void M(string s) { } } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => Battery.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("nested"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }
@@ -196,7 +196,7 @@ public class RefactoringTests
     {
         var source = "public class C { private const int X = 42; public int M() => X; }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
-        var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("C.cs", "X");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("C.cs", "X");
         Assert.That(result.UpdatedText, Contains.Substring("=> 42;"));
         Assert.That(result.UpdatedText, Does.Not.Contain("const int X"));
     }
@@ -207,7 +207,7 @@ public class RefactoringTests
     {
         var source = "public class C { public void M1() {} public void M2() {} }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
-        var result = await Battery.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ExtractMembersToPartialAsync("C.cs", "C", new[] { "M2" });
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ExtractMembersToPartialAsync("C.cs", "C", new[] { "M2" });
         Assert.That(result.Count, Is.EqualTo(1));
         var partialCode = result.Values.First();
         Assert.That(partialCode, Contains.Substring("partial class C"));

@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// The not-found text from <see cref="SymbolWireResolver.ResolveAsync"/> with the caller's callable-tool predicate:

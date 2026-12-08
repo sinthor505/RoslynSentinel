@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Fixture file layout shared by the targeted tool scenarios: the starting files every ten-chain run

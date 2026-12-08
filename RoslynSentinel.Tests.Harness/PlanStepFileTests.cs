@@ -1,6 +1,6 @@
 using RoslynSentinel.Utilities.PlanStepRunner;
 
-namespace RoslynSentinel.Tests.PlanStepRunner;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Covers <see cref="PlanStepFile"/>'s frontmatter parsing -> the source of truth for whether a plan

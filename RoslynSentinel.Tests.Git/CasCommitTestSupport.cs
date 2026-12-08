@@ -1,6 +1,6 @@
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>Throwaway-repository helpers shared by the compare-and-swap commit test classes (all git plumbing goes through <see cref="RoslynSentinel.Tests.Support.Basic.GitTestRepo"/>).</summary>
 internal static class CasCommitTestSupport

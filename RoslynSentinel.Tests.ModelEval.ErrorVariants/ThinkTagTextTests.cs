@@ -3,7 +3,7 @@
 
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 [TestFixture]
 public class ThinkTagTextTests

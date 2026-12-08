@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Shared setup of the GetLargeResult paging fixtures: a fake workspace rooted in a fresh temp directory, the

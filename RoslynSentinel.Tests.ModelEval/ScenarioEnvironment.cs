@@ -1,3 +1,5 @@
+using RoslynSentinel.Tests.Harness;
+
 namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>

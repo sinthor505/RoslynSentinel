@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// What one error-variant replay run covers: which source transcripts, which variants, how many samples per

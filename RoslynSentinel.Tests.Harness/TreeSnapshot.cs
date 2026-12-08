@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Captures a directory tree as relative path to SHA-256 hash and diffs two captures. Used to grade a sample whose

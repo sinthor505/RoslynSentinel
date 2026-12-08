@@ -4,7 +4,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]
 [Category("DependencyEngine")] // sentinel:auto-category

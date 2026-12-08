@@ -15,7 +15,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Covers <see cref="ModelAgentRunner"/>'s repeated-failure breaker with a scripted model instead

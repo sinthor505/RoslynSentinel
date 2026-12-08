@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.SubAgent;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="SubAgentEvalResult.ResolveOffloadedResult"/>: a child BuildTool/RunTestTool result that was too

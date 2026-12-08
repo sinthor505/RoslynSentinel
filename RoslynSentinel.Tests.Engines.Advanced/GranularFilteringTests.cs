@@ -23,7 +23,7 @@ public class GranularFilteringTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
-        _metricsEngine = Battery.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
+        _metricsEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("ProjectA", new[] {
             ("File1.cs", "namespace App; public class C1 {} public class C2 {}"),

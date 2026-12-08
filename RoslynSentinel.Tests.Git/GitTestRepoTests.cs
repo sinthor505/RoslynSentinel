@@ -1,7 +1,7 @@
 using System.Text;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Behavioural tests for the shared git test helpers: <c>InitRepo</c> (fresh repo with the in-process commit route pinned off),

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Catalogue of targeted model-eval scenarios, looked up by id.

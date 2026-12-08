@@ -10,7 +10,7 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Regression tests for all critical bug fixes and edge cases.

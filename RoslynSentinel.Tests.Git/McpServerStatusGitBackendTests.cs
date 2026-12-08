@@ -6,7 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// The gitBackend block of McpServerStatus and the <see cref="GitBackendWarmup"/> behind it: the normal environment reports

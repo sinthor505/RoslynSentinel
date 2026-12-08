@@ -6,7 +6,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 // Golden pins for the Step 2 gap sites the first golden fixtures did not reach: the config set refusal without a value (ActionRequired),
 // the worktree remove refusal for the worktree the loaded solution is in (IsCurrent), the lineRange refusal that cuts a hunk whose body

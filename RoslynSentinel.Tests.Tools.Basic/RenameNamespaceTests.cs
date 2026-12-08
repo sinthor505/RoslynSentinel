@@ -1,7 +1,7 @@
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // RenameSymbol on a namespace (docCommentId "N:..."): newName replaces the LAST segment. In-memory two-project
 // workspace (Lib <- App), the same namespace is declared in both projects and in several declaration shapes.

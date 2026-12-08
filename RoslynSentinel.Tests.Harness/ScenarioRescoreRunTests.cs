@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Re-scores saved scenario run folders with the current ScenarioScorer rules. No model or LM Studio is used.

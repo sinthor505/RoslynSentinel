@@ -3,7 +3,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Step 5e slice 6 (inventory E-BRE5b and C6e): ExtractLocalVariable's snippet miss carries the formatter's facts plus an
 // option sentence (GetFileOutline with the request's filePath prefilled, and the lineBefore/lineAfter narrowing), not the

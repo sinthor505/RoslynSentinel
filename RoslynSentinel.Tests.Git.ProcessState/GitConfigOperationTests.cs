@@ -6,7 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git.ProcessState;
 
 /// <summary>
 /// <c>GitService.ConfigAsync</c>: the get path (reads, deny-listed keys, userinfo values, malformed keys) and the set and

@@ -5,7 +5,7 @@ using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Runs every <see cref="IGitReader"/> probe through <see cref="Libgit2GitReader"/> and <see cref="CliGitReader"/> directly

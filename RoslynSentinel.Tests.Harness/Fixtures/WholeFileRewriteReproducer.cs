@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval.Fixtures;
+namespace RoslynSentinel.Tests.Harness.Fixtures;
 
 /// <summary>
 /// Minimal reproduction of a "whole-blob rewrite instead of scoped edit" bug pattern -> the class of

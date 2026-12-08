@@ -5,7 +5,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// Runs the Git tool's status path (<see cref="GitEngine.StatusAsync"/>, the code behind <c>Git(operation: status)</c>) once with a

@@ -22,12 +22,12 @@ public class SolutionWideFunctionalTests
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
 
-        _healthEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(
+        _healthEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(
             _workspaceManager,
             _solutionStructureEngine,
             config,
-            Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager),
-            Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config));
+            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager),
+            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config));
 
         // BuildTool a mock solution with 3 projects to test paging
         var solution = TestSolutionBuilder.CreateSolutionWithProject("ProjA", new[] { ("F1.cs", "class A {}") });

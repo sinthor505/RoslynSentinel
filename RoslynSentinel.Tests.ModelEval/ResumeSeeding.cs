@@ -1,4 +1,5 @@
 using ModelContextProtocol.Client;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

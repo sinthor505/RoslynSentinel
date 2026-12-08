@@ -4,7 +4,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Member(remove) on a local function: the engine's semantic usage check decides, not the name-based precheck.
 [TestFixture]

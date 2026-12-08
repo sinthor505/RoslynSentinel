@@ -4,7 +4,7 @@ using System.Text.Json;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 /// <summary>
 /// Splices an error-message variant into a saved transcript's first erroring tool result, leaving every other

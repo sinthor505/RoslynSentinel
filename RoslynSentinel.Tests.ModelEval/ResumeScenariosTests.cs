@@ -1,6 +1,7 @@
 using System.IO;
 using NUnit.Framework;
-using RoslynSentinel.Tests.ModelEval.Fixtures;
+using RoslynSentinel.Tests.Harness;
+using RoslynSentinel.Tests.Harness.Fixtures;
 
 namespace RoslynSentinel.Tests.ModelEval;
 

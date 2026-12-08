@@ -6,7 +6,7 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git.ProcessState;
 
 /// <summary>
 /// The in-process commit route of <c>GitService.CommitAsync</c> (step 5c-4 of proposal_libgit2sharp_in_process_git.md), switched on per repository by git config <c>roslynsentinel.inProcessCommit=true</c>

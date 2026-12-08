@@ -1,6 +1,7 @@
-using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+using RoslynSentinel.Tests.Harness.Fixtures;
+
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Fault-variant scenarios: each prompt names a symbol or file one edit away from the real one, or names

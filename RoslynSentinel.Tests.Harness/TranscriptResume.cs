@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>The four ROSLYNSENTINEL_MODELEVAL_RESUME_* knobs, validated.</summary>
 /// <param name="TranscriptPath">transcript.json or the folder holding it; null when unset.</param>

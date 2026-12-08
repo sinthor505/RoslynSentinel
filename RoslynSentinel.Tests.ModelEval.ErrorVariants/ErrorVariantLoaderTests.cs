@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 
 [TestFixture]
 public sealed class ErrorVariantLoaderTests

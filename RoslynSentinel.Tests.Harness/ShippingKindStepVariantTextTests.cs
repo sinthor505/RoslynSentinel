@@ -1,6 +1,7 @@
-using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+using RoslynSentinel.Tests.Harness.Fixtures;
+
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Fast, fixture-free checks of the ShippingKind fixture styles' golden text and prompts: the Default style is unchanged and the

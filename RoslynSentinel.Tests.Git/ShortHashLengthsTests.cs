@@ -1,7 +1,7 @@
 using RoslynSentinel.Git;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Git;
 
 /// <summary>
 /// <see cref="ShortHashLengths"/>: git's abbreviation length is probed once per repository (keyed by the git common directory, so a linked worktree shares

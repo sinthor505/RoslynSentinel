@@ -5,7 +5,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Utilities.PlanStepRunner;
 
-namespace RoslynSentinel.Tests.PlanStepRunner;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Keeps the PlanStepRunner's tool surface consistent across the four places that name it: the allow-list

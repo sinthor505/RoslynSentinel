@@ -30,7 +30,7 @@ public class AnalyzerRulesToolLevelTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         // One provider for all tools so they share the SentinelConfiguration singleton the test toggles.
-        var provider = Battery.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
+        var provider = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CreateProvider(_workspaceManager);
         _config = provider.GetRequiredService<SentinelConfiguration>();
         _intelligenceTools = ActivatorUtilities.CreateInstance<IntelligenceTools>(provider);
         _scanTools = ActivatorUtilities.CreateInstance<ScanTools>(provider);

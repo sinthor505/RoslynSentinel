@@ -19,7 +19,7 @@ using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Support.Advanced;
 
 public static class TestEnginesAdvanced
 {

@@ -23,7 +23,7 @@ public class HealthReportSkippedRulesTests
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
         _config = Support.Basic.TestEngines.SentinelConfiguration();
         _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
-        _healthEngine = Battery.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _structureEngine, _config, Battery.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), Battery.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config));
+        _healthEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _structureEngine, _config, RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config));
     }
 
     [TearDown]

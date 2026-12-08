@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using RoslynSentinel.Common.AgentLoop;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// <see cref="EvalHostTable"/>: eval-hosts.json validation, suffix and backend lookup against the six pinned hosts. No live model.

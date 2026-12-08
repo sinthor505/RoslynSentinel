@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tests.ModelEval.Fixtures;
+namespace RoslynSentinel.Tests.Harness.Fixtures;
 
 public static class ShippingKindStepGoldens
 {

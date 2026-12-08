@@ -12,7 +12,7 @@ using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// proposal_sequence_pager.md slice 6 (Decided 10), end to end: a big result is marshalled by <see cref="ToolResultMarshaller"/>

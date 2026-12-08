@@ -1,6 +1,5 @@
-using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval;
+namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// Locate family: cold-start scenarios on the same staged files as FaultScenarios.RenameSymbolNoSuchMethod, but the task

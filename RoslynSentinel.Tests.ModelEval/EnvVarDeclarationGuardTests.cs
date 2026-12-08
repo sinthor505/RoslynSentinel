@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
