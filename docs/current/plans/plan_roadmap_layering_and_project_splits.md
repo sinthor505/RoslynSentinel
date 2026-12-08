@@ -8,8 +8,7 @@ commits are in each phase under "Steps".
 - Next (owner, 2026-12-07): the Phase 4.1e step 5 plan ([plan](closed/plan_result_envelope_status_rules.md), IMPLEMENTED 2026-12-07), then
   Phase 4.2, 4.2b, the 4.3 move, then Phase 4.1e steps 6-7. Phase 5 does not gate the 4.3 move.
 - 2026-12-08 (owner): Phase 4.1e step 6 moved ahead of Phase 4.2. Its plan 1 (paging and count fields,
-  [plan](plan_result_envelope_paging_and_counts.md)) is implemented through its last step, with the unfiltered full-suite
-  run pending; plan 2 (`statusMessage`, `warningDetails`, `findings`) is not designed.
+  [plan](closed/plan_result_envelope_paging_and_counts.md)) was implemented 2026-12-08; plan 2 (`statusMessage`, `warningDetails`, `findings`) is not designed.
 - Open: Phase 0.3 (doc hygiene), the owner registering the nightly task (Phase 1), Phase 4.1e step 8, and Phases 5, 5.0, 5.2b, 6 and 7.
 
 ## Problem

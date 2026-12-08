@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope step 6, plan 1: paging and count fields - resolved (2026-12-08)
+
+Result envelope step 6, plan 1: paging and count fields leave the services (2026-12-08) - [plan](plans/closed/plan_result_envelope_paging_and_counts.md)
+
+Evidence: 58b16430..637271b2; full suite at ba131007, 0 failures
+
 ## No tools/list_changed after a restart for 2026-07-28 stdio clients - resolved (2026-12-08)
 
 INBOX 2026-12-08 10:45: a stdio client on 2026-07-28 gets no tools/list_changed after a launcher-started restart: the filter waits for the `initialized` notification, which that revision does not send.
