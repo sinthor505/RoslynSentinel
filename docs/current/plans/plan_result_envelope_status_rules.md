@@ -1,6 +1,6 @@
 # Plan: one `isError` rule across tool families (result envelope step 5)
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-9 done (467d59a5..6685ba85); all 24 design questions settled.
+**Status:** IN PROGRESS 2026-12-07. Steps 1-12 done (467d59a5..f38c1659); Step 13 left; two mid-run questions open.
 
 ## Problem
 
@@ -330,6 +330,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Defaults: the description and `statusMessage` text stay; an all-no-effect batch stays the error it is; null, not an
   empty list, when every edit applied.
 - Effort: S
+- Done: 0aa3acd8
 
 ### Step 11 - Symbol zero hits are successes
 - Files: `Services.Basic/Navigation/SymbolNavigationService.cs:70-130`; `Services.Basic/Navigation/ZeroHitEvidence.cs`
@@ -355,6 +356,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
   caller's `filePath` in the scope text (about :104); one test passes an absolute `filePath`. Tool descriptions are
   unchanged ("Zero matches is not an error" becomes true). The dispatcher regenerates the two wire goldens.
 - Effort: M
+- Done: ab3e4a7f (the whole hint text is path-relative, because candidate paths reach it too)
 
 ### Step 12 - Reword the stop rule
 - Files: `AgentLoop/AgentSystemPrompts.cs:111-115` (`CodingAgent`) and `:193-196` (`CodingAgentContract`).
@@ -367,6 +369,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Done when: `Build` 0 errors; `WorkflowContractTests` and `PlanStepRunnerSurfaceTests` pass.
 - Defaults: no other prompt text changes.
 - Effort: S
+- Done: e55521b0
 
 ### Step 13 - Documents and close
 - Files: `docs/current/references/reference_tool_response_pipeline.md` (the `isError` rule and the top-level
