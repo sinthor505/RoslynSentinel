@@ -96,9 +96,9 @@ public sealed class MoveMemberRefusalTests
 
     [Test]
     [Category("AdvancedRefactoringTools")]
-    public async Task MoveMember_KeepDelegator_PrivateMethod_ReturnsTargetIneligible()
+    public async Task MoveMember_KeepDelegator_PrivateMethodWithStayingUser_ReturnsTargetIneligible()
     {
-        var original = "public class Source\n{\n    private int Get() => 1;\n}\n\npublic class Target\n{\n}\n".ReplaceLineEndings("\r\n");
+        var original = "public class Source\n{\n    private int Get() => 1;\n\n    public int Use() => Get();\n}\n\npublic class Target\n{\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Get"], "Target", oldMember: MoveMemberOldMember.keepDelegator);

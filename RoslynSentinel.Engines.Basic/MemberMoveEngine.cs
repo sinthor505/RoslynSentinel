@@ -38,7 +38,8 @@ public class MemberMoveEngine
     /// With oldMember remove it rejects a forwarderReceiver (which would otherwise be a silent no-op). A plain move of an extension
     /// method is refused only when a reduced call site exists (<see cref="RequireNoReducedExtensionCallsAsync"/>, which needs the solution).
     /// Generic methods are eligible; extension methods in the keep modes (owner ruling D7), virtual/abstract/override and
-    /// interface-implementing methods are refused.
+    /// interface-implementing methods are refused. A listed private method moves WITHOUT a forwarder
+    /// (<see cref="MovesWithoutForwarder"/>) and is refused only when something that stays in the source class still uses it.
     /// </summary>
     private static void RequireKeepModeEligible(MoveMemberOldMember oldMember, string? forwarderReceiver, IReadOnlyList<MemberDeclarationSyntax> membersToMove, string className, string targetClassName, bool targetIsBaseType, INamedTypeSymbol? classSymbol, SemanticModel? semanticModel, CancellationToken cancellationToken)
     {
@@ -92,8 +93,14 @@ public class MemberMoveEngine
                 throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it implements an interface member. Use oldMember remove.");
             }
 
-            // The forwarder calls the target from the source class, so a member that stays private or protected there is CS0122. Nothing widens it today.
-            if (methodSymbol is { DeclaredAccessibility: Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal })
+            if (MovesWithoutForwarder(method))
+            {
+                RequireNoStayingUsers(oldMember, method, membersToMove, className, targetClassName, semanticModel, cancellationToken);
+                continue;
+            }
+
+            // The forwarder calls the target from the source class, so a member that stays protected there is CS0122. Nothing widens it today.
+            if (methodSymbol is { DeclaredAccessibility: Accessibility.Protected or Accessibility.ProtectedAndInternal })
             {
                 throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it is {methodSymbol.DeclaredAccessibility}, so the forwarder in '{className}' could not call it on '{targetClassName}' (CS0122). Make it internal or public first with {ToolCallHint.Call("ChangeAccessibility", ("targetName", method.Identifier.Text), ("accessibility", "internal"))}, or use oldMember remove if nothing in '{className}' still calls it.");
             }
@@ -102,6 +109,55 @@ public class MemberMoveEngine
         if (forwarderReceiver != null && membersToMove.All(IsStaticMember))
         {
             throw new ToolInvalidArgumentException("forwarderReceiver applies only to instance moves, and the moved members are static. Omit forwarderReceiver for a static move.");
+        }
+    }
+
+    /// <summary>
+    /// A private method (not an explicit interface implementation) listed in a keep-mode move: only the source class can call it,
+    /// so it moves like a plain move and leaves no forwarder.
+    /// </summary>
+    private static bool MovesWithoutForwarder(MemberDeclarationSyntax member) =>
+        member is MethodDeclarationSyntax { ExplicitInterfaceSpecifier: null } method
+        && !method.Modifiers.Any(m => m.IsKind(SyntaxKind.PublicKeyword) || m.IsKind(SyntaxKind.InternalKeyword) || m.IsKind(SyntaxKind.ProtectedKeyword));
+
+    /// <summary>
+    /// Refuses moving a private helper that something left in the source class still uses. A use inside a moved member leaves with
+    /// it; a forwarder keeps only the signature, so of a forwarded member only its parameter defaults still count.
+    /// </summary>
+    private static void RequireNoStayingUsers(MoveMemberOldMember oldMember, MethodDeclarationSyntax helper, IReadOnlyList<MemberDeclarationSyntax> membersToMove, string className, string targetClassName, SemanticModel? semanticModel, CancellationToken cancellationToken)
+    {
+        if (helper.Parent is not TypeDeclarationSyntax sourceType || semanticModel?.GetDeclaredSymbol(helper, cancellationToken) is not { } helperSymbol)
+        {
+            return;
+        }
+
+        var helperName = helper.Identifier.ValueText;
+        var users = new List<string>();
+        foreach (var name in sourceType.DescendantNodes().OfType<SimpleNameSyntax>().Where(n => n.Identifier.ValueText == helperName))
+        {
+            var movedOwner = membersToMove.FirstOrDefault(m => m.Span.Contains(name.Span));
+            var inKeptDefault = movedOwner is MethodDeclarationSyntax kept && !MovesWithoutForwarder(kept)
+                && kept.ParameterList.Parameters.Any(p => p.Default?.Span.Contains(name.Span) == true);
+            if (movedOwner != null && !inKeptDefault)
+            {
+                continue;
+            }
+
+            // nameof(Helper) binds only as a candidate (method group), so candidates count too.
+            var info = semanticModel.GetSymbolInfo(name, cancellationToken);
+            if (!info.CandidateSymbols.Append(info.Symbol).Any(s => SymbolEqualityComparer.Default.Equals(s?.OriginalDefinition, helperSymbol.OriginalDefinition)))
+            {
+                continue;
+            }
+
+            var user = name.Ancestors().OfType<MemberDeclarationSyntax>().First();
+            var line = name.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+            users.Add($"{MemberSelection.DeclaredNames(user).FirstOrDefault() ?? user.Kind().ToString()} (line {line})");
+        }
+
+        if (users.Count > 0)
+        {
+            throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot move private method '{helperName}': it moves without a forwarder, and member(s) that stay in '{className}' still use it: {string.Join(", ", users.Distinct())}. '{className}' could not call it as a private member of '{targetClassName}' (CS0122). Nothing was written. Options: add those member(s) to memberNames, leave '{helperName}' out of memberNames, or widen it first with {ToolCallHint.Call("ChangeAccessibility", ("targetName", helperName), ("accessibility", "internal"))} so it moves with a forwarder.");
         }
     }
 
@@ -1049,7 +1105,7 @@ public class MemberMoveEngine
             var eol = eolResolver.ResolveEol(sourceDocument.FilePath ?? string.Empty, sourceText.ToString());
             var targetSymbol = (await targetDocument.GetSemanticModelAsync(cancellationToken))?.GetDeclaredSymbol(targetClassNode, cancellationToken) as INamedTypeSymbol;
             var qualifiedReceiver = targetSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? $"global::{targetClassName}";
-            sourceEdits = MoveMemberTextEdits.BuildSourceEdits(sourceText, membersToMove, sourceReferenceEdits, membersToMove.ToHashSet(), m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, qualifiedReceiver, deprecated, targetClassName, eol), out insideMovedMemberEdits);
+            sourceEdits = MoveMemberTextEdits.BuildSourceEdits(sourceText, membersToMove, sourceReferenceEdits, membersToMove.Where(m => !MovesWithoutForwarder(m)).ToHashSet(), m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, qualifiedReceiver, deprecated, targetClassName, eol), out insideMovedMemberEdits);
         }
 
         // Target document: append the moved members, re-indented to the target class and in its EOL.
@@ -1129,7 +1185,7 @@ public class MemberMoveEngine
             var newClassNamespace = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString();
             var qualifiedReceiver = newClassNamespace == null ? $"global::{newClassName}" : $"global::{newClassNamespace}.{newClassName}";
             var deprecated = oldMember == MoveMemberOldMember.keepAsDeprecatedWrapper;
-            sourceEdits = MoveMemberTextEdits.BuildSourceEdits(sourceText, membersToMove, movedBodyEdits, membersToMove.ToHashSet(), m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, qualifiedReceiver, deprecated, newClassName, eol), out insideMovedMemberEdits);
+            sourceEdits = MoveMemberTextEdits.BuildSourceEdits(sourceText, membersToMove, movedBodyEdits, membersToMove.Where(m => !MovesWithoutForwarder(m)).ToHashSet(), m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, qualifiedReceiver, deprecated, newClassName, eol), out insideMovedMemberEdits);
         }
 
         editsByDocument[sourceDocument.Id] = sourceEdits;
@@ -1659,9 +1715,9 @@ public class MemberMoveEngine
                 // state (RequireKeepModeEligible, RequireNoUnmovedDependencies), so a fresh instance is equivalent.
                 receiver = newClassNamespace == null ? $"new global::{targetClassName}()" : $"new global::{newClassNamespace}.{targetClassName}()";
             }
-            else if (membersToMove.All(m => m.Modifiers.Any(SyntaxKind.StaticKeyword)))
+            else if (membersToMove.Where(m => !MovesWithoutForwarder(m)).All(m => m.Modifiers.Any(SyntaxKind.StaticKeyword)))
             {
-                // Every moved member is static: the instance receiver is never used, so no source field is needed.
+                // Every forwarded member is static: the instance receiver is never used, so no source field is needed.
                 receiver = staticReceiver;
             }
             else
@@ -1682,7 +1738,7 @@ public class MemberMoveEngine
 
             var deprecated = oldMember == MoveMemberOldMember.keepAsDeprecatedWrapper;
             var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
-            keptMembers = membersToMove.ToHashSet();
+            keptMembers = membersToMove.Where(m => !MovesWithoutForwarder(m)).ToHashSet();
             // A static member cannot be called through an instance receiver, so it forwards to the type-qualified target.
             forwarderText = m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, m.Modifiers.Any(SyntaxKind.StaticKeyword) ? staticReceiver : receiver, deprecated, targetClassName, eol);
         }
