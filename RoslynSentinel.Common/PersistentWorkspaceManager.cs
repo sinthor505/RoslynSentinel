@@ -2568,7 +2568,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             var summary = ApplyChangesResult.BuildSummary(
                 succeeded.Count, deletePaths.Count, failed.Count, rolledBack.Count,
-                failed.Keys.Select(f => Path.GetFileName(f)), noOp.Select(Path.GetFileName).ToList());
+                failed.Keys.Select(f => Path.GetFileName(f)), noOp.Select(f => Path.GetFileName(f)).ToList());
 
             // Merge EOL findings with the unobserved-target finding; the list stays empty (null on the result) when neither applies.
             var resultFindings = new List<Finding>(eolFindings);

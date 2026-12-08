@@ -865,7 +865,7 @@ public class WorkspaceProjectManagementService
                 {
                     IsError = false,
                     SuccessData = $"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}",
-                    Findings = restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null
+                    Findings = (restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null) ?? []
                 };
             }
             else

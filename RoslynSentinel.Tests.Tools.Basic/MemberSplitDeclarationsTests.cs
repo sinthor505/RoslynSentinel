@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Engines.Basic;
+using Microsoft.CodeAnalysis;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -224,6 +225,6 @@ public class MemberSplitDeclarationsTests
     private static bool StartsWithBlankRun(MemberDeclarationSyntax member)
     {
         var leading = member.GetLeadingTrivia();
-        return leading.Count > 0 && (leading[0].Kind() == SyntaxKind.EndOfLineTrivia || leading[0].Kind() == SyntaxKind.WhitespaceTrivia);
+        return leading.Count > 0 && (leading[0].IsKind(SyntaxKind.EndOfLineTrivia) || leading[0].IsKind(SyntaxKind.WhitespaceTrivia));
     }
 }
