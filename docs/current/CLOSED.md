@@ -8,6 +8,24 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## CallToolFailureHandler apostrophe escaping (punchlist #15) - resolved (2026-12-07)
+
+CallToolFailureHandler escapes apostrophes unlike other refusals (2026-12-07) - serialize with WireSerializerOptions (code TODO in CallToolFailureHandler.ToFailureResult); regenerates the wire goldens A.Thrown.GoldenThrow and A.Thrown.RenderFactProbe, so do it after plan_result_envelope_status_rules releases them (raw exception text is sanitised, a45ee9dd); effort S
+
+Evidence: d6314e34; WireGoldenTests
+
+## ExtractMethod whole-body selector wholeBodyOf (punchlist #25) - resolved (2026-12-07)
+
+ExtractMethod whole-body selector (2026-11-29) - expose extractEntireBody on the tool (RefactoringExtractionDocsService.cs:~290) so a long body need not be pasted as exactSourceBlock; check claude-lean budget headroom; effort S
+
+Evidence: 853de4ea, 1f5f4b56; ExtractMethodEolEndToEndTests
+
+## SemanticFindReplace replaceInvocation (punchlist #51) - resolved (2026-12-07)
+
+TOOL-GAP: SemanticFindReplace `replaceInvocation` (2026-12-04) - no tool rewrites calls of one static method into another with arguments unchanged (only `replaceConstruction`); measured ~250 `TestEngines.PersistentWorkspaceManager(...)` sites in ~190 test files went through per-file ReplaceSnippet batches; suggested `operation: replaceInvocation, symbol: <method docCommentId>, factory: <target docCommentId>`; effort M - [plan](plans/closed/plan_test_workspace_fake_migration.md)
+
+Evidence: 14f333ef, 37b828a8; SemanticFindReplaceConstructionTests
+
 ## Result envelope step 5: one isError rule across tool families - resolved (2026-12-07)
 
 Result envelope step 5: one `isError` rule across tool families (2026-12-07) - 13 steps, no eval; run `/implement-plan`; effort L - [plan](plans/plan_result_envelope_status_rules.md)
