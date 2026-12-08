@@ -146,7 +146,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0, Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
+        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new object(), TotalRecords = 0, Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
 
         Assert.That(result.Findings, Has.Count.EqualTo(2));
@@ -167,7 +167,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 3, Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
+        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new object(), TotalRecords = 3, Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
 
         Assert.That(result, Is.SameAs(input));
@@ -185,7 +185,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0 };
+        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new object(), TotalRecords = 0 };
         var result = readNav.AddZeroHitEvidence(SearchMode.text, "Zorblax", input);
 
         Assert.That(result, Is.SameAs(input));
@@ -202,7 +202,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0 };
+        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new object(), TotalRecords = 0 };
         var result = readNav.AddZeroHitEvidence(SearchMode.@class, "", input);
 
         Assert.That(result, Is.SameAs(input));
@@ -299,7 +299,7 @@ public class ZeroHitSearchHintToolTests
         writer.CommitPendingEffects(index);
         ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index });
 
-        var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0 };
+        var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new object(), TotalRecords = 0 };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);
 
         Assert.That(result.TotalRecords, Is.EqualTo(0));
@@ -319,7 +319,7 @@ public class ZeroHitSearchHintToolTests
         // The index holds no effects, so the lookup for Bar finds nothing and no EditEffect note is added.
         ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = new EditEffectIndex() });
 
-        var input = new SentinelCallToolResult<object> { IsError = false, TotalRecords = 0 };
+        var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new object(), TotalRecords = 0 };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);
 
         Assert.That(result.Findings, Is.Null.Or.Empty);

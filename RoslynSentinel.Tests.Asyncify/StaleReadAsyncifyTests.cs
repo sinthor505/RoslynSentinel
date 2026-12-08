@@ -175,7 +175,8 @@ public class StaleReadAsyncifyTests
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
             dryRun: false);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Succeeded, Is.Zero,
             "A refused apply must not leave the file counted as Succeeded.");
@@ -205,7 +206,8 @@ public class StaleReadAsyncifyTests
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
             dryRun: false);
 
-        Assert.That(!first.IsError, Is.True, first.ErrorData?.ToString());
+        Assert.That(first.IsError, Is.True, first.ErrorData?.ToString());
+        Assert.That(first.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(first.SuccessData, Is.Not.Null);
         Assert.That(first.SuccessData!.Succeeded, Is.Zero, "The first call must be refused once while memory differs from disk.");
         var firstReasons = first.SuccessData.Failures.Select(f => f.Reason).ToList();
@@ -244,7 +246,8 @@ public class StaleReadAsyncifyTests
             flagTargets: [LoadOneTarget(PathOf("OrderService.cs"))],
             dryRun: false);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Succeeded, Is.Zero,
             "A refused flag write must not leave the method counted as Succeeded.");
@@ -271,7 +274,8 @@ public class StaleReadAsyncifyTests
 
         var result = await _asyncifyTools.EventHandlersToAsyncTool(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Succeeded, Is.Zero,
             "A refused bridge write must not record the handler as Succeeded.");

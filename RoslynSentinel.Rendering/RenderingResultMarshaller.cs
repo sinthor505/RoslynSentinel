@@ -44,7 +44,8 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
             var hints = _dispatcher.Render(hasFacts.Facts, context);
             if (hints.Count > 0)
             {
-                if (envelope.IsError)
+                // A failure reported by the payload alone has no error message to extend, so its hints go to `hints`.
+                if (envelope.IsError && envelope.HasErrorData)
                 {
                     result = envelope.WithErrorMessageRewritten(m => FactRenderDispatcher.AppendSentences(m, hints));
                 }

@@ -93,7 +93,8 @@ public class StaleReadCommentingTests
         var result = await _commentingTools.BulkCommentTool(
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead));
         Assert.That(result.SuccessData, Is.Not.Null);
         var reasons = result.SuccessData!.SkippedByReason.Keys.ToList();
         Assert.That(reasons, Has.Some.Contain("seed_write_refused"),
@@ -137,7 +138,8 @@ public class StaleReadCommentingTests
         var result = await _commentingTools.BulkCommentTool(
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Seeded, Is.Zero, "The seed phase must have nothing to write for this fixture.");
         Assert.That(result.SuccessData.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
@@ -197,7 +199,8 @@ public class StaleReadCommentingTests
         var first = await _commentingTools.BulkCommentTool(
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
 
-        Assert.That(first.IsError, Is.False, first.ErrorData?.ToString());
+        Assert.That(first.IsError, Is.True, first.ErrorData?.ToString());
+        Assert.That(first.ErrorCode, Is.EqualTo(ToolErrorCode.FoldPending));
         Assert.That(first.SuccessData, Is.Not.Null);
         Assert.That(first.SuccessData!.Code, Is.EqualTo(ToolErrorCode.FoldPending));
         var firstReasons = first.SuccessData!.SkippedByReason.Keys.ToList();

@@ -14,7 +14,7 @@ public static class MigrationErrorCode
 
 /// <summary>
 /// Typed envelope returned by migration scan tools.
-/// Exactly one of <see cref="SentinelCallToolResult{T}.SuccessData"/> or <see cref="SentinelCallToolResult{T}.ErrorData"/> is populated.
+/// See <see cref="SentinelCallToolResult{TSuccess, TError}"/> for how success, error data and error code combine.
 /// </summary>
 public record MigrationEnvelope<T> : SentinelCallToolResult<T> where T : class
 {

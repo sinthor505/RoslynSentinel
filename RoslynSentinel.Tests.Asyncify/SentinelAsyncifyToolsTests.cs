@@ -464,7 +464,8 @@ public class Svc
             ],
             dryRun: true);
 
-        Assert.That(!result.IsError, Is.True);
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Failed, Is.EqualTo(1),
             "An empty ContextSnippet should produce one failed item.");
@@ -777,7 +778,8 @@ public static class DataHelper
 
         var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.PhaseBreakdown!.Handler.Failed, Is.EqualTo(1),
             "The non-void OnClick handler must count as a failed Handler item.");
@@ -823,7 +825,8 @@ public static class DataHelper
         {
             var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-            Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+            Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+            Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
             Assert.That(result.SuccessData, Is.Not.Null);
             Assert.That(result.SuccessData!.PhaseBreakdown!.Handler.Succeeded, Is.EqualTo(0),
                 "A refused write must not count the OnClick handler as Succeeded.");
@@ -889,7 +892,8 @@ public static class DataHelper
 
         var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.PhaseBreakdown!.HandlerToAsync.Succeeded, Is.EqualTo(0),
             "A refused write must not count the GetTrips handler as Succeeded in Phase 3a.");
@@ -955,7 +959,8 @@ public static class DataHelper
 
         var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.PhaseBreakdown!.Handler.Succeeded, Is.EqualTo(0),
             "A ledger-refused write must not count the OnClick handler as Succeeded.");
@@ -1030,7 +1035,8 @@ public static class DataHelper
 
         var result = await _asyncifyTools.FlagAsyncMigrationCandidates(scope: "project", projectName: "TestProj");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Succeeded, Is.EqualTo(0),
             "A refused write must not count the flagged methods as Succeeded.");
@@ -1057,7 +1063,8 @@ public static class DataHelper
             scope: "targets",
             flagTargets: [LoadOneTarget(PathOf("OrderService.cs"))]);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Succeeded, Is.EqualTo(0),
             "A refused write must not leave the flagged method counted as Succeeded.");
@@ -1081,7 +1088,8 @@ public static class DataHelper
 
         var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.PhaseBreakdown!.Flag.Succeeded, Is.EqualTo(0),
             "A refused write must not count the discovered methods as Succeeded in Phase 1.");
@@ -1106,7 +1114,8 @@ public static class DataHelper
             reason: "test message",
             methodTargets: [LoadOneTarget(PathOf("OrderService.cs"))]);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.PhaseBreakdown!.Flag.Succeeded, Is.EqualTo(0),
             "A refused write must not count the explicit target as Succeeded in Phase 1.");
@@ -1374,7 +1383,8 @@ public static class DataHelper
 
         var result = await _asyncifyTools.FlagAsyncMigrationCandidates(scope: "project", projectName: "TestProj");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
         var items = ReadBlobItems(result.SuccessData!.ChangeId);
         Assert.That(items, Is.Not.Empty);
         Assert.That(items.Select(i => i.Outcome), Has.All.EqualTo(ItemRecordOutcome.Failed));

@@ -69,7 +69,8 @@ public class ResultStatusTests
     public void Envelope_Serialization_EmitsIsErrorAndNoIsSuccess(bool isError, bool expectedOnWire)
     {
         var json = JsonSerializer.Serialize(
-            new SentinelCallToolResult<string> { IsError = isError },
+            // A success envelope needs a payload: neither payload nor error now reads as an error.
+            new SentinelCallToolResult<string> { IsError = isError, SuccessData = isError ? null : "ok" },
             new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
         using var doc = JsonDocument.Parse(json);
 

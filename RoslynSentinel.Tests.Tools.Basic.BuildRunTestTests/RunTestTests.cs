@@ -86,7 +86,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.all, timeoutSeconds: 120, includeOutput: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.FailedCount, Is.EqualTo(1));
@@ -113,7 +114,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120, includeOutput: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.PassedCount, Is.EqualTo(2));
@@ -187,7 +189,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: "FullyQualifiedName~AlwaysFails", timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.TotalCount, Is.EqualTo(1));
         Assert.That(data.FailedCount, Is.EqualTo(1));
@@ -258,7 +261,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.skipped, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(6), "FailureSummary/FailedCount reflect the full run regardless of the resultsType filter applied to Results.");
         Assert.That(data.FailureSummary, Is.Not.Empty);
@@ -277,7 +281,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.failed, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Results, Is.Not.Empty);
         Assert.That(data.Results, Has.All.Matches<TestCaseResult>(r => r?.Outcome == TestOutcome.Failed));
@@ -293,7 +298,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, resultsType: TestResultsFilter.all, summary: true, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Results, Is.Empty);
         Assert.That(data.FailedCount, Is.EqualTo(1));
@@ -310,7 +316,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, summary: true, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(1));
         Assert.That(data.OmittedResultCount, Is.Zero, "summary=true omits Results by request, so nothing is counted as omitted.");
@@ -328,7 +335,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, maxDetails: 1, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(2));
         Assert.That(data.Results, Has.Count.EqualTo(1), "maxDetails caps the inline Results list.");
@@ -345,7 +353,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120, includeOutput: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.StdoutTail, Is.Not.Null.And.Not.Empty, "includeOutput: true keeps the stdout tail on a completed run with tests.");
@@ -363,7 +372,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var detached = result.Detached.Single();
         Assert.That(detached.Name, Is.EqualTo("fullResults"));
         var rows = (List<TestCaseResult>)detached.Payload;
@@ -384,7 +394,8 @@ public class RunTestTests
 
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         var failed = data.Results.Single(r => r.Outcome == TestOutcome.Failed);
         Assert.That(failed.TestName, Does.Contain("AlwaysFails"), "the failed test name must be listed inline.");

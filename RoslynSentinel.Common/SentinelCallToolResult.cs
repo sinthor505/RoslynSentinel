@@ -295,8 +295,11 @@ public interface IFindingsEnvelope
     /// <summary>True when the operation did not succeed.</summary>
     bool IsError { get; }
 
-    /// <summary>The error code, or null when there is none.</summary>
+    /// <summary>The error code of a failure, or null on success.</summary>
     string? Code { get; }
+
+    /// <summary>True when error data is present (a failure reported by the payload alone has none).</summary>
+    bool HasErrorData { get; }
 
     /// <summary>True when success data is present (a failure may still carry it, e.g. Build).</summary>
     bool HasSuccessData { get; }
@@ -313,8 +316,10 @@ public interface IFindingsEnvelope
 
 /// <summary>
 /// Typed envelope returned by Tool scan tools.
-/// Exactly one of <see cref="SuccessData"/> or <see cref="ErrorData"/> is populated. A <c>largeResult</c> pointer is
-/// written onto the wire envelope by the result marshaller, never carried on this type.
+/// <see cref="SuccessData"/>, <see cref="ErrorData"/> or both are populated: a failure may carry its payload beside
+/// the error, or report itself through the payload alone (then <see cref="ErrorCode"/> names the cause). A result with
+/// neither is an error. A <c>largeResult</c> pointer is written onto the wire envelope by the result marshaller,
+/// never carried on this type.
 /// </summary>
 /// <remarks>
 /// Two generic parameters: <typeparamref name="TSuccess"/> for <see cref="SuccessData"/>,
@@ -335,7 +340,14 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// </summary>
     public bool IsError
     {
-        get => _isError;
+        // The payload outranks the flag: an IOperationResult payload knows its own outcome, so the flag only decides
+        // for a plain payload. ErrorData outranks both, and a result with neither payload nor error is an error.
+        get => ErrorData is not null || SuccessData switch
+        {
+            null => true,
+            IOperationResult payload => payload.IsError,
+            _ => _isError,
+        };
         init => _isError = value;
     }
 
@@ -358,9 +370,14 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
         }
     }
 
-    /// <summary><see cref="Code"/>: the <see cref="ResultError.ErrorCode"/> when <see cref="ErrorData"/> is a <see cref="ResultError"/>, else null. Not serialized.</summary>
+    /// <summary>
+    /// <see cref="IOperationResult.Code"/>: the <see cref="ResultError.ErrorCode"/> when <see cref="ErrorData"/> is a
+    /// <see cref="ResultError"/>; for any other failure the payload's code, else <see cref="ToolErrorCode.UnknownError"/>;
+    /// null on success. Not serialized (see <see cref="ErrorCode"/>).
+    /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => (ErrorData as ResultError)?.ErrorCode;
+    public string? Code => (ErrorData as ResultError)?.ErrorCode
+        ?? (IsError ? (SuccessData as IOperationResult)?.Code ?? ToolErrorCode.UnknownError : null);
 
     /// <summary><see cref="Message"/>: the <see cref="ResultError.Message"/> when <see cref="ErrorData"/> is a <see cref="ResultError"/>, else null. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -416,11 +433,22 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
         (_detached ??= []).Add((name, payload));
     }
 
-    /// <summary>ErrorData details. Non-null when <see cref="IsError"/> is false.</summary>
+    /// <summary>Error details. Null on success, and on a failure that only the payload reports.</summary>
     public TError? ErrorData
     {
         get; init;
     }
+
+    /// <summary><see cref="IFindingsEnvelope.HasErrorData"/>: true when <see cref="ErrorData"/> is present. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasErrorData => ErrorData is not null;
+
+    /// <summary>
+    /// <see cref="Code"/> on the wire, only for a failure with no <see cref="ErrorData"/>, so the code is never sent
+    /// twice. Omitted from JSON when null.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ErrorCode => ErrorData is null ? Code : null;
 
     /// <summary>Non-fatal observations surfaced alongside the result. Empty when there are none.</summary>
     private IReadOnlyList<Finding>? _findings;
