@@ -747,23 +747,24 @@ public sealed class TestInstanceLauncher
             ? Path.Combine(ownerPaths.WorkingDir, "test-instances", n.ToString(CultureInfo.InvariantCulture))
             : Path.Combine(solutionDirectory, ".roslynsentinel", "test-instances", $"{ownerPid}-{n}");
 
-    /// <summary>Two paste-ready PowerShell requests for <paramref name="url"/>. The endpoint is stateless Streamable HTTP:
+    /// <summary>Two paste-ready PowerShell requests for <paramref name="url"/>. The endpoint is Streamable HTTP:
     /// it answers HTTP 406 unless Accept lists both application/json and text/event-stream, and always replies as
-    /// Server-Sent Events (the JSON-RPC response is the line starting 'data:'). The snippets use no double quotes or
-    /// backslashes so they survive JSON escaping in the tool result.</summary>
+    /// Server-Sent Events (the JSON-RPC response is the line starting 'data:'). Session-less requests carry the
+    /// 2026-07-28 protocol headers and params._meta, so they are served without a session. The snippets use no double
+    /// quotes or backslashes so they survive JSON escaping in the tool result.</summary>
     public static TestInstanceHowToCall BuildHowToCall(string url, int pid)
     {
         const string send =
             "$r = Invoke-WebRequest -Uri '<url>' -Method Post -ContentType 'application/json' "
-            + "-Headers @{ Accept = 'application/json, text/event-stream' } -Body $body -UseBasicParsing; "
+            + "-Headers @{ Accept = 'application/json, text/event-stream'; 'MCP-Protocol-Version' = '2026-07-28'; 'Mcp-Method' = '<method>'<name> } -Body $body -UseBasicParsing; "
             + "$line = $r.Content.Split([char]10) | Where-Object { $_ -like 'data:*' } | Select-Object -First 1; "
             + "$reply = $line.Substring(5) | ConvertFrom-Json; ";
 
-        var list = "$body = @{ jsonrpc = '2.0'; id = 2; method = 'tools/list' } | ConvertTo-Json -Compress; "
-            + send.Replace("<url>", url)
+        var list = "$body = @{ jsonrpc = '2.0'; id = 2; method = 'tools/list'; params = @{ _meta = @{ 'io.modelcontextprotocol/protocolVersion' = '2026-07-28'; 'io.modelcontextprotocol/clientCapabilities' = @{} } } } | ConvertTo-Json -Depth 6 -Compress; "
+            + send.Replace("<url>", url).Replace("<method>", "tools/list").Replace("<name>", string.Empty)
             + "$reply.result.tools.name";
-        var call = "$body = @{ jsonrpc = '2.0'; id = 3; method = 'tools/call'; params = @{ name = 'McpServerStatus'; arguments = @{ reason = 'checking the test instance' } } } | ConvertTo-Json -Depth 6 -Compress; "
-            + send.Replace("<url>", url)
+        var call = "$body = @{ jsonrpc = '2.0'; id = 3; method = 'tools/call'; params = @{ name = 'McpServerStatus'; arguments = @{ reason = 'checking the test instance' }; _meta = @{ 'io.modelcontextprotocol/protocolVersion' = '2026-07-28'; 'io.modelcontextprotocol/clientCapabilities' = @{} } } } | ConvertTo-Json -Depth 6 -Compress; "
+            + send.Replace("<url>", url).Replace("<method>", "tools/call").Replace("<name>", "; 'Mcp-Name' = 'McpServerStatus'")
             + "$reply.result.content[0].text";
 
         var note = "This test instance is driven out of band with these requests, because your own session cannot reconnect or add MCP servers; "

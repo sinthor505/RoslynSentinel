@@ -283,6 +283,8 @@ public class TestInstanceLauncherTests
             Assert.That(snippet, Does.Contain("Substring(5)"));
             Assert.That(snippet, Does.Not.Contain("\""), "no double quotes: the snippet must survive JSON escaping");
             Assert.That(snippet, Does.Not.Contain("\\"), "no backslashes: the snippet must survive JSON escaping");
+            Assert.That(snippet, Does.Contain("MCP-Protocol-Version").And.Contain("2026-07-28").And.Contain("Mcp-Method"), "protocol headers");
+            Assert.That(snippet, Does.Contain("io.modelcontextprotocol/protocolVersion").And.Contain("io.modelcontextprotocol/clientCapabilities"), "params._meta");
         }
 
         Assert.That(how.ToolsList, Does.Contain("tools/list"));
@@ -290,6 +292,8 @@ public class TestInstanceLauncherTests
         Assert.That(how.Note, Does.Contain("StopTestInstance").And.Contain("pid: 777"));
         Assert.That(how.Note, Does.Contain("406").And.Contain("text/event-stream").And.Contain("data:"));
         Assert.That(how.Note, Does.Contain("out of band"));
+        Assert.That(how.ToolsList, Does.Not.Contain("Mcp-Name"), "only tools/call names the tool");
+        Assert.That(how.ToolsCall, Does.Contain("Mcp-Name"), "tools/call names the tool");
     }
 
     // ---- the three operations: structured results and errors ----
