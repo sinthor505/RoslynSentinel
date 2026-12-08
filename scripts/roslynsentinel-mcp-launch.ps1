@@ -87,7 +87,7 @@
 
     On every launch: sync source -> HEAD sha -> if builds\<sha8>\complete exists use it (fast path);
     else build it in a throwaway worktree: `git worktree add --detach wt\<token> <sha>`,
-    `dotnet publish` (Release, ReadyToRun) `-o builds\<sha8>.<token>\Advanced -p:SourceRevisionId=<sha>` (the server reads the
+    `dotnet build -c Release -o builds\<sha8>.<token>\Advanced -p:SourceRevisionId=<sha>` (the server reads the
     full sha back from AssemblyInformationalVersion), write 'complete', Rename-Item to builds\<sha8> (first
     rename wins; a loser deletes its own copy), `git worktree remove --force` + `git worktree prune`.
     A failed build falls back to the newest 'complete' build with a loud warning in launch.log and
@@ -598,17 +598,16 @@ function Invoke-ProdBuild {
         $worktreeAdded = $true
 
         $project = Join-Path $wt 'RoslynSentinel.Server.Advanced\RoslynSentinel.Server.Advanced.csproj'
-        # Release + ReadyToRun: the code is compiled to machine code here instead of at every server start (about 0.6 s
-        # faster to the first answer; about 25 s more build time, normally spent in the background prebuild). ReadyToRun
-        # needs 'publish' and a runtime identifier. SHA stamp: the SDK appends '+<sha>' to
-        # AssemblyInformationalVersion, which the server reads for git-based staleness.
-        $r = Invoke-NativeCaptured -File 'dotnet' -Arguments @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'false', '-p:PublishReadyToRun=true', '-o', $outTmp, '--nologo', '-v', 'quiet', "-p:SourceRevisionId=$Sha")
+        # No ReadyToRun: it starts the server about 0.6 s faster but doubles the build time.
+        # SHA stamp: the SDK appends '+<sha>' to AssemblyInformationalVersion, which the server reads for
+        # git-based staleness.
+        $r = Invoke-NativeCaptured -File 'dotnet' -Arguments @('build', $project, '-c', 'Release', '-o', $outTmp, '--nologo', '-v', 'quiet', "-p:SourceRevisionId=$Sha")
         if ($r.ExitCode -ne 0) {
             $tail = (($r.Output -split "`r?`n") | Select-Object -Last 60) -join [Environment]::NewLine
-            throw "dotnet publish FAILED (exit $($r.ExitCode)). Last 60 output lines:`n$tail"
+            throw "dotnet build FAILED (exit $($r.ExitCode)). Last 60 output lines:`n$tail"
         }
         if (-not (Test-Path -LiteralPath (Join-Path $outTmp 'RoslynSentinel.Server.Advanced.exe'))) {
-            throw "dotnet publish reported success but $outTmp has no RoslynSentinel.Server.Advanced.exe."
+            throw "dotnet build reported success but $outTmp has no RoslynSentinel.Server.Advanced.exe."
         }
 
         Set-Content -LiteralPath (Join-Path $buildTmp 'complete') -Value "sha=$Sha builtBy=$instanceId at=$(Get-Date -Format 'yyyy-MM-ddTHH:mm:ss')"

@@ -54,8 +54,7 @@ Set `ROSLYNSENTINEL_INSTANCES_ROOT` (or flip `$UseDefaultInstancesRootWhenUnset`
   **committed** code reaches a window's server. If the clone has diverged (an amend or rebase here after a
   launch or prebuild pulled the old commit), the launcher resets it to `origin/master` and logs the discarded
   commits in `launch.log`; they stay in the clone's reflog.
-- `builds\<sha>\Advanced\` is an immutable build keyed by commit (a `complete` marker file; a Release
-  `dotnet publish` with ReadyToRun, which starts faster than a Debug build but takes about twice as long to build; built in a
+- `builds\<sha>\Advanced\` is an immutable build keyed by commit (a `complete` marker file; a Release build, made in a
   throwaway `git worktree`, published by rename, shared read-only by every window on that commit, last good
   build used if a build fails).
 - `instances\<id>\` is the server's `--working-dir`: `logs\` (file names carry the pid), `crash.log`,

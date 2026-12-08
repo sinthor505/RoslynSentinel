@@ -22,7 +22,7 @@ Evidence: 0a9705c0 registers `ToolListSubscriptionHandler` for both transports, 
 
 Why launcher-started sessions negotiated 2025-11-25 (measured 2026-12-08, before the faster start below): Claude Code sends `server/discover` first and falls back to `initialize` after about 3 s without an answer (2.93 s in two runs with the server delayed 6 s and 15 s). A launcher start took about 5 s at best (launcher script about 2.5 s, server about 2.5 s before it reads stdin), so both requests were already queued when the server started reading. No setting for the 3 s was found; the 90 s connection timeout does not change it. On 2025-11-25 tool-list changes arrive through the broadcast, so nothing is lost
 
-Faster start (2026-12-08): background work after startup (1a2c07e4), a detached sweep (ca1c843f), tool schemas built on first use (e8f84b0d) and a Release + ReadyToRun build in the launcher bring a launch on an existing build to 2.6-2.8 s on an idle machine. Claude Code 2.1.339 through the launcher then stayed on 2026-07-28 and subscribed in 3 of 3 runs. The margin is about 0.2 s: a busy machine, or a launch that must build first, still falls back to 2025-11-25
+Faster start (2026-12-08): background work after startup (1a2c07e4), a detached sweep (ca1c843f), and tool schemas built on first use (e8f84b0d) bring a launch on an existing Release build to 3.1-3.3 s on an idle machine, so Claude Code 2.1.339 through the launcher still falls back to 2025-11-25 (4 of 4 runs). ReadyToRun (680a4f21) brought it to 2.6-2.8 s and kept 2026-07-28 in 3 of 3 runs, but doubled the build time; dropped again by owner decision 2026-12-08
 
 ## HTTP tool-list push over 2026-07-28 subscriptions - resolved (2026-12-08)
 
