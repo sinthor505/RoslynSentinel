@@ -183,15 +183,20 @@ public class SyntaxUpgradeEngine
             throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
-        var rewriter = new ImplicitSpanRewriter();
-        var newRoot = rewriter.Visit(root);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (semanticModel == null)
+        {
+            throw new ToolInvalidArgumentException("Semantic model not found for '" + filePath + "'.");
+        }
+
+        var newRoot = RemoveRedundantAsSpanCalls(semanticModel, root, cancellationToken);
         if (newRoot == root)
         {
             return new DocumentEditResult
             {
                 Outcome = EditOutcome.NoCandidatesFound,
                 FilePath = filePath,
-                Message = "No argument-less AsSpan() calls were found.",
+                Message = "No removable argument-less AsSpan() call was found: a call is kept when the bare receiver would not compile there or would bind differently.",
                 UpdatedText = root.ToFullString()
             };
         }
@@ -202,6 +207,84 @@ public class SyntaxUpgradeEngine
             FilePath = filePath,
             UpdatedText = (await (await RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)).GetTextAsync(cancellationToken)).ToString()
         };
+    }
+
+    /// <summary>
+    /// Removes argument-less AsSpan() calls only where the bare receiver converts implicitly to the same span type and everything
+    /// around it binds as before. Each removal is checked on a speculative compilation that holds the removals accepted so far, so
+    /// calls that are only removable one at a time (both branches of a conditional) are judged against the real result.
+    /// </summary>
+    private static SyntaxNode RemoveRedundantAsSpanCalls(SemanticModel semanticModel, SyntaxNode root, CancellationToken cancellationToken)
+    {
+        // Only the argument-less form is redundant; AsSpan(start, length) is a slice.
+        var candidates = root.DescendantNodes()
+            .OfType<InvocationExpressionSyntax>()
+            .Where(i => i is { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.Text: "AsSpan" } })
+            .ToList();
+        if (candidates.Count == 0)
+        {
+            return root;
+        }
+
+        var originalTree = semanticModel.SyntaxTree;
+        var tree = originalTree.WithRootAndOptions(root.TrackNodes(candidates), originalTree.Options);
+        var compilation = semanticModel.Compilation.ReplaceSyntaxTree(originalTree, tree);
+        var removedAny = false;
+        foreach (var candidate in candidates)
+        {
+            var current = tree.GetRoot(cancellationToken);
+            var call = current.GetCurrentNode(candidate);
+            if (call?.Expression is not MemberAccessExpressionSyntax memberAccess)
+            {
+                continue;
+            }
+
+            var model = compilation.GetSemanticModel(tree);
+            // A user-defined AsSpan() need not agree with the type's implicit conversion, so only the framework's is redundant.
+            if (model.GetSymbolInfo(call, cancellationToken).Symbol is not IMethodSymbol { ContainingType.Name: "MemoryExtensions" } method
+                || method.ContainingNamespace.ToDisplayString() != "System")
+            {
+                continue;
+            }
+
+            var spanType = model.GetTypeInfo(call, cancellationToken).ConvertedType?.ToDisplayString();
+            var marker = new SyntaxAnnotation();
+            var newRoot = current.ReplaceNode(call, memberAccess.Expression.WithTriviaFrom(call).WithAdditionalAnnotations(Formatter.Annotation, marker));
+            var newTree = tree.WithRootAndOptions(newRoot, tree.Options);
+            var newCompilation = compilation.ReplaceSyntaxTree(tree, newTree);
+            var newModel = newCompilation.GetSemanticModel(newTree);
+            if (newTree.GetRoot(cancellationToken).GetAnnotatedNodes(marker).SingleOrDefault() is not ExpressionSyntax receiver
+                || newModel.GetTypeInfo(receiver, cancellationToken).ConvertedType?.ToDisplayString() != spanType
+                || !EnclosingBindings(model, call, cancellationToken).SequenceEqual(EnclosingBindings(newModel, receiver, cancellationToken))
+                || AddsCompilerError(model, newModel, cancellationToken))
+            {
+                continue;
+            }
+
+            tree = newTree;
+            compilation = newCompilation;
+            removedAny = true;
+        }
+
+        return removedAny ? tree.GetRoot(cancellationToken) : root;
+    }
+
+    /// <summary>The symbols that the nodes around an expression bind to, up to its member declaration.</summary>
+    private static IEnumerable<string?> EnclosingBindings(SemanticModel model, SyntaxNode node, CancellationToken cancellationToken) =>
+        node.Ancestors()
+            .TakeWhile(a => a is not MemberDeclarationSyntax)
+            .Select(a => model.GetSymbolInfo(a, cancellationToken).Symbol?.ToDisplayString());
+
+    private static bool AddsCompilerError(SemanticModel before, SemanticModel after, CancellationToken cancellationToken)
+    {
+        var existing = before.GetDiagnostics(cancellationToken: cancellationToken)
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .GroupBy(d => d.Id)
+            .ToDictionary(g => g.Key, g => g.Count());
+        return after.GetDiagnostics(cancellationToken: cancellationToken)
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .GroupBy(d => d.Id)
+            .Any(g => g.Count() > existing.GetValueOrDefault(g.Key));
     }
 
     public async Task<DocumentEditResult> UseFieldBackedPropertiesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
@@ -838,19 +921,4 @@ public class SyntaxUpgradeEngine
         }
     }
 
-    private class ImplicitSpanRewriter : CSharpSyntaxRewriter
-    {
-        public override SyntaxNode? VisitInvocationExpression(InvocationExpressionSyntax node)
-        {
-            var visited = base.VisitInvocationExpression(node);
-            // Only the argument-less form is redundant; AsSpan(start, length) is a slice.
-            // TODO: no type check, so a receiver that needs the span (x.AsSpan().Slice(1)) is rewritten into code that does not compile.
-            if (visited is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.Text: "AsSpan" } ma })
-            {
-                return ma.Expression.WithTriviaFrom(visited).WithAdditionalAnnotations(Formatter.Annotation);
-            }
-
-            return visited;
-        }
-    }
 }

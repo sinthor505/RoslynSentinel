@@ -497,6 +497,137 @@ public class SemanticReplaceEngine
     }
 
     /// <summary>
+    /// Finds a read of a static member that runs before the member's own initializer: from a static initializer declared ahead of it
+    /// (or in another partial file, where the order is not defined), directly or through methods, properties and constructors of the
+    /// same type. Such a read sees default false, which no initializer on the inverted member can reproduce.
+    /// </summary>
+    private static async Task<Location?> FindReadBeforeStaticInitializationAsync(ISymbol symbol, SyntaxNode declaration, Solution solution, CancellationToken cancellationToken)
+    {
+        if (!symbol.IsStatic || symbol is IFieldSymbol { IsConst: true })
+        {
+            return null;
+        }
+
+        var type = symbol.ContainingType;
+        var typeId = type.OriginalDefinition.GetDocumentationCommentId();
+        var targetId = symbol.OriginalDefinition.GetDocumentationCommentId();
+        var pending = new Queue<SyntaxNode>();
+        var instanceInitializers = new List<SyntaxNode>();
+        foreach (var partReference in type.DeclaringSyntaxReferences)
+        {
+            if (await partReference.GetSyntaxAsync(cancellationToken) is not TypeDeclarationSyntax part)
+            {
+                continue;
+            }
+
+            foreach (var member in part.Members)
+            {
+                IEnumerable<EqualsValueClauseSyntax?> initializers = member switch
+                {
+                    BaseFieldDeclarationSyntax field when !field.Modifiers.Any(SyntaxKind.ConstKeyword) => field.Declaration.Variables.Select(v => v.Initializer),
+                    PropertyDeclarationSyntax property => new[] { property.Initializer },
+                    _ => Array.Empty<EqualsValueClauseSyntax?>()
+                };
+
+                foreach (var initializer in initializers)
+                {
+                    if (initializer is null)
+                    {
+                        continue;
+                    }
+
+                    if (!member.Modifiers.Any(SyntaxKind.StaticKeyword))
+                    {
+                        instanceInitializers.Add(initializer.Value);
+                    }
+                    else if (initializer.SyntaxTree != declaration.SyntaxTree || initializer.SpanStart < declaration.Span.End)
+                    {
+                        pending.Enqueue(initializer.Value);
+                    }
+                }
+            }
+        }
+
+        // TODO: only same-type members are followed, so an early read reached through another type (a helper calling back in) is missed.
+        var followed = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var instanceInitializersQueued = false;
+        while (pending.Count > 0)
+        {
+            var current = pending.Dequeue();
+            if (solution.GetDocument(current.SyntaxTree) is not { } document
+                || await document.GetSemanticModelAsync(cancellationToken) is not { } model)
+            {
+                continue;
+            }
+
+            // A lambda or local function body runs only when called, so it is entered through the call, not from its declaration site.
+            foreach (var node in current.DescendantNodesAndSelf(n => n is not AnonymousFunctionExpressionSyntax and not LocalFunctionStatementSyntax))
+            {
+                if (node is not (SimpleNameSyntax or BaseObjectCreationExpressionSyntax)
+                    || model.GetSymbolInfo(node, cancellationToken).Symbol?.OriginalDefinition is not { } used)
+                {
+                    continue;
+                }
+
+                if (used.GetDocumentationCommentId() is { } usedId && usedId == targetId)
+                {
+                    var accessed = node.Parent is MemberAccessExpressionSyntax access && access.Name == node ? access : node;
+                    var isPlainWrite = accessed.Parent is AssignmentExpressionSyntax assignment
+                        && assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+                        && assignment.Left == accessed;
+                    var isNameOf = node.Ancestors().OfType<InvocationExpressionSyntax>()
+                        .Any(i => i.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" });
+                    if (!isPlainWrite && !isNameOf)
+                    {
+                        return node.GetLocation();
+                    }
+
+                    continue;
+                }
+
+                if (used is not (IMethodSymbol or IPropertySymbol)
+                    || used.ContainingType?.OriginalDefinition.GetDocumentationCommentId() != typeId
+                    || !followed.Add(used))
+                {
+                    continue;
+                }
+
+                if (used is IMethodSymbol { MethodKind: MethodKind.Constructor } && !instanceInitializersQueued)
+                {
+                    instanceInitializersQueued = true;
+                    foreach (var instanceInitializer in instanceInitializers)
+                    {
+                        pending.Enqueue(instanceInitializer);
+                    }
+                }
+
+                foreach (var reference in used.DeclaringSyntaxReferences)
+                {
+                    var body = await reference.GetSyntaxAsync(cancellationToken);
+                    IEnumerable<SyntaxNode?> parts = body switch
+                    {
+                        ConstructorDeclarationSyntax constructor => new SyntaxNode?[] { constructor.Initializer, constructor.Body, constructor.ExpressionBody },
+                        BaseMethodDeclarationSyntax method => new SyntaxNode?[] { method.Body, method.ExpressionBody },
+                        LocalFunctionStatementSyntax local => new SyntaxNode?[] { local.Body, local.ExpressionBody },
+                        PropertyDeclarationSyntax property => new SyntaxNode?[] { property.ExpressionBody, property.AccessorList },
+                        _ => Array.Empty<SyntaxNode?>()
+                    };
+
+                    foreach (var bodyPart in parts)
+                    {
+                        if (bodyPart is not null)
+                        {
+                            pending.Enqueue(bodyPart);
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Finds every reference to a bool property/field, classifies each by role, and returns the sites plus the text edits that
     /// rename the symbol and flip its polarity. Nothing is applied here: the caller applies Edits per file.
     /// </summary>
@@ -534,9 +665,18 @@ public class SemanticReplaceEngine
         var aliasRetarget = symbol is IPropertySymbol aliasProperty && IsAliasRetarget(aliasProperty, newName);
         var aliasDeclaration = symbol.DeclaringSyntaxReferences[0];
 
+        if (!aliasRetarget
+            && await FindReadBeforeStaticInitializationAsync(symbol, aliasDeclaration.GetSyntax(cancellationToken), solution, cancellationToken) is { } earlyRead)
+        {
+            var position = earlyRead.GetLineSpan();
+            var readTooEarly = new ResultError(
+                ToolErrorCode.TargetIneligible,
+                $"'{symbol.Name}' is static and the read at {position.Path}:{position.StartLinePosition.Line + 1} can run during static initialization of '{symbol.ContainingType.Name}' before '{symbol.Name}' is initialized. That read sees default false, and its negated form would see true; nothing was changed. Options: declare '{symbol.Name}' ahead of the initializer that reaches this read, or move that initialization into a static constructor, then retry.");
+            return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), readTooEarly);
+        }
+
         // The declaration: rename the identifier, and flip the initializer if there is one. Without one the member started as
         // false, so its inverted replacement gets "= true" where the declaration allows it.
-        // TODO: a static member read by an earlier static initializer is still false at that read, so the negated read sees true.
         if (!aliasRetarget)
         {
             var declarationTree = aliasDeclaration.SyntaxTree;

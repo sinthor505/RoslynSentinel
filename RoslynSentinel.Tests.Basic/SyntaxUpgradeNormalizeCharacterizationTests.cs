@@ -157,11 +157,13 @@ public class SyntaxUpgradeNormalizeCharacterizationTests
 
     private static string[] SpanInput() =>
     [
+        "using System;",
         "public class Entity",
         "{",
         "    public int Len(string s)",
         "    {",
-        "        return s.AsSpan().Length;",
+        "        ReadOnlySpan<char> chars = s.AsSpan();",
+        "        return chars.Length;",
         "    }",
         "",
         UntouchedLine,
@@ -170,11 +172,13 @@ public class SyntaxUpgradeNormalizeCharacterizationTests
 
     private static string[] SpanExpected() =>
     [
+        "using System;",
         "public class Entity",
         "{",
         "    public int Len(string s)",
         "    {",
-        "        return s.Length;",
+        "        ReadOnlySpan<char> chars = s;",
+        "        return chars.Length;",
         "    }",
         "",
         UntouchedLine,
@@ -272,12 +276,28 @@ public class SyntaxUpgradeNormalizeCharacterizationTests
     [Test]
     public async Task CleanupImplicitSpans_NestedInsideASlice_RemovesOnlyTheArgumentlessCall()
     {
-        SetSource("public class Entity { public int M(byte[] d) => d.AsSpan(d.AsSpan().Length - 1).Length; }");
+        SetSource("using System; public class Entity { int N(ReadOnlySpan<byte> s) => 1; public int M(byte[] d) => d.AsSpan(N(d.AsSpan())).Length; }");
 
         var result = await _engine.CleanupImplicitSpansAsync("Entity.cs");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
-        Assert.That(result.UpdatedText, Does.Contain("d.AsSpan(d.Length - 1).Length"));
+        Assert.That(result.UpdatedText, Does.Contain("d.AsSpan(N(d)).Length"));
+    }
+
+    [TestCase("public int M(byte[] d) => d.AsSpan().Slice(1).Length;")]
+    [TestCase("public int M(byte[] d) => d.AsSpan().Length;")]
+    [TestCase("public int M(byte[] d) { var s = d.AsSpan(); return s.Length; }")]
+    [TestCase("public int M(byte[] d) { var n = 0; foreach (var b in d.AsSpan()) { n += b; } return n; }")]
+    [TestCase("static int N(Span<byte> s) => 1; static int N(byte[] a) => 2; public int M(byte[] d) => N(d.AsSpan());")]
+    public async Task CleanupImplicitSpans_RemovalWouldBreakOrRebind_KeepsTheCall(string members)
+    {
+        var source = "using System; public class Entity { " + members + " }";
+        SetSource(source);
+
+        var result = await _engine.CleanupImplicitSpansAsync("Entity.cs");
+
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.NoCandidatesFound));
+        Assert.That(result.UpdatedText, Is.EqualTo(source));
     }
 
     [Test]

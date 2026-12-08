@@ -504,6 +504,43 @@ public class SemanticReplaceEngineTests
     }
 
     [Test]
+    [TestCase("public static bool Copy = IsSuccess; public static bool IsSuccess;")]
+    [TestCase("public static bool Copy = IsSuccess; public static bool IsSuccess = true;")]
+    [TestCase("public static bool Copy { get; } = IsSuccess; public static bool IsSuccess { get; set; }")]
+    [TestCase("public static bool Copy = Read(); public static bool IsSuccess; static bool Read() => IsSuccess;")]
+    [TestCase("public static A Instance = new A(); public static bool IsSuccess; public bool Seen; A() { Seen = IsSuccess; }")]
+    public async Task CollectSitesAsync_StaticReadBeforeInitialization_IsRefused(string members)
+    {
+        var code = Source("namespace Test;", $"public class A {{ {members} }}");
+        var solution = CreateMultiDocumentSolution(code);
+        var engine = CreateEngine(solution);
+        var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
+
+        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+
+        Assert.That(error?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(edits, Is.Empty);
+    }
+
+    [Test]
+    [TestCase("public static bool IsSuccess; public static bool Copy = IsSuccess;")]
+    [TestCase("public static System.Func<bool> Later = () => IsSuccess; public static bool IsSuccess;")]
+    [TestCase("public static string Name = nameof(IsSuccess); public static bool IsSuccess;")]
+    [TestCase("public bool Copy() => IsSuccess; public static bool IsSuccess;")]
+    public async Task CollectSitesAsync_StaticReadAfterInitialization_IsAllowed(string members)
+    {
+        var code = Source("namespace Test;", $"public class A {{ {members} }}");
+        var solution = CreateMultiDocumentSolution(code);
+        var engine = CreateEngine(solution);
+        var symbol = await GetMemberSymbolAsync(solution, "A", "IsSuccess");
+
+        var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
+
+        Assert.That(error, Is.Null);
+        Assert.That(edits, Is.Not.Empty);
+    }
+
+    [Test]
     [Category("ReferenceEdit")] // sentinel:auto-category
     [Category("SemanticReplaceRole")] // sentinel:auto-category
     [Category("SemanticReplaceSite")] // sentinel:auto-category
