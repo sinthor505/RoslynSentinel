@@ -5,10 +5,14 @@ using System.Threading;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
 
-// ToolRegistry.cs - every tool built once, ordered ordinal by declaring class name, then tool name (Q27).
+// ToolRegistry.cs - every registered tool, each built once on first use, ordered ordinal by declaring class name, then tool name (Q27).
 namespace RoslynSentinel.Common.ToolSurface;
 
-/// <summary>Builds every tool once, ordered ordinal by declaring class name then tool name.</summary>
+/// <summary>
+/// Every registered tool, ordered ordinal by declaring class name then tool name. The names come from reflection; a tool
+/// itself is built once, on first use, because building its JSON schema is the slow part and a server serves only a
+/// fraction of the registered tools.
+/// </summary>
 public sealed class ToolRegistry
 {
     /// <summary>Creates the registry over the service provider and the startup tool-type requests.</summary>
@@ -16,42 +20,51 @@ public sealed class ToolRegistry
     {
         _services = services;
         _requests = requests;
-        _built = new Lazy<(IReadOnlyList<McpServerTool> Tools, IReadOnlyDictionary<string, McpServerTool> ByName)>(Build, LazyThreadSafetyMode.ExecutionAndPublication);
+        _entries = new Lazy<(IReadOnlyList<(string ToolName, Lazy<McpServerTool> Tool)> Ordered, IReadOnlyDictionary<string, Lazy<McpServerTool>> ByName)>(Discover, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     private readonly IServiceProvider _services;
     private readonly IEnumerable<ToolSurfaceStartupRequest> _requests;
-    private readonly Lazy<(IReadOnlyList<McpServerTool> Tools, IReadOnlyDictionary<string, McpServerTool> ByName)> _built;
+    private readonly Lazy<(IReadOnlyList<(string ToolName, Lazy<McpServerTool> Tool)> Ordered, IReadOnlyDictionary<string, Lazy<McpServerTool>> ByName)> _entries;
 
-    /// <summary>All tools, built lazily on first read (thread-safe).</summary>
-    public IReadOnlyList<McpServerTool> Tools => _built.Value.Tools;
+    /// <summary>All tools. Builds every tool that was not built yet; use <see cref="ToolsWhere"/> for a subset.</summary>
+    public IReadOnlyList<McpServerTool> Tools => ToolsWhere(_ => true);
 
-    /// <summary>Returns the tool with the given name, or null when none is registered.</summary>
-    public McpServerTool? Find(string toolName) => _built.Value.ByName.TryGetValue(toolName, out var tool) ? tool : null;
+    /// <summary>The tools whose name <paramref name="include"/> accepts, in registry order. Builds only those.</summary>
+    public IReadOnlyList<McpServerTool> ToolsWhere(Func<string, bool> include) =>
+        _entries.Value.Ordered.Where(e => include(e.ToolName)).Select(e => e.Tool.Value).ToList();
 
-    private (IReadOnlyList<McpServerTool> Tools, IReadOnlyDictionary<string, McpServerTool> ByName) Build()
+    /// <summary>Whether a tool with the given name is registered. Never builds a tool.</summary>
+    public bool IsRegistered(string toolName) => _entries.Value.ByName.ContainsKey(toolName);
+
+    /// <summary>Returns the tool with the given name (building it on first use), or null when none is registered.</summary>
+    public McpServerTool? Find(string toolName) => _entries.Value.ByName.TryGetValue(toolName, out var tool) ? tool.Value : null;
+
+    private (IReadOnlyList<(string ToolName, Lazy<McpServerTool> Tool)> Ordered, IReadOnlyDictionary<string, Lazy<McpServerTool>> ByName) Discover()
     {
-        var entries = new List<(string TypeName, McpServerTool Tool)>();
+        var entries = new List<(string TypeName, string ToolName, Lazy<McpServerTool> Tool)>();
         foreach (var type in _requests.SelectMany(r => r.ToolTypes).Distinct())
         {
-            foreach (var (method, _) in McpToolSchemaPatcher.ToolMethodsOf(type))
+            foreach (var (method, toolName) in McpToolSchemaPatcher.ToolMethodsOf(type))
             {
-                entries.Add((type.Name, McpToolSchemaPatcher.CreateSentinelTool(method, type, _services)));
+                // Thread-safe: concurrent first uses share one instance.
+                entries.Add((type.Name, toolName, new Lazy<McpServerTool>(
+                    () => McpToolSchemaPatcher.CreateSentinelTool(method, type, _services), LazyThreadSafetyMode.ExecutionAndPublication)));
             }
         }
 
-        var tools = entries
+        var ordered = entries
             .OrderBy(e => e.TypeName, StringComparer.Ordinal)
-            .ThenBy(e => e.Tool.ProtocolTool.Name, StringComparer.Ordinal)
-            .Select(e => e.Tool)
+            .ThenBy(e => e.ToolName, StringComparer.Ordinal)
+            .Select(e => (e.ToolName, e.Tool))
             .ToList();
-        var byName = new Dictionary<string, McpServerTool>(StringComparer.Ordinal);
-        foreach (var tool in tools)
+        var byName = new Dictionary<string, Lazy<McpServerTool>>(StringComparer.Ordinal);
+        foreach (var (toolName, tool) in ordered)
         {
             // The first tool of a duplicate name wins, as the SDK's own registration does.
-            byName.TryAdd(tool.ProtocolTool.Name, tool);
+            byName.TryAdd(toolName, tool);
         }
 
-        return (tools, byName);
+        return (ordered, byName);
     }
 }

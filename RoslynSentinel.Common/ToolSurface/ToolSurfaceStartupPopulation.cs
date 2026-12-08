@@ -6,8 +6,8 @@ namespace RoslynSentinel.Common;
 
 /// <summary>
 /// Adds the startup tools to every <see cref="McpServerOptions"/> the options system builds (stateless HTTP builds one
-/// per request), creating the collection when it is null. The tools are built once, on first use, by
-/// <see cref="ToolRegistry"/>; <see cref="ToolSurfaceFilter"/> picks the enabled ones on every call.
+/// per request), creating the collection when it is null. <see cref="ToolSurfaceFilter"/> picks the enabled names on every
+/// call, and <see cref="ToolRegistry"/> builds each of those tools once, on first use.
 /// </summary>
 public sealed class ToolSurfaceStartupPopulation : IPostConfigureOptions<McpServerOptions>
 {
@@ -15,7 +15,7 @@ public sealed class ToolSurfaceStartupPopulation : IPostConfigureOptions<McpServ
     private readonly ToolSurfaceFilter _filter;
 
     /// <summary>Creates the population service over the tool registry and the enabled-name filter.</summary>
-    /// <param name="registry">Every tool, built once on first read.</param>
+    /// <param name="registry">Every registered tool, each built on first use.</param>
     /// <param name="filter">The enabled-name set, read on every options build.</param>
     public ToolSurfaceStartupPopulation(ToolRegistry registry, ToolSurfaceFilter filter)
     {
@@ -24,7 +24,7 @@ public sealed class ToolSurfaceStartupPopulation : IPostConfigureOptions<McpServ
     }
 
     /// <summary>The currently enabled tools in registry order; recomputed on every read.</summary>
-    public IReadOnlyList<McpServerTool> Tools => _registry.Tools.Where(t => _filter.IsEnabled(t.ProtocolTool.Name)).ToList();
+    public IReadOnlyList<McpServerTool> Tools => _registry.ToolsWhere(_filter.IsEnabled);
 
     /// <summary>
     /// Adds the startup tools to the given options, creating its tool collection when it is null, even when there are no tools.

@@ -308,7 +308,7 @@ public class ServerStatusTools
         }
 
         // A registered tool that the enabled-name filter has off: switched on at runtime by name when the control tool is served.
-        if (_registry is not null && _surface?.Filter is { } filter && _registry.Find(toolName) is not null && !filter.IsEnabled(toolName))
+        if (_registry is not null && _surface?.Filter is { } filter && _registry.IsRegistered(toolName) && !filter.IsEnabled(toolName))
         {
             return filter.IsEnabled(ToolSurfaceNames.ControlTool)
                 ? "registered but not enabled; " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{toolName}\"]"), ("enabled", "true")) + " enables it for this server"

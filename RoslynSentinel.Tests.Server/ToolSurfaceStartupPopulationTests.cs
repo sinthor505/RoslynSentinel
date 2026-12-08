@@ -92,6 +92,37 @@ public class ToolSurfaceStartupPopulationTests
     }
 
     [Test]
+    public void PostConfigure_BuildsOnlyEnabledTools_AndTheRestOnFirstUse()
+    {
+        // Building a tool's schema is the slow part of startup, so a disabled tool must not be built until it is asked for.
+        var patch = new CountingPatch();
+        var services = new ServiceCollection().AddSingleton<IToolSchemaPatch>(patch).BuildServiceProvider();
+        var names = ExpectedMethods(StartupRequests()).Select(e => e.Name).ToList();
+        var registry = new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, StartupRequests());
+        var population = new ToolSurfaceStartupPopulation(
+            registry, new RoslynSentinel.Common.ToolSurface.ToolSurfaceFilter([names[0]], Array.Empty<string>()));
+
+        population.PostConfigure(null, new McpServerOptions());
+        Assert.That(registry.IsRegistered(names[1]), Is.True);
+        Assert.That(patch.Built, Is.EqualTo(new[] { names[0] }), "only the enabled tool is built; a name check builds nothing");
+
+        var found = registry.Find(names[1]);
+        Assert.That(ReferenceEquals(registry.Find(names[1]), found), Is.True, "a tool is built once");
+        Assert.That(patch.Built, Is.EqualTo(new[] { names[0], names[1] }));
+    }
+
+    private sealed class CountingPatch : IToolSchemaPatch
+    {
+        public List<string> Built { get; } = [];
+
+        public string Name => "Counting";
+
+        public int Order => 0;
+
+        public void Apply(McpServerTool tool, MethodInfo toolMethod) => Built.Add(tool.ProtocolTool.Name);
+    }
+
+    [Test]
     public void PostConfigure_TwoOptionsInstances_GetTheSameToolInstances()
     {
         var population = NewPopulation(new ServiceCollection().BuildServiceProvider(), StartupRequests());
