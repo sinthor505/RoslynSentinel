@@ -8,6 +8,24 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ChangeSignature layout for a single argument on its own line - resolved (2026-12-07)
+
+ChangeSignature layout for a single argument on its own line (2026-12-07) - put each new argument on its own line too and update the pinning test (ChangeSignatureLayoutTests.cs); effort S
+
+Evidence: 957d1355, 9f3eae26; ChangeSignatureLayoutTests
+
+## MoveMember keep modes carry private helpers - resolved (2026-12-07)
+
+MoveMember keep modes carry private helpers (2026-11-27) - listed private helpers move without a forwarder in keep modes (RequireKeepModeEligible, MemberMoveEngine.cs:30); building a Service wrapper in one call is covered by ExtractClassWithForwarders; effort M
+
+Evidence: 685ae82f; MoveMemberKeepDelegatorTests, MoveMemberRefusalTests
+
+## Prune unused usings from the ExtractClassWithForwarders new file - resolved (2026-12-07)
+
+Prune unused usings from the ExtractClassWithForwarders new file (2026-11-29) - prune them from the new file (code TODO at ExtractionSolutionOps.cs:13), with no usings knob and no change to ChangeNamespace; effort S
+
+Evidence: c769a1b0; ExtractClassWithForwardersToolTests
+
 ## Typed signal for the removed backing field - resolved (2026-12-07)
 
 Typed signals instead of message text (2026-12-07) - RefactoringSignatureService.cs:568, :582 matches `fieldRemoved='True'`; `Finding` has no path field; effort S
