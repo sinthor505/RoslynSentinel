@@ -422,7 +422,7 @@ public sealed record McpServerStatusResult(
     DateTime ServerStartedUtc,
     string? SolutionPath,
     int ProjectCount,
-    int WorkspaceVersion,
+    [property: System.Text.Json.Serialization.JsonIgnore] int WorkspaceVersion,
     McpServerStatusBreakers Breakers,
     McpServerStatusToolSurface ToolSurface,
     McpServerStatusStoppedByScript StoppedByScript,

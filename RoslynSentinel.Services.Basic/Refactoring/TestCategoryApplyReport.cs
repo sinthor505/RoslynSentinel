@@ -75,7 +75,7 @@ public sealed record TestCategoryAppliedSummary(
     string Description,
     bool DryRun,
     bool Validated,
-    int? WorkspaceVersion,
+    [property: System.Text.Json.Serialization.JsonIgnore] int? WorkspaceVersion,
     int ClassLevelAdded,
     int MethodLevelAdded,
     int RemovedStale,

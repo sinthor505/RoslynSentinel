@@ -73,7 +73,7 @@ public sealed record QualifyCrefsSummary(
     string Description,
     bool DryRun,
     bool Validated,
-    int? WorkspaceVersion,
+    [property: System.Text.Json.Serialization.JsonIgnore] int? WorkspaceVersion,
     int Qualified,
     int SkippedAlreadyQualified,
     int SkippedTypeOrPredefined,

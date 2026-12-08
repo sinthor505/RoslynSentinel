@@ -22,7 +22,7 @@ public record AppliedChangeSummary(
     string Description,
     bool DryRun,
     string? Diff = null,
-    int? WorkspaceVersion = null,
+    [property: JsonIgnore] int? WorkspaceVersion = null,
         DocumentChangeSet? ChangedContent = null,
     bool Validated = false,
     List<FileLineChange>? LineChanges = null,

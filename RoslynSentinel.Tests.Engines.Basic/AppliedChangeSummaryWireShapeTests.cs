@@ -15,7 +15,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class AppliedChangeSummaryWireShapeTests
 {
     // Wire text of the no-stage summary built by BuildNoStageSummary, captured from the current code. Raw literal: backslashes are JSON-escaped path text.
-    private const string ExpectedJson = """{"ChangeId":null,"AffectedFiles":["C:\\tmp\\a.cs","C:\\tmp\\b.cs"],"Description":"wire shape","DryRun":false,"Diff":"wire diff","WorkspaceVersion":null,"Validated":false,"LineChanges":null,"Status":"not_written","ChangedContent":{"C:\\tmp\\a.cs":"class A { }","C:\\tmp\\b.cs":"class B { }"},"Note":"Nothing was written (autoStage=false). The proposed file contents are in changedContent; apply them yourself, or re-call with autoStage: true to have the server apply and validate the change."}""";
+    private const string ExpectedJson = """{"ChangeId":null,"AffectedFiles":["C:\\tmp\\a.cs","C:\\tmp\\b.cs"],"Description":"wire shape","DryRun":false,"Diff":"wire diff","Validated":false,"LineChanges":null,"Status":"not_written","ChangedContent":{"C:\\tmp\\a.cs":"class A { }","C:\\tmp\\b.cs":"class B { }"},"Note":"Nothing was written (autoStage=false). The proposed file contents are in changedContent; apply them yourself, or re-call with autoStage: true to have the server apply and validate the change."}""";
 
     // Published-schema node for changedContent, captured from the current code (the McpToolSchemaPatcher transform leaves it as an object schema).
     private const string ExpectedChangedContentSchema = """{"type":["object","null"],"additionalProperties":{"type":"string"}}""";

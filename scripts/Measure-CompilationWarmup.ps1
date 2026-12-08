@@ -169,7 +169,11 @@ function Invoke-Tool([string]$Url, [string]$Name, [hashtable]$ToolArguments) {
 
 function Get-ServerStatus([string]$Url) {
     $t = Invoke-Tool $Url 'McpServerStatus' @{ reason = 'warm-up A/B harness status read' }
-    if ($t.Data -and $t.Data.successData) { return $t.Data.successData }
+    if ($t.Data -and $t.Data.successData) {
+        # workspaceVersion is only on the response's top level; copy it so callers read it from the status object.
+        $t.Data.successData | Add-Member -NotePropertyName workspaceVersion -NotePropertyValue $t.Data.workspaceVersion -Force
+        return $t.Data.successData
+    }
     throw "McpServerStatus failed: $($t.Text)"
 }
 

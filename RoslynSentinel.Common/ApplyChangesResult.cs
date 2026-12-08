@@ -37,7 +37,7 @@ public record ApplyChangesResult(
     Dictionary<FilePathWrapper, string> FailedFiles,
     string Summary,
     bool WorkspaceInSync = false,
-    int WorkspaceVersion = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore] int WorkspaceVersion = 0,
     IReadOnlyDictionary<string, string?>? PreImages = null,
     DiagnosticReport? ValidationResult = null,
     List<string>? RolledBackFiles = null,
