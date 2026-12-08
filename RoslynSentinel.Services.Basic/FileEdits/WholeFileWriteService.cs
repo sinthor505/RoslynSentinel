@@ -1396,6 +1396,7 @@ public class WholeFileWriteService
                         {
                             [targetPath] = newContent
                         };
+                        // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
                         var namespaceFindings = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
                         var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                         if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
@@ -1540,6 +1541,7 @@ public class WholeFileWriteService
                     {
                         [targetPath] = newContent
                     };
+                    // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
                     var namespaceFindings = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))

@@ -8,6 +8,48 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ResultPager.Fit cut marked incomplete - resolved (2026-12-07)
+
+ResultPager.Fit cut still reports the response complete (2026-12-07) - `isComplete=true` and the pre-cut line range survive the cut (code TODO at ToolResultMarshaller.cs:334); effort S
+
+Evidence: d348dab2; ToolResultMarshallerOnModeTests
+
+## Removing the first using keeps the header comment - resolved (2026-12-07)
+
+Removing a file's first using drops the header comment (2026-12-05) - RoslynFormattingHelper.cs:202 restores the next token's old leading trivia (confirmed by reading); effort S
+
+Evidence: 782ddf27; RemoveUsingHeaderTriviaTests
+
+## False attribution note after the caller's own removal - resolved (2026-12-07)
+
+False attribution note after the caller's own removal (2026-12-07) - when the caller's own newer write removed the term, the note says so (tool, age, reason) in both the single-file and cross-file lookups (NotFoundEvidence.cs; sighting changeId 8fe541fb); done when a test with an older foreign write and a newer own removal passes; effort S
+
+Evidence: edacc738, 4ddd9e6e; NotFoundEvidenceTests
+
+## Warning when only the namespace line is stripped - resolved (2026-12-07)
+
+ReplaceSnippet warns when only the namespace line is stripped (2026-12-07) - the edit succeeds with a warning naming the moved types (code TODO above `DescribeNoTypeLeft`, WorkspaceFileEditService.cs); effort S
+
+Evidence: 04a5500b; ReplaceSnippetNoTypeLeftGuardTests
+
+## No-type-left refusal for the diff writers - resolved (2026-12-07)
+
+"No type left" refusal for the diff writers (2026-12-07) - ApplyDiff (diff form) and ApplyUnifiedDiff get the refusal `DescribeNoTypeLeft` gives the snippet writers; effort S
+
+Evidence: 04a5500b, 4ddd9e6e; ReplaceSnippetNoTypeLeftGuardTests
+
+## LoadSolution reports what its pre-load restore skipped - resolved (2026-12-07)
+
+LoadSolution reports what its pre-load restore skipped (2026-12-07) - keep the skip and report "N projects still unrestored; forceReload retries" (`RestoreBeforeLoadAsync`, WorkspaceProjectManagementService.cs:711); effort S
+
+Evidence: 1b61cde7, 4ddd9e6e; LoadSolutionForceReloadRestoreTests
+
+## Warm-up close-out: reload warm-up on by default - resolved (2026-12-07)
+
+Warm-up close-out: reload warm-up on by default (2026-11-30) - flip the `CompilationWarmupOptions.OnReloadSetting` default, update the defaults test, regenerate `docs/generated/configuration.md`, set the plan Status IMPLEMENTED and move it to `plans/closed/` (trailer `Closes: plan_background_compilation_warmup`); effort S - [plan](plans/closed/plan_background_compilation_warmup.md)
+
+Evidence: 4f2a0ee1; CompilationWarmupOptionsTests; plan moved to plans/closed/
+
 ## Cosmetic GitImpl names - resolved (2026-12-07)
 
 Cosmetic GitImpl names after the rename (2026-11-29) - the _gitImpl field is done (now _gitOperations, in the Impl-to-Services rename); left: Tests.Git helpers NewGitImpl, Impl(IGitReader), CommitsThroughGitImpl (they return GitEngine, not a GitService), 2 test names, comments and assertion strings that still say GitImpl; mechanical, do with the next Git-area edit; effort S - [plan](plans/closed/plan_isolate_git_area_into_own_project.md)
