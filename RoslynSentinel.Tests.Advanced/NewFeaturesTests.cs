@@ -1097,6 +1097,35 @@ public class C
         Assert.That(await CompileErrorsAsync(result), Is.Empty, result.Changes!.Values.Single());
     }
 
+    [Category("OutParamRefactoringEngine")]
+    [TestCase("public class C { static int F(out int a, out int b) { a = 1; b = 2; return 3; }\n    public bool M(out int a, out int b) => F(out a, out b) > 0; // note\n}", 3, TestName = "ConvertOutParams_ExpressionBody_ReturnsValue")]
+    [TestCase("public class C\n{\n    public void M(out int a, out string b) => (a, b) = (1, \"x\");\n}", 2, TestName = "ConvertOutParams_ExpressionBody_Void")]
+    [TestCase("public class C\n{\n    public void M(out int a, out int b)\n        => throw new System.NotSupportedException();\n}", 2, TestName = "ConvertOutParams_ExpressionBody_Throw")]
+    [TestCase("public class C\n{\n    public T M<T>(T value, out int a, out int b) where T : class => (a = 1) > (b = 2) ? value : value;\n}", 3, TestName = "ConvertOutParams_ExpressionBody_WithConstraint")]
+    [TestCase("public class C\n{\n    public int Use()\n    {\n        var ok = M(out var x, out var y);\n        return ok + x + y;\n        int M(out int a, out int b) => (a = 1) + (b = 2);\n    }\n}", 3, TestName = "ConvertOutParams_ExpressionBody_LocalFunction")]
+    public async Task ConvertOutParams_ExpressionBody_ProducesCompilingTupleReturn(string source, int tupleElements)
+    {
+        SetSource(source, "C.cs");
+
+        var result = await _outParamEngine.ConvertOutParamsToValueTupleAsync("C.cs", "M");
+
+        Assert.That(result.IsError, Is.False, result.Message);
+        var text = result.Changes!.Values.Single();
+        Assert.That(await CompileErrorsAsync(result), Is.Empty, text);
+
+        var converted = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes()
+            .Select(n => n switch
+            {
+                Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax m when m.Identifier.Text == "M" => (m.ReturnType, m.Body),
+                Microsoft.CodeAnalysis.CSharp.Syntax.LocalFunctionStatementSyntax f when f.Identifier.Text == "M" => (f.ReturnType, f.Body),
+                _ => default((Microsoft.CodeAnalysis.CSharp.Syntax.TypeSyntax ReturnType, Microsoft.CodeAnalysis.CSharp.Syntax.BlockSyntax? Body))
+            })
+            .Single(d => d.ReturnType != null);
+        Assert.That(converted.ReturnType, Is.InstanceOf<Microsoft.CodeAnalysis.CSharp.Syntax.TupleTypeSyntax>(), text);
+        Assert.That(((Microsoft.CodeAnalysis.CSharp.Syntax.TupleTypeSyntax)converted.ReturnType).Elements, Has.Count.EqualTo(tupleElements), text);
+        Assert.That(converted.Body, Is.Not.Null, text);
+    }
+
     [Test]
     [Category("OutParamRefactoringEngine")]
     public async Task ConvertOutParams_MethodGroupArgument_LeavesOuterCallAndWarns()

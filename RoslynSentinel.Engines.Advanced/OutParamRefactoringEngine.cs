@@ -60,13 +60,23 @@ public class OutParamRefactoringEngine
             return new OutParamConversionResult(true, "Could not get syntax root.", null, null, 0, []);
         }
 
-        // Find the target method
+        // Find the target method; a local function matches only when no method has that name.
         var methodMatches = root.DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == methodName)
+            .Cast<SyntaxNode>()
             .ToList();
+        if (methodMatches.Count == 0)
+        {
+            methodMatches = root.DescendantNodes()
+                .OfType<LocalFunctionStatementSyntax>()
+                .Where(f => f.Identifier.Text == methodName)
+                .Cast<SyntaxNode>()
+                .ToList();
+        }
+
         // Only overloads with out parameters are convertible; narrow to them when any exist.
-        var outMatches = methodMatches.Where(m => m.ParameterList.Parameters.Any(p => p.Modifiers.Any(mod => mod.IsKind(SyntaxKind.OutKeyword)))).ToList();
+        var outMatches = methodMatches.Where(m => ParameterListOf(m).Parameters.Any(IsOutParameter)).ToList();
         var methodDecl = RoslynSentinel.Common.NameTargetLookup.RequireSingle(outMatches.Count > 0 ? outMatches : methodMatches, "Method", methodName);
 
         if (methodDecl == null)
@@ -74,8 +84,8 @@ public class OutParamRefactoringEngine
             return new OutParamConversionResult(true, $"Method '{methodName}' not found in {filePath}.", null, null, 0, [], ErrorCode: ToolErrorCode.NotFound);
         }
 
-        var outParams = methodDecl.ParameterList.Parameters
-            .Where(p => p.Modifiers.Any(m => m.IsKind(SyntaxKind.OutKeyword)))
+        var outParams = ParameterListOf(methodDecl).Parameters
+            .Where(IsOutParameter)
             .ToList();
 
         if (outParams.Count < 2)
@@ -91,7 +101,7 @@ public class OutParamRefactoringEngine
         }
 
         // An async method cannot declare out parameters, so a Task return type here is an ordinary return value.
-        string originalReturn = methodDecl.ReturnType.ToString();
+        string originalReturn = ReturnTypeOf(methodDecl).ToString();
         bool isVoid = originalReturn == "void";
 
         // Build the tuple type string
@@ -100,7 +110,7 @@ public class OutParamRefactoringEngine
             ? $"({string.Join(", ", outElements)})"
             : $"({originalReturn} result, {string.Join(", ", outElements)})";
 
-        var originalSignature = $"{originalReturn} {methodName}({methodDecl.ParameterList})";
+        var originalSignature = $"{originalReturn} {methodName}({ParameterListOf(methodDecl)})";
         var callSiteWarnings = new List<string>();
         int callSitesRewritten = 0;
 
@@ -237,26 +247,8 @@ public class OutParamRefactoringEngine
         // --- Rewrite the method declaration ---
         var declaringDoc = updatedSolution.GetDocument(document.Id)!;
         var editor = await DocumentEditor.CreateAsync(declaringDoc, cancellationToken);
-        var currentDecl = editor.OriginalRoot.GetAnnotatedNodes(methodMarker).OfType<MethodDeclarationSyntax>().Single();
-
-        // 1. Change return type
-        var newReturnType = SyntaxFactory.ParseTypeName(tupleType)
-            .WithTriviaFrom(currentDecl.ReturnType);
-        editor.ReplaceNode(currentDecl.ReturnType, newReturnType);
-
-        // 2. Remove out parameters from parameter list
-        var newParams = currentDecl.ParameterList.Parameters
-            .Where(p => !p.Modifiers.Any(m => m.IsKind(SyntaxKind.OutKeyword)));
-        var newParamList = SyntaxFactory.ParameterList(SyntaxFactory.SeparatedList(newParams))
-            .WithTriviaFrom(currentDecl.ParameterList);
-        editor.ReplaceNode(currentDecl.ParameterList, newParamList);
-
-        // 3. Rewrite method body: introduce locals for each out param, fix returns
-        // TODO: an expression-bodied method keeps its old body, so the converted file does not compile.
-        if (currentDecl.Body != null)
-        {
-            editor.ReplaceNode(currentDecl.Body, RewriteBodyForTuple(currentDecl.Body, outParams, isVoid));
-        }
+        var currentDecl = editor.OriginalRoot.GetAnnotatedNodes(methodMarker).Single();
+        editor.ReplaceNode(currentDecl, RewriteDeclarationForTuple(currentDecl, tupleType, outParams, isVoid));
 
         updatedSolution = editor.GetChangedDocument().Project.Solution;
 
@@ -274,7 +266,7 @@ public class OutParamRefactoringEngine
             }
         }
 
-        var newSig = $"{tupleType} {methodName}({string.Join(", ", methodDecl.ParameterList.Parameters.Where(p => !p.Modifiers.Any(m => m.IsKind(SyntaxKind.OutKeyword))))})";
+        var newSig = $"{tupleType} {methodName}({string.Join(", ", ParameterListOf(methodDecl).Parameters.Where(p => !IsOutParameter(p)))})";
         return new OutParamConversionResult(
             false,
             $"Converted '{methodName}' to return {tupleType}. {callSitesRewritten} call site(s) rewritten.",
@@ -283,6 +275,80 @@ public class OutParamRefactoringEngine
             callSitesRewritten,
             callSiteWarnings,
             changes);
+    }
+
+    private static bool IsOutParameter(ParameterSyntax parameter) =>
+        parameter.Modifiers.Any(m => m.IsKind(SyntaxKind.OutKeyword));
+
+    // The target is a method or a local function; the two share no base type that exposes these.
+    private static ParameterListSyntax ParameterListOf(SyntaxNode declaration) =>
+        declaration is LocalFunctionStatementSyntax local ? local.ParameterList : ((MethodDeclarationSyntax)declaration).ParameterList;
+
+    private static TypeSyntax ReturnTypeOf(SyntaxNode declaration) =>
+        declaration is LocalFunctionStatementSyntax local ? local.ReturnType : ((MethodDeclarationSyntax)declaration).ReturnType;
+
+    private static SyntaxNode RewriteDeclarationForTuple(
+        SyntaxNode declaration, string tupleType, List<ParameterSyntax> outParams, bool isVoid)
+    {
+        var returnType = ReturnTypeOf(declaration);
+        var newReturnType = SyntaxFactory.ParseTypeName(tupleType).WithTriviaFrom(returnType);
+        var parameterList = ParameterListOf(declaration);
+        var newParamList = SyntaxFactory.ParameterList(
+                SyntaxFactory.SeparatedList(parameterList.Parameters.Where(p => !IsOutParameter(p))))
+            .WithTriviaFrom(parameterList);
+
+        if (declaration is LocalFunctionStatementSyntax local)
+        {
+            var newLocal = local.WithReturnType(newReturnType).WithParameterList(newParamList);
+            if (local.ExpressionBody is { } localArrow)
+            {
+                var block = BlockFromExpressionBody(local, localArrow, local.SemicolonToken, isVoid);
+                newLocal = newLocal.WithExpressionBody(null).WithSemicolonToken(default)
+                    .WithBody(RewriteBodyForTuple(block, outParams, isVoid));
+                return EndHeaderLine(newLocal);
+            }
+
+            return local.Body == null ? newLocal : newLocal.WithBody(RewriteBodyForTuple(local.Body, outParams, isVoid));
+        }
+
+        var method = (MethodDeclarationSyntax)declaration;
+        var newMethod = method.WithReturnType(newReturnType).WithParameterList(newParamList);
+        if (method.ExpressionBody is { } arrow)
+        {
+            var block = BlockFromExpressionBody(method, arrow, method.SemicolonToken, isVoid);
+            newMethod = newMethod.WithExpressionBody(null).WithSemicolonToken(default)
+                .WithBody(RewriteBodyForTuple(block, outParams, isVoid));
+            return EndHeaderLine(newMethod);
+        }
+
+        return method.Body == null ? newMethod : newMethod.WithBody(RewriteBodyForTuple(method.Body, outParams, isVoid));
+    }
+
+    // '=> expr;' becomes the equivalent block, which then takes the same rewrite as a block body.
+    private static BlockSyntax BlockFromExpressionBody(
+        SyntaxNode declaration, ArrowExpressionClauseSyntax arrow, SyntaxToken semicolon, bool isVoid)
+    {
+        var indent = declaration.GetLeadingTrivia().LastOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia)).ToString();
+        var expression = arrow.Expression.WithoutTrivia();
+        var statement = expression is ThrowExpressionSyntax thrown ? $"throw {thrown.Expression};"
+            : isVoid ? $"{expression};"
+            : $"return {expression};";
+
+        var block = (BlockSyntax)SyntaxFactory.ParseStatement($"{{\n{indent}    {statement}\n{indent}}}");
+        return block
+            .WithLeadingTrivia(SyntaxFactory.Whitespace(indent))
+            .WithTrailingTrivia(semicolon.TrailingTrivia);
+    }
+
+    // The text before '=>' ends in a space, or nothing; the opening brace goes on its own line.
+    private static SyntaxNode EndHeaderLine(SyntaxNode declaration)
+    {
+        var body = declaration.ChildNodes().OfType<BlockSyntax>().Single();
+        var lastHeaderToken = body.OpenBraceToken.GetPreviousToken();
+        var comments = lastHeaderToken.TrailingTrivia.Where(t => !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia));
+        var trailing = SyntaxFactory.TriviaList(comments.SelectMany(c => new[] { SyntaxFactory.Space, c }))
+            .Add(SyntaxFactory.EndOfLine("\n"));
+        return declaration.ReplaceToken(lastHeaderToken, lastHeaderToken.WithTrailingTrivia(trailing));
     }
 
     private static BlockSyntax RewriteBodyForTuple(
@@ -301,7 +367,7 @@ public class OutParamRefactoringEngine
         var newStmts = localDecls.Concat(stmts);
 
         // Only a void method can fall off the end; a non-void one already returns or throws on every path.
-        if (isVoid && stmts.LastOrDefault() is not ReturnStatementSyntax)
+        if (isVoid && stmts.LastOrDefault() is not (ReturnStatementSyntax or ThrowStatementSyntax))
         {
             newStmts = newStmts.Append(SyntaxFactory.ParseStatement($"return ({string.Join(", ", outParamNames)});\n")
                 .WithLeadingTrivia(SyntaxFactory.TriviaList(SyntaxFactory.Whitespace("    "))));

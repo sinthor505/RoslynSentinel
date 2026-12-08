@@ -28,6 +28,7 @@ public class LiteralErrorCodeRatchetTests
     private const string ErrorAssertIsName = "Is";
     private const string ToStringName = "ToString";
     private const string GetValueName = "GetValue";
+    private const string GetStringName = "GetString";
     private const string ErrorCodeOfName = "ErrorCodeOf";
     private const string GetPropertyName = "GetProperty";
     private const string JsonErrorCodeKey = "errorCode";
@@ -64,6 +65,7 @@ public class LiteralErrorCodeRatchetTests
     [TestCase("Assert.That(node[\"errorCode\"]!.GetValue<string>(), Is.EqualTo(\"NotFound\"));")]
     [TestCase("Assert.That(json.GetProperty(\"errorCode\").ToString(), Is.EqualTo(\"NotFound\"));")]
     [TestCase("ErrorAssert.Is(error, \"NotFound\");")]
+    [TestCase("Assert.That(json.GetProperty(\"errorCode\").GetString(), Is.EqualTo(\"NotFound\"));")]
     [TestCase("Assert.That(node[\"errorCode\"]?.GetValue<string>(), Is.EqualTo(\"NotFound\"));")]
     [TestCase("Assert.That(result.ErrorCode?.ToString(), Is.EqualTo(\"NotFound\"));")]
     [TestCase("Assert.That(body[\"errorData\"]?[\"errorCode\"]?.GetValue<string>(), Is.EqualTo(\"NotFound\"));")]
@@ -154,7 +156,7 @@ public class LiteralErrorCodeRatchetTests
         && literal.IsKind(SyntaxKind.StringLiteralExpression)
         && ErrorCodeLiteralPattern.IsMatch(literal.Token.ValueText);
 
-    // Unwraps the null-forgiving operator, conditional access, parentheses, ToString() and GetValue<T>() down to the read.
+    // Unwraps the null-forgiving operator, conditional access, parentheses, ToString(), GetString() and GetValue<T>() down to the read.
     private static bool IsErrorCodeRead(ExpressionSyntax expression) => expression switch
     {
         ParenthesizedExpressionSyntax parenthesized => IsErrorCodeRead(parenthesized.Expression),
@@ -171,7 +173,6 @@ public class LiteralErrorCodeRatchetTests
         _ => false,
     };
 
-    // TODO: GetString() is not unwrapped, so GetProperty("errorCode").GetString() checks are not counted (2 in ErrorPolicySymbolNotFoundPipelineTests.cs).
     private static bool IsUnwrapCall(InvocationExpressionSyntax call)
     {
         var name = call.Expression switch
@@ -180,7 +181,7 @@ public class LiteralErrorCodeRatchetTests
             MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText,
             _ => null,
         };
-        return name == GetValueName || (name == ToStringName && call.ArgumentList.Arguments.Count == 0);
+        return name == GetValueName || (name is ToStringName or GetStringName && call.ArgumentList.Arguments.Count == 0);
     }
 
     private static bool IsErrorCodeOfCall(InvocationExpressionSyntax call) => SimpleName(call.Expression) switch
