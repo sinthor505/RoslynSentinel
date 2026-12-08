@@ -468,6 +468,14 @@ public sealed class ModelAgentRunner
                 _logger.LogWarning(ex, "Turn {Turn}: {Message}; no call was executed, stopping.", turnNumber, ex.Message);
                 break;
             }
+            catch (ResponseIncompleteException ex)
+            {
+                // The client does not retry a status=incomplete response (the same prompt truncates again). Nothing from the turn was recorded or executed.
+                stopReason = AgentStopReason.ResponseIncomplete;
+                transcript.IncompleteReason = ex.Reason;
+                _logger.LogWarning(ex, "Turn {Turn}: the model's response was incomplete (reason={Reason}); no call was executed, stopping.", turnNumber, ex.Reason);
+                break;
+            }
             catch (SamplerMismatchException ex)
             {
                 // The host echoed a different sampler value than the one sent; the run is refused. Nothing from the model was recorded or executed; no retry.

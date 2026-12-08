@@ -16,7 +16,8 @@
     "Exception",
     "StreamTruncated",
     "SamplerMismatch",
-    "ReasoningLoopDetected"
+    "ReasoningLoopDetected",
+    "ResponseIncomplete"
   ],
   "dimensions": [
     {

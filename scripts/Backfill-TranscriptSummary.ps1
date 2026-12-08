@@ -60,7 +60,7 @@ $ErrorActionPreference = 'Stop'
 $StopReasonNames = @(
     'ModelFinished', 'TurnCapExceeded', 'WallClockCapExceeded', 'UnknownToolRequested', 'RepeatedToolFailure',
     'LoopLatchIgnored', 'ContextExhausted', 'StreamRunaway', 'MalformedToolCall', 'RepeatedIdenticalCall', 'TargetReached',
-    'Cancelled', 'Exception', 'StreamTruncated', 'SamplerMismatch', 'ReasoningLoopDetected')
+    'Cancelled', 'Exception', 'StreamTruncated', 'SamplerMismatch', 'ReasoningLoopDetected', 'ResponseIncomplete')
 
 $Invariant = [System.Globalization.CultureInfo]::InvariantCulture
 $JsonObjectType = [System.Text.Json.Nodes.JsonObject]

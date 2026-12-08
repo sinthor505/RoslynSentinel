@@ -227,6 +227,16 @@ public sealed class AgentTranscript
         get; set;
     }
 
+    /// <summary>
+    /// The <c>incomplete_details.reason</c> the host reported ("unknown" when it reported none). Set only when
+    /// <see cref="StopReason"/> is <see cref="AgentStopReason.ResponseIncomplete"/>; otherwise null and omitted from the JSON.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? IncompleteReason
+    {
+        get; set;
+    }
+
     public List<AgentTranscriptTurn> Turns { get; } = [];
 
     /// <summary>
@@ -674,6 +684,14 @@ public enum AgentStopReason
     /// are persisted as numbers in transcript.json, so inserting a member earlier would renumber the stored ones.
     /// </summary>
     ReasoningLoopDetected,
+
+    /// <summary>
+    /// The host reported the response as status=incomplete (cut off, e.g. at the per-turn token cap) and it was not retried;
+    /// nothing from the turn was recorded or executed; not a genuine finish. The host's reason is
+    /// <see cref="AgentTranscript.IncompleteReason"/>. Declared last on purpose: stop reasons are persisted as numbers in
+    /// transcript.json, so inserting a member earlier would renumber the stored ones.
+    /// </summary>
+    ResponseIncomplete,
 }
 
 /// <summary>

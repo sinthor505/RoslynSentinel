@@ -288,6 +288,26 @@ public class RunnerToolHostTests
     }
 
     [Test]
+    public async Task IncompleteResponse_EndsTheRunWithResponseIncompleteAndKeepsTheReason()
+    {
+        var host = new FakeToolHost("Unused", new CallToolResult { Content = [new TextContentBlock { Text = "{\"ok\":true}" }] });
+        var model = new ScriptedModelHandler(ScriptedModelHandler.IncompleteMessageSse("partial", "max_output_tokens"));
+        var runner = NewRunner(model, host);
+
+        var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ResponseIncomplete));
+            Assert.That(result.Converged, Is.False);
+            Assert.That(result.Transcript.StopReason, Is.EqualTo(AgentStopReason.ResponseIncomplete));
+            Assert.That(result.Transcript.IncompleteReason, Is.EqualTo("max_output_tokens"));
+            Assert.That(result.Transcript.Turns, Is.Empty, "the cut-off turn is not recorded");
+            Assert.That(model.Requests, Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
     public async Task CancelledMidTurn_StillWritesTranscriptWithCancelledStopReason()
     {
         using var cancellation = new CancellationTokenSource();

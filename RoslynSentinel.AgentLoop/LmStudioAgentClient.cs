@@ -1250,7 +1250,7 @@ public sealed class StreamPhraseLoopException(string message) : Exception(messag
 /// Thrown when LM Studio reports a response with status=incomplete (for example <c>incomplete_details.reason</c>
 /// <c>max_output_tokens</c>), so the turn was cut off before it finished. Deliberately NOT an
 /// <see cref="InvalidOperationException"/>, so <c>CompleteAsync</c>'s generic retry filter does not retry it: the same
-/// prompt truncates again.
+/// prompt truncates again. <c>ModelAgentRunner</c> ends the run as <see cref="AgentStopReason.ResponseIncomplete"/>.
 /// </summary>
 public sealed class ResponseIncompleteException(string message, string reason) : Exception(message)
 {
