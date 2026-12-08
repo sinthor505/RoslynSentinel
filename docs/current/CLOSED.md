@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Flaky and load-sensitive tests (punchlist #12) - resolved (2026-12-07)
+
+Flaky and load-sensitive tests (2026-12-07) - code done (94a35f39, 22be709f; the warm-up metrics CSV had no marker left after e8a0e6af); remaining: three full runs with 0 failures (git timeouts moved to the concurrent RunTest entry); effort S
+
+Evidence: 94a35f39, 22be709f; full runs with 0 failures at 91e63acc, 2ebc7e31 and f3886ecb; no flaky comment left in the Move test files
+
 ## Build-warning baselines regenerated (punchlist #18) - resolved (2026-12-07)
 
 Build-warning baselines are empty (2026-12-02) - both `docs/known-build-warnings.*.txt` hold only headers while the build reports about 130 warnings; run `scripts/build.ps1 -UpdateBaseline` per flavor and check the parser if still empty; effort S
