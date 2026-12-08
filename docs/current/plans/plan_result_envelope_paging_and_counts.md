@@ -1,6 +1,6 @@
 # Plan: paging and count fields leave the services (result envelope step 6, plan 1 of 2)
 
-**Status:** IN PROGRESS 2026-12-08. Steps 0-4 done (`58b16430`, `a656477b`, `29e8adab`, `d6c01f08`).
+**Status:** IN PROGRESS 2026-12-08. Steps 0-7 done (`58b16430`, `a656477b`, `29e8adab`, `d6c01f08`, `934d8f82`, `744841d9`, `8457e6fd`).
 
 ## Problem
 
@@ -232,6 +232,7 @@ Edit counts are estimates from the anchors.
   and `WireGoldenTests` pass.
 - Defaults: `RenameSymbol` residual mentions are left alone unless they are the JSON key of `ReadEnvelope`.
 - Effort: S
+- Done: `934d8f82`
 
 ### Step 6 - payload `workspaceVersion` copies off the wire
 - Files: `RoslynSentinel.Common/AppliedChangeSummary.cs`, `RoslynSentinel.Common/ApplyChangesResult.cs`,
@@ -251,6 +252,7 @@ Edit counts are estimates from the anchors.
   pass.
 - Defaults: if any of the five types is deserialized from stored JSON and the value is read, stop and RESCOPE.
 - Effort: S
+- Done: `744841d9` (the warmup script was edited, not run).
 
 ### Step 7 - Search text result: summary plus one match list
 - Files: `RoslynSentinel.Common/Data/TextSearchResult.cs`, `RoslynSentinel.Common/Data/TextSearchMatch.cs`,
@@ -292,6 +294,7 @@ Edit counts are estimates from the anchors.
   `EnvelopeLargeResultPagingTests` (:208) uses `successData.summary` as its non-pageable node. An old `TotalRecords`
   assert becomes `Summary.TotalCount`; an old `HasMoreData` assert becomes `Summary.TotalCount > Matches.Count`.
 - Effort: M
+- Done: `8457e6fd`
 
 NEW-DTO: none (`TextSearchResult` members change; `ListSummary` is reused).
 
