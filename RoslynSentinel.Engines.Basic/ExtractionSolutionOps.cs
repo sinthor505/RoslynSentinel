@@ -11,7 +11,6 @@ namespace RoslynSentinel.Engines.Basic;
 internal static class ExtractionSolutionOps
 {
     // General (MCP SDK) attributes always stripped from the Impl; repo-specific names come from the caller's stripAttributes list.
-    // TODO: Impl copy keeps every other using that a stripped attribute (a caller-listed one, say) made unused; only System.ComponentModel is pruned
     internal static readonly IReadOnlySet<string> ToolsOnlyAttributeNames = new HashSet<string> { "McpServerToolType", "McpServerTool", "Description" };
 
     internal static string NewSentinelName(string typeName, IReadOnlySet<string> takenNames)
@@ -108,51 +107,60 @@ internal static class ExtractionSolutionOps
         var eol = allText.Contains("\r\n") ? "\r\n" : allText.Contains('\n') ? "\n" : "\r\n";
         var implClass = StripToolsOnlyAttributes(TrimConstructorTails(TrimToReachable(sentinel, model, rootMethodNames)), stripAttributeNames ?? new HashSet<string>());
         var classText = RetargetSentinelName(implClass, sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd();
-        var fileText = BuildImplFileText(root, sentinel, classText, eol);
-        var added = document.Project.AddDocument(targetClassName + ".cs", SourceText.From(fileText, sourceText.Encoding ?? Encoding.UTF8), document.Folders, path);
-        added = await RemoveUnusedUsingAsync(added, "System.ComponentModel", cancellationToken);
-        return added.Project.Solution;
+        // Usings of the compilation unit and the enclosing namespace, minus global usings.
+        var ns = sentinel.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var usings = root.Usings.Concat(ns?.Usings ?? Enumerable.Empty<UsingDirectiveSyntax>()).Where(u => u.GlobalKeyword.IsKind(SyntaxKind.None)).ToList();
+        Document AddImpl(IReadOnlyList<UsingDirectiveSyntax> kept, string body) =>
+            document.Project.AddDocument(targetClassName + ".cs", SourceText.From(BuildImplFileText(kept, ns, body, eol), sourceText.Encoding ?? Encoding.UTF8), document.Folders, path);
+
+        // Unused usings are found on a probe that names the target class everywhere: the ILogger<Source> the real file keeps
+        // does not bind while the source class carries the sentinel name.
+        var probe = AddImpl(usings, implClass.ToFullString().Replace(sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd());
+        var unused = await FindUnusedUsingPositionsAsync(probe, cancellationToken);
+        return AddImpl(usings.Where((_, i) => !unused.Contains(i)).ToList(), classText).Project.Solution;
     }
 
-    // Removes the plain top-level 'using <namespaceName>;' when no name in the document (documentation-comment crefs included) binds to a symbol of that namespace.
-    // The stripped [Description] was usually the only use of System.ComponentModel; other usings stay as they are.
-    private static async Task<Document> RemoveUnusedUsingAsync(Document document, string namespaceName, CancellationToken cancellationToken)
+    // Positions (in the compilation unit's using list) of the plain namespace usings the document does not need. Static and alias usings are never reported.
+    // Nothing is reported when the document has compile errors (a name that fails to bind makes its using look unused) or holds inactive #if code (which may need the using in another configuration).
+    private static async Task<IReadOnlySet<int>> FindUnusedUsingPositionsAsync(Document document, CancellationToken cancellationToken)
     {
-        if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root)
+        var none = new HashSet<int>();
+        if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root
+            || await document.GetSemanticModelAsync(cancellationToken) is not { } model
+            || root.DescendantTrivia().Any(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
         {
-            return document;
+            return none;
         }
 
-        var directive = root.Usings.FirstOrDefault(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None) && u.GlobalKeyword.IsKind(SyntaxKind.None) && u.Name?.ToString() == namespaceName);
-        if (directive is null || await document.GetSemanticModelAsync(cancellationToken) is not { } model)
+        var diagnostics = model.GetDiagnostics(cancellationToken: cancellationToken);
+        if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
         {
-            return document;
+            return none;
         }
 
-        var used = root.DescendantNodes(descendIntoTrivia: true).OfType<SimpleNameSyntax>()
-            .Where(name => !name.Ancestors().OfType<UsingDirectiveSyntax>().Any())
-            .Any(name =>
+        // CS8019 ignores documentation-comment crefs unless the project generates documentation, so those namespaces are collected here.
+        var crefNamespaces = root.DescendantNodes(descendIntoTrivia: true).OfType<CrefSyntax>()
+            .SelectMany(cref => cref.DescendantNodesAndSelf().OfType<SimpleNameSyntax>())
+            .SelectMany(name =>
             {
                 var info = model.GetSymbolInfo(name, cancellationToken);
-                return (info.Symbol is { } single ? [single] : info.CandidateSymbols).Any(symbol => symbol.ContainingNamespace?.ToDisplayString() == namespaceName);
-            });
-        if (used)
-        {
-            return document;
-        }
+                return info.Symbol is { } single ? [single] : info.CandidateSymbols;
+            })
+            .Select(symbol => symbol.ContainingNamespace?.ToDisplayString())
+            .ToHashSet();
 
-        var newRoot = root.RemoveNode(directive, SyntaxRemoveOptions.KeepNoTrivia) ?? root;
-        if (newRoot.Usings.Count == 0)
-        {
-            // The blank line that separated the usings from the namespace would now start the file.
-            var first = newRoot.GetFirstToken();
-            if (first.LeadingTrivia.All(t => t.IsKind(SyntaxKind.WhitespaceTrivia) || t.IsKind(SyntaxKind.EndOfLineTrivia)))
+        var unusedStarts = diagnostics.Where(d => d.Id == "CS8019").Select(d => d.Location.SourceSpan.Start).ToHashSet();
+        return Enumerable.Range(0, root.Usings.Count)
+            .Where(i =>
             {
-                newRoot = newRoot.ReplaceToken(first, first.WithLeadingTrivia(default(SyntaxTriviaList)));
-            }
-        }
-
-        return document.WithSyntaxRoot(newRoot);
+                var directive = root.Usings[i];
+                return directive.Alias is null
+                    && directive.StaticKeyword.IsKind(SyntaxKind.None)
+                    && unusedStarts.Contains(directive.SpanStart)
+                    && directive.Name is { } name
+                    && !crefNamespaces.Contains(model.GetSymbolInfo(name, cancellationToken).Symbol?.ToDisplayString());
+            })
+            .ToHashSet();
     }
 
     /// <summary>
@@ -214,11 +222,9 @@ internal static class ExtractionSolutionOps
         return false;
     }
 
-    // Usings (compilation unit and enclosing namespace, minus global usings), then the sentinel's namespace in the same form, then the class.
-    private static string BuildImplFileText(CompilationUnitSyntax root, ClassDeclarationSyntax sentinel, string classText, string eol)
+    // The usings, then the sentinel's namespace in the same form, then the class.
+    private static string BuildImplFileText(IReadOnlyList<UsingDirectiveSyntax> usings, BaseNamespaceDeclarationSyntax? ns, string classText, string eol)
     {
-        var ns = sentinel.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
-        var usings = root.Usings.Concat(ns?.Usings ?? Enumerable.Empty<UsingDirectiveSyntax>()).Where(u => u.GlobalKeyword.IsKind(SyntaxKind.None)).ToList();
         var sb = new StringBuilder();
         foreach (var u in usings)
         {

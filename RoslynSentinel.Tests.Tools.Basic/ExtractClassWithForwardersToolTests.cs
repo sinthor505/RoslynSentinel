@@ -174,6 +174,76 @@ public sealed class ExtractClassWithForwardersToolTests
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A gate failure must not write the source.");
     }
 
+    [Test]
+    public async Task Tool_ImplFile_KeepsOnlyUsingsItNeeds()
+    {
+        // The IBox<Tool> parameter is the ILogger<Source> shape; Queries is used only through query syntax and Docs only by a cref.
+        const string source = """
+            using System.Globalization;
+            using System.Text;
+            using Docs;
+            using Queries;
+
+            namespace N;
+
+            public class Tool
+            {
+                private readonly IBox<Tool> _box;
+
+                public Tool(IBox<Tool> box)
+                {
+                    _box = box;
+                }
+
+                /// <summary>See <see cref="DocOnly"/>.</summary>
+                public string Valid()
+                {
+                    var doubled = from n in new Numbers() select n * 2;
+                    return new StringBuilder().Append(doubled).Append(_box).ToString();
+                }
+
+                public string Other() => CultureInfo.InvariantCulture.Name;
+            }
+            """;
+        const string support = """
+            namespace N
+            {
+                public class Numbers { }
+
+                public interface IBox<T> { }
+            }
+
+            namespace Queries
+            {
+                public static class NumberQueries
+                {
+                    public static int Select(this N.Numbers source, System.Func<int, int> selector) => selector(1);
+                }
+            }
+
+            namespace Docs
+            {
+                public class DocOnly { }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create(("Tool.cs", source), ("Support.cs", support));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl");
+
+        Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
+        var impl = workspace.ReadText("ToolImpl.cs");
+        Assert.That(impl, Does.Not.Contain("using System.Globalization;"), "Only the member left in the source used this using.");
+        Assert.That(impl, Does.Contain("using System.Text;"));
+        Assert.That(impl, Does.Contain("using Queries;"), "Query syntax binds to the extension method of this namespace.");
+        Assert.That(impl, Does.Contain("using Docs;"), "The doc-comment cref needs this using.");
+        Assert.That(workspace.ReadText("Tool.cs"), Does.Contain("using System.Globalization;"), "The source keeps its usings.");
+
+        var compilation = await workspace.Manager.CurrentSolution!.Projects.Single().GetCompilationAsync();
+        var errors = compilation!.GetDiagnostics().Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ToList();
+        Assert.That(errors, Is.Empty);
+    }
+
     private static bool DocumentExists(InMemoryWorkspace workspace, string relativePath)
     {
         var solution = workspace.Manager.CurrentSolution ?? throw new InvalidOperationException("No solution.");
