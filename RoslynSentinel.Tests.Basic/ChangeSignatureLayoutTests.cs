@@ -700,8 +700,8 @@ public class ChangeSignatureLayoutTests
         Assert.That(result.Error, Is.Null, result.Error);
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["Widget.cs"];
-        // The multi-line call has one argument, so there is no separator layout to copy: the added argument shares its line.
-        Assert.That(after, Is.EqualTo(Source("string? hint, string name", "null, ", ["        null, \"c\");"])), "Only the declaration and the three constructor calls change");
+        // The multi-line call has one argument, so there is no separator layout to copy: the added argument goes on its own line.
+        Assert.That(after, Is.EqualTo(Source("string? hint, string name", "null, ", ["        null,", "        \"c\");"])), "Only the declaration and the three constructor calls change");
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
     }

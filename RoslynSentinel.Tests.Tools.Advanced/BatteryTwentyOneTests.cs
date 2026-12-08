@@ -345,10 +345,10 @@ public class Worker
     [Category("SyntaxUpgradeEngine")] // sentinel:auto-category
     public async Task CleanupImplicitSpans_ValidFile_ReturnsSource()
     {
-        SetSource("public class C { public int M(byte[] data) => data.AsSpan().Length; }", "Test.cs");
+        SetSource("using System; public class C { static void N(ReadOnlySpan<byte> s) { } public void M(byte[] data) => N(data.AsSpan()); }", "Test.cs");
         var result = await _syntaxUpgradeEngine.CleanupImplicitSpansAsync("Test.cs");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
-        Assert.That(result.UpdatedText, Does.Contain("=> data.Length;"));
+        Assert.That(result.UpdatedText, Does.Contain("=> N(data);"));
     }
 
     [Test]
