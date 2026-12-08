@@ -506,7 +506,7 @@ possible. As a result this is no longer the hardest scenario in the set; grade i
   `RefactoringEngine.NormalizeSummaryText`, which strips any pre-existing `///` line-prefixes and
   redundant `<summary>`/`</summary>` wrapper tags from `summaryText` before re-wrapping exactly
   once — tolerant of plain prose, a full `/// <summary>...` block (single- or multi-line), or bare
-  `<summary>...</summary>` without `///` prefixes. See `RoslynSentinel.Tests.Basic/CodeEditingTests.cs`
+  `<summary>...</summary>` without `///` prefixes. See `RoslynSentinel.Tests.Engines.Basic/CodeEditingTests.cs`
   for the 3 regression cases.
 - **(2026-08-19) `ReplaceMember`/`RemoveMember`/`ChangeAccessibility`/`ModifyBaseType`/
   `ModifyAttribute`/`ModifyModifier`/`AddSummaryComment`/`ModifyEnum`/`AddMember`-family/

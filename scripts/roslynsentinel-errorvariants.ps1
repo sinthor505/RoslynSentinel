@@ -7,7 +7,7 @@
 .DESCRIPTION
     Front door for ErrorVariantReplayTests.ReplayVariants_SamplesAndClassifies ([Explicit]). It maps its parameters to the
     VARIANT_* and ROSLYNSENTINEL_LLM_* environment variables, builds and tests ONLY RoslynSentinel.Tests.ModelEval.Live and its references (the replay
-    itself starts no MCP server and no fixture),and archives the run folder to <scratch>\ModelTestingResults\<host-suffix>\ReplayVariants_SamplesAndClassifies\<timestamp>\ (<scratch> is ROSLYNSENTINEL_SCRATCH_ROOT when set, else <parent of the repo>\RoslynSentinel-ScratchDir; ROSLYNSENTINEL_RESULTS_ROOT overrides the results folder)
+    itself starts no MCP server and no fixture), and archives the run folder to <scratch>\ModelTestingResults\<host-suffix>\ReplayVariants_SamplesAndClassifies\<timestamp>\ (<scratch> is ROSLYNSENTINEL_SCRATCH_ROOT when set, else <parent of the repo>\RoslynSentinel-ScratchDir; ROSLYNSENTINEL_RESULTS_ROOT overrides the results folder)
     (the test's own archiver does it; this script copies the run if that did not happen). The result is variants.csv in that folder,
     one row per sample, plus a transcript.json per sample.
 
@@ -32,7 +32,7 @@
 
 .PARAMETER Variants
     VARIANT_FILES. Variant ids as <errorCode>/<id> (for example FileNotFound/armE), <errorCode>/* for every variant of the folder,
-    or a bare id that exists in exactly one errorCode folder. The variant files are RoslynSentinel.Tests.ErrorVariants\ErrorVariants\<errorCode>\<id>.md.
+    or a bare id that exists in exactly one errorCode folder. The variant files are RoslynSentinel.Tests.ModelEval.ErrorVariants\ErrorVariants\<errorCode>\<id>.md.
 
 .PARAMETER Samples
     VARIANT_SAMPLES: samples per source x variant (default 3).

@@ -258,6 +258,7 @@ public class WorkspaceTools
     public Task<SentinelCallToolResult<object>> RunTestTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("solution (default) runs every test project one after another; project runs only the project named in scopeName; file is not supported.")] ToolScope scope = ToolScope.solution,
+        // TODO: the example names a project that does not exist (it is Tests.Engines.Basic); changing it moves tool-surface goldens.
         [Description("Project name (for example RoslynSentinel.Tests.Basic) when scope=project; not a parameter called projectName.")] string? scopeName = null,
         [Description("Passed to `dotnet test --filter`. With scope=solution it still builds every test project (about 1.5 minutes); prefer scope=project with scopeName.")] string? filter = null,
         [Description(ToolParams.RunTestSuite)] TestSuite suite = TestSuite.fast,

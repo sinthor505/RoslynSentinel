@@ -46,7 +46,7 @@
     Default when the worktree has to be created: HEAD of the main repo.
 
 .PARAMETER Projects
-    Test project names (e.g. RoslynSentinel.Tests.Basic). Default: every RoslynSentinel.Tests*
+    Test project names (e.g. RoslynSentinel.Tests.Engines.Basic). Default: every RoslynSentinel.Tests*
     project except Support libraries and *.Live projects (live fixtures need a model host).
 
 .PARAMETER Filter
@@ -89,7 +89,7 @@
     Reuse the worktree's existing build (only valid when -Ref did not move it).
 
 .EXAMPLE
-    pwsh -File scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref HEAD -Projects RoslynSentinel.Tests.Basic,RoslynSentinel.Tests.Tools.Basic
+    pwsh -File scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref HEAD -Projects RoslynSentinel.Tests.Engines.Basic,RoslynSentinel.Tests.Tools.Basic
 
 .EXAMPLE
     pwsh -File scripts/Invoke-WorktreeTests.ps1 -RepoPath c:\tmp\rs-testtree-debug -Ref 3e4ed6fa -Filter "FullyQualifiedName~FoldPending"

@@ -8,12 +8,12 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/Tests/">
-    <Project Path="RoslynSentinel.Tests.Advanced/RoslynSentinel.Tests.Engines.Advanced.csproj" Id="30334fc9-1993-4d32-9115-e72b5f26e864" />
+    <Project Path="RoslynSentinel.Tests.Engines.Advanced/RoslynSentinel.Tests.Engines.Advanced.csproj" Id="30334fc9-1993-4d32-9115-e72b5f26e864" />
     <Project Path="RoslynSentinel.Tests.Asyncify/RoslynSentinel.Tests.Asyncify.csproj" Id="1a7f4726-11b3-476a-9d7a-13b2f14af9f2" />
-    <Project Path="RoslynSentinel.Tests.Basic/RoslynSentinel.Tests.Engines.Basic.csproj" Id="aa71cbde-35e3-4017-a013-e138d8e34060" />
+    <Project Path="RoslynSentinel.Tests.Engines.Basic/RoslynSentinel.Tests.Engines.Basic.csproj" Id="aa71cbde-35e3-4017-a013-e138d8e34060" />
     <Project Path="RoslynSentinel.Tests.Battery.Advanced/RoslynSentinel.Tests.Battery.Advanced.csproj" Id="c93d3df2-fee0-41b9-b761-4767d3f0d9b7" />
     <Project Path="RoslynSentinel.Tests.Battery.Basic/RoslynSentinel.Tests.Battery.Basic.csproj" Id="8fa03b73-e6ef-4735-9e85-b30e4ff74c39" />
-    <Project Path="RoslynSentinel.Tests.ErrorVariants/RoslynSentinel.Tests.ErrorVariants.csproj" />
+    <Project Path="RoslynSentinel.Tests.ModelEval.ErrorVariants/RoslynSentinel.Tests.ModelEval.ErrorVariants.csproj" />
     <Project Path="RoslynSentinel.Tests.Git.ProcessState/RoslynSentinel.Tests.Git.ProcessState.csproj" />
     <Project Path="RoslynSentinel.Tests.Git/RoslynSentinel.Tests.Git.csproj" />
     <Project Path="RoslynSentinel.Tests.Harness/RoslynSentinel.Tests.Harness.csproj" />
@@ -23,7 +23,7 @@
     <Project Path="RoslynSentinel.Tests.Support.Advanced/RoslynSentinel.Tests.Support.Advanced.csproj" />
     <Project Path="RoslynSentinel.Tests.Support.Basic/RoslynSentinel.Tests.Support.Basic.csproj" />
     <Project Path="RoslynSentinel.Tests.Tools.Advanced/RoslynSentinel.Tests.Tools.Advanced.csproj" Id="ed3f9a42-a43e-4b99-ac8e-6f3bfedf95de" />
-    <Project Path="RoslynSentinel.Tests.Tools.Basic.BuildRunTestTests/RoslynSentinel.Tests.Tools.Basic.BuildRunTest.csproj" Id="6369313c-ab7d-4ae2-a56b-baec78fce5a9">
+    <Project Path="RoslynSentinel.Tests.Tools.Basic.BuildRunTest/RoslynSentinel.Tests.Tools.Basic.BuildRunTest.csproj" Id="6369313c-ab7d-4ae2-a56b-baec78fce5a9">
       <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
     </Project>
     <Project Path="RoslynSentinel.Tests.Tools.Basic/RoslynSentinel.Tests.Tools.Basic.csproj" Id="e7916837-b4e5-4649-9e47-9c9fd690e231" />

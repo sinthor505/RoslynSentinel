@@ -32,7 +32,7 @@ public class TestPlacementRatchetTests
 
     private static readonly string[] ScannedProjects =
     {
-        "RoslynSentinel.Tests.Advanced",
+        "RoslynSentinel.Tests.Engines.Advanced",
         "RoslynSentinel.Tests.Tools.Advanced",
         "RoslynSentinel.Tests.Battery.Advanced",
         "RoslynSentinel.Tests.Asyncify",

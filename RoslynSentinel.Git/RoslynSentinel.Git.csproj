@@ -22,9 +22,7 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="RoslynSentinel.Engines.Basic" />
 		<InternalsVisibleTo Include="RoslynSentinel.Tools.Basic" />
-		<InternalsVisibleTo Include="RoslynSentinel.Tests" />
-		<InternalsVisibleTo Include="RoslynSentinel.Tests.Basic" />
-		<InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
+		<InternalsVisibleTo Include="RoslynSentinel.Tests" />		<InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
 		<InternalsVisibleTo Include="RoslynSentinel.Tests.Git" />
 		<InternalsVisibleTo Include="RoslynSentinel.Tests.Git.ProcessState" />
 		<InternalsVisibleTo Include="RoslynSentinel.Tests.Server" />

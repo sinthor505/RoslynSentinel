@@ -43,7 +43,7 @@
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Server.Advanced\RoslynSentinel.Server.Advanced.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tests\RoslynSentinel.Tests.csproj" />
-    <ProjectReference Include="..\RoslynSentinel.Tests.ErrorVariants\RoslynSentinel.Tests.ErrorVariants.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Tests.ModelEval.ErrorVariants\RoslynSentinel.Tests.ModelEval.ErrorVariants.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tests.Harness\RoslynSentinel.Tests.Harness.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Tests.ModelEval\RoslynSentinel.Tests.ModelEval.csproj" />
   </ItemGroup>

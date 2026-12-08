@@ -31,8 +31,8 @@ publish/
 !RoslynSentinel.Tests.ModelEval/SiteSidecars/*.json
 
 # Real recorded transcripts the error-variant replay tests load (plan_error_variant_replay steps 5-6); tracked so a clean clone can run them.
-!RoslynSentinel.Tests.ErrorVariants/TestData/
-!RoslynSentinel.Tests.ErrorVariants/TestData/*.json
+!RoslynSentinel.Tests.ModelEval.ErrorVariants/TestData/
+!RoslynSentinel.Tests.ModelEval.ErrorVariants/TestData/*.json
 
 # Tool-surface parity goldens (plan_tool_surface_controller_stage_f steps 3a-4): per-case name/hash lists plus a hash -> JSON _catalog.json; tracked so a pinned -Ref run compares against them.
 !RoslynSentinel.Tests.Harness/ToolSurfaceGolden/

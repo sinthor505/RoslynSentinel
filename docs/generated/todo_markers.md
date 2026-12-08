@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-150 markers in 104 files. Links are relative to this file.
+151 markers in 105 files. Links are relative to this file.
 
 ## RoslynSentinel.AgentLoop/LmStudioAgentClient.cs (1)
 
@@ -315,29 +315,13 @@
 
 - [615](../../RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs#L615) `// TODO: scope test: add a nonexistent projectName case once the tool's unknown-project behaviour is pinned`
 
-## RoslynSentinel.Tests.Basic/FirstMatchRatchetTests.cs (1)
+## RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs (1)
 
-- [150](../../RoslynSentinel.Tests.Basic/FirstMatchRatchetTests.cs#L150) `// TODO: triage: unclassified first-match pick. Each entry needs a read of the site to decide between routing it`
+- [150](../../RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs#L150) `// TODO: triage: unclassified first-match pick. Each entry needs a read of the site to decide between routing it`
 
-## RoslynSentinel.Tests.Basic/OperationOutcomeRoutingTests.cs (1)
+## RoslynSentinel.Tests.Engines.Basic/OperationOutcomeRoutingTests.cs (1)
 
-- [83](../../RoslynSentinel.Tests.Basic/OperationOutcomeRoutingTests.cs#L83) `// TODO: alreadySatisfiedItem is built but never passed to FromCounts`
-
-## RoslynSentinel.Tests.ErrorVariants/ErrorVariantLoader.cs (1)
-
-- [77](../../RoslynSentinel.Tests.ErrorVariants/ErrorVariantLoader.cs#L77) `// TODO: unify with ErrorPolicyDocument.ContentHash`
-
-## RoslynSentinel.Tests.ErrorVariants/ErrorVariantReplay.cs (1)
-
-- [367](../../RoslynSentinel.Tests.ErrorVariants/ErrorVariantReplay.cs#L367) `// TODO: couples to the error text ModelAgentRunner.ExecuteToolCallAsync writes for malformed arguments; expose it as a constant there if it ever changes.`
-
-## RoslynSentinel.Tests.ErrorVariants/NextTurnDecision.cs (1)
-
-- [144](../../RoslynSentinel.Tests.ErrorVariants/NextTurnDecision.cs#L144) `// TODO: unify with ModelEval StopAbsenceDetector`
-
-## RoslynSentinel.Tests.ErrorVariants/ResultOverride.cs (1)
-
-- [223](../../RoslynSentinel.Tests.ErrorVariants/ResultOverride.cs#L223) `// TODO: statusMessage targets (plan Step 5): variants only target errorData.message of isError envelopes`
+- [83](../../RoslynSentinel.Tests.Engines.Basic/OperationOutcomeRoutingTests.cs#L83) `// TODO: alreadySatisfiedItem is built but never passed to FromCounts`
 
 ## RoslynSentinel.Tests.Git/GitToolsSmokeTests.cs (2)
 
@@ -356,6 +340,22 @@
 ## RoslynSentinel.Tests.Harness/TranscriptResume.cs (1)
 
 - [130](../../RoslynSentinel.Tests.Harness/TranscriptResume.cs#L130) `// TODO: a field this survey missed will show up as drift on every sample; when that happens, add its key to this list (or, if it sits inside a string, a narrow regex in NormalizeResultText).`
+
+## RoslynSentinel.Tests.ModelEval.ErrorVariants/ErrorVariantLoader.cs (1)
+
+- [77](../../RoslynSentinel.Tests.ModelEval.ErrorVariants/ErrorVariantLoader.cs#L77) `// TODO: unify with ErrorPolicyDocument.ContentHash`
+
+## RoslynSentinel.Tests.ModelEval.ErrorVariants/ErrorVariantReplay.cs (1)
+
+- [367](../../RoslynSentinel.Tests.ModelEval.ErrorVariants/ErrorVariantReplay.cs#L367) `// TODO: couples to the error text ModelAgentRunner.ExecuteToolCallAsync writes for malformed arguments; expose it as a constant there if it ever changes.`
+
+## RoslynSentinel.Tests.ModelEval.ErrorVariants/NextTurnDecision.cs (1)
+
+- [144](../../RoslynSentinel.Tests.ModelEval.ErrorVariants/NextTurnDecision.cs#L144) `// TODO: unify with ModelEval StopAbsenceDetector`
+
+## RoslynSentinel.Tests.ModelEval.ErrorVariants/ResultOverride.cs (1)
+
+- [223](../../RoslynSentinel.Tests.ModelEval.ErrorVariants/ResultOverride.cs#L223) `// TODO: statusMessage targets (plan Step 5): variants only target errorData.message of isError envelopes`
 
 ## RoslynSentinel.Tests.ModelEval.Live/ShippingKindReplayTests.cs (2)
 
@@ -378,13 +378,13 @@
 
 - [15](../../RoslynSentinel.Tests.ModelEval/ModelTestingResultsArchiver.cs#L15) `// TODO: move with ModelTestingResultsArchiverTests and RewriteBodyArchivedOutcome* to Tests.Harness: needs this type public (about 15 live fixtures use it) and an [assembly: RewriteBodyArchivedOutcome] line in both assemblies (TODO.md "remaining model-free Tests.ModelEval fixtures")`
 
-## RoslynSentinel.Tests.Tools.Basic.BuildRunTestTests/BuildCascadeFixtureTests.cs (1)
+## RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildCascadeFixtureTests.cs (1)
 
-- [25](../../RoslynSentinel.Tests.Tools.Basic.BuildRunTestTests/BuildCascadeFixtureTests.cs#L25) `// TODO: hit the 5-minute full-build timeout on a full solution test run (2026-11-09, other sessions building); passes when run alone.`
+- [25](../../RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildCascadeFixtureTests.cs#L25) `// TODO: hit the 5-minute full-build timeout on a full solution test run (2026-11-09, other sessions building); passes when run alone.`
 
-## RoslynSentinel.Tests.Tools.Basic.BuildRunTestTests/BuildEngineTests.cs (1)
+## RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildEngineTests.cs (1)
 
-- [70](../../RoslynSentinel.Tests.Tools.Basic.BuildRunTestTests/BuildEngineTests.cs#L70) `// TODO: hit the 5-minute full-build timeout on a full solution test run (2026-11-09, other sessions building); passes when run alone.`
+- [70](../../RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildEngineTests.cs#L70) `// TODO: hit the 5-minute full-build timeout on a full solution test run (2026-11-09, other sessions building); passes when run alone.`
 
 ## RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs (5)
 
@@ -425,6 +425,10 @@
 ## RoslynSentinel.Tools.Basic/EditSnippetsTools.cs (1)
 
 - [22](../../RoslynSentinel.Tools.Basic/EditSnippetsTools.cs#L22) `// TODO: remove EditSnippets or replace ReplaceSnippet after the A/B decision`
+
+## RoslynSentinel.Tools.Basic/WorkspaceTools.cs (1)
+
+- [261](../../RoslynSentinel.Tools.Basic/WorkspaceTools.cs#L261) `// TODO: the example names a project that does not exist (it is Tests.Engines.Basic); changing it moves tool-surface goldens.`
 
 ## scripts/Backfill-TranscriptSummary.ps1 (1)
 

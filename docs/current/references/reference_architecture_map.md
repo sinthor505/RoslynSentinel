@@ -32,8 +32,8 @@ below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 
 Sibling projects cannot see each other (`Tools.Advanced` cannot reach `Tools.Basic`; `Engines.Basic`
 cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced builds on Basic, it is
-not a fork. Tests: `Tests`, `Tests.Basic/Advanced`, `Tests.Tools.Basic/Advanced`, `Tests.Server`,
-`Tests.Battery.Basic/Advanced`, `Tests.ModelEval` (scenarios, graders, offline tests), `Tests.ErrorVariants`
+not a fork. Tests: `Tests`, `Tests.Engines.Basic/Advanced`, `Tests.Tools.Basic/Advanced`, `Tests.Server`,
+`Tests.Battery.Basic/Advanced`, `Tests.ModelEval` (scenarios, graders, offline tests), `Tests.ModelEval.ErrorVariants`
 (error-variant replay pipeline), `Tests.ModelEval.Live` (every live-model fixture; excluded from the default
 `Invoke-WorktreeTests.ps1` run), `Tests.Harness` (model-free harness tests: SubAgent tool, PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,
 namespace `RoslynSentinel.Tests.Tools.Basic` kept), `Tests.Git.ProcessState` (the Git fixtures that mutate
@@ -218,14 +218,14 @@ retry, optional rollback, in-memory resync) is in `docs/current/references/refer
 file to that EOL (`EolWritePolicy`, `ComputeEolPrePass`) and refuses only if the final bytes are not uniform. Engines get the same value
 from `IEolResolver.ResolveEol` / `ResolveEolAsync` (implemented by the workspace manager; `IWorkspaceMutator` and `IWorkspaceReader` extend
 it) and pass it as `eol`; they never detect it from the source file. `EolFileWriter` covers the two workspace writes outside the chokepoint.
-Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatchetTests` (all `Tests.Basic`).
+Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatchetTests` (all `Tests.Engines.Basic`).
 
 Most tools reach it through the injected `Common/ValidateAndApplyService.ValidateAndApplyAsync` (compile validation via
 `ValidationEngine`, collateral-change check, dry-run) rather than calling it raw. Direct callers as of 2026-10-04:
 `WholeFileWriteService`, `WorkspaceFileEditService`, `WorkspaceProjectManagementService`, `MsToolAugmentEngine`,
 `AsyncBatchEngine`, `AsyncifyTools`, `CommentingTools`. Find the current set with
 `FindReferences(symbolName: ApplyProposedChangesAsync, kind: callers)`.
-Nothing compiler-enforced stops a new `File.WriteAllText`, but `Tests.Basic/BareFileWriteRatchetTests.cs` fails one in production code
+Nothing compiler-enforced stops a new `File.WriteAllText`, but `Tests.Engines.Basic/BareFileWriteRatchetTests.cs` fails one in production code
 outside `FileIoHelper` (allowlist of non-workspace writes); `WriteChokepointGuardrailTests.cs` and `EolChokepointConversionTests.cs`
 cover EOL/line-count behaviour of the shared path.
 

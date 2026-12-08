@@ -142,7 +142,7 @@ applies the same `EolWritePolicy` and keeps an on-disk UTF-8 BOM, and `Normalize
 `MsToolAugmentEngine.FormatDocumentSafeAsync` (no-solution fallback), `ProjectStructureEngine.CreateProjectAsync` (`dotnet new` template files)
 and the `DocumentationService` `.md`/`.json`/`.yaml` writes.
 
-**Ratchets** (all in `Tests.Basic`, counts may only shrink):
+**Ratchets** (all in `Tests.Engines.Basic`, counts may only shrink):
 
 - `BareFileWriteRatchetTests`: fails on `File.WriteAll*/AppendAll*/Create/CreateText/Copy` in any production project outside `Common/Paths/FileIoHelper.cs`,
   with an allowlist of non-workspace writes keyed `<file>::<member>` plus a reason. Route a new workspace write through the chokepoint or `EolFileWriter`.
@@ -205,7 +205,7 @@ was never marked. The shared `ValidateAndApplyHelper` was extracted in commit `c
 
 Adding a tool or engine that persists a source edit: build the `Dictionary<FilePathWrapper,string>` of new contents and call
 `ValidateAndApplyService.ValidateAndApplyAsync` (preferred; take the service by constructor injection) or `ApplyProposedChangesAsync` directly. Never call `File.WriteAllText*`
-on workspace source. `Tests.Basic/WriteChokepointGuardrailTests.cs` and `EolChokepointConversionTests.cs` cover EOL conversion and line-count
+on workspace source. `Tests.Engines.Basic/WriteChokepointGuardrailTests.cs` and `EolChokepointConversionTests.cs` cover EOL conversion and line-count
 reporting of the shared path; `BareFileWriteRatchetTests` fails a new bare `File.Write*` in production code (see "EOL policy" above).
 
 ## Gotchas

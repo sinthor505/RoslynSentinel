@@ -117,7 +117,7 @@ you last read it"). A target with no entry is allowed.
 
 - The helper's default deviates on purpose from the chokepoint's default-`None` pattern (a code comment says
   so). A `dryRun` returns before the chokepoint and is never stale-checked.
-- Ratchet: `StaleReadPolicyRatchetTests` (`Tests.Basic`) is a syntax scan of the production projects outside
+- Ratchet: `StaleReadPolicyRatchetTests` (`Tests.Engines.Basic`) is a syntax scan of the production projects outside
   `Common`: every `ApplyProposedChangesAsync(` invocation must name a `staleReadPolicy:` argument or be
   allowlisted as `<file>::<member>` with a reason (today only `WorkspaceFileEditService::UndoChange` and
   `::CreateFile`); a second test fails when an allowlist key no longer matches, so the list only shrinks. It

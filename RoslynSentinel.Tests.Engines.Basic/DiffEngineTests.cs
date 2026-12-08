@@ -390,7 +390,7 @@ public class DiffEngineTests
                  + "an implicit blank context line) desynchronizes the anchor search from the declared "
                  + "line number and produces a spurious 'content not found nearby' failure even though "
                  + "the content is exactly where declared - this reproduces a real failure hit live "
-                 + "against RoslynSentinel.Tests.Advanced/BugFixTests.cs (see docs/TODO.md).")]
+                 + "against RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs (see docs/TODO.md).")]
     public void ApplyDiff_HunkWithUnmarkedBlankContextLine_StillAnchorsCorrectly()
     {
         var nl = Environment.NewLine;
