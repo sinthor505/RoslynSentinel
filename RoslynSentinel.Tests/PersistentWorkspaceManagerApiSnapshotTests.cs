@@ -51,6 +51,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "IsBlocked", "System.Boolean", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String&"),
         new("Method", "IsSessionHalted", "System.Boolean", ""),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.Threading.CancellationToken"),
+        new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, RoslynSentinel.Common.WorkspaceReloadTriggerKind, System.Threading.Tasks.Task, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, RoslynSentinel.Common.WorkspaceReloadTriggerKind, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.Threading.CancellationToken"),
