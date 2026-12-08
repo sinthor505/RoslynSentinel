@@ -1,2 +1,2 @@
-isError=true
-{"isError":true,"errorData":{"errorCode":"NotFound","message":"Your tool call was well-formed, but symbol `NoSuchType` does not exist in the solution. Searched 1 project(s), test projects included (symbol kind: any); no symbol in the solution has a similar name."},"findings":[],"hasMoreData":false,"workspaceVersion":0}
+isError=null
+{"isError":false,"successData":[],"findings":[],"hints":[{"kind":"Caveat","text":"Your tool call was well-formed, but symbol `NoSuchType` does not exist in the solution. Searched 1 project(s), test projects included (symbol kind: any); no symbol in the solution has a similar name."}],"totalRecords":0,"hasMoreData":false,"workspaceVersion":0}

@@ -244,7 +244,8 @@ public class WorkspaceReadNavigationTools
             searchResult = searchResult with { StatusMessage = string.IsNullOrEmpty(searchResult.StatusMessage) ? symbolKindNote : searchResult.StatusMessage + " " + symbolKindNote };
         }
 
-        return _service.AddZeroHitEvidence(mode, query, searchResult);
+        // LocateSymbol (symbol mode) adds the zero-hit notes itself, so they are not added a second time here.
+        return mode == SearchMode.symbol ? searchResult : _service.AddZeroHitEvidence(mode, query, searchResult);
     }
 
     /// <summary>

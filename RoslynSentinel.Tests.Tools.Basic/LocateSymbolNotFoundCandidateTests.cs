@@ -49,14 +49,22 @@ public class LocateSymbolNotFoundCandidateTests
     private Task<SentinelCallToolResult<object>> SearchSymbolAsync(string query, bool exactMatch = true) =>
         _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: query, exactMatch: exactMatch, includeTests: true);
 
+    // A symbol search that matched nothing succeeds with no rows; the not-found guidance is its one Caveat hint.
+    private static string GuidanceOf(SentinelCallToolResult<object> result)
+    {
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(result.Hints, Has.Exactly(1).Items);
+        Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
+        return result.Hints[0].Text;
+    }
+
     [Test]
     public async Task Search_MisspeltMethod_NamesCandidateWithPrefilledSearchCall()
     {
         var result = await SearchSymbolAsync("CalcDsc");
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        var message = result.ErrorData?.Message;
+        var message = GuidanceOf(result);
         Assert.That(message, Does.Contain("CalcDisc"), "the similar declared method is named");
         Assert.That(message, Does.Contain(OrderPricingFixture.FileName), "the candidate's declaring file is named");
         Assert.That(message, Does.Contain("OrderPricingCalculator"), "the candidate's container is named");
@@ -70,9 +78,7 @@ public class LocateSymbolNotFoundCandidateTests
     {
         var result = await SearchSymbolAsync("ApplyLoyaltyBonus");
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        var message = result.ErrorData?.Message;
+        var message = GuidanceOf(result);
         Assert.That(message, Does.Contain("1 project(s)"), "the scope names the one project searched");
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
         Assert.That(message, Does.Contain("ListAll"), "the single orientation call is ListAll");
@@ -92,8 +98,9 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await SearchSymbolAsync("ApplyLoyaltyBonus");
 
-            Assert.That(result.ErrorData?.Message, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution. Searched 1 project(s), test projects included"));
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("ListAll"));
+            var message = GuidanceOf(result);
+            Assert.That(message, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution. Searched 1 project(s), test projects included"));
+            Assert.That(message, Does.Not.Contain("ListAll"));
         }
         finally
         {
@@ -110,8 +117,9 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", projectName: ProjectName, includeTests: true);
 
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("well-formed"));
-            Assert.That(result.ErrorData?.Message, Does.Contain("If it is not in that list, the symbol does not exist in this solution."));
+            var message = GuidanceOf(result);
+            Assert.That(message, Does.Not.Contain("well-formed"));
+            Assert.That(message, Does.Contain("If it is not in that list, the symbol does not exist in this solution."));
         }
         finally
         {
@@ -130,7 +138,7 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containingType: "OrderPricingCalculator", includeTests: true);
 
-            Assert.That(result.ErrorData?.Message, Does.EndWith(" Type `Fixture.OrderPricingCalculator` declares 3 members: CalcDisc, GetTotal, OrderCheckout."));
+            Assert.That(GuidanceOf(result), Does.EndWith(" Type `Fixture.OrderPricingCalculator` declares 3 members: CalcDisc, GetTotal, OrderCheckout."));
         }
         finally
         {
@@ -148,7 +156,7 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containingType: "OrderPricingCalculator", includeTests: true);
 
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("declares"));
+            Assert.That(GuidanceOf(result), Does.Not.Contain("declares"));
         }
         finally
         {
@@ -162,9 +170,7 @@ public class LocateSymbolNotFoundCandidateTests
         // "CalcDis" is a substring of exactly one declared name (CalcDisc), so the retry hint reports one declaration.
         var result = await SearchSymbolAsync("CalcDis");
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        var message = result.ErrorData?.Message;
+        var message = GuidanceOf(result);
         Assert.That(message, Does.Contain("CalcDisc"), "the declared name the substring matches is listed as a candidate");
         Assert.That(message, Does.Contain("exactMatch=false would match 1 declaration(s)"));
         Assert.That(message, Does.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDis"), ("exactMatch", "false"))),
@@ -207,11 +213,10 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false);
 
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution."));
-            Assert.That(result.ErrorData?.Message, Does.Contain("test project(s) were also searched and hold no match"), "the test-project note follows the lead");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("ListAll"));
+            var message = GuidanceOf(result);
+            Assert.That(message, Does.StartWith("Your tool call was well-formed, but symbol `ApplyLoyaltyBonus` does not exist in the solution."));
+            Assert.That(message, Does.Contain("test project(s) were also searched and hold no match"), "the test-project note follows the lead");
+            Assert.That(message, Does.Not.Contain("ListAll"));
         }
         finally
         {
@@ -231,15 +236,53 @@ public class LocateSymbolNotFoundCandidateTests
 
             var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false);
 
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("hidden because includeTests is false"));
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("well-formed"));
+            var message = GuidanceOf(result);
+            Assert.That(message, Does.Contain("hidden because includeTests is false"));
+            Assert.That(message, Does.Not.Contain("well-formed"));
         }
         finally
         {
             ToolCallContext.Set(null);
             Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // Both entry points of a symbol search, with an absolute filePath under the solution root: hint text is not path-rewritten on the wire.
+    [TestCase(false, TestName = "SearchSymbol_ZeroHitAfterRename_SucceedsWithRelativeHintAndEditNote")]
+    [TestCase(true, TestName = "LocateSymbol_ZeroHitAfterRename_SucceedsWithRelativeHintAndEditNote")]
+    public async Task ZeroHitAfterRename_SucceedsWithRelativeHintAndEditNote(bool viaLocateSymbol)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "LocateSymbolZeroHit_" + Guid.NewGuid().ToString("N"));
+        var file = Path.Combine(root, ProjectName, OrderPricingFixture.FileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, OrderPricingFixture.Source);
+        try
+        {
+            using var workspace = new AdhocWorkspace();
+            workspace.AddSolution(SolutionInfo.Create(SolutionId.CreateNewId(), VersionStamp.Create(), Path.Combine(root, "T.slnx")));
+            var project = workspace.AddProject(ProjectName, LanguageNames.CSharp);
+            _workspaceManager.SetTestSolution(project.AddDocument(OrderPricingFixture.FileName, SourceText.From(OrderPricingFixture.Source), filePath: file).Project.Solution);
+
+            var index = new EditEffectIndex();
+            var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+            writer.AssignToolCallId("a76e9f1c");
+            writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.CalcDsc", "M:N.Foo.CalcDsc", "CalcDsc", "CalcDisc", null, "Foo.cs");
+            writer.CommitPendingEffects(index);
+            ToolCallContext.Set(new ToolCallContext("me", null, viaLocateSymbol ? "LocateSymbol" : "Search", null, 0) { SessionId = "s1", MissingTerm = "CalcDsc", EditEffects = index });
+
+            var result = viaLocateSymbol
+                ? await TestTools.SymbolNavigationTools(_workspaceManager).LocateSymbolTool(reason: "test message", symbolName: "CalcDsc", filePath: file)
+                : await TestTools.WorkspaceTools(_workspaceManager).SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true);
+
+            var hint = GuidanceOf(result);
+            Assert.That(hint, Does.Not.Contain(root).IgnoreCase);
+            Assert.That(hint, Does.Not.Contain(root.Replace("\\", "\\\\")).IgnoreCase, "paths inside a rendered tool call have doubled backslashes");
+            Assert.That(result.Findings!.Count(f => f.Source == EditEffectEvidence.FindingSource), Is.EqualTo(1));
+        }
+        finally
+        {
+            ToolCallContext.Set(null);
+            Directory.Delete(root, recursive: true);
         }
     }
 }

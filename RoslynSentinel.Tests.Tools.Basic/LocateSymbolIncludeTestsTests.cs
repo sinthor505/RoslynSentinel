@@ -138,24 +138,27 @@ public class LocateSymbolIncludeTestsTests
     }
 
     [Test]
-    public async Task Impl_IncludeTestsFalse_TestOnlySymbol_ReturnsNotFoundNamingTheExclusion()
+    public async Task Impl_IncludeTestsFalse_TestOnlySymbol_ZeroHitHintNamesTheExclusion()
     {
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(result.ErrorData?.Message, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
-        Assert.That(result.ErrorData?.Message, Does.Contain(IncludeTestsHint));
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(result.Hints, Has.Exactly(1).Items);
+        Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
+        Assert.That(result.Hints[0].Text, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
+        Assert.That(result.Hints[0].Text, Does.Contain(IncludeTestsHint));
     }
 
     [Test]
-    public async Task Impl_IncludeTestsFalse_NameDeclaredNowhere_NotFoundSaysTestProjectsHoldNoMatch()
+    public async Task Impl_IncludeTestsFalse_NameDeclaredNowhere_ZeroHitHintSaysTestProjectsHoldNoMatch()
     {
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(result.ErrorData?.Message, Does.Contain("test project(s) were also searched and hold no match"));
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(result.Hints, Has.Exactly(1).Items);
+        Assert.That(result.Hints![0].Text, Does.Contain("test project(s) were also searched and hold no match"));
     }
 
     [Test]

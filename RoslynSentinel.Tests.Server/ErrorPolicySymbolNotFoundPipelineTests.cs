@@ -17,7 +17,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
-/// Pipeline check for the error-policy side channel: a real <c>Search(mode: symbol)</c> miss over the
+/// Pipeline check for the error-policy side channel: a real <c>InspectSymbol</c> miss over the
 /// MCP client/server pair gets the <c>SymbolNotFound.Lookup</c> pointer as a trailing text block in
 /// pointer mode, and no trailing block in off mode. Uses <c>FakeWorkspaceManager</c>
 /// with an in-memory Probe.cs project, no tasks and no LLM client.
@@ -32,7 +32,7 @@ public class ErrorPolicySymbolNotFoundPipelineTests
     private McpClient _client = null!;
     private bool _hostRunning;
 
-    // "Workspace" enables WorkspaceReadNavigationTools, which declares the real Search tool.
+    // "Workspace" enables SymbolNavigationTools, which declares the real InspectSymbol tool.
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
 
     [SetUp]
@@ -45,8 +45,8 @@ public class ErrorPolicySymbolNotFoundPipelineTests
         await StartHostAsync("pointer");
     }
 
-    // Minimal in-memory document; the missing-method search only needs a loaded solution to miss against.
-    private static readonly string ProbeSource = "namespace ContosoOrders.Core;" + Environment.NewLine + "public class Probe { }" + Environment.NewLine;
+    // Minimal in-memory document; Run's arrow clause is the node the symbol lookup misses on.
+    private static readonly string ProbeSource = "namespace ContosoOrders.Core;" + Environment.NewLine + "public class Probe { public int Run() => 1; }" + Environment.NewLine;
 
     private string _solutionDirectory = null!;
 
@@ -66,11 +66,11 @@ public class ErrorPolicySymbolNotFoundPipelineTests
     }
 
     [Test]
-    public async Task SearchSymbol_MissingMethod_InPointerMode_AppendsSymbolNotFoundLookupPointer()
+    public async Task InspectSymbol_MissingSymbol_InPointerMode_AppendsSymbolNotFoundLookupPointer()
     {
-        var result = await CallMissingSymbolSearchAsync();
+        var result = await CallMissingSymbolInspectAsync();
 
-        Assert.That(result.IsError, Is.True, "A missing method must come back as an error result.");
+        Assert.That(result.IsError, Is.True, "A missing symbol must come back as an error result.");
 
         var textBlocks = result.Content.OfType<TextContentBlock>().ToList();
         Assert.That(result.Content.Count, Is.EqualTo(2), "Pointer mode should add exactly one trailing text block to the error.");
@@ -86,14 +86,14 @@ public class ErrorPolicySymbolNotFoundPipelineTests
     }
 
     [Test]
-    public async Task SearchSymbol_MissingMethod_InOffMode_HasNoTrailingBlock()
+    public async Task InspectSymbol_MissingSymbol_InOffMode_HasNoTrailingBlock()
     {
         await StopHostAsync();
         await StartHostAsync("off");
 
-        var result = await CallMissingSymbolSearchAsync();
+        var result = await CallMissingSymbolInspectAsync();
 
-        Assert.That(result.IsError, Is.True, "A missing method must come back as an error result.");
+        Assert.That(result.IsError, Is.True, "A missing symbol must come back as an error result.");
         Assert.That(result.Content.Count, Is.EqualTo(1), "Off mode must not add a trailing text block.");
 
         // The error must be the real symbol miss, not some other failure that also yields one block.
@@ -154,18 +154,19 @@ public class ErrorPolicySymbolNotFoundPipelineTests
         _host.Dispose();
     }
 
-    private async Task<CallToolResult> CallMissingSymbolSearchAsync()
+    // "=> 1" matches the arrow clause of Run, which has no symbol: InspectSymbol answers NotFound with the "symbol" missing-target kind.
+    private async Task<CallToolResult> CallMissingSymbolInspectAsync()
     {
         var arguments = new Dictionary<string, object?>
         {
-            ["reason"] = "error-policy pipeline check for a missing method",
-            ["mode"] = "symbol",
-            ["query"] = "NoSuchMethodAnywhereXyz",
-            ["symbolKind"] = "method",
+            ["reason"] = "error-policy pipeline check for a missing symbol",
+            ["filePath"] = Path.Combine(_solutionDirectory, "ContosoOrders.Core", "Probe.cs"),
+            ["contextSnippet"] = "=> 1",
+            ["aspect"] = "info",
         };
 
         return await _client.CallToolAsync(
-            "Search",
+            "InspectSymbol",
             arguments!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
     }

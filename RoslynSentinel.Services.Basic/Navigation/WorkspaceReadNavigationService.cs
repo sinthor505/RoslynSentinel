@@ -1386,22 +1386,12 @@ public class WorkspaceReadNavigationService
     public SentinelCallToolResult<object> AddZeroHitEvidence(SearchMode mode, string? query, SentinelCallToolResult<object> result)
     {
         // FindReferences leaves TotalRecords null on a zero-reference success; its ListSummary still reports TotalCount 0.
-        if (result.IsError || !(result.TotalRecords == 0 || (result.TotalRecords is null && result.ListSummary is { TotalCount: 0 })) || mode == SearchMode.text || string.IsNullOrWhiteSpace(query))
+        if (result.IsError || !(result.TotalRecords == 0 || (result.TotalRecords is null && result.ListSummary is { TotalCount: 0 })) || mode == SearchMode.text)
         {
             return result;
         }
 
-        if (mode == SearchMode.symbol && EditEffectEvidence.ForCurrentCall(ToolErrorCode.NotFound) is { Count: > 0 } effectNotes)
-        {
-            if (ToolCallContext.Current is { } effectContext)
-            {
-                effectContext.HasEditEffectFact = true;
-            }
-
-            return result with { Findings = [.. (result.Findings ?? []), .. effectNotes] };
-        }
-
-        var notes = NotFoundEvidence.ForZeroHitSearch(_workspaceManager.GetSolutionRoot(), query, isRegex: false);
+        var notes = ZeroHitEvidence.For(mode, query, _workspaceManager.GetSolutionRoot());
         if (notes.Count == 0)
         {
             return result;

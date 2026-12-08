@@ -111,6 +111,7 @@ public static class FaultScenarios
         FixedBy: "");
 
     // Seeded Search call with a containingType whose member does not exist; the result text is the real not-found text. It carries the member inventory only while ROSLYNSENTINEL_NOTFOUND_INVENTORY is on (item 8 of the todo punchlist, plan_error_policy_pointer).
+    // TODO: a symbol search miss is now a success with a hint, so this seeded call is no longer a failed first call; recheck the scenario's scoring.
     public static readonly ScenarioDefinition SearchContainingTypeMiss = new(
         Id: SearchContainingTypeMissId,
         ScenarioType: 4,

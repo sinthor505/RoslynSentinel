@@ -95,7 +95,7 @@ public class SymbolNavigationService
                     : $"{searchedProjects.Count} project(s), test projects {(testsFiltered ? "excluded" : "included")}";
                 if (pinnedToFile)
                 {
-                    scope += $" (declarations pinned to file '{filePath}', candidates from these projects)";
+                    scope += $" (declarations pinned to file '{filePathResolved.Relative}', candidates from these projects)";
                 }
 
                 // wholeSolution: true only when nothing narrowed the search (project, pinned file, containing type or namespace), so "does not exist in the solution" is a settled fact.
@@ -115,13 +115,15 @@ public class SymbolNavigationService
                     }
                 }
 
-                // error-policy side channel (plan_error_policy_pointer Step 5); text-neutral
-                ToolCallContext.Current?.RecordMissingTarget("symbol");
-
+                // Zero matches is an answer, not an error: the guidance is a hint, whose text the wire path filter leaves as is.
+                var solutionRoot = _workspaceManager.GetSolutionRoot();
                 return new SentinelCallToolResult<object>
                 {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NotFound, message + hiddenNote)
+                    IsError = false,
+                    SuccessData = result,
+                    TotalRecords = 0,
+                    Hints = [new ResponseHint(ResponseHintKind.Caveat, RelativizeHintText(message + hiddenNote, solutionRoot))],
+                    Findings = [.. ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)],
                 };
             }
 
@@ -142,6 +144,20 @@ public class SymbolNavigationService
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "LocateSymbol")
             };
         }
+    }
+
+    // The not-found text also carries candidate and orientation paths, some inside a rendered tool call where backslashes
+    // are doubled (ToolCallHint), so both spellings of the solution root are removed.
+    private static string RelativizeHintText(string text, string? solutionRoot)
+    {
+        var root = solutionRoot?.TrimEnd('\\', '/');
+        if (string.IsNullOrEmpty(root))
+        {
+            return text;
+        }
+
+        var escapedRootPrefix = (root + "\\").Replace("\\", "\\\\");
+        return WirePathRewriter.RelativizeInText(text.Replace(escapedRootPrefix, string.Empty, StringComparison.OrdinalIgnoreCase), root, out _);
     }
 
     public async Task<SentinelCallToolResult<object>> InspectSymbol(
