@@ -1782,11 +1782,10 @@ public class SignatureEditEngine
                 continue;
             }
 
-            // A list with one original item has no separator to copy: an added item follows on the same line (", " and no indentation).
+            // A list with one original item has no separator to copy: the separator comma takes the line end that follows the open parenthesis, and every item copies the indentation of that one item.
             var singleOld = oldCount == 1;
             var ownLeading = sourceIndex >= 0 ? current[sourceIndex].GetLeadingTrivia() : default;
             var leading = ownLeading.Any(IsCommentTrivia) ? ownLeading.ToList()
-                : singleOld && position > 0 ? new List<SyntaxTrivia>()
                 : WithoutComments(current[Math.Min(position, oldCount - 1)].GetLeadingTrivia(), dropFollowingLineEnd: true);
             var tailComments = new List<SyntaxTrivia>();
             if (sourceIndex >= 0)
@@ -1806,7 +1805,9 @@ public class SignatureEditEngine
             }
             else
             {
-                var separator = singleOld ? SyntaxFactory.Token(SyntaxKind.CommaToken).WithTrailingTrivia(SyntaxFactory.Space) : current.GetSeparator(Math.Min(position, oldCount - 2));
+                var separator = singleOld
+                    ? SyntaxFactory.Token(SyntaxKind.CommaToken).WithTrailingTrivia(current[0].GetFirstToken().GetPreviousToken().TrailingTrivia.Where(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)))
+                    : current.GetSeparator(Math.Min(position, oldCount - 2));
                 rebuilt.Add(bare.WithLeadingTrivia(leading));
                 rebuilt.Add(SyntaxFactory.Token(SyntaxKind.CommaToken)
                     .WithLeadingTrivia(WithoutComments(separator.LeadingTrivia, dropFollowingLineEnd: false))

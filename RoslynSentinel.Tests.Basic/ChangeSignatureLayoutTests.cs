@@ -544,10 +544,11 @@ public class ChangeSignatureLayoutTests
         Assert.That(result.SkippedCallSites, Is.Empty);
         var after = result.Changes["C.cs"];
         Assert.That(after, Does.Contain("    public C(int z, int a) { }"), "The changed constructor declaration");
-        // The source call has one argument, so there is no separator layout to copy: the added argument shares its line.
+        // The source call has one argument on its own line, so the added argument goes on its own line too, at the same indentation.
         Assert.That(after, Does.Contain(Lines(
             "    public C(string s) : this(",
-            "        0, 1) { }")), "The rewritten this-call keeps its line break and the body brace stays on the closing line");
+            "        0,",
+            "        1) { }")), "The rewritten this-call keeps its line break and the body brace stays on the closing line");
         AssertNoBareLineFeed(after);
         AssertCompiles(after);
     }
