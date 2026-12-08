@@ -106,8 +106,8 @@ namespace MyApp
         var result = await _engine.GenerateTestScaffoldAsync("Test.cs", "OrderService");
 
         Assert.That(result.Error, Is.Null, "Should succeed without error");
-        Assert.That(result.Code, Does.Contain("OrderServiceTests"), "Test class should be named correctly");
-        Assert.That(result.Code, Does.Contain("Mock<IOrderRepository>"), "Interface constructor params should become mocks");
+        Assert.That(result.SourceCode, Does.Contain("OrderServiceTests"), "Test class should be named correctly");
+        Assert.That(result.SourceCode, Does.Contain("Mock<IOrderRepository>"), "Interface constructor params should become mocks");
     }
 
     [Test]

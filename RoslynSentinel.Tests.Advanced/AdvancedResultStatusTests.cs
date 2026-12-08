@@ -65,17 +65,20 @@ public class AdvancedResultStatusTests
         Assert.That(coded.IsError, Is.True);
         Assert.That(coded.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.NotFound)));
 
-        // The record's positional Code is the generated test source; the status code is an explicit
-        // interface member, so the property keeps its meaning and its wire value.
+        // SourceCode is the generated test source and is on the wire; Code is the error code and is not.
         var concrete = (TestScaffoldResult)bad;
-        Assert.That(concrete.Code, Is.EqualTo("code"));
+        Assert.That(concrete.SourceCode, Is.EqualTo("code"));
+        Assert.That(((TestScaffoldResult)ok).Code, Is.Null);
+        Assert.That(concrete.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(codedConcrete.Code, Is.EqualTo(ToolErrorCode.NotFound));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(concrete));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));
         Assert.That(rootProperties, Does.Not.Contain("Message"));
-        Assert.That(doc.RootElement.GetProperty("Code").GetString(), Is.EqualTo("code"));
+        Assert.That(rootProperties, Does.Not.Contain("Code"));
+        Assert.That(doc.RootElement.GetProperty("SourceCode").GetString(), Is.EqualTo("code"));
 
         using JsonDocument codedDoc = JsonDocument.Parse(JsonSerializer.Serialize(codedConcrete));
         string[] codedProperties = codedDoc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();

@@ -925,7 +925,7 @@ public class Svc : ISvc { public void Foo() {} }";
 }";
             SetSource(src, "UserService.cs");
             var result = await _testingEngine.GenerateTestScaffoldAsync("UserService.cs", "UserService");
-            Assert.That(result.Code, Does.Contain("public async Task GetUserAsync_"), "Test for async method should be 'public async Task' not 'public void'");
+            Assert.That(result.SourceCode, Does.Contain("public async Task GetUserAsync_"), "Test for async method should be 'public async Task' not 'public void'");
         }
 
         [Test]

@@ -353,14 +353,14 @@ public class Streamer { public IEnumerable<int> GetData() { yield return 1; yiel
     {
         SetSource(QualitySource, "Quality.cs");
         var result = await _testingEngine.GenerateTestScaffoldAsync("Quality.cs", "QualityClass");
-        Assert.That(result.ClassName, Is.EqualTo("QualityClass")); Assert.That(result.TestClassName, Is.EqualTo("QualityClassTests")); Assert.That(result.Namespace, Is.EqualTo("TestProj.Tests")); Assert.That(result.Code, Does.Contain("class QualityClassTests"));
+        Assert.That(result.ClassName, Is.EqualTo("QualityClass")); Assert.That(result.TestClassName, Is.EqualTo("QualityClassTests")); Assert.That(result.Namespace, Is.EqualTo("TestProj.Tests")); Assert.That(result.SourceCode, Does.Contain("class QualityClassTests"));
         // The default framework is NUnit (this repo's runner), with Moq for the mocks.
-        Assert.That(result.Code, Does.Contain("using NUnit.Framework;"));
-        Assert.That(result.Code, Does.Contain("[TestFixture]"));
-        Assert.That(result.Code, Does.Contain("[SetUp]"));
-        Assert.That(result.Code, Does.Contain("[Test]"));
-        Assert.That(result.Code, Does.Not.Contain("using Xunit;"));
-        Assert.That(result.Code, Does.Not.Contain("[Fact]"));
+        Assert.That(result.SourceCode, Does.Contain("using NUnit.Framework;"));
+        Assert.That(result.SourceCode, Does.Contain("[TestFixture]"));
+        Assert.That(result.SourceCode, Does.Contain("[SetUp]"));
+        Assert.That(result.SourceCode, Does.Contain("[Test]"));
+        Assert.That(result.SourceCode, Does.Not.Contain("using Xunit;"));
+        Assert.That(result.SourceCode, Does.Not.Contain("[Fact]"));
     }
 
     private const string ScaffoldFrameworkSource = @"
@@ -380,12 +380,12 @@ namespace TestProj
     {
         SetSource(ScaffoldFrameworkSource, "Orders.cs");
         var result = await _testingEngine.GenerateTestScaffoldAsync("Orders.cs", "OrderService", framework: "xunit");
-        Assert.That(result.Code, Does.Contain("using Xunit;"));
-        Assert.That(result.Code, Does.Contain("[Fact]"));
-        Assert.That(result.Code, Does.Contain("public OrderServiceTests()"));
-        Assert.That(result.Code, Does.Contain("Mock<IOrderRepository>"));
-        Assert.That(result.Code, Does.Not.Contain("using NUnit.Framework;"));
-        Assert.That(result.Code, Does.Not.Contain("[SetUp]"));
+        Assert.That(result.SourceCode, Does.Contain("using Xunit;"));
+        Assert.That(result.SourceCode, Does.Contain("[Fact]"));
+        Assert.That(result.SourceCode, Does.Contain("public OrderServiceTests()"));
+        Assert.That(result.SourceCode, Does.Contain("Mock<IOrderRepository>"));
+        Assert.That(result.SourceCode, Does.Not.Contain("using NUnit.Framework;"));
+        Assert.That(result.SourceCode, Does.Not.Contain("[SetUp]"));
     }
 
     [Test]
@@ -394,12 +394,12 @@ namespace TestProj
     {
         SetSource(ScaffoldFrameworkSource, "Orders.cs");
         var result = await _testingEngine.GenerateTestScaffoldAsync("Orders.cs", "OrderService", framework: "mstest");
-        Assert.That(result.Code, Does.Contain("using Microsoft.VisualStudio.TestTools.UnitTesting;"));
-        Assert.That(result.Code, Does.Contain("[TestClass]"));
-        Assert.That(result.Code, Does.Contain("[TestInitialize]"));
-        Assert.That(result.Code, Does.Contain("[TestMethod]"));
-        Assert.That(result.Code, Does.Contain("Mock<IOrderRepository>"));
-        Assert.That(result.Code, Does.Not.Contain("[Fact]"));
+        Assert.That(result.SourceCode, Does.Contain("using Microsoft.VisualStudio.TestTools.UnitTesting;"));
+        Assert.That(result.SourceCode, Does.Contain("[TestClass]"));
+        Assert.That(result.SourceCode, Does.Contain("[TestInitialize]"));
+        Assert.That(result.SourceCode, Does.Contain("[TestMethod]"));
+        Assert.That(result.SourceCode, Does.Contain("Mock<IOrderRepository>"));
+        Assert.That(result.SourceCode, Does.Not.Contain("[Fact]"));
     }
 
     // --- AnalyzePathCoverage ---

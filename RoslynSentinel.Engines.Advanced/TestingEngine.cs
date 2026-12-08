@@ -15,7 +15,7 @@ public record TestScaffoldResult(
     string ClassName,
     string TestClassName,
     string Namespace,
-    string Code,
+    string SourceCode,
     string? Error = null
 ) : IOperationResult
 {
@@ -23,7 +23,14 @@ public record TestScaffoldResult(
     public bool IsError => Error is not null;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, ErrorCode ?? ToolErrorCode.Exception);
+    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, FailureCode);
+
+    // The error code of this result; null when it is not an error. The generated text is SourceCode.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => IsError ? FailureCode : null;
+
+    // The one fallback shared by Status and Code (see docs/known-exception-code-uses.txt).
+    private string FailureCode => ErrorCode ?? ToolErrorCode.Exception;
 
     // Cause of Error when it is not an internal fault; null means Exception.
     [System.Text.Json.Serialization.JsonIgnore]
