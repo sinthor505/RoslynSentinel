@@ -1,6 +1,6 @@
 # Plan: paging and count fields leave the services (result envelope step 6, plan 1 of 2)
 
-**Status:** APPROVED 2026-12-08. All 21 questions settled; run with `/implement-plan` in a fresh chat.
+**Status:** APPROVED 2026-12-08. All 25 questions settled; run with `/implement-plan` in a fresh chat.
 
 ## Problem
 
@@ -42,8 +42,15 @@ once; no test fails.
   the narrow miss.
 - **2026-12-08, S12 (Q21 = B): Search text keeps the per-file counts as `hitsByFile` in the payload (owner).** A model can
   page through the results or narrow the search to a file of interest.
-- **2026-12-08, Readiness (plan-design): independent review at `ed0ff064`.** All findings corrected; the round 2
-  corrections were not re-reviewed (see Grounding).
+- **2026-12-08, S13 (Q22 = A; replaces the S12 shape): Search text carries `Summary` (`ListSummary`, counting all matches),
+  always present (owner).** It is an object, so the pager never pages it; it replaces `TotalMatchCount` and `HitsByFile`.
+- **2026-12-08, S14 (Q23 = A): `LiteralResults` and `RegexResults` merge into one paged `Matches` list (owner).**
+- **2026-12-08, S15 (Q24 = A): `matchedAs` leaves the wire; `column` too (Q25) (owner). Both stay in `TextSearchMatch`
+  under `[JsonIgnore]`,** so the change is easy to revert.
+- **2026-12-08, S16 (Q25 = A): one row per matching line (owner).** Counts mean matching lines.
+  `RegexOverlapCount` is removed and `regexPatternValid` is sent only when false (stated to the owner, no objection).
+- **2026-12-08, Readiness (plan-design): independent review at `ed0ff064` source (HEAD `caf506b4` adds docs only).** All
+  findings corrected, including a third round on the rewritten Step 7; the round 2 and 3 corrections were not re-reviewed.
 - **2026-12-08, Q16 (investigation): no sequencing gate.** The leftovers of `plan_error_codes_follow_cause` name none of
   the paging or count setter files (inferred from its text; last content change c4357b92).
 - **2026-12-08, Q17 (probe): tool routes work.** `RenameSymbol(dryRun: true)` of
@@ -68,7 +75,8 @@ once; no test fails.
 ## Current design
 
 - Built: setters of `Paging`, `hasMoreData`, `totalRecords`/`listSummary` removed (S3, S9), the last two properties
-  deleted; nested-row paging (S8); `ListAll` and Asyncify page results, `TextSearchResult` total (S7); `readScope`;
+  deleted; nested-row paging (S8); `ListAll` and Asyncify page results (S7); Search text as `summary` plus one `matches`
+  list, one row per line (S13-S16); `readScope`;
   payload `workspaceVersion` copies off the wire; `hasMoreData` omitted when false (D19).
 - Left out: `statusMessage`, `warningDetails`, `findings` (plan 2); other Build/RunTest fields (4.2b); eval (S10).
 - Exceptions: none.
@@ -85,6 +93,7 @@ Run mode: Batched - 14 steps, most sharing `WorkspaceReadNavigationService.cs`, 
 - Steps 0, 11 and 13 run tests with `suite: "full"` (`RunTestTests` is out of process).
 - Every commit builds with 0 errors and its named tests pass.
 - Check `Git(status)` and `ListAgents` before each step. No peer holds a file in this area on 2026-12-08.
+- Step 7 shortens WRNS, so find later WRNS anchors (Steps 8, 11, 12) by member name, not line number.
 - A golden changes only in a step that lists it. Review the golden diff before committing.
 - A check on message text that a step breaks becomes a check on a code or field (D64).
 - Do not rename `EnvelopePageResult.Envelope`; it also serializes as `envelope` and is a different thing.
@@ -112,7 +121,7 @@ Edit counts are estimates from the anchors.
 | 4 dead hint code | 4 | 5 | 28 | 3 | implementer-senior | S |
 | 5 readScope | 4 | 3 | 25 | 4 | implementer-senior | S |
 | 6 workspaceVersion copies | 5 + 1 script | 2 | 10 | 5 | implementer-senior | S |
-| 7 Search text | 2 | 5 | 35 | 3 | implementer-senior | M |
+| 7 Search text | 4 + 1 script | 10 | 80 | 5 | implementer-senior | M |
 | 8 ListAll | 4 | 8 | 45 | 5 | implementer-senior | M |
 | 9 Asyncify page | 2 | 2 | 20 | 3 | implementer-senior | S |
 | 10 other count setters | 5 | 9 | 45 | 5 | implementer-senior | M |
@@ -236,23 +245,48 @@ Edit counts are estimates from the anchors.
 - Defaults: if any of the five types is deserialized from stored JSON and the value is read, stop and RESCOPE.
 - Effort: S
 
-### Step 7 - Search text total
-- Files: `RoslynSentinel.Common/Data/TextSearchResult.cs`, WRNS (:1355, :1366, :1373), `BatteryTwentyTests.cs`
-  (:322, 690, 743, 786-862), `SearchSolutionTextIncludeTestsTests.cs`, `SearchSolutionTextRecoveryHintTests.cs`,
-  `SequenceLargeResultPagingTests.cs`, `ZeroHitSearchHintToolTests.cs` (:100, 120, 135, 263, 282), goldens
-  `A.Search.text.hit`, `A.Search.text.zero`, `Stale.SearchHit`, `Orient.zeroSearch1`-`3`, `Big.Offloaded.SearchTextPublic`
+### Step 7 - Search text result: summary plus one match list
+- Files: `RoslynSentinel.Common/Data/TextSearchResult.cs`, `RoslynSentinel.Common/Data/TextSearchMatch.cs`,
+  WRNS (`SearchSolutionText`, :1117-1375), `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs` (:71, the
+  `SearchSolutionTextTool` description), `scripts/New-WireResultGoldens.ps1` (:73-94),
+  `RoslynSentinel.Tests.Server/Resources/Golden/search_300_hits.json` (rewritten by that script), tests
+  `RoslynSentinel.Tests.Server/ResultPagerTests.cs`, `BatteryTwentyTests.cs`, `SearchModeTests.cs`,
+  `EnvelopeLargeResultPagingTests.cs` (:179, 208, 214, 223, 232, 274), `ReadNavigationRecordsObservedTests.cs`,
+  `LargeResultMissTests.cs` (:87), `SearchSolutionTextIncludeTestsTests.cs`, `SearchSolutionTextRecoveryHintTests.cs`,
+  `SequenceLargeResultPagingTests.cs`, `ZeroHitSearchHintToolTests.cs`, goldens `A.Search.text.hit`,
+  `A.Search.text.zero`, `Stale.SearchHit`, `Orient.zeroSearch1`-`3`, `Big.Offloaded.SearchTextPublic` and any other that
+  differs
 - Depends on: 1
-- Effect: behaviour-changing: Search text returns `totalMatchCount` and `hitsByFile` in the payload; no `totalRecords`,
-  `listSummary` or `hasMoreData`.
-- Change: add to `TextSearchResult` a positional `int TotalMatchCount` (matches before the cap; 0 when empty) and a
-  positional `IReadOnlyList<FileHitCount>? HitsByFile` (today's `listSummary.byFile`, S12; omitted when null). Delete the
-  envelope `TotalRecords`, `HasMoreData`, `ListSummary` at WRNS:1355 and :1373.
-- Done when: `Build` 0 errors; the five fixtures (a `BatteryTwentyTests` capped case also asserts that the `HitsByFile`
-  counts add up to the returned rows) and `WireGoldenTests` pass.
-- Defaults: the cap stays visible in `warningDetails` as today.
+- Effect: behaviour-changing: Search text returns `{ summary, matches }`; no `totalRecords`, `listSummary` or
+  `hasMoreData`; one row per matching line, without `column` or `matchedAs` on the wire.
+- Change:
+  - `TextSearchResult(ListSummary Summary, [property: ResultRecords] List<TextSearchMatch> Matches,
+    bool? RegexPatternValid)`; `RegexPatternValid` is null when the pattern compiles (omitted) and false when it does
+    not. `RegexOverlapCount`, `LiteralResults` and `RegexResults` go. Rewrite the type's comments.
+  - `TextSearchMatch`: add `[property: JsonIgnore]` to `Column` and `MatchedAs`; keep both members and keep setting them,
+    so removing the attributes restores the fields (S15).
+  - WRNS: replace the position dedupe and the overlap loop (:1219-1245) with one `DistinctBy` on (path upper-cased, line)
+    over the ordered hits, as its own statement (S16). `Summary` is `SummarizeListResult.Build` over **all** unique hits,
+    before the `maxResults` cap; `Matches` is the capped rows in path and line order. The zero-match result carries a
+    summary with total 0. Delete the envelope `TotalRecords`, `HasMoreData`, `ListSummary`.
+  - The description names `summary` and `matches` and no removed field. Its method has no `[McpServerTool]`, so no
+    tool-surface golden changes.
+  - `statusMessage` is built from the same summary, so the file count in "X of Y matches returned across N files" now
+    counts all matching files. That is intended; update the comment above it.
+  - Rerun `New-WireResultGoldens.ps1`. In `ResultPagerTests`, invert
+    `ResolveRecordsPath_TextSearchResult_DeclaresNoSingleList` (:425-431; the path is now `successData.matches`), rename
+    `SearchProbeData.RegexResults` to `Matches` (:86-95) and update :132-137, :150 and :418.
+  - In `EnvelopeLargeResultPagingTests` (except :208) and `LargeResultMissTests` (:87, including its misspelt input),
+    `successData.regexResults` becomes `successData.matches`.
+  - New tests: `SequenceLargeResultPagingTests.TextSearch_SummaryOnEveryPage` and
+    `BatteryTwentyTests.SearchSolutionText_WireRow_OmitsColumnAndKind` (wire serializer options).
+- Done when: `Build` 0 errors; the listed fixtures and `WireGoldenTests` pass.
+- Defaults: the cap stays visible in `warningDetails` as today. The overlap-count tests become one-row-per-line tests.
+  `EnvelopeLargeResultPagingTests` (:208) uses `successData.summary` as its non-pageable node. An old `TotalRecords`
+  assert becomes `Summary.TotalCount`; an old `HasMoreData` assert becomes `Summary.TotalCount > Matches.Count`.
 - Effort: M
 
-NEW-DTO: none (members added to `TextSearchResult`).
+NEW-DTO: none (`TextSearchResult` members change; `ListSummary` is reused).
 
 ### Step 8 - `ListAll` returns a named result
 - Files: `RoslynSentinel.Common/Data/SymbolListResult.cs` (new), WRNS (`ListAll`, :559-707),
@@ -397,7 +431,10 @@ All in-process except `RunTestTests` (existing out-of-process fixture; only it p
 | `PagingHintsAlreadyPagedSignalTests` (existing) | 4 | S5 | signal raised, `AlreadyPaged` true |
 | `GetMethodSourceTests`, `WireGoldenTests` (existing) | 5 | `readScope` | member present under the new name |
 | `PayloadWorkspaceVersionTests.PayloadTypes_DoNotSerializeWorkspaceVersion` (new) | 6 | copies off the wire | five types: control property present, `workspaceVersion` absent |
-| `BatteryTwentyTests` text cap cases (existing) | 7 | S7, S12 | `TotalMatchCount` exceeds returned count when capped; `HitsByFile` counts add up to the returned rows |
+| `BatteryTwentyTests` text cap cases (existing) | 7 | S13 | capped: `Summary.TotalCount` > `Matches.Count`; with `TruncatedFileCount` 0, `ByFile` counts add up to the total |
+| `BatteryTwentyTests` literal and regex overlap cases (rewritten) | 7 | S14, S16 | a line matched twice is one row |
+| `SequenceLargeResultPagingTests.TextSearch_SummaryOnEveryPage` (new) | 7 | S13 | page 1 and page 2 hold the same full `summary`; only `matches` pages |
+| `BatteryTwentyTests.SearchSolutionText_WireRow_OmitsColumnAndKind` (new) | 7 | S15 | `line` present; `column`, `matchedAs` absent |
 | `BatteryTwentyTests.SearchKindMode_*` (existing) | 8 | S7 | capped: `Summary.TotalCount` > `Symbols.Count`; uncapped: `Summary` null |
 | `ZeroHitSearchHintToolTests.AddZeroHitEvidence_EmptySymbolList_AddsNote` (new) | 8 | gate | note added |
 | `OrientationBreakerFilterTests.TrippedBreaker_EmptyListAll_DoesNotResetBreaker` | 8 | breaker unchanged | `successData.symbols` empty; breaker stays tripped |
@@ -435,6 +472,8 @@ payload fact under S6); wrapping other bare-list payloads; the `[ResultRecords]`
 No open decisions.
 
 - Step 3 changes paging for outlines with several mid-sized types; no eval covers it (S10).
+- "`summary` on every page" holds for paged results. The offload backstop's stub, if it ever stores a text search, has no
+  `summary`, and its `itemCount` also counts the `summary.byFile` rows (`LargeResultHelper.cs:112`).
 - Deferred to plan 2 (S4): Q8 (where caveats and advice go), Q9 (restating `statusMessage` text), Q10 (hint path
   relativizing and the offload pointer), Q11 (engine `Warnings` lists), Q12 (homes for non-write findings), Q15
   (CreateFile appears to send one findings list twice, WFES:2671-2676).
