@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Workspace stale on every load: apphost.exe access denied - resolved, no code change (2026-12-08)
+
+INBOX 2026-12-08 13:07: LoadSolution marked the workspace stale ("CreateAppHost" task failed, access denied on RoslynSentinel.Server.Advanced\obj\Debug\net10.0\apphost.exe) while an HTTP server started from the repo's own bin\Debug was running.
+
+Evidence: after the owner stopped that server, a forced LoadSolution succeeded without the stale mark and apphost.exe was rewritten. If it comes back, stop the server running from bin\Debug
+
 ## Result envelope step 6, plan 1: paging and count fields - resolved (2026-12-08)
 
 Result envelope step 6, plan 1: paging and count fields leave the services (2026-12-08) - [plan](plans/closed/plan_result_envelope_paging_and_counts.md)
