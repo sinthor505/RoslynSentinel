@@ -803,7 +803,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     {
                         _logger.LogError(ex, "Failed to open solution '{SolutionPath}'. Some projects might not load correctly.", solutionPath);
                     }
-                    _workspaceLoadErrors.Add($"Failed to open solution: {ex.Message}");
+                    _workspaceLoadErrors.Add($"Failed to open solution: {WorkspaceReloadCause.Sanitize(ex.Message)}");
                     RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: hadUsableSolution);
                     failureRecorded = true;
                     if (hadUsableSolution)
@@ -2330,8 +2330,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
                 catch (Exception ex)
                 {
-                    // TODO: the failed[] and lastError texts below are raw ex.Message and reach the wire; sanitise with WorkspaceReloadCause.Sanitize.
-                    failed[filePath] = ex.Message;
+                    failed[filePath] = WorkspaceReloadCause.Sanitize(ex.Message);
                     if (_logger.IsEnabled(LogLevel.Error))
                     {
                         _logger.LogError(ex, "Failed to delete {FilePathWrapper}", filePath);
@@ -2435,7 +2434,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
                     catch (IOException ex)
                     {
-                        lastError = ex.Message;
+                        lastError = WorkspaceReloadCause.Sanitize(ex.Message);
                         if (_logger.IsEnabled(LogLevel.Warning))
                         {
                             _logger.LogWarning("IO error writing to {FilePathWrapper}: {Message}. Retrying... ({Attempt}/{Max})", filePath, ex.Message, attempt + 1, retryCount);
@@ -2448,7 +2447,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     // TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
                     catch (Exception ex)
                     {
-                        lastError = ex.Message;
+                        lastError = WorkspaceReloadCause.Sanitize(ex.Message);
                         if (_logger.IsEnabled(LogLevel.Error))
                         {
                             _logger.LogError(ex, "Permanent failure writing to {FilePathWrapper}", filePath);
