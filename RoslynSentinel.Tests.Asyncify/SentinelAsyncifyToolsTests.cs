@@ -184,9 +184,10 @@ public class AsyncifyToolsTests
         var result = await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message");
 
         Assert.That(!result.IsError, Is.True);
-        var findings = result.SuccessData as List<MigrationCandidateFinding>;
-        Assert.That(findings, Is.Not.Null, "SuccessDetails should be List<MigrationCandidateFinding> for summarize=false.");
-        Assert.That(findings!.Any(f => f.MethodName == "loadList"), Is.True,
+        var page = result.SuccessData as MigrationCandidatePageResult;
+        Assert.That(page, Is.Not.Null, "SuccessDetails should be MigrationCandidatePageResult for summarize=false.");
+        var findings = page!.Candidates;
+        Assert.That(findings.Any(f => f.MethodName == "loadList"), Is.True,
             "loadList should be found as a migration candidate.");
         var finding = findings!.First(f => f.MethodName == "loadList");
         Assert.That(finding.ClassName, Is.EqualTo("RegionForm"));
@@ -233,11 +234,12 @@ public class AsyncifyToolsTests
         var result = await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", minScore: 100);
 
         Assert.That(!result.IsError, Is.True);
-        var findings = result.SuccessData as List<MigrationCandidateFinding>;
-        Assert.That(findings, Is.Not.Null);
-        Assert.That(findings!.Count, Is.Zero,
+        var page = result.SuccessData as MigrationCandidatePageResult;
+        Assert.That(page, Is.Not.Null);
+        Assert.That(page!.Candidates.Count, Is.Zero,
             "minScore=100 should filter out loadList which has Score=50.");
-        Assert.That(result.TotalRecords, Is.Zero);
+        Assert.That(page.TotalCandidates, Is.Zero);
+        Assert.That(page.NextOffset, Is.Null);
     }
 
     // ══════════════════════════════════════════════════════════════════════════

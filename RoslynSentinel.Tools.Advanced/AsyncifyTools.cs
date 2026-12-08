@@ -241,7 +241,7 @@ public class AsyncifyTools
                                    summaryJson.Length);
             }
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary, TotalRecords = aggregateFindings.Count };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary };
         }
         else
         {
@@ -270,21 +270,19 @@ public class AsyncifyTools
             }
 
             // ── paginate ──────────────────────────────────────────────────────
-            // B7b: apply minScore before pagination -> TotalRecords reflects post-filter count
+            // B7b: apply minScore before pagination -> TotalCandidates reflects post-filter count
             if (minScore.HasValue)
                 allFindings = allFindings.Where(f => f.Score >= minScore.Value).ToList();
 
             int totalCount = allFindings.Count;
             var page = allFindings.Skip(offset).Take(limit).ToList();
-            bool hasMorePages = (offset + limit) < totalCount;
+            int endOffset = offset + page.Count;
 
             // ── inline result ─────────────────────────────────────────────────
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
-                SuccessData = page,
-                TotalRecords = totalCount,
-                HasMoreData = hasMorePages,
+                SuccessData = new MigrationCandidatePageResult(page, totalCount, endOffset < totalCount ? endOffset : null),
             };
         }
     }
