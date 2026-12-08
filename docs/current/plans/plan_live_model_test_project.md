@@ -36,7 +36,8 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 - One `Build`/`RunTest` at a time. After any `.slnx` or csproj path change: `LoadSolution(forceReload: true)`.
 - Overlap: peers seen 2026-12-07 on this tree: `roslynsentinel-56` (todo punchlist run), `roslynsentinel-8c`
   (Qwen model evals), `roslynsentinel-10` (Common interfaces), all idle. Phases A and B move files and
-  rename folders: before each, `ListAgents`, ask every peer `OWNS`, and start only with a clean tree.
+  rename folders: before each, `ListAgents`, ask every peer `OWNS`, and start only with a clean tree
+  (the owner's uncommitted `enforce-dogfood.ps1` to `.bak` rename is expected: never stage it).
 - The eval queue must be empty and stay empty through Phase A: queued jobs build `Tests.ModelEval` from
   their recorded repo root (`roslynsentinel-evalqueue.ps1:1203`).
 - Baseline: `Build` the whole solution and a full nightly-style run at the starting commit; record the
@@ -50,8 +51,8 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 | 3 | about 5 | new + 3 | implementer-senior (3-5 are one commit) |
 | 4 | 18 moved, about 4 edited | 4 | implementer-senior |
 | 5 | about 8 scripts/docs | none | implementer-senior |
-| 6 | server tool + tests | server | implementer-senior |
-| 7 | folders: 237 + 63 + 16 tracked files | 3 | implementer-senior |
+| 6 | dropped | - | - |
+| 7 | folders: 237 + 63 + 16 tracked files | 3 | dispatcher (`git mv`) |
 | 8 | 54 moved, about 6 edited | 3 | implementer-senior |
 | 9 | 2 new | Engines.Basic | test-writer |
 | 10 | 121 plus users | Harness, ModelEval, Live | implementer-senior |
@@ -82,12 +83,14 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 - Change: into offline-side internal types in `Tests.ModelEval`:
   - `ScenarioAgentTests.ScenarioEnvironment` (nested class: `CreateAsync`, `StageScenarioFilesAsync`) becomes
     top-level `ScenarioEnvironment` (new file);
-  - `ScenarioAgentTests.ApplyResumeFaultCallsAsync` (and the private members it needs) and
-    `NextSeedTurnNumber` into `ResumeSeeding` (new);
+  - `ScenarioAgentTests.ApplyResumeFaultCallsAsync`, `ApplyResumeFaultAsync` (also called by the live
+    fixture, so it becomes internal), the private members they need and `NextSeedTurnNumber` into
+    `ResumeSeeding` (new);
   - `ScenarioAgentTests.StopFamilyCases`, `StopFamilyCategory` into `ScenarioCaseSources` (new), with
     `TestCaseSource(typeof(...), ...)` on the live fixture;
   - `ImplementationScenarioAgentTests.StepCases` into the same type; replace the reflection lookup at
-    `ImplementationScenarioGoldenTests.cs:366` with a direct reference.
+    `ImplementationScenarioGoldenTests.cs:366` with a direct reference (`StepCases` becomes internal).
+  Remove the aliases at `ResumeFaultExecutionTests.cs:2` and `StopAdherenceControlRunTestTests.cs:8`.
   Test case names must not change (`ImplScenario_<Id>_Step<k>` is a script filter).
 - Done when: `Build` 0 errors; no non-live file references a live fixture class in code (comments and
   `<see cref>` aside); `Tests.ModelEval` counts match Step 1.
@@ -104,6 +107,9 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
   `Tests.ErrorVariants`, `Tests.Harness`, `Tests`, `AgentLoop`, `Common`, `Server.Advanced`. Add
   `InternalsVisibleTo` `RoslynSentinel.Tests.ModelEval.Live` to `Tests.ModelEval`. The new attributes file holds
   `[assembly: RoslynSentinel.Tests.ModelEval.RewriteBodyArchivedOutcome]`. Add the project to `/Tests/` in the slnx.
+  Do not copy the `<None Include="error-policy.md">` item (`Tests.ModelEval` csproj line 55): the file is not in
+  the Live folder and flows through the project reference. Regenerate `docs/generated/architecture_projects.md`
+  (`scripts/Generate-ArchitectureMap.ps1`), or `ArchitectureDocFreshnessTests` fails.
 - Done when: `Build` 0 errors. No commit yet (3, 4 and 5 are one commit).
 - Defaults: the folder name must start with `RoslynSentinel.Tests` (test discovery in scripts and ratchets).
 - Effort: S
@@ -120,9 +126,11 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 - Effect: behaviour-changing: live tests move assembly and namespace; their method names do not change.
 - Change: one `MoveFile` call with all 17 pairs, `namespaceHandling: update`, `dryRun` first, with
   `addProjectReferences` and `addInternalsVisibleTo` true. Then:
-  - `ModelEvalAssemblySetUp` passes `typeof(ModelEvalAssemblySetUp).Assembly` to `StartupSettings.ConfigureAll`.
-    Check whether settings are discovered from that assembly; if so pass the `Tests.ModelEval` assembly, and
-    keep `KnownArgSetsTests.ModelEvalScopes_DiscoverWithoutDuplicates_CleanEnvHasNoProblems` matching it.
+  - `ModelEvalAssemblySetUp` needs no assembly change: settings discovery walks transitive references
+    (`StartupSettings.cs:50-92`). It now also covers `ErrorVariantReplayTests`, including `ThrowIfInvalid`.
+  - Update the `[Explicit]` text at `ScenarioAgentTests.cs:38`, which names `Tests.ModelEval`.
+  - The dry run is expected to add an `ErrorVariants` to `Live` internals grant, because
+    `ErrorVariantReplayTests.cs:56` uses the internal `ErrorVariants` archiver; repoint the line and drop the grant.
   - `ErrorVariantReplayTests` uses the `Tests.ModelEval` `ModelTestingResultsArchiver`. Delete the diverged
     `ErrorVariants` copy, its `RewriteBodyArchivedOutcomeAttribute` and
     `RewriteBodyArchivedOutcomeEndToEndTests` with `DeleteFile` if nothing else uses them, and log them in
@@ -145,8 +153,8 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 - Depends on: 4
 - Effect: behaviour-changing: nightly and fast runs now include the offline `ModelEval` tests.
 - Change:
-  - modeleval: csproj, testhost path and `bin\...\debug\model-eval` paths (about lines 579, 776, 777, 795) to
-    `Live`. Resolve the `# TODO:` above `$csproj`: `-Test ScoreTranscript` targets
+  - modeleval: csproj, testhost path and `bin\...\debug\model-eval` paths (about lines 592, 789, 790, 808) to
+    `Live`. The `-Clean` path (592) runs before `$csproj` is set and needs the same project choice. Resolve the `# TODO:` above `$csproj`: `-Test ScoreTranscript` targets
     `ScoreSavedTranscript_AppendsOneLine` in `Tests.Harness`, so choose the Harness csproj and paths for it.
     Remove its INBOX line.
   - evalqueue: lines 59, 1080, 1203 to `Live`.
@@ -156,8 +164,8 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
     `eval-review/EvalRunReader.Tests.ps1:203` stay: their targets are offline and do not move.
 - Done when: `-Test ScoreTranscript` on a saved transcript runs 1 test; one live `-Test Scenario` run and one
   errorvariants run complete against a host (ideal) or reach the model preflight and skip (limit: no free
-  host, noted); an `Invoke-WorktreeTests.ps1` run lists `ModelEval` and not `ModelEval.Live`, 0 failures.
-  Commit Steps 3-5.
+  host, noted). Then commit Steps 3-5, and an `Invoke-WorktreeTests.ps1` run of that commit (it tests commits
+  only) lists `ModelEval` and not `ModelEval.Live`, 0 failures.
 - Defaults: no script refactoring beyond the paths and the ScoreTranscript choice.
 - Effort: M
 
@@ -180,8 +188,11 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
   `InternalsVisibleTo Include="RoslynSentinel.Tests.Basic"` lines (`Common.csproj:38` with its comment,
   `Engines.Basic.csproj:26`, `Git.csproj:26`): no assembly has that name, so they grant nothing. Remove the
   leftover untracked old folders after checking they hold only build output.
+- Also update `Tests.Integration/README.md:7-9`, `Samples/ContosoOrders/SCENARIOS.md:509` and
+  `Tests.Engines.Basic/DiffEngineTests.cs:393`; regenerate `docs/generated/todo_markers.md`.
 - Done when: `Build` 0 errors; `Search` for `Tests.Basic/`, `Tests.Advanced/` and `BuildRunTestTests` finds
-  only closed docs, saved transcripts and goldens; full test run 0 failures.
+  no live path: only history (closed and dated docs, `reference_removed_code.md`, transcripts, goldens); full
+  test run 0 failures.
 - Defaults: saved transcripts and golden files keep the old names (they record past runs).
 - Effort: M
 
@@ -192,6 +203,7 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 - Effect: behaviour-changing: assembly and project name.
 - Change: main session runs `git mv` on the folder, then on the csproj file. Update `.gitignore` negations in the same
   commit, and confirm with `git check-ignore` that `TestData/*.json` is not ignored. Namespaces change in Step 11.
+  Regenerate `docs/generated/architecture_projects.md` (it lists the project by name).
 - Done when: `Build` 0 errors; `Tests.ModelEval.ErrorVariants` and `Live` pass or skip as before; the nightly
   selection still includes the renamed project (`-like "*.Live"` does not match it).
 - Defaults: variant data folder `ErrorVariants\` inside the project keeps its name.
@@ -207,7 +219,8 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
   assembly-wide set-up fixtures in `RoslynSentinel.Tests` (`HarnessAssemblySetUp`, `ModelEvalRootSetUp`) and
   namespaces inside string literals are exempt. Follow `CommonFamilyNamespaceRatchetTests` for the shape.
   Also assert that no `[Explicit("Requires loaded model` / `Requires a loaded model` test exists outside
-  `*.Live` (D4).
+  `*.Live` (D4). First correct the reason text of `Tests.Harness/TranscriptReplayTests.cs:78`: it says
+  "Requires loaded model" but uses no LLM, and would fail the assertion.
 - Done when: `TestNamespaceRatchetTests` passes; a temporary wrong namespace makes it fail.
 - Defaults: match by syntax tree, not by text.
 - Effort: S
@@ -265,9 +278,7 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 
 ## Risks and open decisions
 
-- **D1 - how to rename folders.** (a) Fix `MoveFile` (Step 6) [M] (Recommended): the rename stays a checked,
-  undoable tool operation. (b) The owner renames the folders with `git mv` in their own terminal and deletes
-  `bin/`/`obj/`; the session fixes references [S]. No agent shell move in either case.
+- **D1 (settled).** Folders are renamed with `git mv` by the main session (Decision 6).
 - **D2 (settled: yes).** Rename `...BuildRunTestTests` to `...BuildRunTest` in Step 7.
 - **D3 (settled: yes).** Rename `ErrorVariants` to `ModelEval.ErrorVariants` (Step 8).
 - **D4 (settled: yes).** Step 9 also ratchets "no live test outside `*.Live`".
