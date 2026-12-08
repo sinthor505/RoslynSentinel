@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Build-warning baselines regenerated (punchlist #18) - resolved (2026-12-07)
+
+Build-warning baselines are empty (2026-12-02) - both `docs/known-build-warnings.*.txt` hold only headers while the build reports about 130 warnings; run `scripts/build.ps1 -UpdateBaseline` per flavor and check the parser if still empty; effort S
+
+Evidence: build.ps1 -UpdateBaseline for both flavors: Solution 131 warnings, all in test projects; Advanced 0, which is correct
+
 ## Ratchet test gaps (punchlist #27) - resolved (2026-12-07)
 
 Ratchet test gaps (2026-12-07) - the literal ratchet misses `.GetString()` checks (the SourceCountBaseline move and header totals are done, 9097702f); effort S

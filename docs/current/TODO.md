@@ -57,7 +57,6 @@ Committed, not started.
 - [READY] Flaky and load-sensitive tests (2026-12-07) - code done (94a35f39, 22be709f; the warm-up metrics CSV had no marker left after e8a0e6af); remaining: three full runs with 0 failures (git timeouts moved to the concurrent RunTest entry); effort S
 - [OPEN] Concurrent RunTest solution scope (2026-12-04) - plan written 2026-12-07 (13 steps, DRAFT, owner review pending; the git timeout flakes DocTrailerEngineTests and ServerBinaryStalenessGitTests are left to the rerun); Steps 6 and 11 wait for held ResultStatusTests and golden files; effort M - [plan](plans/plan_concurrent_runtest_solution_scope.md)
 - [READY] Generic `Exception` error-code sweep in the *Basic projects (2026-12-04) - after plan_result_envelope_status_rules, sweep what it leaves of the 48 `ToolErrorCode.Exception` uses (Services 26, Engines 20, Tools 2); the other 35 stay under the ratchet (d132b8f0) and envelope step 7; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md), [proposal](proposals/proposal_first_person_turn_injection.md)
-- [OPEN] Build-warning baselines are empty (2026-12-02) - both `docs/known-build-warnings.*.txt` hold only headers while the build reports about 130 warnings; run `scripts/build.ps1 -UpdateBaseline` per flavor and check the parser if still empty; effort S
 
 ## P3 Later
 
