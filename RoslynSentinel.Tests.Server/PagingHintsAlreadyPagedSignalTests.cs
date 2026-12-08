@@ -16,7 +16,6 @@ public class PagingHintsAlreadyPagedSignalTests
         var hints = PagingHints.ForAlreadyPagedPage();
 
         Assert.That(hints.AlreadyPaged, Is.True);
-        Assert.That(hints.RecordsPaths, Is.Empty);
         Assert.That(signal.Raised, Is.True);
     }
 
@@ -25,10 +24,10 @@ public class PagingHintsAlreadyPagedSignalTests
     {
         using var signal = OversizeUnitSignal.Open();
 
-        var hints = new PagingHints(["successData.items"], PagingOrder.Linear);
+        var hints = new PagingHints();
 
         Assert.That(hints.AlreadyPaged, Is.False);
-        Assert.That(signal.Raised, Is.False, "a tool that only declares a record sequence must stay subject to the offload backstop");
+        Assert.That(signal.Raised, Is.False, "only ForAlreadyPagedPage takes a result out of the offload backstop");
     }
 
     [Test]

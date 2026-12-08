@@ -67,7 +67,7 @@ public class SequencePagerNestedRowTests
     };
 
     private static SequenceDescriptor Resolve(JsonObject envelope, int budgetChars, Type? type = null) =>
-        SequencePager.ResolveSequence(envelope, null, type, Wire, budgetChars: budgetChars);
+        SequencePager.ResolveSequence(envelope, type, Wire, budgetChars: budgetChars);
 
     // ---- tests ----
 

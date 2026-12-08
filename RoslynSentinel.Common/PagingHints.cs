@@ -1,7 +1,7 @@
 namespace RoslynSentinel.Common;
 
 /// <summary>
-/// How the lists of a <see cref="PagingHints"/> sequence are walked into one ordered sequence of units.
+/// How the lists of a <see cref="SequenceDescriptor"/> are walked into one ordered sequence of units.
 /// </summary>
 public enum PagingOrder
 {
@@ -13,23 +13,15 @@ public enum PagingOrder
 }
 
 /// <summary>
-/// Server-side declaration of which lists of a result form its one pageable record sequence
-/// (proposal_sequence_pager.md, Decided 6). Set on <see cref="SentinelCallToolResult{TSuccess, TError}.Paging"/>;
-/// never serialized. Precedence: these hints, then <see cref="ResultRecordsAttribute"/> on the type, then the default
-/// sequence (every array directly under <c>successData</c>).
+/// Server-side mark on a result's paging state. Set on <see cref="SentinelCallToolResult{TSuccess, TError}.Paging"/>;
+/// never serialized.
 /// </summary>
-/// <param name="RecordsPaths">
-/// Paths of the arrays that form the sequence, in declared order. A bare property name (<c>nameof(data.callers)</c>)
-/// is taken relative to <c>successData</c>; a path starting with <c>successData</c> is taken as is. A path that does
-/// not resolve to an array in the serialized result is ignored.
-/// </param>
-/// <param name="Order">How the lists are walked into one sequence.</param>
 /// <param name="AlreadyPaged">
 /// True on a page that <c>GetLargeResult</c> built from a stored sequence: the page is already cut to the budget by
 /// <see cref="SequencePager"/>, so the marshaller returns it unchanged even when one oversize unit leaves it over budget
-/// (never a new <c>resultId</c> and never a second cut). <see cref="RecordsPaths"/> is empty on such a page.
+/// (never a new <c>resultId</c> and never a second cut).
 /// </param>
-public sealed record PagingHints(IReadOnlyList<string> RecordsPaths, PagingOrder Order = PagingOrder.Interleaved, bool AlreadyPaged = false)
+public sealed record PagingHints(bool AlreadyPaged = false)
 {
     /// <summary>
     /// The hints for a page the tool already cut to the budget (<see cref="AlreadyPaged"/>), and the one place that flag is
@@ -43,6 +35,6 @@ public sealed record PagingHints(IReadOnlyList<string> RecordsPaths, PagingOrder
     public static PagingHints ForAlreadyPagedPage()
     {
         OversizeUnitSignal.Raise();
-        return new PagingHints([], PagingOrder.Interleaved, AlreadyPaged: true);
+        return new PagingHints(AlreadyPaged: true);
     }
 }

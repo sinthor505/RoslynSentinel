@@ -398,9 +398,9 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     public bool HasSuccessData => SuccessData is not null;
 
     /// <summary>
-    /// Server-side declaration of which lists of <see cref="SuccessData"/> form the pageable record sequence when the
-    /// result is over the inline budget (see <see cref="PagingHints"/>, proposal_sequence_pager.md). Not serialized,
-    /// like <see cref="Status"/>, <see cref="Code"/> and <see cref="Message"/>. Null means the default sequence.
+    /// Server-side mark on a page the tool already cut to the inline budget, so the marshaller leaves it unchanged
+    /// (see <see cref="PagingHints"/>, proposal_sequence_pager.md). Not serialized, like <see cref="Status"/>,
+    /// <see cref="Code"/> and <see cref="Message"/>. Null on every other result.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public PagingHints? Paging { get; init; }

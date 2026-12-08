@@ -413,28 +413,6 @@ public class ToolResultMarshallerOnModeTests
     }
 
     [Test]
-    public async Task On_PagingHintsOnTheEnvelope_AreRespected()
-    {
-        var result = new SentinelCallToolResult<object>
-        {
-            IsError = false,
-            SuccessData = new { a = Hits("a", 300), b = Hits("b", 300), small = new[] { "x", "y" } },
-            Paging = new PagingHints(["a", "b"], PagingOrder.Linear),
-        };
-
-        var (envelope, pointer, _) = await MarshalPagedAsync(result);
-
-        int a = envelope["successData"]!["a"]!.AsArray().Count;
-        Assert.That(a, Is.GreaterThan(0));
-        Assert.That(envelope["successData"]!["b"]!.AsArray(), Is.Empty, "Linear: the first list fills the page before the second");
-        Assert.That(envelope["successData"]!["small"]!.AsArray(), Has.Count.EqualTo(2), "a list outside the hints is returned whole");
-        Assert.That(pointer["totalRecords"]!.GetValue<int>(), Is.EqualTo(600), "the small list is not part of the sequence");
-        var wrapper = JsonNode.Parse(File.ReadAllText(StoredFileFor(pointer["resultId"]!.GetValue<string>())!))!.AsObject();
-        Assert.That(wrapper["Sequence"]!["Order"]!.GetValue<string>(), Is.EqualTo("Linear"));
-        Assert.That(wrapper["Sequence"]!["Paths"]!.AsArray().Select(p => p!.GetValue<string>()), Is.EqualTo(new[] { "successData.a", "successData.b" }));
-    }
-
-    [Test]
     public async Task On_ADictionaryOfStrings_HasNoSequence_AndKeepsTheFitPath()
     {
         var files = Enumerable.Range(1, 60).ToDictionary(i => $"File{i}.cs", i => new string((char)('a' + (i % 26)), 1_000));
@@ -530,7 +508,7 @@ public class ToolResultMarshallerOnModeTests
         {
             IsError = false,
             SuccessData = new { path = "successData.items", offset = 3, returned = 1, total = 40, unit = "records", items = Hits("r", 200) },
-            Paging = new PagingHints([], PagingOrder.Interleaved, AlreadyPaged: true),
+            Paging = new PagingHints(AlreadyPaged: true),
         };
         Assert.That(FullText(result).Length, Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)), "fixture sanity");
         using var signal = OversizeUnitSignal.Open();

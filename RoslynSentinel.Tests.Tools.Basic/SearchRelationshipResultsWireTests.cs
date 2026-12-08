@@ -55,7 +55,7 @@ public class SearchRelationshipResultsWireTests
         object envelope = new { successData = new ReferencesSearchResult(Callers, Implementations, Summary) };
         var node = JsonSerializer.SerializeToNode(envelope, McpJsonUtilities.DefaultOptions)!.AsObject();
 
-        SequenceDescriptor sequence = SequencePager.ResolveSequence(node, hints: null, typeof(ReferencesSearchResult), McpJsonUtilities.DefaultOptions);
+        SequenceDescriptor sequence = SequencePager.ResolveSequence(node, typeof(ReferencesSearchResult), McpJsonUtilities.DefaultOptions);
 
         Assert.That(sequence.Paths, Is.EqualTo(new[] { "successData.callers", "successData.implementations" }));
     }

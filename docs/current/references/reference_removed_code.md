@@ -32,6 +32,17 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### PagingHints.RecordsPaths (the sequence pager's hint path rule)
+- Removed: 2026-12-08
+- Was: `RoslynSentinel.Common/PagingHints.cs` (`RecordsPaths`, `Order`), `RoslynSentinel.Common/SequencePager.cs`
+  (the hint rule in `ResolveSequence`, `ResolveArrayPath`, `FindKey`)
+- Did: let a tool name, per result, which arrays (bare or rooted paths) form the pageable sequence and in what order,
+  ahead of `[ResultRecords]` and the default rule.
+- Why removed: no producer left; the pager now pages the nested lists of an oversize row by itself.
+- Bring back if: a result needs a sequence or order that `[ResultRecords]`, the default rule and nested-row paging
+  cannot pick.
+- Last commit containing it: 29e8adab
+
 ### ErrorVariants copies of ModelTestingResultsArchiver and RewriteBodyArchivedOutcome
 - Removed: 2026-12-07
 - Was: `RoslynSentinel.Tests.ErrorVariants/ModelTestingResultsArchiver.cs`,

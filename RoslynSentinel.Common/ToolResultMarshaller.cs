@@ -35,7 +35,7 @@ namespace RoslynSentinel.Common;
 /// </para>
 /// <para>
 /// <b>Sequence paging</b> (proposal_sequence_pager.md slice 5): before <see cref="ResultPager"/> the marshaller asks
-/// <see cref="SequencePager.ResolveSequence"/> for the result's sequence (the envelope's <c>Paging</c> hints, a
+/// <see cref="SequencePager.ResolveSequence"/> for the result's sequence (a
 /// <see cref="ResultRecordsAttribute"/> list, every array under <c>successData</c>, or its one large string). When there
 /// is one, the first response is the page at offset 0, the stored file also holds the sequence descriptor, and
 /// <c>largeResult</c> carries <c>returned</c> and <c>nextOffset</c> instead of <c>omitted</c>. A result with no sequence
@@ -182,7 +182,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         return result;
     }
 
-    // The envelope's server-side Paging hints (SentinelCallToolResult<,>.Paging, never serialized); null for any other
+    // The envelope's server-side paging mark (SentinelCallToolResult<,>.Paging, never serialized); null for any other
     // result shape. SuccessData stays typed as the tool's own type - an interface there would serialize as {}.
     private static PagingHints? PagingHintsOf(object? result)
     {
@@ -321,7 +321,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         // Sequence pager first (proposal_sequence_pager.md): a result with a list or a large string directly under
         // successData pages by units. Anything else (dictionaries, nested shapes, scalar-only data) keeps the Fit path.
         Type? successType = SuccessDataTypeOf(result);
-        SequenceDescriptor sequence = SequencePager.ResolveSequence(parsed, PagingHintsOf(result), successType, options, _logger, budgetChars: budget);
+        SequenceDescriptor sequence = SequencePager.ResolveSequence(parsed, successType, options, budgetChars: budget);
         if (sequence.Kind != SequenceKind.None)
         {
             string? paged = await PageSequenceAsync(toolName, parsed, text, sequence, options, budget, cancellationToken).ConfigureAwait(false);

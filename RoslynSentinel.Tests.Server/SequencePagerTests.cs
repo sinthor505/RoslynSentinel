@@ -2,8 +2,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-using Microsoft.Extensions.Logging;
-
 using ModelContextProtocol;
 
 namespace RoslynSentinel.Tests.Server;
@@ -26,19 +24,6 @@ public class SequencePagerTests
         public List<string> Declared { get; set; } = [];
 
         public List<string> Other { get; set; } = [];
-    }
-
-    private sealed class CapturingLogger : ILogger
-    {
-        public List<string> Messages { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            Messages.Add(formatter(state, exception));
     }
 
     private static int Len(JsonNode node) => node.ToJsonString(Wire).Length;
@@ -77,8 +62,11 @@ public class SequencePagerTests
         return envelope;
     }
 
-    private static SequenceDescriptor Resolve(JsonObject envelope, PagingHints? hints = null, Type? type = null, int maxUnitChars = SequencePager.DefaultMaxUnitChars) =>
-        SequencePager.ResolveSequence(envelope, hints, type, Wire, maxUnitChars: maxUnitChars);
+    private static SequenceDescriptor Resolve(JsonObject envelope, Type? type = null, int maxUnitChars = SequencePager.DefaultMaxUnitChars) =>
+        SequencePager.ResolveSequence(envelope, type, Wire, maxUnitChars: maxUnitChars);
+
+    /// <summary>A list sequence over the given paths, for BuildPage cases that need an order or paths no rule picks.</summary>
+    private static SequenceDescriptor Lists(PagingOrder order, params string[] paths) => new(SequenceKind.Lists, paths, order, 0);
 
     /// <summary>Serialized length of the envelope with the whole sequence emptied (what the builder starts from).</summary>
     private static int EmptyLen(JsonObject envelope, SequenceDescriptor sequence) =>
@@ -146,14 +134,12 @@ public class SequencePagerTests
     public void Interleaved_TakesRoundRobin_Linear_FillsTheFirstListFirst()
     {
         JsonObject envelope = Envelope(new JsonObject { ["a"] = Recs("a", 3), ["b"] = Recs("b", 2) });
-        var interleaved = Resolve(envelope, new PagingHints(["a", "b"]));
-        var linear = Resolve(envelope, new PagingHints(["a", "b"], PagingOrder.Linear));
+        SequenceDescriptor interleaved = Lists(PagingOrder.Interleaved, "successData.a", "successData.b");
+        SequenceDescriptor linear = Lists(PagingOrder.Linear, "successData.a", "successData.b");
 
         SequencePage inter = SequencePager.BuildPage(envelope, interleaved, 0, 3, int.MaxValue, Wire);
         SequencePage lin = SequencePager.BuildPage(envelope, linear, 0, 3, int.MaxValue, Wire);
 
-        Assert.That(interleaved.Order, Is.EqualTo(PagingOrder.Interleaved));
-        Assert.That(linear.Order, Is.EqualTo(PagingOrder.Linear));
         Assert.That(Ids(inter, "successData.a"), Is.EqualTo(new[] { "a0000", "a0001" }));
         Assert.That(Ids(inter, "successData.b"), Is.EqualTo(new[] { "b0000" }));
         Assert.That(Ids(lin, "successData.a"), Is.EqualTo(new[] { "a0000", "a0001", "a0002" }));
@@ -163,7 +149,7 @@ public class SequencePagerTests
     }
 
     [Test]
-    public void IndexedSiblingHints_Linear_PagesMembersAndKeepsEveryTypeRow()
+    public void IndexedSiblingPaths_Linear_PagesMembersAndKeepsEveryTypeRow()
     {
         JsonObject envelope = Envelope(new JsonObject
         {
@@ -175,7 +161,7 @@ public class SequencePagerTests
                 new JsonObject { ["kind"] = "enum", ["name"] = "Gamma", ["members"] = new JsonArray() },
             },
         });
-        var linear = Resolve(envelope, new PagingHints(["successData.types[0].members", "successData.types[1].members"], PagingOrder.Linear));
+        SequenceDescriptor linear = Lists(PagingOrder.Linear, "successData.types[0].members", "successData.types[1].members");
 
         SequencePage page1 = SequencePager.BuildPage(envelope, linear, 0, 3, int.MaxValue, Wire);
         Assert.That(page1.NextOffset, Is.EqualTo(3));
@@ -420,7 +406,7 @@ public class SequencePagerTests
             ["c"] = Recs("c", 40),
             ["summary"] = new JsonObject { ["n"] = 68 },
         });
-        SequenceDescriptor sequence = Resolve(envelope, new PagingHints(["a", "b", "c"], order));
+        SequenceDescriptor sequence = Lists(order, "successData.a", "successData.b", "successData.c");
         int budget = EmptyLen(envelope, sequence) + (recordsPerPage * (Len(Rec("a", 0)) + 1));
 
         List<SequencePage> pages = PageAll(envelope, sequence, limit, budget);
@@ -522,53 +508,14 @@ public class SequencePagerTests
         Assert.That(small.NextOffset, Is.Null);
     }
 
-    // ---- selection ----
-
     [Test]
-    public void UnresolvedHintPath_IsIgnoredAndLogged()
-    {
-        JsonObject envelope = Envelope(new JsonObject { ["callers"] = Recs("c", 3), ["implementations"] = Recs("i", 3), ["name"] = "x" });
-        var logger = new CapturingLogger();
-
-        SequenceDescriptor sequence = SequencePager.ResolveSequence(
-            envelope, new PagingHints(["callers", "typo", "name"]), null, Wire, logger);
-
-        Assert.That(sequence.Paths, Is.EqualTo(new[] { "successData.callers" }));
-        Assert.That(logger.Messages, Has.Count.EqualTo(2));
-        Assert.That(logger.Messages[0], Does.Contain("typo"));
-        Assert.That(logger.Messages[1], Does.Contain("name"));
-    }
-
-    [Test]
-    public void AllHintPathsUnresolved_FallBackToTheDefaultSequence()
-    {
-        JsonObject envelope = Envelope(new JsonObject { ["callers"] = Recs("c", 3), ["implementations"] = Recs("i", 3) });
-
-        SequenceDescriptor sequence = Resolve(envelope, new PagingHints(["typo"]));
-
-        Assert.That(sequence.Paths, Is.EqualTo(new[] { "successData.callers", "successData.implementations" }));
-    }
-
-    [Test]
-    public void HintPaths_AcceptRootedPathsAndPascalCaseNames()
-    {
-        JsonObject envelope = Envelope(new JsonObject { ["callers"] = Recs("c", 3), ["implementations"] = Recs("i", 3) });
-
-        SequenceDescriptor sequence = Resolve(envelope, new PagingHints(["successData.implementations", "Callers", "callers"]));
-
-        Assert.That(sequence.Paths, Is.EqualTo(new[] { "successData.implementations", "successData.callers" }));
-    }
-
-    [Test]
-    public void Precedence_HintsOverDeclaredAttribute_OverDefault()
+    public void Precedence_DeclaredAttribute_OverDefault()
     {
         JsonObject envelope = Envelope(new JsonObject { ["declared"] = Recs("d", 3), ["other"] = Recs("o", 3) });
 
-        SequenceDescriptor hinted = Resolve(envelope, new PagingHints(["other"]), typeof(DeclaredProbeData));
-        SequenceDescriptor declared = Resolve(envelope, null, typeof(DeclaredProbeData));
-        SequenceDescriptor byDefault = Resolve(envelope, null, null);
+        SequenceDescriptor declared = Resolve(envelope, typeof(DeclaredProbeData));
+        SequenceDescriptor byDefault = Resolve(envelope);
 
-        Assert.That(hinted.Paths, Is.EqualTo(new[] { "successData.other" }));
         Assert.That(declared.Paths, Is.EqualTo(new[] { "successData.declared" }));
         Assert.That(byDefault.Paths, Is.EqualTo(new[] { "successData.declared", "successData.other" }));
     }
@@ -579,7 +526,7 @@ public class SequencePagerTests
         // The TextSearchResult regex case: the declared literal list is empty, the other list holds the hits.
         JsonObject envelope = Envelope(new JsonObject { ["declared"] = new JsonArray(), ["other"] = Recs("o", 3) });
 
-        SequenceDescriptor sequence = Resolve(envelope, null, typeof(DeclaredProbeData));
+        SequenceDescriptor sequence = Resolve(envelope, typeof(DeclaredProbeData));
 
         Assert.That(sequence.Paths, Is.EqualTo(new[] { "successData.other" }), "empty arrays are ignored by the default rule (Stage 1)");
         Assert.That(SequencePager.CountUnits(envelope, sequence), Is.EqualTo(3));
@@ -689,13 +636,13 @@ public class SequencePagerTests
         {
             IsError = false,
             SuccessData = new { callers = new[] { "a" } },
-            Paging = new PagingHints(["callers"], PagingOrder.Linear),
+            Paging = new PagingHints(AlreadyPaged: true),
         };
 
         string json = JsonSerializer.Serialize(result, Wire);
 
         Assert.That(json, Does.Not.Contain("aging"), json);
-        Assert.That(json, Does.Not.Contain("recordsPaths"), json);
-        Assert.That(result.Paging!.Order, Is.EqualTo(PagingOrder.Linear));
+        Assert.That(json, Does.Not.Contain("alreadyPaged"), json);
+        Assert.That(result.Paging!.AlreadyPaged, Is.True);
     }
 }

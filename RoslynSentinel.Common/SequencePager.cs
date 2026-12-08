@@ -2,8 +2,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-using Microsoft.Extensions.Logging;
-
 namespace RoslynSentinel.Common;
 
 /// <summary>
@@ -39,8 +37,6 @@ public static class SequencePager
     /// <summary>
     /// Picks the pageable sequence of <paramref name="envelope"/> (Decided 1 and 6), first match wins:
     /// <list type="number">
-    /// <item><description><paramref name="hints"/>: the arrays its paths resolve to, in declared order (a path that does not
-    /// resolve to an array is ignored and logged at debug level; when none resolves the next rule applies).</description></item>
     /// <item><description>The <see cref="ResultRecordsAttribute"/> list on <paramref name="successDataType"/>, one list, when it
     /// resolves to a non-empty array (an empty declared list falls through, so a regex search whose declared literal list is
     /// empty still pages its other list).</description></item>
@@ -52,22 +48,18 @@ public static class SequencePager
     /// <item><description>Otherwise <see cref="SequenceDescriptor.None"/>: the caller keeps using
     /// <see cref="ResultPager.Fit(JsonNode, int, JsonSerializerOptions, Type?)"/>.</description></item>
     /// </list>
-    /// With budgetChars above 0, a list picked by rule 2 or 3 (not the hints or Lines) whose row is larger than the room left
+    /// With budgetChars above 0, a list picked by rule 1 or 2 (not Lines) whose row is larger than the room left
     /// beside the other chosen lists is replaced by the nested arrays of its rows: one level, Linear order (ExpandNestedRows).
     /// </summary>
     /// <param name="envelope">The full wire envelope.</param>
-    /// <param name="hints">The envelope's <c>Paging</c> hints, or null.</param>
     /// <param name="successDataType">The runtime type of the success data (for <see cref="ResultRecordsAttribute"/>), or null.</param>
-    /// <param name="wireOptions">The wire serializer options (property naming policy for attribute and hint names).</param>
-    /// <param name="logger">Receives the debug line for an ignored hint path; may be null.</param>
+    /// <param name="wireOptions">The wire serializer options (property naming policy for attribute names).</param>
     /// <param name="maxUnitChars">Stored in the descriptor for Lines: the chunk size for an overlong line.</param>
     /// <param name="budgetChars">Page budget in characters. Above 0, a chosen list with a row too big to fit beside the other chosen lists expands to the nested arrays of its rows (ExpandNestedRows); 0 keeps every list as it is.</param>
     public static SequenceDescriptor ResolveSequence(
         JsonObject envelope,
-        PagingHints? hints,
         Type? successDataType,
         JsonSerializerOptions wireOptions,
-        ILogger? logger = null,
         int maxUnitChars = DefaultMaxUnitChars,
         int budgetChars = 0)
     {
@@ -83,34 +75,6 @@ public static class SequencePager
             return SequenceDescriptor.None;
         }
 
-        if (hints?.RecordsPaths is { Count: > 0 } hinted)
-        {
-            var paths = new List<string>();
-            foreach (string hint in hinted)
-            {
-                string? resolved = ResolveArrayPath(envelope, hint, wireOptions);
-                if (resolved is null)
-                {
-                    logger?.LogDebug("Paging hint path '{HintPath}' does not resolve to an array in the result and is ignored.", hint);
-                    continue;
-                }
-
-                if (!paths.Contains(resolved, StringComparer.Ordinal))
-                {
-                    paths.Add(resolved);
-                }
-            }
-
-            // A path under another hinted array would be paged twice; the outer one wins.
-            paths = paths
-                .Where(p => !paths.Any(other => other != p && p.StartsWith(other + "[", StringComparison.Ordinal)))
-                .ToList();
-            if (paths.Count > 0)
-            {
-                return new SequenceDescriptor(SequenceKind.Lists, paths, hints.Order, 0);
-            }
-        }
-
         string? declared = ResultPager.ResolveRecordsPath(successDataType, wireOptions);
         if (declared is not null && ResultPager.SelectNode(envelope, declared) is JsonArray { Count: > 0 })
         {
@@ -123,7 +87,7 @@ public static class SequencePager
                 return ExpandNestedRows(envelope, new SequenceDescriptor(SequenceKind.Lists, [SuccessKey], PagingOrder.Interleaved, 0), wireOptions, budgetChars);
 
             case JsonObject obj:
-                // Default rule only (hints and [ResultRecords] were handled above): empty arrays are not a sequence (an empty
+                // Default rule only ([ResultRecords] was handled above): empty arrays are not a sequence (an empty
                 // "attributes": [] must not win over a 20 KB "source"). The larger of the longest string and the combined
                 // serialized size of the non-empty arrays is what is over budget, so it is what pages; a tie goes to the lists.
                 var arrays = obj.Where(p => p.Value is JsonArray { Count: > 0 }).ToList();
@@ -336,78 +300,6 @@ public static class SequencePager
 
     private static int SerializedLength(JsonNode? node, JsonSerializerOptions wireOptions) =>
         node is null ? 4 : node.ToJsonString(wireOptions).Length;
-
-    private static string? FindKey(JsonObject obj, string name, JsonSerializerOptions wireOptions)
-    {
-        if (obj.ContainsKey(name))
-        {
-            return name;
-        }
-
-        string? converted = wireOptions.PropertyNamingPolicy?.ConvertName(name);
-        if (converted is not null && obj.ContainsKey(converted))
-        {
-            return converted;
-        }
-
-        foreach (KeyValuePair<string, JsonNode?> property in obj)
-        {
-            if (string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return property.Key;
-            }
-        }
-
-        return null;
-    }
-
-    // Resolves one hint path to the canonical wire path of an array in the envelope, or null. A bare name is taken
-    // relative to successData; names are matched exactly, then through the wire naming policy, then ignoring case, so
-    // nameof(record.Callers) finds "callers". Paths ending in an array index are not supported (a property key is needed
-    // to replace the node on the page).
-    private static string? ResolveArrayPath(JsonObject envelope, string hint, JsonSerializerOptions wireOptions)
-    {
-        string path = hint?.Trim() ?? string.Empty;
-        if (path.Length == 0 || path.EndsWith(']'))
-        {
-            return null;
-        }
-
-        bool rooted = path == SuccessKey
-            || path.StartsWith(SuccessKey + ".", StringComparison.Ordinal)
-            || path.StartsWith(SuccessKey + "[", StringComparison.Ordinal);
-        string full = rooted ? path : SuccessKey + "." + path;
-        if (ResultPager.SelectNode(envelope, full) is JsonArray)
-        {
-            return full;
-        }
-
-        if (full.Contains('['))
-        {
-            return null;
-        }
-
-        JsonNode? current = envelope;
-        var canonical = new List<string>();
-        foreach (string segment in full.Split('.'))
-        {
-            if (current is not JsonObject obj)
-            {
-                return null;
-            }
-
-            string? key = FindKey(obj, segment, wireOptions);
-            if (key is null)
-            {
-                return null;
-            }
-
-            canonical.Add(key);
-            current = obj[key];
-        }
-
-        return current is JsonArray ? string.Join('.', canonical) : null;
-    }
 
     // Replaces the node a canonical path (as written by ResolveSequence) names; the parent must already exist.
     private static void SetAtPath(JsonObject root, string path, JsonNode? replacement)
