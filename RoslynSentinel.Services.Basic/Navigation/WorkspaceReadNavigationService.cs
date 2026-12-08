@@ -714,22 +714,53 @@ public class WorkspaceReadNavigationService
     // hides test hits like a plain "**/*.cs" does. A segment made only of '*' ("**/*.cs", "*/Foo.cs") names
     // nothing. Brace alternatives inside the segment are judged one by one. Malformed globs still raise
     // GlobSyntaxException from GlobToRegex.
-    private static bool GlobNamesTestProject(string? fileGlob, IEnumerable<(string Name, bool IsTest)> projects)
+    // The same rule applies to a test project's folder: a leading run of glob segments that matches the project
+    // directory relative to the solution root ("tests/Foo/**/*.cs"), whatever the project is called.
+    private static bool GlobNamesTestProject(string? fileGlob, IEnumerable<(string Name, string Directory, bool IsTest)> projects)
     {
         if (string.IsNullOrEmpty(fileGlob))
         {
             return false;
         }
 
+        var glob = fileGlob.Replace('\\', '/');
         var projectList = projects.ToList();
-        return FirstGlobSegments(fileGlob.Replace('\\', '/'))
-            .SelectMany(ExpandBraceAlternatives)
-            .Any(alternative =>
+
+        bool SelectsOnlyTests(string globPart, Func<(string Name, string Directory, bool IsTest), string> key)
+        {
+            var partRegex = "^" + GlobToRegex(globPart) + "$";
+            var matched = projectList.Where(p => Regex.IsMatch(key(p), partRegex, RegexOptions.IgnoreCase)).ToList();
+            return matched.Count > 0 && matched.All(p => p.IsTest);
+        }
+
+        return FirstGlobSegments(glob)
+                .SelectMany(ExpandBraceAlternatives)
+                .Any(alternative => SelectsOnlyTests(alternative, p => p.Name))
+            || ExpandBraceAlternatives(glob)
+                .SelectMany(DirectoryPrefixes)
+                .Any(prefix => SelectsOnlyTests(prefix, p => p.Directory));
+    }
+
+    // The leading directory parts of a brace-expanded glob: "a/b/*.cs" gives "a" and "a/b". Stops at "**" (any depth names
+    // no folder) and at a leftover '{' (unterminated; GlobToRegex reports it on the full glob). A part made only of '*'
+    // and '/' names nothing.
+    private static IEnumerable<string> DirectoryPrefixes(string glob)
+    {
+        var segments = glob.Split('/');
+        for (int count = 1; count < segments.Length; count++)
+        {
+            var segment = segments[count - 1];
+            if (segment == "**" || segment.Contains('{'))
             {
-                var segmentRegex = "^" + GlobToRegex(alternative) + "$";
-                var matched = projectList.Where(p => Regex.IsMatch(p.Name, segmentRegex, RegexOptions.IgnoreCase)).ToList();
-                return matched.Count > 0 && matched.All(p => p.IsTest);
-            });
+                yield break;
+            }
+
+            var prefix = string.Join('/', segments, 0, count);
+            if (prefix.Any(c => c != '*' && c != '/'))
+            {
+                yield return prefix;
+            }
+        }
     }
 
     // Expands the first {a,b} group of a glob segment (recursively) into plain alternatives: "{A,B}" gives "A" and "B".
@@ -1066,8 +1097,16 @@ public class WorkspaceReadNavigationService
             var projectScans = solution.Projects
                 .Select(p => (Project: p, IsTest: TestProjectDetector.IsTestProject(p)))
                 .ToList();
+            // FilePathWrapper.Relative is empty unless a root is supplied; a '/'-containing fileGlob
+            // is matched against Relative, so omitting the root made every such glob match 0 files.
+            var solutionRoot = _workspaceManager.GetSolutionRoot();
             var effectiveIncludeTests = includeTests
-                || GlobNamesTestProject(fileGlob, projectScans.Select(s => (s.Project.Name, s.IsTest)));
+                || GlobNamesTestProject(fileGlob, projectScans.Select(s => (
+                    s.Project.Name,
+                    s.Project.FilePath is { } projectFile
+                        ? Path.GetDirectoryName(new FilePathWrapper(projectFile, solutionRoot).Relative)?.Replace('\\', '/') ?? string.Empty
+                        : string.Empty,
+                    s.IsTest)));
             var documentsToScan = projectScans
                 .SelectMany(s => s.Project.Documents.Select(d => (Document: d, ProjectName: s.Project.Name, IsTest: s.IsTest)))
                 .ToList();
@@ -1076,9 +1115,6 @@ public class WorkspaceReadNavigationService
             var hits = new ConcurrentBag<(Document Document, FilePathWrapper FilePath, int Line, int Column, MatchKind Kind)>();
             var hiddenCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var warnings = new List<string>();
-            // FilePathWrapper.Relative is empty unless a root is supplied; a '/'-containing fileGlob
-            // is matched against Relative, so omitting the root made every such glob match 0 files.
-            var solutionRoot = _workspaceManager.GetSolutionRoot();
             int globMatchedDocCount = 0;
             Regex? regex = null;
             bool regexPatternValid = true;

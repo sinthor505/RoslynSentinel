@@ -276,6 +276,30 @@ public class SearchSolutionTextIncludeTestsTests
             "the glob named the test project, so it was searched");
     }
 
+    [TestCase("tests/Checks/**/*.cs")]
+    [TestCase("tests/Checks/UnitTest1.cs")]
+    [TestCase("{tests/Checks,AppProj}/**/*.cs")]
+    public async Task IncludeTestsFalse_GlobNamingTestProjectFolder_ReturnsTestMatch(string fileGlob)
+    {
+        // The project is named differently from its folder, and the folder is two segments below the solution root.
+        var folder = Path.Combine(_dir, "tests", "Checks");
+        Directory.CreateDirectory(folder);
+        var projectFile = Path.Combine(folder, "Renamed.csproj");
+        File.WriteAllText(projectFile, TestSdkCsproj);
+        var documentPath = Path.Combine(folder, "UnitTest1.cs");
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "Renamed",
+            projectFile,
+            [("UnitTest1.cs", "public class UnitTest1 { const string M = \"" + TestsMarker + "\"; }", documentPath)]));
+
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: TestsMarker,
+            fileGlob: fileGlob, includeTests: false);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.TotalRecords, Is.EqualTo(1));
+        Assert.That(PathsOf((TextSearchResult)result.SuccessData!).Single(), Does.EndWith("UnitTest1.cs"));
+    }
+
     [Test]
     public async Task GlobMatchingNoDocument_IsNotAnErrorAndSamplesPathsFromAllProjects()
     {
