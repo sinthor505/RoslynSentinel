@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## No tools/list_changed after a restart for 2026-07-28 stdio clients - resolved (2026-12-08)
+
+INBOX 2026-12-08 10:45: a stdio client on 2026-07-28 gets no tools/list_changed after a launcher-started restart: the filter waits for the `initialized` notification, which that revision does not send.
+
+Evidence: 0a9705c0 registers `ToolListSubscriptionHandler` for both transports, so a client is notified when it subscribes; `McpToolsetControlTests.RestartedStart_ClientOn20260728_GetsOneListChangedWhenItSubscribes` and `OpenSubscription_ClientDisconnect_EndsTheSubscriptionAndStopsTheHost`. Proven with the SDK client only: Claude Code 2.1.339 over stdio still negotiated 2025-11-25, also with `MCP_PROTOCOL_NEGOTIATION=auto` (there the enabled tool showed up through the broadcast)
+
 ## HTTP tool-list push over 2026-07-28 subscriptions - resolved (2026-12-08)
 
 HTTP tool-list push over 2026-07-28 subscriptions (2026-12-01) - owner 2026-12-07: do not switch to `Stateful` sessions; the goal is to stay on 2026-07-28 and set up `subscriptions/listen`; outcome G saw Claude Code 2.1.339 send no subscription, cause not checked - [plan](plans/closed/plan_stateless_http_toolset_enablement.md)
