@@ -9,6 +9,9 @@ namespace RoslynSentinel.Common;
 /// </summary>
 public record ReadEnvelope
 {
+    /// <summary>The JSON member name a tool result holds this record under.</summary>
+    public const string WireName = "readScope";
+
     /// <summary>Envelope shape version. Bump when fields are added/removed/repurposed.</summary>
     public int SchemaVersion { get; init; } = 3;
 

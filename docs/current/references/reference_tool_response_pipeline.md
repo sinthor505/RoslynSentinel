@@ -285,7 +285,7 @@ intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDAT
 ## Gotchas
 
 - **A page's self-description is rewritten, the stored result's is not.** `SequenceMessages.MarkPartialPage` (both the
-  marshaller and `GetLargeResult`) sets `successData.envelope.isComplete: false` and, for a line sequence, narrows
+  marshaller and `GetLargeResult`) sets `successData.readScope.isComplete: false` and, for a line sequence, narrows
   `returnedFromLine`/`returnedToLine` and `startLine`/`endLine` to the page. With a chunked overlong line the end line is
   dropped, and the start line too after the first page. `lineCount`/`totalLines` stay totals. A `ResultPager.Fit` cut is
   marked by `SequenceMessages.MarkFitCut`: `isComplete: false`, and the line range narrowed when a `source` string was cut

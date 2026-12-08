@@ -530,7 +530,7 @@ public class ToolResultMarshallerOnModeTests
             IsError = false,
             SuccessData = new
             {
-                envelope = new { lineCount = 1500, returnedFromLine = 1540, returnedToLine = 3039, isComplete = true },
+                readScope = new { lineCount = 1500, returnedFromLine = 1540, returnedToLine = 3039, isComplete = true },
                 signature = "void Big()",
                 source,
                 attributes = new List<string>(),
@@ -546,7 +546,7 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(pointer.ContainsKey("omitted"), Is.False);
         Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain($"(file lines 1540-{1539 + lines})"));
         Assert.That(source, Does.StartWith(envelope["successData"]!["source"]!.GetValue<string>()));
-        JsonNode read = envelope["successData"]!["envelope"]!;
+        JsonNode read = envelope["successData"]!["readScope"]!;
         Assert.That(read["isComplete"]!.GetValue<bool>(), Is.False);
         Assert.That(read["returnedFromLine"]!.GetValue<int>(), Is.EqualTo(1540));
         Assert.That(read["returnedToLine"]!.GetValue<int>(), Is.EqualTo(1539 + lines));
@@ -563,7 +563,7 @@ public class ToolResultMarshallerOnModeTests
             IsError = false,
             SuccessData = new
             {
-                envelope = new
+                readScope = new
                 {
                     returnedFromLine = 1540,
                     returnedToLine = 3039,
@@ -588,9 +588,9 @@ public class ToolResultMarshallerOnModeTests
         JsonNode data = marshalled["successData"]!;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(data["envelope"]!["isComplete"]!.GetValue<bool>(), Is.False);
-            Assert.That(data["envelope"]!["returnedFromLine"]!.GetValue<int>(), Is.EqualTo(1540));
-            Assert.That(data["envelope"]!["returnedToLine"]!.GetValue<int>(), Is.EqualTo(1539 + kept));
+            Assert.That(data["readScope"]!["isComplete"]!.GetValue<bool>(), Is.False);
+            Assert.That(data["readScope"]!["returnedFromLine"]!.GetValue<int>(), Is.EqualTo(1540));
+            Assert.That(data["readScope"]!["returnedToLine"]!.GetValue<int>(), Is.EqualTo(1539 + kept));
             Assert.That(data["startLine"]!.GetValue<int>(), Is.EqualTo(1540));
             Assert.That(data["endLine"]!.GetValue<int>(), Is.EqualTo(1539 + kept));
         }

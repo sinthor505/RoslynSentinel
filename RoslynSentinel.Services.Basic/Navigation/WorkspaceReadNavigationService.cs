@@ -24,7 +24,7 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 public record MethodSourceResult
 {
     /// <summary>Scope/truncation metadata for the containing file. See <see cref="ReadEnvelope"/>.</summary>
-    public ReadEnvelope Envelope { get; init; } = null!;
+    public ReadEnvelope ReadScope { get; init; } = null!;
     /// <summary>Condensed method declaration: modifiers, return type, name, and parameter list -> no body.</summary>
     public string Signature { get; init; } = "";
     /// <summary>Attributes declared on the method, in declaration order.</summary>
@@ -388,7 +388,7 @@ public class WorkspaceReadNavigationService
                             IsError = false,
                             SuccessData = new MethodSourceResult
                             {
-                                Envelope = localEnvelope,
+                                ReadScope = localEnvelope,
                                 Signature = BuildLocalFunctionSignature(localFunction),
                                 Source = localSource,
                                 Attributes = ExtractLocalFunctionAttributes(localFunction)
@@ -451,7 +451,7 @@ public class WorkspaceReadNavigationService
                 IsError = false,
                 SuccessData = new MethodSourceResult
                 {
-                    Envelope = envelope,
+                    ReadScope = envelope,
                     Signature = signature,
                     Source = methodSource,
                     Attributes = attributes
@@ -533,7 +533,7 @@ public class WorkspaceReadNavigationService
                 IsError = false,
                 SuccessData = new FileOutlineResult
                 {
-                    Envelope = envelope,
+                    ReadScope = envelope,
                     Namespace = filtered.Namespace,
                     Types = filtered.Types,
                     AvailableContainingTypes = filtered.AvailableContainingTypes,

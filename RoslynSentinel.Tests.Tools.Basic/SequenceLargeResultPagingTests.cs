@@ -219,7 +219,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         string text = string.Concat(Enumerable.Range(0, count).Select(i => Line(i)));
         var data = new
         {
-            envelope = new
+            readScope = new
             {
                 lineCount = count,
                 isComplete = true,
@@ -236,7 +236,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         EnvelopePageResult page = PageOf(await PageAsync(resultId, nextOffset));
 
         JsonNode shape = page.Envelope!["successData"]!;
-        JsonNode read = shape["envelope"]!;
+        JsonNode read = shape["readScope"]!;
         int from = 100 + page.Offset;
         int to = from + page.Returned - 1;
         Assert.That(read["isComplete"]!.GetValue<bool>(), Is.False);
@@ -251,7 +251,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     public async Task ReadLikeResult_WithAChunkedLine_CarriesNoLineNumberItCannotDerive()
     {
         string text = new string('z', 3 * LargeResultHelper.DefaultBudgetChars) + "\n";
-        var data = new { envelope = new { isComplete = true, returnedFromLine = 100, returnedToLine = 100 }, startLine = 100, endLine = 100, source = text };
+        var data = new { readScope = new { isComplete = true, returnedFromLine = 100, returnedToLine = 100 }, startLine = 100, endLine = 100, source = text };
         var (resultId, first) = await MarshalAsync(new SentinelCallToolResult<object> { IsError = false, SuccessData = data });
         int nextOffset = first["largeResult"]!["nextOffset"]!.GetValue<int>();
 
@@ -261,7 +261,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(firstShape["startLine"]!.GetValue<int>(), Is.EqualTo(100), "the first page starts where the result starts");
         Assert.That(firstShape.ContainsKey("endLine"), Is.False);
         var shape = page.Envelope!["successData"]!.AsObject();
-        var read = shape["envelope"]!.AsObject();
+        var read = shape["readScope"]!.AsObject();
         Assert.That(read["isComplete"]!.GetValue<bool>(), Is.False);
         Assert.That(read.ContainsKey("returnedFromLine"), Is.False);
         Assert.That(read.ContainsKey("returnedToLine"), Is.False);
@@ -462,8 +462,8 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         var data = (MethodSourceResult)read.SuccessData!;
         Assert.That(data.Source, Does.StartWith("    // leading comment one"), "fixture sanity: Source begins at the leading comments");
-        Assert.That(data.Envelope.ReturnedFromLine, Is.EqualTo(4), "the reported range starts where Source starts (G6), not at line 7 where the method token is");
-        Assert.That(data.Envelope.LineCount, Is.EqualTo(data.Source.Count(c => c == '\n') + (data.Source.EndsWith('\n') ? 0 : 1)).Or.EqualTo(data.Envelope.ReturnedToLine - 4 + 1));
+        Assert.That(data.ReadScope.ReturnedFromLine, Is.EqualTo(4), "the reported range starts where Source starts (G6), not at line 7 where the method token is");
+        Assert.That(data.ReadScope.LineCount, Is.EqualTo(data.Source.Count(c => c == '\n') + (data.Source.EndsWith('\n') ? 0 : 1)).Or.EqualTo(data.ReadScope.ReturnedToLine - 4 + 1));
         Assert.That(data.Attributes, Is.Empty);
 
         var (resultId, first) = await MarshalAsync(read);

@@ -7,7 +7,7 @@ public static class SequenceMessages
 {
     /// <summary>
     /// The model-facing text of one page of a sequence: what came back, out of how many, and the full next call. A line
-    /// sequence names the line range, and the file line range when <c>successData.startLine</c> (or, absent that, <c>successData.envelope.returnedFromLine</c>) is present and no
+    /// sequence names the line range, and the file line range when <c>successData.startLine</c> (or, absent that, <c>successData.readScope.returnedFromLine</c>) is present and no
     /// overlong line was chunked (a chunk is a unit, not a file line).
     /// </summary>
     /// <param name="full">The full wire envelope the sequence was resolved on.</param>
@@ -43,9 +43,9 @@ public static class SequenceMessages
 
         bool chunked = IsChunked(full, sequence, page);
         string fileRange = string.Empty;
-        // ReadFile reports startLine; GetMethodSource reports the same thing as envelope.returnedFromLine (the line its source begins on).
+        // ReadFile reports startLine; GetMethodSource reports the same thing as readScope.returnedFromLine (the line its source begins on).
         var dataObject = full["successData"] as JsonObject;
-        JsonNode? startNode = dataObject?["startLine"] ?? (dataObject?["envelope"] as JsonObject)?["returnedFromLine"];
+        JsonNode? startNode = dataObject?["startLine"] ?? (dataObject?[ReadEnvelope.WireName] as JsonObject)?["returnedFromLine"];
         if (!chunked && page.Returned > 0 && startNode is JsonValue start && start.TryGetValue(out int startLine))
         {
             fileRange = $" (file lines {startLine + page.Offset}-{startLine + page.Offset + page.Returned - 1})";
@@ -82,8 +82,8 @@ public static class SequenceMessages
     }
 
     /// <summary>
-    /// Makes the self-description of a read result agree with the part a sequence page holds: <c>successData.envelope.isComplete</c>
-    /// becomes false, and for a line sequence the line range (<c>envelope.returnedFromLine</c>/<c>returnedToLine</c>,
+    /// Makes the self-description of a read result agree with the part a sequence page holds: <c>successData.readScope.isComplete</c>
+    /// becomes false, and for a line sequence the line range (<c>readScope.returnedFromLine</c>/<c>returnedToLine</c>,
     /// <c>successData.startLine</c>/<c>endLine</c>) is narrowed to the page's lines. When an overlong line was chunked, units are
     /// not file lines: the end line is removed, and so is the start line on any page after the first. An empty page gets neither.
     /// Totals (<c>lineCount</c>, <c>totalLines</c>) are left as they are and nothing is added. A page that holds the whole
@@ -103,8 +103,8 @@ public static class SequenceMessages
             return;
         }
 
-        var envelope = data["envelope"] as JsonObject;
-        MarkIncomplete(envelope);
+        var readScope = data[ReadEnvelope.WireName] as JsonObject;
+        MarkIncomplete(readScope);
 
         if (sequence.Kind != SequenceKind.Lines)
         {
@@ -112,14 +112,14 @@ public static class SequenceMessages
         }
 
         bool chunked = IsChunked(full, sequence, page);
-        NarrowRange(envelope, "returnedFromLine", "returnedToLine", page.Offset, page.Returned, chunked);
+        NarrowRange(readScope, "returnedFromLine", "returnedToLine", page.Offset, page.Returned, chunked);
         NarrowRange(data, "startLine", "endLine", page.Offset, page.Returned, chunked);
     }
 
     /// <summary>
     /// The <see cref="ResultPager"/> Fit counterpart of <see cref="MarkPartialPage"/>: any cut under <c>successData</c> sets
-    /// <c>successData.envelope.isComplete</c> to false. Where a <c>source</c> string was cut, the object holding it is marked
-    /// too (its <c>isComplete</c> and its <c>envelope</c>) and the returned line range is narrowed to the kept lines (removed
+    /// <c>successData.readScope.isComplete</c> to false. Where a <c>source</c> string was cut, the object holding it is marked
+    /// too (its <c>isComplete</c> and its <c>readScope</c>) and the returned line range is narrowed to the kept lines (removed
     /// when none were kept). A holder with its own <c>isComplete</c> (a member view) keeps <c>startLine</c>/<c>endLine</c>,
     /// which there are the member's extent, not the returned range. Nothing is added.
     /// </summary>
@@ -141,7 +141,7 @@ public static class SequenceMessages
                 continue;
             }
 
-            MarkIncomplete(data["envelope"] as JsonObject);
+            MarkIncomplete(data[ReadEnvelope.WireName] as JsonObject);
 
             // The holder is null when a later cut removed the element that contained it.
             if (part.Unit != ResultPager.UnitLines
@@ -151,12 +151,12 @@ public static class SequenceMessages
                 continue;
             }
 
-            var envelope = holder["envelope"] as JsonObject;
-            MarkIncomplete(envelope);
-            NarrowRange(envelope, "returnedFromLine", "returnedToLine", offset: 0, part.Returned, chunked: false);
-            if (envelope?.ContainsKey("continuationOffset") == true && envelope["returnedFromLine"] is JsonValue from && from.TryGetValue(out int fromLine))
+            var readScope = holder[ReadEnvelope.WireName] as JsonObject;
+            MarkIncomplete(readScope);
+            NarrowRange(readScope, "returnedFromLine", "returnedToLine", offset: 0, part.Returned, chunked: false);
+            if (readScope?.ContainsKey("continuationOffset") == true && readScope["returnedFromLine"] is JsonValue from && from.TryGetValue(out int fromLine))
             {
-                envelope["continuationOffset"] = fromLine + part.Returned;
+                readScope["continuationOffset"] = fromLine + part.Returned;
             }
 
             if (holder.ContainsKey("isComplete"))

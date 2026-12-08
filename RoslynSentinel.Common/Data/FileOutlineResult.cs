@@ -6,7 +6,7 @@ namespace RoslynSentinel.Common.Data;
 public record FileOutlineResult
 {
     /// <summary>Scope/truncation metadata for the file. See <see cref="ReadEnvelope"/>.</summary>
-    public ReadEnvelope Envelope { get; init; } = null!;
+    public ReadEnvelope ReadScope { get; init; } = null!;
     /// <summary>Namespace shared by all outline types; null when the file's types span several namespaces or none are declared.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Namespace { get; init; }
