@@ -53,7 +53,7 @@ public class LocateSymbolNotFoundCandidateTests
     private static string GuidanceOf(SentinelCallToolResult<object> result)
     {
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(result.SuccessData as System.Collections.IEnumerable, Is.Empty);
         Assert.That(result.Hints, Has.Exactly(1).Items);
         Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
         return result.Hints[0].Text;

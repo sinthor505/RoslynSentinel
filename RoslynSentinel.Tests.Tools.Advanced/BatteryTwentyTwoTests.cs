@@ -197,6 +197,12 @@ public class BatteryTwentyTwoTests
         Assert.That(resultBlastRadius.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound.ToString()));
     }
 
+    // Rows in a QuerySymbolRelationships payload: the plain list, or every list of a broadened-on-empty result.
+    private static int RelationshipRowCount(object? successData) =>
+        successData is Dictionary<string, List<object>> broadened
+            ? broadened.Values.Sum(rows => rows.Count)
+            : ((List<object>)successData!).Count;
+
     // --- FindMethodsByReturnType (via QuerySymbolRelationshipsTool) ---
     [Test]
     [Category("SymbolRelationshipTools")] // sentinel:auto-category
@@ -205,7 +211,7 @@ public class BatteryTwentyTwoTests
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "List<string>", FindUsagesSearchKind.methodsByReturnType);
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.TotalRecords, Is.EqualTo(1));
+        Assert.That(RelationshipRowCount(result.SuccessData), Is.EqualTo(1));
     }
 
     // --- GetSolutionMetricsTool ---
@@ -250,7 +256,7 @@ public class BatteryTwentyTwoTests
         var result = await _tools.GetCodeInventoryTool(reason: "test message", "Test.cs");
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.TotalRecords, Is.GreaterThanOrEqualTo(5));
+        Assert.That(((CodeInventoryReport)result.SuccessData!).Methods.Count, Is.GreaterThanOrEqualTo(5));
     }
 
     // --- FindUnusedPrivateMembers (via DeadCodeEngine) ---
@@ -590,7 +596,7 @@ public class Model {
     {
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "IOrderService", FindUsagesSearchKind.implementorsOf);
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.TotalRecords > 0);
+        Assert.That(RelationshipRowCount(result.SuccessData), Is.GreaterThan(0));
     }
 
     // --- FindReadonlyFieldCandidates (via SymbolNavigationEngine) ---
@@ -633,7 +639,7 @@ public class Model {
     {
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Order", FindUsagesSearchKind.extensionsFor);
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.TotalRecords > 0);
+        Assert.That(RelationshipRowCount(result.SuccessData), Is.GreaterThan(0));
     }
 
     // --- AnalyzeTypeCohesion (via MetricsEngine) ---
@@ -731,7 +737,7 @@ public class Model {
         SetSource(RichSource, "Test.cs");
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Order", FindUsagesSearchKind.objectCreations);
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.TotalRecords, Is.EqualTo(1));
+        Assert.That(RelationshipRowCount(result.SuccessData), Is.EqualTo(1));
     }
 
     // --- GetPublicApiSurfaceTool ---
@@ -1032,7 +1038,7 @@ public class AttributedTarget { }
         {
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false, hasAttribute: "Marker");
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            Assert.That(hidden.TotalRecords, Is.EqualTo(0));
+            Assert.That(RelationshipRowCount(hidden.SuccessData), Is.EqualTo(0));
             Assert.That(hidden.StatusMessage, Does.Contain("hidden because includeTests").And.Contain("TestsProj"));
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true, hasAttribute: "Marker");

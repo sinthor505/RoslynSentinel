@@ -143,7 +143,7 @@ public class LocateSymbolIncludeTestsTests
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(result.SuccessData as System.Collections.IEnumerable, Is.Empty);
         Assert.That(result.Hints, Has.Exactly(1).Items);
         Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
         Assert.That(result.Hints[0].Text, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
@@ -156,7 +156,7 @@ public class LocateSymbolIncludeTestsTests
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(result.SuccessData as System.Collections.IEnumerable, Is.Empty);
         Assert.That(result.Hints, Has.Exactly(1).Items);
         Assert.That(result.Hints![0].Text, Does.Contain("test project(s) were also searched and hold no match"));
     }

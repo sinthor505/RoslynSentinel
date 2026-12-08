@@ -1052,7 +1052,7 @@ public class ScanTools
         {
             FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
             var result = await _solutionStructureEngine.DetectBreakingChangesAsync(baseline, projectName, resolvedFilePath, cancellationToken: cancellationToken);
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, TotalRecords = result.Count };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = result };
         }
         catch (Exception ex)
         {
@@ -1109,7 +1109,7 @@ public class ScanTools
             if (persistBaseline)
             {
                 var apiResult = await _solutionStructureEngine.GetPublicApiSurfaceAsync(projectName, resolvedFilePath, cancellationToken: cancellationToken);
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = apiResult, TotalRecords = apiResult.Count };
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = apiResult };
             }
             else
             {
@@ -1124,7 +1124,7 @@ public class ScanTools
                 }
 
                 var apiResult = await _discoveryEngine.GetPublicApiSurfaceAsync(projectName, includeMethods, includeProperties, includeTypes, cancellationToken: cancellationToken);
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = apiResult, TotalRecords = apiResult.Count };
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = apiResult };
             }
         }
         // Match the exception type, not its message text: only the persistBaseline=false path (DiscoveryEngine) produced this text; the persistBaseline=true path keeps going to the general catch.

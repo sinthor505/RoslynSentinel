@@ -76,6 +76,7 @@ public interface IAutomaticCircuitBreaker : ICircuitBreaker
     /// attach a one-time Finding to that call's own result instead of relying on a separate
     /// pre-check on the next call.
     /// </summary>
+    // TODO: the summary above calls matchCount "the tool's totalRecords"; SearchSolutionText passes its own match count.
     bool RecordSearchOutcome(int matchCount);
 }
 

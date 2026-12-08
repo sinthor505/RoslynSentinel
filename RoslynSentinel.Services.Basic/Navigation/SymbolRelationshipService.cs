@@ -97,7 +97,7 @@ public class SymbolRelationshipService
             var results = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, cancellationToken);
             if (results.Count > 0)
             {
-                var listResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = results, TotalRecords = results.Count };
+                var listResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = results };
                 if (hiddenTestProjects.Count == 0)
                 {
                     return listResult;
@@ -112,7 +112,6 @@ public class SymbolRelationshipService
                 {
                     IsError = false,
                     SuccessData = results,
-                    TotalRecords = 0,
                     StatusMessage = $"0 results for '{searchKind}' with hasAttribute '{hasAttribute}'. Broaden-on-empty was skipped because it cannot apply the hasAttribute filter; drop hasAttribute to broaden." + HiddenTestHitsHint(hiddenTestProjects)
                 };
             }
@@ -155,7 +154,7 @@ public class SymbolRelationshipService
 
             var totalFound = broadened.Sum(kv => kv.Value.Count);
             var summary = string.Join("; ", broadened.Select(kv => $"{kv.Value.Count} under '{kv.Key}'"));
-            var broadenedResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = broadened, TotalRecords = totalFound };
+            var broadenedResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = broadened };
             return broadenedResult with
             {
                 WarningDetails = $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)
@@ -361,8 +360,7 @@ public class SymbolRelationshipService
                     IsError = false,
                     Findings = await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)),
                     SuccessData = new CallersSearchResult(result, summary),
-                    StatusMessage = summary.ToSummaryMessage("caller") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests),
-                    ListSummary = summary
+                    StatusMessage = summary.ToSummaryMessage("caller") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests)
                 };
             }
 
@@ -375,8 +373,7 @@ public class SymbolRelationshipService
                 {
                     IsError = false,
                     SuccessData = new ImplementationsSearchResult(result, summary),
-                    StatusMessage = summary.ToSummaryMessage("implementation") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests),
-                    ListSummary = summary
+                    StatusMessage = summary.ToSummaryMessage("implementation") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests)
                 };
             }
 
@@ -408,8 +405,7 @@ public class SymbolRelationshipService
                     Findings = await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)),
                     SuccessData = new ReferencesSearchResult(callers, implementations, summary),
                     StatusMessage = summary.ToSummaryMessage("hit") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests)
-                        + (implementationsSkipped ? " Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty),
-                    ListSummary = summary
+                        + (implementationsSkipped ? " Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty)
                 };
             }
 

@@ -66,7 +66,7 @@ public class WorkspaceProjectManagementService
             {
                 var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
                 var projectInfos = solution.Projects.Select(p => new ProjectInfoEntry(p.Name, p.FilePath)).ToList();
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = projectInfos, TotalRecords = projectInfos.Count };
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = projectInfos };
             }
 
             if (kind == SolutionItemsKind.solutionItems)
@@ -82,7 +82,7 @@ public class WorkspaceProjectManagementService
                 }
 
                 var items = _workspaceManager.GetSolutionFolderItems().Select(i => new SolutionItemFile(new FilePathWrapper(Path.GetFullPath(Path.Combine(solutionRoot, i.RelativePath)), solutionRoot), i.SolutionFolder)).ToList();
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = items, TotalRecords = items.Count };
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = items };
             }
 
             if (kind == SolutionItemsKind.files)
@@ -92,7 +92,7 @@ public class WorkspaceProjectManagementService
                     // projectName omitted: every project's files, one group per project (the kind=all group shape, no dependencies).
                     var wholeSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
                     var fileGroups = wholeSolution.Projects.Select(p => new ProjectFilesAndDependencies(p.Name, SourceFilesOf(p), null)).ToList();
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = fileGroups, TotalRecords = fileGroups.Sum(g => g.Files!.Count) };
+                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = fileGroups };
                 }
 
                 try
@@ -111,7 +111,7 @@ public class WorkspaceProjectManagementService
 
                     var sep = Path.DirectorySeparatorChar;
                     var files = project.Documents.Select(d => d.FilePath ?? d.Name).Where(p => !p.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) && !p.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase)).ToList();
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = files, TotalRecords = files.Count };
+                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = files };
                 }
                 catch (Exception ex)
                 {
@@ -136,7 +136,7 @@ public class WorkspaceProjectManagementService
                         dependencyGroups.Add(new ProjectFilesAndDependencies(project.Name, null, await _solutionStructureEngine.GetProjectDependenciesAsync(project.Name, cancellationToken)));
                     }
 
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = dependencyGroups, TotalRecords = dependencyGroups.Count };
+                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = dependencyGroups };
                 }
 
                 var result = await _solutionStructureEngine.GetProjectDependenciesAsync(projectName, cancellationToken);
@@ -184,8 +184,7 @@ public class WorkspaceProjectManagementService
                 }
 
                 var combined = new SolutionItemsAllResult(projectInfos, solutionItems, projectDetails);
-                var totalRecords = projectInfos.Count + solutionItems.Count + projectDetails.Sum(p => p.Files?.Count ?? 0);
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = combined, TotalRecords = totalRecords };
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = combined };
             }
 
             return new SentinelCallToolResult<object>()
@@ -265,8 +264,7 @@ public class WorkspaceProjectManagementService
             return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
             {
                 IsError = false,
-                SuccessData = files,
-                TotalRecords = files.Count
+                SuccessData = files
             };
         }
         catch (OperationCanceledException)

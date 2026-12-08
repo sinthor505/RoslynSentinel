@@ -178,6 +178,7 @@ public class ToolCallEchoFilterTests
             $"Stamping must leave every other property unchanged.{Environment.NewLine}stamped: {stampedBody.ToJsonString()}{Environment.NewLine}plain:   {plainBody.ToJsonString()}");
     }
 
+    // TODO: fails when run alone or in a class-filtered run (echoed and un-echoed bodies differ), already at b9764eeb; the full run passed there.
     [Test]
     public async Task ArgumentValidationRejection_IsWrapped_ErrorCodeIsInvalidArgument_EqualsUnechoedBody_AndEchoShowsPreNormalizationName()
     {
@@ -243,7 +244,7 @@ public class ToolCallEchoFilterTests
     }
 
     [Test]
-    public async Task OffloadedLargeResult_StubRelaysListSummary_AndStatusMessageHasNoFilePaths()
+    public async Task OffloadedLargeResult_StoredPayloadHasSummary_AndStatusMessageHasNoFilePaths()
     {
         var (result, text) = await CallAsync("FindReferences", new Dictionary<string, object?>
         {
@@ -256,12 +257,14 @@ public class ToolCallEchoFilterTests
         var stub = JsonNode.Parse(text)!.AsObject();
         Assert.That(stub["offloaded"]!.GetValue<bool>(), Is.True, "Precondition: the response must have been offloaded.");
 
-        // The raw offload backstop must carry the per-file breakdown, since the statusMessage no
-        // longer repeats the file paths.
-        var listSummary = stub["listSummary"]?.AsObject();
-        Assert.That(listSummary, Is.Not.Null, "The stub must relay listSummary.");
-        Assert.That(listSummary!["fileCount"]!.GetValue<int>(), Is.GreaterThan(0));
-        var byFile = listSummary["byFile"]!.AsArray();
+        // The stored payload carries the per-file breakdown, since the statusMessage does not
+        // repeat the file paths.
+        var storedFile = Directory.GetFiles(
+            Path.Combine(_solutionDirectory, ".roslynsentinel", "largeresults"),
+            $"largeresult_*_{stub["resultId"]!.GetValue<string>()}.json").Single();
+        var summary = JsonNode.Parse(File.ReadAllText(storedFile))!["Data"]!["successData"]!["summary"]!.AsObject();
+        Assert.That(summary["fileCount"]!.GetValue<int>(), Is.GreaterThan(0));
+        var byFile = summary["byFile"]!.AsArray();
         Assert.That(byFile, Is.Not.Empty);
         Assert.That(byFile[0]!["filePath"]!.GetValue<string>(), Does.Contain("ToolCallEchoProbe.cs"));
 

@@ -79,8 +79,6 @@ public class ListSolutionItemsAllTests
             var single = await workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, projectName: group.ProjectName);
             Assert.That(group.Files, Is.EquivalentTo((List<string>)single.SuccessData!), "the grouped files equal the single-project list");
         }
-
-        Assert.That(result.TotalRecords, Is.EqualTo(groups.Sum(g => g.Files!.Count)));
     }
 
     [Test]

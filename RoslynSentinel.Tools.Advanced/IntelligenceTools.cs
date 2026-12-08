@@ -105,7 +105,7 @@ public class IntelligenceTools
         try
         {
             var results = await _inventoryEngine.GetCodeInventoryAsync(resolvedFilePath, cancellationToken);
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = results, TotalRecords = results.Methods.Count };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = results };
         }
         catch (Exception ex)
         {

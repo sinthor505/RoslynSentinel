@@ -121,7 +121,6 @@ public class SymbolNavigationService
                 {
                     IsError = false,
                     SuccessData = result,
-                    TotalRecords = 0,
                     Hints = [new ResponseHint(ResponseHintKind.Caveat, RelativizeHintText(message + hiddenNote, solutionRoot))],
                     Findings = [.. ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)],
                 };
@@ -132,7 +131,6 @@ public class SymbolNavigationService
                 IsError = false,
                 SuccessData = result,
                 StatusMessage = excluded > 0 ? $"{excluded} test project(s) were excluded because includeTests is false; pass includeTests: true to include them." : null,
-                TotalRecords = result.Count,
             };
         }
         catch (Exception ex)

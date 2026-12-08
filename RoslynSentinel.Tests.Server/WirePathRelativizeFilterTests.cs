@@ -300,14 +300,6 @@ public class WirePathRelativizeFilterTests
         // Verify the response was offloaded.
         Assert.That(stub["offloaded"]!.GetValue<bool>(), Is.True, "Precondition: response must be offloaded with 400 callers.");
 
-        // Extract the listSummary to verify we have caller data.
-        var listSummary = stub["listSummary"]?.AsObject();
-        Assert.That(listSummary, Is.Not.Null, "The stub must relay listSummary.");
-        Assert.That(listSummary!["fileCount"]!.GetValue<int>(), Is.GreaterThan(0), "Must have at least one file with callers.");
-
-        var byFile = listSummary["byFile"]!.AsArray();
-        Assert.That(byFile, Is.Not.Empty, "byFile array must have entries.");
-
         // Find the raw file written by the offload filter.
         var largeResultsDir = Path.Combine(_solutionDirectory, ".roslynsentinel", "largeresults");
         Assert.That(Directory.Exists(largeResultsDir), Is.True, $"Large results directory must exist: {largeResultsDir}");
@@ -322,6 +314,11 @@ public class WirePathRelativizeFilterTests
 
         // Read the raw file to verify the filter worked.
         var rawContent = File.ReadAllText(rawFilePath);
+
+        // The stored payload's summary verifies we have caller data.
+        var summary = JsonNode.Parse(rawContent)!["Data"]!["successData"]!["summary"]!.AsObject();
+        Assert.That(summary["fileCount"]!.GetValue<int>(), Is.GreaterThan(0), "Must have at least one file with callers.");
+        Assert.That(summary["byFile"]!.AsArray(), Is.Not.Empty, "byFile array must have entries.");
 
         // Verify the file is large (exceeded offload threshold).
         Assert.That(rawContent.Length, Is.GreaterThan(10000), "Raw file should be substantial.");
