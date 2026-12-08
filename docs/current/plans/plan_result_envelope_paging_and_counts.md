@@ -1,6 +1,6 @@
 # Plan: paging and count fields leave the services (result envelope step 6, plan 1 of 2)
 
-**Status:** IN PROGRESS 2026-12-08. Step 0 done (0 failures at `b9764eeb`).
+**Status:** IN PROGRESS 2026-12-08. Steps 0-4 done (`58b16430`, `a656477b`, `29e8adab`, `d6c01f08`).
 
 ## Problem
 
@@ -158,6 +158,7 @@ Edit counts are estimates from the anchors.
   `AddZeroHitEvidence_EmptyDictionary_AddsNoNote`.
 - Defaults: a payload type not listed is not a zero hit.
 - Effort: S
+- Done: `58b16430`
 
 ### Step 2 - the pager pages nested lists of an oversize row
 - Files: PAGER, `RoslynSentinel.Common/ToolResultMarshaller.cs`,
@@ -177,6 +178,7 @@ Edit counts are estimates from the anchors.
 - Done when: `Build` 0 errors; `SequencePagerNestedRowTests` and `SequencePagerTests` pass.
 - Defaults: element serialization is repeated rather than cached; the path runs only on over-budget results.
 - Effort: S
+- Done: `a656477b`
 
 ### Step 3 - delete the GetFileOutline paging hint
 - Files: WRNS, `RoslynSentinel.Engines.Basic/OutlineGrouper.cs`,
@@ -196,6 +198,7 @@ Edit counts are estimates from the anchors.
 - Done when: `Build` 0 errors; the four fixtures and `WireGoldenTests` pass.
 - Defaults: if `SingleOversizeType_PagesMembers` cannot pass, stop and RESCOPE (Step 2 is wrong); do not restore the hint.
 - Effort: S
+- Done: `29e8adab`
 
 ### Step 4 - remove the dead hint path rule
 - Files: `RoslynSentinel.Common/PagingHints.cs`, PAGER, `RoslynSentinel.Common/ToolResultMarshaller.cs` (:324 and its
@@ -214,6 +217,7 @@ Edit counts are estimates from the anchors.
   at `SequencePagerTests.cs:698` goes too) finds nothing; the listed fixtures pass.
 - Defaults: if a production producer of `RecordsPaths` exists, stop and RESCOPE.
 - Effort: S
+- Done: `d6c01f08`
 
 ### Step 5 - `envelope` becomes `readScope`
 - Files: `RoslynSentinel.Common/Data/FileOutlineResult.cs`, WRNS, SEQM, `RoslynSentinel.Common/ReadEnvelope.cs`,
