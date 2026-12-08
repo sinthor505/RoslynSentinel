@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -99,7 +100,8 @@ public class SemanticFindReplaceService
                 outcome = operation switch
                 {
                     SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
-                    SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(symbol, factory!, projectFilter, cancellationToken),
+                    SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
+                        symbol, factory!, projectFilter, InvocationMethodHint(), (symbolId, factoryId) => InvocationRetryCall(symbolId, factoryId, projectFilter), cancellationToken),
                     _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
                 };
             }
@@ -279,6 +281,21 @@ public class SemanticFindReplaceService
         }
 
         return (listed, notListed);
+    }
+
+    private static string InvocationMethodHint() =>
+        $"Pass the id of a static method such as 'M:Ns.Type.Method(System.Int32)' (from {ToolCallHint.Call("Search", ("mode", "symbol"))}).";
+
+    // This tool's own call with only the one id corrected; preview so the retry writes nothing.
+    private static string InvocationRetryCall(string symbolId, string factoryId, string? projectFilter)
+    {
+        var pairs = new List<(string Name, string Value)> { ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview") };
+        if (!string.IsNullOrWhiteSpace(projectFilter))
+        {
+            pairs.Add(("projectFilter", projectFilter));
+        }
+
+        return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
     }
 
     private static SentinelCallToolResult<object> InvalidArgument(string message) =>

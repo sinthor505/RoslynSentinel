@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -21,49 +20,49 @@ namespace RoslynSentinel.Engines.Basic;
 /// </remarks>
 public static class InvocationReplacer
 {
-    private static string MethodHint => $"Pass the id of a static method such as 'M:Ns.Type.Method(System.Int32)' (from {ToolCallHint.Call("Search", ("mode", "symbol"))}).";
-
     /// <summary>Plans the rewrite. Rewritten sites have Role Invocation; skipped sites have Role Unsupported and an UnsupportedReason.</summary>
+    /// <param name="methodHint">The caller's sentence saying what id to pass, appended to refusals about <paramref name="symbolId"/> or <paramref name="factoryId"/>.</param>
+    /// <param name="retryCall">The caller's own call for a (symbol id, factory id) pair, offered when an id resolves to nothing.</param>
     /// <returns>Sites, a per-file full new text dictionary (empty when nothing can be rewritten) and an error for a refused operation.</returns>
-    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, CancellationToken ct)
+    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, string methodHint, Func<string, string, string> retryCall, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(symbolId))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {MethodHint}");
+            return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {methodHint}");
         }
 
         if (string.IsNullOrWhiteSpace(factoryId))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {MethodHint}");
+            return Fail(ToolErrorCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {methodHint}");
         }
 
         var sourceSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, symbolId, ct);
         if (sourceSymbol is null)
         {
-            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct));
+            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct));
         }
 
         var targetSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, factoryId, ct);
         if (targetSymbol is null)
         {
-            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct));
+            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct));
         }
 
         if (sourceSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } source)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {MethodHint}");
+            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {methodHint}");
         }
 
         if (targetSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } target)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {MethodHint}");
+            return Fail(ToolErrorCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {methodHint}");
         }
 
         var sourceId = source.OriginalDefinition.GetDocumentationCommentId();
         var targetId = target.OriginalDefinition.GetDocumentationCommentId();
         if (sourceId is null || targetId is null)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {MethodHint}");
+            return Fail(ToolErrorCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {methodHint}");
         }
 
         if (sourceId == targetId)
@@ -75,7 +74,7 @@ public static class InvocationReplacer
         {
             if (!method.IsStatic || ConstructionReplacer.IsGenericContainer(method.ContainingType))
             {
-                return Fail(ToolErrorCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {MethodHint}");
+                return Fail(ToolErrorCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {methodHint}");
             }
         }
 
@@ -326,8 +325,19 @@ public static class InvocationReplacer
         return $"the rewritten call would not bind to {target.ContainingType.Name}.{target.Name} here (another overload or a conversion applies)";
     }
 
-    private static int OrdinalOf(IMethodSymbol method, string parameterName) =>
-        method.Parameters.FirstOrDefault(p => p.Name == parameterName)?.Ordinal ?? -1;
+    // Parameter names are unique within one method (CS0100), so at most one parameter matches; -1 when none does.
+    private static int OrdinalOf(IMethodSymbol method, string parameterName)
+    {
+        foreach (var parameter in method.Parameters)
+        {
+            if (parameter.Name == parameterName)
+            {
+                return parameter.Ordinal;
+            }
+        }
+
+        return -1;
+    }
 
     private static bool Matches(ISymbol symbol, string sourceId) =>
         symbol is IMethodSymbol method && (method.ReducedFrom ?? method).OriginalDefinition.GetDocumentationCommentId() == sourceId;
@@ -454,18 +464,6 @@ public static class InvocationReplacer
 
     private static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)
         => $"{parameter}: docCommentId '{id}' resolves to no symbol in any project of the loaded solution. " + await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, id, retryCall, ct);
-
-    // The calling tool's own call with only the one id corrected; preview so the retry writes nothing.
-    private static string RetryCall(string symbolId, string factoryId, string? projectFilter)
-    {
-        var pairs = new List<(string Name, string Value)> { ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview") };
-        if (!string.IsNullOrWhiteSpace(projectFilter))
-        {
-            pairs.Add(("projectFilter", projectFilter));
-        }
-
-        return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
-    }
 
     private static SemanticReplaceOutcome Fail(string code, string message) =>
         new(new List<SemanticReplaceSite>(), new DocumentChangeSet(), new ResultError(code, $"SemanticFindReplace replaceInvocation: {message}"));

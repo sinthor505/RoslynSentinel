@@ -1525,10 +1525,10 @@ public class SemanticReplaceEngine
     /// Plans the <c>replaceInvocation</c> operation: rewrites calls of the static method named by <paramref name="symbolId"/>
     /// into calls of the static method named by <paramref name="targetId"/>. See <see cref="InvocationReplacer"/>.
     /// </summary>
-    public async Task<SemanticReplaceOutcome> ReplaceInvocationAsync(string symbolId, string targetId, string? projectFilter, CancellationToken cancellationToken = default)
+    public async Task<SemanticReplaceOutcome> ReplaceInvocationAsync(string symbolId, string targetId, string? projectFilter, string methodHint, Func<string, string, string> retryCall, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        return await InvocationReplacer.PlanAsync(solution, symbolId, targetId, projectFilter, cancellationToken);
+        return await InvocationReplacer.PlanAsync(solution, symbolId, targetId, projectFilter, methodHint, retryCall, cancellationToken);
     }
 
     /// <summary>
