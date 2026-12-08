@@ -44,6 +44,10 @@ public class ToolCallEchoFilterTests
     // With the marshaller default on (Step 6) a hooked tool's oversized result is fitted before the filter sees it, so pin mode off.
     private string? _previousMarshallerMode;
 
+    // The first echoed response of a process also carries a one-time ReplaceSnippetLimits property; clear the flag so
+    // the echoed-versus-plain body comparisons do not depend on which test runs first.
+    private bool _previousFreshStartup;
+
     private static readonly HashSet<string> ActiveModes = new(StringComparer.OrdinalIgnoreCase) { "Workspace" };
 
     // Enough distinct callers of one target that FindReferencesTool(kind: callers) exceeds the
@@ -55,6 +59,8 @@ public class ToolCallEchoFilterTests
     {
         _previousMarshallerMode = Environment.GetEnvironmentVariable(ResultMarshallerOptions.EnvVarName);
         Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, "off");
+        _previousFreshStartup = Program.isFreshStartup;
+        Program.isFreshStartup = false;
         _solutionDirectory = Path.Combine(Path.GetTempPath(), "ToolCallEchoFilterTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_solutionDirectory);
 
@@ -130,6 +136,7 @@ public class ToolCallEchoFilterTests
             // Best-effort temp cleanup; a lingering handle must not fail the test.
         }
         Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, _previousMarshallerMode);
+        Program.isFreshStartup = _previousFreshStartup;
     }
 
     private async Task<(CallToolResult Result, string Text)> CallAsync(string tool, Dictionary<string, object?> args)
@@ -178,7 +185,6 @@ public class ToolCallEchoFilterTests
             $"Stamping must leave every other property unchanged.{Environment.NewLine}stamped: {stampedBody.ToJsonString()}{Environment.NewLine}plain:   {plainBody.ToJsonString()}");
     }
 
-    // TODO: fails when run alone or in a class-filtered run (echoed and un-echoed bodies differ), already at b9764eeb; the full run passed there.
     [Test]
     public async Task ArgumentValidationRejection_IsWrapped_ErrorCodeIsInvalidArgument_EqualsUnechoedBody_AndEchoShowsPreNormalizationName()
     {
