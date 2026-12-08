@@ -143,4 +143,23 @@ public class NotFoundEvidenceWiringTests
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
         Assert.That(body["findings"]!.AsArray(), Is.Empty);
     }
+
+    [Test]
+    public void FailureHandler_ExceptionTextWithAbsolutePath_IsSanitised()
+    {
+        // Exception text reaches the caller, so an absolute path inside it must be reduced to its file name
+        // before the result is built. The folder segment is the signal: it must be gone, the file name kept.
+        CallToolResult result = CallToolFailureHandler.ToFailureResult(
+            new System.Text.Json.JsonException(@"bad value in C:\secret\folder\input.cs"), "ReplaceSnippet");
+
+        string text = TextOf(result);
+        JsonObject body = JsonNode.Parse(text)!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("InvalidArgument"));
+            Assert.That(text, Does.Contain("input.cs"));
+            Assert.That(text, Does.Not.Contain("secret"));
+        }
+    }
 }

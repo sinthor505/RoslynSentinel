@@ -154,6 +154,9 @@ public class OperationBlobWriterTests
             Assert.That(result.Required, Is.True);
             Assert.That(result.IsIntegrityFailure, Is.True);
             Assert.That(result.Diagnostic, Does.StartWith("blob write failed: "));
+            // The raw exception names the full temp path; the diagnostic must carry no absolute path to it.
+            Assert.That(result.Diagnostic, Does.Not.Contain(_solutionRoot));
+            Assert.That(result.Diagnostic, Does.Not.Contain(_solutionRoot.Replace('\\', '/')));
         }
     }
 
