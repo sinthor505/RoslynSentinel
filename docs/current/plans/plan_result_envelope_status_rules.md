@@ -1,6 +1,6 @@
 # Plan: one `isError` rule across tool families (result envelope step 5)
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-2 done (467d59a5..934fc7f5); all 24 design questions settled.
+**Status:** IN PROGRESS 2026-12-07. Steps 1-4 and 6 done (467d59a5..32c2f546); all 24 design questions settled.
 
 ## Problem
 
@@ -204,6 +204,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Defaults: the hard-coded `IsError = false` sites in `AsyncifyTools` stay (Step 5's getter ignores them). Per-item codes
   stay as they are. A refusal after some items were written counts by what was written.
 - Effort: M
+- Done: 33e544ce, 13e4713b, 32c2f546
 
 ### Step 4 - Sub-agent codes
 - Files: `Common/Llm/SubAgentResult.cs:50`; `Tests.Basic/ResultStatusTests.cs:1014-1023`;
@@ -215,6 +216,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Done when: `Build` 0 errors; both test classes pass.
 - Defaults: no description or message text changes.
 - Effort: S
+- Done: 9ac1080d
 
 ### Step 5 - The envelope rule (the behaviour change)
 - Files: `Common/IOperationResult.cs`; `Common/SentinelCallToolResult.cs` (class :296, `IsError` :306-310, `Code` :333,
@@ -263,6 +265,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Defaults: text otherwise unchanged; use the tool-call hint helper already used in the file. The `:798` case is
   reachable only with an out-of-range `DetectorId` cast; the test does that.
 - Effort: S
+- Done: c2c53a84
 
 ### Step 7 - Sweep ratchets
 - Files: `Tests.Server/OperationResultCodeSweepTests.cs` (new), modelled on `OperationResultFactsTests` and
