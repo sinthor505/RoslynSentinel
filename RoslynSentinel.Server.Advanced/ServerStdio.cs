@@ -142,8 +142,7 @@ namespace RoslynSentinel.Server.Advanced
                     ServerStartupHelpers.ResolveActiveToolClasses(
                         activeModes, ToolClassRegistry.ModeToToolClasses, includeTools, excludeTools));
 
-                host.Services.WarmupAndAutoLoadBasic(solutionPath, logger, baseRepoDirectory);
-                ConsoleMode.WriteStartupDump(host.Services, modeArg);
+                PostStartupActions.Schedule(host.Services, solutionPath, baseRepoDirectory, modeArg, logger);
                 ServerStartupHelpers.LogStartup<ServerStdio>(logger, logPath, activeModes, modeArg, includeTools, excludeTools, operatingMode);
 
                 try

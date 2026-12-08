@@ -732,7 +732,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// StartupLoad for the startup auto-load.
     /// </param>
     // The trigger overload is on the concrete manager only (not IWorkspaceMutator) because only the startup caller needs it.
-    public async Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, CancellationToken cancellationToken = default)
+    public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, CancellationToken cancellationToken = default)
+        => LoadSolutionAsync(solutionPath, baseRepoDir, timeout, trigger, null, cancellationToken);
+
+    /// <param name="startAfter">
+    /// When set, the load registers as pending at once (SolutionLoadStatus.Loading, so calls wait for it) but does its work only after this task completes. Pass a task whose continuations run asynchronously, or the load runs on the completing thread.
+    /// </param>
+    public async Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, Task? startAfter, CancellationToken cancellationToken)
     {
         solutionPath = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory,
                     _activeToolSurface is null ? null : _activeToolSurface.IsCallable);
@@ -751,6 +757,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         var failureRecorded = false;
         try
         {
+            if (startAfter is not null)
+            {
+                await startAfter.WaitAsync(loadToken);
+                timeoutCts.CancelAfter(timeout);
+            }
+
             await _solutionLock.WaitAsync(loadToken);
             try
             {

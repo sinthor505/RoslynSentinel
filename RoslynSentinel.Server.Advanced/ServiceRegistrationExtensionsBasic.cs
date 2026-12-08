@@ -571,38 +571,6 @@ public static class RoslynSentinelServiceExtensionsBasic
         services.AddSingleton(new ToolSurfaceStartupRequest(selected));
     }
 
-    /// <summary>
-    /// Pre-warms MSBuildLocator (which takes ~5–8 s on first call) and optionally auto-loads a solution.
-    /// Should be called after <see cref="Microsoft.Extensions.Hosting.IHost.Build"/> / <see cref="Microsoft.AspNetCore.Builder.WebApplication.Build"/>.
-    /// </summary>
-    public static void WarmupAndAutoLoadBasic(this IServiceProvider services, string? solutionPath, ILogger? logger = null, string? baseRepoDirectory = null)
-    {
-        // Never awaited and never faulting: loads libgit2's native library in the background (GitBackendWarmup); McpServerStatus is the only waiter.
-        GitBackendWarmup.Shared.Start();
-
-        logger?.LogInformation("Pre-warming MSBuildLocator and workspace manager...");
-        var warmupStart = System.Diagnostics.Stopwatch.StartNew();
-        // Concrete type: the 5-argument LoadSolutionAsync overload is on no interface.
-        var workspaceManager = services.GetRequiredService<PersistentWorkspaceManager>();
-        warmupStart.Stop();
-        logger?.LogInformation("MSBuildLocator pre-warm complete in {Ms}ms", warmupStart.ElapsedMilliseconds);
-
-        if (!string.IsNullOrEmpty(baseRepoDirectory))
-        {
-            workspaceManager.BaseRepoDirectory = baseRepoDirectory;
-        }
-
-        if (!string.IsNullOrEmpty(solutionPath))
-        {
-            logger?.LogInformation("Auto-loading solution: {Path}", solutionPath);
-            // Startup auto-load records StartupLoad (not ExplicitLoad) when it fails.
-            _ = workspaceManager.LoadSolutionAsync(solutionPath, null, SolutionLoadWait.DefaultTimeout, WorkspaceReloadTriggerKind.StartupLoad)
-                .ContinueWith(
-                    t => logger?.LogError(t.Exception!.GetBaseException(), "Auto-load solution failed: {Path}", solutionPath),
-                    TaskContinuationOptions.OnlyOnFaulted);
-        }
-    }
-
     // Centralized exception filter: an exception that escapes a tool becomes a structured failure (the
     // same SentinelCallToolResult body a tool returns itself: isError + errorData{errorCode, message,
     // detail, structuredDetail}) built by ToolErrorMapper.ToResultError, with CallToolResult.IsError = true.

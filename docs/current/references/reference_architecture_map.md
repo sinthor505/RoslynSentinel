@@ -52,9 +52,11 @@ Tool-class shapes vary: some tools are a thin class over an `*Service` (e.g. `Wo
 4. Host build with `EnableValidateOnBuild`: a bad DI graph fails here, not at first tool call.
 5. `AddRoslynSentinelEnginesBasic/Advanced` (engine singletons), then `AddMcpServer`, transport,
    then `AddRoslynSentinelToolsBasic/Advanced` (tool classes + request filters).
-6. `SmokeResolveToolTypes`, `WarmupAndAutoLoad*` (MSBuildLocator warm-up, optional solution load).
-7. `ConsoleMode.WriteStartupDump` writes `tool_list_<mode>.json` and `tool_list_simple_<mode>.json`
-   into `ServerInstancePaths.Current.WorkingDir`.
+6. `SmokeResolveToolTypes`.
+7. `PostStartupActions.Schedule` (both transports): the one place for work that must not delay the first answer.
+   It registers the optional solution load now (status `Loading`, so early calls wait) and runs after
+   `ApplicationStarted`: the load itself, the git backend warm-up and `ConsoleMode.WriteStartupDump`
+   (`tool_list_<mode>.json` and `tool_list_simple_<mode>.json` in `ServerInstancePaths.Current.WorkingDir`).
 8. `host.RunAsync()` starts the hosted services; `Server.Advanced/ToolSurfaceStartup.cs` takes the first
    tool-surface snapshot (`ToolSurfaceController.Refresh("startup")`), after `ApplyStartupToolsets`
    (`--toolsets`). Test hosts share this step, not steps 1-7.

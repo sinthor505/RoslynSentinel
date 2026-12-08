@@ -100,8 +100,7 @@ public class ServerHttp
             }
         }
 
-        app.Services.WarmupAndAutoLoadBasic(solutionPath, logger, baseRepoDirectory);
-        ConsoleMode.WriteStartupDump(app.Services, modeArg);
+        PostStartupActions.Schedule(app.Services, solutionPath, baseRepoDirectory, modeArg, logger);
 
         if (logger.IsEnabled(LogLevel.Information))
         {

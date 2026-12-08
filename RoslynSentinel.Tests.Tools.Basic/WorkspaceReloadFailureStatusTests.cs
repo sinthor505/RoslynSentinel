@@ -86,6 +86,26 @@ public class WorkspaceReloadFailureStatusTests
     }
 
     [Test]
+    public async Task LoadSolutionAsync_StartAfterPending_ReportsLoadingAndWaits()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var load = Manager.LoadSolutionAsync(MissingSolutionPath(), null, SolutionLoadWait.DefaultTimeout, WorkspaceReloadTriggerKind.StartupLoad, gate.Task, default);
+
+        Assert.That(Manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "a pending startup load must register as Loading at once");
+        Assert.That(load.IsCompleted, Is.False, "the load must not do its work before startAfter completes");
+        Assert.That(Manager.ReloadFailure, Is.Null, "nothing may be recorded before the load runs");
+
+        gate.SetResult();
+        var thrown = await Assert.CatchAsync(async () => await load);
+
+        Assert.That(thrown, Is.Not.Null, "a missing solution must surface as a load failure");
+        var failure = Manager.ReloadFailure;
+        Assert.That(failure, Is.Not.Null, "the failed startup load must be recorded");
+        Assert.That(failure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.StartupLoad));
+        Assert.That(failure.TriggerFile, Is.EqualTo(MissingSolutionFileName));
+    }
+
+    [Test]
     public async Task LoadSolutionAsync_GoodLoadAfterFailedLoad_ClearsReloadFailure()
     {
         await Assert.CatchAsync(async () => await Manager.LoadSolutionAsync(MissingSolutionPath()));
