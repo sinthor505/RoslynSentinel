@@ -1,0 +1,8 @@
+using System.Text.Json.Serialization;
+
+namespace RoslynSentinel.Common.Data;
+
+// Payload of ListAll and the Search declaration-kind modes. Summary is present only when the list was capped; it counts all matches.
+public sealed record SymbolListResult(
+    IReadOnlyList<SolutionSymbolEntry> Symbols,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ListSummary? Summary);

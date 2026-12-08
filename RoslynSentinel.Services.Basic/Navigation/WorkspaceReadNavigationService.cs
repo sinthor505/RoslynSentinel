@@ -657,18 +657,16 @@ public class WorkspaceReadNavigationService
                 ? null
                 : BuildHiddenTestMatchHint(hiddenByProject, hasVisibleHits: totalMatches > 0);
 
-            var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = entries, TotalRecords = entries.Count };
+            var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = new SymbolListResult(entries, Summary: null) };
 
             if (totalMatches > entries.Count)
             {
                 var summary = SummarizeListResult.BuildWithProjects(allMatches!, m => m.FilePath, m => m.ProjectName, maxFilesShown: 10);
                 return result with
                 {
-                    TotalRecords = totalMatches,
-                    HasMoreData = true,
-                    ListSummary = summary,
+                    SuccessData = new SymbolListResult(entries, summary),
                     StatusMessage = hiddenTestHint,
-                    WarningDetails = $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - listSummary.byProject and listSummary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.{(TruncationRecoveryAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : "")}"
+                    WarningDetails = $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.{(TruncationRecoveryAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : "")}"
                 };
             }
 
@@ -676,7 +674,6 @@ public class WorkspaceReadNavigationService
             {
                 return result with
                 {
-                    TotalRecords = 0,
                     StatusMessage = $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containingType to look up a member by name."
                 };
             }
@@ -685,12 +682,11 @@ public class WorkspaceReadNavigationService
             {
                 return result with
                 {
-                    TotalRecords = 0,
                     StatusMessage = $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match). Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint)
                 };
             }
 
-            return result with { TotalRecords = totalMatches, StatusMessage = hiddenTestHint };
+            return result with { StatusMessage = hiddenTestHint };
         }
         catch (Exception ex)
         {
@@ -1421,6 +1417,7 @@ public class WorkspaceReadNavigationService
             CallersSearchResult callers => callers.Summary.TotalCount == 0,
             ImplementationsSearchResult implementations => implementations.Summary.TotalCount == 0,
             ReferencesSearchResult references => references.Summary.TotalCount == 0,
+            SymbolListResult symbolList => symbolList.Symbols.Count == 0,
             System.Collections.IDictionary => false,
             System.Collections.ICollection collection => collection.Count == 0,
             _ => false,

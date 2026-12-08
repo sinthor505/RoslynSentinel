@@ -788,9 +788,11 @@ public static class RoslynSentinelServiceExtensionsBasic
                 using var doc = System.Text.Json.JsonDocument.Parse(block.Text);
                 var root = doc.RootElement;
                 if (root.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    root.TryGetProperty("totalRecords", out var prop) &&
-                    prop.ValueKind == System.Text.Json.JsonValueKind.Number &&
-                    prop.GetInt32() == 0)
+                    root.TryGetProperty("successData", out var data) &&
+                    data.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    data.TryGetProperty(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(nameof(RoslynSentinel.Common.Data.SymbolListResult.Symbols)), out var symbols) &&
+                    symbols.ValueKind == System.Text.Json.JsonValueKind.Array &&
+                    symbols.GetArrayLength() == 0)
                 {
                     return true;
                 }

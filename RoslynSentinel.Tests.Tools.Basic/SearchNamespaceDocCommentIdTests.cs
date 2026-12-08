@@ -60,11 +60,11 @@ public class SearchNamespaceDocCommentIdTests
         _workspaceManager.SetTestSolution(solution);
     }
 
-    private async Task<List<SolutionSymbolEntry>> ListKindAsync(SearchMode mode)
+    private async Task<IReadOnlyList<SolutionSymbolEntry>> ListKindAsync(SearchMode mode)
     {
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: mode, query: "");
         Assert.That(result.IsError, Is.False, "Search of a declaration kind with an empty query should succeed.");
-        return (List<SolutionSymbolEntry>)result.SuccessData!;
+        return ((SymbolListResult)result.SuccessData!).Symbols;
     }
 
     private static BaseNamespaceDeclarationSyntax FirstNamespace(string source) =>

@@ -59,7 +59,7 @@ public class GetFileOutlineNestedShapeTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    private static void AssertDeclarationRows(List<SolutionSymbolEntry> rows)
+    private static void AssertDeclarationRows(IReadOnlyList<SolutionSymbolEntry> rows)
     {
         var adds = rows.Where(r => r.Name == "Add").ToList();
         Assert.That(adds, Has.Count.EqualTo(2));
@@ -109,11 +109,11 @@ public class GetFileOutlineNestedShapeTests
         var listAll = await _impl.ListAll(reason: "test message", kind: ListAllKind.method);
 
         Assert.That(listAll.IsError, Is.False);
-        AssertDeclarationRows((List<SolutionSymbolEntry>)listAll.SuccessData!);
+        AssertDeclarationRows(((SymbolListResult)listAll.SuccessData!).Symbols);
 
         var search = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method);
 
         Assert.That(search.IsError, Is.False);
-        AssertDeclarationRows((List<SolutionSymbolEntry>)search.SuccessData!);
+        AssertDeclarationRows(((SymbolListResult)search.SuccessData!).Symbols);
     }
 }

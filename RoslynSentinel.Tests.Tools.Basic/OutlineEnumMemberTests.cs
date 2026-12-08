@@ -55,8 +55,8 @@ public class OutlineEnumMemberTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    private static List<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
-        (List<SolutionSymbolEntry>)result.SuccessData!;
+    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
+        ((SymbolListResult)result.SuccessData!).Symbols;
 
     [Test]
     public async Task GetFileOutline_EnumMembers_AreListedQualifiedAsync()

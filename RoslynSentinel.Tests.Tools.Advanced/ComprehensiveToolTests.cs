@@ -221,7 +221,7 @@ public class ComprehensiveToolTests
         var result = await _workspaceTools.ListAllTool(reason: "test message");
 
         Assert.That(!result.IsError, Is.True);
-        var entries = (List<SolutionSymbolEntry>)result.SuccessData!;
+        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
         Assert.That(entries.Select(e => (e.Kind, e.Name)), Contains.Item(("class", "Order")));
         Assert.That(entries.Select(e => (e.Kind, e.Name)), Contains.Item(("method", "Ship")));
         Assert.That(entries.Select(e => (e.Kind, e.Name)), Contains.Item(("enum", "Status")));
@@ -242,7 +242,7 @@ public class ComprehensiveToolTests
         var result = await _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.method);
 
         Assert.That(!result.IsError, Is.True);
-        var entries = (List<SolutionSymbolEntry>)result.SuccessData!;
+        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
         Assert.That(entries, Has.All.Matches<SolutionSymbolEntry>(e => e?.Kind == "method"));
         Assert.That(entries.Select(e => e.Name), Contains.Item("Ship"));
     }
@@ -255,7 +255,7 @@ public class ComprehensiveToolTests
         var result = await _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.enumMember);
 
         Assert.That(!result.IsError, Is.True);
-        var entries = (List<SolutionSymbolEntry>)result.SuccessData!;
+        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
         Assert.That(entries, Has.Count.EqualTo(2));
         Assert.That(entries.Select(e => e.Name), Is.EquivalentTo(new[] { "Status.Pending", "Status.Shipped" }));
     }

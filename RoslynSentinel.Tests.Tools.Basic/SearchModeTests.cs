@@ -589,7 +589,7 @@ public class SearchModeTests
             query: "SearchModeProbeImp");
 
         Assert.That(partial.IsError, Is.Not.True, partial.ErrorData?.Message);
-        Assert.That(partial.TotalRecords, Is.EqualTo(0),
+        Assert.That(((SymbolListResult)partial.SuccessData!).Symbols, Is.Empty,
             "without '|' and without exactMatch: false a partial name matches nothing.");
     }
 

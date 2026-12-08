@@ -123,7 +123,7 @@ public class WorkspaceReadNavigationTools
     [Produces(DataTag.FileList)]
     [Produces(DataTag.DocCommentId)]
     [Produces(DataTag.ProjectName)]
-    [Description("Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob). symbol: declaration lookup by name. references/callers/implementations: usages of a symbol (callers = call sites, implementations = overrides/implementers). attribute: where an attribute is applied. Declaration-kind modes (all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) list up to 30 rows; totalRecords/hasMoreData show truncation - narrow with query or projectName. Zero matches is not an error.")]
+    [Description("Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob). symbol: declaration lookup by name. references/callers/implementations: usages of a symbol (callers = call sites, implementations = overrides/implementers). attribute: where an attribute is applied. Declaration-kind modes (all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) list up to 30 rows; summary shows truncation - narrow with query or projectName. Zero matches is not an error.")]
     public Task<SentinelCallToolResult<object>> SearchSolutionTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     SearchMode mode,
@@ -153,7 +153,7 @@ public class WorkspaceReadNavigationTools
     => DispatchSearch(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
 
     /// <summary>
-    /// Hard cap on rows returned by Search in declaration-kind modes; extra matches are counted in totalRecords and flagged via hasMoreData/warningDetails.
+    /// Hard cap on rows returned by Search in declaration-kind modes; extra matches are counted in the payload's summary and flagged via warningDetails.
     /// </summary>
     public const int KindListingMaxItems = 30;
 

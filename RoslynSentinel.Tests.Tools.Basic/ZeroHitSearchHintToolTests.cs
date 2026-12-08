@@ -245,6 +245,24 @@ public class ZeroHitSearchHintToolTests
 
     [Test]
     [CancelAfter(30000)]
+    public async Task AddZeroHitEvidence_EmptySymbolList_AddsNote()
+    {
+        var file = FileIn("A.cs");
+        File.WriteAllText(file, Original);
+        await WriteForeignBlobAsync(ForeignBefore);
+        using var manager = NewManager(file, Original);
+        var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
+
+        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Common.Data.SymbolListResult([], null) };
+        var result = readNav.AddZeroHitEvidence(SearchMode.@class, "Zorblax", input);
+
+        var notes = result.Findings.Where(f => f.Source == "EditAttribution").ToList();
+        Assert.That(notes, Has.Count.EqualTo(1));
+        Assert.That(notes[0].Severity, Is.EqualTo(FindingSeverity.Info));
+    }
+
+    [Test]
+    [CancelAfter(30000)]
     public async Task AddZeroHitEvidence_ReferencesMode_NullTotalRecordsZeroReferences_ForeignBlob_AddsInfoFinding()
     {
         var file = FileIn("A.cs");

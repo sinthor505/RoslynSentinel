@@ -394,7 +394,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "order");
 
         Assert.That(!result.IsError, Is.True);
-        var entries = (List<SolutionSymbolEntry>)result.SuccessData!;
+        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
         Assert.That(entries, Has.Count.EqualTo(1));
         Assert.That(entries[0].Name, Is.EqualTo("Order"));
     }
@@ -407,14 +407,14 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method, query: "Order", exactMatch: false);
 
         Assert.That(!result.IsError, Is.True);
-        var entries = (List<SolutionSymbolEntry>)result.SuccessData!;
+        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
         Assert.That(entries, Has.Count.EqualTo(2));
         Assert.That(entries, Has.All.Property("Name").Contains("Order"));
 
         // exact match with default (exactMatch=true) finds nothing for "Order": a valid empty answer, not an error
         var resultExact = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method, query: "Order");
         Assert.That(!resultExact.IsError, Is.True);
-        Assert.That(resultExact.TotalRecords, Is.EqualTo(0));
+        Assert.That(((SymbolListResult)resultExact.SuccessData!).Symbols, Is.Empty);
         Assert.That(resultExact.StatusMessage, Does.Contain("Order"));
     }
 
@@ -426,7 +426,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "Nope");
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(((SymbolListResult)result.SuccessData!).Symbols, Is.Empty);
         Assert.That(result.StatusMessage, Does.Contain("class"));
         Assert.That(result.StatusMessage, Does.Contain("Nope"));
         Assert.That(result.StatusMessage, Does.Contain("mode: symbol"));
@@ -440,7 +440,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "");
 
         Assert.That(!result.IsError, Is.True);
-        var entries = (List<SolutionSymbolEntry>)result.SuccessData!;
+        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
         Assert.That(entries, Has.Count.EqualTo(2));
     }
 
@@ -459,18 +459,16 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "");
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That(result.HasMoreData, Is.True);
-        Assert.That(result.TotalRecords, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
         Assert.That(result.WarningDetails, Does.Contain("mode: symbol"));
         Assert.That(result.WarningDetails, Does.Contain((WorkspaceReadNavigationTools.KindListingMaxItems + 5).ToString()));
 
         // Returned row count: the tool returns the capped list itself (offloading is the result marshaller's job).
-        var rows = result.SuccessData as List<SolutionSymbolEntry>;
-        Assert.That(rows, Is.Not.Null, "the tool returns its rows inline");
-        Assert.That(rows!.Count, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems));
+        var list = result.SuccessData as SymbolListResult;
+        Assert.That(list, Is.Not.Null, "the tool returns its rows inline");
+        Assert.That(list!.Symbols.Count, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems));
 
         // Truncated results carry a summary over ALL matches, not just the returned rows.
-        var summary = result.ListSummary;
+        var summary = list.Summary;
         Assert.That(summary, Is.Not.Null);
         Assert.That(summary!.TotalCount, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
         Assert.That(summary.FileCount, Is.EqualTo(1));
@@ -507,10 +505,11 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "");
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That(result.HasMoreData, Is.True);
-        var summary = result.ListSummary;
+        var list = (SymbolListResult)result.SuccessData!;
+        var summary = list.Summary;
         Assert.That(summary, Is.Not.Null);
-        Assert.That(summary!.TotalCount, Is.EqualTo(36));
+        Assert.That(summary!.TotalCount, Is.GreaterThan(list.Symbols.Count));
+        Assert.That(summary.TotalCount, Is.EqualTo(36));
         Assert.That(summary.FileCount, Is.EqualTo(12));
         Assert.That(summary.ByFile, Has.Count.EqualTo(10));
         Assert.That(summary.TruncatedFileCount, Is.EqualTo(2));
@@ -525,8 +524,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "");
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That(result.HasMoreData, Is.False);
-        Assert.That(result.ListSummary, Is.Null);
+        Assert.That(((SymbolListResult)result.SuccessData!).Summary, Is.Null);
     }
 
     [Test]
@@ -564,8 +562,9 @@ public class BatteryTwentyTests
 
         var result = await _workspaceTools.ListAllTool(reason: "test message", kind: ListAllKind.@class);
 
-        Assert.That(result.TotalRecords, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
-        Assert.That(result.HasMoreData, Is.False);
+        var list = (SymbolListResult)result.SuccessData!;
+        Assert.That(list.Symbols, Has.Count.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
+        Assert.That(list.Summary, Is.Null);
     }
 
 

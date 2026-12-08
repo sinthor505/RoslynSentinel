@@ -72,8 +72,8 @@ public class ListAllIncludeTestsTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    private static List<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
-        (List<SolutionSymbolEntry>)result.SuccessData!;
+    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
+        ((SymbolListResult)result.SuccessData!).Symbols;
 
     // StatusMessage is null when no exclusion note and no other status applies; treat null as empty.
     private static string StatusOf(SentinelCallToolResult<object> result) => result.StatusMessage ?? string.Empty;
@@ -131,7 +131,8 @@ public class ListAllIncludeTestsTests
         var result = await _impl.ListAll(reason: "test message", includeTests: false, maxItems: 1);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.HasMoreData, Is.True, "two declarations exist in the included project and the cap is 1");
+        var list = (SymbolListResult)result.SuccessData!;
+        Assert.That(list.Summary!.TotalCount, Is.GreaterThan(list.Symbols.Count), "two declarations exist in the included project and the cap is 1");
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
         Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
     }
@@ -143,7 +144,7 @@ public class ListAllIncludeTestsTests
             nameFilter: "TestMethod_InTestProject", exactMatch: true);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(EntriesOf(result), Is.Empty);
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
         Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
     }

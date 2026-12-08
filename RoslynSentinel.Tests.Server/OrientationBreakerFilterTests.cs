@@ -216,20 +216,18 @@ public class OrientationBreakerFilterTests
             await SearchForGuaranteedNoMatchAsync($"ZzzNoSuchTokenAnywhereInTheSolution{i}Zzz");
         }
 
-        // Call ListAllTool with a non-existent project name so it returns totalRecords: 0
+        // Call ListAllTool with a non-existent project name so it returns an empty symbol list
         var emptyListAllResult = await _client.CallToolAsync(
             "ListAll",
             new Dictionary<string, object?> { ["reason"] = "test message", ["projectName"] = "NoSuchProjectZzz" }!,
             cancellationToken: TestContext.CurrentContext.CancellationToken);
 
-        // Verify that the result itself shows totalRecords: 0
+        // Verify that the result itself shows an empty successData.symbols
         var listAllText = string.Join(" ", emptyListAllResult.Content.OfType<TextContentBlock>().Select(b => b.Text));
         using (var doc = JsonDocument.Parse(listAllText))
         {
-            Assert.That(doc.RootElement.TryGetProperty("totalRecords", out var prop), Is.True,
-                "ListAll result must have totalRecords property");
-            Assert.That(prop.GetInt32(), Is.EqualTo(0),
-                "ListAll with non-existent project must return totalRecords: 0");
+            Assert.That(doc.RootElement.GetProperty("successData").GetProperty("symbols").GetArrayLength(), Is.EqualTo(0),
+                "ListAll with non-existent project must return no symbols");
         }
 
         // Now try a previously-blocked non-allowlisted tool. It should still be blocked
