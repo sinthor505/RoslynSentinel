@@ -12,7 +12,9 @@ Entries moved here from TODO.md on 2026-10-17 carry their original text plus an 
 
 INBOX 2026-12-08 10:45: a stdio client on 2026-07-28 gets no tools/list_changed after a launcher-started restart: the filter waits for the `initialized` notification, which that revision does not send.
 
-Evidence: 0a9705c0 registers `ToolListSubscriptionHandler` for both transports, so a client is notified when it subscribes; `McpToolsetControlTests.RestartedStart_ClientOn20260728_GetsOneListChangedWhenItSubscribes` and `OpenSubscription_ClientDisconnect_EndsTheSubscriptionAndStopsTheHost`. Proven with the SDK client only: Claude Code 2.1.339 over stdio still negotiated 2025-11-25, also with `MCP_PROTOCOL_NEGOTIATION=auto` (there the enabled tool showed up through the broadcast)
+Evidence: 0a9705c0 registers `ToolListSubscriptionHandler` for both transports, so a client is notified when it subscribes; `McpToolsetControlTests.RestartedStart_ClientOn20260728_GetsOneListChangedWhenItSubscribes` and `OpenSubscription_ClientDisconnect_EndsTheSubscriptionAndStopsTheHost`. Live (wire log of Claude Code 2.1.339 over stdio, server started directly, answered the probe in 2.6 s): it stayed on 2026-07-28, subscribed, and got the acknowledgement and one tools/list_changed.
+
+Why normal sessions still negotiate 2025-11-25 (measured 2026-12-08): Claude Code sends `server/discover` first and falls back to `initialize` after about 3 s without an answer (2.93 s in two runs with the server delayed 6 s and 15 s). A launcher start takes about 5 s at best (launcher script about 2.5 s, server about 2.5 s before it reads stdin), so both requests are already queued when the server starts reading. No setting for the 3 s was found; the 90 s connection timeout does not change it. On 2025-11-25 tool-list changes arrive through the broadcast, so nothing is lost
 
 ## HTTP tool-list push over 2026-07-28 subscriptions - resolved (2026-12-08)
 
