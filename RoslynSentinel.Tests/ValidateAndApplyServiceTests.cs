@@ -54,4 +54,37 @@ public class ValidateAndApplyServiceTests
         Assert.That(result.Error, Is.Not.Null);
         Assert.That(result.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
     }
+
+    [Test]
+    public async Task ValidateAndApplyAsync_PreImageReadThrowsToolExceptionWithFact_CopiesFactOntoError()
+    {
+        const string source = "namespace T;\npublic class A\n{\n}\n";
+        using var workspace = InMemoryWorkspace.Create(("A.cs", source));
+        var file = workspace.PathOf("A.cs");
+        var service = TestEngines.ValidateAndApplyService(workspace.Manager);
+        var validation = TestEngines.ValidationEngine(workspace.Manager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var manager = System.Reflection.DispatchProxy.Create<IWorkspaceManager, ThrowingProxy>();
+        var fact = new PreImageFact("pre-image");
+        ((ThrowingProxy)(object)manager).ToThrow = new ToolPreconditionException("pre-image read refused") { Facts = [fact] };
+        var changes = new Dictionary<FilePathWrapper, string> { [file] = source + "// edit\n" };
+
+        var result = await service.ValidateAndApplyAsync(
+            validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest");
+
+        Assert.That(result.Error, Is.Not.Null);
+        Assert.That(result.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet));
+        Assert.That(result.Error.Facts, Has.Count.EqualTo(1));
+        Assert.That(result.Error.Facts[0], Is.EqualTo(fact));
+    }
+
+    public sealed class ThrowingProxy : System.Reflection.DispatchProxy
+    {
+        public Exception? ToThrow { get; set; }
+
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
+        {
+            throw ToThrow!;
+        }
+    }
 }
+internal sealed record PreImageFact(string Text) : RoslynSentinel.Common.EngineHints.IEngineHint;

@@ -72,7 +72,8 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         catch (Exception ex)
         {
             logger.LogError(ex, "ValidateAndApply pre-image read failed for {OperationName}", operationName);
-            return new ApplyOutcome(null, ToolErrorDetail.ToResultError(ex, $"{operationName} pre-image read"), dryRun);
+            var error = ToolErrorDetail.ToResultError(ex, $"{operationName} pre-image read");
+            return new ApplyOutcome(null, error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] }, dryRun);
         }
 
         // Write-path tripwire for post-edit reformatting, run before the compile gate so a dry run
@@ -132,7 +133,8 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         catch (Exception ex)
         {
             logger.LogError(ex, "ValidateAndApply pre-validate failed for {OperationName}", operationName);
-            return new ApplyOutcome(null, ToolErrorDetail.ToResultError(ex, $"{operationName} pre-validate"), dryRun);
+            var error = ToolErrorDetail.ToResultError(ex, $"{operationName} pre-validate");
+            return new ApplyOutcome(null, error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] }, dryRun);
         }
 
         // Eval-only auto-correction. `changes` is reassigned to the corrected COPY on success; the caller's dictionary is never mutated.
