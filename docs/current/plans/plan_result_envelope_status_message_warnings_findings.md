@@ -1,6 +1,6 @@
 # Plan: remove statusMessage, warningDetails and top-level findings from the result envelope
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-4 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6).
+**Status:** IN PROGRESS 2026-12-08. Steps 1-7 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0; ratchet fix abe791e2).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 6 plan 2.
@@ -220,6 +220,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 5 - RefactoringStructuralService
+- Done: 19a61a82
 - Files: SB/Refactoring/RefactoringStructuralService.cs (1572 lines).
 - Depends on: 4
 - Effect: behaviour-changing.
@@ -233,6 +234,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 6 - Tool helpers, extraction/docs, signature services
+- Done: d1ffdfcf
 - Files: `RoslynSentinel.Engines.Basic/RefactoringToolHelpers.cs`, SB/Refactoring/RefactoringExtractionDocsService.cs,
   SB/Refactoring/RefactoringSignatureService.cs.
 - Depends on: 4
@@ -246,6 +248,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: S
 
 ### Step 7 - Core refactoring, move-and-obsolete, project admin
+- Done: 27daecb0
 - Files: SB/Refactoring/CoreRefactoringService.cs, SB/FileEdits/MoveFileCopyAndObsolete.cs,
   SB/ProjectAdmin/WorkspaceProjectManagementService.cs.
 - Depends on: 3, 4
