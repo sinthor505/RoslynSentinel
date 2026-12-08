@@ -87,7 +87,8 @@ public static class NotFoundEvidence
 
     /// <summary>
     /// The evidence search: the operation blobs of the last <paramref name="window"/> (default 60 minutes), then Git. Empty
-    /// when neither shows the term leaving the file, or when the caller itself is the writer.
+    /// when neither shows the term leaving the file, or when only the caller itself wrote it. When the caller's write removed
+    /// the term after a foreign write that also touched it, the note names the caller's write.
     /// </summary>
     public static IReadOnlyList<Finding> Find(string solutionRoot, string filePath, string term, string agentId, string? sessionId, DateTime utcNow, TimeSpan? window = null)
     {
@@ -157,6 +158,9 @@ public static class NotFoundEvidence
             .Take(MaxBlobsOpened);
 
         var callerWrote = false;
+        // Set when the newest write touching the term is the caller's removal. It is reported only if an older foreign write also
+        // touched the term, the case where a reader could otherwise credit that writer; alone, the caller's removal gets no note.
+        string? ownRemovalNote = null;
         foreach (var blob in recent)
         {
             using var document = TryParse(blob.BlobPath);
@@ -183,6 +187,22 @@ public static class NotFoundEvidence
                 var beforeHolds = Holds(StringOf(item, "BeforeSource"), term);
                 if (!beforeHolds && !afterHolds)
                 {
+                    continue;
+                }
+
+                if (ownRemovalNote is not null)
+                {
+                    if (kind == WriterKind.Foreign)
+                    {
+                        return (ownRemovalNote, callerWrote);
+                    }
+
+                    continue;
+                }
+
+                if (kind == WriterKind.Self && beforeHolds && !afterHolds)
+                {
+                    ownRemovalNote = OwnRemovalNote(term, filePath, agentId, StringOf(document.RootElement, "toolName"), StringOf(item, "AppliedByReason"), utcNow - blob.Written!.Value);
                     continue;
                 }
 
@@ -284,7 +304,8 @@ public static class NotFoundEvidence
         return found;
     }
 
-    // Scans every recent blob, not only those for one file. Foreign writers only; the newest explaining blob per file wins.
+    // Scans every recent blob, not only those for one file. The newest explaining blob per file wins; a note comes only where a
+    // foreign write would explain the term, and names the caller's own write instead when that write removed the term later.
     private static List<string> SearchBlobsAcrossFiles(string solutionRoot, string term, bool isRegex, string agentId, string? sessionId, DateTime utcNow, int maxNotes, string? searchedScope = null, Func<string, bool>? isInScope = null)
     {
         var notes = new List<string>();
@@ -316,6 +337,7 @@ public static class NotFoundEvidence
             .Take(MaxBlobsOpened);
 
         var notedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ownRemovals = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var blob in recent)
         {
             if (notes.Count >= maxNotes)
@@ -342,7 +364,8 @@ public static class NotFoundEvidence
 
                 var writerSession = StringOf(item, "AppliedBySessionId");
                 var writerAgent = StringOf(item, "AppliedByAgentId");
-                if (Classify(writerSession, writerAgent, sessionId, agentId) != WriterKind.Foreign)
+                var kind = Classify(writerSession, writerAgent, sessionId, agentId);
+                if (kind == WriterKind.Unknown)
                 {
                     continue;
                 }
@@ -361,7 +384,36 @@ public static class NotFoundEvidence
                 var agentType = StringOf(item, "AppliedByAgentType");
                 var otherSession = writerSession is not null && sessionId is not null && !string.Equals(writerSession, sessionId, StringComparison.Ordinal);
                 var afterHeld = TermHeld(AfterSourceOf(item, items), term, isRegex);
-                if (TermHeld(StringOf(item, "BeforeSource"), term, isRegex) && !afterHeld)
+                var beforeHeld = TermHeld(StringOf(item, "BeforeSource"), term, isRegex);
+                if (kind == WriterKind.Self)
+                {
+                    if (ownRemovals.ContainsKey(fullPath))
+                    {
+                        continue;
+                    }
+
+                    if (afterHeld)
+                    {
+                        // The file still held the term after the caller's write, so no older write explains its absence.
+                        notedFiles.Add(fullPath);
+                    }
+                    else if (beforeHeld)
+                    {
+                        ownRemovals[fullPath] = OwnRemovalNote(term, itemPath, agentId, StringOf(document.RootElement, "toolName"), StringOf(item, "AppliedByReason"), age);
+                    }
+
+                    continue;
+                }
+
+                if (ownRemovals.TryGetValue(fullPath, out var ownRemovalNote))
+                {
+                    if (beforeHeld || afterHeld)
+                    {
+                        notes.Add(ownRemovalNote + scopeLabel);
+                        notedFiles.Add(fullPath);
+                    }
+                }
+                else if (beforeHeld && !afterHeld)
                 {
                     notes.Add(BlobNote(term, itemPath, writerAgent, agentType, otherSession, StringOf(document.RootElement, "toolName"), StringOf(item, "AppliedByReason"), age) + scopeLabel);
                     notedFiles.Add(fullPath);
@@ -436,6 +488,12 @@ public static class NotFoundEvidence
 
         var because = reason is null ? string.Empty : $": {Clip(reason, MaxReasonChars)}";
         return $"`{ShortTerm(term)}` was in `{Path.GetFileName(filePath)}` before {who} changed it {EditAttributionFindings.FormatAge(age)} ago via {tool ?? "an unnamed tool"}{because}";
+    }
+
+    private static string OwnRemovalNote(string term, string filePath, string agent, string? tool, string? reason, TimeSpan age)
+    {
+        var because = reason is null ? string.Empty : $": {Clip(reason, MaxReasonChars)}";
+        return $"`{ShortTerm(term)}` was in `{Path.GetFileName(filePath)}` before your own write (agent `{agent}`) removed it {EditAttributionFindings.FormatAge(age)} ago via {tool ?? "an unnamed tool"}{because}";
     }
 
     private static string AfterNote(string term, string filePath, string? agent, string? agentType, bool otherSession, string? tool, string? reason, TimeSpan age)

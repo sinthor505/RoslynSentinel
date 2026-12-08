@@ -561,4 +561,30 @@ public class NotFoundEvidenceTests
         Assert.That(barFindings[0].Message, Does.Contain("b7"));
         Assert.That(barFindings[0].Message, Does.Contain("still in"));
     }
+
+    [Test]
+    public async Task Find_OwnRemovalAfterForeignWrite_NamesOwnWrite()
+    {
+        await WriteStampedBlobAsync("older_tool", "b7", DateTime.UtcNow.AddMinutes(-10), "class Foo { void Bar() { } }");
+        await WriteStampedBlobAsync("own_tool", "a1", DateTime.UtcNow.AddMinutes(-5), "class Foo { void Bar() { } }");
+
+        var findings = Find("Bar", agentId: "a1");
+
+        Assert.That(findings, Has.Count.EqualTo(1));
+        Assert.That(findings[0].Message, Does.Contain("own_tool").And.Contain("`a1`").And.Contain("stamped write"));
+        Assert.That(findings[0].Message, Does.Not.Contain("older_tool").And.Not.Contain("b7"));
+    }
+
+    [Test]
+    public async Task AcrossFiles_OwnRemovalAfterForeignWrite_NamesOwnWrite()
+    {
+        await WriteStampedBlobAsync("older_tool", "b7", DateTime.UtcNow.AddMinutes(-10), "class Foo { void Bar() { } }");
+        await WriteStampedBlobAsync("own_tool", "a1", DateTime.UtcNow.AddMinutes(-5), "class Foo { void Bar() { } }");
+
+        var findings = NotFoundEvidence.FindAcrossFiles(_root, "Bar", false, "a1", "s1", DateTime.UtcNow);
+
+        Assert.That(findings, Has.Count.EqualTo(1));
+        Assert.That(findings[0].Message, Does.Contain("own_tool").And.Contain("`a1`").And.Contain("stamped write"));
+        Assert.That(findings[0].Message, Does.Not.Contain("older_tool").And.Not.Contain("b7"));
+    }
 }
