@@ -1,2 +1,2 @@
 isError=true
-{"isError":true,"errorData":{"errorCode":"Exception","message":"GoldenThrow failed unexpectedly (InvalidOperationException). Data: probe failure: it\u0027s broken"},"findings":[],"hasMoreData":false,"workspaceVersion":1}
+{"isError":true,"errorData":{"errorCode":"Exception","message":"GoldenThrow failed unexpectedly (InvalidOperationException). Data: probe failure: it's broken"},"findings":[],"hasMoreData":false,"workspaceVersion":1}

@@ -54,7 +54,7 @@ public static class CallToolFailureHandler
 
     /// <summary>
     /// Builds the failure <see cref="CallToolResult"/> for <paramref name="ex"/>: protocol <c>IsError</c> true
-    /// and one text block holding the serialized failure envelope, serialized with the options the SDK uses
+    /// and one text block holding the serialized failure envelope, serialized with the wire options used
     /// for a tool's own return value so the two shapes match. A non-<see cref="ToolException"/> is logged
     /// first because it is an unexpected escape (an SDK binding failure or a genuine bug). A JsonException maps to InvalidArgument instead.
     /// </summary>
@@ -87,10 +87,9 @@ public static class CallToolFailureHandler
             Findings = NotFoundEvidence.ForCurrentCall(error.ErrorCode),
         };
 
-        // TODO: serialize with WireSerializerOptions like BuildErrorResult (apostrophes are escaped here)
         return new CallToolResult
         {
-            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.NullOmittingSdkOptions) }],
+            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],
             IsError = true,
         };
     }

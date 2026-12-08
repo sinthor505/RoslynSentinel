@@ -1,2 +1,2 @@
 isError=true
-{"isError":true,"errorData":{"errorCode":"TargetIneligible","message":"RenderFactProbe exists but is not enabled in this server\u0027s mode. McpServerStatus(reason: \u0022\u003Cwhy you call this\u003E\u0022, toolListing: inactive, toolNameFilter: \u0022RenderFactProbe\u0022) shows how it is enabled."},"findings":[],"hasMoreData":false,"workspaceVersion":1}
+{"isError":true,"errorData":{"errorCode":"TargetIneligible","message":"RenderFactProbe exists but is not enabled in this server's mode. McpServerStatus(reason: \"<why you call this>\", toolListing: inactive, toolNameFilter: \"RenderFactProbe\") shows how it is enabled."},"findings":[],"hasMoreData":false,"workspaceVersion":1}
