@@ -13,7 +13,7 @@ commits are in each phase under "Steps".
 | Item | State | Effort |
 | --- | --- | --- |
 | Phases 0.1, 2, 3, 4.0, 4.1, 4.1b, 4.1r, 4.1c, 5.1, 5.2 | done | - |
-| Phase 1: nightly full test run | done; owner action open: register the nightly task | S |
+| Phase 1: nightly full test run | done (task registered; checked 2026-12-08) | S |
 | Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; **next**: step 6 plan 2 | L |
 | Phase 4.2: Build/RunTest extraction | open, after Phase 4.1e step 6 plan 2 | L |
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots | open, after Phase 4.2 | M |
@@ -152,7 +152,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   missed). No area selection at task end: that stays parked with the speed plan.
 - Change: scripts only (result helper, nightly script and task registration, SessionStart hook) and one live run; separately, decide whether
   the in-memory tier's leftover `RunTestTests`/`BuildEngineTests` items are finished or dropped before Phase 4.3 moves those fixtures.
-- Done when: the nightly plan is in `plans/closed/` (done) and the owner has registered the task (open).
+- Done when: the nightly plan is in `plans/closed/` (done) and the owner has registered the task (done; checked 2026-12-08).
 - Effort: S
 
 ### Phase 2 - First mechanical split out of Common: SnippetMatching into a new Engines.Core
