@@ -434,7 +434,9 @@ public class EditEffectEvidenceTests
         Assert.That(EditEffectEvidence.HasEffectFor(index, "Bar", "s1", "inst-1", queriedType), Is.EqualTo(expected));
     }
 
+    // MessageTextSubject: the declaration location exists only in the note text, which is the output under test.
     [Test]
+    [Category("MessageTextSubject")]
     public void Rename_OfAPositionalRecordProperty_ReportsItsDeclarationLine()
     {
         var index = IndexOf(Effect(EditEffectKind.Renamed, "N.Foo.Bar", newName: "Baz", newFile: "Foo.cs"));
