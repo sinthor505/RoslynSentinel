@@ -45,6 +45,7 @@ public class SemanticReplaceEngine
         ISymbol? symbol = null;
 
         // Try to resolve the symbol across all projects
+        // TODO: takes the first project declaring the docCommentId, so a duplicate id silently targets another project's member (also in ConstructionReplacer and NullForgivingRemover)
         foreach (var project in solution.Projects)
         {
             var compilation = await project.GetCompilationAsync(ct);

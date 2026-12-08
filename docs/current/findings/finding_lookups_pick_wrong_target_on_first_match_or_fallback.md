@@ -113,6 +113,18 @@ file elsewhere, including for writes.
   `LogicOptimizationEngine.cs:641,686,838,919,963`; `BasicRefactoringEngine.cs:712,758`;
   `DependencyInjectionEngine.cs:263`; `ControlFlowEngine.cs:~178,~273`; `SyntaxUpgradeEngine.cs:106`.
 
+### Added by design grounding (2026-12-08, from source, not reproduced)
+
+- Enum-member probe (`SymbolNavigationEngine.cs:~2900`): `containerName` is never passed
+  (`RefactoringStructuralService.cs:723,823`), so Member replace/remove can act on `E.Name` when `C` was
+  asked; with both and no selector its Ambiguous is swallowed and `C.Name` is edited (W). Probe re-read.
+- `docCommentId` declared by two projects: `SemanticReplaceEngine.cs:56` (re-read) and
+  `ConstructionReplacer.cs:506` take the first project (W). `NullForgivingRemover.cs:116`,
+  `NamedArgumentsEngine.cs:218`, `ConstructionReplacer.cs:148` and `InvocationReplacer.cs:127` also rewrite
+  the other project's same-id sites (W). `EditImpactAnalyzer.cs:291` can suggest the wrong rename.
+- `FilterByContainingType` also skips narrowing with fewer than two candidates, so a lone member in the
+  wrong type is accepted. `ContainingTypeMatches` compares only the last name segment, ignoring case.
+
 ### Evidence limits
 
 - "Verified" above means re-read in the main session. The other entries come from the audit agent, which

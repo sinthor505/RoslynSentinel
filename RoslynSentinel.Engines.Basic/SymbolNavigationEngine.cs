@@ -2899,6 +2899,7 @@ public class SymbolNavigationEngine
             return null;
         }
 
+        // TODO: this enum probe ignores containerName and swallows Ambiguous, so Member replace/remove can edit E.Name or C.Name when the other was meant
         var candidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.PreferConstructorOverType(
             SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken)
                 .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
