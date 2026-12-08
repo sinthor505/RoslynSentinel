@@ -370,3 +370,7 @@ slice, so no co-dependent edits exist.
 - **Size.** `callSites` carries one row per rewritten line (up to 5 per file), the same rows the prose carries today (not measured
   for a large rename). If it needs a
   cap, add one in `RewrittenCallSitesAsync` (a count of files plus `moreFiles`); not needed now.
+
+## Moved from TODO.md (2026-12-08)
+
+- [OPEN] Migrate hint-like notes to `Hints` (2026-11-30) - move advice from `*Note`/`statusMessage` strings into the typed `hints` slot in slices: `AppliedChangeSummary.Note` and `summaryNote` in `CoreRefactoringService`, `QualifyCrefsSummary.Note`, `TestCategoryAppliedSummary.Note`, `AdminTools` `note`, the `statusMessage` composers in `SymbolNavigationService.cs:66-72`, `SymbolRelationshipService.cs:144`, `WorkspaceFileEditService.cs:1045`, RenameSymbol's three notes (`docCommentIdNote`, `fileRenameNote`, `residualNote`), the rename-lift call-site rows in ReplaceSnippet `Note` (WorkspaceFileEditService.cs:1387); effort L - [done plan](../../plans/closed/plan_typed_response_hints_slot.md)

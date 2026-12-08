@@ -831,3 +831,7 @@ Risks:
   (refused by the compile gate) or, via RenameSymbol, turns sites Wrong; both visible.
 - DocCommentsSlip is the family closest to the 24,000-character budget (reviewer estimate 22-24k at 5
   doc lines per site, a hypothesis); the 3-line cap and the in-process budget test bound it.
+
+## Moved from TODO.md (2026-12-08)
+
+- [OPEN] E2 slip-rate batch for the four per-site slip families (2026-11-27) - re-size runs per family from E1 plus the 96 overnight runs (`Get-SlipCounts.ps1 -PurposePattern 'slipsite-5e5a814c*'`, E1 sizing Escape 11, Doc 40, LongGenerics 97-195, NearDup 10; E1+overnight per host 112/113: Escape 17/29, Doc 17/50, NearDup 2/15 (floor 10), LongGenerics 196/255 at old seeds); the LongGenerics slot uses ConcurrentCollectionsSlip (17/9 runs at the 60-turn cap, take 20; [variants plan](../../plans/closed/plan_longgenerics_transcription_variants.md) D7/D8). The turn cap is now 60, so re-size Escape/Doc/NearDup with a few cap-60 runs first, then submit E2 via evalqueue; effort M - [plan](../../plans/closed/plan_slip_first_scenarios.md)

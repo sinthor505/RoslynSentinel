@@ -1,6 +1,6 @@
 # Plan: guard test placement (core-subject tests out of Advanced test projects) and share the test helpers that keep being copied
 
-**Status:** DONE 2026-11-24 except the optional namespace tidy of the moved files (decision D3, not scheduled): Steps 1-9 and 10a-10d DONE. Step 10d (todo-punchlist #17, 2026-11-24): slice 1 177c91eb, 2 56f32f4f, 3 e0bff64f, 4 9a301439, 5 2bc18d22, 6 f4a05087 (hashes abbreviated); the Advanced test projects now have no entry in `docs/known-long-message-pins.txt` (36 pins in 14 files migrated to 0; the baseline total is 149, all in core projects). Step 7 batches 7.1-7.14 (commits 83ee573d, cf019f42, 81c34058, 8a30b7f5, 43f4f37a, 8559809b, 9b4eeb8b, 063b79cb, 31fb1869, 4a056e51, a323caa6, e3932cec, 9690fb34, c33457fd, bb8d1121; hashes abbreviated) took `docs/known-misplaced-core-tests.txt` from 63 classes to 0. Step 8: nothing to delete (all 7 Basic-returning `BatteryToolFactory` methods are still referenced by `BasicRefactoringNameMissTests`, `BatteryTwentyFourTests`, `BatteryTwentyTwoTests`, `DryRunLineChangesTests`, which stay). Step 9: a9e791c7 (see its note). Step 10a/10b: 1b74b013, 18d326bf. Step 10c: 731d759d, a40e6f29, b0e170a4.
+**Status:** IMPLEMENTED 2026-11-24 (Steps 1-10d; commits in the step status below). The optional namespace tidy (D3) was done later in 2629f858.
 
 Step status (2026-11-23): Step 1 DONE (0aa661aa; baseline 63 classes: 49 `Tests.Basic`, 14 `Tests.Tools.Basic`; 23 of them are class-level finds in 12 `Tests.Battery.Advanced` files, the preliminary file-level census had none there; `BugFixTests`, `BugHuntSevenTests`, `SentinelAccuracyTests`, `ConstructionSiteFindingsTests` classes are also new to the list). Step 2 DONE except `TestInstanceLauncherTests` (2a 2c3fce5f, 2b 76b0878d, 2c 51a804ea, 2d 96b4c624; four walk-ups with their own miss behaviour carry `// TODO`, marker commit e94af4f1; hashes abbreviated). Step 3 DONE (3a db4711f6, 3b 369a64f1, 3c dc47e396; only 5 `Src` and 1 `WithStrayCrlf` copies equaled the kit, the others differ and stay). Step 4 DONE (4a 71146e5e, 4b e5da9c26). Step 5 DONE (5a 01324c10: 275 pins in 87 files by the syntax scan; 5b 97adc445: five classes exempt, 197 pins left). Step 6 DONE (6a b095bac7, 6b 15154bcc: 266 Tests.Tools.Advanced tests in the 16 call-site classes green, wiring equivalent; 6c ff2ac1fc).
 
@@ -43,9 +43,9 @@ What is left, verified against source on 2026-11-21:
    `FakeLlmClient.cs` and `McpTasksHarnessTestSupport.cs`). `Tests.Asyncify.csproj` references `Server.Advanced` with no
    textual use (only a comment in `AssemblyInfo.cs`); hypothesis until a Build with the reference removed.
 
-Related: [finding_core_change_cost_causes_and_non_split_remedies.md](../findings/finding_core_change_cost_causes_and_non_split_remedies.md),
-[proposal_move_file_tool.md](../proposals/closed/proposal_move_file_tool.md),
-[proposal_usage_based_core_split.md](../proposals/proposal_usage_based_core_split.md) (decisions of 2026-11-10, lines 297-311),
+Related: [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/finding_core_change_cost_causes_and_non_split_remedies.md),
+[proposal_move_file_tool.md](../../proposals/closed/proposal_move_file_tool.md),
+[proposal_usage_based_core_split.md](../../proposals/proposal_usage_based_core_split.md) (decisions of 2026-11-10, lines 297-311),
 TODO.md "Core split test-move remainder" (BLOCKED on MoveFile slice 1).
 
 ## Decision

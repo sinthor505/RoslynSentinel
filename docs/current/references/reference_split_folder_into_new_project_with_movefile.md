@@ -10,10 +10,9 @@ The procedure for moving a folder of .cs files out of one project into a new pro
 
 ## How it works
 
-**Toolsets.** ChangeNamespace is in the `moveExtract` toolset and CreateProject is in `projectAdmin`; both are gated off at startup. Enable them with:
+**Gated tools.** `ChangeNamespace` and `CreateProject` are off at startup. Enable them by name:
 
-- `McpToolsetControl(toolSet: moveExtract, enabled: true)`
-- `McpToolsetControl(toolSet: projectAdmin, enabled: true)`
+- `McpToolsetControl(names: ["ChangeNamespace", "CreateProject"], enabled: true)`
 
 MoveFile is on the default surface.
 
@@ -49,7 +48,7 @@ Recommended order: call with `dryRun: true`, read the facts, then make the real 
 
 Toggle-off edge facts: with `addProjectReferences` or `addInternalsVisibleTo` false, the MissingProjectReference and MissingInternalsVisibleTo facts name the parameter that adds the edge.
 
-**Step 3 - fix the namespaces.** `ChangeNamespace(filePath, newNamespace | matchFolder, dryRun)` (`moveExtract` toolset).
+**Step 3 - fix the namespaces.** `ChangeNamespace(filePath, newNamespace | matchFolder, dryRun)`.
 
 - `filePath` is a .cs file or a folder. A folder covers every .cs under it, subfolders included. Globs are not accepted.
 - Give exactly one of `newNamespace` (one namespace for every file) or `matchFolder: true` (each file gets the namespace its folder path gives: project root namespace plus folders). With `matchFolder`, every file must expect the same namespace.
@@ -62,9 +61,9 @@ Example order for a split: MoveFile folder pair with `namespaceHandling: keep`, 
 
 ## Usage
 
-1. `McpToolsetControl(toolSet: projectAdmin, enabled: true)`, then `CreateProject(projectName, projectType)` with the destination folder inside the new project's directory.
+1. `McpToolsetControl(names: ["CreateProject"], enabled: true)`, then `CreateProject(projectName, projectType)` with the destination folder inside the new project's directory.
 2. `MoveFile(moves: [...], namespaceHandling: keep, dryRun: true)`. Read the facts, act on each one, then repeat with `dryRun` omitted.
-3. `McpToolsetControl(toolSet: moveExtract, enabled: true)`, then `ChangeNamespace(filePath: <new folder>, matchFolder: true, dryRun: true)`, then the real call.
+3. `McpToolsetControl(names: ["ChangeNamespace"], enabled: true)`, then `ChangeNamespace(filePath: <new folder>, matchFolder: true, dryRun: true)`, then the real call.
 4. Fix any SourceCsprojItemNamesFolder item by hand, and delete the EmptySourceFolderLeft folder when wanted.
 
 ## Gotchas

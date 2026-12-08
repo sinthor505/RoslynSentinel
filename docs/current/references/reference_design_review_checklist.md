@@ -30,8 +30,11 @@ owner-approved exception in the plan's `## Decision` log.
    validate, call an impl or engine, and map the result; the logic lives in the named impl or engine.
    Adding to a class over **1500 lines**, or adding new code to `Common`, needs a placement
    justification in the step or an extraction step first. Check for a plan IN PROGRESS that is
-   splitting the target before adding to it. Pass: every new member has a named home that meets
-   these rules.
+   splitting the target before adding to it.
+   Until the layering roadmap is complete, putting logic and types in `Common` is sometimes
+   necessary. They go in a namespace named for their target home, never the top-level
+   `RoslynSentinel.Common`: top-level placement leaves no easy way to identify what to rehome later.
+   Pass: every new member has a named home that meets these rules.
 
 ### Change cost
 

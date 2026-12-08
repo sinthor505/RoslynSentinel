@@ -31,7 +31,6 @@ checks it; the `tidy-guidance` skill cleans up and promotes memory entries).
   work before starting it.
 - A large or unrelated design topic in an implementation session (or one with work in flight): sketch
   it and suggest a fresh chat. An exploratory or design session continues in place.
-- A new `[McpServerToolType]` class needs a fresh chat session as well as a server restart.
 - Name plan parts in full in every message and dialog, never a bare "step 6" or "P2". End finished work
   and follow-up suggestions per `docs/current/references/reference_next_steps_block.md`.
 - Comment intentional deviations from a codebase pattern, and a `[Test]` that fails only on full/parallel runs.
@@ -47,7 +46,7 @@ checks it; the `tidy-guidance` skill cleans up and promotes memory entries).
   report. The code is the source of truth; `.md` files drift and miss what
   another plan or session already flagged. `Search` a file for `TODO` before editing it.
 - Never hold work for all-or-nothing completion: new member beside the old, old `[Obsolete("Use X")]`,
-  `// TODO:` for the remaining callers, finish in slices. CS0618 warnings during a migration are expected.
+  `// TODO:` for the remaining callers, finish in slices, remove the old one last. CS0618 warnings are expected.
 
 ## Shell
 
@@ -86,8 +85,8 @@ If no tool can do a task as one semantic operation (a limit blocks it, or no too
 blast radius is large, stop. Do not use many manual edits, a shell loop or text replace. Report
 `TOOL-GAP:` (task, tool tried and its limit or "no tool", measured call sites/files/projects, suggested
 change); the dispatcher records it in `docs/current/TODO.md` or a proposal and continues with any
-staged slice. For repetitive work prefer a playbook running the tools. Prefer migration-first changes: new member beside the old, `[Obsolete("Use X")]`, move
-callers in slices, remove the old one last. Why: brute force hides the gap and burns context.
+staged slice. For repetitive work prefer a playbook running the tools.
+Why: brute force hides the gap and burns context.
 
 ## Dog-fooding (hard rule)
 
@@ -96,10 +95,10 @@ on this repo's own source.
 
 | Instead of | Use |
 | --- | --- |
-| `Read` a `.cs` | `ReadFile`, `GetFileOutline`, `GetMethodSource` (methods only; one field/property/constant: `Member(operation: view, memberName: ...)`) |
-| `Grep`/`Glob` for C# | `Search` (modes: text, symbol, references, callers, implementations, attribute, all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) |
-| `Edit`/`Write` a `.cs` | `Member`, `MethodSignature`, `ModifyModifier`, `ReplaceSnippet`, `ApplyDiff`, `RenameSymbol`, `MoveMember` (toolset `moveExtract` via `McpToolsetControl`) |
-| shell `git status/log/diff/add/commit/revert` | `Git(operation: ...)` (shell only for rebase, merge, cherry-pick, restore, clean, stash drop/clear, tag push, worktree prune/lock/move) |
+| `Read` a `.cs` | `ReadFile`, `GetFileOutline`, `GetMethodSource` (one field/property/constant: `ReadFile(memberName: ...)`) |
+| `Grep`/`Glob` for C# | `Search` (`mode` picks the target: text, symbol, references, ...) |
+| `Edit`/`Write` a `.cs` | `Member`, `ReplaceSnippet`, `RenameSymbol`, `ChangeSignature`, `MoveMember`; on demand via `McpToolsetControl(names: [...])`: `Declaration`, `ParameterEdit`, `ApplyDiff` |
+| shell `git status/log/diff/add/commit/revert` | `Git(operation: ...)` |
 | `dotnet build/test` | `Build`, `RunTest` |
 
 Use Edit/Write/Grep (not shell text replacement) for Markdown, JSON, `.ps1`, `.csproj` and other
@@ -111,11 +110,12 @@ Edit-tool traps (batch edits, exact snippet match, enum `values`, parameter orde
 
 ## Tool failures and hooks
 
-**A tool failure is a blocking finding.** If a needed MCP tool fails, returns wrong data, is
-unreachable or has no equivalent (and no staged route exists), finish in-flight edits, stop, write
+**A tool failure is a blocking finding.** If a needed MCP tool fails, returns wrong data
+or has no equivalent (and no staged route exists), finish in-flight edits, stop, write
 `docs/current/blockers/blocking_error_<slug>.md` (slug from the real symptom) and follow
 [reference_blocker_workflow.md](docs/current/references/reference_blocker_workflow.md). Do not retry
-speculatively or route around it with shell tools.
+speculatively or route around it with shell tools. A server connection failure is different: check the
+instance's `launch.log` first, and write a blocker for it only with the user's go-ahead.
 
 `.claude/hooks/enforce-dogfood.ps1` blocks common violations; use the MCP tool instead, no report
 needed. Never reword a shell command to slip past a block, and never bypass for a failed tool. False
@@ -123,9 +123,8 @@ positives, deliberate bypass routes, subagent tool lists: `docs/current/referenc
 
 - **Successful bypass** (a call on a `.cs`, or shell git, that went through when an MCP tool fit):
   report it and continue; no blocker doc.
-- **Never delete a tracked file with a shell command.** Use `DeleteFile` so the server's workspace and
-  ledger stay consistent (a shell delete no longer halts the session); report a shell delete as a
-  successful bypass.
+- **Never delete a tracked file with a shell command.** Use `DeleteFile` so the server's workspace stays
+  consistent; report a shell delete as a successful bypass.
 
 ## Tool-experience journal
 
@@ -156,7 +155,6 @@ would have prevented it, never "was the model wrong?". Load the `failure-analysi
   `docs/current/templates/README.md` (folder, filename, template); never read existing docs for style.
 - ASCII-only punctuation in comments, docs, commit messages and prompts; non-ASCII becomes mojibake.
 - Deleting reusable code: log it in `docs/current/references/reference_removed_code.md`, same commit.
-- Exclude `*/Worktree/` folders (PlanStepRunner harness clones) from diffs, searches and reviews.
 - Test, eval, run, log and scratch output goes under the scratch root (`ROSLYNSENTINEL_SCRATCH_ROOT`, default
   `..\RoslynSentinel-ScratchDir`; resolvers `ScratchRoot`, `scripts\roslynsentinel-scratch.ps1`), never in the repo.
 - Other conventions (doc lifecycle, `scripts/` front doors, solution file):
@@ -174,8 +172,10 @@ source and fix the map.
   hold `[McpServerToolType]` classes; Basic `*Service` classes live in `Services.Basic`; Server is hosting/DI only. `AgentLoop` references only `Common`;
   `Utilities.PlanStepRunner` references only `Common`, `Git` and `AgentLoop`.
 - **Basic never references Advanced, nor `Tools.Advanced` `Tools.Basic`** (`Engines.Advanced` does
-  see `Engines.Basic`). Shared engine logic goes to `Engines.Core`,
-  never to `Common`; `Common` keeps result/MCP plumbing. Advanced is additive, not a fork: verify with `scripts/build.ps1 -Flavor Solution`.
+  see `Engines.Basic`). Advanced is additive, not a fork: verify with `scripts/build.ps1 -Flavor Solution`.
+- **Shared engine logic goes to `Engines.Core`.** Until the layering roadmap is done, logic or types that
+  must sit in `Common` take a sub-namespace named for their target home, never top-level
+  `RoslynSentinel.Common`, so they can be found and rehomed.
 - **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**; tool classes are
   discovered by reflection and every tool is registered, filtered by the active toolset (JSON files in
   `Common/ToolSurface/Shipped/`). A new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced`.

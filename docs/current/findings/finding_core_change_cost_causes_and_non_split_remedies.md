@@ -187,7 +187,7 @@ Nothing is decided. Ranked by measured leverage:
 3. **Central engine helpers** - [plan_central_engine_throw_and_lookup_helpers.md](../plans/plan_central_engine_throw_and_lookup_helpers.md).
    One helper family for typed throws that reuses `MemberRefactoringNotFound`, with a ratchet; name
    matches only where the census shows a real bypass.
-4. **Tests** - [plan_test_placement_guardrail_and_shared_test_helpers.md](../plans/plan_test_placement_guardrail_and_shared_test_helpers.md).
+4. **Tests** - [plan_test_placement_guardrail_and_shared_test_helpers.md](../plans/closed/plan_test_placement_guardrail_and_shared_test_helpers.md).
    Placement guardrail and relocation, one `Src` / `WithStrayCrlf` kit with byte-exact and
    whitespace-insensitive asserts, error-code-first message assertions.
 5. **Refactoring-tool gaps** - no plan yet. A typed pattern find-replace and a file-move tool are the

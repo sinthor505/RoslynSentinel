@@ -1,6 +1,6 @@
 # PreToolUse hook enforcing the RoslynSentinel dog-fooding policy.
 #
-# The policy (CLAUDE.md "Dog-fooding is mandatory") requires every C# read/write and
+# The policy (CLAUDE.md "Dog-fooding (hard rule)") requires every C# read/write and
 # every git operation in this repo to go through the RoslynSentinel MCP tools, so that
 # real usage surfaces the drift and sequencing bugs isolated tests never reach.
 #
@@ -1121,7 +1121,7 @@ docs/current/blockers/blocking_error_<slug>.md, and end the turn.
     }
 
     # --- Dispatching `implementer` / `implementer-sweep`: slice contract -----------------
-    # Skill dispatch-implementer (CLAUDE.md "Dispatching `implementer`"). The implementer lanes are
+    # Skill dispatch-implementer (CLAUDE.md "Subagents"). The implementer lanes are
     # Haiku-tier and stall on briefs that are large or underspecified, and only the orchestrator's own
     # prompt used to carry that rule - a general-purpose dispatcher never saw it. This makes a
     # non-conforming brief fail at dispatch time, naming the missing field. Not bypassable:

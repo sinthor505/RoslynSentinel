@@ -780,3 +780,7 @@ Raised by grounding:
   only; the same lookup everywhere instead of ctor injection; or widen the static helpers with typed parameters.
 - Q13 (implementer default, proposed) `WarmupAndAutoLoadBasic` (`ServiceRegistrationExtensionsBasic.cs:511`) keeps
   resolving concrete PWM, with a comment naming the 5-argument `LoadSolutionAsync` overload as the reason.
+
+## Moved from TODO.md (2026-12-08)
+
+- [OPEN] Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution (2026-11-30) - NOT DESIGNED; owner chose option C (async evidence chain): `ToolCallContext.CurrentSolution` (a sync `Func<Solution?>`) becomes an async source read via `IWorkspaceReader.GetSolutionAsync(ReadSource.Committed)`, which makes `EditEffectEvidence.ReadSolution`/`ForCurrentCall`/`FactForCurrentCall`, `NotFoundEvidence.ForCurrentCall`, `SpeculativeAdvice.Resolve`/`ResolveForFile` and `WorkspaceReadNavigationService.AddZeroHitEvidence` async and deletes the CS0618 pragma at `ServiceRegistrationExtensionsBasic.cs` `AddAgentIdentityFilter`; open: GetSolutionAsync throws when no solution is loaded (the note wants null) and may fold pending changes on read; about 170 test references to `CurrentSolution` remain; effort L - [plan](../../plans/closed/plan_pwm_di_role_registration.md)

@@ -29,6 +29,13 @@ metadata:
   against expected on return (a crashed testhost exits 0 and silently drops repeats), and
   completion must never be inferred from exit code alone.
 
+**Hung testhost (alive, no progress).** Suspect it when the log has not advanced past test-execution start
+for longer than the sum of the test's per-phase wall-clock caps. Check the LM Studio host answers
+(`/v1/models`, then a trivial completion), find your own run's `testhost.exe` PID and command line, kill
+that process (and its parent `dotnet.exe`), and re-run. No VS Code restart is needed. Other sessions share
+the machine, so never kill a testhost that is not yours. A crashed testhost is different: remaining repeats
+are dropped with exit code 0, so compare the `results.csv` row count with the requested repeats.
+
 
 Real-model integration tests live in `RoslynSentinel.Tests.ModelEval.Live` (scenarios, graders and offline
 tests stay in `RoslynSentinel.Tests.ModelEval`). They drive an actual

@@ -222,6 +222,8 @@ arguments, verbatim error) — not a re-pointer at the raw log.
 
 ## What you do
 
+You run the drive yourself; never dispatch another `planstep-runner` to do it.
+
 1. Launch or resume the run per the caller's instructions (which step(s), which host/model).
 2. Monitor progress. For each step's outcome:
    - **Success** → note it briefly, move to next step (or stop if `-EndStep`/`-Step` scope is done).

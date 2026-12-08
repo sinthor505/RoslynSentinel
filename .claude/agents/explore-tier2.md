@@ -38,9 +38,10 @@ Read the cheapest source that answers the question first:
 | Tool gated/"missing"? | `McpServerStatus(toolListing: inactive)` before concluding it does not exist |
 
 Layering is one-way: `Common` <- `Engines.*` <- `Tools.*` <- `Server.*`. Sibling projects cannot see
-each other (`Tools.Advanced` does not reference `Tools.Basic`). A new MCP tool needs a `Tools.*` class,
-a `ToolClassRegistry.cs` entry, and a DI block in a `ServiceRegistrationExtensions*` file - check all
-three when asked why a tool is dead. Memory and docs name files and flags as they were when written;
+each other (`Tools.Advanced` does not reference `Tools.Basic`). A tool class in a `Tools.*` project is
+discovered by reflection. Asked why a tool is dead, check the active toolset JSON in
+`Common/ToolSurface/Shipped/`, the legacy-path tables in `ToolClassRegistry.cs`, and the DI block for its
+dependencies in a `ServiceRegistrationExtensions*` file. Memory and docs name files and flags as they were when written;
 verify against source before reporting them as current.
 
 ## How to work

@@ -102,6 +102,9 @@ with disk), or `ExternalFileDrift` lists writes you did not make:
 3. Re-read the file you want to edit and repeat the edit (for `FoldPending`, retry once). Anything
    unclaimed by a peer and not yours goes to your user.
 
+A clean working tree does not make a drift list a false positive: compare the listed paths with recent
+commits (`Git` log) as well as status, because a peer's committed writes show up the same way.
+
 ## 7. Announce your own commits (sender side of COMMITTED)
 
 After you commit files on a tree shared with same-tree peers, tell them which files you wrote so

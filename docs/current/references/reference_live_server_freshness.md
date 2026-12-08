@@ -23,6 +23,10 @@ respawned, so restart it before verifying fixes live.
 - Before restarting, make sure no subagent is mid-operation against the same server.
 - A **new** `[McpServerToolType]` class additionally needs a fresh chat session: the session's tool
   list is fixed at start and does not refresh after a reconnect.
+- A changed schema on an existing tool can also stay stale in a running session: observed 2026-09-16 with
+  `Member` (new enum values rejected after a respawn, `ToolSearch` kept the old schema), before the
+  `tools/list_changed` work above, so not re-verified since. If a new parameter or value is refused after a
+  restart, use a fresh chat.
 
 ## Detecting staleness
 
