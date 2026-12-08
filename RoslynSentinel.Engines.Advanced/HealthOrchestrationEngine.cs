@@ -39,7 +39,14 @@ public class HealthOrchestrationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var sw = Stopwatch.StartNew();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+        if (timeoutSeconds <= 0)
+        {
+            cts.Cancel();
+        }
+        else
+        {
+            cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+        }
         var projectSummaries = new ConcurrentBag<ProjectHealthSummary>();
         var targetEngines = engines ?? Enum.GetValues<HealthEngineType>().ToList();
         var allProjects = solution.Projects.OrderBy(p => p.Name).ToList();

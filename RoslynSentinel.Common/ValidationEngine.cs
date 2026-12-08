@@ -110,7 +110,7 @@ public class ValidationEngine
 
         if (report.IsError && report.Diagnostics.Count > 0)
         {
-            _ = OperationBlobWriter.WriteValidationFailureAsync(
+            await OperationBlobWriter.WriteValidationFailureAsync(
                 fileChanges.Keys.Select(p => p.ToString()),
                 report.Diagnostics,
                 _workspaceManager.GetSolutionRoot());
