@@ -348,74 +348,60 @@ public class RefactoringSignatureService
                 return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MethodSignatureViewResult(parameters) };
             }
 
-            if (operation is MethodParameterAction.addParams or MethodParameterAction.removeParams)
+            var togglesParams = operation is MethodParameterAction.addParams or MethodParameterAction.removeParams;
+            var argumentError = togglesParams
+                ? (paramType != null || defaultValue != null || nullDefault ? $"MethodSignature: operation '{operation}' does not take paramType, defaultValue or nullDefault." : null)
+                : string.IsNullOrEmpty(paramName) ? $"MethodSignature: paramName is required for operation '{operation}'."
+                : operation == MethodParameterAction.add && string.IsNullOrEmpty(paramType) ? "MethodSignature: paramType is required for operation 'add'."
+                : nullDefault && defaultValue != null ? "MethodSignature: nullDefault and defaultValue are mutually exclusive - pass only one."
+                : nullDefault && operation != MethodParameterAction.add ? $"MethodSignature: nullDefault is only valid for operation 'add', not '{operation}'."
+                : null;
+            if (argumentError != null)
             {
-                if (paramType != null || defaultValue != null || nullDefault)
-                {
-                    return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"MethodSignature: operation '{operation}' does not take paramType, defaultValue or nullDefault.") };
-                }
+                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, argumentError) };
+            }
 
+            DocumentChangeSet changes;
+            string description;
+            if (togglesParams)
+            {
+                // addParams/removeParams do not take autoStage into account: they always go to the shared apply below.
                 var toggled = await _signatureEditEngine.AddRemoveParamsAsync(filePathResolved, methodName, operation == MethodParameterAction.addParams, string.IsNullOrEmpty(paramName) ? null : paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 if (toggled.Outcome == EditOutcome.AlreadyInTargetState)
                 {
                     return new SentinelCallToolResult<object>() { IsError = false, SuccessData = AppliedChangeSummary.From(null, null, [], toggled.Message, validated: false), StatusMessage = toggled.Message };
                 }
 
-                var paramsApply = await ValidateAndApplyAsync(toggled.Changes, toggled.Message, "MethodSignature", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (paramsApply.Error is not null)
-                    return new SentinelCallToolResult<object> { IsError = true, ErrorData = paramsApply.Error };
-
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(paramsApply, toggled.Changes.Keys.ToList(), toggled.Message, changedContent: toggled.Changes, validated: true), StatusMessage = toggled.Message };
-            }
-
-            if (string.IsNullOrEmpty(paramName))
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"MethodSignature: paramName is required for operation '{operation}'.") };
-            }
-
-            if (operation == MethodParameterAction.add && string.IsNullOrEmpty(paramType))
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "MethodSignature: paramType is required for operation 'add'.") };
-            }
-
-            if (nullDefault && defaultValue != null)
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "MethodSignature: nullDefault and defaultValue are mutually exclusive - pass only one.") };
-            }
-
-            if (nullDefault && operation != MethodParameterAction.add)
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"MethodSignature: nullDefault is only valid for operation 'add', not '{operation}'.") };
-            }
-
-            DocumentEditResult updated;
-            DocumentChangeSet changes;
-            if (operation == MethodParameterAction.add)
-            {
-                updated = await _signatureEditEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
-                changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
+                changes = toggled.Changes;
+                description = toggled.Message;
             }
             else
             {
-                updated = await _signatureEditEngine.RemoveMethodParameterAsync(filePathResolved, methodName, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                changes = updated.Changes;
-            }
+                DocumentEditResult updated;
+                if (operation == MethodParameterAction.add)
+                {
+                    updated = await _signatureEditEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName!, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
+                    changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
+                }
+                else
+                {
+                    updated = await _signatureEditEngine.RemoveMethodParameterAsync(filePathResolved, methodName, paramName!, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                    changes = updated.Changes;
+                }
 
-            if (!autoStage)
-            {
-                var noStageDescription = operation == MethodParameterAction.add
+                description = operation == MethodParameterAction.add
                     ? $"Added parameter '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' to '{methodName}' in {Path.GetFileName(filePathResolved)}."
                     : $"Removed parameter '{paramName}' from '{methodName}' in {Path.GetFileName(filePathResolved)}, updating {changes.Count - 1} call site(s).";
-                return new SentinelCallToolResult<object>()
+                if (!autoStage)
                 {
-                    IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: changes, validated: false)
-                };
+                    return new SentinelCallToolResult<object>()
+                    {
+                        IsError = false,
+                        SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes, validated: false)
+                    };
+                }
             }
 
-            var description = operation == MethodParameterAction.add
-                ? $"Added parameter '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' to '{methodName}' in {Path.GetFileName(filePathResolved)}."
-                : $"Removed parameter '{paramName}' from '{methodName}' in {Path.GetFileName(filePathResolved)}, updating {changes.Count - 1} call site(s).";
             var apply = await ValidateAndApplyAsync(changes, description, "MethodSignature", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };

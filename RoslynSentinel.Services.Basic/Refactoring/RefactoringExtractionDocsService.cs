@@ -297,34 +297,27 @@ public class RefactoringExtractionDocsService
         try
         {
             var useWholeBody = !string.IsNullOrWhiteSpace(wholeBodyOf);
-            if (useWholeBody == !string.IsNullOrWhiteSpace(exactSourceBlock))
+            var argumentError = useWholeBody == !string.IsNullOrWhiteSpace(exactSourceBlock)
+                ? $"ExtractMethod takes exactly one of exactSourceBlock or wholeBodyOf; {(useWholeBody ? "both were" : "neither was")} given. exactSourceBlock selects the pasted statements; wholeBodyOf selects the whole body of the named method."
+                : useWholeBody && (!string.IsNullOrWhiteSpace(lineBefore) || !string.IsNullOrWhiteSpace(lineAfter))
+                    ? "ExtractMethod: lineBefore and lineAfter locate exactSourceBlock and have no effect with wholeBodyOf."
+                    : null;
+
+            // The engine is not called on an argument error, so a null result means the arguments were refused.
+            var result = argumentError is not null
+                ? null
+                : await _msToolAugmentEngine.ExtractMethodSafeAsync(
+                    filePathResolved, newMethodName, useWholeBody ? wholeBodyOf! : exactSourceBlock!, lineBefore, lineAfter,
+                    extractEntireBody: useWholeBody, bodyNameParameter: nameof(wholeBodyOf), cancellationToken: cancellationToken);
+
+            if (result is null || result.IsError)
             {
                 return new SentinelCallToolResult<AppliedChangeSummary>
                 {
                     IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ExtractMethod takes exactly one of exactSourceBlock or wholeBodyOf; {(useWholeBody ? "both were" : "neither was")} given. exactSourceBlock selects the pasted statements; wholeBodyOf selects the whole body of the named method.")
-                };
-            }
-
-            if (useWholeBody && (!string.IsNullOrWhiteSpace(lineBefore) || !string.IsNullOrWhiteSpace(lineAfter)))
-            {
-                return new SentinelCallToolResult<AppliedChangeSummary>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ExtractMethod: lineBefore and lineAfter locate exactSourceBlock and have no effect with wholeBodyOf.")
-                };
-            }
-
-            var result = await _msToolAugmentEngine.ExtractMethodSafeAsync(
-                filePathResolved, newMethodName, useWholeBody ? wholeBodyOf! : exactSourceBlock!, lineBefore, lineAfter,
-                extractEntireBody: useWholeBody, bodyNameParameter: nameof(wholeBodyOf), cancellationToken: cancellationToken);
-
-            if (result.IsError)
-            {
-                return new SentinelCallToolResult<AppliedChangeSummary>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, $"ExtractMethod: {result.Error}")
+                    ErrorData = result is null
+                        ? new ResultError(ToolErrorCode.InvalidArgument, argumentError!)
+                        : new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, $"ExtractMethod: {result.Error}")
                 };
             }
 
