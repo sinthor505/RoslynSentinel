@@ -14,7 +14,7 @@ commits are in each phase under "Steps".
 | --- | --- | --- |
 | Phases 0.1, 2, 3, 4.0, 4.1, 4.1b, 4.1r, 4.1c, 5.1, 5.2 | done | - |
 | Phase 1: nightly full test run | done (task registered; checked 2026-12-08) | S |
-| Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; **next**: step 6 plan 2 | L |
+| Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; **next**: step 6 plan 2 (approved 2026-12-08) | L |
 | Phase 4.2: Build/RunTest extraction | open, after Phase 4.1e step 6 plan 2 | L |
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots | open, after Phase 4.2 | M |
 | Phase 4.3: Build/RunTest move | open, after Phase 4.2 (Phase 4.2b preferred first) | M |

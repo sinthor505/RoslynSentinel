@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Step 5 implemented 2026-12-07 (RunTest's status included, ahead of Phase 4.2b): [plan_result_envelope_status_rules.md](../plans/closed/plan_result_envelope_status_rules.md). Roadmap Phase 4.1e. Step 6 is split in two; plan 1 (paging and count fields) implemented 2026-12-08: [plan_result_envelope_paging_and_counts.md](../plans/closed/plan_result_envelope_paging_and_counts.md). Plan 2 (`statusMessage`, `warningDetails`, `findings`) is not designed.
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Step 5 implemented 2026-12-07 (RunTest's status included, ahead of Phase 4.2b): [plan_result_envelope_status_rules.md](../plans/closed/plan_result_envelope_status_rules.md). Roadmap Phase 4.1e. Step 6 is split in two; plan 1 (paging and count fields) implemented 2026-12-08: [plan_result_envelope_paging_and_counts.md](../plans/closed/plan_result_envelope_paging_and_counts.md). Plan 2 (`statusMessage`, `warningDetails`, `findings`) is APPROVED 2026-12-08, not started: [plan_result_envelope_status_message_warnings_findings.md](../plans/plan_result_envelope_status_message_warnings_findings.md); it replaces D15, D17 and D20 for these fields (item 76).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md), Phase 4.1e.
 
@@ -13,7 +13,7 @@ Phase 4.1e of the layering roadmap; the steps are those of section 5.
 | Phase 4.1e steps 0-4: goldens, failures reported as success, `workspaceVersion` owner, layering pilot, refusals | done 2026-12-07 | S each |
 | Phase 4.1e step 5: one `isError` rule (its Build/RunTest DTO part is Phase 4.2b) | done 2026-12-07 | M |
 | Phase 4.1e step 6 plan 1: paging and count fields | done 2026-12-08 | L |
-| Phase 4.1e step 6 plan 2: `statusMessage`, `warningDetails`, `findings` | **next**, not designed | U |
+| Phase 4.1e step 6 plan 2: `statusMessage`, `warningDetails`, `findings` | **next**, plan approved | L |
 | Phase 4.1e step 7: services return DTOs | open, after Phase 4.1e step 6 plan 2 and Phase 4.3 | L |
 | Phase 4.1e step 8: decide the single `data` slot and typed pipeline | open, after Phase 4.1e step 7 | U |
 
@@ -768,6 +768,9 @@ equivalence, neutral paths and budget, reader, single-slot writer) are in the pi
     of the constant, production uses of `ToolErrorCode.Exception`), and the number of code checks and the totals per test project
     printed but not enforced. A count of code checks cannot be a ratchet that only rises: merging or deleting tests lowers it for
     good reasons.
+76. SETTLED 2026-12-08 (step 6 plan 2, S5-S8; replaces D15 for evidence notes, D17 and D20, and the `statusMessage`,
+    `warningDetails` and `findings` rows of section 2): text that does not repeat a field moves into an `otherData` list on
+    the payload or the error body, not into Caveat hints; content with no clear home stays on the payload for later pruning.
 
 Before Q72 these were settled: Q1-Q67 are settled in the Decision log (Q53, Q56, Q58, Q60 and Q62 moved to the pipeline proposal by
 D47; Q49 and Q51 void by D44). Implementer defaults and investigation records:
