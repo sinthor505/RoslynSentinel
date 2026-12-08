@@ -7,6 +7,11 @@ A deliberate bypass is legitimate for a `.cs` file outside this repo, or a manua
 call you have decided is right (e.g. raw bytes, or a halted `Git` tool you already reported). Never for
 a failed or missing MCP tool - that is a blocker.
 
+## Why the rule exists
+
+Sending every C# read and write and git operation through the MCP tools surfaces drift and sequencing bugs
+that isolated tests never reach. Falling back when a tool is awkward hides them: the awkwardness is the finding.
+
 ## Routes
 
 - **Outside this repo:** Edit/Write/Grep/Read on a `.cs` path outside the repo root is exempt automatically.

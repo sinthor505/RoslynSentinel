@@ -24,7 +24,7 @@ Every sentence in tool text is one of three kinds:
 
 Rules:
 
-1. **State facts first, completely.** The CLAUDE.md not-found rule applies: rule out scope, name-shape,
+1. **State facts first, completely.** The not-found rule (`plan-design` skill, "Tool authoring rules") applies: rule out scope, name-shape,
    container and kind mistakes, and say what was searched, before claiming absence. A precise fact ("nothing
    similar exists in the 12 projects searched") does more for a weak model than an order.
 2. **Name next calls as options, not orders.** Prefill arguments from the request. Name a tool only when it

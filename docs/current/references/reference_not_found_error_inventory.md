@@ -470,7 +470,7 @@ candidate list. Each is a hypothesis about severity until a slice confirms it.
   alone, dropping `MissingTargetKind`, `MissingTargetName`, `Candidates` and `Snippet`. Verified by reading the source; likely an
   error-payload bug (consequence for callers not traced).
 - **Raw exception leak:** `DiscoveryEngine.cs:542-543` turns a non-SymbolNotResolved code into a raw `InvalidOperationException`;
-  `InventoryEngine.cs:43`, `:71` throw raw `InvalidOperationException` "Syntax root not found." CLAUDE.md forbids raw exceptions in a
+  `InventoryEngine.cs:43`, `:71` throw raw `InvalidOperationException` "Syntax root not found." The tool authoring rules forbid raw exceptions in a
   `ResultError`; whether these reach the agent unwrapped was not traced.
 - **Silent miss:** `AsyncBatchEngine.cs:1383` returns the source unchanged when the caller method is missing (no error).
 - **Combined wording:** `CodeTransformTools.cs` TX2b (`:552`, `:592`, `:607`, `:624`, `:649`, `:694`) says "not found or not

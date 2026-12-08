@@ -17,6 +17,18 @@ goes into its `## Decision` log at once, every open question sits in "Risks and 
 the Status line reads `DRAFT <date>. plan-design phase <n>: <k> of <m> questions open.` After
 compaction or in a new session, re-invoke this skill on the draft plan and resume from its Status line.
 
+## Tool authoring rules
+
+Settle these in the design, and write the ones that apply into every step that adds or changes a tool's
+errors, hints or not-found text, so the implementer brief carries them.
+- Never leak raw exceptions, stack traces or internal paths into a tool's `ResultError`; catch at the
+  tool boundary and return a structured, actionable error.
+- A not-found/zero-result error rules out scope, name-shape, container and kind mistakes before claiming
+  absence, states what was searched and names the next call.
+- Tool error and hint text carries facts and options only, never policy ("stop", "do not create", "MUST",
+  "if your task is..."): it serves every caller; policy belongs in prompts. Detail:
+  `docs/current/references/reference_tool_error_text_facts_options_policy.md`.
+
 ## Asking the owner
 
 The `AskUserQuestion` dialog is narrow, not resizable, and drops newlines and formatting. So:

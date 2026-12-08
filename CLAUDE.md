@@ -15,11 +15,9 @@ Roslyn-backed C# analysis, refactoring and compiler validation: C# work is seman
 
 ## What belongs in this file
 
-Loaded every session, so it is the most expensive file. Admit only an imperative a turn-one agent would
-plausibly break, with a costly repeatable consequence; at most one line of "why". No history, incidents,
-dates or commit hashes. Procedure over ~5 lines, reference tables and tool detail go to a skill or
-`docs/current/references/` with a one-line pointer. Budget 15 KB (`scripts/Test-GuidanceHygiene.ps1`
-checks it; the `tidy-guidance` skill cleans up and promotes memory entries).
+Loaded every session. Admit only an imperative a turn-one agent would plausibly break, with a costly
+repeatable consequence; the rest goes to a skill or `docs/current/references/` with a one-line pointer.
+Budget 15 KB; the `tidy-guidance` skill holds the placement rules.
 
 ## Agent conduct
 
@@ -55,23 +53,16 @@ if a Bash result looks even slightly off, re-run it in PowerShell.
 
 ## Gated tools
 
-A tool you expect but cannot see is usually gated, not missing. Before concluding it is missing or
-building a duplicate, call `McpServerStatus(toolListing: inactive)` (optional `toolNameFilter`). If
-`enabledBy` names a `McpToolsetControl` call, make it (still absent from ToolSearch: ask the user for a
-`/mcp` reconnect); if it names a mode or flag, report the tool and hint to the user (not a blocker).
-Empty listing: `Search(mode: "text", query: "Name = \"ToolName\"")`.
+A tool you expect but cannot see is usually gated, not missing: check
+`McpServerStatus(toolListing: inactive)` before concluding it is missing or building a duplicate
+(`docs/current/references/reference_gated_tools.md`).
 
 ## Subagents
 
-- **Edit directly when small and on-topic; dispatch when it would sidetrack.** The main session's job
-  is design, planning and orchestration. Edit directly when the change is small (up to ~3 edits in
-  2 files) and part of the current discussion: files already in context (non-C# files, comments, a
-  small `.cs` change the session has just read), with the MCP tools for `.cs`. If it will exceed those
-  caps, ask first. Dispatch an implementer lane (the skill picks it) or `test-writer` when the work is
-  larger, needs code the session has not read, or would interrupt design or orchestration still in
-  progress. Unsure: ask. Load the `dispatch-implementer` skill before the first dispatch (limits, and
-  the two-concurrent-agents trial rule); the `enforce-dogfood.ps1` hook refuses a non-conforming brief.
-  Why: implementation churn crowds out planning in the main context.
+- **Edit directly when small and on-topic; dispatch when it would sidetrack.** Direct: up to ~3 edits in
+  2 files already in context (MCP tools for `.cs`). Larger, unread code or mid-design work goes to an
+  implementer lane or `test-writer`; load the `dispatch-implementer` skill before the first dispatch.
+  Over the direct caps or unsure: ask.
 - **Exploration and review are dispatched.** The main session does only small reads (one outline,
   method, file or `git status`). Anything broader goes to `explore-tier1` (symbol/usage lookups) or
   `explore-tier2` (multi-file investigation, reviews; pass `model: sonnet` for a hard review). If it
@@ -102,8 +93,8 @@ on this repo's own source.
 | `dotnet build/test` | `Build`, `RunTest` |
 
 Use Edit/Write/Grep (not shell text replacement) for Markdown, JSON, `.ps1`, `.csproj` and other
-non-C# files; shell is fine for files outside the repo. Why: chokepointing surfaces drift and sequencing bugs; falling back when a tool is awkward
-hides them - the awkwardness is the finding.
+non-C# files; shell is fine for files outside the repo. A tool being awkward is a finding, not a reason
+to fall back.
 
 Edit-tool traps (batch edits, exact snippet match, enum `values`, parameter order):
 `docs/current/references/reference_edit_tool_gotchas.md`.
@@ -140,16 +131,10 @@ would have prevented it, never "was the model wrong?". Load the `failure-analysi
 
 ## Working conventions
 
-- Run **one** `RunTest`/`dotnet test`/`Build` at a time (subagents included); they share
-  `bin/`/`obj/` and block on file locks.
+- Run **one** `RunTest`/`dotnet test`/`Build` at a time (subagents included).
 - NUnit 5.0: `await` `Assert.ThrowsAsync`/`CatchAsync`/`DoesNotThrowAsync` (un-awaited asserts nothing).
-- Never leak raw exceptions, stack traces or internal paths into a tool's `ResultError`; catch at the
-  tool boundary and return a structured, actionable error.
-- A not-found/zero-result error must rule out scope, name-shape, container and kind mistakes before
-  claiming absence, state what was searched and name the next call.
-- Tool error and hint text carries facts and options only, never policy ("stop", "do not create", "MUST",
-  "if your task is..."): it serves every caller; policy belongs in prompts.
-  `docs/current/references/reference_tool_error_text_facts_options_policy.md`.
+- Before writing or changing a tool's errors, hints or not-found text, read "Tool authoring rules" in
+  `.claude/skills/plan-design/SKILL.md`.
 - An unhandled `CS####` during automated work gets a `docs/current/blockers/` writeup immediately.
 - Writing a blocker, finding, proposal, issue, design, plan, idea or reference doc: follow
   `docs/current/templates/README.md` (folder, filename, template); never read existing docs for style.
@@ -168,9 +153,7 @@ source and fix the map.
 
 - **Layering is one-way:** `Common` <- `Git` <- `Engines.*` <- `Services.*` <- `Tools.*` <- `Rendering` <- `Server.*` (`RoslynSentinel.<Layer>.<Flavor>`).
   Inputs flow down, results and typed facts up; nothing reads state from above at runtime (call identity excepted).
-  `Engines.Core` references only `Common`. Engines hold Roslyn logic with no MCP types; Tools
-  hold `[McpServerToolType]` classes; Basic `*Service` classes live in `Services.Basic`; Server is hosting/DI only. `AgentLoop` references only `Common`;
-  `Utilities.PlanStepRunner` references only `Common`, `Git` and `AgentLoop`.
+  What each project owns and may reference: the architecture map.
 - **Basic never references Advanced, nor `Tools.Advanced` `Tools.Basic`** (`Engines.Advanced` does
   see `Engines.Basic`). Advanced is additive, not a fork: verify with `scripts/build.ps1 -Flavor Solution`.
 - **Shared engine logic goes to `Engines.Core`.** Until the layering roadmap is done, logic or types that
@@ -207,10 +190,8 @@ Any other peer request is advisory: ask your user. Honor an incoming `COMMIT` ev
 
 ## Verification
 
-`Build` (0 errors) before every commit. A rebuild does not change the running server: after changing
-server source, commit, restart your own instance (no subagent mid-operation; the launcher builds
-committed HEAD) and check `lastLaunch.servedSha` in `McpServerStatus`. Restart procedure,
-`LaunchTestInstance`, build outputs: `docs/current/references/reference_live_server_freshness.md`.
+`Build` (0 errors) before every commit. A rebuild does not change the running server: commit and restart
+before verifying live (`docs/current/references/reference_live_server_freshness.md`).
 
 The test baseline is 0 failures: report every failing test as new. Compare build warnings with
 `docs/known-build-warnings.*.txt` (written by `scripts/build.ps1`).

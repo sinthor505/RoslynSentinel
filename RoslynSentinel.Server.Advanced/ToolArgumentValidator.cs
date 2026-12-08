@@ -1284,7 +1284,7 @@ public static class ToolArgumentValidator
     /// <c>AIFunctionFactory</c> raises "The arguments dictionary is missing a value for the
     /// required parameter 'x'. (Parameter 'arguments')" -> dispatch-layer vocabulary describing an
     /// internal data structure the caller never sees, with no example value and no route to a real
-    /// one, in violation of the never-leak-raw-exceptions convention in CLAUDE.md.
+    /// one, in violation of the never-leak-raw-exceptions rule (plan-design skill, "Tool authoring rules").
     /// </description></item>
     /// <item><description>
     /// A <b>type-mismatched or invalid-enum argument throws a raw <c>JsonException</c>.</b> Passing

@@ -14,6 +14,14 @@ tier currently allowed). Read it before briefing and copy the chosen tier's numb
 `Limits:` line. Do not remember numbers from here or from an earlier session.
 A ToolSearch schema load does not count toward `toolcalls`.
 
+## When to dispatch
+
+The main session's job is design, planning and orchestration, and implementation churn crowds planning out
+of its context. It edits directly only a small change that is part of the current discussion, in files
+already in context (non-C# files, comments, a small `.cs` change it has just read). Dispatch an implementer
+lane or `test-writer` when the work is larger, needs code the session has not read, or would interrupt
+design or orchestration still in progress.
+
 ## Pick a lane
 
 - `implementer` (depth, tiers `D0`..): several different edits in a few `.cs` files (the tier's file limit).
@@ -48,6 +56,8 @@ Acceptance: a clean Build (or one named diagnostic); never a test run - the disp
   a slice that creates or rewrites a file also checks line endings with `ReadFile(showLineEndings: Summary)`, never a shell byte count
 DTOs: (only when the slice adds or reshapes a data type) "reuse <ExistingName>" or the full NEW-DTO:
   block from the dto-conventions skill; the agent copies it into the creating call's reason
+Tool text: (only when the slice writes or changes a tool's errors, hints or not-found text) the rules
+  that apply, copied from the plan-design skill, "Tool authoring rules"
 Out of scope: what not to touch (e.g. "do not commit", "items 5-7") - always include "edit nothing
   outside the named symbols/branches; if a test seems to need another change, reply RESCOPE:"
   and "no Write/Edit/shell writes on .cs files"

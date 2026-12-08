@@ -10,7 +10,8 @@ Follow CLAUDE.md: PowerShell for shell, ASCII-only punctuation, `Git` tool for c
 `listed`), no implementation edits to `.cs` in the main session. These files are Markdown/JSON/ps1,
 so editing them in the main session is allowed.
 
-Placement rules (from CLAUDE.md "What belongs in this file"):
+Placement rules (from CLAUDE.md "What belongs in this file"). A CLAUDE.md rule gets at most one line of
+"why" and no history, incidents, dates or commit hashes; procedures over ~5 lines and tool detail move out.
 
 | Surface | Holds | Does not hold |
 | --- | --- | --- |
