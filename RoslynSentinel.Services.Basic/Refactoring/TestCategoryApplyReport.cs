@@ -84,8 +84,11 @@ public sealed record TestCategoryAppliedSummary(
     List<TestCategoryProjectOutcome> Projects,
     List<string> Warnings) : IOperationResult
 {
-    /// <summary>"applied", "partially_applied" (some project failed, others landed) or "no_changes".</summary>
-    public string Status => Failed > 0 && AffectedFiles.Count > 0
+    /// <summary>
+    /// "applied", "partially_applied" (some project failed and not every project failed, also when no file was written) or
+    /// "no_changes".
+    /// </summary>
+    public string Status => (Failed > 0 && AffectedFiles.Count > 0) || (Projects.Any(p => p.IsError) && Projects.Any(p => !p.IsError))
         ? "partially_applied"
         : AffectedFiles.Count == 0 ? "no_changes" : "applied";
 
@@ -110,6 +113,7 @@ public sealed record TestCategoryAppliedSummary(
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => ResultStatusExtensions.FailureCountMessage(Projects.Count(p => !p.IsError), Projects.Count(p => p.IsError));
 
+    // TODO: the nothing-written note does not mention a failed project (partially_applied with no file written)
     public string Note => ChangeIds.Count == 0
         ? "Nothing was written: the plan had no edits, or every planned attribute already exists. Run with dryRun: true to see the plan."
         : $"Written to disk. Call {ToolCallHint.Call("UndoChange")} once per batch to revert; one batch per test project: {string.Join(", ", ChangeIds)}.";
@@ -151,11 +155,9 @@ internal static class TestCategoryApplyReport
             plan.Warnings.ToList());
     }
 
-    // TODO: this envelope rule (and QualifyCrefsService's attempted-all-failed rule) is an error for one failed plus one
-    // no_changes project, while the summary's own status calls that PartialSuccess (D30)
-    /// <summary>True when at least one project had edits to write and none of them landed.</summary>
+    /// <summary>True when every project failed; a project that needed no change counts as not failed (D30).</summary>
     public static bool AllFailed(TestCategoryApplyResult result) =>
-        result.Projects.Any(p => p.Error is not null) && result.Projects.All(p => p.Error is not null || p.AffectedFiles.Count == 0);
+        result.Projects.Count > 0 && result.Projects.All(p => p.Error is not null);
 
     public static TestCategoryProjectOutcome ToOutcome(TestCategoryProjectApplyResult p)
     {

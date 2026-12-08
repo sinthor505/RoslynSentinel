@@ -315,6 +315,37 @@ public class WriteFailureToolTests
         }
     }
 
+    // returnDiff wraps the success payload; a failed write must still be an error and never reach that wrapper.
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DiffWriteWithReturnDiff_ReadOnlyFile_IsWriteFailedAsync(bool unifiedDiffTool)
+    {
+        var dir = NewTempDir();
+        var (fileA, fileB) = SeedTwoFiles(dir);
+        try
+        {
+            SetReadOnly(fileA, readOnly: true);
+            using var manager = NewManager(fileA, fileB);
+            var tools = TestTools.WholeFileWriteTools(manager, TestTools.WorkspaceTools(manager));
+
+            var result = unifiedDiffTool
+                ? await tools.ApplyUnifiedDiffTool(
+                    reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
+                    unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true)
+                : await tools.ApplyDiffTool(
+                    reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
+                    filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true);
+
+            AssertErrorCode(result, ToolErrorCode.WriteFailed);
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
+        }
+        finally
+        {
+            ClearReadOnly(fileA, fileB);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     [Test]
     public async Task RetryFailedChanges_FileStillReadOnly_IsWriteFailedAsync()
     {

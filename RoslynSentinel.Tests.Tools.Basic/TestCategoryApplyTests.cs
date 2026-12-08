@@ -260,6 +260,30 @@ namespace FixturesBad
     }
 
     [Test]
+    [Description("One failed project plus one that needs no change is a partial success, not an error (D30)")]
+    public async Task Tool_DryRunFalse_OneFailedOneNoChanges_IsPartialSuccessNotError()
+    {
+        _workspaceManager.SetTestSolution(BuildSolution(includeBad: true));
+        var tool = Support.Basic.TestTools.TestCategoryTaggingTools(Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance));
+        Task<SentinelCallToolResult<object>> ApplyAsync() => tool.TagTestCategoriesTool(
+            new ToolCallReason("testing the TagTestCategories tool"), "Targets", null, null, null, 1.0, 0.5,
+            TestCategoryFramework.Auto, dryRun: false);
+        await ApplyAsync(); // tags FixturesGood, so the second run has nothing to change there
+
+        var result = await ApplyAsync();
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.ErrorData, Is.Null);
+        var summary = (RoslynSentinel.Services.Basic.Refactoring.TestCategoryAppliedSummary)result.SuccessData!;
+        Assert.That(summary.Status, Is.EqualTo("partially_applied"));
+        Assert.That(((IOperationResult)summary).Status, Is.EqualTo(ResultStatus.PartialSuccess));
+        var projects = summary.Projects.ToDictionary(p => p.Project);
+        Assert.That(projects["FixturesGood"].Status, Is.EqualTo("no_changes"));
+        Assert.That(projects["FixturesBad"].Status, Is.EqualTo("failed"));
+        Assert.That(projects["FixturesBad"].ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+    }
+
+    [Test]
     [Description("A ToolException from the write chokepoint (here SessionHalted) keeps its own code and message instead of a generic Exception")]
     public async Task Tool_DryRunFalse_SessionHalted_ReportsSessionHaltedNotGenericException()
     {

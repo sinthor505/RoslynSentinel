@@ -82,8 +82,11 @@ public sealed record QualifyCrefsSummary(
     int FailedProjects,
     List<QualifyCrefsProjectOutcome> Projects) : IOperationResult
 {
-    /// <summary>"dry_run_ok", "applied", "partially_applied" (some project failed, others landed) or "no_changes".</summary>
-    public string Status => FailedProjects > 0 && AffectedFiles.Count > 0
+    /// <summary>
+    /// "dry_run_ok", "applied", "partially_applied" (some project failed and not every project failed, also when no file was
+    /// written) or "no_changes".
+    /// </summary>
+    public string Status => (FailedProjects > 0 && AffectedFiles.Count > 0) || (Projects.Any(p => p.IsError) && Projects.Any(p => !p.IsError))
         ? "partially_applied"
         : AffectedFiles.Count == 0 ? "no_changes" : DryRun ? "dry_run_ok" : "applied";
 

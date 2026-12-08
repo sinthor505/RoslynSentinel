@@ -89,11 +89,11 @@ public class QualifyCrefsService
             }
 
             var outcomes = runs.Select(r => QualifyCrefsReport.ToOutcome(r, dryRun)).ToList();
-            var attempted = runs.Where(r => r.Apply is not null).ToList();
+            var failures = outcomes.Where(o => o.IsError).ToList();
 
-            if (attempted.Count > 0 && attempted.All(r => r.Apply!.Error is not null))
+            // An error only when every project failed; a project that needed no change counts as not failed (D30).
+            if (failures.Count > 0 && failures.Count == outcomes.Count)
             {
-                var failures = outcomes.Where(o => o.IsError).ToList();
                 var message = (dryRun
                         ? "No project passed validation; nothing would be written. "
                         : "No project's batch could be applied; every file is unchanged. ")

@@ -324,4 +324,39 @@ public class QualifyCrefsToolTests
         Assert.That(text, Does.Contain("cref=\"Value\""));
         Assert.That(text, Does.Not.Contain("cref=\"Epsilon.Value\""));
     }
+
+    [Test]
+    public async Task Apply_OneProjectFailsOneNeedsNoChange_IsPartialSuccessNotError()
+    {
+        _workspaceManager.SetTestSolution(BuildSolution(
+            (QualifyProject, AlphaPath, AlphaSource),
+            (OtherProject, CleanPath, CleanSource)));
+        // Only a project with edits reaches the write, so only that one fails.
+        _workspaceManager.ApplyException = new SessionHaltedException("halted for this test");
+
+        var result = await QualifyAsync(ToolScope.solution, dryRun: false);
+
+        Assert.That(result.ErrorData, Is.Null);
+        var summary = Summary(result);
+        Assert.That(summary.Status, Is.EqualTo("partially_applied"));
+        Assert.That(((IOperationResult)summary).Status, Is.EqualTo(ResultStatus.PartialSuccess));
+        var projects = summary.Projects.ToDictionary(p => p.Project);
+        Assert.That(projects[OtherProject].Status, Is.EqualTo("no_changes"));
+        Assert.That(projects[QualifyProject].Status, Is.EqualTo("failed"));
+        Assert.That(projects[QualifyProject].ErrorCode, Is.EqualTo(ToolErrorCode.SessionHalted));
+    }
+
+    [Test]
+    public async Task Apply_EveryProjectFails_IsErrorWithTheFailureCode()
+    {
+        _workspaceManager.SetTestSolution(BuildSolution(
+            (QualifyProject, AlphaPath, AlphaSource),
+            (OtherProject, GammaPath, GammaSource)));
+        _workspaceManager.ApplyException = new SessionHaltedException("halted for this test");
+
+        var result = await QualifyAsync(ToolScope.solution, dryRun: false);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SessionHalted));
+    }
 }

@@ -224,6 +224,8 @@ public class ToolsBasicResultStatusTests
         TestCategoryAppliedSummary summary = MakeSummary(1, false, MakeOutcome("no_changes"), MakeOutcome("failed", null, "boom"));
         IOperationResult view = summary;
 
+        Assert.That(summary.Status, Is.EqualTo("partially_applied"));
+
         Assert.That(view.Status, Is.EqualTo(ResultStatus.PartialSuccess));
         Assert.That(summary.IsError, Is.False);
         Assert.That(summary.Code, Is.Null);
