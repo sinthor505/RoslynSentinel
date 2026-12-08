@@ -93,6 +93,7 @@ public class SyntaxUpgradeEngine
         };
     }
 
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
     public async Task<DocumentEditResult> UseNameofExpressionAsync(FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

@@ -139,6 +139,7 @@ public class ControlFlowEngine
     /// Takes the method name (not raw line ranges) -> avoids the "include method signature" trap.
     /// If multiple overloads exist, provide disambiguateLine (any line inside the desired overload).
     /// </summary>
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
     public async Task<ControlFlowAnalysisResult> AnalyzeMethodControlFlowAsync(
         FilePathWrapper filePath,
         string methodName,
@@ -235,6 +236,7 @@ public class ControlFlowEngine
     /// Takes the method name (not raw line ranges) -> avoids the "include method signature" trap.
     /// If multiple overloads exist, provide disambiguateLine (any line inside the desired overload).
     /// </summary>
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
     public async Task<DataFlowAnalysisResult> AnalyzeMethodDataFlowAsync(
         FilePathWrapper filePath,
         string methodName,
