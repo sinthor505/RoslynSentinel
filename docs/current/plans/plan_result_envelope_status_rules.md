@@ -1,6 +1,6 @@
 # Plan: one `isError` rule across tool families (result envelope step 5)
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-4 and 6 done (467d59a5..32c2f546); all 24 design questions settled.
+**Status:** IN PROGRESS 2026-12-07. Steps 1-6 done (467d59a5..3d38bbbf, full run 0 failures); all 24 design questions settled.
 
 ## Problem
 
@@ -254,6 +254,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Defaults: if a production path turns out to build a success with neither payload nor error, give it a payload; do not
   weaken the rule. Do not add `[Obsolete]` to the flag. Do not edit flags the getter now ignores.
 - Effort: M
+- Done: 09a20f58, 3d38bbbf
 
 ### Step 6 - ScanTools failures
 - Files: `Tools.Advanced/ScanTools.cs:690-696, 798-799, 842, 905, 1206`; a new test file in `Tests.Tools.Advanced`.
