@@ -328,14 +328,13 @@ public class ResultStatusTests
             Assert.That(root.TryGetProperty("Status", out _), Is.False);
             Assert.That(root.TryGetProperty("Code", out _), Is.False);
             Assert.That(root.TryGetProperty("Message", out _), Is.False);
-            Assert.That(root.TryGetProperty("IsError", out _), Is.True);
+            Assert.That(root.TryGetProperty("IsError", out _), Is.False);
             Assert.That(root.TryGetProperty("Error", out _), Is.True);
             Assert.That(root.TryGetProperty("UpdatedContent", out _), Is.True);
-            Assert.That(root.TryGetProperty("ErrorCode", out _), Is.True);
+            Assert.That(root.TryGetProperty("ErrorCode", out _), Is.False);
         }
 
-        using JsonDocument badDoc = JsonDocument.Parse(JsonSerializer.Serialize(bad));
-        Assert.That(badDoc.RootElement.GetProperty("ErrorCode").GetString(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(bad.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
     }
 
     [Test]

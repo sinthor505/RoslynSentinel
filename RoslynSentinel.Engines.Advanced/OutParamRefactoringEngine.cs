@@ -10,7 +10,7 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Engines.Advanced;
 
 public record OutParamConversionResult(
-    bool IsError,
+    [property: System.Text.Json.Serialization.JsonIgnore] bool IsError,
     string Message,
     string? OriginalSignature,
     string? NewSignature,

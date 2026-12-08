@@ -14,7 +14,7 @@ namespace RoslynSentinel.Engines.Basic;
 
 // ── Result Types ──────────────────────────────────────────────────────────────
 
-public record MsAugmentResult(bool IsError, string? Error, string? UpdatedContent, string? ErrorCode = null) : IOperationResult
+public record MsAugmentResult([property: System.Text.Json.Serialization.JsonIgnore] bool IsError, string? Error, string? UpdatedContent, [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null) : IOperationResult
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
