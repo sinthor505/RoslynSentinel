@@ -41,6 +41,21 @@ public class BuildEngineTests
         workspaceManager.Dispose();
     }
 
+    [Test]
+    public async Task RunFullBuildAsync_ScopedProjectWithoutFilePath_ThrowsBuildNotRunAsync()
+    {
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("PathlessProject", [("Sample.cs", "public class Sample { }")]);
+        workspaceManager.SetTestSolution(solution.WithProjectFilePath(solution.ProjectIds[0], null));
+        workspaceManager.SolutionPath = "C:/fake/Pathless.slnx";
+        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+
+        var exception = await Assert.ThrowsAsync<BuildNotRunException>(async () =>
+            await buildEngine.RunFullBuildAsync(CancellationToken.None, scope: ToolScope.project, scopeName: "PathlessProject"));
+
+        Assert.That(exception!.ErrorCode, Is.EqualTo(ToolErrorCode.BuildNotRun));
+    }
+
 
     // Regression test for docs/current/blockers/blocking_error_build_tool_suppresses_cs0618_warnings.md:
     // RunFullBuildAsync shells out to \"dotnet build\", which uses MSBuild's own incremental

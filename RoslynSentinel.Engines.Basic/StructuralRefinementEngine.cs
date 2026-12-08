@@ -135,7 +135,7 @@ public class StructuralRefinementEngine
         if (declaringReference == null)
         {
             var declaringPath = symbol.DeclaringSyntaxReferences.FirstOrDefault()?.SyntaxTree.FilePath ?? string.Empty;
-            throw new ToolTargetIneligibleException($"'{symbol.Name}' is declared in {Path.GetFileName(declaringPath)}, not in '{filePath}'. Next: {ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", declaringPath))}", ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", declaringPath)));
+            throw new ToolTargetIneligibleException($"'{symbol.Name}' is declared in {Path.GetFileName(declaringPath)}, not in '{filePath}'. Next: {ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", declaringPath))}");
         }
 
         var declarationNode = await declaringReference.GetSyntaxAsync(cancellationToken);
@@ -146,7 +146,7 @@ public class StructuralRefinementEngine
         {
             var firstLocations = externalLocations.Take(3)
                 .Select(l => $"{Path.GetFileName(l.SourceTree?.FilePath ?? string.Empty)}:{l.GetLineSpan().StartLinePosition.Line + 1}");
-            throw new ToolTargetIneligibleException($"Symbol '{symbol.Name}' has {externalLocations.Count} usages and cannot be safely deleted. First locations: {string.Join(", ", firstLocations)}. Next: {ToolCallHint.Call("Search", ("mode", "references"))} to review them.", ToolCallHint.Call("Search", ("mode", "references")));
+            throw new ToolTargetIneligibleException($"Symbol '{symbol.Name}' has {externalLocations.Count} usages and cannot be safely deleted. First locations: {string.Join(", ", firstLocations)}. Next: {ToolCallHint.Call("Search", ("mode", "references"))} to review them.");
         }
 
         var warnings = await FindStringLiteralMatchWarningAsync(solution, symbol, filePath, cancellationToken);
@@ -333,7 +333,7 @@ public class StructuralRefinementEngine
                 return;
             default:
                 var searchHint = ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbol.Name));
-                throw new ToolTargetIneligibleException($"'{symbol.Name}' resolved to a {symbol.Kind.ToString().ToLowerInvariant()}, not a deletable declaration (type, method, property, field or event). Point line/column at the declaration you want to delete, or pass symbolName. Next: {searchHint} to find the declaration.", searchHint);
+                throw new ToolTargetIneligibleException($"'{symbol.Name}' resolved to a {symbol.Kind.ToString().ToLowerInvariant()}, not a deletable declaration (type, method, property, field or event). Point line/column at the declaration you want to delete, or pass symbolName. Next: {searchHint} to find the declaration.");
         }
     }
 
@@ -359,7 +359,7 @@ public class StructuralRefinementEngine
         {
             var firstLocations = externalLocations.Take(3)
                 .Select(l => $"{Path.GetFileName(l.SourceTree?.FilePath ?? string.Empty)}:{l.GetLineSpan().StartLinePosition.Line + 1}");
-            throw new ToolTargetIneligibleException($"Symbol '{symbol.Name}' has {externalLocations.Count} usages and cannot be safely deleted. First locations: {string.Join(", ", firstLocations)}. Next: {ToolCallHint.Call("Search", ("mode", "references"))} to review them.", ToolCallHint.Call("Search", ("mode", "references")));
+            throw new ToolTargetIneligibleException($"Symbol '{symbol.Name}' has {externalLocations.Count} usages and cannot be safely deleted. First locations: {string.Join(", ", firstLocations)}. Next: {ToolCallHint.Call("Search", ("mode", "references"))} to review them.");
         }
 
         var warnings = await FindStringLiteralMatchWarningAsync(solution, symbol, filePath, cancellationToken);

@@ -553,8 +553,7 @@ public sealed class TestInstanceLauncher
         {
             throw new ToolTargetIneligibleException(
                 $"LaunchTestInstance is for developing this server: the loaded solution has no '{ServerProjectName}' project, so there is no server to build and launch. "
-                + $"Load the RoslynSentinel solution ({ToolCallHint.Call("LoadSolution")}) to use it.",
-                suggestedTool: ToolCallHint.Call("LoadSolution"));
+                + $"Load the RoslynSentinel solution ({ToolCallHint.Call("LoadSolution")}) to use it.");
         }
     }
 

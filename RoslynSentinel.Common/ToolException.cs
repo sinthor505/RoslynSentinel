@@ -242,15 +242,8 @@ public sealed class ToolTargetIneligibleException : ToolException
 {
     public override string ErrorCode => ToolErrorCode.TargetIneligible;
 
-    public ToolTargetIneligibleException(string message, string? suggestedTool = null) : base(message)
+    public ToolTargetIneligibleException(string message) : base(message)
     {
-        SuggestedTool = suggestedTool;
-    }
-
-    /// <summary>Name of the tool or route that can do the job instead; null when none is known.</summary>
-    public string? SuggestedTool
-    {
-        get;
     }
 }
 

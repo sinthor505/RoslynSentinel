@@ -290,15 +290,19 @@ public class BuildEngine
                 scopedProject = documentId is null ? null : currentSolution!.GetProject(documentId.ProjectId);
             }
 
-            var unresolvedMessage = $"Full build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to no project in the loaded solution -- no compile verdict is available.{ListingSentence(ListingCall(isCallable), "to see valid project/file names.")}";
             if (scopedProject is null)
             {
-                throw new ToolNotFoundException(unresolvedMessage, missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project, missingTargetName: scopeName);
+                throw new ToolNotFoundException(
+                    $"Full build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to no project in the loaded solution -- no compile verdict is available.{ListingSentence(ListingCall(isCallable), "to see valid project/file names.")}",
+                    missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project,
+                    missingTargetName: scopeName);
             }
 
             if (string.IsNullOrEmpty(scopedProject.FilePath))
             {
-                throw new BuildNotRunException(unresolvedMessage);
+                throw new BuildNotRunException(
+                    $"Full build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to project '{scopedProject.Name}', which has no project file path in the loaded solution, so `dotnet build` has no target for it -- no compile verdict is available. "
+                    + "Options: scope=solution builds the whole loaded solution; level=quickBuild compiles in memory.");
             }
 
             // Scoped build: the project plus every project it transitively references.
