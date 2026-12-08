@@ -4,8 +4,8 @@ using RoslynSentinel.Common.ChildProcess;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// KNOWN FLAKE on full/parallel runs (spawns child processes through ChildProcessCapture): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
-// Suspected cause: ChildProcessCapture's pool-backed async pipe reads starved under load. Reference fix to copy if confirmed: GitProcess.TryRun dedicated reader threads (docs/current/issues/closed/issue_process_spawn_test_flake.md).
+// ChildProcessCapture reads the pipes on dedicated threads, so a busy thread pool cannot truncate output
+// (history: docs/current/issues/closed/issue_process_spawn_test_flake.md).
 [TestFixture]
 [Category("OutOfProcess")] // starts cmd/ping processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class ChildProcessCaptureTests
@@ -113,6 +113,45 @@ public class ChildProcessCaptureTests
         Assert.That(result.DrainTimedOut, Is.False);
         Assert.That(result.StdOut, Does.Contain("hello-out"));
         Assert.That(result.StdErr, Does.Contain("hello-err"));
+    }
+
+    [Test]
+    public async Task RunAsync_ThreadPoolOccupied_StillDrainsEveryLine()
+    {
+        const int lineCount = 2000; // far more than the 4 KB pipe buffer: cmd cannot exit unless the pipe is drained
+        const int blockerCount = 1000; // more than the pool can inject threads for while this test waits
+
+        // Deliberately not disposed: blockers still queued when the test ends call Wait on it later.
+        var release = new ManualResetEventSlim();
+        Task<ChildProcessCaptureResult> capture;
+        bool exitedWhilePoolOccupied;
+        using var process = StartCmd($"/c for /L %i in (1,1,{lineCount}) do @echo line-%i");
+        try
+        {
+            for (var i = 0; i < blockerCount; i++)
+            {
+                ThreadPool.UnsafeQueueUserWorkItem(static state => ((ManualResetEventSlim)state!).Wait(), release);
+            }
+
+            capture = ChildProcessCapture.RunAsync(process, TimeSpan.FromSeconds(60), CancellationToken.None);
+
+            // Synchronous on purpose: an await here would need the very pool this test occupies.
+#pragma warning disable AsyncFixer02
+            exitedWhilePoolOccupied = process.WaitForExit(TimeSpan.FromSeconds(8));
+#pragma warning restore AsyncFixer02
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        var result = await capture;
+
+        Assert.That(exitedWhilePoolOccupied, Is.True, "the pipe must be drained without a free pool thread");
+        Assert.That(result.DrainTimedOut, Is.False);
+        Assert.That(
+            result.StdOut.Split("\r\n", StringSplitOptions.RemoveEmptyEntries),
+            Is.EqualTo(Enumerable.Range(1, lineCount).Select(i => $"line-{i}")));
     }
 
     [Test]

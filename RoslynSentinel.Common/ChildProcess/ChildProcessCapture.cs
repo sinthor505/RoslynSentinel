@@ -46,16 +46,19 @@ public sealed record ChildProcessCaptureResult(
 /// Captures stdout/stderr of a started child process and waits for the PROCESS to exit, not for pipe EOF. A grandchild
 /// that inherited the redirected pipes (an MSBuild worker node with /nodeReuse:true) keeps the pipes open after the root
 /// exited, so an EOF-based wait (ReadToEndAsync, Process.WaitForExitAsync with BeginOutputReadLine) lasts until the
-/// timeout. Here the reads are chunked loops into StringBuilders, so partial text survives cancellation.
+/// timeout. Here the reads are chunked loops into locked sinks, so partial text can be taken while a read is still pending.
 /// </summary>
 /// <remarks>
-/// Differs from <c>GitProcess</c> (RoslynSentinel.Git), which is synchronous, returns null on a held pipe and discards the text: this
-/// helper is async, gives the reads a drain grace after exit, then cancels them and keeps what was read, and reports
-/// DrainTimedOut so the caller can continue with the real exit code and possibly incomplete output.
+/// The reads are synchronous on dedicated LongRunning threads, as in <c>GitProcess</c> (RoslynSentinel.Git): async reads of
+/// a redirected pipe run on pool threads, so a saturated pool could stall them past the drain grace and truncate the output.
+/// Differs from <c>GitProcess</c>, which returns no output on a held pipe: this helper gives the reads a drain grace after
+/// exit, then stops waiting, keeps what was read and reports DrainTimedOut so the caller can continue with the real exit
+/// code and possibly incomplete output. A synchronous read cannot be cancelled, so an abandoned reader thread lives until
+/// the pipe closes.
 /// </remarks>
 public static class ChildProcessCapture
 {
-    /// <summary>How long the reads get to reach EOF after the process exited (or was killed) before they are cancelled.</summary>
+    /// <summary>How long the reads get to reach EOF after the process exited (or was killed) before they are abandoned.</summary>
     public static readonly TimeSpan DefaultDrainGrace = TimeSpan.FromSeconds(4);
 
     /// <summary>
@@ -116,15 +119,13 @@ public static class ChildProcessCapture
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
         var stdoutBytes = captureStdOutBytes ? new MemoryStream() : null;
-        using var readCts = new CancellationTokenSource();
-#pragma warning disable AsyncFixer04
-        // The pumps are awaited through DrainAsync(reads, ...) on every non-cancelled path; the cancelled path cancels readCts first.
-        // TODO: Pipe reads run on pool threads and most callers ignore DrainTimedOut, so output may be silently truncated under load (unverified)
-        var stdoutPump = stdoutBytes is null
-            ? PumpAsync(process.StandardOutput, stdout, readCts.Token)
-            : PumpBytesAsync(process.StandardOutput.BaseStream, stdoutBytes, readCts.Token);
-        var reads = Task.WhenAll(stdoutPump, PumpAsync(process.StandardError, stderr, readCts.Token));
-#pragma warning restore AsyncFixer04
+        // The streams are taken here, on the caller's thread; the pumps only read them.
+        var stdoutReader = process.StandardOutput;
+        var stderrReader = process.StandardError;
+        var stdoutPump = StartOnDedicatedThread(stdoutBytes is null
+            ? () => PumpText(stdoutReader, stdout)
+            : () => PumpBytes(stdoutReader.BaseStream, stdoutBytes));
+        var reads = Task.WhenAll(stdoutPump, StartOnDedicatedThread(() => PumpText(stderrReader, stderr)));
 
         try
         {
@@ -133,20 +134,19 @@ public static class ChildProcessCapture
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             TryKillTree(process);
-            await readCts.CancelAsync().ConfigureAwait(false);
             throw;
         }
         catch (OperationCanceledException)
         {
             var rootExited = HasExited(process);
             TryKillTree(process);
-            var drainTimedOutAfterKill = await DrainAsync(reads, grace, readCts).ConfigureAwait(false);
+            var drainTimedOutAfterKill = await DrainAsync(reads, grace).ConfigureAwait(false);
             return BuildResult(
                 stdout, stderr, stdoutBytes, timedOut: true, rootExited: rootExited,
                 exitCode: rootExited ? process.ExitCode : null, drainTimedOut: drainTimedOutAfterKill);
         }
 
-        var drainTimedOut = await DrainAsync(reads, grace, readCts).ConfigureAwait(false);
+        var drainTimedOut = await DrainAsync(reads, grace).ConfigureAwait(false);
         return BuildResult(
             stdout, stderr, stdoutBytes, timedOut: false, rootExited: true,
             exitCode: process.ExitCode, drainTimedOut: drainTimedOut);
@@ -264,14 +264,14 @@ public static class ChildProcessCapture
             Encoding.UTF8.GetString(bytes), Snapshot(stderr), timedOut, rootExited, exitCode, drainTimedOut, bytes);
     }
 
-    private static async Task PumpBytesAsync(Stream stream, MemoryStream sink, CancellationToken token)
+    private static void PumpBytes(Stream stream, MemoryStream sink)
     {
         var buffer = new byte[4096];
         try
         {
             while (true)
             {
-                var read = await stream.ReadAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+                var read = stream.Read(buffer, 0, buffer.Length);
                 if (read == 0)
                 {
                     return;
@@ -283,35 +283,34 @@ public static class ChildProcessCapture
                 }
             }
         }
-        catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
         {
-            // Same contract as PumpAsync: keep the partial bytes after the drain grace or a disposal.
+            // Same contract as PumpText: keep the partial bytes.
         }
     }
 
-    /// <summary>Waits up to <paramref name="grace"/> for the reads; on expiry cancels them. True when the grace expired.</summary>
-    private static async Task<bool> DrainAsync(Task reads, TimeSpan grace, CancellationTokenSource readCts)
+    /// <summary>
+    /// Waits up to <paramref name="grace"/> for the reads; on expiry stops waiting (the readers are abandoned, and the
+    /// pumps swallow their own pipe/dispose errors, so they cannot fault unobserved). True when the grace expired.
+    /// </summary>
+    private static async Task<bool> DrainAsync(Task reads, TimeSpan grace)
     {
         using var graceCts = new CancellationTokenSource();
-        var finished = await Task.WhenAny(reads, Task.Delay(grace, graceCts.Token)).ConfigureAwait(false) == reads;
+        await Task.WhenAny(reads, Task.Delay(grace, graceCts.Token)).ConfigureAwait(false);
         await graceCts.CancelAsync().ConfigureAwait(false);
-        if (!finished)
-        {
-            // The pump swallows its own cancellation/disposal errors, so the abandoned task cannot fault unobserved.
-            await readCts.CancelAsync().ConfigureAwait(false);
-        }
 
-        return !finished;
+        // Asked of the reads, not of WhenAny: on a busy pool this continuation can run after both have completed.
+        return !reads.IsCompleted;
     }
 
-    private static async Task PumpAsync(StreamReader reader, StringBuilder sink, CancellationToken token)
+    private static void PumpText(StreamReader reader, StringBuilder sink)
     {
         var buffer = new char[4096];
         try
         {
             while (true)
             {
-                var read = await reader.ReadAsync(buffer.AsMemory(), token).ConfigureAwait(false);
+                var read = reader.Read(buffer, 0, buffer.Length);
                 if (read == 0)
                 {
                     return;
@@ -323,10 +322,16 @@ public static class ChildProcessCapture
                 }
             }
         }
-        catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
         {
-            // Cancelled after the drain grace, or the stream was disposed with the process: keep the partial text.
+            // The stream broke or was disposed with the process: keep the partial text.
         }
+    }
+
+    /// <summary>LongRunning gives the pump its own thread, so a saturated thread pool cannot delay draining the pipe.</summary>
+    private static Task StartOnDedicatedThread(Action pump)
+    {
+        return Task.Factory.StartNew(pump, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     private static string Snapshot(StringBuilder sink)
