@@ -18,8 +18,13 @@ public enum SubAgentResponseFormat
 }
 
 /// <summary>Outcome of one SubAgent call: the dispatched model's answer plus how the run ended.</summary>
-public sealed record SubAgentResult : IOperationResult
+public sealed record SubAgentResult : IOperationResult, IOtherDataResult
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; }
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>The dispatched model's final message, verbatim. Empty if the run produced no message.</summary>
     public required string Output { get; init; }
 

@@ -3,8 +3,17 @@ using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Git;
 
-public record GitResult : IOperationResult
+public record GitResult : IOperationResult, IOtherDataResult
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData
+    {
+        get; init;
+    }
+
+    // `with` clones the runtime type, so a subclass result stays its subclass.
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     // Not serialized: the tool boundary reports success or failure on the envelope's isError, and a failed result
     // is replaced by ErrorData, so the copy inside successData was always false.
     [JsonIgnore]

@@ -27,10 +27,12 @@ public record AppliedChangeSummary(
     bool Validated = false,
     List<FileLineChange>? LineChanges = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<AppliedEditSpan>? EditSpans = null,
-    // Write-chokepoint findings copied from ApplyOutcome.Findings; not serialized here, the result envelope lifts them (SentinelCallToolResult.Findings).
+    // Write-chokepoint findings copied from ApplyOutcome.OtherData; not serialized here, the result envelope lifts them (SentinelCallToolResult.Findings).
     [property: JsonIgnore] List<OtherDataItem>? OtherData = null
-) : IOperationResult
+) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>
     /// Machine-parseable outcome -> "dry_run_ok" when validated but deliberately not written,
     /// "not_written" when autoStage=false (tool only proposed contents, did not write),
@@ -47,7 +49,7 @@ public record AppliedChangeSummary(
         : NotWritten ? "not_written" : AffectedFiles.Count == 0 ? "no_changes" : "applied";
 
     /// <summary>
-    /// Builds the summary of a validate-then-apply call from its <see cref="ApplyOutcome"/>: ChangeId, DryRun, Diff, LineChanges and Findings are
+    /// Builds the summary of a validate-then-apply call from its <see cref="ApplyOutcome"/>: ChangeId, DryRun, Diff, LineChanges and OtherData are
     /// copied from <paramref name="apply"/>, so a site cannot forget the last two. <paramref name="validated"/> defaults to true (the outcome
     /// went through the compile gate); pass the files' new text as <paramref name="changedContent"/> when the tool echoes it.
     /// A site that drops the diff unless the caller asked for it uses <c>From(...) with { Diff = ... }</c>.

@@ -5,9 +5,12 @@ namespace RoslynSentinel.Common.BuildModel;
 
 public record DiagnosticReport(
     [property: System.Text.Json.Serialization.JsonIgnore] bool IsError,
-    List<DiagnosticInfo> Diagnostics
-) : IOperationResult
+    List<DiagnosticInfo> Diagnostics,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
+) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
@@ -133,5 +136,9 @@ public record DiagnosticsSummaryResult(
     int Errors,
     int Warnings,
     List<DiagnosticGroupSummary> TopIssues,
-    BuildResult? BuildVerification = null
-);
+    BuildResult? BuildVerification = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
+) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}

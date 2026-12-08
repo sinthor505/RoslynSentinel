@@ -7,10 +7,29 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 // only sequence, so declaring Callers would drop Implementations out of paging. The default sequence pages every list here.
 
 /// <summary><c>Search(mode: callers)</c> success data.</summary>
-public record CallersSearchResult(List<CallerInfo> Callers, ListSummary Summary);
+public record CallersSearchResult(
+    List<CallerInfo> Callers,
+    ListSummary Summary,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}
 
 /// <summary><c>Search(mode: implementations)</c> success data.</summary>
-public record ImplementationsSearchResult(List<ImplementationInfo> Implementations, ListSummary Summary);
+public record ImplementationsSearchResult(
+    List<ImplementationInfo> Implementations,
+    ListSummary Summary,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}
 
 /// <summary><c>Search(mode: references)</c> success data: callers and implementations together.</summary>
-public record ReferencesSearchResult(List<CallerInfo> Callers, List<ImplementationInfo> Implementations, ListSummary Summary);
+public record ReferencesSearchResult(
+    List<CallerInfo> Callers,
+    List<ImplementationInfo> Implementations,
+    ListSummary Summary,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}

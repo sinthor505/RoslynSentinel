@@ -3,8 +3,12 @@ using System.Text.Json.Serialization;
 namespace RoslynSentinel.Common.Data;
 
 /// <summary>Return payload for <c>GetFileOutline</c>.</summary>
-public record FileOutlineResult
+public record FileOutlineResult : IOtherDataResult
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; }
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>Scope/truncation metadata for the file. See <see cref="ReadEnvelope"/>.</summary>
     public ReadEnvelope ReadScope { get; init; } = null!;
     /// <summary>Namespace shared by all outline types; null when the file's types span several namespaces or none are declared.</summary>

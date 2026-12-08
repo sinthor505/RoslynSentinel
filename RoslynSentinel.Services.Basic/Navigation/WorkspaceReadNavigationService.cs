@@ -21,8 +21,12 @@ using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Services.Basic.Navigation;
 
 /// <summary>Return payload for <c>GetMethodSourceTool</c>.</summary>
-public record MethodSourceResult
+public record MethodSourceResult : IOtherDataResult
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; }
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>Scope/truncation metadata for the containing file. See <see cref="ReadEnvelope"/>.</summary>
     public ReadEnvelope ReadScope { get; init; } = null!;
     /// <summary>Condensed method declaration: modifiers, return type, name, and parameter list -> no body.</summary>

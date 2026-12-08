@@ -9,8 +9,10 @@ public record ImpactReport(
     string? Error = null,
     [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null,
     [property: System.Text.Json.Serialization.JsonIgnore] List<OtherDataItem>? OtherData = null
-) : IOperationResult
+) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Error is not null;
 

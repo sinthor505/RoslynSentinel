@@ -68,9 +68,12 @@ public record TestRunResult(
     // Set by the RunTest tool on a completed fast run when the full suite is stale; never on a full run.
     FullSuiteStale? FullSuiteStale = null,
     // Full sha of the worktree's HEAD; set by the RunTest tool only when repoPath was supplied.
-    string? WorktreeCommit = null
-) : IOperationResult
+    string? WorktreeCommit = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
+) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>True unless the outcome is Passed or NoTestsMatched (a zero-match run stays a non-error, decision 2026-11-11).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Outcome is not (TestRunOutcome.Passed or TestRunOutcome.NoTestsMatched);

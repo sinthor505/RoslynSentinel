@@ -49,8 +49,10 @@ public record ApplyChangesResult(
     [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyList<string>? CreatedFiles = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ChangeId = null,
     [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyList<string>? RollbackFailedFiles = null
-) : IOperationResult
+) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 

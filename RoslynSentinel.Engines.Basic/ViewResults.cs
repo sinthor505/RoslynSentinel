@@ -14,7 +14,12 @@ public record MemberViewResult(IReadOnlyList<SymbolNavigationEngine.ContainerMem
 /// GetMemberSourceAsync returns (SymbolNavigationEngine.MemberSourceInfo), unchanged rather than
 /// reprojected. Source is capped at 200 lines; Member.IsComplete is false when it was truncated.
 /// </summary>
-public record MemberSourceViewResult(SymbolNavigationEngine.MemberSourceInfo Member);
+public record MemberSourceViewResult(
+    SymbolNavigationEngine.MemberSourceInfo Member,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RoslynSentinel.Common.OtherDataItem>? OtherData = null) : RoslynSentinel.Common.IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<RoslynSentinel.Common.OtherDataItem> items) => this with { OtherData = RoslynSentinel.Common.OtherDataItem.Merge(OtherData, items) };
+}
 
 /// <summary>
 /// Result shape for UsingDirective(operation: view) - lists a file's using directives. Element

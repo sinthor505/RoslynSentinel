@@ -37,6 +37,9 @@ public static class LargeResultHelper
     /// <summary>JSON key of the error payload in a tool result body.</summary>
     public const string ErrorDataKey = "errorData";
 
+    /// <summary>JSON key of the <see cref="OtherDataItem"/> list inside a success or error payload.</summary>
+    public const string OtherDataKey = "otherData";
+
     /// <summary>The default inline budget in characters, from <see cref="InlineBudgetOptions.BudgetChars"/>.</summary>
     public static int DefaultBudgetChars => InlineBudgetOptions.BudgetChars;
 

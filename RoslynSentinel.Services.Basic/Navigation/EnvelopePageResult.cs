@@ -8,8 +8,13 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 /// node, <see cref="Unit"/> <c>lines</c>) is set. The page is fitted to the inline budget by <see cref="ResultPager"/>
 /// before it is returned, so the result marshaller never cuts it again.
 /// </summary>
-public sealed record EnvelopePageResult
+public sealed record EnvelopePageResult : IOtherDataResult
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; }
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>Wire path of the paged node, as listed in <c>largeResult.omitted[].path</c>.</summary>
     public required string Path { get; init; }
 

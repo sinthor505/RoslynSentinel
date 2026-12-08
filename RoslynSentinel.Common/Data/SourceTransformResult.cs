@@ -14,6 +14,10 @@ public record SourceTransformResult(
     string UpdatedSource,
     bool WroteToFile,
     bool WorkspaceUpdated,
-    FilePathWrapper FilePath
-);
+    FilePathWrapper FilePath,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
+) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}
 // v2 -> ScanOptions() now derived from ScanTools.scan_descriptors (single source of truth)

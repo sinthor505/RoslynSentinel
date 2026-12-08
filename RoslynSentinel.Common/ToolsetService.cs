@@ -24,8 +24,11 @@ public sealed record ToolsetChange(
     IReadOnlyList<string> RemovedTools,
     IReadOnlyList<string> UnavailableTools,
     IReadOnlyList<ToolSetName> EnabledToolSets,
-    IReadOnlyList<string> ActiveTools) : IOperationResult
+    IReadOnlyList<string> ActiveTools,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => false;
 

@@ -19,4 +19,8 @@ public record WorkspaceHealthReport(
     List<string>? SampleStaleFiles = null,
     BuildResult? BuildVerification = null,
     bool IsFreshStartup = false,
-    DateTime? ServerStartedUtc = null);
+    DateTime? ServerStartedUtc = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}

@@ -1,6 +1,47 @@
 namespace RoslynSentinel.Common;
 
-public sealed record OtherDataItem(string Source, string Message, FindingSeverity Severity = FindingSeverity.Info);
+public sealed record OtherDataItem(string Source, string Message, FindingSeverity Severity = FindingSeverity.Info)
+{
+    /// <summary><paramref name="existing"/> followed by <paramref name="added"/> in a new list; <paramref name="existing"/> itself (null stays null) when there is nothing to add.</summary>
+    public static List<OtherDataItem>? Merge(List<OtherDataItem>? existing, IReadOnlyList<OtherDataItem>? added)
+    {
+        if (added is null || added.Count == 0)
+        {
+            return existing;
+        }
+
+        var merged = existing is null ? [] : new List<OtherDataItem>(existing);
+        merged.AddRange(added);
+        return merged;
+    }
+
+    /// <summary>Values of <see cref="Source"/>; each equals its constant's name.</summary>
+    public static class Sources
+    {
+        public const string Member = nameof(Member);
+        public const string DeleteUnusedSymbol = nameof(DeleteUnusedSymbol);
+        public const string CreateFile = nameof(CreateFile);
+        public const string Search = nameof(Search);
+        public const string QuerySymbolRelationships = nameof(QuerySymbolRelationships);
+        public const string GetTypeInfo = nameof(GetTypeInfo);
+        public const string GetLargeResult = nameof(GetLargeResult);
+        public const string RunTest = nameof(RunTest);
+        public const string Git = nameof(Git);
+        public const string RunScanDetector = nameof(RunScanDetector);
+        public const string ExtractMembers = nameof(ExtractMembers);
+        public const string ApplyMethodCodeTransform = nameof(ApplyMethodCodeTransform);
+        public const string McpToolsetControl = nameof(McpToolsetControl);
+        public const string SubAgent = nameof(SubAgent);
+        public const string ComprehensiveHealth = nameof(ComprehensiveHealth);
+    }
+}
+
+/// <summary>A result payload that can carry <see cref="OtherDataItem"/> entries.</summary>
+public interface IOtherDataResult
+{
+    /// <summary>A copy of this result with <paramref name="items"/> appended to its list.</summary>
+    object WithOtherData(IReadOnlyList<OtherDataItem> items);
+}
 
 public enum FindingSeverity
 {

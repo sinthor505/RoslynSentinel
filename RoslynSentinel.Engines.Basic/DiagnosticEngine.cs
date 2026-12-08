@@ -16,9 +16,12 @@ public record DiagnosticSummary(
     List<DiagnosticInfo> Details,
     BuildResult? BuildVerification = null,
     // Absolute paths of every file with an error, uncapped, for last-writer findings. Not sent: Details is the wire list.
-    [property: JsonIgnore] IReadOnlyList<string>? ErrorFilePaths = null
-) : IOperationResult
+    [property: JsonIgnore] IReadOnlyList<string>? ErrorFilePaths = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
+) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     ResultStatus IOperationResult.Status => ResultStatus.Success;
 }
 

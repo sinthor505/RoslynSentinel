@@ -165,7 +165,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
             var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, changes.Keys);
             return new ApplyOutcome(null, null, true, previewDiff,
                 LineChanges: ValidateAndApplyHelper.ComputeLineChanges(changes, deletePaths, p => beforeTexts.GetValueOrDefault(p)),
-                OtherData: MergeFindings(MergeFindings(null, uncheckedFindings), correction?.Findings));
+                OtherData: OtherDataItem.Merge(OtherDataItem.Merge(null, uncheckedFindings), correction?.Findings));
         }
 
         recordEffects?.Invoke();
@@ -190,7 +190,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         }
 
         // The write stands, so each substitution of the correction is recorded as applied (a dry run or a refused write records nothing).
-        var successFindings = MergeFindings(applyResult.OtherData, correction?.Findings);
+        var successFindings = OtherDataItem.Merge(applyResult.OtherData, correction?.Findings);
         foreach (var substitution in correction?.Substitutions ?? [])
         {
             NearMissRecorder.Record(substitution);
@@ -277,19 +277,6 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         var validationFindings = EditAttributionFindings.ForCurrentCaller(
             _ledgers, detail.Select(d => d.FilePath.ToString()));
         return validationError with { OtherData = validationFindings.Count > 0 ? validationFindings.ToList() : null };
-    }
-
-    // The apply's own findings followed by the correction's; the existing list unchanged (null stays null) when there is no correction.
-    private static List<OtherDataItem>? MergeFindings(List<OtherDataItem>? existing, IReadOnlyList<OtherDataItem>? correctionFindings)
-    {
-        if (correctionFindings is null || correctionFindings.Count == 0)
-        {
-            return existing;
-        }
-
-        var merged = existing is null ? [] : new List<OtherDataItem>(existing);
-        merged.AddRange(correctionFindings);
-        return merged;
     }
 
     /// <summary>
