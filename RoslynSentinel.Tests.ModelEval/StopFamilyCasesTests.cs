@@ -1,6 +1,5 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
-using RoslynSentinel.Tests.ModelEval.LiveModel;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
@@ -12,7 +11,7 @@ public class StopFamilyCasesTests
     [Test]
     public void EveryAxisDefinition_HasACase()
     {
-        var cases = ScenarioAgentTests.StopFamilyCases().ToList();
+        var cases = ScenarioCaseSources.StopFamilyCases().ToList();
         var caseIds = cases.Select(c => (string)c.Arguments[0]!).OrderBy(id => id, StringComparer.Ordinal).ToList();
         var expectedIds = ScenarioRegistry.All
             .Where(d => d.PrimaryAxis != EvalAxis.Unassigned)
@@ -28,7 +27,7 @@ public class StopFamilyCasesTests
             var definition = ScenarioRegistry.Find(id)!;
             var categories = testCase.Properties["Category"].Cast<object>().Select(c => c.ToString()).ToList();
             Assert.That(categories, Does.Contain(EvalAxisCategory.Name(definition.PrimaryAxis)), $"{id} is missing its axis category.");
-            Assert.That(categories, Does.Contain(ScenarioAgentTests.StopFamilyCategory), $"{id} is missing {ScenarioAgentTests.StopFamilyCategory}.");
+            Assert.That(categories, Does.Contain(ScenarioCaseSources.StopFamilyCategory), $"{id} is missing {ScenarioCaseSources.StopFamilyCategory}.");
         }
     }
 }

@@ -276,6 +276,7 @@ public class RealWorkspaceManagerRatchetTests
         [
             "RoslynSentinel.Tests.Harness/ModelEvalFakeModelEnvironment.cs",
             "RoslynSentinel.Tests.ModelEval/ModelEvalMcpEnvironment.cs",
+            "RoslynSentinel.Tests.ModelEval/ScenarioEnvironment.cs",
             "RoslynSentinel.Tests.Server/TestServiceProviderBuilder.cs",
             "RoslynSentinel.Tests.Support.Advanced/TestEnginesAdvanced.cs",
             "RoslynSentinel.Tests.Support.Basic/TestEngines.cs",
@@ -295,7 +296,6 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.ModelEval/PlanOnlyAgentTests.cs",
             "RoslynSentinel.Tests.ModelEval/PlanThenExecuteAgentTests.cs",
             "RoslynSentinel.Tests.ModelEval/RunTestOnFixtureTests.cs",
-            "RoslynSentinel.Tests.ModelEval/ScenarioAgentTests.cs",
             "RoslynSentinel.Tests.ModelEval/ShippingKindResumeAgentTests.cs",
             "RoslynSentinel.Tests.ModelEval/ShippingKindSteppedAgentTests.cs",
             "RoslynSentinel.Tests.ModelEval/SizeThresholdAgentTests.cs",

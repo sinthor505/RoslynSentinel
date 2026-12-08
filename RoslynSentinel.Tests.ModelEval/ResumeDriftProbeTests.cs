@@ -46,7 +46,7 @@ public class ResumeDriftProbeTests
                 DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
             Directory.CreateDirectory(sampleDirectory);
 
-            await using var environment = await ScenarioAgentTests.ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
+            await using var environment = await ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
 
             var liveTools = await environment.Client.ListToolsAsync(cancellationToken: cancellationToken);
             var liveSchemas = new Dictionary<string, JsonElement>(StringComparer.Ordinal);

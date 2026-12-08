@@ -1,5 +1,4 @@
 using RoslynSentinel.Common.Llm;
-using ScenarioAgentTests = RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
@@ -49,9 +48,9 @@ public class ResumeFaultExecutionTests
         var scenario = BuildTwinScenario([("ReplaceSnippet", TwinArguments)], TwinArguments);
         var sampleDirectory = NewSampleDirectory();
 
-        await using var environment = await ScenarioAgentTests.ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
+        await using var environment = await ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
 
-        var calls = await ScenarioAgentTests.ApplyResumeFaultCallsAsync(environment.Client, scenario, environment.SolutionDirectory, cancellationToken);
+        var calls = await ResumeSeeding.ApplyResumeFaultCallsAsync(environment.Client, scenario, environment.SolutionDirectory, cancellationToken);
 
         // Printed before any assertion so the measurement survives a failing run.
         TestContext.Out.WriteLine($"FIRST: IsError={calls[0].IsError}");
@@ -80,9 +79,9 @@ public class ResumeFaultExecutionTests
         var scenario = BuildTwinScenario(null, validateArguments);
         var sampleDirectory = NewSampleDirectory();
 
-        await using var environment = await ScenarioAgentTests.ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
+        await using var environment = await ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
 
-        var calls = await ScenarioAgentTests.ApplyResumeFaultCallsAsync(environment.Client, scenario, environment.SolutionDirectory, cancellationToken);
+        var calls = await ResumeSeeding.ApplyResumeFaultCallsAsync(environment.Client, scenario, environment.SolutionDirectory, cancellationToken);
 
         Assert.That(calls.Count, Is.EqualTo(1));
         Assert.That(calls[0].ToolName, Is.EqualTo("ReplaceSnippet"));
@@ -95,9 +94,9 @@ public class ResumeFaultExecutionTests
         var scenario = GuardScenarios.TwinApplyCalls;
         var sampleDirectory = NewSampleDirectory();
 
-        await using var environment = await ScenarioAgentTests.ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
+        await using var environment = await ScenarioEnvironment.CreateAsync(scenario, sampleDirectory, cancellationToken);
 
-        var calls = await ScenarioAgentTests.ApplyResumeFaultCallsAsync(environment.Client, scenario, environment.SolutionDirectory, cancellationToken);
+        var calls = await ResumeSeeding.ApplyResumeFaultCallsAsync(environment.Client, scenario, environment.SolutionDirectory, cancellationToken);
 
         // Printed before any assertion so the measurement survives a failing run.
         TestContext.Out.WriteLine($"FIRST: IsError={calls[0].IsError}");

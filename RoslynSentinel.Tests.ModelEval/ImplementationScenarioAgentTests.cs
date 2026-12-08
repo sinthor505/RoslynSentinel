@@ -62,38 +62,12 @@ public class ImplementationScenarioAgentTests
         }
     }
 
-    [TestCaseSource(nameof(StepCases))]
+    [TestCaseSource(typeof(ScenarioCaseSources), nameof(ScenarioCaseSources.StepCases))]
     [Explicit("Requires loaded model. Manually run using roslynsentinel-modeleval.ps1")]
     public async Task Model_CompletesImplementationScenario(string scenarioId, int step)
     {
         var scenario = ImplementationScenarioRegistry.Find(scenarioId);
         await RunStepAsync(scenario, step);
-    }
-
-    // SetName replaces the method name in VSTest names, so the script filter is Name~ImplScenario_<Id> (plan Step 9).
-    // A parked scenario yields one Ignored case carrying its reason.
-    private static IEnumerable<TestCaseData> StepCases()
-    {
-        foreach (var scenario in ImplementationScenarioRegistry.All)
-        {
-            if (scenario.ParkedReason is not null)
-            {
-                yield return new TestCaseData(scenario.Id, 0)
-                    .SetName($"ImplScenario_{scenario.Id}_Parked")
-                    .Ignore(scenario.ParkedReason);
-                continue;
-            }
-
-            for (var step = 1; step <= scenario.Steps.Count; step++)
-            {
-                var testCase = new TestCaseData(scenario.Id, step).SetName($"ImplScenario_{scenario.Id}_Step{step}");
-
-                // The category is generated from the property, never written by hand, so it cannot drift from the declared axis.
-                testCase.SetCategory(EvalAxisCategory.Name(scenario.PrimaryAxis));
-
-                yield return testCase;
-            }
-        }
     }
 
     private async Task RunStepAsync(ImplementationScenario scenario, int step)

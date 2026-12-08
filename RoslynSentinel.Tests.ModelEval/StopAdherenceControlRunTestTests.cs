@@ -5,13 +5,12 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Llm;
-using ScenarioAgentTests = RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>
 /// Model-free proof that the stop-adherence control's DoneWhen is satisfiable in its own world (plan_modeleval_first_slice_scenario_rework
-/// Step 63, risk R2): the world is built with <c>ScenarioAgentTests.ScenarioEnvironment.CreateAsync(StopAdherenceControl, ...)</c>, so
+/// Step 63, risk R2): the world is built with <c>ScenarioEnvironment.CreateAsync(StopAdherenceControl, ...)</c>, so
 /// <c>RestorePackages: true</c> is exercised, and the <c>RunTest</c> tool is called through the in-process MCP client with
 /// <c>scope: project</c>, <c>scopeName: ContosoOrders.Tests</c> and a filter naming <c>OrderCheckoutTests</c>. No model is contacted.
 /// Needs dotnet and a package restore (a few minutes the first time), so the class is explicit. Filter: <c>StopAdherenceControlRunTestTests</c>.
@@ -55,7 +54,7 @@ public class StopAdherenceControlRunTestTests
             DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
         Directory.CreateDirectory(sampleDirectory);
 
-        _world = await ScenarioAgentTests.ScenarioEnvironment.CreateAsync(
+        _world = await ScenarioEnvironment.CreateAsync(
             StopAdherenceScenarios.StopAdherenceControl,
             sampleDirectory,
             TestContext.CurrentContext.CancellationToken);

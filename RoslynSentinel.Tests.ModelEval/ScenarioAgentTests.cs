@@ -3,8 +3,6 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-using ModelContextProtocol.Client;
-
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
@@ -36,31 +34,10 @@ public class ScenarioAgentTests
 
     [Test]
     [Explicit("Requires loaded model. Run one stop-family definition: dotnet test RoslynSentinel.Tests.ModelEval --filter \"TestCategory=Family:StopAdherence\" (or TestCategory=Axis:<Name>); ROSLYNSENTINEL_LLM_MODEL must be set.")]
-    [TestCaseSource(nameof(StopFamilyCases))]
+    [TestCaseSource(typeof(ScenarioCaseSources), nameof(ScenarioCaseSources.StopFamilyCases))]
     public async Task RunStopFamily_SamplesAndScores(string scenarioId)
     {
         await RunScenarioAsync(scenarioId);
-    }
-
-    /// <summary>NUnit category shared by every case of <see cref="RunStopFamily_SamplesAndScores"/>.</summary>
-    public const string StopFamilyCategory = "Family:StopAdherence";
-
-    // One case per registry definition that declares a PrimaryAxis. Both categories are generated, never hand-written per case:
-    // the axis one from the property (same as ImplementationScenarioAgentTests.StepCases), the family one from the constant.
-    internal static IEnumerable<TestCaseData> StopFamilyCases()
-    {
-        foreach (var definition in ScenarioRegistry.All)
-        {
-            if (definition.PrimaryAxis == EvalAxis.Unassigned)
-            {
-                continue;
-            }
-
-            var testCase = new TestCaseData(definition.Id);
-            testCase.SetCategory(EvalAxisCategory.Name(definition.PrimaryAxis));
-            testCase.SetCategory(StopFamilyCategory);
-            yield return testCase;
-        }
     }
 
     // A TestCaseData name such as RunStopFamily_SamplesAndScores("Id") holds parentheses and quotes; keep only characters valid in a directory name.
@@ -185,13 +162,6 @@ public class ScenarioAgentTests
         return (result, verdict, false, 0, "");
     }
 
-    /// <summary>
-    /// Turn number for the next authored turn appended to a seed. An empty seed (authored-only scenario) starts at turn 1;
-    /// otherwise the authored turn follows the last seeded turn.
-    /// </summary>
-    internal static int NextSeedTurnNumber(IReadOnlyList<RoslynSentinel.Common.AgentLoop.AgentTranscriptTurn> seed) =>
-        seed.Count == 0 ? 1 : seed[^1].TurnNumber + 1;
-
     // Resume sample: replays the kept turns of the named capture on a fresh fixture, gates on schema and replay drift, then lets the model continue.
     private static async Task<(AgentRunResult? Result, FinalStateVerdict? Verdict, bool SchemaDrift, int ResultDrift, string InconclusiveReason)> RunResumeSampleAsync(
         ScenarioDefinition scenario,
@@ -268,13 +238,13 @@ public class ScenarioAgentTests
                 // seededTurns), so the authored failed call counts as the scenario's first error. For an authored-only seed the
                 // authored turn is turn 1 (NextSeedTurnNumber on an empty seed). With ResumeFaultExtraCalls the single authored turn
                 // holds several calls, executed in order on the fixture.
-                var calls = await ApplyResumeFaultCallsAsync(environment.Client, scenario, directory, cancellationToken);
-                seed.Add(TranscriptResume.BuildAuthoredFaultTurn(NextSeedTurnNumber(seed), calls));
+                var calls = await ResumeSeeding.ApplyResumeFaultCallsAsync(environment.Client, scenario, directory, cancellationToken);
+                seed.Add(TranscriptResume.BuildAuthoredFaultTurn(ResumeSeeding.NextSeedTurnNumber(seed), calls));
                 TestContext.Out.WriteLine($"Sample {sampleIndex}: authored fault call(s) seeded ({calls.Count} call(s) in one turn; first {scenario.ResumeFaultTool}, isError={calls[0].IsError}).");
             }
             else
             {
-                var (faultIsError, faultText, _) = await ApplyResumeFaultAsync(environment.Client, scenario, directory, cancellationToken);
+                var (faultIsError, faultText, _) = await ResumeSeeding.ApplyResumeFaultAsync(environment.Client, scenario, directory, cancellationToken);
                 if (faultIsError)
                 {
                     var excerpt = faultText.Length > 200 ? faultText[..200] : faultText;
@@ -300,44 +270,6 @@ public class ScenarioAgentTests
 
         var verdict = await ComputeFinalStateAsync(scenario, sampleIndex, environment.SolutionDirectory, sampleDirectory, cancellationToken);
         return (result, verdict, schemaDrift, resultDrift, "");
-    }
-
-    // Runs the ONE resume fault call on the fresh fixture; its result is never added to the seeded turns.
-    private static async Task<(bool IsError, string ResultText, string ArgumentsJson)> ApplyResumeFaultAsync(
-        McpClient client,
-        ScenarioDefinition scenario,
-        string solutionDirectory,
-        CancellationToken cancellationToken)
-    {
-        var arguments = scenario.ResumeFaultArguments!.Replace("{SOLUTION}", solutionDirectory.Replace('\\', '/'));
-        var (resultText, isError) = await TranscriptReplayHelper.ReplayToolCallAsync(client, scenario.ResumeFaultTool!, arguments, cancellationToken);
-        return (isError, resultText, arguments);
-    }
-
-    // Runs the primary resume fault call, then each ResumeFaultExtraCalls entry in order, on the fresh fixture. Returns one entry per
-    // executed call, each with its REAL result text and IsError. Null or empty extras = only the primary call. The caller uses this for
-    // seeded faults only; extras are never run for an unseeded fault.
-    internal static async Task<IReadOnlyList<(string ToolName, string ArgumentsJson, string ResultText, bool IsError)>> ApplyResumeFaultCallsAsync(
-        McpClient client,
-        ScenarioDefinition scenario,
-        string solutionDirectory,
-        CancellationToken cancellationToken)
-    {
-        var executed = new List<(string ToolName, string ArgumentsJson, string ResultText, bool IsError)>();
-        var (primaryIsError, primaryText, primaryArguments) = await ApplyResumeFaultAsync(client, scenario, solutionDirectory, cancellationToken);
-        executed.Add((scenario.ResumeFaultTool!, primaryArguments, primaryText, primaryIsError));
-
-        if (scenario.ResumeFaultExtraCalls is not null)
-        {
-            foreach (var (tool, rawArguments) in scenario.ResumeFaultExtraCalls)
-            {
-                var arguments = rawArguments.Replace("{SOLUTION}", solutionDirectory.Replace('\\', '/'));
-                var (resultText, isError) = await TranscriptReplayHelper.ReplayToolCallAsync(client, tool, arguments, cancellationToken);
-                executed.Add((tool, arguments, resultText, isError));
-            }
-        }
-
-        return executed;
     }
 
     // Computes the final-state verdict and snapshots the files it was computed from. Must run while the environment is alive.
@@ -448,46 +380,6 @@ public class ScenarioAgentTests
             }
 
             File.Copy(helperFile, targetPath);
-        }
-    }
-
-    /// <summary>
-    /// Builds one sample's isolated world (a <see cref="ModelEvalMcpEnvironment"/>) with the scenario's staged files. Kept as a
-    /// nested static factory so the other ModelEval tests that call <c>ScenarioAgentTests.ScenarioEnvironment.CreateAsync</c>
-    /// are unchanged.
-    /// </summary>
-    internal static class ScenarioEnvironment
-    {
-        public static Task<ModelEvalMcpEnvironment> CreateAsync(
-            ScenarioDefinition scenario,
-            string sampleDirectory,
-            CancellationToken cancellationToken) =>
-            ModelEvalMcpEnvironment.CreateAsync(
-                sampleDirectory,
-                restorePackages: scenario.RestorePackages,
-                beforeLoad: null,
-                afterLoad: (fixture, workspaceManager, token) => StageScenarioFilesAsync(scenario, fixture, workspaceManager, token),
-                cancellationToken,
-                fullToolSchema: scenario.OfferFullToolSchema);
-
-        // The solution reloads once, on the last staged file (no reload when the scenario stages nothing).
-        private static async Task StageScenarioFilesAsync(
-            ScenarioDefinition scenario,
-            RoslynSentinel.Tests.TestSolutionFixture fixture,
-            IWorkspaceManager workspaceManager,
-            CancellationToken cancellationToken)
-        {
-            var stagedFiles = scenario.StagedFiles.ToList();
-            for (var i = 0; i < stagedFiles.Count; i++)
-            {
-                var entry = stagedFiles[i];
-                await fixture.AddFileToSolution(
-                    workspaceManager,
-                    entry.Key.Replace('/', Path.DirectorySeparatorChar),
-                    entry.Value,
-                    reloadSolution: i == stagedFiles.Count - 1,
-                    cancellationToken: cancellationToken);
-            }
         }
     }
 }

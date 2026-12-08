@@ -353,8 +353,8 @@ public class ImplementationScenarioGoldenTests
     }
 
     // Model-free (the class is [Explicit] only so the heavy per-step cases do not run by default; run these by name).
-    // StepCases is private in the LiveModel agent test class, so it is read by reflection: that asserts the Axis:<Name>
-    // category on the real case source instead of re-deriving it from the property.
+    // Asserts the Axis:<Name> category on the real case source (ScenarioCaseSources.StepCases) instead of re-deriving it
+    // from the property.
     [Test]
     public void Registry_EveryScenarioDeclaresAnAxis()
     {
@@ -363,11 +363,7 @@ public class ImplementationScenarioGoldenTests
             Assert.That(scenario.PrimaryAxis, Is.Not.EqualTo(EvalAxis.Unassigned), $"{scenario.Id} does not declare a PrimaryAxis.");
         }
 
-        var stepCases = typeof(RoslynSentinel.Tests.ModelEval.LiveModel.ImplementationScenarioAgentTests)
-            .GetMethod("StepCases", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-        Assert.That(stepCases, Is.Not.Null, "ImplementationScenarioAgentTests.StepCases not found (renamed?); update this test.");
-
-        var cases = ((IEnumerable<TestCaseData>)stepCases!.Invoke(null, null)!).ToList();
+        var cases = ScenarioCaseSources.StepCases().ToList();
         foreach (var scenario in ImplementationScenarioRegistry.All.Where(scenario => scenario.ParkedReason is null))
         {
             var expectedCategory = EvalAxisCategory.Name(scenario.PrimaryAxis);

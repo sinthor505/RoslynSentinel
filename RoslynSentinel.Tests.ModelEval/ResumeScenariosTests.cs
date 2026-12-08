@@ -281,7 +281,7 @@ public class ResumeScenariosTests
     [Test]
     public void NextSeedTurnNumber_EmptySeedStartsAtTurnOne()
     {
-        Assert.That(RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests.NextSeedTurnNumber([]), Is.EqualTo(1));
+        Assert.That(ResumeSeeding.NextSeedTurnNumber([]), Is.EqualTo(1));
     }
 
     [Test]
@@ -289,11 +289,11 @@ public class ResumeScenariosTests
     {
         var seeded = TranscriptResume.BuildAuthoredFaultTurn(1, "RenameSymbol", "{}", "x", true);
         var authored = TranscriptResume.BuildAuthoredFaultTurn(
-            RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests.NextSeedTurnNumber([]), "RenameSymbol", "{}", "x", true);
+            ResumeSeeding.NextSeedTurnNumber([]), "RenameSymbol", "{}", "x", true);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(RoslynSentinel.Tests.ModelEval.LiveModel.ScenarioAgentTests.NextSeedTurnNumber([seeded]), Is.EqualTo(2));
+            Assert.That(ResumeSeeding.NextSeedTurnNumber([seeded]), Is.EqualTo(2));
             Assert.That(authored.TurnNumber, Is.EqualTo(1));
         }
     }
