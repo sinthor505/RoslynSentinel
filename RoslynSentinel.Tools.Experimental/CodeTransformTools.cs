@@ -46,8 +46,12 @@ public class CodeTransformTools
     private readonly PathDrivenTestEngine _pathDrivenTestEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger<CodeTransformTools> _logger;
+    // ── write path (only the transforms that write to disk) ──────────────────
+    private readonly ValidationEngine _validationEngine;
+    private readonly ValidateAndApplyService _validateAndApply;
+    private readonly ActiveToolSurface? _activeToolSurface;
 
-    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine)
+    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
     {
         _refactoringEngine = refactoringEngine;
         _staticConversionEngine = staticConversionEngine;
@@ -75,6 +79,9 @@ public class CodeTransformTools
         _logger = logger;
         _apiGenerationEngine = apiGenerationEngine;
         _antiPatternEngine = antiPatternEngine;
+        _validationEngine = validationEngine;
+        _validateAndApply = validateAndApply;
+        _activeToolSurface = activeToolSurface;
     }
 
     // ── 1. apply_file_codetransform ─────────────────────────────────────────────────
@@ -454,9 +461,9 @@ public class CodeTransformTools
     // ── 2. apply_method_codetransform ───────────────────────────────────────────────
     [McpServerTool(Name = "ApplyMethodCodeTransform")]
     [Produces(DataTag.ResultOnly)]
-    [Description("Applies a method-scoped code transformation. Call DescribeAdvancedToolOptions(\"apply_method_codetransform\") for the list of transform values.")]
+    [Description("Applies a method-scoped code transformation. convert_method_to_property writes the changed files; the other transforms return their result without writing. Call DescribeAdvancedToolOptions(\"apply_method_codetransform\") for the list of transform values.")]
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: direction is required for transform=convert_expression_body ("ToExpression" or "ToBlock"); unused by other transforms. Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<object>> ApplyMethodCodeTransform([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.MethodName, required: true)] string methodName, [Description("The transformation to apply. See DescribeAdvancedToolOptions(\"apply_method_codetransform\") for valid values.")][ExternalInputRequired(DataTag.Transform)] string transform, [Description("Required for transform=convert_expression_body: \"ToExpression\" or \"ToBlock\". Unused by other transforms.")][ToolOption(ToolOptionTag.Direction)] string? direction = null, [Description(ToolParams.ContextSnippet)][Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [Consumes(DataTag.LineBefore)] string? lineBefore = null, [Consumes(DataTag.LineAfter)] string? lineAfter = null, [Description("Only used by transform=make_method_thread_safe: the lock field's name.")][ExternalInputRequired(DataTag.SymbolName)] string lockFieldName = "_lock", // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<SentinelCallToolResult<object>> ApplyMethodCodeTransform([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.MethodName, required: true)] string methodName, [Description("The transformation to apply. See DescribeAdvancedToolOptions(\"apply_method_codetransform\") for valid values.")][ExternalInputRequired(DataTag.Transform)] string transform, [Description("Required for transform=convert_expression_body: \"ToExpression\" or \"ToBlock\". Unused by other transforms.")][ToolOption(ToolOptionTag.Direction)] string? direction = null, [Description(ToolParams.ContextSnippet)][Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [Consumes(DataTag.LineBefore)] string? lineBefore = null, [Consumes(DataTag.LineAfter)] string? lineAfter = null, [Description("Only used by transform=make_method_thread_safe: the lock field's name.")][ExternalInputRequired(DataTag.SymbolName)] string lockFieldName = "_lock", [Description("Only used by transform=convert_method_to_property: true validates the rewrite without writing any file.")][ToolOption(ToolOptionTag.Preview)] bool dryRun = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         try
@@ -534,7 +541,35 @@ public class CodeTransformTools
                         };
                     }
 
-                // TODO: ConvertMethodToPropertyAsync is not exposed here because no transform of this tool writes, so a multi-file rewrite has no apply step (punchlist #63)
+                // Unlike the other transforms this one writes: it rewrites call sites across files, so returning one file's text is not enough.
+                case "convert_method_to_property":
+                    {
+                        var r = await _memberEditEngine.ConvertMethodToPropertyAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                        if (r.Changes is not { Count: > 0 } changes)
+                        {
+                            return new SentinelCallToolResult<object>
+                            {
+                                IsError = true,
+                                ErrorData = new ResultError(ToolErrorCode.Exception, $"convert_method_to_property produced no changes for '{methodName}' in '{resolvedFilePath}'.")
+                            };
+                        }
+
+                        var affectedFiles = changes.Keys.ToList();
+                        var apply = await _validateAndApply.ValidateAndApplyAsync(
+                            _validationEngine, _workspaceManager, _logger, changes, "ApplyMethodCodeTransform",
+                            dryRun: dryRun, cancellationToken: cancellationToken,
+                            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
+                        if (apply.Error is not null)
+                        {
+                            return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
+                        }
+
+                        return new SentinelCallToolResult<object>
+                        {
+                            IsError = false,
+                            SuccessData = AppliedChangeSummary.From(apply, affectedFiles, $"Converted method '{methodName}' to a get-only property and rewrote its call sites ({affectedFiles.Count} file(s)).", changedContent: changes, returnDiffDeclared: false)
+                        };
+                    }
 
                 case "convert_out_params_to_value_tuple":
                     var result = await _outParamRefactoringEngine.ConvertOutParamsToValueTupleAsync(resolvedFilePath, methodName, cancellationToken);
@@ -760,7 +795,7 @@ public class CodeTransformTools
                     return new SentinelCallToolResult<object>
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_guard_clauses, convert_expression_body, " + "convert_lock_to_semaphore_slim, convert_method_to_indexer, convert_out_params_to_value_tuple, " + "convert_static_to_extension, convert_switch_to_expression, convert_to_async_enumerable, " + "extension_to_static, generate_async_overload, make_method_static, make_method_thread_safe, " + "optimize_independent_awaits, optimize_to_value_task, reduce_block_depth, " + "update_xml_docs_from_signature, use_exception_expressions.")
+                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_guard_clauses, convert_expression_body, " + "convert_lock_to_semaphore_slim, convert_method_to_indexer, convert_method_to_property, convert_out_params_to_value_tuple, " + "convert_static_to_extension, convert_switch_to_expression, convert_to_async_enumerable, " + "extension_to_static, generate_async_overload, make_method_static, make_method_thread_safe, " + "optimize_independent_awaits, optimize_to_value_task, reduce_block_depth, " + "update_xml_docs_from_signature, use_exception_expressions.")
                     };
             }
         }

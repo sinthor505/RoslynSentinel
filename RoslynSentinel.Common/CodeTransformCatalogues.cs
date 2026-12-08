@@ -85,6 +85,10 @@ public static class CodeTransformCatalogues
               convert_lock_to_semaphore_slim Converts lock statements to async SemaphoreSlim pattern.
                                              Returns SourceTransformResult.
               convert_method_to_indexer      Converts a single-parameter get/set method pair to an indexer.
+              convert_method_to_property     Converts a parameterless method to a get-only property and rewrites
+                                             its call sites across the solution. WRITES the changed files
+                                             (dryRun: true validates without writing).
+                                             contextSnippet/lineBefore/lineAfter to pick among same-named methods.
               convert_out_params_to_value_tuple  Converts out-parameter methods to ValueTuple returns.
                                              Returns OutParamConversionResult; pass its Changes to
                                              ApplyDiff (changesetFormat=files) to write to disk.
@@ -107,7 +111,8 @@ public static class CodeTransformCatalogues
 
             Additional parameters:
               direction: required for convert_expression_body - "ToExpression" or "ToBlock".
-              contextSnippet/lineBefore/lineAfter: for convert_expression_body disambiguation.
+              contextSnippet/lineBefore/lineAfter: for convert_expression_body and convert_method_to_property disambiguation.
+              dryRun: only for convert_method_to_property.
               lockFieldName: for make_method_thread_safe - name for the lock field (default "_lock").
             """,
         StructuredOptions = new Dictionary<string, object>
@@ -118,6 +123,7 @@ public static class CodeTransformCatalogues
                 "convert_expression_body",
                 "convert_lock_to_semaphore_slim",
                 "convert_method_to_indexer",
+                "convert_method_to_property",
                 "convert_out_params_to_value_tuple",
                 "convert_static_to_extension",
                 "convert_switch_to_expression",

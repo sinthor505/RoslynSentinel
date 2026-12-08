@@ -981,14 +981,26 @@ public class MemberEditEngine
     /// Converts a parameterless method to a get-only expression-bodied property and rewrites every M() in the
     /// solution (and cref="M()") to M. Writes nothing: <see cref="DocumentEditResult.Changes"/> holds the new text of
     /// every affected file. Anything that cannot be rewritten correctly is refused as TargetIneligible.
+    /// Several methods of that name in the file are refused as Ambiguous, with their candidates, unless
+    /// <paramref name="contextSnippet"/> (plus lineBefore/lineAfter) selects one.
     /// </summary>
-    public async Task<DocumentEditResult> ConvertMethodToPropertyAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
+    public async Task<DocumentEditResult> ConvertMethodToPropertyAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var methodNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [], "Method", methodName);
+        MethodDeclarationSyntax? methodNode = null;
+        if (root != null)
+        {
+            var sourceText = await document.GetTextAsync(cancellationToken);
+            var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+                .Where(c => c.Node is MethodDeclarationSyntax)
+                .ToList();
+            methodNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
+                (all, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(all, matches, failureMode), filePath: filePath.ToString())?.Node as MethodDeclarationSyntax;
+        }
+
         if (methodNode == null)
         {
             throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
