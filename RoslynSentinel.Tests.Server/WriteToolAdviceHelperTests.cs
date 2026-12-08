@@ -8,9 +8,9 @@ namespace RoslynSentinel.Tests.Server;
 /// escape hatch was WriteFileTool, which that run had gated off -> the advice was unfollowable.
 /// </summary>
 /// <remarks>
-/// Plain unit tests with no server bootstrap: <see cref="WriteToolAdviceHelper"/> takes its tool
-/// set as a constructor argument rather than reading static state, so each case can just pass the
-/// class list it wants.
+/// Plain unit tests with no server bootstrap: <see cref="WriteToolAdviceHelper"/> takes the
+/// callability predicate as a constructor argument, so each case can just pass the tool groups it
+/// wants. The server wiring to <see cref="ActiveToolSurface.IsCallable"/> is covered by ClaudeLeanModeTests.
 /// </remarks>
 [TestFixture]
 public class WriteToolAdviceHelperTests
@@ -18,12 +18,28 @@ public class WriteToolAdviceHelperTests
     private const string WholeFileWriteClass = "WholeFileWriteTools";
     private const string RefactoringClass = "RefactoringStructuralTools";
 
+    private static WriteToolAdviceHelper HelperFor(params string[] classes)
+    {
+        var callable = new HashSet<string>(StringComparer.Ordinal);
+        if (classes.Contains(WholeFileWriteClass))
+        {
+            callable.UnionWith(["WriteFile", "DeleteFile", "ApplyDiff", "ApplyUnifiedDiff"]);
+        }
+
+        if (classes.Contains(RefactoringClass))
+        {
+            callable.Add("Member");
+        }
+
+        return new WriteToolAdviceHelper(callable.Contains);
+    }
+
     [Test]
     public void IsExposed_UnknownToolName_ReturnsFalse()
     {
-        // A name the map doesn't cover can't be vouched for, so it must not be advertised ->
-        // even when every class this server has is active.
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass]);
+        // A name that is not an escape-hatch tool can't be vouched for, so it must not be advertised ->
+        // even on the all-exposed helper.
+        var helper = WriteToolAdviceHelper.WithAllToolsExposed();
 
         Assert.That(helper.IsExposed("SomeToolThatDoesNotExist"), Is.False);
     }
@@ -31,10 +47,10 @@ public class WriteToolAdviceHelperTests
     [Test]
     public void IsExposed_LiveFilter_FollowsRuntimeEnableAndDisable_AndAdviceDropsTheToolWhenDisabled()
     {
-        // The filter replaces the construction-time allow-list, so a runtime name switch shows in IsExposed and in
-        // the advice on the next call, with no new helper built.
+        // The predicate is read on each use, so a runtime name switch shows in IsExposed and in the advice on the
+        // next call, with no new helper built.
         var filter = new ToolSurfaceFilter(["WriteFile"], []);
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass], null, filter);
+        var helper = new WriteToolAdviceHelper(filter.IsEnabled);
 
         Assert.That(helper.IsExposed("WriteFile"), Is.True, "enabled at startup");
         Assert.That(helper.AdviseForOversizedEdit("ReplaceSnippet").ToolNames, Does.Contain("WriteFile"));
@@ -52,7 +68,7 @@ public class WriteToolAdviceHelperTests
     {
         // An oversized snippet is almost always a whole-member rewrite, so MemberTool(replace) must
         // lead - the old WriteFileTool-first order steered agents to a whole-file rewrite instead.
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass]);
+        var helper = HelperFor([WholeFileWriteClass, RefactoringClass]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
 
@@ -69,7 +85,7 @@ public class WriteToolAdviceHelperTests
     [Test]
     public void AdviseForOversizedEdit_WriteFileExposed_IsNamedLastAfterMemberAndDiff()
     {
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass]);
+        var helper = HelperFor([WholeFileWriteClass, RefactoringClass]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
         var sentence = advice.Sentence;
@@ -89,7 +105,7 @@ public class WriteToolAdviceHelperTests
     [Test]
     public void AdviseForOversizedEdit_OnlyWholeFileWriteClass_PrefersDiffAndStillPutsWriteFileLast()
     {
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass]);
+        var helper = HelperFor([WholeFileWriteClass]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
 
@@ -108,7 +124,7 @@ public class WriteToolAdviceHelperTests
     {
         // The exact run-398 gating: WholeFileWriteTools is off, so all four of WriteFileTool,
         // DeleteFileTool, ApplyDiffTool and ApplyUnifiedDiffTool are unmentionable at once.
-        var helper = new WriteToolAdviceHelper([RefactoringClass]);
+        var helper = HelperFor([RefactoringClass]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
 
@@ -122,7 +138,7 @@ public class WriteToolAdviceHelperTests
     [Test]
     public void AdviseForOversizedEdit_NoWriteToolAtAll_StillReturnsAReachableRoute()
     {
-        var helper = new WriteToolAdviceHelper([]);
+        var helper = HelperFor([]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
 
@@ -146,7 +162,7 @@ public class WriteToolAdviceHelperTests
 
         foreach (var subset in subsets)
         {
-            var helper = new WriteToolAdviceHelper(subset);
+            var helper = HelperFor(subset);
             var advice = helper.AdviseForOversizedEdit("ReplaceSnippet");
 
             foreach (var toolName in advice.ToolNames)
@@ -181,7 +197,7 @@ public class WriteToolAdviceHelperTests
     public void AdviseForOversizedEdit_SingleMemberShape_KeepsWholeMemberWordingAndNamesMember()
     {
         // One declaration per call is exactly what Member(replace) takes, so a single-member rejection keeps the original whole-member sentence.
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass]);
+        var helper = HelperFor([WholeFileWriteClass, RefactoringClass]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.SingleMember);
 
@@ -197,7 +213,7 @@ public class WriteToolAdviceHelperTests
     public void AdviseForOversizedEdit_MultipleMembersShape_SaysSeveralMembersNotWholeMember()
     {
         // addMember takes several declarations in one call; replace takes one existing member plus any declarations after it, so the advice names both.
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass]);
+        var helper = HelperFor([WholeFileWriteClass, RefactoringClass]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.MultipleMembers);
 
@@ -217,7 +233,7 @@ public class WriteToolAdviceHelperTests
     public void AdviseForOversizedEdit_FileLevelShape_SaysUsingsNotWholeMember()
     {
         // Usings and whole type declarations cannot go through Member(replace) at all, so the advice must say so.
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass, RefactoringClass]);
+        var helper = HelperFor([WholeFileWriteClass, RefactoringClass]);
 
         var advice = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.FileLevel);
 
@@ -233,7 +249,7 @@ public class WriteToolAdviceHelperTests
     public void AdviseForOversizedEdit_MemberNotExposed_MultipleMembersAndFileLevelNameNeitherMemberNorAddMember()
     {
         // The neighbouring ToolNames test checks only advice.ToolNames, not the sentence prose, so this case guards a gated tool being named in the text.
-        var helper = new WriteToolAdviceHelper([WholeFileWriteClass]);
+        var helper = HelperFor([WholeFileWriteClass]);
 
         var multiple = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.MultipleMembers);
         var fileLevel = helper.AdviseForOversizedEdit("ReplaceSnippet", RejectedContentShape.FileLevel);
@@ -262,7 +278,7 @@ public class WriteToolAdviceHelperTests
         var helpers = new[]
         {
             WriteToolAdviceHelper.WithAllToolsExposed(),
-            new WriteToolAdviceHelper([WholeFileWriteClass]),
+            HelperFor([WholeFileWriteClass]),
         };
 
         foreach (var shape in shapes)

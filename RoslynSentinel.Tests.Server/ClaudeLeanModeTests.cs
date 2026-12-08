@@ -332,8 +332,8 @@ public class ClaudeLeanModeTests
     [Test]
     public void WriteToolAdvice_UnderAllowList_NamesOnlyAllowedTools()
     {
-        var classes = ToolClassRegistry.ModeToToolClasses["claude-lean"];
-        var helper = new WriteToolAdviceHelper(classes, ToolClassRegistry.ClaudeLeanToolNames);
+        using var provider = BuildProvider(hideTools: null, "claude-lean");
+        var helper = provider.GetRequiredService<WriteToolAdviceHelper>();
 
         // WriteFile is a claude-lean core tool (WholeFileWriteTools is active and allow-listed), so advice may name it.
         Assert.That(helper.IsExposed("WriteFile"), Is.True);
@@ -350,7 +350,8 @@ public class ClaudeLeanModeTests
     [Test]
     public void WriteToolAdvice_WithoutAllowList_StillNamesWholeClass()
     {
-        var helper = new WriteToolAdviceHelper(ToolClassRegistry.ModeToToolClasses["Claude"]);
+        using var provider = BuildProvider(hideTools: null, "Claude");
+        var helper = provider.GetRequiredService<WriteToolAdviceHelper>();
 
         Assert.That(helper.IsExposed("ApplyDiff"), Is.True);
     }
@@ -359,25 +360,28 @@ public class ClaudeLeanModeTests
     public void WriteToolAdvice_HiddenMember_IsNotNamedByTheRegisteredHelper()
     {
         // Resolve the DI-registered helper so the test covers the claude-lean hideTools wiring, not a hand-built set.
-        var baseline = ResolveClaudeLeanAdviceHelper(hideTools: null);
+        using var baselineProvider = BuildProvider(hideTools: null, "claude-lean");
+        var baseline = baselineProvider.GetRequiredService<WriteToolAdviceHelper>();
         Assert.That(baseline.AdviseForOversizedEdit("ReplaceSnippet").ToolNames, Does.Contain("Member"), "baseline must name Member, or the test proves nothing");
 
-        var hidden = ResolveClaudeLeanAdviceHelper(new HashSet<string>(["Member"], StringComparer.OrdinalIgnoreCase));
+        using var hiddenProvider = BuildProvider(new HashSet<string>(["Member"], StringComparer.OrdinalIgnoreCase), "claude-lean");
+        var hidden = hiddenProvider.GetRequiredService<WriteToolAdviceHelper>();
         Assert.That(hidden.IsExposed("Member"), Is.False);
         Assert.That(hidden.AdviseForOversizedEdit("ReplaceSnippet").ToolNames, Does.Not.Contain("Member"));
     }
 
-    private static WriteToolAdviceHelper ResolveClaudeLeanAdviceHelper(IReadOnlySet<string>? hideTools)
+    // The caller owns the provider and must keep it alive while asking the advice helper: IsCallable reads the
+    // live tool surface from the container.
+    private static ServiceProvider BuildProvider(IReadOnlySet<string>? hideTools, params string[] modes)
     {
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesAdvanced();
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }, hideTools: hideTools);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: hideTools);
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
-        using var provider = services.BuildServiceProvider();
-        return provider.GetRequiredService<WriteToolAdviceHelper>();
+        return services.BuildServiceProvider();
     }
 
     // ---- non-claude-lean modes: the allow-list and write advice are per-tool too ----
@@ -398,7 +402,8 @@ public class ClaudeLeanModeTests
     {
         // WholeFileWrite is selected alongside Admin, so WriteFile is served and may be named (positive control).
         // Member lives in a class that is not selected, so the advice must not name it.
-        var helper = ResolveWriteToolAdviceHelperForModes("Admin", "WholeFileWrite");
+        using var provider = BuildProvider(hideTools: null, "Admin", "WholeFileWrite");
+        var helper = provider.GetRequiredService<WriteToolAdviceHelper>();
 
         Assert.That(helper.IsExposed("WriteFile"), Is.True, "positive control: WriteFile's class is selected");
         Assert.That(helper.IsExposed("Member"), Is.False);
@@ -409,27 +414,7 @@ public class ClaudeLeanModeTests
 
     private static ActiveToolSurface ResolveActiveToolSurfaceForModes(params string[] modes)
     {
-        var services = new ServiceCollection();
-        services.AddRoslynSentinelEnginesAdvanced();
-        var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: null);
-
-        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
-
-        using var provider = services.BuildServiceProvider();
+        using var provider = BuildProvider(hideTools: null, modes);
         return provider.GetRequiredService<ActiveToolSurface>();
-    }
-
-    private static WriteToolAdviceHelper ResolveWriteToolAdviceHelperForModes(params string[] modes)
-    {
-        var services = new ServiceCollection();
-        services.AddRoslynSentinelEnginesAdvanced();
-        var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: null);
-
-        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
-
-        using var provider = services.BuildServiceProvider();
-        return provider.GetRequiredService<WriteToolAdviceHelper>();
     }
 }

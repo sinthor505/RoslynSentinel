@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
@@ -63,8 +62,8 @@ public sealed record WriteAdvice(
     string Sentence);
 
 /// <summary>
-/// Answers "which write tool may I tell the agent to use?" from the tool set this server actually
-/// registered, and owns the phrasing that names them.
+/// Answers "which write tool may I tell the agent to use?" from what this server can currently serve,
+/// and owns the phrasing that names them.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -81,10 +80,9 @@ public sealed record WriteAdvice(
 /// and is exactly how the run-398 message came to name a tool that wasn't there.
 /// </para>
 /// <para>
-/// Granularity matters here. <see cref="ToolClassRegistry"/> resolves at <em>class</em>
-/// granularity, but advice names <em>tools</em>, and <c>WholeFileWriteTools</c> alone holds
-/// four of them -> so "is that class active?" cannot answer "may I mention ApplyUnifiedDiff?"
-/// without the tool->class map below.
+/// Whether a tool is callable is not decided here: the server passes
+/// <see cref="ActiveToolSurface.IsCallable"/>, the one callability rule, so advice follows runtime
+/// enable and disable.
 /// </para>
 /// <para>
 /// Basic-only by design. Every tool this can name lives in Basic: the gated whole-file-write
@@ -96,68 +94,33 @@ public sealed record WriteAdvice(
 /// </remarks>
 public sealed class WriteToolAdviceHelper
 {
-    /// <summary>
-    /// Tool name -> the <c>[McpServerToolType]</c> class that declares it, for every tool this
-    /// helper may name. Only escape-hatch tools need an entry; this is not a full tool census.
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> ToolToDeclaringClass =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["WriteFile"] = "WholeFileWriteTools",
-            ["DeleteFile"] = "WholeFileWriteTools",
-            ["ApplyDiff"] = "WholeFileWriteTools",
-            ["ApplyUnifiedDiff"] = "WholeFileWriteTools",
-            ["Member"] = "RefactoringStructuralTools",
-            // RenameSymbol and ExtractMethod are declared in their own classes, not RefactoringStructuralTools.
-            ["RenameSymbol"] = "RefactoringSignatureTools",
-            // ChangeSignature is declared in CoreRefactoringTools, not RefactoringStructuralTools.
-            ["ChangeSignature"] = "CoreRefactoringTools",
-            ["ExtractMethod"] = "RefactoringExtractionDocsTools",
-        };
-
-    private readonly HashSet<string> _activeToolClasses;
-    private readonly IReadOnlySet<string>? _allowedToolNames;
-    private readonly ToolSurfaceFilter? _filter;
-
-    /// <param name="activeToolClasses">
-    /// The resolved tool-class set for this server -> the same value
-    /// <see cref="ServerStartupHelpers.ResolveActiveToolClasses"/> returns, after
-    /// <c>--mode</c>/<c>--include-tools</c>/<c>--exclude-tools</c> have all been applied.
-    /// </param>
-    /// <param name="allowedToolNames">
-    /// Per-tool allow-list (exclusive claude-lean mode), or null when every tool of an active class
-    /// is exposed. A tool of an active class that is not listed is not callable, so it is not named.
-    /// </param>
-    /// <param name="filter">
-    /// The live enabled-name set. When given it replaces <paramref name="allowedToolNames"/>: a tool is exposed only while the
-    /// filter has it enabled, read on each call, so advice follows runtime enable and disable.
-    /// </param>
-    public WriteToolAdviceHelper(IEnumerable<string> activeToolClasses, IReadOnlySet<string>? allowedToolNames = null,
-        ToolSurfaceFilter? filter = null)
+    // Every tool AdviseForOversizedEdit may name; only WithAllToolsExposed reads it.
+    private static readonly IReadOnlySet<string> EscapeHatchToolNames = new HashSet<string>(StringComparer.Ordinal)
     {
-        _activeToolClasses = new HashSet<string>(activeToolClasses, StringComparer.OrdinalIgnoreCase);
-        _allowedToolNames = allowedToolNames;
-        _filter = filter;
+        "WriteFile", "DeleteFile", "ApplyDiff", "ApplyUnifiedDiff", "Member", "RenameSymbol", "ChangeSignature", "ExtractMethod",
+    };
+
+    private readonly Func<string, bool> _isCallable;
+
+    /// <param name="isCallable">
+    /// True when a tool of that name can be called now. Read on each use, never cached. The server passes
+    /// <see cref="ActiveToolSurface.IsCallable"/>.
+    /// </param>
+    public WriteToolAdviceHelper(Func<string, bool> isCallable)
+    {
+        _isCallable = isCallable;
     }
 
     /// <summary>
     /// A helper that considers every escape-hatch tool exposed. For test fixtures that construct a
     /// tool class directly and aren't exercising gating -> they get the full-surface advice, which
-    /// is what an ungated server would produce. Tests that <em>are</em> about gating should pass an
-    /// explicit class list to the constructor instead.
+    /// is what an ungated server would produce. Does not depend on any tool assembly being loaded.
+    /// Tests that <em>are</em> about gating should pass their own predicate to the constructor instead.
     /// </summary>
-    public static WriteToolAdviceHelper WithAllToolsExposed() =>
-        new(ToolToDeclaringClass.Values.Distinct(StringComparer.OrdinalIgnoreCase));
+    public static WriteToolAdviceHelper WithAllToolsExposed() => new(EscapeHatchToolNames.Contains);
 
-    /// <summary>
-    /// True when <paramref name="toolName"/> is callable on this server. Unknown tool names return
-    /// false: a name absent from <see cref="ToolToDeclaringClass"/> can't be vouched for, and the
-    /// whole point here is never to name a tool that might not be there.
-    /// </summary>
-    public bool IsExposed(string toolName) =>
-        ToolToDeclaringClass.TryGetValue(toolName, out var declaringClass) &&
-        _activeToolClasses.Contains(declaringClass) &&
-        (_filter is not null ? _filter.IsEnabled(toolName) : _allowedToolNames is null || _allowedToolNames.Contains(toolName));
+    /// <summary>True when <paramref name="toolName"/> is callable on this server right now.</summary>
+    public bool IsExposed(string toolName) => _isCallable(toolName);
 
     /// <summary>
     /// Picks the best available way to land an edit that was rejected for being too large, in
