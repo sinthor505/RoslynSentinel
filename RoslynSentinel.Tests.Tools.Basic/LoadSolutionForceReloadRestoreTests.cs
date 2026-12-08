@@ -181,6 +181,36 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(result.IsError, Is.False);
         Assert.That(restoreCalls, Is.EqualTo(0), "a solution whose projects all have a current assets file must not restore");
         Assert.That(result.SuccessData?.ToString(), Does.Not.Contain("Restored"));
+        Assert.That(result.Findings, Is.Null.Or.None.Matches<Finding>(f => f.Source == "RestoreState"), "nothing is unrestored");
+    }
+
+    [Test]
+    public async Task LoadSolution_RestoreSkippedForAlreadyAdvisedProjects_ReportsHowManyRemainUnrestored()
+    {
+        using var fixture = new TestSolutionFixture();
+        var projectCount = SolutionProjectPaths.Read(fixture.SolutionPath).Count();
+        var restoreCalls = 0;
+        Task<SolutionRestoreResult> FailingRestore(string path, TimeSpan timeout, CancellationToken token)
+        {
+            restoreCalls++;
+            return Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(2)));
+        }
+
+        using var firstManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var first = await CreateService(firstManager, FailingRestore)
+            .LoadSolution(new ToolCallReason("first load, restore runs and fails"), fixture.SolutionPath, timeoutSeconds: 120);
+        // A second workspace manager so the load is not the already-loaded no-op; the advised restore state is process-wide.
+        using var secondManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var second = await CreateService(secondManager, FailingRestore)
+            .LoadSolution(new ToolCallReason("second load, restore is skipped"), fixture.SolutionPath, timeoutSeconds: 120);
+
+        Assert.That(first.IsError, Is.False);
+        Assert.That(first.Findings, Is.Null.Or.None.Matches<Finding>(f => f.Source == "RestoreState"), "the restore ran, so nothing was skipped");
+        Assert.That(second.IsError, Is.False);
+        Assert.That(restoreCalls, Is.EqualTo(1), "an already advised unrestored state is not restored again");
+        var finding = second.Findings?.SingleOrDefault(f => f.Source == "RestoreState");
+        Assert.That(finding, Is.Not.Null);
+        Assert.That(finding!.Message, Does.StartWith($"{projectCount} "));
     }
 
     [Test]

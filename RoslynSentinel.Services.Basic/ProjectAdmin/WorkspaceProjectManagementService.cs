@@ -703,19 +703,19 @@ public class WorkspaceProjectManagementService
     // same advice. Process-wide because the workspace manager is a singleton per server process.
     private static readonly ConcurrentDictionary<string, string> AdvisedRestoreStates = new(StringComparer.OrdinalIgnoreCase);
 
-    // Restores the solution before a load and returns a fact sentence for the LoadSolution result (leading space; empty when
-    // no restore ran). forceReload always restores. Otherwise it restores only when a project of the solution is flagged
+    // Restores the solution before a load and returns whether the restore was skipped plus a fact sentence for the LoadSolution
+    // result (leading space; may be empty when skipped). forceReload always restores. Otherwise it restores only when a project of the solution is flagged
     // by AnalyzeRestoreState and not already advised about in that identical state (a restore that already ran and left
     // the project flagged would only repeat itself). Never throws except for caller cancellation: any restore problem is
     // reported and the load goes ahead.
-    private async Task<string> RestoreBeforeLoadAsync(string solutionPath, string? baseRepoDir, bool forceReload, CancellationToken cancellationToken)
+    private async Task<(bool Skipped, string Note)> RestoreBeforeLoadAsync(string solutionPath, string? baseRepoDir, bool forceReload, CancellationToken cancellationToken)
     {
         var resolved = ResolveSolutionPathForRestore(solutionPath, baseRepoDir);
         if (resolved is null)
         {
-            return forceReload
+            return (true, forceReload
                 ? " Restore before loading was skipped: the solution path did not resolve to an existing file before the load, so the load used the existing restore state."
-                : "";
+                : "");
         }
 
         int? unrestoredCount = null;
@@ -726,13 +726,13 @@ public class WorkspaceProjectManagementService
                 .ToList();
             if (unrestored.Count == 0)
             {
-                return "";
+                return (true, "");
             }
 
             unrestoredCount = unrestored.Count;
         }
 
-        return await RunRestoreAsync(resolved, "the solution", unrestoredCount, cancellationToken);
+        return (false, await RunRestoreAsync(resolved, "the solution", unrestoredCount, cancellationToken));
     }
 
     // Runs the resolved restore delegate (explicit seam, else the ambient test default, else the real restore) on one
@@ -802,6 +802,17 @@ public class WorkspaceProjectManagementService
         return $" Restored {target} first{because} (dotnet restore, {seconds} s).";
     }
 
+    // For a load whose pre-load restore was skipped: states how many projects remain unrestored. The post-load hint drops
+    // projects already advised about, so without this a repeat load would say nothing about them. Null when none are.
+    // TODO: a restore that did run (forceReload) and left already-advised projects flagged still reports no count.
+    private static IReadOnlyList<Finding>? BuildStillUnrestoredFindings(IReadOnlyList<string> projectFilePaths)
+    {
+        var count = AnalyzeRestoreState(projectFilePaths.Distinct(StringComparer.OrdinalIgnoreCase)).Count;
+        return count == 0
+            ? null
+            : [new Finding("RestoreState", $"{count} project(s) still unrestored; {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} retries the restore.")];
+    }
+
     public async Task<SentinelCallToolResult<object>> LoadSolution(ToolCallReason reason, string solutionPath, string? baseRepoDir = null,
         bool forceReload = false, int timeoutSeconds = 30, CancellationToken cancellationToken = default)
     {
@@ -838,7 +849,7 @@ public class WorkspaceProjectManagementService
             // A project added since the last load (or a fresh checkout) has no obj/project.assets.json; Build restores into a
             // throwaway path, so only an explicit restore here lets the load see it. Restore time is not part of the load
             // timeout (the restore has its own). A restore problem never blocks the load.
-            var restoreNote = await RestoreBeforeLoadAsync(solutionPath, baseRepoDir, forceReload, cancellationToken);
+            var (restoreSkipped, restoreNote) = await RestoreBeforeLoadAsync(solutionPath, baseRepoDir, forceReload, cancellationToken);
             await _workspaceManager.LoadSolutionAsync(solutionPath, baseRepoDir, timeout, cancellationToken);
             var solutionRoot = _workspaceManager.GetSolutionRoot();
             if (solutionRoot != null)
@@ -853,7 +864,8 @@ public class WorkspaceProjectManagementService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = $"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}"
+                    SuccessData = $"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}",
+                    Findings = restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null
                 };
             }
             else
