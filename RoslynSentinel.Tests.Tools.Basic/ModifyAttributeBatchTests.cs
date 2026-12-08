@@ -478,6 +478,7 @@ public class ModifyAttributeBatchTests
         var writtenAttributes = new[] { "[Serializable]", "[Obsolete(\"first\")]" }.Count(a => newContent.Contains(a));
         Assert.That(writtenAttributes, Is.EqualTo(2));
         Assert.That(result.SuccessData!.Description, Is.EqualTo("Applied 2 attribute edit(s) across 1 file(s)."));
+        Assert.That(result.SuccessData!.NoEffectEdits, Is.Null);
     }
 
     [Test]
@@ -503,6 +504,11 @@ public class ModifyAttributeBatchTests
             Assert.That(description, Does.Contain("Applied 1 of 2 attribute edit(s)"));
             Assert.That(description, Does.Contain("batchEdits[1]"));
             Assert.That(description, Does.Not.Contain("Applied 2"));
+            var noEffectEdits = result.SuccessData!.NoEffectEdits!;
+            Assert.That(noEffectEdits, Has.Count.EqualTo(1));
+            Assert.That(noEffectEdits[0].Index, Is.EqualTo(1));
+            Assert.That(noEffectEdits[0].Target, Is.EqualTo("First"));
+            Assert.That(noEffectEdits[0].ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         }
     }
 

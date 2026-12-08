@@ -557,7 +557,6 @@ public class DeclarationModifierEngine
                     continue;
                 }
                 var removeEdits = AttributeTextEditBuilder.BuildRemoveEdits(edit.Index, memberTarget2, AttrMatches, sourceText);
-                // TODO: a batch remove entry that matches no attribute is skipped without a failure; only AppliedEditIndexes shows it
                 if (removeEdits.Count > 0)
                 {
                     textEdits.AddRange(removeEdits);

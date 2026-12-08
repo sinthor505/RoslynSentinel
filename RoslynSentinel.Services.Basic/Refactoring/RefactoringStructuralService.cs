@@ -504,6 +504,15 @@ public class RefactoringStructuralService
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
             : $"Applied {appliedIndexes.Count} of {edits.Count} attribute edit(s) across {touchedFiles.Count} file(s); no effect: {string.Join(", ", noEffect)}.";
         var summary = AppliedChangeSummary.From(apply, touchedFiles, description);
+        if (noEffect.Count > 0)
+        {
+            var noEffectEdits = Enumerable.Range(0, edits.Count)
+                .Where(index => !appliedIndexes.Contains(index))
+                .Select(index => new BatchEditFailure(index, edits[index].TargetName, ToolErrorCode.NotFound,
+                    $"{edits[index].Action} '{edits[index].ExistingAttribute}' had no effect."))
+                .ToList();
+            summary = summary with { NoEffectEdits = noEffectEdits };
+        }
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, StatusMessage = description, SuccessData = summary };
     }
 

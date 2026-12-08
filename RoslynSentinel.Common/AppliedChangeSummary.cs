@@ -128,6 +128,16 @@ public record AppliedChangeSummary(
     [JsonIgnore]
     public bool ReturnDiffDeclared { get; init; } = true;
 
+    /// <summary>
+    /// Batch edits that changed nothing in an otherwise successful batch (their Index is the batchEdits position).
+    /// Null when every edit applied.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<BatchEditFailure>? NoEffectEdits
+    {
+        get; init;
+    }
+
     public string Note
     {
         get
