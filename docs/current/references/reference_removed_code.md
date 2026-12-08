@@ -32,6 +32,27 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### MultiDocumentEditResult
+- Removed: 2026-12-07
+- Was: `RoslynSentinel.Common/MultiDocumentEditResult.cs`
+- Did: a `List<DocumentEditResult>` that implemented `IOperationResult` (always Success) and serialized as a bare
+  JSON array.
+- Why removed: no production producer since InvertBooleanLogic was removed.
+- Bring back if: a tool returns one `DocumentEditResult` per changed document as its whole result.
+- Last commit containing it: 11eb87c8
+
+### ApplyDiff confirmationCode replay (ApplyDiffWithConfirmationCode)
+- Removed: 2026-12-07 (leftovers; the commented-out method itself went in ca632e11)
+- Was: `RoslynSentinel.Common/ToolEnums.cs` (commented-out `ProposedChangeAction.confirmationCode`),
+  `RoslynSentinel.Tests.Tools.Basic/ApplyDiffSizeGuardTests.cs` (commented-out replay tests and
+  `ExtractConfirmationCode`); the method was on `WorkspaceTools`
+- Did: a rejected large-shrink `files` apply cached the changeset and returned a single-use code that a second call
+  replayed to apply it.
+- Why removed: models invented codes and the path was never used correctly
+  (`docs/current/overnight-run-2026-08-30.md` section 5b).
+- Bring back if: callers need to apply a refused large rewrite without sending the content again.
+- Last commit containing it: 11eb87c8 (enum value and tests), 70f3abd6 (method)
+
 ### InvertBooleanLogic tool and the Modernize mode
 - Removed: 2026-12-07
 - Was: `RoslynSentinel.Tools.Advanced/ModernizationTools.cs`,

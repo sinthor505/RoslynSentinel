@@ -113,11 +113,10 @@ public static class ToolErrorCode
     public const string NoMatches = "NoMatches";
 
     /// <summary>
-    /// A <c>files</c>-format apply was rejected because one or more files would shrink by more
-    /// than <c>ApplyDiff</c>'s whole-file-rewrite size threshold (a common signature of the
-    /// caller submitting only a fragment as if it were the entire file). The response's
-    /// <c>message</c> carries a confirmation code the caller can replay via
-    /// <c>action: confirmationCode</c> to proceed with the same (cached) changeset.
+    /// The request was refused as sent and nothing was changed. Returned by <c>ApplyDiff</c> when a
+    /// <c>files</c>-format apply would remove more than its size threshold of a file's lines or active code
+    /// lines, and by <c>McpServerControl</c> when <c>operation: StopServer</c> lacks its
+    /// <c>confirmServerStop</c> value. There is no replay token: the message states what to send instead.
     /// </summary>
     public const string ConfirmationRequired = "ConfirmationRequired";
 

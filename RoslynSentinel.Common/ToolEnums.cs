@@ -119,17 +119,7 @@ public enum SolutionItemsKind
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ProposedChangeAction
 {
-    apply, validate,
-
-    // confirmationCode was removed from the live ApplyDiff tool -> it reliably caused model
-    // hallucination (agents fabricated a confirmationCode and called action=confirmationCode
-    // even when the real problem was unrelated; see docs/current/overnight-run-2026-08-30.md
-    // section 5b) and was never used correctly in practice. Commented out (not deleted) so the
-    // value can't appear in ApplyDiff's JSON schema at all, while keeping the old mechanism
-    // available to reintroduce later -> see the commented-out ApplyDiffWithConfirmationCode in
-    // WorkspaceTools.cs, which depends on this value and is commented out alongside it.
-    // confirmationCode
-
+    apply, validate
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

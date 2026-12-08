@@ -29,8 +29,7 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 /// WriteFileTool/DeleteFileTool) are live, separately-registered [McpServerTool] methods on a wholly
 /// different, pre-existing class (WholeFileWriteTools.cs) that this plan does not name and
 /// is out of scope to touch. DiffEngine is confirmed dead on WorkspaceTools (FindReferencesTool:
-/// only the constructor assignment, zero live-method uses - its only "use" is inside a large
-/// block-commented dead ApplyDiffWithConfirmationCode method) so it is dropped from this class
+/// only the constructor assignment, zero live-method uses) so it is dropped from this class
 /// entirely rather than carried forward unused.
 /// </summary>
 public class WorkspaceFileEditService

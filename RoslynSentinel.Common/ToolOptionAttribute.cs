@@ -51,7 +51,6 @@ public enum ToolOptionTag
     DryRun,
     ReturnDiff,
     SearchMode,
-    ConfirmationCode,
     OldContent,
     NewContent
 }

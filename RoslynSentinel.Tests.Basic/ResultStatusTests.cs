@@ -1232,27 +1232,4 @@ public class ResultStatusTests
         Assert.That(doc.RootElement.TryGetProperty("Status", out _), Is.False);
         Assert.That(doc.RootElement.TryGetProperty("IsError", out _), Is.False);
     }
-
-    [Test]
-    public void MultiDocumentEditResult_SerializesAsBareArray_IdenticalToPlainList()
-    {
-        var items = new List<DocumentEditResult>
-        {
-            new DocumentEditResult(EditOutcome.Modified, default(FilePathWrapper), "change-1", true),
-            new DocumentEditResult(EditOutcome.AlreadyInTargetState, default(FilePathWrapper), "change-2"),
-        };
-        var multi = new MultiDocumentEditResult(items);
-
-        string multiJson = JsonSerializer.Serialize(multi);
-        string listJson = JsonSerializer.Serialize(items);
-
-        using JsonDocument doc = JsonDocument.Parse(multiJson);
-        Assert.That(doc.RootElement.ValueKind, Is.EqualTo(JsonValueKind.Array));
-        Assert.That(doc.RootElement.GetArrayLength(), Is.EqualTo(2));
-        foreach (JsonElement element in doc.RootElement.EnumerateArray())
-        {
-            Assert.That(element.ValueKind, Is.EqualTo(JsonValueKind.Object));
-        }
-        Assert.That(multiJson, Is.EqualTo(listJson));
-    }
 }

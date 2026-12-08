@@ -34,7 +34,6 @@ public class OperationResultCodeSweepTests
     // Success-only IOperationResult types: they cannot fail, so they need no Code of their own (D45).
     private static readonly string[] SuccessOnlyTypes =
     {
-        "RoslynSentinel.Common.MultiDocumentEditResult",
         "RoslynSentinel.Engines.Basic.AddConstructorParameterCascadeResult",
         "RoslynSentinel.Engines.Basic.DiagnosticSummary",
     };
