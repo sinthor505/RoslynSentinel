@@ -1,6 +1,6 @@
 # Plan: put every live-model fixture in one `.Live` test project, then fix test project folders and namespaces
 
-**Status:** APPROVED 2026-12-07. D1-D4 settled; not started.
+**Status:** IN PROGRESS 2026-12-07. Step 1 done (baseline at `9cc5760a`).
 
 ## Problem
 
@@ -72,6 +72,8 @@ Run mode: Batched - three phases (A split, B renames, C namespaces), strictly se
 - Done when: the offline `Tests.ModelEval` tests have 0 failures, with counts and duration recorded.
 - Defaults: never mark a test `[Explicit]` just to turn it green without naming the dependency.
 - Effort: M
+- Done: baseline at `9cc5760a`, all 14 non-excluded projects 0 failed (13,757 tests); `Tests.ModelEval` 643
+  total, 285 passed, 0 failed, 358 skipped, 1m55s. `LongMessagePins_NeverExceedTheBaseline` no longer fails.
 
 ### Step 2 - Move shared helpers out of live fixture classes
 - Files: `Tests.ModelEval/ScenarioAgentTests.cs`, `ImplementationScenarioAgentTests.cs`,
