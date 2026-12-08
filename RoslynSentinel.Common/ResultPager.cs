@@ -35,7 +35,7 @@ namespace RoslynSentinel.Common;
 /// </para>
 /// <para>
 /// Measurement is the length of <c>ToJsonString(wireOptions)</c> of the whole envelope. Paths use wire names, dots
-/// for properties and <c>[i]</c> for array elements (<c>successData.regexResults</c>, <c>successData.sites[3].matches</c>).
+/// for properties and <c>[i]</c> for array elements (<c>successData.matches</c>, <c>successData.sites[3].matches</c>).
 /// </para>
 /// </remarks>
 public static class ResultPager
@@ -159,7 +159,7 @@ public static class ResultPager
 
     /// <summary>
     /// Selects the node an <see cref="OmittedPart.Path"/> names: property names separated by dots and <c>[i]</c> array
-    /// indexes (<c>successData.regexResults</c>, <c>successData.groups[0].items</c>). Null when any step is missing or of the
+    /// indexes (<c>successData.matches</c>, <c>successData.groups[0].items</c>). Null when any step is missing or of the
     /// wrong kind. The empty path selects <paramref name="root"/>. The same syntax <see cref="Fit(JsonNode, int, JsonSerializerOptions, string?)"/> writes.
     /// </summary>
     public static JsonNode? SelectNode(JsonNode root, string path)

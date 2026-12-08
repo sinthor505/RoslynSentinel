@@ -164,7 +164,7 @@ public class ReadNavigationRecordsObservedTests
         var result = await impl.SearchSolutionText(reason: "test observed search max results", pattern: "Needle", maxResults: 1);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((TextSearchResult)result.SuccessData!).LiteralResults.Count, Is.EqualTo(1), "Exactly one hit is returned.");
+        Assert.That(((TextSearchResult)result.SuccessData!).Matches.Count, Is.EqualTo(1), "Exactly one hit is returned.");
         Assert.That(ObservedHashIn(pwm, a), Is.EqualTo(ContentFingerprint.Compute(aText)), "A.cs holds the returned hit and must be recorded.");
         Assert.That(ObservedIn(pwm, b, out _), Is.False, "B.cs was trimmed by maxResults and must not be recorded.");
     }
@@ -201,7 +201,7 @@ public class ReadNavigationRecordsObservedTests
         var result = await impl.SearchSolutionText(reason: "test observed search several hits", pattern: "Needle");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((TextSearchResult)result.SuccessData!).LiteralResults.Count, Is.EqualTo(3));
+        Assert.That(((TextSearchResult)result.SuccessData!).Matches.Count, Is.EqualTo(3));
         Assert.That(ObservedHashIn(pwm, path), Is.EqualTo(ContentFingerprint.Compute(text)), "The final entry must be the whole-file hash.");
     }
 }

@@ -38,8 +38,8 @@ public static class SequencePager
     /// Picks the pageable sequence of <paramref name="envelope"/> (Decided 1 and 6), first match wins:
     /// <list type="number">
     /// <item><description>The <see cref="ResultRecordsAttribute"/> list on <paramref name="successDataType"/>, one list, when it
-    /// resolves to a non-empty array (an empty declared list falls through, so a regex search whose declared literal list is
-    /// empty still pages its other list).</description></item>
+    /// resolves to a non-empty array (an empty declared list falls through to the default rule, so a result's other lists
+    /// still page).</description></item>
     /// <item><description>The default rule. A bare-array <c>successData</c> is one list; a string <c>successData</c> is its lines.
     /// For an object, EMPTY arrays are ignored, then the longest string directly under <c>successData</c> is compared with the
     /// combined serialized size of the non-empty arrays: the larger wins (a tie goes to the lists). Lists: every non-empty array

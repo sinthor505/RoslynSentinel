@@ -286,30 +286,29 @@ public class BatteryTwentyTests
     }
 
     [Test]
-    public async Task SearchSolutionText_RegexLikePattern_ReturnsBothLiteralAndRegexResults()
+    public async Task SearchSolutionText_RegexLikePattern_ReturnsRegexOnlyMatches()
     {
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: @"^namespace TestProj");
 
-        Assert.That(!result.IsError, Is.True, "a pattern with regex metacharacters must still be searched literally, not just as regex");
+        Assert.That(!result.IsError, Is.True, "a pattern with regex metacharacters must be searched as a regex too");
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults, Is.Empty, "no literal substring '^namespace TestProj' (with a literal '^') exists in the source");
-        Assert.That(payload.RegexResults, Is.Not.Empty, "the same text, interpreted as a regex, should match the namespace declaration line");
+        Assert.That(payload.Matches.Select(m => m.MatchedAs), Is.EqualTo(new[] { MatchKind.Regex }));
+        Assert.That(payload.Summary.TotalCount, Is.EqualTo(1));
     }
 
     [Test]
-    public async Task SearchSolutionText_PatternMatchingBothModes_DedupesOverlapOutOfRegexResults()
+    public async Task SearchSolutionText_LineMatchedAsLiteralAndRegex_IsOneRow()
     {
         SetSource(SimpleSource, "Test.cs");
-        // "Order" contains no regex metacharacters, so every regex match is also a literal match
-        // at the same file/line/col -> regexResults should be empty and the overlap reported.
+        // "Order" contains no regex metacharacters, so the line is matched both ways at one position.
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order");
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults, Is.Not.Empty);
-        Assert.That(payload.RegexResults, Is.Empty, "a regex match at the same file/line/col as a literal match must be deduped out of regexResults");
-        Assert.That(payload.RegexOverlapCount, Is.EqualTo(payload.LiteralResults.Count), "every literal match here is also a regex match, so the overlap count should equal the literal match count");
+        Assert.That(payload.Matches.Select(m => (m.Line, m.MatchedAs)), Is.EqualTo(new[] { (1, MatchKind.Literal) }));
+        Assert.That(payload.Summary.TotalCount, Is.EqualTo(1));
+        Assert.That(payload.RegexPatternValid, Is.Null);
     }
 
     [Test]
@@ -319,7 +318,9 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere");
 
         Assert.That(result.IsError, Is.False, "zero matches is a valid empty answer, not a failure");
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        var payload = (TextSearchResult)result.SuccessData!;
+        Assert.That(payload.Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(payload.Matches, Is.Empty);
         Assert.That(result.StatusMessage, Does.Contain("No matches were found"));
         Assert.That(result.StatusMessage, Does.Contain("ProjectDoc"));
     }
@@ -339,14 +340,16 @@ public class BatteryTwentyTests
     {
         const string widgetSource = "public class WidgetHolder\n{\n    public int A() { return 1; } // Widget\n    public int B() { return 2; } // Widget\n    public int C() { return 3; } // Widget\n}\n";
         SetSource(widgetSource, "Test.cs");
-        // Literal and regex both match each line at the same column. Those regex hits are deduped out of
-        // the result lists, so they must not consume maxResults slots: 2 requested -> 2 distinct lines.
+        // Literal and regex both match each line, which is one row: 2 requested -> 2 distinct lines.
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Widget", maxResults: 2);
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Count, Is.EqualTo(2));
-        Assert.That(payload.LiteralResults.Select(r => r.Line).Distinct().Count(), Is.EqualTo(2), "maxResults must count distinct matched lines, not the literal and regex hit on the same line");
+        Assert.That(payload.Matches.Count, Is.EqualTo(2));
+        Assert.That(payload.Matches.Select(r => r.Line).Distinct().Count(), Is.EqualTo(2), "maxResults must count distinct matched lines");
+        Assert.That(payload.Summary.TotalCount, Is.GreaterThan(payload.Matches.Count));
+        Assert.That(payload.Summary.TruncatedFileCount, Is.EqualTo(0));
+        Assert.That(payload.Summary.ByFile.Sum(f => f.Count), Is.EqualTo(payload.Summary.TotalCount));
     }
 
     [Test]
@@ -361,9 +364,25 @@ public class BatteryTwentyTests
         Assert.That(!result.IsError, Is.True, "an unclosed '[' is not valid regex, but the literal substring search must still work");
         var payload = (TextSearchResult)result.SuccessData!;
         Assert.That(payload.RegexPatternValid, Is.False);
-        Assert.That(payload.RegexResults, Is.Empty);
-        Assert.That(payload.LiteralResults, Is.Not.Empty);
+        Assert.That(payload.Matches.Select(m => m.MatchedAs), Is.EqualTo(new[] { MatchKind.Literal }));
     }
+
+    [Test]
+    public async Task SearchSolutionText_WireRow_OmitsColumnAndKind()
+    {
+        SetSource(SimpleSource, "Test.cs");
+        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order");
+
+        var payload = (TextSearchResult)result.SuccessData!;
+        var wire = System.Text.Json.JsonSerializer.SerializeToNode(payload, RoslynSentinel.Common.SentinelToolFactory.WireSerializerOptions)!;
+        var row = wire["matches"]![0]!.AsObject();
+
+        Assert.That(row.ContainsKey("line"), Is.True);
+        Assert.That(row.ContainsKey("column"), Is.False);
+        Assert.That(row.ContainsKey("matchedAs"), Is.False);
+        Assert.That(wire.AsObject().ContainsKey("regexPatternValid"), Is.False, "sent only when the pattern does not compile");
+    }
+
 
 
     // --- Search declaration-kind modes ---
@@ -599,7 +618,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        var match = payload.LiteralResults.Single();
+        var match = payload.Matches.Single();
         Assert.That(match.EnclosingMember, Is.EqualTo("Add"));
     }
 
@@ -621,7 +640,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        var match = payload.LiteralResults.Single();
+        var match = payload.Matches.Single();
         Assert.That(match.EnclosingMember, Is.Null);
     }
 
@@ -639,7 +658,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        var matchedFiles = payload.LiteralResults.Select(m => m.FilePath.Absolute).Distinct().ToList();
+        var matchedFiles = payload.Matches.Select(m => m.FilePath.Absolute).Distinct().ToList();
         Assert.That(matchedFiles, Has.Count.EqualTo(2), "both alternatives in the brace group should match");
     }
 
@@ -656,7 +675,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Select(m => m.FilePath.Absolute).Distinct().Count(), Is.EqualTo(2));
+        Assert.That(payload.Matches.Select(m => m.FilePath.Absolute).Distinct().Count(), Is.EqualTo(2));
     }
 
 
@@ -687,7 +706,7 @@ public class BatteryTwentyTests
             fileGlob: "NoSuchFile*.cs");
 
         Assert.That(result.IsError, Is.False, "a glob matching zero files is an empty answer, not a failure");
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
         Assert.That(result.StatusMessage, Does.Contain("NoSuchFile*.cs"));
         Assert.That(result.StatusMessage, Does.Contain("Test.cs"), "should name a real file as an example");
         Assert.That(result.StatusMessage, Does.Not.Contain("adjusting the search pattern"),
@@ -725,7 +744,7 @@ public class BatteryTwentyTests
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Select(m => m.FilePath.Absolute).Distinct().Count(), Is.EqualTo(expectedFiles));
+        Assert.That(payload.Matches.Select(m => m.FilePath.Absolute).Distinct().Count(), Is.EqualTo(expectedFiles));
     }
 
 
@@ -740,7 +759,7 @@ public class BatteryTwentyTests
             fileGlob: "NoSuchProj/*.cs");
 
         Assert.That(result.IsError, Is.False, "a glob matching zero files is an empty answer, not a failure");
-        Assert.That(result.TotalRecords, Is.EqualTo(0));
+        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
         Assert.That(result.StatusMessage, Does.Contain("NoSuchProj/*.cs"));
         Assert.That(result.StatusMessage, Does.Contain("ProjA/Order.cs"));
         Assert.That(result.StatusMessage, Does.Not.Contain("GlobRootTest"),
@@ -763,15 +782,14 @@ public class BatteryTwentyTests
 
         var firstPayload = (TextSearchResult)firstRun.SuccessData!;
         var secondPayload = (TextSearchResult)secondRun.SuccessData!;
-        var firstOrder = firstPayload.LiteralResults.Select(m => m.FilePath.Absolute).ToList();
-        var secondOrder = secondPayload.LiteralResults.Select(m => m.FilePath.Absolute).ToList();
+        var firstOrder = firstPayload.Matches.Select(m => m.FilePath.Absolute).ToList();
+        var secondOrder = secondPayload.Matches.Select(m => m.FilePath.Absolute).ToList();
 
         Assert.That(firstOrder, Is.EqualTo(secondOrder), "identical repeated searches must return matches in the same order");
         Assert.That(firstOrder, Is.Ordered, "results should be sorted deterministically (by file path)");
     }
 
     // Six lines: a.b matches literally on lines 2, 4, 6 and only as a regex ("a" any char "b") on lines 3, 5.
-    // Each literal line is also a regex hit at the same column, so there are 3 regex/literal overlaps.
     private const string CapMixedSource = "namespace TestProj;\n// a.b\n// axb\n// a.b\n// axb\n// a.b\n";
 
     [Test]
@@ -784,9 +802,8 @@ public class BatteryTwentyTests
 
         Assert.That(result.IsError, Is.False);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Count, Is.EqualTo(3));
-        Assert.That(result.TotalRecords, Is.EqualTo(3));
-        Assert.That(result.HasMoreData, Is.False, "all three matches were returned");
+        Assert.That(payload.Matches.Count, Is.EqualTo(3));
+        Assert.That(payload.Summary.TotalCount, Is.EqualTo(3), "all three matches were returned");
         Assert.That(result.WarningDetails, Is.Null, "nothing was cut, so there is nothing to warn about");
         Assert.That(result.StatusMessage, Does.Contain("3 matches across 1 file"));
     }
@@ -801,11 +818,11 @@ public class BatteryTwentyTests
 
         Assert.That(result.IsError, Is.False);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Select(r => r.Line), Is.EqualTo(new[] { 2, 3, 4 }), "the first three matches by line are kept");
-        Assert.That(result.TotalRecords, Is.EqualTo(5), "totalRecords is the true match count, not the capped count");
-        Assert.That(result.HasMoreData, Is.True);
-        Assert.That(result.WarningDetails, Does.Contain("5 matches found, returning the first 3"));
-        Assert.That(result.StatusMessage, Does.Contain("3 of 5 matches"), "the status message must not present the capped count as the total");
+        Assert.That(payload.Matches.Select(r => r.Line), Is.EqualTo(new[] { 2, 3, 4 }), "the first three matches by line are kept");
+        Assert.That(payload.Summary.TotalCount, Is.EqualTo(5), "the summary holds the true match count, not the capped count");
+        Assert.That(payload.Summary.TruncatedFileCount, Is.EqualTo(0));
+        Assert.That(payload.Summary.ByFile.Sum(f => f.Count), Is.EqualTo(5));
+        Assert.That(result.WarningDetails, Is.Not.Null);
     }
 
     [Test]
@@ -823,9 +840,9 @@ public class BatteryTwentyTests
             var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 5);
 
             var payload = (TextSearchResult)result.SuccessData!;
-            Assert.That(payload.LiteralResults.Select(r => Path.GetFileName(r.FilePath.Absolute)), Is.EqualTo(expectedFiles), $"run {run}: the cap must keep the first five matches by path");
-            Assert.That(result.TotalRecords, Is.EqualTo(40), $"run {run}");
-            Assert.That(result.HasMoreData, Is.True, $"run {run}");
+            Assert.That(payload.Matches.Select(r => Path.GetFileName(r.FilePath.Absolute)), Is.EqualTo(expectedFiles), $"run {run}: the cap must keep the first five matches by path");
+            Assert.That(payload.Summary.TotalCount, Is.EqualTo(40), $"run {run}");
+            Assert.That(payload.Summary.FileCount, Is.EqualTo(40), $"run {run}: the summary counts files the cap cut");
         }
     }
 
@@ -839,27 +856,22 @@ public class BatteryTwentyTests
 
         Assert.That(result.IsError, Is.False);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Count + payload.RegexResults.Count, Is.EqualTo(3), "literal and regex rows together must not exceed maxResults");
-        Assert.That(payload.LiteralResults.Select(r => r.Line), Is.EqualTo(new[] { 2, 4 }));
-        Assert.That(payload.RegexResults.Select(r => r.Line), Is.EqualTo(new[] { 3 }));
-        Assert.That(result.TotalRecords, Is.EqualTo(5), "3 literal rows + 2 regex-only rows");
-        Assert.That(result.HasMoreData, Is.True);
-        Assert.That(result.WarningDetails, Does.Contain("5 matches found, returning the first 3"));
+        Assert.That(payload.Matches.Select(r => (r.Line, r.MatchedAs)), Is.EqualTo(new[] { (2, MatchKind.Literal), (3, MatchKind.Regex), (4, MatchKind.Literal) }));
+        Assert.That(payload.Summary.TotalCount, Is.EqualTo(5));
+        Assert.That(result.WarningDetails, Is.Not.Null);
     }
 
     [Test]
-    [Description("blocking_error_search_text_cap_reports_no_more_data_and_returns_varying_rows.md: regexOverlapCount counts real overlaps, not regex rows the cap cut.")]
-    public async Task SearchSolutionText_RegexOverlapCount_IsComputedBeforeTheCap()
+    public async Task SearchSolutionText_LineMatchedSeveralTimes_IsOneRowAndCountsOnce()
     {
-        SetSource(CapMixedSource, "Test.cs");
+        // Line 2 holds two literal matches; line 3 holds a regex match before its literal match.
+        SetSource("namespace TestProj;\n// a.b a.b\n// axb a.b\n", "Test.cs");
 
-        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "a.b", maxResults: 2);
+        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "a.b");
 
-        Assert.That(result.IsError, Is.False);
         var payload = (TextSearchResult)result.SuccessData!;
-        Assert.That(payload.LiteralResults.Count + payload.RegexResults.Count, Is.EqualTo(2));
-        Assert.That(payload.RegexOverlapCount, Is.EqualTo(3), "lines 2, 4 and 6 are literal and regex hits at one column; the regex-only rows cut by the cap are not overlaps");
-        Assert.That(result.TotalRecords, Is.EqualTo(5));
+        Assert.That(payload.Matches.Select(r => r.Line), Is.EqualTo(new[] { 2, 3 }));
+        Assert.That(payload.Summary.TotalCount, Is.EqualTo(2));
     }
 
     // --- LoadSolutionTool ---

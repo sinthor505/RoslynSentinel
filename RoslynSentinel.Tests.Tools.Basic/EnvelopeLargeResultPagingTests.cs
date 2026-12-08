@@ -176,7 +176,7 @@ public class EnvelopeLargeResultPagingTests
 
         var page = PageOf(await PageAsync(resultId, path: null));
 
-        Assert.That(page.Path, Is.EqualTo("successData.regexResults"));
+        Assert.That(page.Path, Is.EqualTo("successData.matches"));
         Assert.That(page.Total, Is.EqualTo(300));
     }
 
@@ -205,13 +205,13 @@ public class EnvelopeLargeResultPagingTests
     {
         var (resultId, _) = await StoreGoldenAsync("search_300_hits.json", 20_000);
 
-        foreach (string path in new[] { "successData", "successData.regexPatternValid" })
+        foreach (string path in new[] { "successData", "successData.summary" })
         {
             var result = await PageAsync(resultId, path);
 
             Assert.That(result.IsError, Is.True, path);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), path);
-            Assert.That(result.ErrorData.Message, Does.Contain("successData.regexResults"), path);
+            Assert.That(result.ErrorData.Message, Does.Contain("successData.matches"), path);
         }
     }
 
@@ -220,7 +220,7 @@ public class EnvelopeLargeResultPagingTests
     {
         var (resultId, _) = await StoreGoldenAsync("search_300_hits.json", 20_000);
 
-        var first = await PageAsync(resultId, "successData.regexResults", limit: 1000);
+        var first = await PageAsync(resultId, "successData.matches", limit: 1000);
         var page = PageOf(first);
 
         Assert.That(page.Returned, Is.InRange(1, 299));
@@ -229,7 +229,7 @@ public class EnvelopeLargeResultPagingTests
         Assert.That(first.WarningDetails, Does.Contain("Page shrunk"));
         Assert.That(WireLength(first), Is.LessThanOrEqualTo(PageBudget));
 
-        var rest = await PageToEndAsync(resultId, "successData.regexResults", startOffset: page.NextOffset!.Value);
+        var rest = await PageToEndAsync(resultId, "successData.matches", startOffset: page.NextOffset!.Value);
         Assert.That(page.Returned + rest.Sum(p => p.Returned), Is.EqualTo(300), "no element is lost or repeated across the shrink");
     }
 
@@ -271,7 +271,7 @@ public class EnvelopeLargeResultPagingTests
 
         foreach (int offset in new[] { 0, 60, 120 })
         {
-            var result = await PageAsync(resultId, "successData.regexResults", offset, limit: 1000);
+            var result = await PageAsync(resultId, "successData.matches", offset, limit: 1000);
             string expected = JsonSerializer.Serialize(result, Wire.GetTypeInfo(typeof(object)));
 
             object? marshalled = await marshaller.MarshalAsync("GetLargeResult", AnyMethod, result, typeof(object), Wire, CancellationToken.None);

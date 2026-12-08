@@ -175,6 +175,29 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     }
 
     [Test]
+    public async Task TextSearch_SummaryOnEveryPage()
+    {
+        var matches = Enumerable.Range(0, RecordCount())
+            .Select(i => new RoslynSentinel.Common.Data.TextSearchMatch(
+                new RoslynSentinel.Common.Paths.FilePathWrapper(Path.Combine(_tempDir, $"File{i % 3}.cs"), _tempDir), i + 1, 1, Record("m", i), MatchKind.Literal))
+            .ToList();
+        var payload = new RoslynSentinel.Common.Data.TextSearchResult(SummarizeListResult.Build(matches, m => m.FilePath.Absolute), matches, RegexPatternValid: null);
+        JsonNode fullSummary = JsonSerializer.SerializeToNode(payload.Summary, Wire)!;
+
+        var (resultId, first) = await MarshalAsync(new SentinelCallToolResult<object> { IsError = false, SuccessData = payload });
+        var second = PageOf(await PageAsync(resultId, first["largeResult"]!["nextOffset"]!.GetValue<int>()));
+
+        JsonNode firstData = first["successData"]!;
+        JsonNode secondData = second.Envelope!["successData"]!;
+        Assert.That(JsonNode.DeepEquals(firstData["summary"], fullSummary), Is.True, "page 1 holds the full summary");
+        Assert.That(JsonNode.DeepEquals(secondData["summary"], fullSummary), Is.True, "page 2 holds the full summary");
+        Assert.That(second.Total, Is.EqualTo(matches.Count), "only the matches are sequence units");
+        Assert.That(second.Returned, Is.InRange(1, matches.Count - 1));
+        Assert.That(secondData["matches"]!.AsArray(), Has.Count.EqualTo(second.Returned));
+        Assert.That(secondData["matches"]![0]!["line"]!.GetValue<int>(), Is.EqualTo(firstData["matches"]!.AsArray().Count + 1), "page 2 continues where page 1 ended");
+    }
+
+    [Test]
     public async Task Lines_ChainedToTheEnd_ConcatenateToTheOriginalText()
     {
         string text = string.Concat(Enumerable.Range(0, LineCount()).Select(i => Line(i)));

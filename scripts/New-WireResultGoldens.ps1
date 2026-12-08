@@ -76,21 +76,18 @@ for ($i = 1; $i -le 300; $i++) {
     $hits.Add([ordered]@{
         filePath = ('RoslynSentinel.Common/Area{0:D2}/Type{1:D3}.cs' -f ($i % 17), $i)
         line = 20 + ($i * 3)
-        column = 13 + ($i % 20)
         preview = "var result$i = await _service.ExecuteAsync(request$i, cancellationToken).ConfigureAwait(false);"
-        matchedAs = 'Regex'
         enclosingMember = "Execute$i"
     })
 }
 $e = New-Envelope 'Search' ([ordered]@{ mode = 'text'; query = 'ExecuteAsync'; reason = 'find callers of ExecuteAsync' }) $false
-$e.successData = [ordered]@{ literalResults = @(); regexResults = $hits; regexOverlapCount = 0; regexPatternValid = $true }
+$summary = [ordered]@{ totalCount = 300; fileCount = 300; byFile = @([ordered]@{ filePath = 'RoslynSentinel.Common/Area01/Type001.cs'; count = 1 }); truncatedFileCount = 299 }
+$e.successData = [ordered]@{ summary = $summary; matches = $hits }
 $e.findings = @()
-$e.totalRecords = 300
 $e.hasMoreData = $false
 $e.workspaceVersion = 7
 $e.warningDetails = '300 matches found - returning first (300) matches scanned.'
 $e.statusMessage = '300 matches across 300 files.'
-$e.listSummary = [ordered]@{ totalCount = 300; fileCount = 300; byFile = @([ordered]@{ filePath = 'RoslynSentinel.Common/Area01/Type001.cs'; count = 1 }); truncatedFileCount = 299 }
 Write-Golden 'search_300_hits.json' $e
 
 # ---- 3. Git diff, about 44 KB ----

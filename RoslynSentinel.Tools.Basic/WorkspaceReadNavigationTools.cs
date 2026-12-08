@@ -68,7 +68,7 @@ public class WorkspaceReadNavigationTools
     // and registering this class beside WorkspaceTools must not add a tool to the Workspace/Claude surfaces.
     [Produces(DataTag.Report)]
     [Produces(DataTag.FileList)]
-    [Description("Searches source files in the loaded solution for a pattern, evaluated both as a literal substring and (if it compiles) as a regex in one pass. Returns literalResults (all literal-substring matches) and regexResults (additional regex-only matches), plus regexOverlapCount and regexPatternValid. Each match has file, line, column, a preview, and the enclosing member name. For a known symbol name, Search(mode: symbol) is more precise. If you don't know the exact name, call ListAll first.")]
+    [Description("Searches source files in the loaded solution for a pattern, evaluated both as a literal substring and (if it compiles) as a regex in one pass. Returns summary (counts of all matching lines, in total and per file) and matches (one row per matching line, capped at maxResults); regexPatternValid is present, as false, only when the pattern does not compile as a regex. Each match has file, line, a preview, and the enclosing member name. For a known symbol name, Search(mode: symbol) is more precise. If you don't know the exact name, call ListAll first.")]
     public Task<SentinelCallToolResult<object>> SearchSolutionTextTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Text to search for, matched both as a literal substring and as a regex.")]

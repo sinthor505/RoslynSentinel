@@ -1212,37 +1212,19 @@ public class WorkspaceReadNavigationService
 
             // Every visible document was scanned, so `hits` is the complete match set. A ConcurrentBag has no
             // defined enumeration order, so order it by path, line and column (literal before regex at one
-            // position), collapse exact duplicates (one file reached through several projects) and drop regex
-            // hits that repeat a literal hit; only then apply the single maxResults cap shared by literal and
-            // regex rows. The kept rows therefore never depend on how the parallel scan was scheduled.
+            // position) and keep the first hit of each line, which also collapses one file reached through several
+            // projects; only then apply the maxResults cap. The kept rows therefore never depend on how the
+            // parallel scan was scheduled.
             var orderedHits = hits
                 .OrderBy(h => h.FilePath.Absolute, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(h => h.Line).ThenBy(h => h.Column).ThenBy(h => h.Kind)
-                .DistinctBy(h => (h.FilePath.Absolute.ToUpperInvariant(), h.Line, h.Column, h.Kind))
-                .ToList();
-            var uniqueHits = new List<(Document Document, FilePathWrapper FilePath, int Line, int Column, MatchKind Kind)>(orderedHits.Count);
-            // Counted before the cap, so it is the number of real regex/literal overlaps and never includes rows the cap cut.
-            int regexOverlapCount = 0;
-            foreach (var hit in orderedHits)
-            {
-                if (uniqueHits.Count > 0)
-                {
-                    var previous = uniqueHits[^1];
-                    if (previous.Line == hit.Line && previous.Column == hit.Column
-                        && string.Equals(previous.FilePath.Absolute, hit.FilePath.Absolute, StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Hits are distinct, so a repeat at the same position is a regex hit behind its literal hit.
-                        regexOverlapCount++;
-                        continue;
-                    }
-                }
+                .ThenBy(h => h.Line).ThenBy(h => h.Column).ThenBy(h => h.Kind);
+            var uniqueHits = orderedHits.DistinctBy(h => (h.FilePath.Absolute.ToUpperInvariant(), h.Line)).ToList();
 
-                uniqueHits.Add(hit);
-            }
-
-            int totalMatchCount = uniqueHits.Count;
-            var literalResults = new List<TextSearchMatch>();
-            var regexResults = new List<TextSearchMatch>();
+            // Counted before the cap: the summary covers every matching line.
+            var matchSummary = SummarizeListResult.Build(uniqueHits, h => h.FilePath.Absolute);
+            int totalMatchCount = matchSummary.TotalCount;
+            var matches = new List<TextSearchMatch>();
+            bool? reportedRegexValidity = regexPatternValid ? null : false;
             // Previews, context lines and enclosing members are built for the kept rows only. The kept hits are in
             // path order, so one document's text and syntax root are held at a time.
             DocumentId? renderedDocumentId = null;
@@ -1280,10 +1262,10 @@ public class WorkspaceReadNavigationService
                 }
 
                 var match = new TextSearchMatch(hit.FilePath.Absolute, hit.Line, hit.Column, preview, hit.Kind, enclosingMember, ContextOf(renderedLines, lineIndex, before: true), ContextOf(renderedLines, lineIndex, before: false));
-                (hit.Kind == MatchKind.Literal ? literalResults : regexResults).Add(match);
+                matches.Add(match);
             }
 
-            int returnedMatchCount = literalResults.Count + regexResults.Count;
+            int returnedMatchCount = matches.Count;
             var hiddenHint = hiddenCounts.IsEmpty
                 ? string.Empty
                 : BuildHiddenTestMatchHint(hiddenCounts, hasVisibleHits: totalMatchCount > 0);
@@ -1349,7 +1331,7 @@ public class WorkspaceReadNavigationService
                     warnings.Add(recoveryHint);
                 }
                 var justTripped = _workspaceManager.RecordSearchOutcome(0);
-                var emptyResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(literalResults, regexResults, regexOverlapCount, regexPatternValid), TotalRecords = 0, StatusMessage = string.Join(" ", warnings) };
+                var emptyResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(matchSummary, matches, reportedRegexValidity), StatusMessage = string.Join(" ", warnings) };
                 return emptyResult with { IsError = false, WarningDetails = null, Findings = [.. (justTripped ? new[] { new Finding("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning) } : Array.Empty<Finding>()), .. NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!))] };
             }
             else if (totalMatchCount > returnedMatchCount)
@@ -1360,14 +1342,12 @@ public class WorkspaceReadNavigationService
             _workspaceManager.RecordSearchOutcome(totalMatchCount);
 
             string? warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;
-            var payload = new TextSearchResult(literalResults, regexResults, regexOverlapCount, regexPatternValid);
-            var allMatches = literalResults.Concat(regexResults).ToList();
-            var matchSummary = SummarizeListResult.Build(allMatches, m => m.FilePath.Absolute);
-            // ListSummary and its message describe the returned rows; when the cap cut some, say returned of total rather than present the capped count as the total.
+            var payload = new TextSearchResult(matchSummary, matches, reportedRegexValidity);
+            // The message is built from the same summary, so its counts cover all matches and all matching files; when the cap cut rows it says returned of total.
             var summaryMessage = totalMatchCount > returnedMatchCount
                 ? $"{returnedMatchCount} of {totalMatchCount} matches returned across {matchSummary.FileCount} file{(matchSummary.FileCount == 1 ? "" : "s")}."
                 : matchSummary.ToSummaryMessage("match");
-            var searchResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = payload, TotalRecords = totalMatchCount, HasMoreData = totalMatchCount > returnedMatchCount, StatusMessage = summaryMessage + (hiddenHint.Length > 0 ? " " + hiddenHint : string.Empty), ListSummary = matchSummary };
+            var searchResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = payload, StatusMessage = summaryMessage + (hiddenHint.Length > 0 ? " " + hiddenHint : string.Empty) };
             return searchResult with { WarningDetails = warning };
         }
         catch (Exception ex)

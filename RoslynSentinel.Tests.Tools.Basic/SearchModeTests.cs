@@ -133,7 +133,7 @@ public class SearchModeTests
             contextLines: 2);
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var hit = ((TextSearchResult)result.SuccessData!).LiteralResults
+        var hit = ((TextSearchResult)result.SuccessData!).Matches
             .Single(m => m.Preview.Contains("public class MarkedProbe"));
         Assert.That(hit.ContextBefore, Is.EqualTo(new[]
         {
@@ -158,7 +158,7 @@ public class SearchModeTests
             query: "public class MarkedProbe");
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var hit = ((TextSearchResult)result.SuccessData!).LiteralResults
+        var hit = ((TextSearchResult)result.SuccessData!).Matches
             .Single(m => m.Preview.Contains("public class MarkedProbe"));
         Assert.That(hit.ContextBefore, Is.Null, "Without contextLines the match must carry no ContextBefore.");
         Assert.That(hit.ContextAfter, Is.Null, "Without contextLines the match must carry no ContextAfter.");
@@ -176,7 +176,7 @@ public class SearchModeTests
             contextLines: 50);
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var hit = ((TextSearchResult)result.SuccessData!).LiteralResults
+        var hit = ((TextSearchResult)result.SuccessData!).Matches
             .Single(m => m.Preview.Contains("probe.Target"));
         Assert.That(hit.ContextBefore, Has.Count.EqualTo(10), "contextLines above 10 must be clamped to 10 before the hit.");
         Assert.That(hit.ContextAfter, Has.Count.EqualTo(10), "contextLines above 10 must be clamped to 10 after the hit.");
@@ -744,7 +744,7 @@ public class SearchModeTests
             fileGlob: "");
 
         Assert.That(result.IsError, Is.Not.True, "Default or blank values of mode-irrelevant parameters must not be rejected.");
-        Assert.That(((TextSearchResult)result.SuccessData!).LiteralResults, Is.Not.Empty, "The accepted call must have searched the solution.");
+        Assert.That(((TextSearchResult)result.SuccessData!).Matches, Is.Not.Empty, "The accepted call must have searched the solution.");
     }
 
     [Test]
@@ -776,6 +776,6 @@ public class SearchModeTests
             contextLines: 1);
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(((TextSearchResult)result.SuccessData!).LiteralResults, Is.Not.Empty, "The fileGlob must match documents of the solution.");
+        Assert.That(((TextSearchResult)result.SuccessData!).Matches, Is.Not.Empty, "The fileGlob must match documents of the solution.");
     }
 }

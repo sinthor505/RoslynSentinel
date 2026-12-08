@@ -86,10 +86,8 @@ public class ResultPagerTests
 
     public sealed class SearchProbeData
     {
-        public List<string> LiteralResults { get; set; } = [];
-
         [ResultRecords]
-        public List<string> RegexResults { get; set; } = [];
+        public List<string> Matches { get; set; } = [];
 
         public bool RegexPatternValid { get; set; }
     }
@@ -129,12 +127,12 @@ public class ResultPagerTests
         var (inline, omitted) = ResultPager.Fit(original, budget, Wire, successDataType: null);
 
         Assert.That(Len(inline), Is.LessThanOrEqualTo(budget));
-        var part = Part(omitted, "successData.regexResults");
+        var part = Part(omitted, "successData.matches");
         Assert.That(omitted, Has.Count.EqualTo(1));
         Assert.That((part.Total, part.Unit, part.Inferred), Is.EqualTo((300, "items", true)));
         Assert.That(part.Returned, Is.InRange(1, 299));
-        Assert.That(inline["successData"]!["regexResults"]!.AsArray(), Has.Count.EqualTo(part.Returned));
-        Assert.That(inline["successData"]!["literalResults"]!.AsArray(), Is.Empty, "an empty array is not a cut");
+        Assert.That(inline["successData"]!["matches"]!.AsArray(), Has.Count.EqualTo(part.Returned));
+        Assert.That(JsonNode.DeepEquals(inline["successData"]!["summary"], original["successData"]!["summary"]), Is.True, "the summary is never cut");
         AssertPinnedKeysSurvive(original, inline);
     }
 
@@ -147,7 +145,7 @@ public class ResultPagerTests
         var (inline, omitted) = ResultPager.Fit(original, budget, Wire, typeof(SearchProbeData));
 
         Assert.That(Len(inline), Is.LessThanOrEqualTo(budget));
-        var part = Part(omitted, "successData.regexResults");
+        var part = Part(omitted, "successData.matches");
         Assert.That(part.Inferred, Is.False);
         Assert.That((part.Total, part.Unit), Is.EqualTo((300, "items")));
         AssertPinnedKeysSurvive(original, inline);
@@ -415,17 +413,17 @@ public class ResultPagerTests
         string? first = ResultPager.ResolveRecordsPath(typeof(SearchProbeData), Wire);
         string? second = ResultPager.ResolveRecordsPath(typeof(SearchProbeData), Wire);
 
-        Assert.That(first, Is.EqualTo("successData.regexResults"));
+        Assert.That(first, Is.EqualTo("successData.matches"));
         Assert.That(second, Is.EqualTo(first), "cached per type");
         Assert.That(ResultPager.ResolveRecordsPath(null, Wire), Is.Null);
         Assert.That(ResultPager.ResolveRecordsPath(typeof(string), Wire), Is.Null);
     }
 
     [Test]
-    public void ResolveRecordsPath_TextSearchResult_DeclaresNoSingleList()
+    public void ResolveRecordsPath_TextSearchResult_DeclaresTheMatchesList()
     {
         string? recordsPath = ResultPager.ResolveRecordsPath(typeof(TextSearchResult), Wire);
 
-        Assert.That(recordsPath, Is.Null);
+        Assert.That(recordsPath, Is.EqualTo("successData.matches"));
     }
 }

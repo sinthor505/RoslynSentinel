@@ -78,13 +78,13 @@ public sealed class LargeResultMissTests
     {
         var resultId = await StoreGoldenAsync();
 
-        var result = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, path: "successData.regexResult");
+        var result = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, path: "successData.matche");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
         var message = result.ErrorData.Message;
-        Assert.That(message, Does.Contain("Path 'successData.regexResult' was not found in the stored result"));
-        Assert.That(message, Does.Contain($"Did you mean 'successData.regexResults'? Retry with {LargeResultHints.FetchCall(resultId, offset: null, path: "successData.regexResults")}."));
+        Assert.That(message, Does.Contain("Path 'successData.matche' was not found in the stored result"));
+        Assert.That(message, Does.Contain($"Did you mean 'successData.matches'? Retry with {LargeResultHints.FetchCall(resultId, offset: null, path: "successData.matches")}."));
         Assert.That(message, Does.Contain("Pageable paths: "));
         Assert.That(message, Does.Not.Contain(_tempDir), "No internal path leaks.");
         AssertFactsAndOptionsOnly(message);
