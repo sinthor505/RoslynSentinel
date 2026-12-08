@@ -92,16 +92,14 @@
     rename wins; a loser deletes its own copy), `git worktree remove --force` + `git worktree prune`.
     A failed build falls back to the newest 'complete' build with a loud warning in launch.log and
     launch-startup.log (and one line on stderr); every launch also writes instances\<id>\launch-outcome.json
-    (buildFailed=true when this fallback ran). Then it sweeps and starts
+    (buildFailed=true when this fallback ran). Then it starts the sweep in the background and
     builds\<sha8>\Advanced\RoslynSentinel.Server.Advanced.exe with --working-dir=<root>\instances\<id>;
     ROSLYNSENTINEL_INSTANCE_ID=<id> is exported to the server process (Build's throwaway output dir).
     No copy per instance, no lock: concurrent windows on one commit produce ONE builds\<sha8>.
 
-    Sweep (same single minimum age for everything, see $minimumAgeForSweep): instances\<id> whose
-    process is gone (matched on --working-dir in the Win32_Process command line, because the exe is
-    shared); builds\<sha8> with no process whose ExecutablePath is under it (never the build in use or the
-    newest 'complete' one); abandoned builds\<sha8>.<token> and wt\* leftovers; and the dev repo's
-    .roslynsentinel\build\<id> for dead instance ids.
+    Sweep: roslynsentinel-mcp-sweep.ps1, started detached so its deletes do not delay the server's first
+    answer (what it removes and keeps is described there; one minimum age for everything, see
+    $minimumAgeForSweep). The legacy layout still sweeps before its build.
 
     Exit code 97 means "prod layout could not be set up, no server was started" (the shim falls back to
     the legacy launcher on it); any other code is the server's own.
@@ -224,9 +222,6 @@ if ($prodMode) {
     $buildsRoot = Join-Path $prodRoot 'builds'
     $wtRoot = Join-Path $prodRoot 'wt'
     $instancesDirRoot = Join-Path $prodRoot 'instances'
-    # Where the sweep saves each stale instance's server-telemetry_*.json before deleting the folder. A SIBLING of
-    # instances\ (not under it) and created lazily by Save-StaleInstanceTelemetry, so no sweep loop enumerates it.
-    $telemetryRoot = Join-Path $prodRoot 'telemetry'
     # Per-tab durable state folders (one per Claude Code tab, see the owner probe). Created lazily, swept after 7 days.
     $tabStateRoot = Join-Path $prodRoot 'tabstate'
     try {
@@ -370,7 +365,7 @@ Write-StartupLog "Instance ID '$instanceId' derived OK -> per-instance log is $l
 # Records which Claude Code tab spawned this server. The owning claude.exe (PID + creation time) is the
 # key of the durable per-tab state folder ($tabStateDir, passed to the server as --tab-state-dir). Each
 # VS Code tab runs its own claude.exe, unlike %VSCODE_PID% (see .DESCRIPTION). No claude.exe ancestor
-# leaves $tabKey null and no flag is passed. $procById (the process table) is also used by the tabstate sweep.
+# leaves $tabKey null and no flag is passed. $procById (the process table) is also used by the legacy tabstate sweep.
 # Best-effort: any failure is logged and ignored so it can never block a launch.
 $tabKey = $null
 $procById = $null
@@ -423,60 +418,6 @@ if ($env:ROSLYNSENTINEL_SWEEP_MIN_AGE_SECONDS -match '^\d+$') {
 }
 #endregion
 
-# Removes tabstate\<repoHash>-claude-<pid>-<stamp> folders whose LastWriteTime is older than 7 days and whose
-# owning claude.exe (same PID and creation time, from the owner probe's $procById) is no longer running. The
-# 7 days let a resumed tab seed from a closed tab's folder. Skipped when the probe did not run or found nothing.
-# Never throws: a sweep failure must not stop the server from starting.
-function Invoke-TabStateSweep {
-    param([string]$TabStateRoot)
-
-    try {
-        if (-not (Test-Path -LiteralPath $TabStateRoot)) { return }
-        if ($null -eq $procById -or $procById.Count -eq 0) {
-            Write-LaunchLog "Sweep: tabstate skipped (owner probe did not produce a process table)."
-            return
-        }
-        $tabStateMaxAge = [TimeSpan]::FromDays(7)
-        $now = Get-Date
-        $root = $TabStateRoot.TrimEnd('\')
-        $removedNames = [System.Collections.Generic.List[string]]::new()
-        Get-ChildItem -LiteralPath $TabStateRoot -Directory -ErrorAction SilentlyContinue |
-            ForEach-Object {
-                $folder = $_
-                $match = [regex]::Match($folder.Name, '^[0-9a-f]{8}-claude-(\d+)-(\d{14})$')
-                if (-not $match.Success) { return }
-                if (($now - $folder.LastWriteTime) -lt $tabStateMaxAge) { return }
-                $ownerPid = [int]$match.Groups[1].Value
-                $ownerStamp = $match.Groups[2].Value
-                $owner = $procById[$ownerPid]
-                if ($owner -and $owner.Name -eq 'claude.exe' -and $owner.CreationDate -and
-                    ($owner.CreationDate.ToUniversalTime().ToString('yyyyMMddHHmmss') -eq $ownerStamp)) {
-                    return
-                }
-                $full = $folder.FullName
-                if (-not $full.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) {
-                    Write-LaunchLog "Sweep: REFUSING to delete tabstate '$full' - not strictly under '$root'. Treating as a bug and skipping."
-                    return
-                }
-                if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                    Write-LaunchLog "Sweep: REFUSING to delete tabstate '$full' - it is a reparse point."
-                    return
-                }
-                Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction SilentlyContinue
-                if (-not (Test-Path -LiteralPath $full)) {
-                    $removedNames.Add($folder.Name)
-                    Write-LaunchLog "Sweep: removed tabstate '$($folder.Name)' (owner claude.exe PID=$ownerPid is not running; last write $($folder.LastWriteTime))."
-                }
-                else {
-                    Write-LaunchLog "Sweep: tabstate '$($folder.Name)' still present after delete attempt - left in place, will retry next launch."
-                }
-            }
-        Write-LaunchLog "Sweep: removed $($removedNames.Count) tabstate folder(s)."
-    }
-    catch {
-        Write-LaunchLog "Sweep: tabstate sweep aborted by an error (ignored): $($_.Exception.Message)"
-    }
-}
 
 if (-not $prodMode) {
 
@@ -556,7 +497,10 @@ Get-ChildItem -LiteralPath $binVscodeRoot -Directory -ErrorAction SilentlyContin
     }
 $sweptNamesDisplay = if ($sweptNames.Count -gt 0) { " ($($sweptNames -join ', '))" } else { '' }
 Write-LaunchLog "Sweep: removed $($sweptNames.Count) stale instance folder(s)$sweptNamesDisplay, skipped $skippedTooYoungCount too-young to sweep."
-Invoke-TabStateSweep -TabStateRoot $tabStateRoot
+# The function lives in the common script, which the legacy layout can run without.
+if (Get-Command Invoke-TabStateSweep -ErrorAction SilentlyContinue) {
+    Invoke-TabStateSweep -TabStateRoot $tabStateRoot -ProcessTable $procById -Log { param($m) Write-LaunchLog $m }
+}
 #endregion
 
 #region Build
@@ -819,150 +763,22 @@ $exePath = Join-Path $selectedBuildDir 'Advanced\RoslynSentinel.Server.Advanced.
 # between now and the server process starting.
 try { Set-Content -LiteralPath (Join-Path $selectedBuildDir 'lastused') -Value (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss') } catch { }
 
-# Deletes $Path (a folder) after re-checking it lies strictly under $MustBeUnder and is not a reparse
-# point (Remove-Item -Recurse on a junction can follow it on Windows PowerShell 5.1). Returns $true when
-# the folder is gone afterwards.
-function Remove-SweepFolder {
-    param([string]$Path, [string]$MustBeUnder)
-
-    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-    if (-not $item) { return $true }
-    if (($Path.TrimEnd('\') -ieq $MustBeUnder.TrimEnd('\')) -or -not (Test-PathUnderRoot -Path $Path -Root $MustBeUnder)) {
-        Write-LaunchLog "Sweep: REFUSING to delete '$Path' - not strictly under '$MustBeUnder'. Treating as a bug and skipping."
-        return $false
-    }
-    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        Write-LaunchLog "Sweep: REFUSING to delete '$Path' - it is a reparse point."
-        return $false
-    }
-    Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue
-    return (-not (Test-Path -LiteralPath $Path))
-}
-
-# Copies a stale instance folder's server-telemetry_*.json into $TelemetryRoot before the folder is deleted, so a rollup
-# script can read them later. Never overwrites a copy that is newer than or as new as the source (LastWriteTimeUtc), so
-# two folders yielding the same file name keep the newer one. A failure on any file only logs a warning: it must never
-# block the delete or the launch. Returns the number of files copied; creates $TelemetryRoot only when there is a file.
-function Save-StaleInstanceTelemetry {
-    param([string]$Folder, [string]$TelemetryRoot)
-
-    $copied = 0
-    $files = @()
-    try { $files = @(Get-ChildItem -LiteralPath $Folder -Filter 'server-telemetry_*.json' -File -ErrorAction Stop) }
-    catch { return 0 }
-    if ($files.Count -eq 0) { return 0 }
-
-    try { New-Item -ItemType Directory -Path $TelemetryRoot -Force -ErrorAction Stop | Out-Null }
-    catch {
-        Write-LaunchLog "Sweep: WARNING cannot create telemetry folder '$TelemetryRoot' ($($_.Exception.Message)) - telemetry of '$Folder' not saved."
-        return 0
-    }
-
-    foreach ($file in $files) {
-        try {
-            $destination = Join-Path $TelemetryRoot $file.Name
-            if (Test-Path -LiteralPath $destination) {
-                $existing = Get-Item -LiteralPath $destination -ErrorAction Stop
-                if ($existing.LastWriteTimeUtc -ge $file.LastWriteTimeUtc) { continue }
-            }
-            Copy-Item -LiteralPath $file.FullName -Destination $destination -Force -ErrorAction Stop
-            $copied++
-        }
-        catch {
-            Write-LaunchLog "Sweep: WARNING could not save telemetry file '$($file.FullName)' ($($_.Exception.Message)) - deleting its folder anyway."
-        }
-    }
-    return $copied
-}
-
 #region Sweep (prod layout)
+# Detached, so deleting old builds (seconds) never delays the server's first answer: Claude Code gives a stdio server
+# about 3 s before it falls back to an older protocol. The sweep waits until the server is up, then logs to this
+# instance's launch.log. Started without -Wait, -NoNewWindow or redirection, so it never inherits this process's
+# stdin/stdout, which are the JSON-RPC stream (same as Start-ServerPrebuild.ps1).
 try {
-    Write-LaunchLog "Sweep: starting (minimum age $([int]$minimumAgeForSweep.TotalSeconds)s)."
-    $procs = @(Get-RoslynSentinelServerProcesses)
-    Write-LaunchLog "Sweep: found $($procs.Count) live RoslynSentinel.Server.Advanced.exe process(es) on this machine."
-    $liveWorkingDirs = @($procs | Where-Object { $_.WorkingDir } | ForEach-Object { $_.WorkingDir })
-    $liveExePaths = @($procs | Where-Object { $_.ExecutablePath } | ForEach-Object { $_.ExecutablePath })
-    $liveInstanceIds = @($liveWorkingDirs | ForEach-Object { Split-Path $_ -Leaf })
-    $instanceFolderPattern = '^[0-9a-f]{8}-[0-9a-f]{8}$'
-    $swept = [System.Collections.Generic.List[string]]::new()
-    $skippedYoung = 0
-    $keptLive = 0
-    $now = Get-Date
-
-    # instances\<id> whose server process is gone. The telemetry folder is not under instances\ and its name does not
-    # match $instanceFolderPattern, so it is never a candidate here.
-    Get-ChildItem -LiteralPath $instancesDirRoot -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match $instanceFolderPattern -and $_.Name -ne $instanceId } |
-        ForEach-Object {
-            if (($now - $_.CreationTime) -lt $minimumAgeForSweep) { $skippedYoung++; return }
-            $folderPath = $_.FullName
-            if (@($liveWorkingDirs | Where-Object { $_ -ieq $folderPath }).Count -gt 0) { $keptLive++; return }
-            $staleMarker = Join-Path $folderPath 'stopped-by-script.marker'
-            if (Test-Path -LiteralPath $staleMarker) {
-                Write-LaunchLog "Sweep: instance '$($_.Name)' had a stopped-by-script marker (never consumed by a relaunch): $(Get-Content -LiteralPath $staleMarker -Raw -ErrorAction SilentlyContinue)"
-            }
-            $telemetryCopied = Save-StaleInstanceTelemetry -Folder $folderPath -TelemetryRoot $telemetryRoot
-            if ($telemetryCopied -gt 0) { Write-LaunchLog "Sweep: saved $telemetryCopied telemetry file(s) of instance '$($_.Name)' to '$telemetryRoot'." }
-            if (Remove-SweepFolder -Path $folderPath -MustBeUnder $instancesDirRoot) { $swept.Add("instances\$($_.Name)") }
-            else { Write-LaunchLog "Sweep: instance '$($_.Name)' still present after delete attempt - left in place, will retry next launch." }
-        }
-
-    # builds\<sha8> with no process running from it, plus abandoned builds\<sha8>.<token> partials. The build
-    # this launch selected and the newest complete build (the "last good" fallback) are never swept.
-    # Legacy 40-char folders ({8,40}) are still swept.
-    $newestComplete = Get-NewestCompleteBuild -BuildsRoot $buildsRoot
-    Get-ChildItem -LiteralPath $buildsRoot -Directory -ErrorAction SilentlyContinue |
-        ForEach-Object {
-            $folderPath = $_.FullName
-            if ($_.Name -match '^[0-9a-f]{8,40}$') {
-                if ($folderPath -ieq $selectedBuildDir) { return }
-                if ($newestComplete -and $folderPath -ieq $newestComplete.FullName) { return }
-                $stampFile = Join-Path $folderPath 'lastused'
-                $lastTouched = $_.CreationTime
-                if (Test-Path -LiteralPath $stampFile) {
-                    $stampTime = (Get-Item -LiteralPath $stampFile).LastWriteTime
-                    if ($stampTime -gt $lastTouched) { $lastTouched = $stampTime }
-                }
-                if (($now - $lastTouched) -lt $minimumAgeForSweep) { $skippedYoung++; return }
-                $prefix = $folderPath.TrimEnd('\') + '\'
-                if (@($liveExePaths | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) { $keptLive++; return }
-                if (Remove-SweepFolder -Path $folderPath -MustBeUnder $buildsRoot) { $swept.Add("builds\$($_.Name)") }
-                else { Write-LaunchLog "Sweep: build '$($_.Name)' still present after delete attempt - left in place, will retry next launch." }
-            }
-            elseif ($_.Name -match '^[0-9a-f]{8,40}\.[0-9a-f]{8}$') {
-                if (($now - $_.CreationTime) -lt $minimumAgeForSweep) { $skippedYoung++; return }
-                if (Remove-SweepFolder -Path $folderPath -MustBeUnder $buildsRoot) { $swept.Add("builds\$($_.Name)") }
-            }
-        }
-
-    # wt\* worktree leftovers (a launch that died mid-build).
-    $prunedWorktrees = $false
-    Get-ChildItem -LiteralPath $wtRoot -Directory -ErrorAction SilentlyContinue |
-        ForEach-Object {
-            if (($now - $_.CreationTime) -lt $minimumAgeForSweep) { $skippedYoung++; return }
-            $folderPath = $_.FullName
-            $null = Invoke-NativeCaptured -File 'git' -Arguments @('-C', $sourceDir, 'worktree', 'remove', '--force', $folderPath)
-            if (Remove-SweepFolder -Path $folderPath -MustBeUnder $wtRoot) { $swept.Add("wt\$($_.Name)"); $prunedWorktrees = $true }
-        }
-    if ($prunedWorktrees) { $null = Invoke-NativeCaptured -File 'git' -Arguments @('-C', $sourceDir, 'worktree', 'prune') }
-
-    # The dev repo's .roslynsentinel\build\<id> (Build's throwaway output, keyed by ROSLYNSENTINEL_INSTANCE_ID)
-    # for instance ids with no live process.
-    $devBuildRoot = Join-Path $devRepoRoot '.roslynsentinel\build'
-    Get-ChildItem -LiteralPath $devBuildRoot -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match $instanceFolderPattern -and $_.Name -ne $instanceId -and ($liveInstanceIds -notcontains $_.Name) } |
-        ForEach-Object {
-            if (($now - $_.CreationTime) -lt $minimumAgeForSweep) { $skippedYoung++; return }
-            if (Remove-SweepFolder -Path $_.FullName -MustBeUnder $devBuildRoot) { $swept.Add(".roslynsentinel\build\$($_.Name)") }
-        }
-
-    Invoke-TabStateSweep -TabStateRoot $tabStateRoot
-    $sweptDisplay = if ($swept.Count -gt 0) { " ($($swept -join ', '))" } else { '' }
-    Write-LaunchLog "Sweep: removed $($swept.Count) item(s)$sweptDisplay, kept $keptLive live, skipped $skippedYoung too-young."
+    $sweepScript = Join-Path $PSScriptRoot 'roslynsentinel-mcp-sweep.ps1'
+    $sweepArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$sweepScript`"",
+        '-InstancesRoot', "`"$prodRoot`"", '-DevRepo', "`"$devRepoRoot`"", '-InstanceId', $instanceId,
+        '-SelectedBuildDir', "`"$selectedBuildDir`"", '-MinimumAgeSeconds', [int]$minimumAgeForSweep.TotalSeconds)
+    Start-Process -FilePath powershell.exe -WindowStyle Hidden -ArgumentList $sweepArgs | Out-Null
+    Write-LaunchLog "Sweep: started in the background; it logs here once the server is up."
 }
 catch {
     # A sweep failure must never stop the server from starting.
-    Write-LaunchLog "Sweep: aborted by an error (ignored): $($_.Exception.Message)"
+    Write-LaunchLog "Sweep: could not be started (ignored): $($_.Exception.Message)"
 }
 #endregion
 

@@ -58,7 +58,8 @@ Set `ROSLYNSENTINEL_INSTANCES_ROOT` (or flip `$UseDefaultInstancesRootWhenUnset`
   throwaway `git worktree`, published by rename, shared read-only by every window on that commit, last good
   build used if a build fails).
 - `instances\<id>\` is the server's `--working-dir`: `logs\` (file names carry the pid), `crash.log`,
-  `tool_list*.json`, `stopped-by-script.marker`. Swept when its process is gone. Without `--working-dir` the
+  `tool_list*.json`, `stopped-by-script.marker`. Swept when its process is gone: every launch starts
+  `scripts/roslynsentinel-mcp-sweep.ps1` detached (also for old `builds\`); it logs to that launch's `launch.log`. Without `--working-dir` the
   server writes beside its binary as before. Server logs there are also trimmed at logging start to 14 days or 50 files (the current log and crash.log are kept).
 - The build is stamped with `-p:SourceRevisionId=<sha>`; `McpServerStatus` shows `buildSha` and `workingDir`.
   `isServerBinaryStale` then means the loaded solution's repo has commits after that SHA touching

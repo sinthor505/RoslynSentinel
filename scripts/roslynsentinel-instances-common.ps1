@@ -157,6 +157,61 @@ function Get-NewestCompleteBuild {
         Select-Object -First 1
 }
 
+# Removes tabstate\<repoHash>-claude-<pid>-<stamp> folders whose LastWriteTime is older than 7 days and whose
+# owning claude.exe (same PID and creation time, from $ProcessTable: Win32_Process by process id) is no longer
+# running. The 7 days let a resumed tab seed from a closed tab's folder. Skipped when the table is empty.
+# Never throws: a sweep failure must not stop the server from starting.
+function Invoke-TabStateSweep {
+    param([string]$TabStateRoot, [hashtable]$ProcessTable, [Parameter(Mandatory)][scriptblock]$Log)
+
+    try {
+        if (-not (Test-Path -LiteralPath $TabStateRoot)) { return }
+        if ($null -eq $ProcessTable -or $ProcessTable.Count -eq 0) {
+            & $Log "Sweep: tabstate skipped (no process table)."
+            return
+        }
+        $tabStateMaxAge = [TimeSpan]::FromDays(7)
+        $now = Get-Date
+        $root = $TabStateRoot.TrimEnd('\')
+        $removedNames = [System.Collections.Generic.List[string]]::new()
+        Get-ChildItem -LiteralPath $TabStateRoot -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                $folder = $_
+                $match = [regex]::Match($folder.Name, '^[0-9a-f]{8}-claude-(\d+)-(\d{14})$')
+                if (-not $match.Success) { return }
+                if (($now - $folder.LastWriteTime) -lt $tabStateMaxAge) { return }
+                $ownerPid = [int]$match.Groups[1].Value
+                $ownerStamp = $match.Groups[2].Value
+                $owner = $ProcessTable[$ownerPid]
+                if ($owner -and $owner.Name -eq 'claude.exe' -and $owner.CreationDate -and
+                    ($owner.CreationDate.ToUniversalTime().ToString('yyyyMMddHHmmss') -eq $ownerStamp)) {
+                    return
+                }
+                $full = $folder.FullName
+                if (-not $full.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) {
+                    & $Log "Sweep: REFUSING to delete tabstate '$full' - not strictly under '$root'. Treating as a bug and skipping."
+                    return
+                }
+                if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                    & $Log "Sweep: REFUSING to delete tabstate '$full' - it is a reparse point."
+                    return
+                }
+                Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction SilentlyContinue
+                if (-not (Test-Path -LiteralPath $full)) {
+                    $removedNames.Add($folder.Name)
+                    & $Log "Sweep: removed tabstate '$($folder.Name)' (owner claude.exe PID=$ownerPid is not running; last write $($folder.LastWriteTime))."
+                }
+                else {
+                    & $Log "Sweep: tabstate '$($folder.Name)' still present after delete attempt - left in place, will retry next launch."
+                }
+            }
+        & $Log "Sweep: removed $($removedNames.Count) tabstate folder(s)."
+    }
+    catch {
+        & $Log "Sweep: tabstate sweep aborted by an error (ignored): $($_.Exception.Message)"
+    }
+}
+
 # Flattens a (possibly multi-line, non-ASCII) git error to one ASCII line of at most $MaxLength chars, for
 # launch-outcome.json and the env hand-off from the shim. $null/empty in -> $null out.
 function ConvertTo-PullErrorText {

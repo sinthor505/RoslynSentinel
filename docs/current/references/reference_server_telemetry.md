@@ -21,7 +21,7 @@ or touching the telemetry files.
   (those started with `--working-dir`). Shape: `schemaVersion` (1), `writtenUtc`, then the `toolTelemetry` object.
   Flushed every 60 s when dirty and on shutdown. It is written IN PLACE, so a reader can see a partial file
   and must tolerate it.
-- **Retention:** `roslynsentinel-mcp-launch.ps1` copies a stale instance's file to `<root>\telemetry\` before
+- **Retention:** `roslynsentinel-mcp-sweep.ps1` (started by every launch) copies a stale instance's file to `<root>\telemetry\` before
   sweeping its folder (a newer copy is never overwritten). Root: `ROSLYNSENTINEL_INSTANCES_ROOT`, default
   `%USERPROFILE%\RoslynSentinelInstances`; live files are in `<root>\instances\<id>\`.
 
