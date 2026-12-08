@@ -159,13 +159,15 @@ public static class RoslynFormattingHelper
     /// separation from whatever now precedes/follows it should be unchanged by the removal. This
     /// avoids the whole-container/whole-sibling formatting this helper used previously, which
     /// normalized untouched members' internal spacing as a side effect.
+    /// Exception for a <see cref="UsingDirectiveSyntax"/>: the file header above the first using, and any using's leading
+    /// directives, move to the following token.
     /// </summary>
     /// <param name="eol">The line ending the whole result text is normalized to.</param>
     /// <param name="removeOptions">
     /// Passed to <c>SyntaxNode.RemoveNode</c>. The default preserves the historical behaviour. Note that the
     /// boundary-token trivia restore runs regardless of this value, so directive-keeping flags
     /// (<see cref="SyntaxRemoveOptions.KeepUnbalancedDirectives"/>, <see cref="SyntaxRemoveOptions.KeepDirectives"/>)
-    /// do not survive it: a directive that sat in the removed node's leading trivia is dropped, which can orphan
+    /// do not survive it: except for a using directive, a directive that sat in the removed node's leading trivia is dropped, which can orphan
     /// its matching <c>#endregion</c>/<c>#endif</c>. Not yet safe for callers that need directives kept (C4 slice C4a finding).
     /// </param>
     public static async Task<string> RemoveNodePreservingTriviaAsync(Document document, SyntaxNode root, SyntaxNode nodeToRemove, string eol, SyntaxRemoveOptions removeOptions = SyntaxRemoveOptions.KeepExteriorTrivia, CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -176,6 +178,19 @@ public static class RoslynFormattingHelper
         var hasTokenAfter = tokenAfter != default;
         var originalTrailingTrivia = hasTokenBefore ? tokenBefore.TrailingTrivia : default;
         var originalLeadingTrivia = hasTokenAfter ? tokenAfter.LeadingTrivia : default;
+
+        // A using directive's leading trivia can belong to the file rather than the directive: the header comment above the
+        // first using, or an #if/#region whose partner stays. Move it to the next token instead of dropping it. Members are
+        // different on purpose: their doc comment goes with them.
+        if (hasTokenAfter && nodeToRemove is UsingDirectiveSyntax)
+        {
+            var removedLeading = nodeToRemove.GetLeadingTrivia();
+            var isFileHeader = !hasTokenBefore && removedLeading.Any(t => !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia));
+            if (isFileHeader || removedLeading.Any(t => t.IsDirective))
+            {
+                originalLeadingTrivia = SyntaxFactory.TriviaList(removedLeading.Concat(originalLeadingTrivia));
+            }
+        }
 
         var beforeAnnotation = hasTokenBefore ? new SyntaxAnnotation() : null;
         var afterAnnotation = hasTokenAfter ? new SyntaxAnnotation() : null;
