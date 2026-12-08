@@ -30,7 +30,7 @@ public class ScanToolsFailureTests
         var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: ScanTools.DetectorId.duplicate_blocks_in_hierarchy, scope: ToolScope.solution);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 
     [Test]
@@ -39,7 +39,7 @@ public class ScanToolsFailureTests
         var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: (ScanTools.DetectorId)999, scope: ToolScope.file, filePath: "Test.cs");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 
     [Test]
@@ -48,7 +48,7 @@ public class ScanToolsFailureTests
         var result = await _scanTools.DescribeScanDetectorsTool(reason: "test message", detector: "not_a_detector");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 
     [Test]
@@ -57,6 +57,6 @@ public class ScanToolsFailureTests
         var result = await _scanTools.AnalyzeMethodTool(reason: "test message", filePath: "Test.cs", methodName: "M", aspect: "notAnAspect");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 }
