@@ -200,6 +200,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         {
             await next(context, cancellationToken).ConfigureAwait(false);
 
+            // TODO: a stdio client on 2026-07-28 never sends initialized, so it gets no tools/list_changed after a launcher-started restart
             if (context.JsonRpcMessage is not JsonRpcNotification notification
                 || notification.Method != NotificationMethods.InitializedNotification
                 || context.Services?.GetService<TabToolsetStateStore>() is null
