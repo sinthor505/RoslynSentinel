@@ -297,6 +297,7 @@ public class GenerationTools
 
     internal static ToolOptionsResult GenerateOptions() => new()
     {
+        HasOptionsTable = true,
         Description = """
             generate - valid kind values:
               add_benchmark_stub           Adds a BenchmarkDotNet stub class for a method.

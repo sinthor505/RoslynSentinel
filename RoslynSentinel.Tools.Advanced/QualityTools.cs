@@ -49,10 +49,23 @@ public class QualityTools
 
     // ── describe_advanced_tool_options ─────────────────────────────────────────────────
 
+    // The covered set: lookup and CoveredTools both come from this table. The tool description repeats the names (const).
+    private static readonly Dictionary<string, Func<ToolOptionsResult>> OptionsByTool = new(StringComparer.Ordinal)
+    {
+        ["scan"] = ScanTools.ScanOptions,
+        ["apply_file_codetransform"] = CodeTransformCatalogues.ApplyFileCodeTransformOptions,
+        ["apply_method_codetransform"] = CodeTransformCatalogues.ApplyMethodCodeTransformOptions,
+        ["apply_class_codetransform"] = CodeTransformCatalogues.ApplyClassCodeTransformOptions,
+        ["generate"] = GenerationTools.GenerateOptions,
+        ["convert_switch_to_pattern_safe"] = ConvertSwitchOptions,
+        ["analyze_switch_for_pattern_conversion"] = AnalyzeSwitchOptions,
+        ["analyze_foreach_for_linq_conversion"] = AnalyzeForeachOptions,
+    };
+
     [McpServerTool(Name = "DescribeAdvancedToolOptions", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("""
-        Returns reference documentation for a named tool's valid input values - transform/kind/detector catalogues and parameter defaults. Only covers tools whose valid values cannot be inferred from the schema alone. Covered tools: scan, apply_file_codetransform, apply_method_codetransform, apply_class_codetransform, generate, convert_switch_to_pattern_safe, analyze_switch_for_pattern_conversion, analyze_foreach_for_linq_conversion. Returns ErrorCode="NoFurtherDocumentation" if the tool is not in the covered set - this does not mean the tool is invalid, only that its schema is self-describing.
+        Returns reference documentation for a named tool's valid input values - transform/kind/detector catalogues and parameter defaults. Only covers tools whose valid values cannot be inferred from the schema alone. Covered tools: scan, apply_file_codetransform, apply_method_codetransform, apply_class_codetransform, generate, convert_switch_to_pattern_safe, analyze_switch_for_pattern_conversion, analyze_foreach_for_linq_conversion. Returns hasOptionsTable=false and coveredTools if the tool is not in the covered set - this does not mean the tool is invalid, only that its schema is self-describing.
         """)]
     public SentinelCallToolResult<ToolOptionsResult> DescribeAdvancedToolOptionsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
@@ -61,35 +74,32 @@ public class QualityTools
         CancellationToken cancellationToken = default)
     {
         _ = cancellationToken;
-        var options = toolName switch
+        if (OptionsByTool.TryGetValue(toolName ?? string.Empty, out var factory))
         {
-            "scan" => ScanTools.ScanOptions(),
-            "apply_file_codetransform" => CodeTransformCatalogues.ApplyFileCodeTransformOptions(),
-            "apply_method_codetransform" => CodeTransformCatalogues.ApplyMethodCodeTransformOptions(),
-            "apply_class_codetransform" => CodeTransformCatalogues.ApplyClassCodeTransformOptions(),
-            "generate" => GenerationTools.GenerateOptions(),
-            "convert_switch_to_pattern_safe" => ConvertSwitchOptions(),
-            "analyze_switch_for_pattern_conversion" => AnalyzeSwitchOptions(),
-            "analyze_foreach_for_linq_conversion" => AnalyzeForeachOptions(),
-            _ => new ToolOptionsResult
-            {
-                Description = $"'{toolName}' is not in the describe_advanced_tool_options covered set. " +
-                               "This does not mean the tool is invalid - its parameter schema fully " +
-                               "describes its inputs. Covered tools: scan, apply_file_codetransform, " +
-                               "apply_method_codetransform, apply_class_codetransform, generate, " +
-                               "convert_switch_to_pattern_safe, analyze_switch_for_pattern_conversion, " +
-                               "analyze_foreach_for_linq_conversion.",
-                Error = new ResultError(
-                    "NoFurtherDocumentation",
-                    $"'{toolName}' has no registered options table. See Description for the covered tool list.")
-            }
-        };
+            return SentinelCallToolResult<ToolOptionsResult>.Ok(factory());
+        }
 
+        string[] coveredTools = [.. OptionsByTool.Keys];
         return new SentinelCallToolResult<ToolOptionsResult>
         {
             IsError = false,
-            SuccessData = options,
-            StatusMessage = options.Error?.Message,
+            SuccessData = new ToolOptionsResult
+            {
+                HasOptionsTable = false,
+                CoveredTools = coveredTools,
+                Description = $"'{toolName}' is not in the describe_advanced_tool_options covered set. " +
+                               "This does not mean the tool is invalid - its parameter schema fully " +
+                               $"describes its inputs. Covered tools: {string.Join(", ", coveredTools)}.",
+            },
+            // The hint omits toolName: hint text must not carry caller input that could be an absolute path.
+            Hints =
+            [
+                new ResponseHint(
+                    ResponseHintKind.Caveat,
+                    "No options table is registered for this tool name. That does not mean the tool is invalid: " +
+                    "its parameter schema describes its inputs.")
+            ],
+            StatusMessage = $"'{toolName}' has no registered options table. See Description for the covered tool list.",
         };
     }
 
@@ -243,6 +253,7 @@ public class QualityTools
 
     private static ToolOptionsResult ConvertSwitchOptions() => new()
     {
+        HasOptionsTable = true,
         Description = """
             convert_switch_to_pattern_safe - supported switch forms and rejection rules:
 
@@ -276,6 +287,7 @@ public class QualityTools
 
     private static ToolOptionsResult AnalyzeSwitchOptions() => new()
     {
+        HasOptionsTable = true,
         Description = """
             analyze_switch_for_pattern_conversion - pre-flight analysis output fields:
 
@@ -303,6 +315,7 @@ public class QualityTools
 
     private static ToolOptionsResult AnalyzeForeachOptions() => new()
     {
+        HasOptionsTable = true,
         Description = """
             analyze_foreach_for_linq_conversion - pre-flight analysis output fields:
 

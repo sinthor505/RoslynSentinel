@@ -4,6 +4,7 @@ public static class CodeTransformCatalogues
 {
     public static ToolOptionsResult ApplyFileCodeTransformOptions() => new()
     {
+        HasOptionsTable = true,
         Description = """
             apply_file_codetransform - valid transform values:
               add_braces                        Adds braces to all brace-less control statements.
@@ -73,6 +74,7 @@ public static class CodeTransformCatalogues
 
     public static ToolOptionsResult ApplyMethodCodeTransformOptions() => new()
     {
+        HasOptionsTable = true,
         Description = """
             apply_method_codetransform - valid transform values:
               add_guard_clauses              Adds ArgumentNullException.ThrowIfNull guards for reference params.
@@ -135,6 +137,7 @@ public static class CodeTransformCatalogues
 
     public static ToolOptionsResult ApplyClassCodeTransformOptions() => new()
     {
+        HasOptionsTable = true,
         Description = """
             apply_class_codetransform - valid transform values:
               add_validation_to_poco          Adds [Required] and [StringLength(100)] to all string properties.

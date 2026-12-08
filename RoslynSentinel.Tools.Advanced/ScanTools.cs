@@ -1194,6 +1194,7 @@ public class ScanTools
         sb.Append("Call " + ToolCallHint.Call("DescribeScanDetectors") + " for per-detector scope hints and descriptions.");
         return new ToolOptionsResult
         {
+            HasOptionsTable = true,
             Description = sb.ToString(),
             StructuredOptions = new Dictionary<string, object>(byDomain.Select(kvp => new KeyValuePair<string, object>(kvp.Key, kvp.Value)))
         };

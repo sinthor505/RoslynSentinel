@@ -34,19 +34,21 @@ public class DescribeAdvancedToolOptionsToolTests
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData.Description, Is.Not.Empty);
-        Assert.That(result.SuccessData.Error, Is.Null);
+        Assert.That(result.SuccessData.HasOptionsTable, Is.True);
+        Assert.That(result.SuccessData.CoveredTools, Is.Null);
     }
 
     [Test]
-    public void DescribeAdvancedToolOptions_UnknownTool_ReturnsNoFurtherDocumentationNotError()
+    public void DescribeAdvancedToolOptions_UnknownTool_ReturnsCoveredToolsNotError()
     {
         var tools = TestToolsAdvanced.QualityTools(_workspaceManager);
 
         var result = tools.DescribeAdvancedToolOptionsTool(reason: "test message", "no_such_tool");
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData.Error, Is.Not.Null);
-        Assert.That(result.SuccessData.Error.ErrorCode, Is.EqualTo("NoFurtherDocumentation"));
-        Assert.That(result.StatusMessage, Is.EqualTo(result.SuccessData.Error.Message));
+        Assert.That(result.SuccessData.HasOptionsTable, Is.False);
+        Assert.That(result.SuccessData.CoveredTools, Does.Contain("scan"));
+        Assert.That(result.Hints, Has.Count.EqualTo(1));
+        Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
     }
 }

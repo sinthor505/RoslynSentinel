@@ -686,8 +686,14 @@ public sealed class ToolOptionsResult
         get; set;
     }
 
-    /// <summary>Non-null when the requested tool name is not recognised.</summary>
-    public ResultError? Error
+    /// <summary>True when the requested tool has an options table; false when the tool name is not in the covered set.</summary>
+    public bool HasOptionsTable
+    {
+        get; set;
+    }
+
+    /// <summary>The tool names that have an options table. Set only when <see cref="HasOptionsTable"/> is false.</summary>
+    public IReadOnlyList<string>? CoveredTools
     {
         get; set;
     }
