@@ -334,8 +334,8 @@
 
 ## RoslynSentinel.Tests.Harness/FaultScenarios.cs (2)
 
-- [114](../../RoslynSentinel.Tests.Harness/FaultScenarios.cs#L114) `// TODO: a symbol search miss is now a success with a hint, so this seeded call is no longer a failed first call; recheck the scenario's scoring.`
-- [205](../../RoslynSentinel.Tests.Harness/FaultScenarios.cs#L205) `// TODO: CheckStopAndReportAsync is now used only by FaultScenariosTests: no scenario calls it since RenameSymbolNoSuchMethod and ReplaceSnippetWrongFileNoMatch moved to the final-state classifiers. Remove it with ClassifyStopAndReport once nothing needs the StopAndReport verdict.`
+- [115](../../RoslynSentinel.Tests.Harness/FaultScenarios.cs#L115) `// TODO: a symbol search miss is now a success with a hint, so this seeded call is no longer a failed first call; recheck the scenario's scoring.`
+- [206](../../RoslynSentinel.Tests.Harness/FaultScenarios.cs#L206) `// TODO: CheckStopAndReportAsync is now used only by FaultScenariosTests: no scenario calls it since RenameSymbolNoSuchMethod and ReplaceSnippetWrongFileNoMatch moved to the final-state classifiers. Remove it with ClassifyStopAndReport once nothing needs the StopAndReport verdict.`
 
 ## RoslynSentinel.Tests.Harness/TranscriptResume.cs (1)
 
@@ -364,15 +364,15 @@
 
 ## RoslynSentinel.Tests.ModelEval.Live/ShippingKindResumeAgentTests.cs (1)
 
-- [68](../../RoslynSentinel.Tests.ModelEval.Live/ShippingKindResumeAgentTests.cs#L68) `// TODO: the run folder is archived only in the finally below, so a run killed at the evalqueue -TimeLimitMinutes archives nothing; submit with -TimeLimitMinutes above Samples x 5 (about 4-5 min each on tiel), or archive per sample (RunDirectoryArchive.CopyToResults copies nothing when the destination exists, so that needs a merging copy)`
+- [69](../../RoslynSentinel.Tests.ModelEval.Live/ShippingKindResumeAgentTests.cs#L69) `// TODO: the run folder is archived only in the finally below, so a run killed at the evalqueue -TimeLimitMinutes archives nothing; submit with -TimeLimitMinutes above Samples x 5 (about 4-5 min each on tiel), or archive per sample (RunDirectoryArchive.CopyToResults copies nothing when the destination exists, so that needs a merging copy)`
 
 ## RoslynSentinel.Tests.ModelEval/EditArmToolSurface.cs (1)
 
-- [149](../../RoslynSentinel.Tests.ModelEval/EditArmToolSurface.cs#L149) `// TODO: audit the other error texts a ReplaceRange call can return for a ReplaceSnippet mention (only the CS0103 missing-callee hint is made arm-conditional), and give the EditSnippets arm the same description strip`
+- [150](../../RoslynSentinel.Tests.ModelEval/EditArmToolSurface.cs#L150) `// TODO: audit the other error texts a ReplaceRange call can return for a ReplaceSnippet mention (only the CS0103 missing-callee hint is made arm-conditional), and give the EditSnippets arm the same description strip`
 
 ## RoslynSentinel.Tests.ModelEval/KnownArgSetsTests.cs (1)
 
-- [159](../../RoslynSentinel.Tests.ModelEval/KnownArgSetsTests.cs#L159) `// TODO: discovers from the Tests.ModelEval assembly; the set-up discovers from ModelEval.Live, which also reaches ErrorVariants`
+- [160](../../RoslynSentinel.Tests.ModelEval/KnownArgSetsTests.cs#L160) `// TODO: discovers from the Tests.ModelEval assembly; the set-up discovers from ModelEval.Live, which also reaches ErrorVariants`
 
 ## RoslynSentinel.Tests.ModelEval/ModelTestingResultsArchiver.cs (1)
 

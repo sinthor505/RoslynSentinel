@@ -8,6 +8,12 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ModelEval test project placement - resolved (2026-12-08)
+
+Move the remaining model-free Tests.ModelEval fixtures into Tests.Harness (2026-11-23) - piecemeal moves parked for one placement session over the eval test projects; unpark when that session writes its placement plan - [issue](issues/issue_modeleval_test_project_placement.md)
+
+Evidence: 044c2215, 2629f858 (plan_live_model_test_project): live fixtures moved to Tests.ModelEval.Live; offline fixtures stay in Tests.ModelEval and now run in the nightly selection
+
 ## Live plan-mode check for the read tools (punchlist #13) - resolved (2026-12-07)
 
 Live plan-mode check for the `ReadOnly = true` read tools (2026-11-22) - code half done and recorded in CLOSED.md; remaining: a live Claude Code plan-mode call of ReadFile on a restarted server must succeed (owner morning checklist); effort S

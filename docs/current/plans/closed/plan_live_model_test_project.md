@@ -1,7 +1,9 @@
 # Plan: put every live-model fixture in one `.Live` test project, then fix test project folders and namespaces
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-5, 7 and 8 done (`023bec74`, `044c2215`, `5d0ca96b`; full run at
-`5d0ca96b` 0 failed, `Tests.ModelEval` included). Left: namespaces (Steps 9-11) and close (Step 12).
+**Status:** IMPLEMENTED 2026-12-08. `023bec74`, `044c2215`, `5d0ca96b`, `2629f858`; full run at `2629f858`
+0 failed; queued `Scenario` run `20261208-072334-001` passed from `Tests.ModelEval.Live`. Steps 10-11 used
+`ChangeNamespace`; Step 9 needed no baseline file (two exempt set-up fixtures). Still to watch: the first
+nightly run after this.
 
 ## Problem
 
@@ -14,7 +16,7 @@
   `...Tests.Engines.Basic` and `...Tests.Engines.Advanced`; `...Tools.Basic.BuildRunTestTests` holds
   `...Tools.Basic.BuildRunTest.csproj`.
 - Replaces the open design question in
-  [issue_modeleval_test_project_placement.md](../issues/issue_modeleval_test_project_placement.md): once
+  [issue_modeleval_test_project_placement.md](../../issues/closed/issue_modeleval_test_project_placement.md): once
   only `*.Live` is excluded, offline tests can stay in `Tests.ModelEval`.
 
 ## Decision
