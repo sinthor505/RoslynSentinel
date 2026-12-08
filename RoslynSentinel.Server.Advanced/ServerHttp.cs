@@ -79,7 +79,7 @@ public class ServerHttp
         builder.Services.AddSingleton(new StoppedByScriptMarker(
             WasFound: stoppedByScriptDetails is not null, Details: stoppedByScriptDetails));
 
-        var mcpBuilder = builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true);
+        var mcpBuilder = builder.Services.AddMcpServer().WithHttpTransport(McpHttpTransportSetup.Configure);
         mcpBuilder.WithTasks(
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
