@@ -24,7 +24,7 @@ namespace RoslynSentinel.Common;
 /// proposed, so skipping the physical write avoids no-op churn/watcher noise without changing
 /// the outcome. <see cref="Summary"/> reports this the same way -> as a success, not a failure or
 /// partial write -> to avoid misleading callers into thinking their change didn't take effect.</para>
-/// <para><see cref="Findings"/> carries non-fatal observations from the write chokepoint (for example a
+/// <para><see cref="OtherData"/> carries non-fatal observations from the write chokepoint (for example a
 /// pre-image that was written outside the chokepoint with the wrong line endings). Null when there are none.</para>
 /// <para><see cref="NeedsFullReload"/> is <c>true</c> when a structural file in the write set (project, props, targets) queued a
 /// full workspace reload instead of the per-document fold; <see cref="WorkspaceInSync"/> is then <c>false</c> until the reload
@@ -43,7 +43,7 @@ public record ApplyChangesResult(
     List<string>? RolledBackFiles = null,
     List<string>? NoOpFiles = null,
     string? RefusalCode = null,
-    List<Finding>? Findings = null,
+    List<OtherDataItem>? OtherData = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool NeedsFullReload = false,
     [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyDictionary<string, string?>? PostImages = null,
     [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyList<string>? CreatedFiles = null,

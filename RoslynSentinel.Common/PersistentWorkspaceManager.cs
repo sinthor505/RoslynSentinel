@@ -2281,7 +2281,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             // Fold-pending guard: runs for every policy (deletes included) and before any write or delete, so a target whose
             // in-memory text lags disk is folded and refused rather than written over. StaleRead above takes precedence.
-            var foldFindings = new List<Finding>();
+            var foldFindings = new List<OtherDataItem>();
             if (!exactRestore)
             {
                 var foldRefusal = await CheckFoldPendingAsync(changes.Keys.Concat(deletePaths), preImages, changes, validationReport, foldFindings, cancellationToken);
@@ -2583,7 +2583,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 failed.Keys.Select(f => Path.GetFileName(f)), noOp.Select(f => Path.GetFileName(f)).ToList());
 
             // Merge EOL findings with the unobserved-target finding; the list stays empty (null on the result) when neither applies.
-            var resultFindings = new List<Finding>(eolFindings);
+            var resultFindings = new List<OtherDataItem>(eolFindings);
             resultFindings.AddRange(foldFindings);
             if (unobservedTargets.Count > 0)
             {
@@ -2602,7 +2602,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 rolledBack.Count > 0 ? rolledBack : null,
                 noOp.Count > 0 ? noOp : null,
                 RollbackFailedFiles: rollbackFailed.Count > 0 ? rollbackFailed : null,
-                Findings: resultFindings is { Count: > 0 } ? resultFindings : null,
+                OtherData: resultFindings is { Count: > 0 } ? resultFindings : null,
                 NeedsFullReload: needsFullReload,
                 PostImages: postImages,
                 CreatedFiles: createdFiles);
@@ -2886,17 +2886,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <summary>
     /// Builds the info finding reported when a batch wrote existing files this agent never read, so the stale-read guard could not check them.
     /// </summary>
-    private static Finding BuildUnobservedTargetFinding(IReadOnlyList<FilePathWrapper> targets)
+    private static OtherDataItem BuildUnobservedTargetFinding(IReadOnlyList<FilePathWrapper> targets)
     {
         var message = $"{targets.Count} target file(s) were changed without this agent having read them first, so staleness could not be checked: {string.Join(", ", targets.Select(t => Path.GetFileName((string)t)))}. Next: read a file with {ToolCallHint.Call("ReadFile", ("filePath", (string)targets[0]))} before editing it so a concurrent change is detected.";
-        return new Finding("WriteChokepoint", message, FindingSeverity.Info);
+        return new OtherDataItem("WriteChokepoint", message, FindingSeverity.Info);
     }
 
     // Fold-pending guard (non-latching). Runs only under the held _solutionLock. A target whose in-memory text differs from its
     // disk pre-image (beyond the BOM/EOL/trailing-whitespace trivia FoldComparison converges) is folded once from disk and
     // refused with FoldPending; a path already refused since its last fold proceeds with a Warning finding instead.
     // No-op rule: a target whose proposed content equals its disk pre-image (ordinal) is folded inline and never refused.
-    private async Task<ApplyChangesResult?> CheckFoldPendingAsync(IEnumerable<FilePathWrapper> targets, Dictionary<string, string?> preImages, IReadOnlyDictionary<FilePathWrapper, string> proposed, DiagnosticReport? validationReport, List<Finding> foldFindings, CancellationToken cancellationToken)
+    private async Task<ApplyChangesResult?> CheckFoldPendingAsync(IEnumerable<FilePathWrapper> targets, Dictionary<string, string?> preImages, IReadOnlyDictionary<FilePathWrapper, string> proposed, DiagnosticReport? validationReport, List<OtherDataItem> foldFindings, CancellationToken cancellationToken)
     {
         var refuse = new List<FilePathWrapper>();
         var foldInline = new List<FilePathWrapper>();
@@ -2914,7 +2914,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             switch (FoldComparison.Compare(diskText, memoryText))
             {
                 case FoldComparisonOutcome.Converged:
-                    foldFindings.Add(new Finding("WriteChokepoint", $"{fileName}: the in-memory text and the disk text differ only by a BOM, line endings or trailing whitespace; treated as converged.", FindingSeverity.Info));
+                    foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName}: the in-memory text and the disk text differ only by a BOM, line endings or trailing whitespace; treated as converged.", FindingSeverity.Info));
                     break;
                 case FoldComparisonOutcome.Mismatch:
                     if (proposed.TryGetValue(target, out var proposedText) && string.Equals(proposedText, diskText, StringComparison.Ordinal))
@@ -2923,7 +2923,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     }
                     else if (_foldRefusedFiles.ContainsKey((string)target))
                     {
-                        foldFindings.Add(new Finding("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} rebuilds the in-memory text from disk.", FindingSeverity.Warning));
+                        foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} rebuilds the in-memory text from disk.", FindingSeverity.Warning));
                     }
                     else
                     {

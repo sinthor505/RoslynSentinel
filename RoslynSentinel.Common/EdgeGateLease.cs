@@ -17,7 +17,7 @@ public interface IEdgeGateLeaseSource
 /// <summary>
 /// What a writer observed while waiting for another flow's edge-gate lease: the time it waited, the holding tool (null when
 /// the holder had no <see cref="ToolCallContext"/>) and whether it gave up at <see cref="EdgeGateLease.MaxWait"/> with the
-/// lease still held. In-process only; the wire part is the <see cref="Finding"/> built by <see cref="ToFinding"/>.
+/// lease still held. In-process only; the wire part is the <see cref="OtherDataItem"/> built by <see cref="ToFinding"/>.
 /// </summary>
 public readonly record struct EdgeGateWaitResult(TimeSpan Waited, string? HolderToolName, bool TimedOut)
 {
@@ -25,21 +25,21 @@ public readonly record struct EdgeGateWaitResult(TimeSpan Waited, string? Holder
     public const string FindingSource = "EdgeGateLease";
 
     /// <summary>Builds the facts-only finding for this wait.</summary>
-    public Finding ToFinding()
+    public OtherDataItem ToFinding()
     {
         var holder = HolderToolName is null ? "another tool call" : $"tool '{HolderToolName}'";
         var seconds = Waited.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
         return TimedOut
-            ? new Finding(FindingSource, $"This write waited {seconds} s for the edge-gate lease held by {holder} and proceeded at the wait limit while the lease was still held.", FindingSeverity.Caution)
-            : new Finding(FindingSource, $"This write waited {seconds} s for the edge-gate lease held by {holder}, which was then released.", FindingSeverity.Info);
+            ? new OtherDataItem(FindingSource, $"This write waited {seconds} s for the edge-gate lease held by {holder} and proceeded at the wait limit while the lease was still held.", FindingSeverity.Caution)
+            : new OtherDataItem(FindingSource, $"This write waited {seconds} s for the edge-gate lease held by {holder}, which was then released.", FindingSeverity.Info);
     }
 
-    /// <summary>Returns <paramref name="result"/> with this wait's finding appended to <see cref="ApplyChangesResult.Findings"/>.</summary>
+    /// <summary>Returns <paramref name="result"/> with this wait's finding appended to <see cref="ApplyChangesResult.OtherData"/>.</summary>
     public ApplyChangesResult AppendFindingTo(ApplyChangesResult result)
     {
-        var findings = result.Findings is null ? new List<Finding>(1) : new List<Finding>(result.Findings);
+        var findings = result.OtherData is null ? new List<OtherDataItem>(1) : new List<OtherDataItem>(result.OtherData);
         findings.Add(ToFinding());
-        return result with { Findings = findings };
+        return result with { OtherData = findings };
     }
 }
 

@@ -33,7 +33,7 @@ public class EolChokepointConversionTests
                 [file] = proposed
             }, retryCount: 0, validateChanges: false,
             exactRestore: exactRestore, operationLabel: operationLabel);
-        return result with { Findings = result.Findings?.Where(f => f.Source != ValidationEngine.UncheckedFindingSource).ToList() };
+        return result with { OtherData = result.OtherData?.Where(f => f.Source != ValidationEngine.UncheckedFindingSource).ToList() };
     }
 
     // root = true stops a parent .editorconfig above the temp directory from leaking into the resolver.
@@ -205,8 +205,8 @@ public class EolChokepointConversionTests
             var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf, operationLabel: "ReplaceSnippet");
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.Findings?.Count ?? 0, Is.EqualTo(1));
-            var finding = result.Findings![0];
+            Assert.That(result.OtherData?.Count ?? 0, Is.EqualTo(1));
+            var finding = result.OtherData![0];
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)).And.Contain("ReplaceSnippet"));
         }
@@ -226,8 +226,8 @@ public class EolChokepointConversionTests
             var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.Findings?.Count ?? 0, Is.EqualTo(1));
-            Assert.That(result.Findings![0].Message, Does.Contain("unknown caller"));
+            Assert.That(result.OtherData?.Count ?? 0, Is.EqualTo(1));
+            Assert.That(result.OtherData![0].Message, Does.Contain("unknown caller"));
         }
         finally
         {
@@ -245,7 +245,7 @@ public class EolChokepointConversionTests
             var result = await ApplyAsync(file, CrlfSource.Replace("=> 1", "=> 2"), EolMode.Crlf, operationLabel: "ReplaceSnippet");
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.Findings?.Count ?? 0, Is.Zero);
+            Assert.That(result.OtherData?.Count ?? 0, Is.Zero);
         }
         finally
         {
@@ -263,7 +263,7 @@ public class EolChokepointConversionTests
             var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf, exactRestore: true, operationLabel: "UndoChange");
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.Findings?.Count ?? 0, Is.Zero);
+            Assert.That(result.OtherData?.Count ?? 0, Is.Zero);
         }
         finally
         {
@@ -281,8 +281,8 @@ public class EolChokepointConversionTests
             var result = await ApplyAsync(file, LfSource.Replace("=> 1", "=> 2"), EolMode.Crlf, operationLabel: "ReplaceSnippet");
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.Findings?.Count ?? 0, Is.EqualTo(1));
-            Assert.That(result.Findings![0].Message, Does.Contain("ReplaceSnippet"));
+            Assert.That(result.OtherData?.Count ?? 0, Is.EqualTo(1));
+            Assert.That(result.OtherData![0].Message, Does.Contain("ReplaceSnippet"));
         }
         finally
         {

@@ -194,7 +194,7 @@ public class WorkspaceHealthMiscService
         try
         {
             var result = await GetWorkspaceHealthAsync(cancellationToken: cancellationToken);
-            IReadOnlyList<Finding>? buildFindings = null;
+            IReadOnlyList<OtherDataItem>? buildFindings = null;
 
             // Verification needs a loaded solution with projects; without one there is nothing to build and the health report stands alone.
             if (verify != BuildVerifyLevel.noBuild && result.HasLoadedSolution && result.ProjectCount > 0)

@@ -148,7 +148,7 @@ public static class ConstructionSiteFinder
 }
 
 /// <summary>
-/// The construction sites of a constructor or a type as <see cref="Finding"/>s, one kind per label, for the who-uses and blast-radius tools. Findings are leads
+/// The construction sites of a constructor or a type as <see cref="OtherDataItem"/>s, one kind per label, for the who-uses and blast-radius tools. Findings are leads
 /// to check, never hits: they are not counted among references or callers.
 /// </summary>
 public static class ConstructionSiteFindings
@@ -162,9 +162,9 @@ public static class ConstructionSiteFindings
     /// "Reflective construction" or "DI registration", at most 25 per kind plus one finding stating the total when a kind is capped.
     /// <paramref name="isExcludedFile"/>, when given, drops every site whose absolute file path it accepts; the drop happens before the per-kind cap, so dropped sites never count toward it.
     /// </summary>
-    public static async Task<List<Finding>> ForSymbolAsync(Solution solution, ISymbol symbol, string findingSource, CancellationToken cancellationToken, Func<string, bool>? isExcludedFile = null)
+    public static async Task<List<OtherDataItem>> ForSymbolAsync(Solution solution, ISymbol symbol, string findingSource, CancellationToken cancellationToken, Func<string, bool>? isExcludedFile = null)
     {
-        var findings = new List<Finding>();
+        var findings = new List<OtherDataItem>();
         var type = symbol switch
         {
             IMethodSymbol { MethodKind: MethodKind.Constructor } constructor => constructor.ContainingType,
@@ -183,17 +183,17 @@ public static class ConstructionSiteFindings
         return findings;
     }
 
-    private static void AddKind(List<Finding> findings, string findingSource, string label, List<SkippedCallSite> sites, string? stripPrefix)
+    private static void AddKind(List<OtherDataItem> findings, string findingSource, string label, List<SkippedCallSite> sites, string? stripPrefix)
     {
         foreach (var site in sites.Take(CapPerKind))
         {
             var reason = stripPrefix != null && site.Reason.StartsWith(stripPrefix, StringComparison.Ordinal) ? site.Reason[stripPrefix.Length..] : site.Reason;
-            findings.Add(new Finding(findingSource, $"{label}: {Path.GetFileName(site.FilePath.ToString())}:{site.LineNumber} {reason}", FindingSeverity.Info));
+            findings.Add(new OtherDataItem(findingSource, $"{label}: {Path.GetFileName(site.FilePath.ToString())}:{site.LineNumber} {reason}", FindingSeverity.Info));
         }
 
         if (sites.Count > CapPerKind)
         {
-            findings.Add(new Finding(findingSource, $"{label} listing capped at {CapPerKind}: {sites.Count} site(s) in total.", FindingSeverity.Info));
+            findings.Add(new OtherDataItem(findingSource, $"{label} listing capped at {CapPerKind}: {sites.Count} site(s) in total.", FindingSeverity.Info));
         }
     }
 }

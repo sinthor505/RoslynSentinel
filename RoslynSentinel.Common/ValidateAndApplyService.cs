@@ -165,7 +165,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
             var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, changes.Keys);
             return new ApplyOutcome(null, null, true, previewDiff,
                 LineChanges: ValidateAndApplyHelper.ComputeLineChanges(changes, deletePaths, p => beforeTexts.GetValueOrDefault(p)),
-                Findings: MergeFindings(MergeFindings(null, uncheckedFindings), correction?.Findings));
+                OtherData: MergeFindings(MergeFindings(null, uncheckedFindings), correction?.Findings));
         }
 
         recordEffects?.Invoke();
@@ -186,11 +186,11 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
                 ? Array.Empty<string>()
                 : applyResult.FailedFiles.Keys.Select(k => k.ToString());
             var refusalFindings = EditAttributionFindings.ForCurrentCaller(_ledgers, refusedPaths);
-            return new ApplyOutcome(null, applyError with { Findings = refusalFindings.Count > 0 ? refusalFindings.ToList() : null }, false);
+            return new ApplyOutcome(null, applyError with { OtherData = refusalFindings.Count > 0 ? refusalFindings.ToList() : null }, false);
         }
 
         // The write stands, so each substitution of the correction is recorded as applied (a dry run or a refused write records nothing).
-        var successFindings = MergeFindings(applyResult.Findings, correction?.Findings);
+        var successFindings = MergeFindings(applyResult.OtherData, correction?.Findings);
         foreach (var substitution in correction?.Substitutions ?? [])
         {
             NearMissRecorder.Record(substitution);
@@ -226,7 +226,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
             workspaceManager.Trip(operationName, changeId, reason);
 
             // No changeId: one UndoChange cannot resolve is worse than none.
-            return new ApplyOutcome(null, null, false, appliedDiff, reason, LineChanges: lineChanges, Findings: successFindings, ReloadPending: applyResult.NeedsFullReload);
+            return new ApplyOutcome(null, null, false, appliedDiff, reason, LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
         }
 
         // Nothing was written, so no changeId should be issued either. Previously one was minted
@@ -244,10 +244,10 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
             return new ApplyOutcome(null, null, false, appliedDiff,
                 $"{operationName} produced no file changes, so nothing was written and there is " +
                 "nothing to undo. If you expected a change, the operation matched no target.",
-                LineChanges: lineChanges, Findings: successFindings, ReloadPending: applyResult.NeedsFullReload);
+                LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
         }
 
-        return new ApplyOutcome(changeId, null, false, appliedDiff, LineChanges: lineChanges, Findings: successFindings, ReloadPending: applyResult.NeedsFullReload);
+        return new ApplyOutcome(changeId, null, false, appliedDiff, LineChanges: lineChanges, OtherData: successFindings, ReloadPending: applyResult.NeedsFullReload);
     }
 
     // Builds the ValidationFailed rejection for a compile-gate failure (shared with tool-level gates; text unchanged).
@@ -276,18 +276,18 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         // Foreign-agent findings for the files that failed the compile gate; null when there are none so single-agent output is unchanged.
         var validationFindings = EditAttributionFindings.ForCurrentCaller(
             _ledgers, detail.Select(d => d.FilePath.ToString()));
-        return validationError with { Findings = validationFindings.Count > 0 ? validationFindings.ToList() : null };
+        return validationError with { OtherData = validationFindings.Count > 0 ? validationFindings.ToList() : null };
     }
 
     // The apply's own findings followed by the correction's; the existing list unchanged (null stays null) when there is no correction.
-    private static List<Finding>? MergeFindings(List<Finding>? existing, IReadOnlyList<Finding>? correctionFindings)
+    private static List<OtherDataItem>? MergeFindings(List<OtherDataItem>? existing, IReadOnlyList<OtherDataItem>? correctionFindings)
     {
         if (correctionFindings is null || correctionFindings.Count == 0)
         {
             return existing;
         }
 
-        var merged = existing is null ? [] : new List<Finding>(existing);
+        var merged = existing is null ? [] : new List<OtherDataItem>(existing);
         merged.AddRange(correctionFindings);
         return merged;
     }

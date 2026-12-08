@@ -15,7 +15,7 @@ namespace RoslynSentinel.Common;
 /// </summary>
 public static class EditEffectEvidence
 {
-    /// <summary>The <see cref="Finding.Source"/> of the note.</summary>
+    /// <summary>The <see cref="OtherDataItem.Source"/> of the note.</summary>
     public const string FindingSource = "EditEffect";
 
     private const int MaxChainSteps = 8;
@@ -31,7 +31,7 @@ public static class EditEffectEvidence
     /// file delete or move for the target path (<see cref="FileFactForCurrentCall"/>) is tried first, then the term fact.
     /// Identity is the context's session id, falling back to the server instance.
     /// </summary>
-    public static IReadOnlyList<Finding> ForCurrentCall(string? errorCode)
+    public static IReadOnlyList<OtherDataItem> ForCurrentCall(string? errorCode)
     {
         var context = ToolCallContext.Current;
         if (context is not { EditEffects: { } index }
@@ -55,7 +55,7 @@ public static class EditEffectEvidence
             note = Find(index, term, context.SessionId, ServerInstanceIdentity.Id, context.AgentId, ReadSolution(context), context.SolutionRoot, DateTime.UtcNow);
         }
 
-        return note is null ? [] : [new Finding(FindingSource, note, FindingSeverity.Info)];
+        return note is null ? [] : [new OtherDataItem(FindingSource, note, FindingSeverity.Info)];
     }
 
     /// <summary>

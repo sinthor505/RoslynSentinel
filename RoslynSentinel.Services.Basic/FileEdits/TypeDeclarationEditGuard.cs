@@ -72,7 +72,7 @@ internal static class TypeDeclarationEditGuard
     /// Warning for an edit that moves top-level types of a .cs file from a namespace into the global namespace (for
     /// example by removing the file-scoped namespace line); such an edit is not refused. Null when no type moved.
     /// </summary>
-    public static Finding? DescribeMovedToGlobalNamespace(string path, string before, string after)
+    public static OtherDataItem? DescribeMovedToGlobalNamespace(string path, string before, string after)
     {
         if (!path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
         {
@@ -103,7 +103,7 @@ internal static class TypeDeclarationEditGuard
             .ToList();
         return moved.Count == 0
             ? null
-            : new Finding(NamespaceRemovedFindingSource,
+            : new OtherDataItem(NamespaceRemovedFindingSource,
                 $"'{path}': after this edit {string.Join(", ", moved)} {(moved.Count == 1 ? "is" : "are")} declared in the global namespace (declared in a namespace before the edit).",
                 FindingSeverity.Warning);
     }

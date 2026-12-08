@@ -123,15 +123,15 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
     }
 
     /// <summary>Says when Output is not the model's final message, so a caller does not read reasoning as an answer or "" as success.</summary>
-    private static IReadOnlyList<Finding> BuildOutputFindings(AgentTranscript transcript, string output)
+    private static IReadOnlyList<OtherDataItem> BuildOutputFindings(AgentTranscript transcript, string output)
     {
         if (transcript.FinalMessageIsFromReasoning())
         {
-            return [new Finding("SubAgent", "The model's final message had no content; Output is its last reasoning text.", FindingSeverity.Caution)];
+            return [new OtherDataItem("SubAgent", "The model's final message had no content; Output is its last reasoning text.", FindingSeverity.Caution)];
         }
 
         return string.IsNullOrWhiteSpace(output)
-            ? [new Finding("SubAgent", "The model's final message was empty, so Output is empty; see TranscriptPath for what it did.", FindingSeverity.Caution)]
+            ? [new OtherDataItem("SubAgent", "The model's final message was empty, so Output is empty; see TranscriptPath for what it did.", FindingSeverity.Caution)]
             : [];
     }
 

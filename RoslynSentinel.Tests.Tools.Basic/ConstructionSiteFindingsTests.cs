@@ -110,7 +110,7 @@ public class ConstructionSiteFindingsTests
         }
     }
 
-    private static List<int> LinesOf(IEnumerable<Finding>? findings, string label) =>
+    private static List<int> LinesOf(IEnumerable<OtherDataItem>? findings, string label) =>
         (findings ?? [])
             .Where(f => f.Message.StartsWith(label + ": Use.cs:", StringComparison.Ordinal))
             .Select(f => int.Parse(f.Message[(label.Length + ": Use.cs:".Length)..].Split(' ')[0]))

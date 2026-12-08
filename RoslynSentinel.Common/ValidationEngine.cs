@@ -308,7 +308,7 @@ public class ValidationEngine
         return new ValidationCandidateResult(new DiagnosticReport(!(introducedDiagnostics.Count == 0), introducedDiagnostics), candidate);
     }
 
-    /// <summary><see cref="Finding.Source"/> of the warning for a .cs path that no compile check covered.</summary>
+    /// <summary><see cref="OtherDataItem.Source"/> of the warning for a .cs path that no compile check covered.</summary>
     public const string UncheckedFindingSource = "CompileCheck";
 
     /// <summary>
@@ -322,9 +322,9 @@ public class ValidationEngine
             .ToList();
 
     /// <summary>One Warning finding per path of <see cref="FindUncheckedPaths"/>; it names the file, never its folders.</summary>
-    public static IReadOnlyList<Finding> BuildUncheckedFindings(Solution solution, IEnumerable<FilePathWrapper> paths)
+    public static IReadOnlyList<OtherDataItem> BuildUncheckedFindings(Solution solution, IEnumerable<FilePathWrapper> paths)
         => FindUncheckedPaths(solution, paths)
-            .Select(path => new Finding(UncheckedFindingSource,
+            .Select(path => new OtherDataItem(UncheckedFindingSource,
                 $"{Path.GetFileName((string)path)}: no loaded project contains this path; it was not compile-checked.",
                 FindingSeverity.Warning))
             .ToList();

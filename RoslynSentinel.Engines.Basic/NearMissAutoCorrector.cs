@@ -18,7 +18,7 @@ public sealed record NearMissAutoCorrectResult(ApplyChangesResult ApplyResult, N
     public Dictionary<FilePathWrapper, string> CorrectedChanges => Correction.CorrectedChanges;
 
     /// <summary>One finding per replaced name, for the success result (worded by <see cref="NearMissOptions.NameDisplay"/>).</summary>
-    public IReadOnlyList<Finding> Findings => Correction.Findings;
+    public IReadOnlyList<OtherDataItem> Findings => Correction.Findings;
 }
 
 /// <summary>

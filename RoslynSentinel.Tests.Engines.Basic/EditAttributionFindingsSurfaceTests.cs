@@ -63,15 +63,15 @@ public class EditAttributionFindingsSurfaceTests
     [Test]
     public void Getter_ErrorFindings_AreLiftedAndJsonIgnoredInsideErrorData()
     {
-        var finding = new Finding("EditAttribution", "m", FindingSeverity.Info);
-        var other = new Finding("EditAttribution", "other", FindingSeverity.Info);
-        var error = new ResultError("X", "m") { Findings = [finding] };
+        var finding = new OtherDataItem("EditAttribution", "m", FindingSeverity.Info);
+        var other = new OtherDataItem("EditAttribution", "other", FindingSeverity.Info);
+        var error = new ResultError("X", "m") { OtherData = [finding] };
 
         var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = error };
         Assert.That(result.Findings, Has.Member(finding));
 
         var json = JsonSerializer.Serialize(error);
-        Assert.That(json, Does.Not.Contain("Findings").And.Not.Contain("findings"));
+        Assert.That(json, Does.Not.Contain("OtherData").And.Not.Contain("otherData"));
 
         var explicitResult = new SentinelCallToolResult<object> { IsError = true, ErrorData = error, Findings = [other] };
         Assert.That(explicitResult.Findings, Has.Count.EqualTo(1));
@@ -91,7 +91,7 @@ public class EditAttributionFindingsSurfaceTests
         var outcome = await GateFailureAsync("agent-b");
 
         Assert.That(outcome.Error, Is.Not.Null);
-        var findings = outcome.Error!.Findings;
+        var findings = outcome.Error!.OtherData;
         Assert.That(findings, Is.Not.Null);
         var attribution = findings!.Where(f => f.Source == "EditAttribution").ToList();
         Assert.That(attribution, Has.Count.EqualTo(1));
@@ -107,7 +107,7 @@ public class EditAttributionFindingsSurfaceTests
         var outcome = await GateFailureAsync(null);
 
         Assert.That(outcome.Error, Is.Not.Null);
-        var findings = outcome.Error!.Findings ?? Array.Empty<Finding>();
+        var findings = outcome.Error!.OtherData ?? Array.Empty<OtherDataItem>();
         Assert.That(findings.Any(f => f.Source == "EditAttribution"), Is.False);
     }
 }

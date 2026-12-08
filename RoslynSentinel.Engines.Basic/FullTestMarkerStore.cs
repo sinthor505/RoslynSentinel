@@ -170,11 +170,11 @@ public static class FullTestMarkerStore
     }
 
     /// <summary>The Git commit warning: one Warning finding when the suite is stale, none when fresh (or no solution root). Reads the marker only, never increments.</summary>
-    public static IReadOnlyList<Finding> StaleFindings(string? solutionRoot, DateTime? utcNow = null)
+    public static IReadOnlyList<OtherDataItem> StaleFindings(string? solutionRoot, DateTime? utcNow = null)
     {
         var now = utcNow ?? DateTime.UtcNow;
         var stale = EvaluateForRoot(solutionRoot, now);
-        return stale is null ? [] : [new Finding(FindingSource, Describe(stale, now), FindingSeverity.Warning)];
+        return stale is null ? [] : [new OtherDataItem(FindingSource, Describe(stale, now), FindingSeverity.Warning)];
     }
 
     // "3 days", "1 day", "5 hours", "under an hour".

@@ -40,7 +40,7 @@ internal sealed class EolPrePass
     {
         var mode = ModeOverride ?? EolPolicyOptions.Mode;
         var contentsToWrite = new Dictionary<string, string>();
-        var findings = new List<Finding>();
+        var findings = new List<OtherDataItem>();
 
         foreach (var change in changes)
         {
@@ -70,7 +70,7 @@ internal sealed class EolPrePass
             if (preCounts.Total > 0 && (!preCounts.IsSingleStyle || preCounts.DominantTerminator != ResolveEol(filePath, pre)))
             {
                 var message = $"pre-image of '{filePath}' was written outside the chokepoint (line endings: {preCounts.Describe()}); caller: {operationLabel ?? "unknown caller"}";
-                findings.Add(new Finding("WriteChokepoint", message, FindingSeverity.Caution));
+                findings.Add(new OtherDataItem("WriteChokepoint", message, FindingSeverity.Caution));
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning("{Message}", message);

@@ -16,14 +16,14 @@ public class AppliedChangeSummaryFromTests
 
     private static List<FileLineChange> SampleLineChanges() => [FileLineChange.Compute(File, "old", "new")];
 
-    private static List<Finding> SampleFindings() => [new Finding("Member", "something to know", FindingSeverity.Caution)];
+    private static List<OtherDataItem> SampleFindings() => [new OtherDataItem("Member", "something to know", FindingSeverity.Caution)];
 
     [Test]
     public void FromApplyOutcome_CopiesChangeIdDryRunDiffLineChangesAndFindings()
     {
         var lineChanges = SampleLineChanges();
         var findings = SampleFindings();
-        var apply = new ApplyOutcome("abc12345", null, false, "the diff", LineChanges: lineChanges, Findings: findings);
+        var apply = new ApplyOutcome("abc12345", null, false, "the diff", LineChanges: lineChanges, OtherData: findings);
 
         var summary = AppliedChangeSummary.From(apply, [File], "described");
 
@@ -31,7 +31,7 @@ public class AppliedChangeSummaryFromTests
         Assert.That(summary.DryRun, Is.False);
         Assert.That(summary.Diff, Is.EqualTo("the diff"));
         Assert.That(summary.LineChanges, Is.SameAs(lineChanges));
-        Assert.That(summary.Findings, Is.SameAs(findings));
+        Assert.That(summary.OtherData, Is.SameAs(findings));
         Assert.That(summary.AffectedFiles, Is.EqualTo(new List<FilePathWrapper> { File }));
         Assert.That(summary.Description, Is.EqualTo("described"));
         Assert.That(summary.Validated, Is.True, "the apply went through the compile gate, so validated defaults to true");
@@ -104,7 +104,7 @@ public class AppliedChangeSummaryFromTests
         Assert.That(summary.Validated, Is.False);
         Assert.That(summary.Diff, Is.EqualTo("the diff"));
         Assert.That(summary.LineChanges, Is.SameAs(lineChanges));
-        Assert.That(summary.Findings, Is.SameAs(findings));
+        Assert.That(summary.OtherData, Is.SameAs(findings));
         Assert.That(summary.ChangedContent, Is.SameAs(content));
         Assert.That(summary.Status, Is.EqualTo("not_written"));
     }
@@ -127,7 +127,7 @@ public class AppliedChangeSummaryFromTests
 
         Assert.That(summary.ChangeId, Is.Null);
         Assert.That(summary.LineChanges, Is.Null);
-        Assert.That(summary.Findings, Is.Null);
+        Assert.That(summary.OtherData, Is.Null);
         Assert.That(summary.AffectedFiles, Is.Empty);
         Assert.That(summary.Status, Is.EqualTo("no_changes"));
     }

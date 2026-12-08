@@ -92,7 +92,7 @@ public class WorkspaceBuildTestService
             }
 
             BuildResult? buildVerification = null;
-            IReadOnlyList<Finding> buildFindings = [];
+            IReadOnlyList<OtherDataItem> buildFindings = [];
             if (verify != BuildVerifyLevel.noBuild)
             {
                 var (rawBuild, notRunFinding) = await RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
@@ -262,7 +262,7 @@ public class WorkspaceBuildTestService
 
     // Appends Info findings for error files whose latest edit attribution ledger entry was written by another agent.
     // Returns existing unchanged (same reference) when there are none, so single-agent output stays byte-identical.
-    private IReadOnlyList<Finding> WithForeignWriterFindings(IReadOnlyList<Finding> existing, IEnumerable<DiagnosticInfo> diagnostics)
+    private IReadOnlyList<OtherDataItem> WithForeignWriterFindings(IReadOnlyList<OtherDataItem> existing, IEnumerable<DiagnosticInfo> diagnostics)
     {
         var errorFiles = diagnostics.Where(d => d.Severity == "Error").Select(d => d.FilePath.ToString());
         var attribution = EditAttributionFindings.ForCurrentCaller(_editAttributionLedgerProvider, errorFiles);
@@ -270,7 +270,7 @@ public class WorkspaceBuildTestService
     }
 
     // GetDiagnostics form: solution scope caps Details and relativizes its paths, so it carries the uncapped absolute list instead.
-    private IReadOnlyList<Finding> WithForeignWriterFindings(IReadOnlyList<Finding> existing, DiagnosticSummary summary)
+    private IReadOnlyList<OtherDataItem> WithForeignWriterFindings(IReadOnlyList<OtherDataItem> existing, DiagnosticSummary summary)
     {
         if (summary.ErrorFilePaths is null)
         {
@@ -285,8 +285,8 @@ public class WorkspaceBuildTestService
     // learns the missing namespaces follow from the restore state. resolveCsproj maps an error to its project's .csproj
     // path (null = unknown project, skipped). Returns existing unchanged (same reference) when nothing is flagged, and
     // never throws: a project whose files cannot be read is skipped (AnalyzeRestoreState) and any other failure yields existing.
-    internal static IReadOnlyList<Finding> WithUnrestoredProjectFindings(
-        IReadOnlyList<Finding> existing, IEnumerable<DiagnosticInfo> errors, Func<DiagnosticInfo, string?> resolveCsproj)
+    internal static IReadOnlyList<OtherDataItem> WithUnrestoredProjectFindings(
+        IReadOnlyList<OtherDataItem> existing, IEnumerable<DiagnosticInfo> errors, Func<DiagnosticInfo, string?> resolveCsproj)
     {
         try
         {
@@ -311,14 +311,14 @@ public class WorkspaceBuildTestService
                 return existing;
             }
 
-            var findings = new List<Finding>();
+            var findings = new List<OtherDataItem>();
             foreach (var (name, _, state) in WorkspaceProjectManagementService.AnalyzeRestoreState(csprojPaths))
             {
                 // State is "assets missing", or "<csprojTicks>|<propsTicks>|<assetsTicks>|<mismatch reason>" for stale assets.
                 var cause = state == "assets missing"
                     ? "obj/project.assets.json is missing (no restore assets)"
                     : $"obj/project.assets.json is older than the project's restore inputs and no longer matches them ({state.Split('|', 4).Last()})";
-                findings.Add(new Finding(
+                findings.Add(new OtherDataItem(
                     "RestoreState",
                     $"{name}: {cause}, so its package and project references are not resolved; its CS0246/CS0234 errors can follow from that. "
                     + $"Options: {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} restores and reloads.",
@@ -336,7 +336,7 @@ public class WorkspaceBuildTestService
     // A verification build that did not run (BuildNotRunException: competing build, build gate busy, no project path)
     // yields no BuildResult and one Caution finding naming the cause. Any other exception, including other ToolExceptions
     // and OperationCanceledException, propagates to the caller's outer catch.
-    internal static async Task<(BuildResult? Result, Finding? NotRunFinding)> RunVerificationBuildAsync(Func<Task<BuildResult>> run)
+    internal static async Task<(BuildResult? Result, OtherDataItem? NotRunFinding)> RunVerificationBuildAsync(Func<Task<BuildResult>> run)
     {
         try
         {
@@ -344,7 +344,7 @@ public class WorkspaceBuildTestService
         }
         catch (BuildNotRunException ex)
         {
-            return (null, new Finding(
+            return (null, new OtherDataItem(
                 "BuildVerification",
                 $"The requested build verification did not run, so this result has no build verdict: {ex.Message}",
                 FindingSeverity.Caution));
@@ -356,8 +356,8 @@ public class WorkspaceBuildTestService
 
     // Loads the solution only when a CS0246/CS0234 error exists; maps an error to its .csproj by project name, then by
     // the file's owning project (quick builds and multi-targeted names carry no usable Project name).
-    private async Task<IReadOnlyList<Finding>> WithUnrestoredProjectFindingsAsync(
-        IReadOnlyList<Finding> existing, IReadOnlyList<DiagnosticInfo> errors, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<OtherDataItem>> WithUnrestoredProjectFindingsAsync(
+        IReadOnlyList<OtherDataItem> existing, IReadOnlyList<DiagnosticInfo> errors, CancellationToken cancellationToken)
     {
         if (!errors.Any(e => e.Id is "CS0246" or "CS0234"))
         {

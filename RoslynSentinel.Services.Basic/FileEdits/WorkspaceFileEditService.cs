@@ -562,7 +562,7 @@ public class WorkspaceFileEditService
             {
                 IsError = false,
                 SuccessData = $"Reverted {reverted.Count} files{deletedPart}{noOpPart}{absentPart}. Files: {string.Join(", ", reverted.Concat(deleted))}{lineChangePart}{failedPart}",
-                Findings = revertResult?.Findings ?? []
+                Findings = revertResult?.OtherData ?? []
             };
         }
         catch (Exception ex)
@@ -913,7 +913,7 @@ public class WorkspaceFileEditService
                 var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, true, preferredTarget: preferredTarget, callingTool: "ReadFile", cancellationToken: cancellationToken);
                 // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
                 await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!), Findings = message is null ? [] : [new Finding("MemberSource", message)] };
+                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!), Findings = message is null ? [] : [new OtherDataItem("MemberSource", message)] };
             }
             catch (Exception ex)
             {
@@ -938,7 +938,7 @@ public class WorkspaceFileEditService
 
             SourceText sourceText;
             // Findings that describe how this read resolved its file; the success paths below append to them.
-            var readFindings = new List<Finding>();
+            var readFindings = new List<OtherDataItem>();
             if (document != null)
             {
                 sourceText = await document.GetTextAsync(cancellationToken);
@@ -961,7 +961,7 @@ public class WorkspaceFileEditService
 
                     filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
                     document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                    readFindings.Add(new Finding("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
+                    readFindings.Add(new OtherDataItem("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
                     sourceText = await document.GetTextAsync(cancellationToken);
                 }
                 else
@@ -1026,7 +1026,7 @@ public class WorkspaceFileEditService
                 {
                     IsError = false,
                     SuccessData = rangeData,
-                    Findings = sliceMixedEol is null ? readFindings : [.. readFindings, new Finding("ReadFile", sliceMixedEol)],
+                    Findings = sliceMixedEol is null ? readFindings : [.. readFindings, new OtherDataItem("ReadFile", sliceMixedEol)],
                     StatusMessage = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null,
                 };
             }
@@ -1065,7 +1065,7 @@ public class WorkspaceFileEditService
                 {
                     IsError = false,
                     SuccessData = wholeData,
-                    Findings = mixedEol is null ? readFindings : [.. readFindings, new Finding("ReadFile", mixedEol)],
+                    Findings = mixedEol is null ? readFindings : [.. readFindings, new OtherDataItem("ReadFile", mixedEol)],
                     StatusMessage = $"File is {totalLines} lines ({textChars} chars), over the inline limit: the first part is returned and the rest is stored (see largeResult). For a structure overview call {ToolCallHint.Call("GetFileOutline")}; for a slice call {ToolCallHint.Call("ReadFile", ("startLine", "1"), ("endLine", "200"))}." + (statusNote is null ? string.Empty : " " + statusNote),
                 };
             }
@@ -1074,7 +1074,7 @@ public class WorkspaceFileEditService
             {
                 IsError = false,
                 SuccessData = wholeData,
-                Findings = mixedEol is null ? readFindings : [.. readFindings, new Finding("ReadFile", mixedEol)],
+                Findings = mixedEol is null ? readFindings : [.. readFindings, new OtherDataItem("ReadFile", mixedEol)],
                 StatusMessage = statusNote,
             };
         }
@@ -1375,11 +1375,11 @@ public class WorkspaceFileEditService
     /// The findings of a successful ReplaceSnippet: those of the apply, plus one advisory line when the write was a lifted rename (step 3: advisory entries on a
     /// successful write go to <c>findings</c>). The line is <c>edit-impact verdict=lifted kind=renamed ...</c> so a harness can match on it.
     /// </summary>
-    private static List<Finding> WithLiftFinding(IEnumerable<Finding>? findings, IEnumerable<ImpactVerdict>? liftVerdicts)
+    private static List<OtherDataItem> WithLiftFinding(IEnumerable<OtherDataItem>? findings, IEnumerable<ImpactVerdict>? liftVerdicts)
     {
         var all = findings is null ? [] : findings.ToList();
         foreach (var v in (liftVerdicts ?? []).Where(v => v.Verdict == "lifted"))
-            all.Add(new Finding("EditImpact", $"edit-impact verdict={v.Verdict} kind={v.Kind} declaration={v.DeclarationKind} old={v.OldName} new={v.NewName} usesRewritten={v.BrokenUseCount} suggestedTool={v.SuggestedTool}"));
+            all.Add(new OtherDataItem("EditImpact", $"edit-impact verdict={v.Verdict} kind={v.Kind} declaration={v.DeclarationKind} old={v.OldName} new={v.NewName} usesRewritten={v.BrokenUseCount} suggestedTool={v.SuggestedTool}"));
         return all;
     }
 
@@ -1540,7 +1540,7 @@ public class WorkspaceFileEditService
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, string compileRejectionHeadline,
         IEnumerable<string?> summaryPrefixNotes, bool validateOnApply, bool returnDiff,
         bool enableNearMissCorrection, bool enableRenameLift, IReadOnlyList<(string Path, string? OldContent, string NewContent, string? InsertedText)>? editMemory,
-        CancellationToken cancellationToken, IReadOnlyList<BatchItemSpan>? batchItemSpans = null, IReadOnlyList<Finding>? extraFindings = null)
+        CancellationToken cancellationToken, IReadOnlyList<BatchItemSpan>? batchItemSpans = null, IReadOnlyList<OtherDataItem>? extraFindings = null)
     {
         var snippetChanges = initialChanges;
         var liftSpans = editedSpans;
@@ -1556,7 +1556,7 @@ public class WorkspaceFileEditService
         List<ImpactVerdict>? liftVerdicts = null;
         // Batch H5 R5: the model's own text, kept because a lift replaces snippetChanges with the merged set (see RenameLifter.MergedEditedSpansAsync).
         var candidateChanges = snippetChanges;
-        IReadOnlyList<Finding>? nearMissFindings = null;
+        IReadOnlyList<OtherDataItem>? nearMissFindings = null;
         if (enableNearMissCorrection && result.IsError && result.ValidationResult != null
             && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, snippetChanges, result.ValidationResult, toolName, StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
         {
@@ -1635,7 +1635,7 @@ public class WorkspaceFileEditService
             IsError = false,
             SuccessData = new ReplaceSnippetResult(strippedResult, null, diffContent, blobWrite.Written ? changeId : null),
             Hints = liftHints,
-            Findings = [.. WithLiftFinding(result.Findings, liftVerdicts), .. nearMissFindings ?? [], .. result.IsError ? [] : extraFindings ?? []]
+            Findings = [.. WithLiftFinding(result.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. result.IsError ? [] : extraFindings ?? []]
         };
     }
 
@@ -1883,7 +1883,7 @@ public class WorkspaceFileEditService
                             ErrorData = new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft)
                         };
                     }
-                    IReadOnlyList<Finding> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
+                    IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
                     var snippetChanges = new DocumentChangeSet
                     {
@@ -2125,7 +2125,7 @@ public class WorkspaceFileEditService
             {
                 return Refuse(ToolErrorCode.TargetIneligible, noTypeLeft);
             }
-            IReadOnlyList<Finding> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldTextString, newFileContent) is { } movedToGlobal ? [movedToGlobal] : [];
+            IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldTextString, newFileContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
             var rangeChanges = new DocumentChangeSet
             {
@@ -2364,7 +2364,7 @@ public class WorkspaceFileEditService
         var liftSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>();
         // Per file, each item's span in the NEW text, to name the batchEdits item a compile error falls in.
         var batchItemSpans = new List<BatchItemSpan>();
-        var namespaceFindings = new List<Finding>();
+        var namespaceFindings = new List<OtherDataItem>();
         var newContentsByFile = new Dictionary<string, List<(string? OldContent, string NewContent)>>(StringComparer.OrdinalIgnoreCase);
         foreach (var fileGroup in editsByFile)
         {
@@ -2662,8 +2662,8 @@ public class WorkspaceFileEditService
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
             var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
-            var createFileFindings = new List<Finding>();
-            createFileFindings.AddRange(result.Findings ?? []);
+            var createFileFindings = new List<OtherDataItem>();
+            createFileFindings.AddRange(result.OtherData ?? []);
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,

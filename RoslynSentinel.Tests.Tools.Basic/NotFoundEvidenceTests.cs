@@ -104,7 +104,7 @@ public class NotFoundEvidenceTests
         return value.AddTicks(-(value.Ticks % TimeSpan.TicksPerSecond));
     }
 
-    private IReadOnlyList<Finding> Find(string term, string agentId = "main", string? sessionId = "s1", DateTime? now = null) =>
+    private IReadOnlyList<OtherDataItem> Find(string term, string agentId = "main", string? sessionId = "s1", DateTime? now = null) =>
         NotFoundEvidence.Find(_root, "Foo.cs", term, agentId, sessionId, now ?? DateTime.UtcNow);
 
     private void InitRepoWithHead(string headContent)

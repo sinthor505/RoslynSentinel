@@ -6,17 +6,17 @@ public static class EditAttributionFindings
     /// Builds Info findings for distinct paths whose latest edit attribution ledger entry was written by an agent other than the caller.
     /// Returns an empty list when the caller id is null or when reporting fails; reporting never fails a call. When the writer's session differs from callerSessionId, the message names that session (first 8 chars).
     /// </summary>
-    public static IReadOnlyList<Finding> ForPaths(EditAttributionLedger ledger, string? callerAgentId, IEnumerable<string> paths, DateTime utcNow, string? callerSessionId = null)
+    public static IReadOnlyList<OtherDataItem> ForPaths(EditAttributionLedger ledger, string? callerAgentId, IEnumerable<string> paths, DateTime utcNow, string? callerSessionId = null)
     {
         if (callerAgentId is null)
         {
-            return Array.Empty<Finding>();
+            return Array.Empty<OtherDataItem>();
         }
 
         try
         {
             const int maxFileFindings = 5;
-            var findings = new List<Finding>();
+            var findings = new List<OtherDataItem>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var foreignCount = 0;
             foreach (var path in paths)
@@ -38,20 +38,20 @@ public static class EditAttributionFindings
                 if (findings.Count < maxFileFindings)
                 {
                     var message = $"{path} was last changed by {EditAttributionWording.Describe(entry, utcNow, callerSessionId)}";
-                    findings.Add(new Finding("EditAttribution", message, FindingSeverity.Info));
+                    findings.Add(new OtherDataItem("EditAttribution", message, FindingSeverity.Info));
                 }
             }
 
             if (foreignCount > maxFileFindings)
             {
-                findings.Add(new Finding("EditAttribution", $"(+{foreignCount - maxFileFindings} more files last changed by other agents)", FindingSeverity.Info));
+                findings.Add(new OtherDataItem("EditAttribution", $"(+{foreignCount - maxFileFindings} more files last changed by other agents)", FindingSeverity.Info));
             }
 
             return findings;
         }
         catch (Exception)
         {
-            return Array.Empty<Finding>();
+            return Array.Empty<OtherDataItem>();
         }
     }
 
@@ -82,13 +82,13 @@ public static class EditAttributionFindings
     /// Reports foreign edits for the paths, using the agent id of the current tool call and the workspace manager's edit attribution ledger.
     /// Returns an empty list when no caller identity or no ledger is available.
     /// </summary>
-    public static IReadOnlyList<Finding> ForCurrentCaller(IEditAttributionLedgerProvider? provider, IEnumerable<string> paths)
+    public static IReadOnlyList<OtherDataItem> ForCurrentCaller(IEditAttributionLedgerProvider? provider, IEnumerable<string> paths)
     {
         var callerId = ToolCallContext.Current?.AgentId;
         var ledger = provider?.EditAttributions;
         if (callerId is null || ledger is null)
         {
-            return Array.Empty<Finding>();
+            return Array.Empty<OtherDataItem>();
         }
 
         return ForPaths(ledger, callerId, paths, DateTime.UtcNow, ToolCallContext.Current?.SessionId);

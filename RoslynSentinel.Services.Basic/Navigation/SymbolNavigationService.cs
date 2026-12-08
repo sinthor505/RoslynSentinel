@@ -246,7 +246,7 @@ public class SymbolNavigationService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    Findings = result.Findings ?? [],
+                    Findings = result.OtherData ?? [],
                     SuccessData = result
                 };
             }

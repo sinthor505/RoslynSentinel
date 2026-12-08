@@ -24,7 +24,7 @@ public class GitService
     /// Info findings for status paths whose latest edit attribution ledger entry was written by another agent.
     /// Git status paths are repo-relative with '/', so each is joined with the repo root to match ledger keys.
     /// </summary>
-    private IReadOnlyList<Finding> StatusForeignEditFindings(string gitRoot, GitStatusResult status)
+    private IReadOnlyList<OtherDataItem> StatusForeignEditFindings(string gitRoot, GitStatusResult status)
     {
         var paths = new List<string>();
         foreach (var entry in status.Staged.Concat(status.Unstaged))
@@ -45,7 +45,7 @@ public class GitService
     /// Tier 1 reads this server's MoveFile operation blobs, so it applies only when the status is of the loaded solution's own repo
     /// (<paramref name="includeMoveRecords"/>); tier 2 compares content and works for any repo. See <see cref="GitStatusRenameHints"/>.
     /// </summary>
-    private IReadOnlyList<Finding> StatusRenameHintFindings(string gitRoot, GitStatusResult status, bool includeMoveRecords)
+    private IReadOnlyList<OtherDataItem> StatusRenameHintFindings(string gitRoot, GitStatusResult status, bool includeMoveRecords)
     {
         var movePairs = includeMoveRecords ? GitStatusRenameHints.ReadMovePairs(_workspaceManager.GetSolutionRoot(), gitRoot) : null;
         return GitStatusRenameHints.Findings(gitRoot, status, movePairs, _gitOperations);
@@ -173,7 +173,7 @@ public class GitService
             if (operation == GitOperation.status && result is GitStatusResult statusResult)
             {
                 var ownRepo = string.IsNullOrWhiteSpace(repoPath);
-                var statusFindings = new List<Finding>();
+                var statusFindings = new List<OtherDataItem>();
                 if (ownRepo)
                 {
                     // Never attribute for another repo: the edit attribution ledger keys are paths of this solution.
@@ -188,7 +188,7 @@ public class GitService
                 }
             }
 
-            var successFindings = new List<Finding>();
+            var successFindings = new List<OtherDataItem>();
             if (operation == GitOperation.commit)
             {
                 // A commit result warns when the full test suite is stale (marker read only, never incremented here).
@@ -201,7 +201,7 @@ public class GitService
             if ((result is GitCommitResult { CommitHash.Length: 0 })
                 || (result is GitRevertResult { CommitHash.Length: 0, PendingCommit: false }))
             {
-                successFindings.Add(new Finding("Git", $"The {operation} succeeded but its CommitHash could not be established (another session probably committed in the same moment). CommitHash is empty rather than a guess.", FindingSeverity.Warning));
+                successFindings.Add(new OtherDataItem("Git", $"The {operation} succeeded but its CommitHash could not be established (another session probably committed in the same moment). CommitHash is empty rather than a guess.", FindingSeverity.Warning));
                 result.Facts = [.. result.Facts, new GitHint(GitHintKey.CommitHashUnknown)];
             }
 

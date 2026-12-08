@@ -325,8 +325,8 @@ public class FoldPendingGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That(result.Findings, Is.Not.Null);
-            Assert.That(result.Findings!.Any(f => f.Source == "WriteChokepoint"
+            Assert.That(result.OtherData, Is.Not.Null);
+            Assert.That(result.OtherData!.Any(f => f.Source == "WriteChokepoint"
                 && f.Severity == FindingSeverity.Info && f.Message.Contains("converged")), Is.True,
                 "A converged target must carry an Info finding from WriteChokepoint.");
         }
@@ -352,8 +352,8 @@ public class FoldPendingGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That(result.Findings, Is.Not.Null);
-            Assert.That(result.Findings!.Any(f => f.Source == "WriteChokepoint"
+            Assert.That(result.OtherData, Is.Not.Null);
+            Assert.That(result.OtherData!.Any(f => f.Source == "WriteChokepoint"
                 && f.Severity == FindingSeverity.Info && f.Message.Contains("converged")), Is.True,
                 "A converged target must carry an Info finding from WriteChokepoint.");
         }
@@ -449,8 +449,8 @@ public class FoldPendingGuardTests
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.RefusalCode, Is.Null, "A persisting mismatch must proceed, not be refused.");
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That(result.Findings, Is.Not.Null);
-            Assert.That(result.Findings!.Any(f => f.Source == "WriteChokepoint"
+            Assert.That(result.OtherData, Is.Not.Null);
+            Assert.That(result.OtherData!.Any(f => f.Source == "WriteChokepoint"
                 && f.Severity == FindingSeverity.Warning && f.Message.Contains(ToolCallHint.Call("LoadSolution", ("forceReload", "true")))), Is.True,
                 "A mismatch that persists after a fold must carry a Warning finding naming the force reload.");
         }

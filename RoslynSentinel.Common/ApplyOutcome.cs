@@ -32,7 +32,7 @@ namespace RoslynSentinel.Common;
 /// dry runs and successful applies. Null on error. A tiny edit reporting hundreds of changed lines
 /// is the visible signature of a whole-file reformat.
 /// </param>
-/// <param name="Findings">
+/// <param name="OtherData">
 /// Non-fatal observations from the write chokepoint, copied from <c>ApplyChangesResult.Findings</c> on a successful apply. Null on error, on a dry run, and when there are none. The one exception is an evaluation-only near-miss correction (<see cref="NearMissCorrection"/>): its findings are added after the apply's own, and are also present on a dry run that would have been corrected.
 /// </param>
 /// <param name="ReloadPending">
@@ -47,6 +47,6 @@ public record ApplyOutcome(
     string? NotReversibleReason = null,
     DiagnosticReport? Validation = null,
     List<FileLineChange>? LineChanges = null,
-    List<Finding>? Findings = null,
+    List<OtherDataItem>? OtherData = null,
     bool ReloadPending = false
 );

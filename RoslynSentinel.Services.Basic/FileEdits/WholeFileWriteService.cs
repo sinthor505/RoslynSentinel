@@ -83,7 +83,7 @@ public class WholeFileWriteService
             if (WriteRefusal.TryMap("WriteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                 return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
 
-            IReadOnlyList<Finding>? nearMissFindings = null;
+            IReadOnlyList<OtherDataItem>? nearMissFindings = null;
             if (result.IsError && result.ValidationResult != null
                 && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, changes, result.ValidationResult, "WriteFile", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
             {
@@ -111,7 +111,7 @@ public class WholeFileWriteService
                 IsError = false,
                 SuccessData = strippedResult,
                 // chokepoint findings (EOL attribution) are lifted to the envelope
-                Findings = nearMissFindings is null ? (result.Findings ?? []) : (result.Findings ?? []).Concat(nearMissFindings).ToList()
+                Findings = nearMissFindings is null ? (result.OtherData ?? []) : (result.OtherData ?? []).Concat(nearMissFindings).ToList()
             };
         }
         catch (Exception ex)
@@ -179,7 +179,7 @@ public class WholeFileWriteService
             {
                 IsError = false,
                 SuccessData = strippedResult,
-                Findings = result.Findings ?? []
+                Findings = result.OtherData ?? []
             };
         }
         catch (Exception ex)
@@ -373,7 +373,7 @@ public class WholeFileWriteService
 
             // update: the namespace change is planned on the post-move candidate and merged into the plan, so everything below applies it as part of the one move change set.
             var updateOutsideFiles = new List<FilePathWrapper>();
-            var updateFindings = new List<Finding>();
+            var updateFindings = new List<OtherDataItem>();
             string? updateSummary = null;
             if (namespaceHandling == MoveFileNamespaceHandling.update)
             {
@@ -408,7 +408,7 @@ public class WholeFileWriteService
                     refusal = refusal with
                     {
                         Message = $"{refusal.Message} Note: {missed[0].Detail}",
-                        Findings = (refusal.Findings ?? []).Concat(LiftMoveFacts(missed)).ToList()
+                        OtherData = (refusal.OtherData ?? []).Concat(LiftMoveFacts(missed)).ToList()
                     };
                 }
 
@@ -418,7 +418,7 @@ public class WholeFileWriteService
                     refusal = refusal with
                     {
                         Message = $"{refusal.Message}{string.Concat(edgeFacts.Select(f => $" Note: {f.Detail}"))}",
-                        Findings = (refusal.Findings ?? []).Concat(LiftMoveFacts(edgeFacts)).ToList()
+                        OtherData = (refusal.OtherData ?? []).Concat(LiftMoveFacts(edgeFacts)).ToList()
                     };
                 }
 
@@ -472,7 +472,7 @@ public class WholeFileWriteService
                 }
             }
 
-            var findings = (apply.Findings ?? []).Concat(LiftMoveFacts(planFacts.Concat(gateFacts).ToList())).Concat(folderFindings).Concat(updateFindings).ToList();
+            var findings = (apply.OtherData ?? []).Concat(LiftMoveFacts(planFacts.Concat(gateFacts).ToList())).Concat(folderFindings).Concat(updateFindings).ToList();
             return new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
@@ -522,8 +522,8 @@ public class WholeFileWriteService
     }
 
     // The one place a planner fact becomes a wire finding: the fact's own detail when it has one, else its kind and subject.
-    private static List<Finding> LiftMoveFacts(IReadOnlyList<MoveFact> facts) =>
-        facts.Select(fact => new Finding(
+    private static List<OtherDataItem> LiftMoveFacts(IReadOnlyList<MoveFact> facts) =>
+        facts.Select(fact => new OtherDataItem(
                 "MoveFile",
                 fact.Detail ?? $"{fact.Kind}: {fact.Subject}",
                 fact.Kind is MoveFactKind.MissingProjectReference or MoveFactKind.MissingInternalsVisibleTo or MoveFactKind.MissingPackageReference
@@ -604,12 +604,12 @@ public class WholeFileWriteService
 
     // The planner's EmptySourceFolderLeft fact assumes a folder is never removed. A source root that was (or, in a dry run, would be) removed becomes an Info finding naming it
     // and its emptied subfolders; a root that stays keeps the fact with the reason.
-    private static (List<MoveFact> Facts, List<Finding> RemovedFindings, List<string> RemovedRoots) ResolveSourceFolderFacts(IReadOnlyList<MoveFact> planFacts, List<string> removedFolders, bool dryRun)
+    private static (List<MoveFact> Facts, List<OtherDataItem> RemovedFindings, List<string> RemovedRoots) ResolveSourceFolderFacts(IReadOnlyList<MoveFact> planFacts, List<string> removedFolders, bool dryRun)
     {
         static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         var removed = new HashSet<string>(removedFolders.Select(Normalize), StringComparer.OrdinalIgnoreCase);
         var facts = new List<MoveFact>(planFacts.Count);
-        var findings = new List<Finding>();
+        var findings = new List<OtherDataItem>();
         var removedRoots = new List<string>();
         foreach (var fact in planFacts)
         {
@@ -625,7 +625,7 @@ public class WholeFileWriteService
             if (removed.Contains(root))
             {
                 removedRoots.Add(fact.Subject);
-                findings.Add(new Finding("MoveFile", $"{(dryRun ? "would remove" : "removed")} the source folder '{fact.Subject}'{subfolderText}: the move emptied it. UndoChange restores the folder with its files.", FindingSeverity.Info));
+                findings.Add(new OtherDataItem("MoveFile", $"{(dryRun ? "would remove" : "removed")} the source folder '{fact.Subject}'{subfolderText}: the move emptied it. UndoChange restores the folder with its files.", FindingSeverity.Info));
             }
             else
             {
@@ -640,11 +640,11 @@ public class WholeFileWriteService
     // their destinations, sources removed, plus the edge gate's added references when those toggles are on), and its rewrite of the moved files and of the callers outside the set is merged
     // into the plan's changes. The returned plan then goes through the one apply every MoveFile path shares: one compile check, one change set, one UndoChange. Nothing is written here.
     // A result with a null Plan carries the refusal in Error.
-    private async Task<(MoveSetPlanResult? Plan, List<FilePathWrapper> OutsideFiles, List<Finding> Findings, string? Summary, ResultError? Error)> ComposeNamespaceUpdateAsync(
+    private async Task<(MoveSetPlanResult? Plan, List<FilePathWrapper> OutsideFiles, List<OtherDataItem> Findings, string? Summary, ResultError? Error)> ComposeNamespaceUpdateAsync(
         MoveSetPlanResult plan, Solution committed, IReadOnlyList<NeededProjectEdge> gateEdges, bool addProjectReferences, bool addInternalsVisibleTo, CancellationToken cancellationToken)
     {
         var outsideFiles = new List<FilePathWrapper>();
-        var findings = new List<Finding>();
+        var findings = new List<OtherDataItem>();
         static ResultError Refused(string message) => new(ToolErrorCode.InvalidArgument, message);
 
         // The planner's kept-namespace facts say the opposite of what this mode does.
@@ -664,7 +664,7 @@ public class WholeFileWriteService
             var declared = await ChangeNamespaceEngine.DeclaredNamespacesAsync(document, cancellationToken);
             if (declared.Count == 0)
             {
-                findings.Add(new Finding("MoveFile", $"'{move.Destination.Absolute}' declares no top-level type, so it was left out of the namespace update.", FindingSeverity.Info));
+                findings.Add(new OtherDataItem("MoveFile", $"'{move.Destination.Absolute}' declares no top-level type, so it was left out of the namespace update.", FindingSeverity.Info));
                 continue;
             }
 
@@ -708,7 +708,7 @@ public class WholeFileWriteService
 
         // A workspace document's text carries no BOM and the write is verbatim: a caller outside the set gets the BOM of its file on disk put back (the moved files already carry theirs).
         merged = await MoveFileCopyAndObsolete.WithDiskBomsAsync(merged, outsideFiles, cancellationToken);
-        findings.AddRange(rewrite.Facts.Select(fact => new Finding("MoveFile", fact, FindingSeverity.Info)));
+        findings.AddRange(rewrite.Facts.Select(fact => new OtherDataItem("MoveFile", fact, FindingSeverity.Info)));
 
         var changedFiles = moves.Count(m => !string.Equals(m.OldNamespace, m.NewNamespace, StringComparison.Ordinal));
         var summary = changedFiles == 0
@@ -1097,12 +1097,12 @@ public class WholeFileWriteService
     /// hunk analyzer's warning when it has one. An explicit envelope list replaces the AppliedChangeSummary lift,
     /// and this tool's payload is not an AppliedChangeSummary, so both sources must be merged here.
     /// </summary>
-    private static IReadOnlyList<Finding> MergeDiffApplyFindings(IReadOnlyList<Finding>? applyFindings, DiffHunkAnalyzer.DiffReport diffReport)
+    private static IReadOnlyList<OtherDataItem> MergeDiffApplyFindings(IReadOnlyList<OtherDataItem>? applyFindings, DiffHunkAnalyzer.DiffReport diffReport)
     {
-        var merged = new List<Finding>(applyFindings ?? []);
+        var merged = new List<OtherDataItem>(applyFindings ?? []);
         if (diffReport.HasFindings)
         {
-            merged.Add(new Finding("DiffHunkAnalyzer", diffReport.Describe(), FindingSeverity.Warning));
+            merged.Add(new OtherDataItem("DiffHunkAnalyzer", diffReport.Describe(), FindingSeverity.Warning));
         }
 
         return merged.Distinct().ToList();
@@ -1110,7 +1110,7 @@ public class WholeFileWriteService
 
     // The diff writers' checks on the file's text before and after the hunks (see TypeDeclarationEditGuard).
     // Throws when the hunks would leave no type; otherwise returns the warnings for the result.
-    private IReadOnlyList<Finding> CheckDiffTypeDeclarations(string toolName, FilePathWrapper filePath, string before, string after)
+    private IReadOnlyList<OtherDataItem> CheckDiffTypeDeclarations(string toolName, FilePathWrapper filePath, string before, string after)
     {
         var path = WorkspaceFileEditService.DisplayPath(filePath);
         var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(path, before, after, batch: false, toolName, _activeToolSurface);
@@ -1125,7 +1125,7 @@ public class WholeFileWriteService
 
     // action=validate: ValidateDiffAsync returns diagnostics only, so the hunks are applied in memory here to run the checks apply runs.
     // A missing document or a diff that does not apply is left to ValidateDiffAsync to report.
-    private async Task<IReadOnlyList<Finding>> CheckDiffTypeDeclarationsAsync(string toolName, FilePathWrapper filePath, string unifiedDiff, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<OtherDataItem>> CheckDiffTypeDeclarationsAsync(string toolName, FilePathWrapper filePath, string unifiedDiff, CancellationToken cancellationToken)
     {
         var lookup = await _workspaceManager.GetDocumentAsync(filePath, ReadSource.Committed, cancellationToken);
         if (!lookup.TryGetDocument(out var document))
@@ -1248,7 +1248,7 @@ public class WholeFileWriteService
                     var result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                    IReadOnlyList<Finding>? nearMissFindings = null;
+                    IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                     if (result.IsError && result.ValidationResult != null
                         && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, normalizedChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
                     {
@@ -1283,7 +1283,7 @@ public class WholeFileWriteService
                     {
                         IsError = false,
                         SuccessData = responseData,
-                        Findings = nearMissFindings is null ? (result.Findings ?? []) : (result.Findings ?? []).Concat(nearMissFindings).ToList()
+                        Findings = nearMissFindings is null ? (result.OtherData ?? []) : (result.OtherData ?? []).Concat(nearMissFindings).ToList()
                     };
                 }
 
@@ -1320,7 +1320,7 @@ public class WholeFileWriteService
                             IsError = true,
                             ErrorData = new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
                             {
-                                Findings = uncheckedFindings.Count > 0 ? uncheckedFindings : null
+                                OtherData = uncheckedFindings.Count > 0 ? uncheckedFindings : null
                             }
                         };
                     }
@@ -1401,7 +1401,7 @@ public class WholeFileWriteService
                         var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                         if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                        IReadOnlyList<Finding>? nearMissFindings = null;
+                        IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                         if (result.IsError && result.ValidationResult != null
                             && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
                         {
@@ -1426,7 +1426,7 @@ public class WholeFileWriteService
                         {
                             IsError = false,
                             SuccessData = diffResponseData,
-                            Findings = [.. MergeDiffApplyFindings(result.Findings, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]
+                            Findings = [.. MergeDiffApplyFindings(result.OtherData, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]
                         };
                     }
                     catch (Exception ex)
@@ -1546,7 +1546,7 @@ public class WholeFileWriteService
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                    IReadOnlyList<Finding>? nearMissFindings = null;
+                    IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                     if (result.IsError && result.ValidationResult != null
                         && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyUnifiedDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
                     {
@@ -1571,7 +1571,7 @@ public class WholeFileWriteService
                     {
                         IsError = false,
                         SuccessData = diffResponseData,
-                        Findings = [.. MergeDiffApplyFindings(result.Findings, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings],
+                        Findings = [.. MergeDiffApplyFindings(result.OtherData, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings],
                     };
                 }
                 catch (Exception ex)

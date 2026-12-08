@@ -57,7 +57,7 @@ public class BuildUnrestoredProjectFindingTests
         return csproj;
     }
 
-    private static IReadOnlyList<Finding> Run(IEnumerable<DiagnosticInfo> errors, string csproj, IReadOnlyList<Finding>? existing = null)
+    private static IReadOnlyList<OtherDataItem> Run(IEnumerable<DiagnosticInfo> errors, string csproj, IReadOnlyList<OtherDataItem>? existing = null)
         => WorkspaceBuildTestService.WithUnrestoredProjectFindings(existing ?? [], errors, e => e.Project == "Sample" ? csproj : null);
 
     [Test]
@@ -107,7 +107,7 @@ public class BuildUnrestoredProjectFindingTests
         WithTempRoot(root =>
         {
             var csproj = WriteProject(root, "{}", DateTime.UtcNow);
-            IReadOnlyList<Finding> existing = [new Finding("EditAttribution", "x")];
+            IReadOnlyList<OtherDataItem> existing = [new OtherDataItem("EditAttribution", "x")];
 
             var findings = Run([Error("CS0246")], csproj, existing);
 
@@ -121,7 +121,7 @@ public class BuildUnrestoredProjectFindingTests
         WithTempRoot(root =>
         {
             var csproj = WriteProject(root, assetsJson: null);
-            IReadOnlyList<Finding> existing = [];
+            IReadOnlyList<OtherDataItem> existing = [];
 
             var findings = Run([Error("CS1002"), Error("CS0103")], csproj, existing);
 
@@ -132,7 +132,7 @@ public class BuildUnrestoredProjectFindingTests
     [Test]
     public void UnresolvableProject_IsSkippedAndExistingFindingsKept()
     {
-        IReadOnlyList<Finding> existing = [new Finding("EditAttribution", "x")];
+        IReadOnlyList<OtherDataItem> existing = [new OtherDataItem("EditAttribution", "x")];
 
         var findings = WorkspaceBuildTestService.WithUnrestoredProjectFindings(existing, [Error("CS0246")], _ => null);
 
@@ -142,7 +142,7 @@ public class BuildUnrestoredProjectFindingTests
     [Test]
     public void ResolverThrows_ReturnsExistingWithoutThrowing()
     {
-        IReadOnlyList<Finding> existing = [];
+        IReadOnlyList<OtherDataItem> existing = [];
 
         var findings = WorkspaceBuildTestService.WithUnrestoredProjectFindings(
             existing, [Error("CS0246")], _ => throw new InvalidOperationException("boom"));
@@ -156,7 +156,7 @@ public class BuildUnrestoredProjectFindingTests
         WithTempRoot(root =>
         {
             var csproj = WriteProject(root, assetsJson: null);
-            IReadOnlyList<Finding> existing = [new Finding("EditAttribution", "x")];
+            IReadOnlyList<OtherDataItem> existing = [new OtherDataItem("EditAttribution", "x")];
 
             var findings = Run([Error("CS0246")], csproj, existing);
 

@@ -146,7 +146,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new List<string>(), Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
+        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new List<string>(), Findings = [new OtherDataItem("X", "pre", FindingSeverity.Info)] };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
 
         Assert.That(result.Findings, Has.Count.EqualTo(2));
@@ -167,7 +167,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new List<string> { "hit" }, Findings = [new Finding("X", "pre", FindingSeverity.Info)] };
+        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new List<string> { "hit" }, Findings = [new OtherDataItem("X", "pre", FindingSeverity.Info)] };
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
 
         Assert.That(result, Is.SameAs(input));

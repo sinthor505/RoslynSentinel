@@ -308,7 +308,7 @@ public class WorkspaceReadNavigationService
             var normalizedPath = Path.GetFullPath(filePathResolved);
             var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
             // Findings that describe how this call resolved its file; the success returns carry them.
-            var readFindings = new List<Finding>();
+            var readFindings = new List<OtherDataItem>();
             if (document == null)
             {
                 // A bare file name that is the only loaded document with that name continues with that document.
@@ -326,7 +326,7 @@ public class WorkspaceReadNavigationService
                 await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
                 solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
                 document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                readFindings.Add(new Finding("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
+                readFindings.Add(new OtherDataItem("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
             }
 
             var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
@@ -393,9 +393,9 @@ public class WorkspaceReadNavigationService
                                 Source = localSource,
                                 Attributes = ExtractLocalFunctionAttributes(localFunction)
                             },
-                            Findings = new List<Finding>(readFindings)
+                            Findings = new List<OtherDataItem>(readFindings)
                             {
-                                new Finding("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
+                                new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
                             },
                         };
                     }
@@ -484,7 +484,7 @@ public class WorkspaceReadNavigationService
             var normalizedPath = Path.GetFullPath(filePathResolved);
             var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
             // Findings that describe how this call resolved its file; the success return carries them.
-            var readFindings = new List<Finding>();
+            var readFindings = new List<OtherDataItem>();
             if (document == null)
             {
                 // A bare file name that is the only loaded document with that name continues with that document.
@@ -500,7 +500,7 @@ public class WorkspaceReadNavigationService
 
                 filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
                 document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                readFindings.Add(new Finding("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
+                readFindings.Add(new OtherDataItem("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
             }
 
             var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
@@ -518,7 +518,7 @@ public class WorkspaceReadNavigationService
             var filtered = OutlineGrouper.Filter(grouped, containingType, OutlineKinds.FromListAllKind(kind));
             if (filtered.AvailableKinds != null)
             {
-                readFindings.Add(new Finding(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containingType '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
+                readFindings.Add(new OtherDataItem(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containingType '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
             }
 
             var fileText = await document.GetTextAsync(cancellationToken);
@@ -1328,7 +1328,7 @@ public class WorkspaceReadNavigationService
                 }
                 var justTripped = _workspaceManager.RecordSearchOutcome(0);
                 var emptyResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(matchSummary, matches, reportedRegexValidity), StatusMessage = string.Join(" ", warnings) };
-                return emptyResult with { IsError = false, WarningDetails = null, Findings = [.. (justTripped ? new[] { new Finding("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning) } : Array.Empty<Finding>()), .. NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!))] };
+                return emptyResult with { IsError = false, WarningDetails = null, Findings = [.. (justTripped ? new[] { new OtherDataItem("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning) } : Array.Empty<OtherDataItem>()), .. NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!))] };
             }
             else if (totalMatchCount > returnedMatchCount)
             {

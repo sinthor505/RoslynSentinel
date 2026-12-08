@@ -803,12 +803,12 @@ public class WorkspaceProjectManagementService
     // For a load whose pre-load restore was skipped: states how many projects remain unrestored. The post-load hint drops
     // projects already advised about, so without this a repeat load would say nothing about them. Null when none are.
     // TODO: a restore that did run (forceReload) and left already-advised projects flagged still reports no count.
-    private static IReadOnlyList<Finding>? BuildStillUnrestoredFindings(IReadOnlyList<string> projectFilePaths)
+    private static IReadOnlyList<OtherDataItem>? BuildStillUnrestoredFindings(IReadOnlyList<string> projectFilePaths)
     {
         var count = AnalyzeRestoreState(projectFilePaths.Distinct(StringComparer.OrdinalIgnoreCase)).Count;
         return count == 0
             ? null
-            : [new Finding("RestoreState", $"{count} project(s) still unrestored; {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} retries the restore.")];
+            : [new OtherDataItem("RestoreState", $"{count} project(s) still unrestored; {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} retries the restore.")];
     }
 
     public async Task<SentinelCallToolResult<object>> LoadSolution(ToolCallReason reason, string solutionPath, string? baseRepoDir = null,
@@ -1042,7 +1042,7 @@ public class WorkspaceProjectManagementService
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = /* ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'. */ AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.Findings, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId },
+                SuccessData = /* ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'. */ AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.OtherData, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId },
                 WarningDetails = string.Join(" ", new[] { resolutionNote }.Concat(result.Warnings ?? []).Where(note => !string.IsNullOrEmpty(note))) is { Length: > 0 } notes ? notes : null
             };
         }

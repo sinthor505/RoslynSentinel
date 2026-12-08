@@ -154,7 +154,7 @@ public sealed class MoveFileProjectEdgeTests
         if (result.ErrorData is { } error)
         {
             parts.Add(error.Message);
-            parts.AddRange((error.Findings ?? []).Select(finding => finding.Message));
+            parts.AddRange((error.OtherData ?? []).Select(finding => finding.Message));
         }
 
         parts.AddRange((result.Findings ?? []).Select(finding => finding.Message));
@@ -166,7 +166,7 @@ public sealed class MoveFileProjectEdgeTests
         string.Join("\n", (result.ErrorData?.StructuredDetail ?? []).Select(item => System.Text.Json.JsonSerializer.Serialize(item, item.GetType())));
 
     private static IEnumerable<string> FindingTexts(SentinelCallToolResult<AppliedChangeSummary> result) =>
-        (result.Findings ?? []).Concat(result.ErrorData?.Findings ?? []).Select(finding => finding.Message);
+        (result.Findings ?? []).Concat(result.ErrorData?.OtherData ?? []).Select(finding => finding.Message);
 
     // The same three-project shape on the fake, for rows that refuse before any write: Tests -> Core, Extras with no reference. MoveFile reads the sources and the
     // project files from disk (planner, edge writer), so both are written under the temp root; the solution itself is in memory. Applies never reach the disk, so

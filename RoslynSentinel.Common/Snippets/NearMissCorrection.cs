@@ -21,7 +21,7 @@ public sealed record NearMissCorrection(
     Dictionary<FilePathWrapper, string> CorrectedChanges,
     IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> CorrectionSpans,
     IReadOnlyList<NearMissSubstitution> Substitutions,
-    IReadOnlyList<Finding> Findings)
+    IReadOnlyList<OtherDataItem> Findings)
 {
     /// <summary>
     /// True when, for every file of <paramref name="proposed"/>, <see cref="CorrectionSpans"/> explain every difference between the proposed text and

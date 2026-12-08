@@ -304,7 +304,7 @@ public interface IFindingsEnvelope
     bool HasSuccessData { get; }
 
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its findings.</summary>
-    object WithAddedFindings(IReadOnlyList<Finding> extra);
+    object WithAddedFindings(IReadOnlyList<OtherDataItem> extra);
 
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its hints.</summary>
     object WithAddedHints(IReadOnlyList<ResponseHint> extra);
@@ -450,14 +450,14 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     public string? ErrorCode => ErrorData is null ? Code : null;
 
     /// <summary>Non-fatal observations surfaced alongside the result. Empty when there are none.</summary>
-    private IReadOnlyList<Finding>? _findings;
+    private IReadOnlyList<OtherDataItem>? _findings;
 
     // Explicit findings win; otherwise lift the write-chokepoint findings carried on an AppliedChangeSummary payload,
     // else those carried on a ResultError (error fallback).
-    public IReadOnlyList<Finding> Findings
+    public IReadOnlyList<OtherDataItem> Findings
     {
         get => _findings is { Count: > 0 } ? _findings
-            : (SuccessData as AppliedChangeSummary)?.Findings ?? (ErrorData as ResultError)?.Findings ?? [];
+            : (SuccessData as AppliedChangeSummary)?.OtherData ?? (ErrorData as ResultError)?.OtherData ?? [];
         init => _findings = value;
     }
 
@@ -468,7 +468,7 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     public IReadOnlyList<ResponseHint>? Hints { get; init; }
 
     /// <inheritdoc />
-    public object WithAddedFindings(IReadOnlyList<Finding> extra) => this with { Findings = [.. Findings, .. extra] };
+    public object WithAddedFindings(IReadOnlyList<OtherDataItem> extra) => this with { Findings = [.. Findings, .. extra] };
 
     /// <inheritdoc />
     public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => this with { Hints = [.. Hints ?? [], .. extra] };
@@ -545,7 +545,7 @@ public record ResultError(
 
     /// <summary>Non-fatal observations for this error. Lifted into <see cref="SentinelCallToolResult{TSuccess,TError}.Findings"/>, so it is never serialized inside errorData.</summary>
     [JsonIgnore]
-    public IReadOnlyList<Finding>? Findings { get; init; }
+    public IReadOnlyList<OtherDataItem>? OtherData { get; init; }
 
     /// <summary>Typed facts a layer above turns into hints. Not serialized.</summary>
     [JsonIgnore]

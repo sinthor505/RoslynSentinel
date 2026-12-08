@@ -30,7 +30,7 @@ internal static class GitStatusRenameHints
     /// Tier 1 then tier 2 findings for <paramref name="status"/>, ordered by source path within each tier. <paramref name="movePairs"/> is null to
     /// skip tier 1 (a status of another repository). Paths in the status are repo-root-relative with '/'; <paramref name="gitRoot"/> is that root.
     /// </summary>
-    internal static IReadOnlyList<Finding> Findings(string gitRoot, GitStatusResult status, IReadOnlyList<MovePair>? movePairs, IGitOperations git)
+    internal static IReadOnlyList<OtherDataItem> Findings(string gitRoot, GitStatusResult status, IReadOnlyList<MovePair>? movePairs, IGitOperations git)
     {
         try
         {
@@ -41,7 +41,7 @@ internal static class GitStatusRenameHints
                 return [];
             }
 
-            var findings = new List<Finding>();
+            var findings = new List<OtherDataItem>();
             var claimedDeleted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var claimedUntracked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (movePairs is not null)
@@ -62,7 +62,7 @@ internal static class GitStatusRenameHints
     /// Tier 1: each pair whose source is a deleted path and whose destination is an untracked path of the status, newest blob first
     /// as given. Claims both paths so tier 2 does not repeat them. Path comparison ignores case, as the file system does.
     /// </summary>
-    internal static IReadOnlyList<Finding> MoveRecordFindings(
+    internal static IReadOnlyList<OtherDataItem> MoveRecordFindings(
         IReadOnlyList<string> deleted,
         IReadOnlyList<string> untracked,
         IReadOnlyList<MovePair> movePairs,
@@ -90,7 +90,7 @@ internal static class GitStatusRenameHints
         return [.. matched
             .OrderBy(m => m.Source, StringComparer.Ordinal)
             .ThenBy(m => m.Destination, StringComparer.Ordinal)
-            .Select(m => new Finding(
+            .Select(m => new OtherDataItem(
                 FindingSource,
                 $"{m.Source} -> {m.Destination}: moved by MoveFile (changeId {m.ChangeId}); git shows it as D plus untracked until both are staged",
                 FindingSeverity.Info))];
@@ -100,7 +100,7 @@ internal static class GitStatusRenameHints
     /// Tier 2: renders the pairs the Git engine found (<see cref="IGitOperations.FindIdenticalContentRenames"/>: a deleted path whose HEAD content an
     /// unclaimed untracked file holds exactly), already ordered by deleted then untracked path.
     /// </summary>
-    internal static IReadOnlyList<Finding> IdenticalContentFindings(
+    internal static IReadOnlyList<OtherDataItem> IdenticalContentFindings(
         IGitOperations git,
         string gitRoot,
         IReadOnlyList<string> deleted,
@@ -108,7 +108,7 @@ internal static class GitStatusRenameHints
         ISet<string> claimedDeleted,
         ISet<string> claimedUntracked) =>
         [.. git.FindIdenticalContentRenames(gitRoot, deleted, untracked, claimedDeleted, claimedUntracked)
-            .Select(p => new Finding(
+            .Select(p => new OtherDataItem(
                 FindingSource,
                 $"{p.Deleted} -> {p.Untracked}: renamed (identical content); stage both to record the rename",
                 FindingSeverity.Info))];

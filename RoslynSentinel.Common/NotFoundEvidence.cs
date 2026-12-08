@@ -41,7 +41,7 @@ public static class NotFoundEvidence
     /// it sets <see cref="ToolCallContext.HasEditEffectFact"/>. Empty when the flag is already set, because a builder embedded
     /// the fact in its message (<see cref="SpeculativeAdvice.Resolve"/>).
     /// </summary>
-    public static IReadOnlyList<Finding> ForCurrentCall(string? errorCode)
+    public static IReadOnlyList<OtherDataItem> ForCurrentCall(string? errorCode)
     {
         // A builder that already embedded the fact in its message sets the flag, so neither the effect note nor the text note is added twice.
         if (ToolCallContext.Current?.HasEditEffectFact == true)
@@ -74,7 +74,7 @@ public static class NotFoundEvidence
     /// Notes for a zero-hit search, read from <see cref="ToolCallContext.Current"/>. Empty unless the call carries an agent id
     /// and a solution root. A text search with a file scope passes searchedScope and isInScope; notes about files outside that scope get a label.
     /// </summary>
-    public static IReadOnlyList<Finding> ForZeroHitSearch(string? solutionRoot, string term, bool isRegex, string? searchedScope = null, Func<string, bool>? isInScope = null)
+    public static IReadOnlyList<OtherDataItem> ForZeroHitSearch(string? solutionRoot, string term, bool isRegex, string? searchedScope = null, Func<string, bool>? isInScope = null)
     {
         var context = ToolCallContext.Current;
         if (context is not { AgentId: { } agentId } || string.IsNullOrWhiteSpace(solutionRoot))
@@ -90,7 +90,7 @@ public static class NotFoundEvidence
     /// when neither shows the term leaving the file, or when only the caller itself wrote it. When the caller's write removed
     /// the term after a foreign write that also touched it, the note names the caller's write.
     /// </summary>
-    public static IReadOnlyList<Finding> Find(string solutionRoot, string filePath, string term, string agentId, string? sessionId, DateTime utcNow, TimeSpan? window = null)
+    public static IReadOnlyList<OtherDataItem> Find(string solutionRoot, string filePath, string term, string agentId, string? sessionId, DateTime utcNow, TimeSpan? window = null)
     {
         try
         {
@@ -106,7 +106,7 @@ public static class NotFoundEvidence
                 return [];
             }
 
-            return [new Finding(FindingSource, note, FindingSeverity.Info)];
+            return [new OtherDataItem(FindingSource, note, FindingSeverity.Info)];
         }
         catch (Exception ex)
         {
@@ -119,7 +119,7 @@ public static class NotFoundEvidence
     /// The zero-hit evidence search across every file in the window: a note for a foreign write that removed the term from a
     /// file, or for a foreign write that put it on disk less than 15 seconds ago. When searchedScope and isInScope are given, a note about a file outside the scope gets a label naming the scope. Never throws.
     /// </summary>
-    public static IReadOnlyList<Finding> FindAcrossFiles(string solutionRoot, string term, bool isRegex, string agentId, string? sessionId, DateTime utcNow, int maxNotes = 3, string? searchedScope = null, Func<string, bool>? isInScope = null)
+    public static IReadOnlyList<OtherDataItem> FindAcrossFiles(string solutionRoot, string term, bool isRegex, string agentId, string? sessionId, DateTime utcNow, int maxNotes = 3, string? searchedScope = null, Func<string, bool>? isInScope = null)
     {
         try
         {
@@ -131,7 +131,7 @@ public static class NotFoundEvidence
             }
 
             return SearchBlobsAcrossFiles(solutionRoot, term, isRegex, agentId, sessionId, utcNow, maxNotes, searchedScope, isInScope)
-                .Select(note => new Finding(FindingSource, note, FindingSeverity.Info))
+                .Select(note => new OtherDataItem(FindingSource, note, FindingSeverity.Info))
                 .ToList();
         }
         catch (Exception ex)

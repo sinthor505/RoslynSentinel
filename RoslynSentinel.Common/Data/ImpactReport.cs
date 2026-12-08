@@ -8,7 +8,7 @@ public record ImpactReport(
     int AffectedProjectsCount,
     string? Error = null,
     [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null,
-    [property: System.Text.Json.Serialization.JsonIgnore] List<Finding>? Findings = null
+    [property: System.Text.Json.Serialization.JsonIgnore] List<OtherDataItem>? OtherData = null
 ) : IOperationResult
 {
     [System.Text.Json.Serialization.JsonIgnore]

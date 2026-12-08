@@ -120,7 +120,7 @@ public class ImpactAnalyzer
                 referenceInfos,
                 referenceInfos.Count,
                 affectedProjects.Count,
-                Findings: constructionFindings
+                OtherData: constructionFindings
             );
         }
         catch (ToolException ex)

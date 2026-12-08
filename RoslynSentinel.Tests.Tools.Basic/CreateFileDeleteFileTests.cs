@@ -1212,10 +1212,10 @@ public class CreateFileDeleteFileTests
 
     private const string BrokenSource = "public class Outside\n{\n    void M() { UndefinedThing.Call(); }\n}\n";
 
-    private static List<Finding> UncheckedFindings(IEnumerable<Finding>? findings) =>
+    private static List<OtherDataItem> UncheckedFindings(IEnumerable<OtherDataItem>? findings) =>
         (findings ?? []).Where(f => f.Source == ValidationEngine.UncheckedFindingSource).ToList();
 
-    private static void AssertOneUncheckedWarning(IEnumerable<Finding>? findings, string path)
+    private static void AssertOneUncheckedWarning(IEnumerable<OtherDataItem>? findings, string path)
     {
         var warnings = UncheckedFindings(findings);
         Assert.That(warnings, Has.Count.EqualTo(1));
@@ -1289,7 +1289,7 @@ public class CreateFileDeleteFileTests
             new DocumentChangeSet { { outside, BrokenSource } }, "Test", dryRun: true);
 
         Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
-        AssertOneUncheckedWarning(outcome.Findings, outside);
+        AssertOneUncheckedWarning(outcome.OtherData, outside);
     }
 
     private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager)

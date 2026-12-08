@@ -139,13 +139,13 @@ public static class NearMissDetector
         }
 
         var substitutions = new List<NearMissSubstitution>();
-        var findings = new List<Finding>();
+        var findings = new List<OtherDataItem>();
         foreach (var slip in slips)
         {
             var correctedLine = LineOf(corrected[slip.Key], slip.Item.Line);
             var location = $"{Path.GetFileName((string)slip.Key)}:{slip.Item.Line}";
             substitutions.Add(new NearMissSubstitution(operationName, slip.Item.FilePath, slip.Item.Line, slip.Wrong, slip.Closest, slip.Item.DiagnosticId, 1, DisplayModeOf(display), Applied: true));
-            findings.Add(new Finding("NearMiss", display == NearMissNameDisplay.Hide
+            findings.Add(new OtherDataItem("NearMiss", display == NearMissNameDisplay.Hide
                 ? $"Corrected a misspelled name at {location}. Corrected line: {correctedLine}"
                 : $"Corrected a misspelled name at {location}: '{slip.Wrong}' -> '{slip.Closest}'. Corrected line: {correctedLine}", FindingSeverity.Caution));
         }

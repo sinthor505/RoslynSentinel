@@ -97,7 +97,7 @@ internal static class MoveFileCopyAndObsolete
         {
             IsError = false,
             SuccessData = AppliedChangeSummary.From(apply, affected, description, returnDiffDeclared: false),
-            Findings = apply.Findings ?? []
+            Findings = apply.OtherData ?? []
         };
     }
 

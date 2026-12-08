@@ -12,7 +12,7 @@ namespace RoslynSentinel.Common;
 /// </summary>
 /// <remarks>
 /// Build it with <see cref="From(ApplyOutcome, List{FilePathWrapper}, string, DocumentChangeSet?, bool, int?, List{AppliedEditSpan}?)"/>
-/// (or the preview-only overload) so no site forgets <see cref="LineChanges"/> or <see cref="Findings"/>. The primary constructor is
+/// (or the preview-only overload) so no site forgets <see cref="LineChanges"/> or <see cref="OtherData"/>. The primary constructor is
 /// deliberately not [Obsolete]: tests construct it directly and positional deconstruction relies on it, so
 /// <c>From</c> is the convention for tool code rather than a compiler-enforced rule.
 /// </remarks>
@@ -28,7 +28,7 @@ public record AppliedChangeSummary(
     List<FileLineChange>? LineChanges = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<AppliedEditSpan>? EditSpans = null,
     // Write-chokepoint findings copied from ApplyOutcome.Findings; not serialized here, the result envelope lifts them (SentinelCallToolResult.Findings).
-    [property: JsonIgnore] List<Finding>? Findings = null
+    [property: JsonIgnore] List<OtherDataItem>? OtherData = null
 ) : IOperationResult
 {
     /// <summary>
@@ -72,7 +72,7 @@ public record AppliedChangeSummary(
             validated,
             apply.LineChanges,
             editSpans,
-            apply.Findings)
+            apply.OtherData)
         {
             ReturnDiffDeclared = returnDiffDeclared
         };
@@ -84,7 +84,7 @@ public record AppliedChangeSummary(
     /// </summary>
     public static AppliedChangeSummary From(
         List<FileLineChange>? lineChanges,
-        List<Finding>? findings,
+        List<OtherDataItem>? findings,
         List<FilePathWrapper> affectedFiles,
         string description,
         bool dryRun = false,

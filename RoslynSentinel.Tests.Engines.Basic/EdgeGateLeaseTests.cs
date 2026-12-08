@@ -62,8 +62,8 @@ public class EdgeGateLeaseTests
         return manager;
     }
 
-    private static Finding? LeaseFinding(ApplyChangesResult result) =>
-        result.Findings?.FirstOrDefault(f => f.Source == EdgeGateWaitResult.FindingSource);
+    private static OtherDataItem? LeaseFinding(ApplyChangesResult result) =>
+        result.OtherData?.FirstOrDefault(f => f.Source == EdgeGateWaitResult.FindingSource);
 
     [Test]
     [CancelAfter(60000)]

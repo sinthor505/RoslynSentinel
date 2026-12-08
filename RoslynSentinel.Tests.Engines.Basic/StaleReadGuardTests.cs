@@ -475,10 +475,10 @@ public class StaleReadGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That(result.Findings, Has.Count.EqualTo(1));
-            Assert.That(result.Findings[0].Source, Is.EqualTo("WriteChokepoint"));
-            Assert.That(result.Findings[0].Message, Does.Contain(Path.GetFileName(file)));
-            Assert.That(result.Findings[0].Message, Does.Contain("read them first"));
+            Assert.That(result.OtherData, Has.Count.EqualTo(1));
+            Assert.That(result.OtherData[0].Source, Is.EqualTo("WriteChokepoint"));
+            Assert.That(result.OtherData[0].Message, Does.Contain(Path.GetFileName(file)));
+            Assert.That(result.OtherData[0].Message, Does.Contain("read them first"));
         }
         finally
         {
@@ -507,7 +507,7 @@ public class StaleReadGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That((result.Findings ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
+            Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "An observed, unchanged target was read by this agent, so it must not be reported as unobserved.");
         }
         finally
@@ -534,10 +534,10 @@ public class StaleReadGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(File.Exists(file), Is.False);
-            Assert.That(result.Findings, Has.Count.EqualTo(1));
-            Assert.That(result.Findings[0].Source, Is.EqualTo("WriteChokepoint"));
-            Assert.That(result.Findings[0].Message, Does.Contain(Path.GetFileName(file)));
-            Assert.That(result.Findings[0].Message, Does.Contain("read them first"));
+            Assert.That(result.OtherData, Has.Count.EqualTo(1));
+            Assert.That(result.OtherData[0].Source, Is.EqualTo("WriteChokepoint"));
+            Assert.That(result.OtherData[0].Message, Does.Contain(Path.GetFileName(file)));
+            Assert.That(result.OtherData[0].Message, Does.Contain("read them first"));
         }
         finally
         {
@@ -564,7 +564,7 @@ public class StaleReadGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That((result.Findings ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
+            Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "A target with no disk pre-image has nothing to have been read, so it must not be reported as unobserved.");
         }
         finally
@@ -592,7 +592,7 @@ public class StaleReadGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That((result.Findings ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
+            Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "The default policy does not check the ledger, so no unobserved finding is produced.");
         }
         finally
@@ -654,7 +654,7 @@ public class StaleReadGuardTests
 
             Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
-            Assert.That((result.Findings ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
+            Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "The Quiet policy must not report unobserved targets as a finding.");
         }
         finally
@@ -684,8 +684,8 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.Findings, Has.Count.EqualTo(1));
-            Assert.That(result.Findings[0].Message, Does.Contain("read them first"));
+            Assert.That(result.OtherData, Has.Count.EqualTo(1));
+            Assert.That(result.OtherData[0].Message, Does.Contain("read them first"));
         }
         finally
         {

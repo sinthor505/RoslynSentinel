@@ -12,7 +12,7 @@ internal static class ZeroHitEvidence
     /// A symbol search first tries the recorded edit effect for its query (<see cref="EditEffectEvidence"/>); when that names a
     /// rename or move, it replaces the attribution lookup (<see cref="NotFoundEvidence.ForZeroHitSearch"/>). Empty for a blank query.
     /// </summary>
-    public static IReadOnlyList<Finding> For(SearchMode mode, string? query, string? solutionRoot)
+    public static IReadOnlyList<OtherDataItem> For(SearchMode mode, string? query, string? solutionRoot)
     {
         if (string.IsNullOrWhiteSpace(query))
         {

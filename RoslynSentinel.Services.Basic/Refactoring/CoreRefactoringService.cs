@@ -322,11 +322,11 @@ public class CoreRefactoringService
             // Reflection-style construction (ActivatorUtilities.CreateInstance and friends) compiles after a constructor change and fails at runtime: a Caution per site, in every outcome mode.
             var reflectiveSites = result.ReflectiveConstructionSites ?? [];
             var reflectiveFindings = reflectiveSites.Take(25)
-                .Select(s => new Finding("ChangeSignature", $"{s.Reason}: check {Path.GetFileName(s.FilePath)}:{s.LineNumber}", FindingSeverity.Caution))
+                .Select(s => new OtherDataItem("ChangeSignature", $"{s.Reason}: check {Path.GetFileName(s.FilePath)}:{s.LineNumber}", FindingSeverity.Caution))
                 .ToList();
             if (reflectiveSites.Count > 25)
             {
-                reflectiveFindings.Add(new Finding("ChangeSignature", $"Reflective construction listing capped at 25: {reflectiveSites.Count} site(s) in total.", FindingSeverity.Caution));
+                reflectiveFindings.Add(new OtherDataItem("ChangeSignature", $"Reflective construction listing capped at 25: {reflectiveSites.Count} site(s) in total.", FindingSeverity.Caution));
             }
 
             if (!autoStage)
@@ -351,7 +351,7 @@ public class CoreRefactoringService
                     ErrorData = apply.Error
                 };
             var summaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath));
-            var wrapperFindings = new List<Finding>();
+            var wrapperFindings = new List<OtherDataItem>();
             if (result.OldSignatureOutcome == ChangeSignatureOldSignature.remove)
             {
                 // The outcome is stated for remove too (and for auto resolved to remove): the caller must not have to infer it from a missing wrapper.
@@ -362,7 +362,7 @@ public class CoreRefactoringService
             {
                 if (oldSignature == ChangeSignatureOldSignature.auto)
                 {
-                    wrapperFindings.Add(new Finding("ChangeSignature", $"oldSignature auto kept the old signature as an [Obsolete] wrapper because {result.SkippedCallSites.Count} call site(s) could not be migrated; the compiler (CS0618) lists them.", FindingSeverity.Caution));
+                    wrapperFindings.Add(new OtherDataItem("ChangeSignature", $"oldSignature auto kept the old signature as an [Obsolete] wrapper because {result.SkippedCallSites.Count} call site(s) could not be migrated; the compiler (CS0618) lists them.", FindingSeverity.Caution));
                 }
 
                 // Wrapper mode: say which call sites moved to the new signature and which stay on the deprecated wrapper.
@@ -373,11 +373,11 @@ public class CoreRefactoringService
                         ? $", still used by {leftOnWrapper.Count} call site(s) left on it: " + string.Join("; ", leftOnWrapper.Take(10).Select(s => $"{Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})")) + (leftOnWrapper.Count > 10 ? $"; +{leftOnWrapper.Count - 10} more" : string.Empty)
                         : ", with no call site left on it (callers outside the solution still compile)")
                     + ".";
-                wrapperFindings.AddRange(leftOnWrapper.Take(25).Select(s => new Finding("ChangeSignature", $"Left on deprecated wrapper {result.WrapperSignature}: {Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})", FindingSeverity.Caution)));
-                wrapperFindings.AddRange(migrated.Take(25).Select(m => new Finding("ChangeSignature", $"Migrated {m.OldText} -> {m.NewText} ({Path.GetFileName(m.FilePath)}:{m.Line})")));
+                wrapperFindings.AddRange(leftOnWrapper.Take(25).Select(s => new OtherDataItem("ChangeSignature", $"Left on deprecated wrapper {result.WrapperSignature}: {Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})", FindingSeverity.Caution)));
+                wrapperFindings.AddRange(migrated.Take(25).Select(m => new OtherDataItem("ChangeSignature", $"Migrated {m.OldText} -> {m.NewText} ({Path.GetFileName(m.FilePath)}:{m.Line})")));
                 if (leftOnWrapper.Count > 25 || migrated.Count > 25)
                 {
-                    wrapperFindings.Add(new Finding("ChangeSignature", $"Listing capped at 25 per kind: {migrated.Count} migrated, {leftOnWrapper.Count} left on the wrapper."));
+                    wrapperFindings.Add(new OtherDataItem("ChangeSignature", $"Listing capped at 25 per kind: {migrated.Count} migrated, {leftOnWrapper.Count} left on the wrapper."));
                 }
             }
 
@@ -543,7 +543,7 @@ public class CoreRefactoringService
             }
 
             var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var facts = plan.Facts.Select(fact => new Finding("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
+            var facts = plan.Facts.Select(fact => new OtherDataItem("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
             if (plan.Files.Count == 0)
             {
                 return new SentinelCallToolResult<AppliedChangeSummary>
@@ -586,7 +586,7 @@ public class CoreRefactoringService
             {
                 IsError = false,
                 SuccessData = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false),
-                Findings = (apply.Findings ?? []).Concat(facts).ToList()
+                Findings = (apply.OtherData ?? []).Concat(facts).ToList()
             };
         }
         catch (Exception ex)
@@ -674,7 +674,7 @@ public class CoreRefactoringService
                 if (result.PendingLedgerEntries is { Count: > 0 } unresolvedEntries)
                 {
                     var unresolvedResult = UnresolvedCallSitesResult(unresolvedEntries, string.Empty);
-                    return unresolvedResult with { ErrorData = unresolvedResult.ErrorData! with { Findings = apply.Error.Findings } };
+                    return unresolvedResult with { ErrorData = unresolvedResult.ErrorData! with { OtherData = apply.Error.OtherData } };
                 }
 
                 if (result.SkippedCallSites.Count > 0)
@@ -683,7 +683,7 @@ public class CoreRefactoringService
                     return new SentinelCallToolResult<AppliedChangeSummary>
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, result.SkippedCallSites.Cast<object>().ToList()) { Findings = apply.Error.Findings }
+                        ErrorData = new ResultError(ToolErrorCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData }
                     };
                 }
 
@@ -700,9 +700,9 @@ public class CoreRefactoringService
 
             var summaryNote = $"Moved [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.";
             IReadOnlyList<RewrittenCallSite> rewrittenCallSites = result.RewrittenCallSites ?? [];
-            var conversionFindings = (result.Notes ?? []).Select(n => new Finding("MoveMember", n, FindingSeverity.Caution))
-                .Concat(rewrittenCallSites.Take(25).Select(r => new Finding("MoveMember", $"Rewrote same-class call {r.OldText} -> {r.NewText} ({r.FilePath}:{r.Line})", FindingSeverity.Caution)))
-                .Concat(rewrittenCallSites.Count > 25 ? new[] { new Finding("MoveMember", $"+{rewrittenCallSites.Count - 25} more rewritten call sites", FindingSeverity.Caution) } : Array.Empty<Finding>())
+            var conversionFindings = (result.Notes ?? []).Select(n => new OtherDataItem("MoveMember", n, FindingSeverity.Caution))
+                .Concat(rewrittenCallSites.Take(25).Select(r => new OtherDataItem("MoveMember", $"Rewrote same-class call {r.OldText} -> {r.NewText} ({r.FilePath}:{r.Line})", FindingSeverity.Caution)))
+                .Concat(rewrittenCallSites.Count > 25 ? new[] { new OtherDataItem("MoveMember", $"+{rewrittenCallSites.Count - 25} more rewritten call sites", FindingSeverity.Caution) } : Array.Empty<OtherDataItem>())
                 .ToList();
             // Ledger opened here, after the atomic apply above has actually landed - not inside
             // MoveInstanceMembersAsync, since IsBlocked would otherwise refuse that same apply's
