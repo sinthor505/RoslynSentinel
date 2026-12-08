@@ -57,6 +57,8 @@ public class EditEffectNoteWiringTests
     private static string TextOf(CallToolResult result) =>
         string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
 
+    private static JsonNode? OtherDataOf(JsonObject body) => body["errorData"]?["otherData"];
+
     [TestCase("LocateSymbol", "symbolName", "Bar")]
     [TestCase("RenameSymbol", "docCommentId", "M:Foo.Bar")]
     [TestCase("MoveMember", "className", "Foo")]
@@ -218,8 +220,10 @@ public class EditEffectNoteWiringTests
         CallToolResult result = CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no such member"), "MoveMember");
 
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
-        Assert.That(body["findings"]![0]!["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
-        Assert.That(body["findings"]![0]!["message"]!.GetValue<string>(), Does.EndWith("moved `Foo.Bar` to `Target` in `Target.cs`."));
+        JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
+        Assert.That(item["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
+        Assert.That(item["message"]!.GetValue<string>(), Does.EndWith("moved `Foo.Bar` to `Target` in `Target.cs`."));
+        Assert.That(body["findings"]!.AsArray(), Is.Empty);
     }
 
     [Test]
@@ -244,7 +248,9 @@ public class EditEffectNoteWiringTests
         object? marshalled = await marshaller.MarshalAsync(
             "LocateSymbol", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
 
-        JsonObject finding = JsonNode.Parse((string)marshalled!)!["findings"]![0]!.AsObject();
+        JsonObject envelope = JsonNode.Parse((string)marshalled!)!.AsObject();
+        Assert.That(envelope["findings"]!.AsArray(), Is.Empty);
+        JsonObject finding = envelope["errorData"]!["otherData"]![0]!.AsObject();
         Assert.That(finding["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
         Assert.That(finding["message"]!.GetValue<string>(), Does.StartWith("`Bar` was not found. Call `a76e9f1c` (`RenameSymbol`, this agent, "));
         Assert.That(finding["message"]!.GetValue<string>(), Does.EndWith("renamed `Foo.Bar` to `Foo.Baz`."));
@@ -258,8 +264,10 @@ public class EditEffectNoteWiringTests
         CallToolResult result = CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no such symbol"), "RenameSymbol");
 
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
-        Assert.That(body["findings"]![0]!["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
-        Assert.That(body["findings"]![0]!["message"]!.GetValue<string>(), Does.Contain("renamed `Foo.Bar` to `Foo.Baz`"));
+        JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
+        Assert.That(item["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
+        Assert.That(item["message"]!.GetValue<string>(), Does.Contain("renamed `Foo.Bar` to `Foo.Baz`"));
+        Assert.That(body["findings"]!.AsArray(), Is.Empty);
         Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("NotFound"));
     }
 
@@ -271,9 +279,33 @@ public class EditEffectNoteWiringTests
 
         JsonObject otherSession = JsonNode.Parse(TextOf(CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no such symbol"), "LocateSymbol")))!.AsObject();
         Assert.That(otherSession["findings"]!.AsArray(), Is.Empty);
+        Assert.That(OtherDataOf(otherSession), Is.Null);
 
         EnterAs("LocateSymbol", IndexWithRename(), ("symbolName", "Bar"));
         JsonObject otherCode = JsonNode.Parse(TextOf(CallToolFailureHandler.ToFailureResult(new InvalidOperationException("boom"), "LocateSymbol")))!.AsObject();
         Assert.That(otherCode["findings"]!.AsArray(), Is.Empty);
+        Assert.That(OtherDataOf(otherCode), Is.Null);
+    }
+
+    [TestCase("public class Foo { public int Bar; }", "Bar", "Foo")]
+    [TestCase("public record Other(int Bar);", null, null)]
+    public void Enter_InspectSymbol_ScopesTheTermToTheTypeAroundTheSnippet(string source, string? expectedTerm, string? expectedType)
+    {
+        using var workspace = new Microsoft.CodeAnalysis.AdhocWorkspace();
+        var project = workspace.AddProject("P", Microsoft.CodeAnalysis.LanguageNames.CSharp);
+        var path = Path.Combine(Path.GetTempPath(), "rs-inspect-term", "Foo.cs");
+        var solution = workspace.AddDocument(Microsoft.CodeAnalysis.DocumentInfo.Create(
+            Microsoft.CodeAnalysis.DocumentId.CreateNewId(project.Id),
+            "Foo.cs",
+            filePath: path,
+            loader: Microsoft.CodeAnalysis.TextLoader.From(Microsoft.CodeAnalysis.TextAndVersion.Create(
+                Microsoft.CodeAnalysis.Text.SourceText.From(source), Microsoft.CodeAnalysis.VersionStamp.Create())))).Project.Solution;
+        var arguments = Args(("filePath", path), ("contextSnippet", "int Bar"), (AgentIdentityCapture.AgentIdKey, "a1"), (AgentIdentityCapture.SessionIdKey, "s1"));
+        var index = IndexWithRename();
+
+        AgentIdentityCapture.Enter("InspectSymbol", arguments, () => 0, null, () => index, () => solution);
+
+        Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo(expectedTerm));
+        Assert.That(ToolCallContext.Current!.QueriedType, Is.EqualTo(expectedType));
     }
 }

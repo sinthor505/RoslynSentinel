@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -74,11 +75,14 @@ public static class AgentIdentityCapture
             var sessionId = TakeString(arguments, SessionIdKey);
             AgentOperatingModeOptions.ResolveOnce(agentId is not null);
             var fileTerm = toolName is not null && MissingTermArgument.TryGetValue(toolName, out var termArgument) ? ReadString(arguments, termArgument) : null;
+            var inspected = fileTerm is null && toolName == "InspectSymbol"
+                ? InspectSymbolTerm(arguments, TryGet(editEffects), sessionId, solutionRoot, currentSolution)
+                : default;
             // Search names a symbol only in symbol mode; its text and declaration-listing modes put a pattern or filter in query.
             var symbolTerm = fileTerm is null && toolName == "MoveMember"
                 ? MoveMemberTerm(arguments, TryGet(editEffects), sessionId)
                 : fileTerm is null && toolName == "InspectSymbol"
-                ? InspectSymbolTerm(arguments, TryGet(editEffects), sessionId)
+                ? inspected.Term
                 : fileTerm is null && toolName is not null && SymbolTermArgument.TryGetValue(toolName, out var symbolArgument)
                     && (toolName != "Search" || string.Equals(ReadString(arguments, "mode"), "symbol", StringComparison.OrdinalIgnoreCase))
                     ? ReadString(arguments, symbolArgument)
@@ -91,6 +95,8 @@ public static class AgentIdentityCapture
                 SessionId = sessionId,
                 TargetFilePath = filePath,
                 MissingTerm = term,
+                // Search and LocateSymbol call the declaring type containingType; the file tools call it containerName.
+                QueriedType = term is null ? null : inspected.QueriedType ?? ReadString(arguments, "containingType") ?? ReadString(arguments, "containerName"),
                 SolutionRoot = lookup ? TryGetSolutionRoot(solutionRoot) : null,
                 EditEffects = lookup ? TryGet(editEffects) : null,
                 CurrentSolution = lookup ? currentSolution : null,
@@ -174,27 +180,72 @@ public static class AgentIdentityCapture
     }
 
     // InspectSymbol names no symbol: contextSnippet is a source line such as "public int Bar(int x)". Its identifier tokens are candidates in
-    // order; the first with a recorded effect for this caller's session or server instance wins. With none (or no index or snippet) there is
-    // no term, so the call gets no effect note.
+    // order; the first with a recorded effect for this caller's session or server instance wins. When the snippet matches filePath, the type
+    // around the identifier is the queried type, and an effect on another type's member does not count. With none (or no index or snippet)
+    // there is no term, so the call gets no effect note.
     private static readonly Regex IdentifierToken = new(@"[A-Za-z_]\w*", RegexOptions.CultureInvariant);
 
-    private static string? InspectSymbolTerm(IDictionary<string, JsonElement>? arguments, EditEffectIndex? index, string? sessionId)
+    private static (string? Term, string? QueriedType) InspectSymbolTerm(
+        IDictionary<string, JsonElement>? arguments,
+        EditEffectIndex? index,
+        string? sessionId,
+        Func<string?>? solutionRoot,
+        Func<Microsoft.CodeAnalysis.Solution?>? currentSolution)
     {
         var snippet = ReadString(arguments, "contextSnippet");
         if (index is null || snippet is null)
         {
-            return null;
+            return default;
         }
 
         foreach (Match match in IdentifierToken.Matches(snippet))
         {
-            if (EditEffectEvidence.HasEffectFor(index, match.Value, sessionId, ServerInstanceIdentity.Id))
+            if (!EditEffectEvidence.HasEffectFor(index, match.Value, sessionId, ServerInstanceIdentity.Id))
             {
-                return match.Value;
+                continue;
+            }
+
+            var queriedType = TryGetEnclosingType(arguments, snippet, match.Value, solutionRoot, currentSolution);
+            if (EditEffectEvidence.HasEffectFor(index, match.Value, sessionId, ServerInstanceIdentity.Id, queriedType))
+            {
+                return (match.Value, queriedType);
             }
         }
 
-        return null;
+        return default;
+    }
+
+    // Null when the call's filePath and snippet determine no single type; a failure costs only the scoping of the note.
+    private static string? TryGetEnclosingType(
+        IDictionary<string, JsonElement>? arguments,
+        string snippet,
+        string name,
+        Func<string?>? solutionRoot,
+        Func<Microsoft.CodeAnalysis.Solution?>? currentSolution)
+    {
+        try
+        {
+            var filePath = ReadString(arguments, "filePath");
+            var solution = TryGet(currentSolution);
+            if (filePath is null || solution is null)
+            {
+                return null;
+            }
+
+            var root = TryGetSolutionRoot(solutionRoot);
+            var fullPath = root is null || Path.IsPathRooted(filePath) ? filePath : Path.GetFullPath(Path.Combine(root, filePath));
+            var document = DocumentLookup.FindDocumentOrNull(solution, fullPath);
+            // The call context is set synchronously; a loaded document's tree and text are parsed on the calling thread.
+            return document is null
+                ? null
+                : SnippetSymbolLocator.FindEnclosingTypeNameAsync(document, snippet, name, ReadString(arguments, "lineBefore"), ReadString(arguments, "lineAfter"))
+                    .GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Enclosing type lookup for the call context failed: {ex}");
+            return null;
+        }
     }
 
     private static List<string> ReadStringArray(IDictionary<string, JsonElement>? arguments, string key)

@@ -37,8 +37,13 @@ public static class OutlineWalker
     }
 
     /// <summary>Walks the outline declarations and also yields the declaring syntax node of each item -> lets ListAll derive node-based data (e.g. a namespace's full docCommentId) without widening <see cref="OutlineItem"/>, which GetFileOutline serializes.</summary>
-    public static List<OutlineDeclaration> ExtractDeclarations(SyntaxNode root)
+    /// <param name="root">The syntax root to walk.</param>
+    /// <param name="includePositionalRecordProperties">When true, a positional record parameter that synthesizes a property is a property row (ListAll). GetFileOutline leaves it off.</param>
+    public static List<OutlineDeclaration> ExtractDeclarations(SyntaxNode root, bool includePositionalRecordProperties = false)
     {
+        var positional = includePositionalRecordProperties
+            ? SyntaxTargetResolver.FindPositionalRecordParameters(root, _ => true).ToHashSet()
+            : [];
         var items = new List<OutlineDeclaration>();
         foreach (var node in root.DescendantNodes())
         {
@@ -106,6 +111,11 @@ public static class OutlineWalker
                     kind = OutlineKinds.Constructor;
                     name = ctor.Identifier.Text;
                     container = (ctor.Parent as TypeDeclarationSyntax)?.Identifier.Text;
+                    break;
+                case ParameterSyntax parameter when positional.Contains(parameter):
+                    kind = OutlineKinds.Property;
+                    name = parameter.Identifier.Text;
+                    container = (parameter.Parent?.Parent as TypeDeclarationSyntax)?.Identifier.Text;
                     break;
                 case FieldDeclarationSyntax field:
                     kind = OutlineKinds.Field;

@@ -203,6 +203,7 @@ public class StructuralRefactoringEngine
         if (sameFile)
         {
             // Find the first class in the file that is NOT the class being inlined
+            // TODO: InlineClass picks the target class by position here and in the other-file branch; require a named target
             var targetClass = sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.Text != className);
             if (targetClass == null)
             {
@@ -2243,6 +2244,7 @@ public class StructuralRefactoringEngine
         }
 
         // Remove the method declaration from the defining document, on top of its inlined call sites when it has any.
+        // TODO: removal re-finds the method by simple name, so it can delete an interface member or overload instead of the inlined one
         var definingRoot = updatedRoots.TryGetValue(document.Id, out var inlinedDefiningRoot) ? inlinedDefiningRoot : root;
         var methodToRemove = definingRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.Text == methodName);
         if (methodToRemove != null)

@@ -1,0 +1,138 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Engines.Basic;
+
+/// <summary>A contextSnippet resolves the member it declares, and name lookups find positional record properties.</summary>
+[TestFixture]
+[Category("SymbolNavigationEngine")]
+public class SnippetDeclaredNameResolutionTests
+{
+    private const string FileName = "Outcome.cs";
+
+    private const string Source = @"
+using System.Collections.Generic;
+
+public class Report { }
+
+public record Outcome(
+    int Count,
+    List<Report>? Findings = null,
+    Report? Validation = null);
+
+public record Other(string Findings);
+
+public class Pair
+{
+    private int first, second;
+
+    public int Use(Outcome outcome) => outcome.Count;
+}
+";
+
+    private IWorkspaceManager _workspaceManager = null!;
+    private SymbolNavigationEngine _engine = null!;
+    private Document _document = null!;
+
+    [SetUp]
+    public void Setup()
+    {
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
+        _engine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(FileName, Source)]);
+        _workspaceManager.SetTestSolution(solution);
+        _document = solution.Projects.Single().Documents.Single(d => d.Name == FileName);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _workspaceManager?.Dispose();
+    }
+
+    [TestCase("    List<Report>? Findings = null,", "Findings")]
+    [TestCase("Report? Validation = null", "Validation")]
+    [TestCase("int Count,", "Count")]
+    public async Task SnippetStartingWithAType_ResolvesTheDeclaredProperty(string snippet, string expected)
+    {
+        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, snippet);
+
+        Assert.That(symbol, Is.InstanceOf<IPropertySymbol>());
+        Assert.That(symbol!.Name, Is.EqualTo(expected));
+        Assert.That(symbol.ContainingType.Name, Is.EqualTo("Outcome"));
+    }
+
+    [Test]
+    public async Task SnippetThatDeclaresNothing_ResolvesTheReferencedSymbol()
+    {
+        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, "outcome.Count;");
+
+        Assert.That(symbol, Is.Not.Null);
+        Assert.That(symbol!.Name, Is.EqualTo("outcome"));
+    }
+
+    [TestCase("List<Report>? Findings = null,\n    Report? Validation = null", "Findings", "Validation")]
+    [TestCase("private int first, second;", "first", "second")]
+    [TestCase("private int", "first", "second")]
+    public async Task SnippetDeclaringSiblings_IsAmbiguousAndEachCandidateSelectsOne(string snippet, string left, string right)
+    {
+        var ambiguous = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+            () => SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, snippet));
+
+        Assert.That(ambiguous!.Candidates!.Select(c => c.Signature), Is.EqualTo(new[] { left, right }));
+        foreach (var candidate in ambiguous.Candidates!)
+        {
+            var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, candidate.ContextSnippet, candidate.LineBefore);
+            Assert.That(symbol?.Name, Is.EqualTo(candidate.Signature));
+        }
+    }
+
+    [Test]
+    public async Task NamedLookup_PicksTheNamedSibling()
+    {
+        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(
+            _document, "private int first, second;", "second", null, null, CancellationToken.None);
+
+        Assert.That(symbol?.Name, Is.EqualTo("second"));
+    }
+
+    [Test]
+    public async Task NamedLookup_WithAnotherContainingType_ReturnsNull()
+    {
+        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(
+            _document, "List<Report>? Findings = null,", "Findings", null, null, CancellationToken.None, "Other");
+
+        Assert.That(symbol, Is.Null);
+    }
+
+    [Test]
+    public async Task LocateSymbol_FindsAPositionalRecordProperty()
+    {
+        var locations = await _engine.LocateSymbolAsync("Findings", "property", containingType: "Outcome");
+
+        Assert.That(locations, Has.Count.EqualTo(1));
+        Assert.That(locations[0].SymbolKind, Is.EqualTo("Property"));
+        Assert.That(locations[0].ContainingType, Is.EqualTo("Outcome"));
+    }
+
+    [TestCase(null)]
+    [TestCase(FileName)]
+    public async Task FindCallers_ByContainingType_ResolvesThePositionalProperty(string? filePath)
+    {
+        var (_, target, _) = await _engine.FindCallersWithTargetAsync(filePath, "Findings", containingType: "Outcome");
+
+        Assert.That(target, Is.InstanceOf<IPropertySymbol>());
+        Assert.That(target.ContainingType.Name, Is.EqualTo("Outcome"));
+    }
+
+    [TestCase(null)]
+    [TestCase(FileName)]
+    public async Task FindCallers_NameDeclaredByTwoRecords_IsAmbiguous(string? filePath)
+    {
+        await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => _engine.FindCallersWithTargetAsync(filePath, "Findings"));
+    }
+}

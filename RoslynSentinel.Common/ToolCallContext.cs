@@ -80,6 +80,9 @@ public sealed class ToolCallContext : IDetachedPayloadSource
     /// <summary>The name or snippet the call looks for in TargetFilePath, for the not-found notes; null for tools with no mapped term.</summary>
     public string? MissingTerm { get; init; }
 
+    /// <summary>The type the call asks about, when its arguments determine one, so the edit effect note (<see cref="EditEffectEvidence"/>) skips effects on other types' members; null otherwise.</summary>
+    public string? QueriedType { get; init; }
+
     /// <summary>Solution root at call start, for the not-found notes; null when no solution is loaded.</summary>
     public string? SolutionRoot { get; init; }
 

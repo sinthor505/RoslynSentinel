@@ -50,7 +50,7 @@ public class ImpactAnalyzer
 
             // Find the symbol at the given position
             var sourceText = await document.GetTextAsync(cancellationToken);
-            // Resolve at the snippet start first (mirrors InspectSymbol(info)); the last-identifier path below is the fallback
+            // The shared snippet resolver first (declared name, else the node at the snippet start; mirrors InspectSymbol(info)); the last-identifier path below is the fallback
             var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
             var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
             // Advance to the last identifier token in the snippet span so FindSymbolAtPositionAsync works
@@ -78,7 +78,7 @@ public class ImpactAnalyzer
             if (!symbol.Locations.Any(l => l.IsInSource))
             {
                 // TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact
-                return new ImpactReport("", "", [], 0, 0, Error: $"'{symbol.ToDisplayString()}' is not declared in this solution: the snippet resolved to a referenced (metadata) symbol such as a library type or constructor, which has no source references to report. A snippet on the declared name, or one narrowed with lineBefore/lineAfter, resolves to a source symbol.", ErrorCode: ToolErrorCode.NotFound);
+                return new ImpactReport("", "", [], 0, 0, Error: $"The snippet resolved to '{symbol.ToDisplayString()}' ({symbol.Kind}), a referenced (metadata) symbol that is not declared in this solution, so it has no source references to report. A contextSnippet that starts at the member name resolves to that member.", ErrorCode: ToolErrorCode.NotFound);
             }
 
             if (_logger.IsEnabled(LogLevel.Information))
@@ -123,9 +123,14 @@ public class ImpactAnalyzer
                 OtherData: constructionFindings
             );
         }
+        catch (ToolAmbiguousMatchException)
+        {
+            // Thrown on to the tool boundary, which reports it as Ambiguous with its candidates; an ImpactReport error reads as NotFound there.
+            throw;
+        }
         catch (ToolException ex)
         {
-            // Authored for callers (snippet miss or ambiguity): passed through as written.
+            // Authored for callers (snippet miss): passed through as written.
             return new ImpactReport("", "", [], 0, 0, Error: ex.Message);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -93,7 +93,7 @@ public sealed class ImpactMissAdvancedTests
         var message = await RunBlastRadiusMissAsync(FileName, "new System.Text.StringBuilder()");
         Assert.That(message, Does.Contain("is not declared in this solution"));
         Assert.That(message, Does.Contain("metadata"));
-        Assert.That(message, Does.Contain("lineBefore/lineAfter"));
+        Assert.That(message, Does.Contain("System.Text.StringBuilder"), "The error names what the snippet resolved to.");
         AssertFactsAndOptionsOnly(message);
     }
 

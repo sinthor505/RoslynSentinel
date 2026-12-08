@@ -52,7 +52,7 @@ public static class EditEffectEvidence
 
         if (note is null && context.MissingTerm is { } term)
         {
-            note = Find(index, term, context.SessionId, ServerInstanceIdentity.Id, context.AgentId, ReadSolution(context), context.SolutionRoot, DateTime.UtcNow);
+            note = Find(index, term, context.SessionId, ServerInstanceIdentity.Id, context.AgentId, ReadSolution(context), context.SolutionRoot, DateTime.UtcNow, context.QueriedType);
         }
 
         return note is null ? [] : [new OtherDataItem(FindingSource, note, FindingSeverity.Info)];
@@ -74,7 +74,7 @@ public static class EditEffectEvidence
                 return null;
             }
 
-            return FindFactSentence(index, term, context.SessionId, ServerInstanceIdentity.Id, context.AgentId, ReadSolution(context), context.SolutionRoot, DateTime.UtcNow);
+            return FindFactSentence(index, term, context.SessionId, ServerInstanceIdentity.Id, context.AgentId, ReadSolution(context), context.SolutionRoot, DateTime.UtcNow, context.QueriedType);
         }
         catch (Exception ex)
         {
@@ -125,7 +125,8 @@ public static class EditEffectEvidence
     /// <summary>
     /// The note text for <paramref name="term"/>, or null when no recorded effect explains it. Only effects of the same session count
     /// (both ids present and equal), or of the same server instance when either side has no session id. <paramref name="solution"/>
-    /// null means the declaration of a renamed symbol is not looked up.
+    /// null means the declaration of a renamed symbol is not looked up. <paramref name="queriedType"/> is the type the caller asked
+    /// about when it is known: an unqualified term then matches only an effect on a member of that type.
     /// </summary>
     public static string? Find(
         EditEffectIndex index,
@@ -135,9 +136,10 @@ public static class EditEffectEvidence
         string? callerAgentId,
         Solution? solution,
         string? solutionRoot,
-        DateTime utcNow)
+        DateTime utcNow,
+        string? queriedType = null)
     {
-        var parts = FindParts(index, term, sessionId, serverInstanceId, callerAgentId, solution, solutionRoot, utcNow);
+        var parts = FindParts(index, term, sessionId, serverInstanceId, callerAgentId, solution, solutionRoot, utcNow, queriedType);
         return parts is { } p ? $"`{p.Shown}` was not found. {p.Fact}" : null;
     }
 
@@ -153,9 +155,10 @@ public static class EditEffectEvidence
         string? callerAgentId,
         Solution? solution,
         string? solutionRoot,
-        DateTime utcNow)
+        DateTime utcNow,
+        string? queriedType = null)
     {
-        return FindParts(index, term, sessionId, serverInstanceId, callerAgentId, solution, solutionRoot, utcNow)?.Fact;
+        return FindParts(index, term, sessionId, serverInstanceId, callerAgentId, solution, solutionRoot, utcNow, queriedType)?.Fact;
     }
 
     /// <summary>
@@ -212,7 +215,8 @@ public static class EditEffectEvidence
         string? callerAgentId,
         Solution? solution,
         string? solutionRoot,
-        DateTime utcNow)
+        DateTime utcNow,
+        string? queriedType)
     {
         try
         {
@@ -223,7 +227,7 @@ public static class EditEffectEvidence
 
             bool SameCaller(EditEffect e) => IsSameCaller(e, sessionId, serverInstanceId);
 
-            var head = index.Find(simple).FirstOrDefault(e => SameCaller(e) && QualifierMatches(e.SymbolDisplay, qualifier, simple));
+            var head = index.Find(simple).FirstOrDefault(e => SameCaller(e) && QualifierMatches(e.SymbolDisplay, qualifier, simple, queriedType));
             if (head is null || head.Kind == EditEffectKind.Added)
             {
                 // The newest fact about the name is that a symbol with it was declared: nothing to explain.
@@ -258,7 +262,7 @@ public static class EditEffectEvidence
     /// fact other than <see cref="EditEffectKind.Added"/>. Lets a tool with several candidate names (MoveMember's memberNames) choose the one
     /// that has something to report. Never throws; a term that is not a name has no effect.
     /// </summary>
-    public static bool HasEffectFor(EditEffectIndex index, string term, string? sessionId, string serverInstanceId)
+    public static bool HasEffectFor(EditEffectIndex index, string term, string? sessionId, string serverInstanceId, string? queriedType = null)
     {
         try
         {
@@ -267,7 +271,7 @@ public static class EditEffectEvidence
                 return false;
             }
 
-            var head = index.Find(simple).FirstOrDefault(e => IsSameCaller(e, sessionId, serverInstanceId) && QualifierMatches(e.SymbolDisplay, qualifier, simple));
+            var head = index.Find(simple).FirstOrDefault(e => IsSameCaller(e, sessionId, serverInstanceId) && QualifierMatches(e.SymbolDisplay, qualifier, simple, queriedType));
             return head is not null && head.Kind != EditEffectKind.Added;
         }
         catch (Exception ex)
@@ -359,11 +363,13 @@ public static class EditEffectEvidence
     }
 
     // The term "Foo.Bar" must match an effect displayed as "N.Foo.Bar" (and the reverse): one segment list is a suffix of the other.
-    private static bool QualifierMatches(string display, string[] qualifier, string simple)
+    // An unqualified term is held to queriedType when the call determined one; with neither (a bare-name search) any container matches.
+    private static bool QualifierMatches(string display, string[] qualifier, string simple, string? queriedType)
     {
         if (qualifier.Length == 0)
         {
-            return true;
+            return !TryParseTerm(queriedType, out _, out var typeName)
+                || (TryParseTerm(display, out var containers, out _) && containers.Length > 0 && containers[^1] == typeName);
         }
 
         var wanted = qualifier.Append(simple).ToArray();
@@ -484,6 +490,7 @@ public static class EditEffectEvidence
 
     // First declaration (type, delegate, method, property, event, field, enum member, namespace) whose name and enclosing type or namespace
     // match the display name. Walks declarations only, not method bodies. The effect's own file is tried first.
+    // TODO: returns the first declaration whose name and last container segment match, so two same-named types give an arbitrary location
     private static string? LocateDeclaration(Solution solution, string? solutionRoot, string display, string? hintFile)
     {
         var segments = display.Split('.');
@@ -519,7 +526,8 @@ public static class EditEffectEvidence
             }
 
             var descend = (SyntaxNode n) => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax
-                or EnumDeclarationSyntax or BaseFieldDeclarationSyntax or VariableDeclarationSyntax;
+                or EnumDeclarationSyntax or BaseFieldDeclarationSyntax or VariableDeclarationSyntax
+                or ParameterListSyntax { Parent: RecordDeclarationSyntax };
             foreach (var node in root.DescendantNodes(descend))
             {
                 var identifier = DeclaredIdentifier(node);
@@ -548,6 +556,7 @@ public static class EditEffectEvidence
             EnumMemberDeclarationSyntax member => member.Identifier,
             BaseNamespaceDeclarationSyntax @namespace => @namespace.Name.GetLastToken(),
             VariableDeclaratorSyntax { Parent.Parent: BaseFieldDeclarationSyntax } field => field.Identifier,
+            ParameterSyntax { Parent.Parent: RecordDeclarationSyntax } positional => positional.Identifier,
             _ => null,
         };
     }

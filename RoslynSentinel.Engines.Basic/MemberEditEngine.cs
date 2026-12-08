@@ -421,6 +421,7 @@ public class MemberEditEngine
         }
 
         // Local functions are opt-in here; a member or type of the same name in the container wins over them (types count).
+        // TODO: FilterByContainingType returns all candidates when containerName matches none, so a wrong containerName can edit another type's member
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
         var memberMatches = SyntaxTargetResolver.FilterByContainingType(SyntaxTargetResolver.PreferNonInterfaceMember(allNameCandidates
             .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))

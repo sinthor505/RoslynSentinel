@@ -277,12 +277,13 @@ public class SymbolNavigationEngine
                 return;
             }
 
-            var candidates = exactMatch
+            Func<string, bool> nameMatches = exactMatch
+                ? n => n == simpleName
+                : n => n.Contains(simpleName, StringComparison.OrdinalIgnoreCase);
+            var declared = exactMatch
                 ? compilation.GetSymbolsWithName(simpleName, filter, cancellationToken)
-                : compilation.GetSymbolsWithName(
-                    n => n.Contains(simpleName, StringComparison.OrdinalIgnoreCase),
-                    filter,
-                    cancellationToken);
+                : compilation.GetSymbolsWithName(nameMatches, filter, cancellationToken);
+            var candidates = SyntaxTargetResolver.WithPositionalRecordProperties(compilation, declared, nameMatches, filter, cancellationToken);
 
             foreach (var symbol in candidates)
             {
@@ -1514,10 +1515,12 @@ public class SymbolNavigationEngine
     // Two declarations share an overload key when they are the same overload: an interface member and its
     // implementer, or the parts of a partial type, have equal keys and are not ambiguous. Overloads and
     // generic-arity siblings differ in parameter types or type-parameter count.
-    private static string GetOverloadKey(MemberDeclarationSyntax decl)
+    private static string GetOverloadKey(SyntaxNode decl)
     {
         return decl switch
         {
+            // A positional record property is a member of its own record, never the same overload as another declaration.
+            ParameterSyntax { Parent.Parent: RecordDeclarationSyntax record } => "record:" + record.Identifier.ValueText,
             MethodDeclarationSyntax method => $"{method.TypeParameterList?.Parameters.Count ?? 0}|{ParameterOverloadKey(method.ParameterList.Parameters)}",
             BaseMethodDeclarationSyntax baseMethod => $"0|{ParameterOverloadKey(baseMethod.ParameterList.Parameters)}",
             TypeDeclarationSyntax type => (type.TypeParameterList?.Parameters.Count ?? 0).ToString(),
@@ -1525,6 +1528,15 @@ public class SymbolNavigationEngine
             IndexerDeclarationSyntax indexer => "indexer:" + ParameterOverloadKey(indexer.ParameterList.Parameters),
             _ => string.Empty,
         };
+    }
+
+    // The sentence a snippet miss adds when the name is a positional record parameter in the file; empty when it is not.
+    private static string DescribePositionalParameters(IReadOnlyList<ParameterSyntax> parameters, string symbolName)
+    {
+        var records = parameters.Select(p => ((RecordDeclarationSyntax)p.Parent!.Parent!).Identifier.ValueText).Distinct().ToList();
+        return records.Count == 0
+            ? string.Empty
+            : $" '{symbolName}' is a positional parameter of record {string.Join(", ", records)}; point contextSnippet at that line or omit it to resolve the property by name.";
     }
 
     private static string ParameterOverloadKey(SeparatedSyntaxList<ParameterSyntax> parameters)
@@ -1607,7 +1619,7 @@ public class SymbolNavigationEngine
             // docs/current/proposals/proposal_universal_symbol_resolver.md's Motivation section (the "sixth
             // drifted lookup path").
             var declsSourceText = await document.GetTextAsync(cancellationToken);
-            var declCandidates = SyntaxTargetResolver.ResolveCandidates(root, declsSourceText, symbolName, cancellationToken);
+            var declCandidates = SyntaxTargetResolver.ResolveCandidates(root, declsSourceText, symbolName, cancellationToken, includePositionalRecordProperties: true);
             if (!string.IsNullOrWhiteSpace(containingType))
             {
                 var unfilteredDeclCandidates = declCandidates;
@@ -1629,7 +1641,7 @@ public class SymbolNavigationEngine
             {
                 try
                 {
-                    symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken);
+                    symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
                 }
                 catch (ToolNotFoundException ex) when (ex.Snippet is not null)
                 {
@@ -1640,26 +1652,30 @@ public class SymbolNavigationEngine
 
                 if (symbol == null)
                 {
-                    var positionalRecord = FindPositionalRecordProperty(model, root, symbolName);
+                    var positionalParameters = SyntaxTargetResolver.FindPositionalRecordParameters(root, n => n == symbolName);
                     throw new ToolNotFoundException(
-                        $"contextSnippet did not resolve to a symbol in '{filePath}'. " +
+                        $"contextSnippet did not resolve to a symbol in '{filePath}'" +
+                        (string.IsNullOrWhiteSpace(containingType) ? ". " : $" declared by '{containingType}'. ") +
                         $"This is NOT a confirmed zero-references result for '{symbolName}' - the lookup " +
-                        "never ran. " + DescribeNameOnlyCandidates(decls.Cast<SyntaxNode>().Concat(FindPositionalRecordParameters(root, symbolName)).ToList(), symbolName) +
+                        "never ran. " + DescribeNameOnlyCandidates(decls.Cast<SyntaxNode>().Concat(positionalParameters).ToList(), symbolName) +
                         "Re-check the snippet against GetMethodSource/GetFileOutline output, " +
                         "or omit contextSnippet if the symbolName is unambiguous in this file." +
-                        (positionalRecord != null
-                            ? $" '{symbolName}' is a positional parameter of record {positionalRecord.ContainingType.Name}; point contextSnippet at that line or omit it to resolve the property by name."
-                            : string.Empty) + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
+                        DescribePositionalParameters(positionalParameters, symbolName) + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
                 }
             }
             else
             {
-                // Preferred set: class members when any exist, otherwise all declarations. Only a preferred set that
-                // still holds several distinct overloads is ambiguous (see GetOverloadKey); refuse rather than pick the first.
-                var preferredDecls = decls.Where(m => m.Ancestors().OfType<ClassDeclarationSyntax>().Any()).ToList();
+                // Preferred set: class members and positional record properties when any exist, otherwise all declarations. Only a
+                // preferred set that still holds several distinct overloads is ambiguous (see GetOverloadKey); refuse rather than pick
+                // the first. A type named like a positional property stays in the set, so that pair is ambiguous.
+                var allDecls = declCandidates.Select(c => c.Node).Where(n => n is MemberDeclarationSyntax or ParameterSyntax).ToList();
+                var hasPositional = allDecls.Any(n => n is ParameterSyntax);
+                var preferredDecls = allDecls.Where(m => m is ParameterSyntax
+                    || (hasPositional && m is BaseTypeDeclarationSyntax)
+                    || m.Ancestors().OfType<ClassDeclarationSyntax>().Any()).ToList();
                 if (preferredDecls.Count == 0)
                 {
-                    preferredDecls = decls;
+                    preferredDecls = allDecls;
                 }
 
                 if (preferredDecls.Select(d => GetOverloadKey(d)).Distinct().Count() > 1)
@@ -1669,7 +1685,11 @@ public class SymbolNavigationEngine
                 }
 
                 var decl = preferredDecls.FirstOrDefault();
-                if (decl != null)
+                if (decl is ParameterSyntax parameter)
+                {
+                    symbol = SyntaxTargetResolver.PositionalRecordProperty(model, parameter, cancellationToken);
+                }
+                else if (decl != null)
                 {
                     // GetDeclaredSymbol returns null directly on a FieldDeclarationSyntax (it can
                     // declare multiple variables, so the declared symbol lives on the matching
@@ -1682,7 +1702,6 @@ public class SymbolNavigationEngine
                             .FirstOrDefault(s => s != null);
                 }
 
-                symbol ??= FindPositionalRecordProperty(model, root, symbolName);
                 if (symbol == null)
                 {
                     throw new ToolNotFoundException(
@@ -1752,7 +1771,7 @@ public class SymbolNavigationEngine
 
                     try
                     {
-                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(doc, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken);
+                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(doc, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
                         // A snippet can land on a neighbouring declaration or call site; only accept a symbol whose name matches symbolName.
                         if (symbol != null && symbol.Name != symbolName
                             && !(symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ctorSymbol && ctorSymbol.ContainingType.Name == symbolName))
@@ -1911,35 +1930,6 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// Finds the synthesized property for a positional record parameter (e.g. `Detail` in
-    /// `record R(string Detail)`). Such parameters are not MemberDeclarationSyntax, so the
-    /// declaration-based lookup cannot see them. Returns null when no positional record
-    /// parameter of that name exists in the file.
-    /// </summary>
-    private static IPropertySymbol? FindPositionalRecordProperty(SemanticModel model, SyntaxNode root, string name)
-    {
-        var parameter = FindPositionalRecordParameters(root, name).FirstOrDefault();
-        if (parameter == null || model.GetDeclaredSymbol((RecordDeclarationSyntax)parameter.Parent!.Parent!) is not INamedTypeSymbol recordSymbol)
-        {
-            return null;
-        }
-
-        return recordSymbol.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
-    }
-
-    /// <summary>
-    /// Finds the positional record parameters named `name` (e.g. `Detail` in `record R(string Detail)`).
-    /// They are not MemberDeclarationSyntax, so declaration-based candidate lookups cannot see them.
-    /// Returns an empty list when none exist in the file.
-    /// </summary>
-    private static List<ParameterSyntax> FindPositionalRecordParameters(SyntaxNode root, string name)
-    {
-        return root.DescendantNodes().OfType<ParameterSyntax>()
-            .Where(p => p.Identifier.ValueText == name && p.Parent is ParameterListSyntax { Parent: RecordDeclarationSyntax })
-            .ToList();
-    }
-
-    /// <summary>
     /// Finds all implementations of an interface member or virtual/abstract method in the solution.
     /// Unlike the built-in find_implementations (which requires line numbers), this uses symbolName
     /// with an optional contextSnippet to locate the symbol without coordinates.
@@ -1999,7 +1989,7 @@ public class SymbolNavigationEngine
                 {
                     try
                     {
-                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken);
+                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
                     }
                     catch (ToolNotFoundException ex) when (ex.Snippet is not null)
                     {
@@ -2020,18 +2010,17 @@ public class SymbolNavigationEngine
                         // Kind-complete (ResolveCandidates), so a type name declared in this file is
                         // reported too, matching FindCallersAsync's precheck.
                         var nameOnlyText = await document.GetTextAsync(cancellationToken);
+                        var positionalParameters = SyntaxTargetResolver.FindPositionalRecordParameters(root, n => n == symbolName);
                         var nameOnlyCandidates = SyntaxTargetResolver.ResolveCandidates(root, nameOnlyText, symbolName, cancellationToken)
                             .Select(c => c.Node)
                             .OfType<MemberDeclarationSyntax>()
                             .Cast<SyntaxNode>()
-                            .Concat(FindPositionalRecordParameters(root, symbolName))
+                            .Concat(positionalParameters)
                             .ToList();
-                        var positionalRecord = FindPositionalRecordProperty(model, root, symbolName);
-                        scopedResolutionFailure = $"contextSnippet did not resolve to a symbol in '{filePath}'. " +
+                        scopedResolutionFailure = $"contextSnippet did not resolve to a symbol in '{filePath}'" +
+                            (string.IsNullOrWhiteSpace(containingType) ? ". " : $" declared by '{containingType}'. ") +
                             DescribeNameOnlyCandidates(nameOnlyCandidates, symbolName) +
-                            (positionalRecord != null
-                                ? $" '{symbolName}' is a positional parameter of record {positionalRecord.ContainingType.Name}; point contextSnippet at that line or omit it to resolve the property by name."
-                                : string.Empty);
+                            DescribePositionalParameters(positionalParameters, symbolName);
                     }
                 }
                 else
@@ -2042,7 +2031,7 @@ public class SymbolNavigationEngine
                     // demoted behind any other match: for `class Foo` the name matches both the type
                     // and its constructor, and the type is the intended target.
                     var declsText = await document.GetTextAsync(cancellationToken);
-                    var declCandidates = SyntaxTargetResolver.ResolveCandidates(root, declsText, symbolName, cancellationToken);
+                    var declCandidates = SyntaxTargetResolver.ResolveCandidates(root, declsText, symbolName, cancellationToken, includePositionalRecordProperties: true);
                     if (!string.IsNullOrWhiteSpace(containingType))
                     {
                         var unfilteredDeclCandidates = declCandidates;
@@ -2057,8 +2046,14 @@ public class SymbolNavigationEngine
                     }
                     var decls = declCandidates
                         .Select(c => c.Node)
-                        .OfType<MemberDeclarationSyntax>()
+                        .Where(n => n is MemberDeclarationSyntax or ParameterSyntax)
                         .ToList();
+                    // An interface member is the implementable one, so a positional record property beside it does not compete.
+                    if (decls.Any(d => d.Parent is InterfaceDeclarationSyntax))
+                    {
+                        decls = decls.Where(d => d is not ParameterSyntax).ToList();
+                    }
+
                     // Preferred set: non-constructor declarations when any exist, otherwise all. Only a preferred set that
                     // still holds several distinct overloads is ambiguous (see GetOverloadKey). Thrown directly (no try/catch wraps this block), so the
                     // caller gets ToolAmbiguousMatchException rather than a scopedResolutionFailure NotFound.
@@ -2075,7 +2070,11 @@ public class SymbolNavigationEngine
                     }
 
                     var decl = preferredDecls.FirstOrDefault();
-                    if (decl != null)
+                    if (decl is ParameterSyntax parameter)
+                    {
+                        symbol = SyntaxTargetResolver.PositionalRecordProperty(model, parameter, cancellationToken);
+                    }
+                    else if (decl != null)
                     {
                         // GetDeclaredSymbol returns null directly on a FieldDeclarationSyntax (it can
                         // declare multiple variables, so the declared symbol lives on the matching
@@ -2088,7 +2087,6 @@ public class SymbolNavigationEngine
                                 .FirstOrDefault(s => s != null);
                     }
 
-                    symbol ??= FindPositionalRecordProperty(model, root, symbolName);
                     if (symbol == null)
                     {
                         scopedResolutionFailure = MemberRefactoringNotFound.DeclarationMessage("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath);
@@ -2154,7 +2152,7 @@ public class SymbolNavigationEngine
 
                     try
                     {
-                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(doc, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken);
+                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(doc, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
                         // A snippet can land on a neighbouring declaration or call site; only accept a symbol whose name matches symbolName.
                         if (symbol != null && symbol.Name != symbolName
                             && !(symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ctorSymbol && ctorSymbol.ContainingType.Name == symbolName))
@@ -3289,7 +3287,8 @@ public class SymbolNavigationEngine
                 continue;
             }
 
-            foreach (var symbol in compilation.GetSymbolsWithName(name, cancellationToken: cancellationToken))
+            var declared = compilation.GetSymbolsWithName(name, cancellationToken: cancellationToken);
+            foreach (var symbol in SyntaxTargetResolver.WithPositionalRecordProperties(compilation, declared, n => n == name, SymbolFilter.TypeAndMember, cancellationToken))
             {
                 var loc = symbol.Locations.FirstOrDefault(l => l.IsInSource);
                 semanticMatches.Add(new SemanticSymbolCandidate(symbol, project.AssemblyName, loc?.SourceTree?.FilePath, loc != null));

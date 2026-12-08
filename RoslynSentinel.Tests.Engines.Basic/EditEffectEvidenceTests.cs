@@ -419,4 +419,28 @@ public class EditEffectEvidenceTests
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Message, Does.EndWith("renamed `N.Foo.Bar` to `N.Foo.Baz`."));
     }
+
+    [TestCase("Foo", true)]
+    [TestCase("N.Foo", true)]
+    [TestCase("Other", false)]
+    [TestCase(null, true)]
+    public void BareTerm_WithAQueriedType_MatchesOnlyThatTypesMember(string? queriedType, bool expected)
+    {
+        var index = IndexOf(Effect(EditEffectKind.Renamed, "N.Foo.Bar", newName: "Baz"));
+
+        var note = EditEffectEvidence.Find(index, "Bar", "s1", "inst-1", "agent-1", null, Root, Now, queriedType);
+
+        Assert.That(note is not null, Is.EqualTo(expected));
+        Assert.That(EditEffectEvidence.HasEffectFor(index, "Bar", "s1", "inst-1", queriedType), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void Rename_OfAPositionalRecordProperty_ReportsItsDeclarationLine()
+    {
+        var index = IndexOf(Effect(EditEffectKind.Renamed, "N.Foo.Bar", newName: "Baz", newFile: "Foo.cs"));
+
+        var note = Note(index, "Bar", solution: SolutionWith("namespace N;\r\npublic record Foo(\r\n    int Baz);\r\n"));
+
+        Assert.That(note, Does.Contain("Foo.cs:3"));
+    }
 }

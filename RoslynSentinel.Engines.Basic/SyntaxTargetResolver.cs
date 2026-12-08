@@ -600,7 +600,8 @@ public static class SyntaxTargetResolver
     /// use LocateSymbolAsync instead; that is a different consumer shape than this method solves.
     /// </summary>
     /// <param name="includeLocalFunctions">Opt-in: when true, also returns every local function named <paramref name="name"/>, with EnclosingMemberName set to its nearest enclosing member. Default false returns member and type candidates only, so existing callers are unchanged.</param>
-    public static List<SyntaxNodeCandidate> ResolveCandidates(SyntaxNode root, SourceText sourceText, string name, CancellationToken cancellationToken = default, bool includeLocalFunctions = false)
+    /// <param name="includePositionalRecordProperties">Opt-in: when true, also returns every positional record parameter named <paramref name="name"/> that synthesizes a property (Kind Property, Node is the ParameterSyntax). Default false, because editing callers expect member declarations only.</param>
+    public static List<SyntaxNodeCandidate> ResolveCandidates(SyntaxNode root, SourceText sourceText, string name, CancellationToken cancellationToken = default, bool includeLocalFunctions = false, bool includePositionalRecordProperties = false)
     {
         var normalizedName = SyntaxTargetResolver.NormalizeTypeName(name);
         var results = new List<SyntaxNodeCandidate>();
@@ -686,7 +687,73 @@ public static class SyntaxTargetResolver
             Add(enumMember, CandidateKind.EnumMember, enumMember.Identifier.Text);
         }
 
+        if (includePositionalRecordProperties)
+        {
+            foreach (var parameter in FindPositionalRecordParameters(root, n => n == name))
+            {
+                Add(parameter, CandidateKind.Property, parameter.Identifier.ValueText);
+            }
+        }
+
         return results;
+    }
+
+    /// <summary>
+    /// The positional record parameters whose name satisfies <paramref name="nameMatches"/> and that synthesize a property (a record
+    /// that declares a member of that name itself is skipped; that member is an ordinary declaration). These are not
+    /// MemberDeclarationSyntax, so a declaration walk cannot see them.
+    /// </summary>
+    public static List<ParameterSyntax> FindPositionalRecordParameters(SyntaxNode root, Func<string, bool> nameMatches)
+    {
+        return root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
+            .OfType<RecordDeclarationSyntax>()
+            .SelectMany(record => record.ParameterList?.Parameters
+                .Where(p => nameMatches(p.Identifier.ValueText) && !record.Members.Any(m => GetMemberName(m) == p.Identifier.ValueText))
+                ?? [])
+            .ToList();
+    }
+
+    /// <summary>The property a positional record parameter declares, or null when the node is not one.</summary>
+    public static IPropertySymbol? PositionalRecordProperty(SemanticModel model, ParameterSyntax parameter, CancellationToken cancellationToken = default)
+    {
+        if (parameter.Parent is not ParameterListSyntax { Parent: RecordDeclarationSyntax record }
+            || model.GetDeclaredSymbol(record, cancellationToken) is not INamedTypeSymbol recordSymbol)
+        {
+            return null;
+        }
+
+        return recordSymbol.GetMembers(parameter.Identifier.ValueText).OfType<IPropertySymbol>().SingleOrDefault();
+    }
+
+    /// <summary>
+    /// <paramref name="declared"/> (a Compilation.GetSymbolsWithName result) plus the positional record properties of the compilation
+    /// whose name satisfies <paramref name="nameMatches"/>, which GetSymbolsWithName does not return. Nothing is added when
+    /// <paramref name="filter"/> excludes members. No symbol is listed twice.
+    /// </summary>
+    public static IReadOnlyList<ISymbol> WithPositionalRecordProperties(
+        Compilation compilation, IEnumerable<ISymbol> declared, Func<string, bool> nameMatches, SymbolFilter filter, CancellationToken cancellationToken = default)
+    {
+        var symbols = declared.ToList();
+        if ((filter & SymbolFilter.Member) == 0)
+        {
+            return symbols;
+        }
+
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var parameters = FindPositionalRecordParameters(tree.GetRoot(cancellationToken), nameMatches);
+            if (parameters.Count == 0)
+            {
+                continue;
+            }
+
+            var model = compilation.GetSemanticModel(tree);
+            symbols.AddRange(parameters
+                .Select(p => PositionalRecordProperty(model, p, cancellationToken))
+                .OfType<IPropertySymbol>());
+        }
+
+        return symbols.Distinct<ISymbol>(SymbolEqualityComparer.Default).ToList();
     }
 
     /// <summary>

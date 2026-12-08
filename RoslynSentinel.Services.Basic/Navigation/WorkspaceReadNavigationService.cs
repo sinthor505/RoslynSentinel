@@ -607,7 +607,7 @@ public class WorkspaceReadNavigationService
                     }
 
                     var filePath = new FilePathWrapper(document.FilePath);
-                    foreach (var (item, itemNode) in OutlineWalker.ExtractDeclarations(root))
+                    foreach (var (item, itemNode) in OutlineWalker.ExtractDeclarations(root, includePositionalRecordProperties: true))
                     {
                         if (kindFilter != null && item.Kind != kindFilter)
                         {
