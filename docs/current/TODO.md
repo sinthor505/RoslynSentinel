@@ -63,6 +63,7 @@ Parked items, ideas and low priority.
 
 - [OPEN] Exception facts dropped on the bare-string route (2026-12-02) - `ToolErrorMapper.ToErrorMessage` drops them (code TODO in Services.Core/ToolErrorMapper.cs; no fact producer reaches it today); the ValidateAndApplyService half is fixed (c8118859); effort S
 - [OPEN] Toolset stage G small leftovers (2026-12-01) - one test stays on the obsolete `SetEnabled` until McpServerStatus can name the toolset of a tool enabled by name (it reports a bare `toolset:`; code TODO at ExposedBy in ServerStatusTools.cs); order and comments done (d08e1565); effort S
+- [PARKED] Stale confirmationCode line in the eval agent prompt (2026-12-07) - no tool takes a confirmationCode (AgentSystemPrompts.cs:50), and three ModelEval BlockedToolNames lists still name ApplyDiffWithConfirmationCode; owner: remove both at the next eval re-baseline, which unparks it; effort S
 - [OPEN] Namespace moves do not report stale string-literal type names (2026-12-01) - only RenameSymbol runs ResidualMentionSummarizer; effort M
 - [OPEN] Loop latch and orientation breaker redesign (2026-12-05) - owner idea: a self-contained module in the call filter; the envelope work shifts its inputs; effort DS - [proposal](proposals/proposal_result_envelope_ownership_and_flat_wire.md)
 - [PARKED] SummaryComment preview remove claims a removal that did not happen (2026-12-07) - parked: all `autoStage=false` branches are unreachable from the wire (code TODO in RefactoringExtractionDocsService.cs:196); unpark when a staging mode exists; effort S

@@ -100,6 +100,8 @@ These answer Q3, Q14, Q21/Q25 and Q28.
 - **Fallback (Q28):** `sequential` is a bool.
 - **Auto-rerun:** failed tests are rerun alone, one project at a time; the rerun is skipped above about 20 failures. A test that
   passes on rerun counts as passed and is listed under `passedOnRerun`.
+- **Rerun scope (owner, 2026-12-07):** the rerun also applies to `scope=project` and filtered runs, with no opt-out, and is
+  skipped only above 20 failures.
 - **Context:** all-at-once is the P1 configuration, which had 5 contention failures in its run (see "Decision"). The two git
   timeout flakes (`DocTrailerEngineTests`, `ServerBinaryStalenessGitTests`) are handled with this plan.
 
