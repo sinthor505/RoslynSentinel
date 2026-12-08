@@ -1,6 +1,6 @@
 # Plan: paging and count fields leave the services (result envelope step 6, plan 1 of 2)
 
-**Status:** APPROVED 2026-12-08. All 25 questions settled; run with `/implement-plan` in a fresh chat.
+**Status:** IN PROGRESS 2026-12-08. Step 0 (baseline) running.
 
 ## Problem
 
@@ -71,6 +71,8 @@ once; no test fails.
   - Payload `workspaceVersion` members get `[JsonIgnore]` rather than deletion.
   - The `RunTest` grouping is omitted when there are no failed rows, as today's grouping would be empty.
   - Wording need not be preserved (D63); no compatibility reader for stored large results (7-day life).
+
+- **2026-12-08, run: owner present, Batched** (owner). Batches: A = Steps 1-4, B = 5-7, C = 8-10, D = 11-13.
 
 ## Current design
 
