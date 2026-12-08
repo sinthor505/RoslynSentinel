@@ -8,6 +8,48 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Cosmetic GitImpl names - resolved (2026-12-07)
+
+Cosmetic GitImpl names after the rename (2026-11-29) - the _gitImpl field is done (now _gitOperations, in the Impl-to-Services rename); left: Tests.Git helpers NewGitImpl, Impl(IGitReader), CommitsThroughGitImpl (they return GitEngine, not a GitService), 2 test names, comments and assertion strings that still say GitImpl; mechanical, do with the next Git-area edit; effort S - [plan](plans/closed/plan_isolate_git_area_into_own_project.md)
+
+Evidence: f8f864f8; Git test classes passed at 5494023c; locals named impl left as is
+
+## Git show reads a file at a commit - resolved (2026-12-07)
+
+Git show cannot read a file at a commit (2026-12-05) - `ref:path` fails with "Could not parse commit metadata" (GitEngine.cs:2543); effort S
+
+Evidence: b3532021, 5494023c; GitDiffShowToolParityTests
+
+## Stale paths in reference docs - resolved (2026-12-07)
+
+Stale paths in reference docs and one finding (2026-12-01) - old `Common/` file paths and `Impl` names in reference_architecture_map, reference_code_file_write_paths, reference_working_conventions, finding_hand_kept_tool_classification_lists; effort S
+
+Evidence: 81a399d8
+
+## Tool-comparison tasks R2, N2, S1 - resolved (2026-12-07)
+
+Tool-comparison tasks R2, N2, S1 target a removed method (2026-11-30) - scripts/tool-comparison/tasks.psd1 needs the instance `ValidateAndApplyService.ValidateAndApplyAsync` and new baselines; effort S
+
+Evidence: 81a399d8; harness setup-only run matched; M2 and N1 baselines noted in INBOX
+
+## WholeFileRewriteAgentTests edit arms - resolved (2026-12-07)
+
+WholeFileRewriteAgentTests edit arms (2026-11-21) - wire `EditArmToolSurface.RegisterBasic` into WholeFileRewriteAgentTests, which also stops the EditSnippets arm showing ReplaceRange; no eval run; effort M
+
+Evidence: 8ea61050; build and EditArmToolSurfaceTests, no eval run
+
+## Two-spelling batch test - resolved (2026-12-07)
+
+Two-spelling batch test expects the wrong outcome (2026-12-05) - rewrite it to expect both edits applied once on the fake (the fake is not at fault: the old edit commented out a comma) and add a real refusal case with a bare name plus a full path (PathCaseLookupRegressionTests.cs); effort S
+
+Evidence: e894ca8e, d08e1565; PathCaseLookupRegressionTests (the refusal case asserts InvalidArgument)
+
+## ScenarioReport label length - resolved (2026-12-07)
+
+ScenarioReport counts any line with a colon as a Report line (2026-11-30) - DONE/Report-only grading can be satisfied from prose; effort S
+
+Evidence: 38d68cda; ScenarioReportTests
+
 ## GitRemote after toolset enable retested (punchlist #4) - resolved (2026-12-07)
 
 Retest the "GitRemote not callable after toolset enable" blocker (2026-12-07) - retest it: it may be stale, or a bug stops it enabling while other tools show live; effort S - [blocker](blockers/blocking_error_gitremote_not_callable_after_toolset_enable.md)
