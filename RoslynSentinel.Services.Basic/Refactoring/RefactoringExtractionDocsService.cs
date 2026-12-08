@@ -134,7 +134,7 @@ public class RefactoringExtractionDocsService
                 : $"Removes 'using {namespaceName};' from {Path.GetFileName(filePathResolved)}.";
             if (operation != AddRemoveViewAction.add)
             {
-                return new SentinelCallToolResult<object>() { IsError = false, StatusMessage = description, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true) with { Diff = returnDiff ? apply.Diff : null } };
+                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true) with { Diff = returnDiff ? apply.Diff : null } };
             }
 
             // Diff is populated from the actual before/after document diff (apply.Diff, built by
@@ -147,7 +147,7 @@ public class RefactoringExtractionDocsService
             // other change bundled into the same write (formatting drift, accessibility changes,
             // whitespace normalization, etc.) -> the caller had no way to know from this tool's own
             // result whether something unexpected also changed.
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true), StatusMessage = description };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true) };
         }
         catch (Exception ex)
         {
@@ -222,14 +222,7 @@ public class RefactoringExtractionDocsService
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
             var summary = AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, validated: true);
 
-            // add: summaryText is caller-supplied verbatim, echoed back as the added content
-            // (same reasoning as MemberTool(add)'s raw-source path). remove has no new content to show.
-            if (operation != AddRemoveViewAction.add)
-            {
-                return new SentinelCallToolResult<object>() { IsError = false, StatusMessage = description, SuccessData = summary };
-            }
-
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary, StatusMessage = description };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary };
         }
         catch (Exception ex)
         {

@@ -40,7 +40,6 @@ public class RefactoringToolHelpersTests
         Assert.That(result!.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Null);
         Assert.That(result.Code, Is.Null);
-        Assert.That(result.StatusMessage, Does.Contain("already in the requested state"));
         var summary = result.SuccessData as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);
         Assert.That(summary!.AffectedFiles, Is.Empty, "an already-in-state result must not name a file to write");
@@ -74,7 +73,9 @@ public class RefactoringToolHelpersTests
 
         Assert.That(typed.IsError, Is.False);
         Assert.That(typed.SuccessData, Is.Not.Null);
-        Assert.That(typed.StatusMessage, Does.Contain("already in the requested state"));
+        var summary = typed.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        Assert.That(summary!.Description, Does.Contain("already in the requested state"));
     }
 
     [Test]

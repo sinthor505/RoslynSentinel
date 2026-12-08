@@ -10,6 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
@@ -185,7 +186,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message + "\n" + result.ErrorData?.Detail + string.Join("\n", result.Findings?.Select(f => f.Message) ?? []));
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message + "\n" + result.ErrorData?.Detail);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.False, "the old file must be gone on disk");
@@ -232,6 +233,20 @@ public class RenameSymbolRenamesFileTests
             Assert.That(await h.TextOfAsync("Calc.cs"), Does.Contain("public int Calc2()"));
             Assert.That(Json(result).GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
         }
+    }
+
+    // A mixed-EOL file on disk: the EOL pre-pass at the write chokepoint records a WriteChokepoint item (same recipe as
+    // DeclarationModifierTests.ChokepointAndOwnItems_BothKept). The item must survive the RenameSymbol result onto OtherData.
+    [Test]
+    public async Task Rename_KeepsWriteItems()
+    {
+        using var h = Harness.OnDisk(("Calc.cs", "namespace T;\r\npublic class Calc\n{\r\n    public int X() => 1;\r\n}\r\n"));
+
+        var result = await h.RenameAsync("M:T.Calc.X", "Calc2");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var sources = ((RenameSymbolView)result.SuccessData!).OtherData?.Select(item => item.Source).ToList() ?? [];
+        Assert.That(sources, Does.Contain("WriteChokepoint"));
     }
 
     [Test]

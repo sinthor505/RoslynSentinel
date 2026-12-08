@@ -318,7 +318,8 @@ public class RefactoringSignatureService
                 docCommentIdNote,
                 fileRenamed,
                 fileRenameNote,
-                callSites)
+                callSites,
+                apply.OtherData is { Count: > 0 } ? apply.OtherData : null)
         };
     }
 
@@ -369,7 +370,7 @@ public class RefactoringSignatureService
                 var toggled = await _signatureEditEngine.AddRemoveParamsAsync(filePathResolved, methodName, operation == MethodParameterAction.addParams, string.IsNullOrEmpty(paramName) ? null : paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 if (toggled.Outcome == EditOutcome.AlreadyInTargetState)
                 {
-                    return new SentinelCallToolResult<object>() { IsError = false, SuccessData = AppliedChangeSummary.From(null, null, [], toggled.Message, validated: false), StatusMessage = toggled.Message };
+                    return new SentinelCallToolResult<object>() { IsError = false, SuccessData = AppliedChangeSummary.From(null, null, [], toggled.Message, validated: false) };
                 }
 
                 changes = toggled.Changes;
@@ -406,7 +407,7 @@ public class RefactoringSignatureService
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true), StatusMessage = description };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true) };
         }
         catch (Exception ex)
         {
@@ -597,7 +598,7 @@ public class RefactoringSignatureService
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true), StatusMessage = description };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true) };
         }
         catch (Exception ex)
         {

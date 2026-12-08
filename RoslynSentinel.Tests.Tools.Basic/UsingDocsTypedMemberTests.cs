@@ -52,7 +52,9 @@ public sealed class UsingDocsTypedMemberTests
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
-        Assert.That(result.StatusMessage, Does.Not.Contain("Removed"));
+        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        Assert.That(summary!.Description, Does.Not.Contain("Removed"));
     }
 
     [Test]
@@ -123,7 +125,9 @@ public sealed class UsingDocsTypedMemberTests
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData, Is.TypeOf<AppliedChangeSummary>());
         Assert.That(((AppliedChangeSummary)result.SuccessData!).AffectedFiles, Is.Empty);
-        Assert.That(result.StatusMessage, Does.Not.StartWith("Extracted"));
+        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(summary.Description, Is.Not.Null);
+        Assert.That(summary.Description, Does.Not.StartWith("Extracted"));
         Assert.That(workspace.ReadText("C.cs"), Is.EqualTo(source));
     }
 

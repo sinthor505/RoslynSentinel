@@ -87,7 +87,7 @@ public sealed class MemberRefactoringMissTargetTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var result = await call(workspace);
-        Assert.That(result.IsError, Is.True, result.StatusMessage);
+        Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
         var message = result.ErrorData?.Message ?? string.Empty;
         if (candidate is null)
@@ -146,7 +146,9 @@ public sealed class MemberRefactoringMissTargetTests
         var before = workspace.ReadText(FileName);
         var result = await StructuralTools(workspace).ModifyModifierTool(reason: "test message", filePath: workspace.PathOf(FileName), targetName: "ComputeTotal", modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.remove);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var message = result.StatusMessage ?? string.Empty;
+        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        var message = summary!.Description;
         Assert.That(message, Does.Contain("Modifier 'static' was not found in 'ComputeTotal'."));
         Assert.That(message, Does.Contain("similar name"));
         Assert.That(message, Does.Contain("Declared in 'ComputeTotal': public."));
@@ -279,7 +281,9 @@ public sealed class MemberRefactoringMissTargetTests
         var before = workspace.ReadText(FileName);
         var result = await StructuralTools(workspace).ModifyBaseTypeTool(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "PlainHolder", baseTypeName: "IPriced", action: AddRemoveAction.remove);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var message = result.StatusMessage ?? string.Empty;
+        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        var message = summary!.Description;
         Assert.That(message, Does.Contain("Base type 'IPriced' was not found in the base list of 'PlainHolder'."));
         Assert.That(message, Does.Contain("No base types are declared in the base list of 'PlainHolder'."));
         AssertFactsAndOptionsOnly(message);
@@ -294,7 +298,9 @@ public sealed class MemberRefactoringMissTargetTests
         var before = workspace.ReadText(FileName);
         var result = await StructuralTools(workspace).ModifyBaseTypeTool(reason: "test message", filePath: workspace.PathOf(FileName), typeName: "PricedHolder", baseTypeName: "IDisposable", action: AddRemoveAction.remove);
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.StatusMessage ?? string.Empty, Does.Contain("Base type 'IDisposable' was not found in the base list of 'PricedHolder'."));
+        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        Assert.That(summary!.Description, Does.Contain("Base type 'IDisposable' was not found in the base list of 'PricedHolder'."));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A no-op edit must not write the file.");
     }
 }

@@ -373,7 +373,7 @@ public class Counter
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.TypeOf<string>());
-        Assert.That(result.StatusMessage, Is.Not.Empty);
+        Assert.That((string)result.SuccessData!, Is.Not.Empty);
     }
 
     // A class whose properties already carry validation attributes is a no-op for add_validation_to_poco.
@@ -386,7 +386,7 @@ public class Counter
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.TypeOf<string>());
-        Assert.That(result.StatusMessage, Is.Not.Empty);
+        Assert.That((string)result.SuccessData!, Is.Not.Empty);
     }
 
     // A synchronous Task.Wait() is rewritten to await. The tool must return the rewritten text in a SourceTransformResult,

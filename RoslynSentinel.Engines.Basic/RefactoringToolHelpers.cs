@@ -73,8 +73,7 @@ public static class RefactoringToolHelpers
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: description, dryRun: false),
-                StatusMessage = description
+                SuccessData = AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: description, dryRun: false)
             };
         }
 
@@ -86,8 +85,7 @@ public static class RefactoringToolHelpers
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: nothingDoneText, dryRun: false),
-                StatusMessage = nothingDoneText
+                SuccessData = AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: nothingDoneText, dryRun: false)
             };
         }
 
@@ -107,7 +105,7 @@ public static class RefactoringToolHelpers
     /// <summary>
     /// Re-types a <see cref="RequireUpdatedText"/> guard result for a tool that returns
     /// <c>SentinelCallToolResult&lt;AppliedChangeSummary&gt;</c>: an error keeps its <c>ErrorData</c>, the
-    /// already-in-state success keeps its summary and status message.
+    /// already-in-state success keeps its summary.
     /// </summary>
     public static SentinelCallToolResult<AppliedChangeSummary> ToSummaryResult(SentinelCallToolResult<object> guardResult) =>
         guardResult.IsError
@@ -115,8 +113,7 @@ public static class RefactoringToolHelpers
             : new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
-                SuccessData = guardResult.SuccessData as AppliedChangeSummary,
-                StatusMessage = guardResult.StatusMessage
+                SuccessData = guardResult.SuccessData as AppliedChangeSummary
             };
 
     /// <summary>
@@ -151,7 +148,7 @@ public static class RefactoringToolHelpers
                 return null;
             case EditOutcome.AlreadyInTargetState:
                 var message = AlreadyInStateMessage(operationName, subject, result.Message);
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = message, StatusMessage = message };
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = message };
             case EditOutcome.Modified:
             case EditOutcome.NoCandidatesFound:
                 return GuardNothingToDo(result, hint, noOp, hasText);
