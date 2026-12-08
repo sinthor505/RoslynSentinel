@@ -321,7 +321,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         // Sequence pager first (proposal_sequence_pager.md): a result with a list or a large string directly under
         // successData pages by units. Anything else (dictionaries, nested shapes, scalar-only data) keeps the Fit path.
         Type? successType = SuccessDataTypeOf(result);
-        SequenceDescriptor sequence = SequencePager.ResolveSequence(parsed, PagingHintsOf(result), successType, options, _logger);
+        SequenceDescriptor sequence = SequencePager.ResolveSequence(parsed, PagingHintsOf(result), successType, options, _logger, budgetChars: budget);
         if (sequence.Kind != SequenceKind.None)
         {
             string? paged = await PageSequenceAsync(toolName, parsed, text, sequence, options, budget, cancellationToken).ConfigureAwait(false);

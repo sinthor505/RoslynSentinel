@@ -52,6 +52,8 @@ public static class SequencePager
     /// <item><description>Otherwise <see cref="SequenceDescriptor.None"/>: the caller keeps using
     /// <see cref="ResultPager.Fit(JsonNode, int, JsonSerializerOptions, Type?)"/>.</description></item>
     /// </list>
+    /// With budgetChars above 0, a list picked by rule 2 or 3 (not the hints or Lines) whose row is larger than the room left
+    /// beside the other chosen lists is replaced by the nested arrays of its rows: one level, Linear order (ExpandNestedRows).
     /// </summary>
     /// <param name="envelope">The full wire envelope.</param>
     /// <param name="hints">The envelope's <c>Paging</c> hints, or null.</param>
@@ -59,13 +61,15 @@ public static class SequencePager
     /// <param name="wireOptions">The wire serializer options (property naming policy for attribute and hint names).</param>
     /// <param name="logger">Receives the debug line for an ignored hint path; may be null.</param>
     /// <param name="maxUnitChars">Stored in the descriptor for Lines: the chunk size for an overlong line.</param>
+    /// <param name="budgetChars">Page budget in characters. Above 0, a chosen list with a row too big to fit beside the other chosen lists expands to the nested arrays of its rows (ExpandNestedRows); 0 keeps every list as it is.</param>
     public static SequenceDescriptor ResolveSequence(
         JsonObject envelope,
         PagingHints? hints,
         Type? successDataType,
         JsonSerializerOptions wireOptions,
         ILogger? logger = null,
-        int maxUnitChars = DefaultMaxUnitChars)
+        int maxUnitChars = DefaultMaxUnitChars,
+        int budgetChars = 0)
     {
         ArgumentNullException.ThrowIfNull(envelope);
         ArgumentNullException.ThrowIfNull(wireOptions);
@@ -110,13 +114,13 @@ public static class SequencePager
         string? declared = ResultPager.ResolveRecordsPath(successDataType, wireOptions);
         if (declared is not null && ResultPager.SelectNode(envelope, declared) is JsonArray { Count: > 0 })
         {
-            return new SequenceDescriptor(SequenceKind.Lists, [declared], PagingOrder.Interleaved, 0);
+            return ExpandNestedRows(envelope, new SequenceDescriptor(SequenceKind.Lists, [declared], PagingOrder.Interleaved, 0), wireOptions, budgetChars);
         }
 
         switch (data)
         {
             case JsonArray:
-                return new SequenceDescriptor(SequenceKind.Lists, [SuccessKey], PagingOrder.Interleaved, 0);
+                return ExpandNestedRows(envelope, new SequenceDescriptor(SequenceKind.Lists, [SuccessKey], PagingOrder.Interleaved, 0), wireOptions, budgetChars);
 
             case JsonObject obj:
                 // Default rule only (hints and [ResultRecords] were handled above): empty arrays are not a sequence (an empty
@@ -137,7 +141,11 @@ public static class SequencePager
                 int arraysSize = arrays.Count == 0 ? 0 : arrays.Sum(p => p.Value!.ToJsonString(wireOptions).Length);
                 if (arrays.Count > 0 && (longest is null || longestLength <= arraysSize))
                 {
-                    return new SequenceDescriptor(SequenceKind.Lists, arrays.Select(p => SuccessKey + "." + p.Key).ToList(), PagingOrder.Interleaved, 0);
+                    return ExpandNestedRows(
+                        envelope,
+                        new SequenceDescriptor(SequenceKind.Lists, arrays.Select(p => SuccessKey + "." + p.Key).ToList(), PagingOrder.Interleaved, 0),
+                        wireOptions,
+                        budgetChars);
                 }
 
                 return longest is null
@@ -211,6 +219,123 @@ public static class SequencePager
             _ => new SequencePage((JsonObject)fullEnvelope.DeepClone(), 0, 0, 0, null, false, null),
         };
     }
+
+    // Nested-row expansion (budgetChars above 0 only). A chosen list whose row is larger than the room left beside all chosen
+    // lists is replaced by the paths of the nested arrays of its rows (one level). The guard keeps the expansion only when the
+    // page skeleton (unreplaced lists emptied, replaced lists keep their rows without the nested arrays) fits the budget.
+    private static SequenceDescriptor ExpandNestedRows(JsonObject envelope, SequenceDescriptor sequence, JsonSerializerOptions wireOptions, int budgetChars)
+    {
+        if (budgetChars <= 0 || sequence.Kind != SequenceKind.Lists)
+        {
+            return sequence;
+        }
+
+        // Room beside the chosen lists once they are emptied (the base BuildListsPage starts from).
+        var emptied = (JsonObject)envelope.DeepClone();
+        foreach (string path in sequence.Paths)
+        {
+            if (ResultPager.SelectNode(envelope, path) is JsonArray)
+            {
+                SetAtPath(emptied, path, new JsonArray());
+            }
+        }
+
+        int room = budgetChars - emptied.ToJsonString(wireOptions).Length;
+        var rowPaths = sequence.Paths.Select(p => NestedRowPaths(envelope, p, room, wireOptions)).ToList();
+        if (rowPaths.All(r => r is null))
+        {
+            return sequence;
+        }
+
+        var skeleton = (JsonObject)envelope.DeepClone();
+        var expanded = new List<string>();
+        for (int i = 0; i < sequence.Paths.Count; i++)
+        {
+            if (rowPaths[i] is { } nestedPaths)
+            {
+                expanded.AddRange(nestedPaths);
+                foreach (string nestedPath in nestedPaths)
+                {
+                    SetAtPath(skeleton, nestedPath, new JsonArray());
+                }
+            }
+            else
+            {
+                expanded.Add(sequence.Paths[i]);
+                SetAtPath(skeleton, sequence.Paths[i], new JsonArray());
+            }
+        }
+
+        if (skeleton.ToJsonString(wireOptions).Length > budgetChars)
+        {
+            return sequence;
+        }
+
+        return new SequenceDescriptor(SequenceKind.Lists, expanded, PagingOrder.Linear, 0);
+    }
+
+    // The nested-row paths of one chosen list, or null when the list stays whole: it needs a row larger than room and a
+    // non-empty array directly under its rows. The nested array with the largest combined serialized size is the one used.
+    private static List<string>? NestedRowPaths(JsonObject envelope, string path, int room, JsonSerializerOptions wireOptions)
+    {
+        if (ResultPager.SelectNode(envelope, path) is not JsonArray rows
+            || !rows.Any(row => SerializedLength(row, wireOptions) > room))
+        {
+            return null;
+        }
+
+        var combined = new Dictionary<string, int>(StringComparer.Ordinal);
+        var names = new List<string>();
+        foreach (JsonNode? row in rows)
+        {
+            if (row is not JsonObject rowObject)
+            {
+                continue;
+            }
+
+            foreach (KeyValuePair<string, JsonNode?> property in rowObject)
+            {
+                if (property.Value is JsonArray { Count: > 0 } nestedArray)
+                {
+                    if (!combined.ContainsKey(property.Key))
+                    {
+                        combined[property.Key] = 0;
+                        names.Add(property.Key);
+                    }
+
+                    combined[property.Key] += SerializedLength(nestedArray, wireOptions);
+                }
+            }
+        }
+
+        if (names.Count == 0)
+        {
+            return null;
+        }
+
+        string nested = names[0];
+        foreach (string name in names)
+        {
+            if (combined[name] > combined[nested])
+            {
+                nested = name;
+            }
+        }
+
+        var paths = new List<string>();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (rows[i] is JsonObject rowObject && rowObject[nested] is JsonArray { Count: > 0 })
+            {
+                paths.Add(path + "[" + i + "]." + nested);
+            }
+        }
+
+        return paths;
+    }
+
+    private static int SerializedLength(JsonNode? node, JsonSerializerOptions wireOptions) =>
+        node is null ? 4 : node.ToJsonString(wireOptions).Length;
 
     private static string? FindKey(JsonObject obj, string name, JsonSerializerOptions wireOptions)
     {
