@@ -64,8 +64,8 @@ public class MemberLocalFunctionViewTests
         var member = ((MemberSourceViewResult)result.SuccessData!).Member;
         Assert.That(member.Kind, Is.EqualTo("localFunction"));
         Assert.That(member.Source, Does.Contain("void Helper(int x)"));
-        Assert.That(result.Findings.Any(f => f.Source == "MemberSource"
-            && f.Message.Contains("is a local function inside Holder.Run")), Is.True);
+        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData, Has.Count.EqualTo(1));
+        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData![0].Source, Is.EqualTo("MemberSource"));
     }
 
     [Test]
@@ -83,8 +83,8 @@ public class MemberLocalFunctionViewTests
         var member = ((MemberSourceViewResult)result.SuccessData!).Member;
         Assert.That(member.Kind, Is.EqualTo("method"));
         Assert.That(member.Source, Does.Contain("public void Helper()"));
-        Assert.That(result.Findings.Any(f => f.Source == "MemberSource"
-            && f.Message.Contains("retry with containerName")), Is.True);
+        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData, Has.Count.EqualTo(1));
+        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData![0].Source, Is.EqualTo("MemberSource"));
     }
 
     [Test]

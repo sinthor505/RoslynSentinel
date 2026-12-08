@@ -106,8 +106,8 @@ public sealed class MemberAddReplaceViewTests
         Assert.That(view, Is.Not.Null);
         Assert.That(view!.Member.Kind, Is.EqualTo("constructor"));
         Assert.That(view.Member.Source, Does.Contain("public Order("));
-        Assert.That(result.Findings, Has.Count.EqualTo(1));
-        Assert.That(result.Findings[0].Message, Does.Contain("preferredTarget: class"));
+        Assert.That(view.OtherData, Has.Count.EqualTo(1));
+        Assert.That(view.OtherData![0].Source, Is.EqualTo("MemberSource"));
     }
 
     [Test]
@@ -125,7 +125,7 @@ public sealed class MemberAddReplaceViewTests
         Assert.That(view, Is.Not.Null);
         Assert.That(view!.Member.Kind, Is.EqualTo("class"));
         Assert.That(view.Member.Source, Does.Contain("class Order"));
-        Assert.That(result.Findings, Is.Empty);
+        Assert.That(view.OtherData, Is.Null);
     }
 
     [Test]

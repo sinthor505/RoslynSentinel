@@ -92,7 +92,7 @@ public class MemberAddManyTests
         var after = workspace.ReadText(FixtureRelativePath);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added 2 members: Method 'Gamma', Method 'Delta' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Is.EqualTo("Added 2 members: Method 'Gamma', Method 'Delta' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(after, Does.Contain("public int Alpha() => 1;"), "existing members must survive");
             Assert.That(Regex.IsMatch(after, @"Beta\(\) => 2;\r?\n\r?\n[ \t]+public int Gamma\(\) => 3;\r?\n\r?\n[ \t]+public int Delta\(\) => 4;\r?\n\}"),
                 Is.True, "the block must follow Beta with one blank line between members and close the class after Delta. actual:\n" + after);
@@ -113,7 +113,7 @@ public class MemberAddManyTests
         var after = workspace.ReadText(FixtureRelativePath);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added 3 members: Method 'X', Method 'Y', Method 'Z' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Is.EqualTo("Added 3 members: Method 'X', Method 'Y', Method 'Z' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(after, Does.Contain("public int Alpha() => 1;"), "existing members must survive");
             Assert.That(Regex.IsMatch(after, @"Beta\(\) => 2;\r?\n\r?\n[ \t]+public int X\(\) => 5;\r?\n\r?\n[ \t]+public int Y\(\) => 6;\r?\n\r?\n[ \t]+public int Z\(\) => 7;\r?\n\}"),
                 Is.True, "the block must follow Beta with one blank line between each member and close the class after Z. actual:\n" + after);
@@ -133,7 +133,7 @@ public class MemberAddManyTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added 2 members: Method 'Run', Method 'Helper' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Is.EqualTo("Added 2 members: Method 'Run', Method 'Helper' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("public int Run() => Helper() + 1;"));
         }
     }
@@ -170,7 +170,7 @@ public class MemberAddManyTests
         var after = workspace.ReadText(FixtureRelativePath);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added 2 members: Method 'Gamma', Method 'Delta' after 'Alpha' in 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Is.EqualTo("Added 2 members: Method 'Gamma', Method 'Delta' after 'Alpha' in 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(Regex.IsMatch(after, @"Alpha\(\) => 1;\r?\n\r?\n[ \t]+public int Gamma\(\) => 3;\r?\n\r?\n[ \t]+public int Delta\(\) => 4;\r?\n\r?\n[ \t]+public int Beta\(\) => 2;"),
                 Is.True, "the block must sit between Alpha and Beta, contiguous, with one blank line between members. actual:\n" + after);
         }
@@ -190,7 +190,7 @@ public class MemberAddManyTests
         var after = workspace.ReadText(FixtureRelativePath);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added 2 members: Method 'Gamma', Method 'Delta' before 'Beta' in 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Is.EqualTo("Added 2 members: Method 'Gamma', Method 'Delta' before 'Beta' in 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(Regex.IsMatch(after, @"Alpha\(\) => 1;\r?\n\r?\n[ \t]+public int Gamma\(\) => 3;\r?\n\r?\n[ \t]+public int Delta\(\) => 4;\r?\n\r?\n[ \t]+public int Beta\(\) => 2;"),
                 Is.True, "the block must sit between Alpha and Beta, contiguous, with one blank line between members. actual:\n" + after);
         }
@@ -213,7 +213,7 @@ public class MemberAddManyTests
         var after = workspace.ReadText(FixtureRelativePath);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added 3 members: Method 'IsKnown', Method 'IsExpedited', Method 'Normalize' after 'Quote' in 'ShippingRules' in MemberAddManyFixture.cs."));
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Is.EqualTo("Added 3 members: Method 'IsKnown', Method 'IsExpedited', Method 'Normalize' after 'Quote' in 'ShippingRules' in MemberAddManyFixture.cs."));
             Assert.That(after, Does.Contain("public int Label() => 2;"), "the member after the anchor must survive");
         }
         AssertInOrder(after, "Quote() => 1;", "IsKnown(string code)", "IsExpedited(string code)", "Normalize(string code)", "Label() => 2;");
@@ -233,7 +233,7 @@ public class MemberAddManyTests
         var summary = (AppliedChangeSummary)result.SuccessData!;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Would add 2 members: Method 'Gamma', Method 'Delta' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(summary.Description, Is.EqualTo("Would add 2 members: Method 'Gamma', Method 'Delta' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(summary.DryRun, Is.True);
             Assert.That(summary.Status, Is.EqualTo("dry_run_ok"));
             Assert.That(summary.Diff, Is.Not.Null.And.Not.Empty);
@@ -253,7 +253,7 @@ public class MemberAddManyTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.StatusMessage, Is.EqualTo("Added Method 'X' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Is.EqualTo("Added Method 'X' to 'SingleDeclTarget' in MemberAddManyFixture.cs."));
             Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("public int X() => 5;"));
         }
     }

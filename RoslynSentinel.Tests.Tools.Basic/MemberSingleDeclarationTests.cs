@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -65,7 +66,7 @@ public class MemberSingleDeclarationTests
             Assert.That(gamma, Is.GreaterThan(alpha), "The added Gamma follows the replaced Alpha.");
             Assert.That(delta, Is.GreaterThan(gamma), "The added _delta follows Gamma in source order.");
             Assert.That(beta, Is.GreaterThan(delta), "The untouched Beta keeps its place after the additions.");
-            Assert.That(result.StatusMessage, Does.Contain("Gamma").And.Contain("_delta"), "The success text names the added members.");
+            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Does.Contain("Gamma").And.Contain("_delta"), "The success text names the added members.");
         }
     }
 

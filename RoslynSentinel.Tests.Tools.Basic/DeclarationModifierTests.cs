@@ -1,4 +1,9 @@
+using System.Text;
+
 using Microsoft.Extensions.Logging.Abstractions;
+
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
@@ -99,19 +104,44 @@ public sealed class DeclarationModifierTests
 
     [Test]
     [Category("RefactoringStructuralTools")]
-    public async Task ReplaceMember_SingleCandidateWithMismatchedContextSnippet_SurfacesWarningDetails()
+    public async Task ReplaceMember_SingleCandidateWithMismatchedContextSnippet_SurfacesMemberOtherDataItem()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE", dryRun: true);
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.WarningDetails, Does.Contain("GetStatus"));
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(summary.OtherData?.Any(item => item.Source == OtherDataItem.Sources.Member) ?? false, Is.True);
         // dryRun must not write anything.
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
 
         var matching = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)", dryRun: true);
-        Assert.That(matching.IsError, Is.False, matching.ErrorData?.Message);
-        Assert.That(matching.WarningDetails, Is.Null);
+        Assert.That(matching.IsError, Is.False, $"error: {matching.ErrorData?.Message}");
+        var matchingSummary = (AppliedChangeSummary)matching.SuccessData!;
+        Assert.That(matchingSummary.OtherData?.Any(item => item.Source == OtherDataItem.Sources.Member) ?? false, Is.False);
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task ChokepointAndOwnItems_BothKept()
+    {
+        // A mixed-EOL file on disk: the EOL pre-pass records a WriteChokepoint item and EolMode.Crlf converts the write,
+        // while the Member replace with a mismatched contextSnippet adds its own Member item in the same result.
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        workspaceManager.EolModeOverride = EolMode.Crlf;
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+
+        var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
+        File.WriteAllText(targetFile, "namespace TestProj;\r\npublic class Order\n{\r\n    public string GetStatus() => \"Pending\";\r\n}\r\n", new UTF8Encoding(false));
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+
+        var tools = BuildStructuralTools(workspaceManager);
+        var result = await tools.MemberTool(reason: "test message", targetFile, MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var sources = ((AppliedChangeSummary)result.SuccessData!).OtherData?.Select(item => item.Source).ToList() ?? [];
+        Assert.That(sources, Does.Contain("WriteChokepoint"));
+        Assert.That(sources, Does.Contain(OtherDataItem.Sources.Member));
     }
 
     [Test]

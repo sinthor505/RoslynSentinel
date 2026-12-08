@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
@@ -334,7 +335,7 @@ public sealed class MemberRemoveTests
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Legacy.cs"), MemberAction.remove, memberName: "Legacy");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(AllText(workspace), Does.Not.Contain("class Legacy"), "A type referenced only from string literals is removed (warn, not block).");
-        Assert.That(result.WarningDetails, Does.Contain("Loader.cs:5").And.Contain("Loader.cs:6"), "The warning names each matching literal as file:line.");
+        Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Does.Contain("Loader.cs:5").And.Contain("Loader.cs:6"), "The warning names each matching literal as file:line.");
         Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("Loader.cs:5"), "The success message carries the warning too, for a caller that reads only the message.");
     }
 
