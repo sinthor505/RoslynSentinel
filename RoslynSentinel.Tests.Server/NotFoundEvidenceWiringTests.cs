@@ -157,7 +157,7 @@ public class NotFoundEvidenceWiringTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("InvalidArgument"));
+            Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.InvalidArgument));
             Assert.That(text, Does.Contain("input.cs"));
             Assert.That(text, Does.Not.Contain("secret"));
         }
