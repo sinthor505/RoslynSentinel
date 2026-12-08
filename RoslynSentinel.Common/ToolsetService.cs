@@ -212,7 +212,20 @@ public sealed class ToolsetService
 
         // Throws ToolsetValidationException before any change when an entry is unknown.
         var resolved = ToolsetResolver.ResolveNames(names, ToolsetFileLoader.TryLoadShipped, catalog);
-        var applied = _surface.ApplyNames(resolved.Order(StringComparer.Ordinal).ToArray(), enabled);
+        // The first requested name that covers a tool decides its attribution; a tool or class name leaves it without a set.
+        var firstCover = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var name in names)
+        {
+            var toolSet = ToolsetResolver.IsToolsetName(name, ToolsetFileLoader.TryLoadShipped, catalog) ? name : null;
+            foreach (var tool in ToolsetResolver.ResolveNames([name], ToolsetFileLoader.TryLoadShipped, catalog))
+            {
+                firstCover.TryAdd(tool, toolSet);
+            }
+        }
+
+        var requestedToolSets = firstCover.Where(p => p.Value is not null)
+            .ToDictionary(p => p.Key, p => p.Value!, StringComparer.Ordinal);
+        var applied = _surface.ApplyNames(resolved.Order(StringComparer.Ordinal).ToArray(), enabled, requestedToolSets);
         var result = applied with { Names = names.ToArray() };
         lock (_gate)
         {

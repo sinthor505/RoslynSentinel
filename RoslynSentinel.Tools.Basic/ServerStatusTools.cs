@@ -138,8 +138,8 @@ public class ServerStatusTools
                     ExposedBy: row?.Origin switch
                     {
                         ToolSurfaceOrigin.Startup => "startup",
-                        // TODO: ToolSet is null for a tool enabled by name (ApplyNames), so this reports a bare "toolset:"
-                        ToolSurfaceOrigin.RuntimeToolset => "toolset:" + row!.ToolSet,
+                        // No set: the tool or its class was named, so no toolset exposed it.
+                        ToolSurfaceOrigin.RuntimeToolset => row!.ToolSet is { } toolSet ? "toolset:" + toolSet : "runtime",
                         _ => null,
                     },
                     HiddenParameters: row is { HiddenParameters.Count: > 0 } ? row.HiddenParameters : null);
@@ -464,5 +464,5 @@ public sealed record McpServerStatusResult(
 /// by McpServerStatusTool's <c>AllDeclaredTools</c>. Ground truth for "does this tool exist in this
 /// process" independent of whether its class is currently active for this session's mode.
 /// </summary>
-// ExposedBy (startup | toolset:<name>) and HiddenParameters come from the live snapshot row; null when not exposed or no snapshot.
+// ExposedBy (startup | toolset:<requested toolset name> | runtime) and HiddenParameters come from the live snapshot row; null when not exposed or no snapshot.
 public sealed record McpServerStatusDeclaredTool(string Name, string ClassName, bool ActiveForThisMode, string? EnabledBy = null, string? ExposedBy = null, IReadOnlyList<string>? HiddenParameters = null);

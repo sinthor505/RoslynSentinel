@@ -71,6 +71,13 @@ public static class ToolsetResolver
         return result;
     }
 
+    /// <summary>True when <see cref="ResolveNames"/> reads <paramref name="name"/> as a toolset, not as a tool or class name.</summary>
+    /// <param name="name">The requested name.</param>
+    /// <param name="loadByName">Loads a shipped toolset by name, or null when unknown.</param>
+    /// <param name="catalog">The declared tool catalog.</param>
+    public static bool IsToolsetName(string name, Func<string, ToolsetDefinition?> loadByName, IDeclaredToolCatalog catalog) =>
+        !catalog.ClassByTool.ContainsKey(name) && ClassTools(name, catalog).Count == 0 && loadByName(name) is not null;
+
     private static HashSet<string> WalkChain(ToolsetDefinition root, Func<string, ToolsetDefinition?> loadByName,
         IDeclaredToolCatalog catalog, List<ToolsetProblem> problems, out HashSet<string> locked)
     {

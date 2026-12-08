@@ -219,6 +219,7 @@ public static class ServerStartupHelpers
             return warnings;
         }
 
+        // TODO: tab state saves tool names only, so a restored tool reports ExposedBy "runtime" even if a toolset enabled it.
         ApplyStartupNames(toolsetService, enable, enabled: true, warnings);
         ApplyStartupNames(toolsetService, disable, enabled: false, warnings);
 

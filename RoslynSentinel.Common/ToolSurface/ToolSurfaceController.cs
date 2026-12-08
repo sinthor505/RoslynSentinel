@@ -37,6 +37,11 @@ public sealed class ToolSurfaceController
     private volatile IReadOnlyDictionary<ToolSetName, IReadOnlyList<McpServerTool>> _runtimeLayer =
         new Dictionary<ToolSetName, IReadOnlyList<McpServerTool>>();
 
+    // For tools ApplyNames added through a toolset name: tool name to the requested toolset name. A tool added by
+    // its own or its class name has no entry. Replaced, never mutated (Refresh reads it without a lock).
+    private volatile IReadOnlyDictionary<string, string> _toolSetByAppliedName =
+        new Dictionary<string, string>(StringComparer.Ordinal);
+
     private volatile ToolSurfaceSnapshot _current = ToolSurfaceSnapshot.Empty;
     private volatile bool _built;
     private bool _subscribed;
@@ -259,9 +264,14 @@ public sealed class ToolSurfaceController
     /// </summary>
     /// <param name="toolNames">Tool names to switch; a name no registered tool carries is ignored.</param>
     /// <param name="enabled">True to enable, false to disable.</param>
+    /// <param name="requestedToolSets">
+    /// On enable, the toolset name each tool was requested through; a tool without an entry was named itself. Recorded
+    /// only for a tool this call adds, so a tool already on keeps its first attribution. Disabling clears it.
+    /// </param>
     /// <returns>What the call did; names it could not apply are in <c>Refused</c>.</returns>
     /// <exception cref="InvalidOperationException">The controller was built without a registry or filter, or the server has no tool collection.</exception>
-    public ToolSurfaceChange ApplyNames(IReadOnlyCollection<string> toolNames, bool enabled)
+    public ToolSurfaceChange ApplyNames(IReadOnlyCollection<string> toolNames, bool enabled,
+        IReadOnlyDictionary<string, string>? requestedToolSets = null)
     {
         var registry = _registry;
         var filter = _filter;
@@ -284,6 +294,7 @@ public sealed class ToolSurfaceController
 
             using (collection.DeferChangedEvents())
             {
+                var attribution = new Dictionary<string, string>(_toolSetByAppliedName, StringComparer.Ordinal);
                 foreach (var name in toolNames.Distinct(StringComparer.Ordinal))
                 {
                     if (!enabled && (name == ToolSurfaceNames.StatusTool || name == ToolSurfaceNames.ControlTool))
@@ -312,14 +323,25 @@ public sealed class ToolSurfaceController
                         {
                             added.Add(name);
                             changed = true;
+                            if (requestedToolSets is not null && requestedToolSets.TryGetValue(name, out var requestedSet))
+                            {
+                                attribution[name] = requestedSet;
+                            }
                         }
                     }
-                    else if (collection.TryGetPrimitive(name, out var live) && collection.Remove(live))
+                    else
                     {
-                        removed.Add(name);
-                        changed = true;
+                        attribution.Remove(name);
+                        if (collection.TryGetPrimitive(name, out var live) && collection.Remove(live))
+                        {
+                            removed.Add(name);
+                            changed = true;
+                        }
                     }
                 }
+
+                // Replaced before the scope is disposed: disposing raises Changed, and Refresh reads it.
+                _toolSetByAppliedName = attribution;
             }
 
             result = new ToolSurfaceChange(
@@ -405,6 +427,7 @@ public sealed class ToolSurfaceController
         }
 
         var filterRuntimeNames = FilterRuntimeNames().ToHashSet(StringComparer.Ordinal);
+        var toolSetByAppliedName = _toolSetByAppliedName;
         var declaringClasses = ActiveToolSurface.DeclaringClassByTool();
 
         var tools = new List<(ToolSurfaceTool Row, string Schema)>();
@@ -414,13 +437,16 @@ public sealed class ToolSurfaceController
             var schemaElement = tool.ProtocolTool.InputSchema;
             var schemaText = schemaElement.ValueKind == JsonValueKind.Undefined ? string.Empty : schemaElement.GetRawText();
 
-            // The layer alone decides origin and set: a tool that a runtime apply added is RuntimeToolset with that set.
-            string? toolSetName = layerSetByTool.TryGetValue(name, out var layerSet) ? layerSet : null;
+            // A tool that a runtime apply added is RuntimeToolset; its set is the layer's, else the toolset name
+            // ApplyNames was asked for (null when the tool or its class was named).
+            bool inLayer = layerSetByTool.TryGetValue(name, out var layerSet);
+            bool isRuntime = inLayer || filterRuntimeNames.Contains(name);
+            string? toolSetName = inLayer ? layerSet : isRuntime ? toolSetByAppliedName.GetValueOrDefault(name) : null;
 
             var row = new ToolSurfaceTool(
                 name,
                 declaringClasses.TryGetValue(name, out var className) ? className : string.Empty,
-                toolSetName is null && !filterRuntimeNames.Contains(name) ? ToolSurfaceOrigin.Startup : ToolSurfaceOrigin.RuntimeToolset,
+                isRuntime ? ToolSurfaceOrigin.RuntimeToolset : ToolSurfaceOrigin.Startup,
                 toolSetName,
                 ListedParameterNames(schemaElement),
                 StrippedToolParameters.For(tool));

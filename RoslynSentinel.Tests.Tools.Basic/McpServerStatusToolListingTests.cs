@@ -301,24 +301,52 @@ public class McpServerStatusToolListingTests
     [Test]
     public void Listing_WithController_RuntimeToolsetToolIsActive_WithExposedBy()
     {
-        var collection = CreateCollection("McpServerStatus");
-        var options = Options.Create(new McpServerOptions { ToolCollection = collection });
-        var controller = new ToolSurfaceController(options);
+        var row = RowAfterEnabling("testCategories");
+
+        Assert.That(row.ActiveForThisMode, Is.True);
+        Assert.That(row.ExposedBy, Is.EqualTo("toolset:testCategories"));
+    }
+
+    // Names-overload wiring: the status row of TagTestCategories after the given SetEnabled(names, true) calls, in order.
+    private McpServerStatusDeclaredTool RowAfterEnabling(params string[] namesInOrder)
+    {
+        var options = Options.Create(new McpServerOptions { ToolCollection = CreateCollection("McpServerStatus") });
+        var registry = new ToolRegistry(
+            new ServiceCollection().BuildServiceProvider(),
+            [new ToolSurfaceStartupRequest([typeof(TestCategoryTaggingTools)])]);
+        var filter = new ToolSurfaceFilter(Array.Empty<string>(), Array.Empty<string>());
+        var controller = new ToolSurfaceController(options, registry: registry, filter: filter);
         var toolsets = new ToolsetService(
             controller,
             new ServiceCollection().BuildServiceProvider(),
             new HashSet<string> { nameof(TestCategoryTaggingTools) },
-            () => new[] { typeof(TestCategoryTaggingTools).Assembly });
-        // TODO: migrate to the names overload once status can name the exposing toolset for a names switch; today it
-        // would report ExposedBy "toolset:" (CS0618 until then; see the TODO at ExposedBy in ServerStatusTools)
-        toolsets.SetEnabled(ToolSetName.testCategories, true);
-        controller.Refresh("test");
+            () => new[] { typeof(TestCategoryTaggingTools).Assembly },
+            new TestDeclaredToolCatalog());
+        foreach (var name in namesInOrder)
+        {
+            toolsets.SetEnabled([name], true);
+        }
 
         var status = CallWithSurface(NoActiveClasses(), controller, toolsets, McpServerStatusToolListing.all, "TagTestCategories");
+        return status.AllDeclaredTools.Single(t => t.Name == "TagTestCategories");
+    }
 
-        var row = status.AllDeclaredTools.Single(t => t.Name == "TagTestCategories");
+    [TestCase("TagTestCategories")]
+    [TestCase(nameof(TestCategoryTaggingTools))]
+    public void Listing_WithController_ToolEnabledByToolOrClassName_IsExposedByRuntime(string name)
+    {
+        var row = RowAfterEnabling(name);
+
         Assert.That(row.ActiveForThisMode, Is.True);
-        Assert.That(row.ExposedBy, Is.EqualTo("toolset:testCategories"));
+        Assert.That(row.ExposedBy, Is.EqualTo("runtime"));
+    }
+
+    [Test]
+    public void Listing_WithController_ToolAlreadyOn_KeepsItsFirstAttribution()
+    {
+        var row = RowAfterEnabling("TagTestCategories", "testCategories");
+
+        Assert.That(row.ExposedBy, Is.EqualTo("runtime"));
     }
 
     private McpServerStatusResult CallRegisteredButDisabled(bool serveControlTool, string toolName)
