@@ -33,8 +33,8 @@ public class RefactoringSignatureTools
     public Task<SentinelCallToolResult<object>> MethodSignatureTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Description("add (needs paramName+paramType): appends a parameter to the end of the list. remove (needs paramName): " + ToolParams.RemoveLastParameter + " the operation refuse. view: lists parameters (name, type, default).")]
-        [Consumes(DataTag.Action, required: true)] AddRemoveViewAction operation,
+        [Description("add (needs paramName+paramType): appends a parameter to the end of the list. remove (needs paramName): " + ToolParams.RemoveLastParameter + " the operation refuse. view: lists parameters (name, type, default). " + ToolParams.ParamsModifierActions)]
+        [Consumes(DataTag.Action, required: true)] MethodParameterAction operation,
         [Consumes(DataTag.MethodName, required: true)] string methodName,
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: required for operation=add/remove, unused for operation=view.
         [Consumes(DataTag.SymbolName, required: false)] string? paramName = null,

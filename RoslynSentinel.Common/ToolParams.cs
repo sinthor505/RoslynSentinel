@@ -171,6 +171,10 @@ public static class ToolParams
     public const string RemoveLastParameter =
         "removes only the LAST parameter, so paramName must match it; positional call sites are updated, but named-argument call sites make";
 
+    // operation/action: the two params-modifier values of MethodSignature and ParameterEdit.
+    public const string ParamsModifierActions =
+        "addParams/removeParams: params modifier on the last parameter.";
+
     // callSiteFixups: Targets, then Keys, then the per-tool middle, then Fallback + " key." (ParameterEdit) or " exact key." (ConstructorParameter).
     public const string CallSiteTargets =
         "(new, target-typed new, `: this(...)`, `: base(...)`)";

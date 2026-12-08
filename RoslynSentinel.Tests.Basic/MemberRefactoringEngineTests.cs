@@ -83,14 +83,12 @@ public class MathHelper
     }
 
     [Test]
-    public async Task AddRemoveParamsAsync_MethodWithParams_ReturnsNonNull()
+    public async Task AddRemoveParamsAsync_ArrayLastParameter_AddsModifier()
     {
-        var source = "public class Service { public void Go(int a, int b) {} }";
-        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", source)]);
-        _workspaceManager.SetTestSolution(solution);
+        SetSource("public class Service { public void Go(int a, int[] b) {} }", "Service.cs");
         var result = await _signatureEditEngine.AddRemoveParamsAsync("Service.cs", "Go");
         Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
-        Assert.That(result.UpdatedText, Does.Contain("Go("));
+        Assert.That(result.UpdatedText, Does.Contain("params int[] b"));
     }
 
     [Test]
@@ -118,4 +116,120 @@ public class MathHelper
         Assert.That(positions, Has.All.GreaterThanOrEqualTo(0));
         Assert.That(positions, Is.Ordered.Ascending);
     }
+
+    [TestCase("public class S { public void Go(int a) {} }", null)]
+    [TestCase("public class S { public void Go(int[,] a) {} }", null)]
+    [TestCase("public class S { public void Go(string a) {} }", null)]
+    [TestCase("public class S { public void Go(int[] a = null) {} }", null)]
+    [TestCase("public class S { public void Go(ref int[] a) {} }", null)]
+    [TestCase("public static class S { public static void Go(this int[] a) {} }", null)]
+    [TestCase("public class S { public void Go(int[] a, int[] b) {} }", "a")]
+    [TestCase("public class B { public virtual void Go(int[] a) {} } public class S : B { public override void Go(int[] a) {} }", null)]
+    public async Task AddRemoveParams_IneligibleAdd_ThrowsTargetIneligible(string source, string? paramName)
+    {
+        SetSource(source);
+        // The override case has two "Go" declarations; the snippet picks the override.
+        var snippet = source.Contains("override") ? "public override void Go" : null;
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+            await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", true, paramName, snippet));
+        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+    }
+
+    [Test]
+    public async Task AddRemoveParams_UnknownParameterName_ThrowsNotFound()
+    {
+        SetSource("public class S { public void Go(int[] a) {} }");
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+            await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", true, "zzz"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
+    [TestCase("public class S { public void Go(params int[] a) {} }", true)]
+    [TestCase("public class S { public void Go(int[] a) {} }", false)]
+    public async Task AddRemoveParams_AlreadyInTargetState_ReportsItWithoutChanges(string source, bool add)
+    {
+        SetSource(source);
+        var result = await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", add);
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.AlreadyInTargetState));
+        Assert.That(result.Changes, Is.Empty);
+    }
+
+    [TestCase("s.Go(1, 2);")]
+    [TestCase("s.Go();")]
+    public async Task AddRemoveParams_RemoveWithExpandedCallInAnotherFile_ThrowsTargetIneligible(string call)
+    {
+        SetSources(
+            ("S.cs", "public class S { public void Go(params int[] a) {} }"),
+            ("C.cs", "public class C { public void Run(S s) { " + call + " } }"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+            await _signatureEditEngine.AddRemoveParamsAsync("S.cs", "Go", false));
+        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+    }
+
+    [Test]
+    public async Task AddRemoveParams_RemoveWithExplicitArrays_AlsoStripsTheOverride()
+    {
+        SetSources(
+            ("B.cs", "public class B { public virtual void Go(params int[] a) {} }"),
+            ("D.cs", "public class D : B { public override void Go(params int[] a) {} }"),
+            ("C.cs", "public class C { public void Run(D d) { d.Go(new[] { 1 }); } }"));
+        var result = await _signatureEditEngine.AddRemoveParamsAsync("B.cs", "Go", false);
+        Assert.That(result.Changes, Has.Count.EqualTo(2));
+        Assert.That(result.Changes.Values, Has.None.Contains("params"));
+    }
+
+    [Test]
+    public async Task ConvertMethodToProperty_CallSitesInSeveralFiles_RewritesThemAll()
+    {
+        SetSources(
+            ("Counter.cs", @"public class Counter
+{
+    private int _count;
+    /// <summary>Same as <see cref=""GetCount()""/>.</summary>
+    public int GetCount() => _count;
+    public int Twice() => GetCount() + this.GetCount();
+}"),
+            ("Use.cs", @"public class Use
+{
+    public string Run(Counter c, Counter other)
+    {
+        var n = nameof(c.GetCount);
+        var text = c?.GetCount().ToString();
+        return n + text + other.GetCount();
+    }
+}"));
+        var result = await _memberEditEngine.ConvertMethodToPropertyAsync("Counter.cs", "GetCount");
+        var texts = result.Changes.ToDictionary(c => Path.GetFileName(c.Key.ToString()), c => c.Value);
+        Assert.That(texts.Keys, Is.EquivalentTo(new[] { "Counter.cs", "Use.cs" }));
+        Assert.That(texts["Counter.cs"], Does.Contain("public int GetCount => _count;").And.Contain("GetCount + this.GetCount;").And.Contain("cref=\"GetCount\""));
+        Assert.That(texts["Use.cs"], Does.Contain("c?.GetCount.ToString()").And.Contain("other.GetCount;").And.Contain("nameof(c.GetCount)"));
+    }
+
+    [TestCase("public class S { public int Get(int a) => a; }", "")]
+    [TestCase("public class S { public int Get<T>() => 1; }", "")]
+    [TestCase("public class S { public void Get() => System.Console.WriteLine(); }", "")]
+    [TestCase("public class S { public async System.Threading.Tasks.Task<int> Get() => await System.Threading.Tasks.Task.FromResult(1); }", "")]
+    [TestCase("public class S { public virtual int Get() => 1; }", "")]
+    [TestCase("public class S : IGet { public int Get() => 1; }", "public interface IGet { int Get(); }")]
+    [TestCase("public class S { public int Get() => 1; }", "public interface IGet { int Get(); } public class D : S, IGet { }")]
+    [TestCase("public class S { public int Get() => 1; }", "public class D : S { public int Get(int a) => a; }")]
+    [TestCase("public class S : B { public int Get() => 1; }", "public class B { public int Get(int a) => a; }")]
+    [TestCase("public partial class S { public int Get() => 1; }", "public partial class S { public int Get(int a) => a; }")]
+    [TestCase("public class S { public int Get() => 1; }", "public class C { public System.Func<int> F(S s) => s.Get; }")]
+    [TestCase("public class S { public int Get() => 1; }", "public class C { public void Run(S s) { s.Get(); } }")]
+    [TestCase("public class S { public int Get() => 1; }", "public class C { public void Run(S s) { s?.Get(); } }")]
+    [TestCase("public class S { public int Get() => 1; }", "public class C { public void Run(S s) { System.Action a = () => s.Get(); } }")]
+    [TestCase("public class S { public int Get() { var x = 1; return x; } }", "")]
+    [TestCase("public class S { public int Get() { /* why */ return 1; } }", "")]
+    [TestCase("public class S { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] public int Get() => 1; }", "")]
+    public async Task ConvertMethodToProperty_CannotRewriteCorrectly_ThrowsTargetIneligible(string source, string other)
+    {
+        SetSources(("Test.cs", source), ("Other.cs", other));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+            await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Get"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+    }
+
+    private void SetSources(params (string, string)[] files) =>
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [.. files]));
 }

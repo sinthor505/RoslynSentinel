@@ -10,9 +10,9 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // (plan_not_found_error_orientation, Step 5c sweep slice B1). Each producer is driven through the tool that reaches it: a near-miss
 // name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact and the GetFileOutline
 // option, and a refused edit writes nothing. Facts and options only: no policy wording, no bare "not found.".
-// Engine-direct (no tool reaches the site):
-//  - AddRemoveParamsAsync: no tool class calls it.
-//  - ConvertMethodToPropertyAsync: no tool class calls it.
+// Engine-direct (the lookup miss is asserted at the engine):
+//  - AddRemoveParamsAsync (tool route: MethodSignature/ParameterEdit addParams/removeParams).
+//  - ConvertMethodToPropertyAsync (tool route: ApplyMethodCodeTransform, in Tools.Experimental).
 // MakeMethodStatic and SortMembers are reached only through CodeTransformTools (Tools.Experimental), which this project cannot
 // reference; their tool-level tests are in RoslynSentinel.Tests.Server/CodeTransformMissMethodTypeTests.cs.
 [TestFixture]
@@ -75,7 +75,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task MethodSignatureView_MisspeltMethod_OffersTheNearMethodAndKeepsTheSearchedFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.view, "ComputeTotl");
+        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.view, "ComputeTotl");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -89,7 +89,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task MethodSignatureView_NoSimilarMethod_StatesTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.view, AlienName);
+        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.view, AlienName);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -105,7 +105,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.add, "ComputeTotl", paramName: "extra", paramType: "int");
+        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, "ComputeTotl", paramName: "extra", paramType: "int");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
@@ -118,7 +118,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.add, AlienName, paramName: "extra", paramType: "int");
+        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, AlienName, paramName: "extra", paramType: "int");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
@@ -131,7 +131,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "ComputeTotl", paramName: "tax");
+        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, "ComputeTotl", paramName: "tax");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
@@ -144,7 +144,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, AlienName, paramName: "tax");
+        var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, AlienName, paramName: "tax");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
@@ -244,7 +244,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
-    // ---- Engine-direct: AddRemoveParamsAsync method lookup (no tool class calls it) ----
+    // ---- Engine-direct: AddRemoveParamsAsync method lookup ----
 
     [Test]
     [Category("AdvancedRefactoringTools")]
@@ -270,7 +270,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That(ex.Message.Split("GetFileOutline").Length - 1, Is.EqualTo(1), "The outline option is named once, not duplicated.");
     }
 
-    // ---- Engine-direct: ConvertMethodToPropertyAsync method lookup (no tool class calls it) ----
+    // ---- Engine-direct: ConvertMethodToPropertyAsync method lookup ----
 
     [Test]
     [Category("AdvancedRefactoringTools")]

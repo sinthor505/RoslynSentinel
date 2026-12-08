@@ -771,36 +771,212 @@ public class SignatureEditEngine
         };
     }
 
-    // TODO: a MethodSignature option could replace this (params toggle, no call-site rewrite); no production caller
-    public async Task<DocumentEditResult> AddRemoveParamsAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Adds or removes the <c>params</c> modifier on a method's last parameter. Adding requires an array (or, from
+    /// C# 13, a collection) type. Removing also strips it from overrides and is refused while a call site passes
+    /// expanded arguments, because that call would stop compiling.
+    /// </summary>
+    public async Task<DocumentEditResult> AddRemoveParamsAsync(FilePathWrapper filePath, string methodName, bool addModifier = true, string? paramName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var method = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [], "Method", methodName);
-        if (method == null)
+        var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (root == null || semanticModel == null)
+        {
+            throw new ToolInvalidArgumentException("Cannot edit: syntax root or semantic model not found.");
+        }
+
+        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+            .Where(c => c.Kind == CandidateKind.Method).ToList());
+        var memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node;
+        if (memberNode is not MethodDeclarationSyntax method)
         {
             throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
         }
 
-        if (!method.ParameterList.Parameters.Any())
+        var parameters = method.ParameterList.Parameters;
+        if (parameters.Count == 0)
         {
             throw new ToolTargetIneligibleException("Method '" + methodName + "' has no parameters, so there is nothing to make a params array.");
         }
 
-        var lastParam = method.ParameterList.Parameters.Last();
+        var lastParam = parameters[^1];
+        if (paramName != null && lastParam.Identifier.Text != paramName)
+        {
+            if (!parameters.Any(p => p.Identifier.Text == paramName))
+            {
+                throw new ToolNotFoundException($"Cannot edit: '{methodName}' has no parameter '{paramName}'.", MissingTargetKinds.Parameter, paramName);
+            }
+
+            throw new ToolTargetIneligibleException($"Cannot change params on '{paramName}': only the last parameter (currently '{lastParam.Identifier.Text}') can carry it. Options: reorder the parameters first, or target the last one.");
+        }
+
+        if (semanticModel.GetDeclaredSymbol(method, cancellationToken) is not IMethodSymbol symbol)
+        {
+            throw new ToolTargetIneligibleException($"Cannot edit: '{methodName}' has no method symbol.");
+        }
+
+        if (symbol.IsOverride)
+        {
+            throw new ToolTargetIneligibleException($"Cannot change params on '{methodName}': it is an override, and params comes from the base declaration. Options: target the base method.");
+        }
+
         var hasParams = lastParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ParamsKeyword));
-        var newModifiers = hasParams ? lastParam.Modifiers.Remove(lastParam.Modifiers.First(m => m.IsKind(SyntaxKind.ParamsKeyword))) : lastParam.Modifiers.Insert(0, SyntaxFactory.Token(SyntaxKind.ParamsKeyword));
-        var newParam = lastParam.WithModifiers(newModifiers);
+        if (hasParams == addModifier)
+        {
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.AlreadyInTargetState,
+                FilePath = filePath,
+                UpdatedText = sourceText.ToString(),
+                Message = $"The last parameter of '{methodName}' {(addModifier ? "already has" : "does not have")} params."
+            };
+        }
+
+        FilePathWrapper declPath = document.FilePath ?? filePath;
+        var rootByPath = new Dictionary<FilePathWrapper, SyntaxNode> { [declPath] = root };
+        var documentByPath = new Dictionary<FilePathWrapper, Document> { [declPath] = document };
+        var editNodesByPath = new Dictionary<FilePathWrapper, HashSet<SyntaxNode>> { [declPath] = [lastParam] };
+
+        if (addModifier)
+        {
+            if (lastParam.Default != null || lastParam.Modifiers.Any(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword) || m.IsKind(SyntaxKind.ThisKeyword)))
+            {
+                throw new ToolTargetIneligibleException($"Cannot add params to '{lastParam.Identifier.Text}': params cannot be combined with ref, out, in, this or a default value.");
+            }
+
+            var languageVersion = ((CSharpParseOptions)root.SyntaxTree.Options).LanguageVersion;
+            if (!IsParamsEligibleType(symbol.Parameters[^1].Type, languageVersion))
+            {
+                throw new ToolTargetIneligibleException($"Cannot add params to '{lastParam.Identifier.Text}': type '{lastParam.Type}' is not a one-dimensional array{(languageVersion >= LanguageVersion.CSharp13 ? " or a supported collection type" : "")}.");
+            }
+        }
+        else
+        {
+            await RequireNoExpandedCallSitesAsync(symbol, solution, cancellationToken);
+
+            // Overrides repeat the modifier; leaving it there would not compile once the base drops it.
+            foreach (var reference in (await SymbolFinder.FindOverridesAsync(symbol, solution, cancellationToken: cancellationToken)).SelectMany(o => o.DeclaringSyntaxReferences))
+            {
+                var overrideDoc = solution.GetDocument(reference.SyntaxTree);
+                if (overrideDoc?.FilePath == null)
+                {
+                    continue;
+                }
+
+                FilePathWrapper overridePath = overrideDoc.FilePath;
+                if (!rootByPath.TryGetValue(overridePath, out var overrideRoot))
+                {
+                    overrideRoot = await reference.SyntaxTree.GetRootAsync(cancellationToken);
+                    rootByPath[overridePath] = overrideRoot;
+                    documentByPath[overridePath] = overrideDoc;
+                    editNodesByPath[overridePath] = [];
+                }
+
+                if (overrideRoot.FindNode(reference.Span) is MethodDeclarationSyntax { ParameterList.Parameters: [.., var overrideLast] }
+                    && overrideLast.Modifiers.Any(m => m.IsKind(SyntaxKind.ParamsKeyword)))
+                {
+                    editNodesByPath[overridePath].Add(overrideLast);
+                }
+            }
+        }
+
+        var result = new DocumentChangeSet();
+        foreach (var (path, nodes) in editNodesByPath)
+        {
+            if (nodes.Count == 0)
+            {
+                continue;
+            }
+
+            var fileDocument = documentByPath[path];
+            var newRoot = rootByPath[path].ReplaceNodes(nodes, (_, rewritten) =>
+            {
+                var parameter = (ParameterSyntax)rewritten;
+                var modifiers = addModifier
+                    ? parameter.WithoutLeadingTrivia().Modifiers.Insert(0, SyntaxFactory.Token(default, SyntaxKind.ParamsKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space)))
+                    : SyntaxFactory.TokenList(parameter.Modifiers.Where(m => !m.IsKind(SyntaxKind.ParamsKeyword)));
+                return parameter.WithoutLeadingTrivia().WithModifiers(modifiers).WithLeadingTrivia(parameter.GetLeadingTrivia()).WithAdditionalAnnotations(Formatter.Annotation);
+            });
+            var formatted = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(fileDocument, newRoot, await _workspaceManager.ResolveEolAsync(fileDocument, cancellationToken), cancellationToken);
+            result[path.Equals(declPath) ? filePath : path] = (await formatted.GetTextAsync(cancellationToken)).ToString();
+        }
+
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
-            Message = "// Params keyword toggled.",
-            UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root!, lastParam, newParam, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
+            UpdatedText = result[filePath],
+            Changes = result,
+            Message = $"{(addModifier ? "Added params to" : "Removed params from")} '{lastParam.Identifier.Text}' of '{methodName}'."
         };
+    }
+
+    private static bool IsParamsEligibleType(ITypeSymbol type, LanguageVersion languageVersion)
+    {
+        if (type is IArrayTypeSymbol array)
+        {
+            return array.Rank == 1;
+        }
+
+        if (languageVersion < LanguageVersion.CSharp13 || type.SpecialType == SpecialType.System_String)
+        {
+            return false;
+        }
+
+        return type.OriginalDefinition.ToDisplayString() is "System.Span<T>" or "System.ReadOnlySpan<T>"
+                or "System.Collections.Generic.IEnumerable<T>" or "System.Collections.Generic.IReadOnlyCollection<T>"
+                or "System.Collections.Generic.IReadOnlyList<T>" or "System.Collections.Generic.ICollection<T>"
+                or "System.Collections.Generic.IList<T>"
+            || (type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct, IsAbstract: false }
+                && type.AllInterfaces.Any(i => i.SpecialType == SpecialType.System_Collections_IEnumerable));
+    }
+
+    // Calls that pass the params argument expanded (including passing nothing) stop compiling without the modifier.
+    private static async Task RequireNoExpandedCallSitesAsync(IMethodSymbol symbol, Solution solution, CancellationToken cancellationToken)
+    {
+        var methodId = symbol.OriginalDefinition.GetDocumentationCommentId();
+        var sites = new List<string>();
+        var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+        foreach (var location in references.SelectMany(r => r.Locations))
+        {
+            var refRoot = await location.Document.GetSyntaxRootAsync(cancellationToken);
+            var model = await location.Document.GetSemanticModelAsync(cancellationToken);
+            if (refRoot == null || model == null)
+            {
+                continue;
+            }
+
+            var span = location.Location.SourceSpan;
+            var invocation = refRoot.FindNode(span, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstOrDefault(i => i.Expression.Span.Contains(span));
+            if (invocation == null || model.GetOperation(invocation, cancellationToken) is not Microsoft.CodeAnalysis.Operations.IInvocationOperation operation)
+            {
+                continue;
+            }
+
+            // A call bound to an interface member keeps that member's own params, so only this method's chain counts.
+            var bound = false;
+            for (var target = operation.TargetMethod.ReducedFrom ?? operation.TargetMethod; target != null && !bound; target = target.OverriddenMethod)
+            {
+                bound = target.OriginalDefinition.GetDocumentationCommentId() == methodId;
+            }
+
+            if (bound && operation.Arguments.Any(a => a.ArgumentKind is Microsoft.CodeAnalysis.Operations.ArgumentKind.ParamArray or Microsoft.CodeAnalysis.Operations.ArgumentKind.ParamCollection))
+            {
+                sites.Add($"{location.Document.FilePath}:{location.Location.GetLineSpan().StartLinePosition.Line + 1}");
+            }
+        }
+
+        if (sites.Count > 0)
+        {
+            var more = sites.Count > 5 ? $" and {sites.Count - 5} more" : string.Empty;
+            throw new ToolTargetIneligibleException($"Cannot remove params from '{symbol.Name}': {sites.Count} call site(s) pass the arguments expanded: {string.Join(", ", sites.Take(5))}{more}. Options: pass an explicit array or collection at those sites first, or keep params.");
+        }
     }
 
     /// <summary>

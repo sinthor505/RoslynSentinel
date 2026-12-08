@@ -534,6 +534,8 @@ public class CodeTransformTools
                         };
                     }
 
+                // TODO: ConvertMethodToPropertyAsync is not exposed here because no transform of this tool writes, so a multi-file rewrite has no apply step (punchlist #63)
+
                 case "convert_out_params_to_value_tuple":
                     var result = await _outParamRefactoringEngine.ConvertOutParamsToValueTupleAsync(resolvedFilePath, methodName, cancellationToken);
                     if (result is null || result.IsError || result.Changes is not { Count: > 0 })

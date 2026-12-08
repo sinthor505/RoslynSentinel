@@ -35,8 +35,8 @@ public class ParameterEditTools
             "remove deletes the parameter and its assignment, and the backing field only if nothing else in the class uses it; fieldName and callSiteFixups are constructor-only.")]
         [Consumes(DataTag.Action, required: true)] ParameterEditOperation operation,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Description("add needs paramName+paramType and appends the parameter; remove needs paramName; view lists the parameters (method: name, type, default; constructor: parameters and backing fields).")]
-        [Consumes(DataTag.Action, required: true)] AddRemoveViewAction action,
+        [Description("add needs paramName+paramType and appends the parameter; remove needs paramName; view lists the parameters (method: name, type, default; constructor: parameters and backing fields). method only: " + ToolParams.ParamsModifierActions)]
+        [Consumes(DataTag.Action, required: true)] MethodParameterAction action,
         [Description("method: the method to change.")]
         [Consumes(DataTag.MethodName, required: false)] string? methodName = null,
         [Description("constructor: the class whose constructor to change.")]
@@ -99,13 +99,19 @@ public class ParameterEditTools
                         return InvalidArgument("operation 'constructor' requires 'className'.");
                     }
 
+                    if (action is MethodParameterAction.addParams or MethodParameterAction.removeParams)
+                    {
+                        return InvalidArgument($"action '{action}' applies to operation 'method' only.");
+                    }
+
                     var missing = MissingForAction(action, paramName, paramType);
                     if (missing is not null)
                     {
                         return InvalidArgument($"operation 'constructor', action '{action}' requires {missing}.");
                     }
 
-                    return _signature.ConstructorParameter(reason, filePath, action, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups);
+                    // add, remove and view share their numeric values between the two enums.
+                    return _signature.ConstructorParameter(reason, filePath, (AddRemoveViewAction)(int)action, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups);
                 }
 
             default:
@@ -113,11 +119,11 @@ public class ParameterEditTools
         }
     }
 
-    // add needs paramName and paramType, remove needs paramName, view needs neither; null when nothing is missing.
-    private static string? MissingForAction(AddRemoveViewAction action, string? paramName, string? paramType)
+    // add needs paramName and paramType, remove needs paramName, the others need neither; null when nothing is missing.
+    private static string? MissingForAction(MethodParameterAction action, string? paramName, string? paramType)
     {
-        bool needsName = action != AddRemoveViewAction.view && string.IsNullOrEmpty(paramName);
-        bool needsType = action == AddRemoveViewAction.add && string.IsNullOrEmpty(paramType);
+        bool needsName = action is MethodParameterAction.add or MethodParameterAction.remove && string.IsNullOrEmpty(paramName);
+        bool needsType = action == MethodParameterAction.add && string.IsNullOrEmpty(paramType);
         return (needsName, needsType) switch
         {
             (true, true) => "'paramName' and 'paramType'",
