@@ -33,8 +33,9 @@ below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 Sibling projects cannot see each other (`Tools.Advanced` cannot reach `Tools.Basic`; `Engines.Basic`
 cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced builds on Basic, it is
 not a fork. Tests: `Tests`, `Tests.Basic/Advanced`, `Tests.Tools.Basic/Advanced`, `Tests.Server`,
-`Tests.Battery.Basic/Advanced`, `Tests.ModelEval`, `Tests.Harness` (model-free harness tests: SubAgent tool,
-PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,
+`Tests.Battery.Basic/Advanced`, `Tests.ModelEval` (scenarios, graders, offline tests), `Tests.ErrorVariants`
+(error-variant replay pipeline), `Tests.ModelEval.Live` (every live-model fixture; excluded from the default
+`Invoke-WorktreeTests.ps1` run), `Tests.Harness` (model-free harness tests: SubAgent tool, PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,
 namespace `RoslynSentinel.Tests.Tools.Basic` kept), `Tests.Git.ProcessState` (the Git fixtures that mutate
 process-wide state: env vars, libgit2 global config; own test process; four helper files linked from `Tests.Git`).
 

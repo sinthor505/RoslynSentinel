@@ -155,7 +155,8 @@ public class KnownArgSetsTests
     [Test]
     public void ModelEvalScopes_DiscoverWithoutDuplicates_CleanEnvHasNoProblems()
     {
-        // Replays the call in ModelEvalAssemblySetUp (LiveModel namespace, [Explicit] fixtures only) with a clean environment.
+        // Replays the call in ModelEvalAssemblySetUp (ModelEval.Live assembly) with a clean environment.
+        // TODO: discovers from the Tests.ModelEval assembly; the set-up discovers from ModelEval.Live, which also reaches ErrorVariants
         IReadOnlyList<StartupSetting> settings = [];
         try
         {

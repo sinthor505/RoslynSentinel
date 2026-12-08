@@ -56,7 +56,7 @@
       outside the queue lock and outside -TimeLimitMinutes; a failed build ends the job as BuildFailed).
       A build still running after the job's -TimeLimitMinutes is killed and the job ends BuildFailed; a
       cancel during Building kills the build at once. A checkout without
-      RoslynSentinel.Tests.ModelEval\RoslynSentinel.Tests.ModelEval.csproj skips the default pre-build (the
+      RoslynSentinel.Tests.ModelEval.Live\RoslynSentinel.Tests.ModelEval.Live.csproj skips the default pre-build (the
       worker log says so) unless -PreBuildScript is given.
       Results are not written into the checkout: the worker sets ROSLYNSENTINEL_RESULTS_ROOT to
       <scratch>\ModelTestingResults for the run, where <scratch> is the job's scratch root (recorded at submit:
@@ -1077,7 +1077,8 @@ function Invoke-Worker {
         # Same reason as Wait-ForTesthostExit in roslynsentinel-modeleval.ps1: the next job's build must not
         # race this run's testhost.exe releasing its DLLs. That script only waits between its own repeats.
         $buildDir = Get-RoslynSentinelBuildDir -RepoRoot $Job.repoRoot -Suffix $Job.suffix -ScratchRoot (Get-JobScratchRoot $Job)
-        $testhostPath = Join-Path $buildDir 'bin\RoslynSentinel.Tests.ModelEval\debug\testhost.exe'
+        # TODO: a queued -Test ScoreTranscript job runs in Tests.Harness, so this wait and the pre-build target the wrong project (harmless, from source).
+        $testhostPath = Join-Path $buildDir 'bin\RoslynSentinel.Tests.ModelEval.Live\debug\testhost.exe'
         $deadline = (Get-Date).AddSeconds(60)
         while ((Get-Date) -lt $deadline) {
             $left = @(Get-CimInstance Win32_Process -Filter "Name='testhost.exe'" -ErrorAction SilentlyContinue |
@@ -1200,7 +1201,7 @@ function Invoke-Worker {
         catch { $failure = "The checkout of commit $($Job.pinnedCommit) is not available: $($_.Exception.Message)" }
 
         if (-not $failure) {
-            $csproj = Join-Path $Job.repoRoot 'RoslynSentinel.Tests.ModelEval\RoslynSentinel.Tests.ModelEval.csproj'
+            $csproj = Join-Path $Job.repoRoot 'RoslynSentinel.Tests.ModelEval.Live\RoslynSentinel.Tests.ModelEval.Live.csproj'
             $artifactsPath = Get-RoslynSentinelBuildDir -RepoRoot $Job.repoRoot -Suffix $Job.suffix -ScratchRoot (Get-JobScratchRoot $Job)
             $command = $null
             if ($PreBuildScript) {

@@ -13,7 +13,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// The cheapest look at the "Overnight" misspelling: no tools, no server, no edit. The prompt carries the three files of the

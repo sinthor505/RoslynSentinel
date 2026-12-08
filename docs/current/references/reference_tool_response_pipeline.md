@@ -275,7 +275,7 @@ Tests, one `RunTest` at a time:
 | Budget | `LargeResultHelperBudgetTests`, `McpServerStatusWireSizeTests` (`Tests.Server`) |
 | `GetLargeResult` | `SequenceLargeResultPagingTests`, `EnvelopeLargeResultPagingTests`, `GetLargeResultTests`, `LargeResultHintsTests` (`Tests.Tools.Basic`) |
 | Readers of stored results | `SubAgentOffloadedResultTests` (`Tests.Harness`) |
-| A model following the pointer | `LargeResultPagingAgentTests` (`Tests.ModelEval`; run with `modeleval-runner`) |
+| A model following the pointer | `LargeResultPagingAgentTests` (`Tests.ModelEval.Live`; run with `modeleval-runner`) |
 
 **Wire goldens.** `WireGoldenTests` (`Tests.Server`) compares complete responses, through the real filters and marshaller,
 with the files in `RoslynSentinel.Tests.Server/Resources/Golden/wire/` (one per case, message text included). After an

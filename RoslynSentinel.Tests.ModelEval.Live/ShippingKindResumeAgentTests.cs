@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Measures one decision point of a stepped ShippingKind run without replaying the whole run: takes a saved transcript

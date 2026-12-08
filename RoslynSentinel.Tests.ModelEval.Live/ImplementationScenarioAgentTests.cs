@@ -11,7 +11,7 @@ using RoslynSentinel.Tests.ModelEval.Fixtures;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Data-driven implementation scenarios: one test case per scenario step. Each case checks out the previous step's golden

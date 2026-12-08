@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Build & run a RoslynSentinel.Tests.ModelEval real-LM-Studio test against a chosen host,
+    Build & run a RoslynSentinel.Tests.ModelEval.Live real-LM-Studio test against a chosen host,
     without needing to remember the env vars / filter syntax / --artifacts-path incantation.
 
 .DESCRIPTION
@@ -106,7 +106,7 @@
     that two hosts can be launched concurrently without racing on shared project references'
     obj/ output - see reference_model_eval_procedure memory / CS2012 "locked by VBCSCompiler"
     for the failure this avoids. Test/transcript output lands under
-    <scratch>\build\<host-suffix>\bin\RoslynSentinel.Tests.ModelEval\debug\model-eval\...
+    <scratch>\build\<host-suffix>\bin\RoslynSentinel.Tests.ModelEval.Live\debug\model-eval\... (-Test ScoreTranscript builds RoslynSentinel.Tests.Harness instead)
     <scratch> is ROSLYNSENTINEL_SCRATCH_ROOT when set, else <parent of the repo>\RoslynSentinel-ScratchDir,
     outside the repo. An eval checkout (marker files complete and lastused) builds into its own checkout-local folder instead.
 
@@ -587,9 +587,11 @@ $resultsBase = Get-RoslynSentinelResultsRoot -RepoRoot $repoRoot
 $finalExitCode = 0
 foreach ($currentTest in $Test) {
 $testName = $testNames[$currentTest]
+# ScoreSavedTranscript_AppendsOneLine calls no model and lives in Tests.Harness; every other test is a live fixture.
+$testProject = if ($currentTest -eq 'ScoreTranscript') { 'RoslynSentinel.Tests.Harness' } else { 'RoslynSentinel.Tests.ModelEval.Live' }
 
 if ($Clean) {
-    $modelEvalDir = Join-Path $artifactsPath 'bin\RoslynSentinel.Tests.ModelEval\debug\model-eval'
+    $modelEvalDir = Join-Path $artifactsPath "bin\$testProject\debug\model-eval"
     if (Test-Path $modelEvalDir) {
         $archiveStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $archiveDir = Join-Path $resultsBase "$suffix\$archiveStamp"
@@ -785,9 +787,8 @@ if ($currentTest -in 'Scenario', 'ImplementationScenario') {
     Write-Host "    Scenario=$Scenario samples=$Samples turnCap=$capShown" -ForegroundColor Cyan
 }
 
-# TODO: -Test ScoreTranscript targets ScoreSavedTranscript_AppendsOneLine, which is in Tests.Harness, not this project.
-$csproj = Join-Path $repoRoot 'RoslynSentinel.Tests.ModelEval\RoslynSentinel.Tests.ModelEval.csproj'
-$testhostPath = Join-Path $artifactsPath 'bin\RoslynSentinel.Tests.ModelEval\debug\testhost.exe'
+$csproj = Join-Path $repoRoot "$testProject\$testProject.csproj"
+$testhostPath = Join-Path $artifactsPath "bin\$testProject\debug\testhost.exe"
 
 function Wait-ForTesthostExit {
     # dotnet test's own process can return before the testhost.exe it spawned has fully
@@ -805,7 +806,7 @@ function Wait-ForTesthostExit {
     Write-Warning "testhost.exe under $artifactsPath did not exit within 60s of the test run finishing - the next iteration's build may hit MSB3027."
 }
 
-$modelEvalRoot = Join-Path $artifactsPath "bin\RoslynSentinel.Tests.ModelEval\debug\model-eval"
+$modelEvalRoot = Join-Path $artifactsPath "bin\$testProject\debug\model-eval"
 $resultsRoot = Join-Path $resultsBase $suffix
 $resultsDir = Join-Path $resultsRoot $testName
 

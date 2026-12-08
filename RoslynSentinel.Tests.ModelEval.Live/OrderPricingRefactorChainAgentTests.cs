@@ -11,7 +11,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Escalation ladder over <see cref="OrderPricingRefactorAgentTests"/>: each fixture in this file

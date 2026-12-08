@@ -35,8 +35,9 @@ script's existing `<scratch>\ModelTestingResults\113\...` layout. Build to 0 err
 
 **How to apply**: from here on, every model-eval run is archived automatically regardless of
 launch method — the script's own copy step becomes redundant (harmless, since `ArchiveRunDirectory`
-no-ops if the destination already exists) rather than load-bearing. If a future fixture is added
-to `RoslynSentinel.Tests.ModelEval` with its own `_runDirectory`, wire the same 3-line call into
+no-ops if the destination already exists) rather than load-bearing. The live fixtures are in
+`RoslynSentinel.Tests.ModelEval.Live` and use the archiver from `Tests.ModelEval`. If a future fixture is added
+there with its own `_runDirectory`, wire the same 3-line call into
 its `TearDown` for the archive to stay complete.
 
 ## 2. test-result.txt capture (d0ab31c)

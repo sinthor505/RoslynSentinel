@@ -12,7 +12,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// The fast way to count the "Overnight" misspelling at the first-edit decision turn. It takes a saved ShippingKind transcript

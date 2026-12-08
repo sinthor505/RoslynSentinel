@@ -10,7 +10,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Same fixture/bug/prompt ambiguity as <see cref="WholeFileRewriteAgentTests"/>'s

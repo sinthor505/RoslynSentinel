@@ -5,9 +5,9 @@ namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>
 /// Guards the ModelEval fixtures' shared <c>AddLmStudioAgentClient</c> registration without needing
-/// an LM Studio server. Lives in the parent namespace on purpose: <c>ModelEvalAssemblySetUp</c>
-/// (namespace <c>...ModelEval.LiveModel</c>) only applies to the live-model fixtures beneath it, so
-/// this test is never skipped by the unset <c>ROSLYNSENTINEL_LLM_MODEL</c> check.
+/// an LM Studio server. <c>ModelEvalAssemblySetUp</c> (project <c>...Tests.ModelEval.Live</c>) only
+/// applies to the live-model fixtures there, so this test is never skipped by the unset
+/// <c>ROSLYNSENTINEL_LLM_MODEL</c> check.
 /// </summary>
 [TestFixture]
 [NonParallelizable]

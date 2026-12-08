@@ -32,6 +32,16 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ErrorVariants copies of ModelTestingResultsArchiver and RewriteBodyArchivedOutcome
+- Removed: 2026-12-07
+- Was: `RoslynSentinel.Tests.ErrorVariants/ModelTestingResultsArchiver.cs`,
+  `RewriteBodyArchivedOutcomeAttribute.cs`, `RewriteBodyArchivedOutcomeEndToEndTests.cs`
+- Did: archived a replay run directory from the test body and rewrote its Unfinished outcome when the test ended.
+- Why removed: the only caller, `ErrorVariantReplayTests`, moved to `RoslynSentinel.Tests.ModelEval.Live`, which
+  uses the `Tests.ModelEval` copies.
+- Bring back if: a test in the ErrorVariants project archives a run directory again.
+- Last commit containing it: 023bec74
+
 ### MultiDocumentEditResult
 - Removed: 2026-12-07
 - Was: `RoslynSentinel.Common/MultiDocumentEditResult.cs`

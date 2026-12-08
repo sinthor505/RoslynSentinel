@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Tests.ErrorVariants;
 
-namespace RoslynSentinel.Tests.ErrorVariants;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Live front door of the error-variant replay (plan Step 9): replays saved transcripts against a loaded LM Studio model with the

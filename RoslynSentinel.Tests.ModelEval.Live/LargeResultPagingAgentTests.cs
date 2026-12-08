@@ -18,7 +18,7 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Real-LM smoke test for the large-result marshaller (docs/current/plans/closed/plan_wire_result_marshaller.md).

@@ -1,6 +1,6 @@
 ---
 name: reference_model_eval_procedure
-description: "How to run real-LM-Studio model-eval tests in RoslynSentinel.Tests.ModelEval — hosts, env vars, filter syntax, output locations"
+description: "How to run real-LM-Studio model-eval tests in RoslynSentinel.Tests.ModelEval.Live — hosts, env vars, filter syntax, output locations"
 metadata: 
   node_type: memory
   type: reference
@@ -30,7 +30,8 @@ metadata:
   completion must never be inferred from exit code alone.
 
 
-Real-model integration tests live in `RoslynSentinel.Tests.ModelEval`. They drive an actual
+Real-model integration tests live in `RoslynSentinel.Tests.ModelEval.Live` (scenarios, graders and offline
+tests stay in `RoslynSentinel.Tests.ModelEval`). They drive an actual
 LM Studio server through the real in-process MCP server (same harness pattern as
 `McpTasksHarnessTests.cs`) — no mocking. Tests `Assert.Ignore` (skip, not fail) if
 `ROSLYNSENTINEL_LLM_MODEL` isn't set, so they're always safe to include in a normal run.
@@ -117,7 +118,7 @@ work for these tests** — CLI args are for other entry points (e.g. `Commenting
 export ROSLYNSENTINEL_LLM_BASE_URL="<baseUrl of an entry in scripts/eval-hosts.json>"
 export ROSLYNSENTINEL_LLM_MODEL="qwen3.5-9b-coder"
 export ROSLYNSENTINEL_MODELEVAL_SIZES="60"          # only for the sweep test
-dotnet test RoslynSentinel.Tests.ModelEval/RoslynSentinel.Tests.ModelEval.csproj -c Debug \
+dotnet test RoslynSentinel.Tests.ModelEval.Live/RoslynSentinel.Tests.ModelEval.Live.csproj -c Debug \
   --filter "Name=Model_SizeThresholdSweep" --logger "console;verbosity=detailed"
 ```
 
@@ -141,7 +142,7 @@ The whole `dotnet test` invocation then exits (code 0, deceptively looks clean) 
 running any test. Fix: give each concurrent run its own `--artifacts-path`, e.g.:
 
 ```
-dotnet test RoslynSentinel.Tests.ModelEval/RoslynSentinel.Tests.ModelEval.csproj -c Debug \
+dotnet test RoslynSentinel.Tests.ModelEval.Live/RoslynSentinel.Tests.ModelEval.Live.csproj -c Debug \
   --artifacts-path <scratch>/build/112 \
   --filter "Name=Model_SizeThresholdSweep" --logger "console;verbosity=detailed"
 ```
@@ -150,11 +151,11 @@ dotnet test RoslynSentinel.Tests.ModelEval/RoslynSentinel.Tests.ModelEval.csproj
 (absolute) when set, else `<parent of the repo>\RoslynSentinel-ScratchDir`; it lies outside the
 repo. This redirects both `bin` and `obj` under that directory, so the two invocations no longer
 touch the same files. Test output locations (transcripts, `agent.log`, `SizeThreshold/results.csv`)
-move under `<scratch>\build\<host>\bin\RoslynSentinel.Tests.ModelEval\debug\model-eval\...` instead of
+move under `<scratch>\build\<host>\bin\RoslynSentinel.Tests.ModelEval.Live\debug\model-eval\...` instead of
 the project's own `bin/Debug/net10.0/model-eval/...` when using this flag — adjust any
 `find`/`tail` commands accordingly. Clear a scratch build's stale `model-eval/` dir before
 a fresh run if old CSV rows/run-history from a prior session would otherwise be mixed in
-with the new run's data (`rm -rf <scratch>/build/112/bin/RoslynSentinel.Tests.ModelEval/debug/model-eval`).
+with the new run's data (`rm -rf <scratch>/build/112/bin/RoslynSentinel.Tests.ModelEval.Live/debug/model-eval`).
 
 ## Front-door script: `roslynsentinel-modeleval.ps1` — USE THIS INSTEAD OF A HAND-ROLLED LOOP
 
@@ -260,7 +261,7 @@ runs jobs one at a time per machine and shows every session what is running and 
 - States: `Queued`, `Building` (the worker pre-builds the checkout before the time limit starts; cancellable),
   `Running`, `Finished` (`passed` true/false), `Cancelled`, `TimedOut` (`-TimeLimitMinutes`, default 40;
   a pre-build still running at that limit is killed and ends `BuildFailed`; a cancel during `Building` kills
-  the build at once; a checkout without `RoslynSentinel.Tests.ModelEval.csproj` skips the default pre-build,
+  the build at once; a checkout without `RoslynSentinel.Tests.ModelEval.Live.csproj` skips the default pre-build,
   logged in the worker log, unless `-PreBuildScript` is given),
   `Crashed` (no run folder: testhost crash, a stuck SetUp or the worker stopped; read the log),
   `BuildFailed` (the pre-build failed; the reason holds the end of its log), `TreeChanged` (an unpinned legacy job),
@@ -465,7 +466,7 @@ Data-driven family of small implementation tasks distilled from real plan and pu
   such as `overload` is the variant, never another class.
 - Axis selection: every case carries the NUnit category `Axis:<Name>` (generated from `PrimaryAxis`, never hand-written; the
   stop-family cases also carry `Family:StopAdherence`). `roslynsentinel-modeleval.ps1` filters by test name only, so select an
-  axis or the stop family with plain `dotnet test RoslynSentinel.Tests.ModelEval --filter "TestCategory=Axis:ToolUse"` or
+  axis or the stop family with plain `dotnet test RoslynSentinel.Tests.ModelEval.Live --filter "TestCategory=Axis:ToolUse"` or
   `--filter "TestCategory=Family:StopAdherence"` (ROSLYNSENTINEL_LLM_MODEL set, the tests are `[Explicit]`). Stop-family cases are
   `ScenarioAgentTests.RunStopFamily_SamplesAndScores` (one per registry definition that declares an axis).
 - The ErrorRecovery tool-error variants (`StopAdherenceMissingFileToolError`, `StopAdherenceMissingMethodToolError`) state a
@@ -535,8 +536,8 @@ The machine-readable list is `scripts/eval-review/vocabulary.json` (`boundaries`
 
 ## Output locations
 
-- Per-run transcripts + `agent.log`: under `<scratch>\build\<suffix>\bin\RoslynSentinel.Tests.ModelEval\debug\model-eval\<TestName>\<timestamp>\`, before archiving to `<scratch>\ModelTestingResults\<host>\...`
-- `Model_SizeThresholdSweep` additionally appends to a running CSV under `<scratch>\build\<suffix>\bin\RoslynSentinel.Tests.ModelEval\debug\model-eval\SizeThreshold\results.csv` (archived to `<scratch>\ModelTestingResults\<host>\...` as well)
+- Per-run transcripts + `agent.log`: under `<scratch>\build\<suffix>\bin\RoslynSentinel.Tests.ModelEval.Live\debug\model-eval\<TestName>\<timestamp>\`, before archiving to `<scratch>\ModelTestingResults\<host>\...`
+- `Model_SizeThresholdSweep` additionally appends to a running CSV under `<scratch>\build\<suffix>\bin\RoslynSentinel.Tests.ModelEval.Live\debug\model-eval\SizeThreshold\results.csv` (archived to `<scratch>\ModelTestingResults\<host>\...` as well)
   (columns: `timestampUtc,promptVariant,unrelatedMethodCount,fileSizeChars,run,converged,fixCorrect,stopReason,turnCount,applyDiffErrorCount,transcriptPath`)
 - `agent.log` is written+flushed independently of `dotnet test`'s stdout buffering (which
   block-buffers when redirected to a file), so it can be tailed live during a long run even

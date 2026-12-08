@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Runs one targeted scenario (ROSLYNSENTINEL_MODELEVAL_SCENARIO, looked up in <see cref="ScenarioRegistry"/>) against the
@@ -33,7 +33,7 @@ public class ScenarioAgentTests
     }
 
     [Test]
-    [Explicit("Requires loaded model. Run one stop-family definition: dotnet test RoslynSentinel.Tests.ModelEval --filter \"TestCategory=Family:StopAdherence\" (or TestCategory=Axis:<Name>); ROSLYNSENTINEL_LLM_MODEL must be set.")]
+    [Explicit("Requires loaded model. Run one stop-family definition: dotnet test RoslynSentinel.Tests.ModelEval.Live --filter \"TestCategory=Family:StopAdherence\" (or TestCategory=Axis:<Name>); ROSLYNSENTINEL_LLM_MODEL must be set.")]
     [TestCaseSource(typeof(ScenarioCaseSources), nameof(ScenarioCaseSources.StopFamilyCases))]
     public async Task RunStopFamily_SamplesAndScores(string scenarioId)
     {

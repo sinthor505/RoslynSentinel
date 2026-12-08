@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using ModelContextProtocol.Client;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>
 /// No-model diagnostic: replays the resume capture named by <see cref="ResumeScenarios.StaleCallerEditAfterRename"/> on a

@@ -17,7 +17,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.ModelEval.Fixtures;
 using RoslynSentinel.Tools.Advanced;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Stepped ShippingKind scenario: one test case per step (1-5). Each case checks out the previous

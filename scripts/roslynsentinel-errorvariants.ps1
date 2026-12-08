@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Build & run the RoslynSentinel.Tests.ErrorVariants replay test against a chosen LM Studio host: saved
+    Build & run the ErrorVariants replay test (in RoslynSentinel.Tests.ModelEval.Live) against a chosen LM Studio host: saved
     transcripts are cut at their first error, the error text is swapped for each variant, and the live model's
     next turn is classified into variants.csv.
 
 .DESCRIPTION
     Front door for ErrorVariantReplayTests.ReplayVariants_SamplesAndClassifies ([Explicit]). It maps its parameters to the
-    VARIANT_* and ROSLYNSENTINEL_LLM_* environment variables, builds and tests ONLY RoslynSentinel.Tests.ErrorVariants (no MCP
-    server, no fixture), and archives the run folder to <scratch>\ModelTestingResults\<host-suffix>\ReplayVariants_SamplesAndClassifies\<timestamp>\ (<scratch> is ROSLYNSENTINEL_SCRATCH_ROOT when set, else <parent of the repo>\RoslynSentinel-ScratchDir; ROSLYNSENTINEL_RESULTS_ROOT overrides the results folder)
+    VARIANT_* and ROSLYNSENTINEL_LLM_* environment variables, builds and tests ONLY RoslynSentinel.Tests.ModelEval.Live and its references (the replay
+    itself starts no MCP server and no fixture),and archives the run folder to <scratch>\ModelTestingResults\<host-suffix>\ReplayVariants_SamplesAndClassifies\<timestamp>\ (<scratch> is ROSLYNSENTINEL_SCRATCH_ROOT when set, else <parent of the repo>\RoslynSentinel-ScratchDir; ROSLYNSENTINEL_RESULTS_ROOT overrides the results folder)
     (the test's own archiver does it; this script copies the run if that did not happen). The result is variants.csv in that folder,
     one row per sample, plus a transcript.json per sample.
 
@@ -128,8 +128,8 @@ if ($variantSpecs.Count -eq 0) { throw '-Variants is empty.' }
 
 $testName = 'ReplayVariants_SamplesAndClassifies'
 $artifactsPath = Get-RoslynSentinelBuildDir -RepoRoot $repoRoot -Suffix $suffix -Prefix 'ev_'
-$csproj = Join-Path $repoRoot 'RoslynSentinel.Tests.ErrorVariants\RoslynSentinel.Tests.ErrorVariants.csproj'
-$testDir = Join-Path $artifactsPath "bin\RoslynSentinel.Tests.ErrorVariants\debug\model-eval\$testName"
+$csproj = Join-Path $repoRoot 'RoslynSentinel.Tests.ModelEval.Live\RoslynSentinel.Tests.ModelEval.Live.csproj'
+$testDir = Join-Path $artifactsPath "bin\RoslynSentinel.Tests.ModelEval.Live\debug\model-eval\$testName"
 $resultsDir = Join-Path (Get-RoslynSentinelResultsRoot -RepoRoot $repoRoot) "$suffix\$testName"
 
 $env:ROSLYNSENTINEL_LLM_BASE_URL = $baseUrl

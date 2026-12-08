@@ -5,7 +5,7 @@ using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.ModelEval.LiveModel;
+namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Runs once before any test in this assembly. Each fixture's own <c>[SetUp]</c> builds a real
