@@ -785,6 +785,7 @@ if ($currentTest -in 'Scenario', 'ImplementationScenario') {
     Write-Host "    Scenario=$Scenario samples=$Samples turnCap=$capShown" -ForegroundColor Cyan
 }
 
+# TODO: -Test ScoreTranscript targets ScoreSavedTranscript_AppendsOneLine, which is in Tests.Harness, not this project.
 $csproj = Join-Path $repoRoot 'RoslynSentinel.Tests.ModelEval\RoslynSentinel.Tests.ModelEval.csproj'
 $testhostPath = Join-Path $artifactsPath 'bin\RoslynSentinel.Tests.ModelEval\debug\testhost.exe'
 
