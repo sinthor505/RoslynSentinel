@@ -306,6 +306,12 @@ public interface IFindingsEnvelope
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its findings.</summary>
     object WithAddedFindings(IReadOnlyList<OtherDataItem> extra);
 
+    /// <summary>
+    /// A copy of this result, of the same runtime type, with <paramref name="items"/> appended to <c>errorData.otherData</c>.
+    /// With no error data they go on a success payload that is an <see cref="IOtherDataResult"/>; otherwise they are dropped.
+    /// </summary>
+    object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items);
+
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its hints.</summary>
     object WithAddedHints(IReadOnlyList<ResponseHint> extra);
 
@@ -452,12 +458,10 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// <summary>Non-fatal observations surfaced alongside the result. Empty when there are none.</summary>
     private IReadOnlyList<OtherDataItem>? _findings;
 
-    // Explicit findings win; otherwise lift the write-chokepoint findings carried on an AppliedChangeSummary payload,
-    // else those carried on a ResultError (error fallback).
+    // Only what was set on the envelope itself: the lists on a payload or a ResultError serialize where they are.
     public IReadOnlyList<OtherDataItem> Findings
     {
-        get => _findings is { Count: > 0 } ? _findings
-            : (SuccessData as AppliedChangeSummary)?.OtherData ?? (ErrorData as ResultError)?.OtherData ?? [];
+        get => _findings ?? [];
         init => _findings = value;
     }
 
@@ -469,6 +473,24 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
 
     /// <inheritdoc />
     public object WithAddedFindings(IReadOnlyList<OtherDataItem> extra) => this with { Findings = [.. Findings, .. extra] };
+
+    /// <inheritdoc />
+    public object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items)
+    {
+        if (items.Count == 0)
+        {
+            return this;
+        }
+
+        if (ErrorData is ResultError error)
+        {
+            return this with { ErrorData = (TError)(object)(error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), items) }) };
+        }
+
+        return ErrorData is null && SuccessData is IOtherDataResult payload
+            ? this with { SuccessData = (TSuccess)payload.WithOtherData(items) }
+            : this;
+    }
 
     /// <inheritdoc />
     public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => this with { Hints = [.. Hints ?? [], .. extra] };
@@ -543,9 +565,15 @@ public record ResultError(
     [JsonIgnore]
     public ResultStatus Category => ResultStatusExtensions.FromErrorCode(ErrorCode);
 
-    /// <summary>Non-fatal observations for this error. Lifted into <see cref="SentinelCallToolResult{TSuccess,TError}.Findings"/>, so it is never serialized inside errorData.</summary>
-    [JsonIgnore]
-    public IReadOnlyList<OtherDataItem>? OtherData { get; init; }
+    private readonly IReadOnlyList<OtherDataItem>? _otherData;
+
+    /// <summary>Non-fatal observations for this error, serialized as <c>errorData.otherData</c>. An empty list is stored as null, so it is omitted.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<OtherDataItem>? OtherData
+    {
+        get => _otherData;
+        init => _otherData = value is { Count: > 0 } ? value : null;
+    }
 
     /// <summary>Typed facts a layer above turns into hints. Not serialized.</summary>
     [JsonIgnore]

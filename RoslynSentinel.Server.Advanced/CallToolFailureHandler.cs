@@ -79,12 +79,12 @@ public static class CallToolFailureHandler
                 ? UnknownToolError(toolName, message, services)
                 : ToolErrorMapper.ToResultError(ex, null!, name);
         error = RenderFacts(error, name, services);
+        // A typed throw such as a snippet no-match skips the result marshaller, so its not-found notes are added here.
+        error = error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), NotFoundEvidence.ForCurrentCall(error.ErrorCode)) };
         var envelope = new SentinelCallToolResult<object>
         {
             IsError = true,
             ErrorData = error,
-            // A typed throw such as a snippet no-match skips the result marshaller, so its not-found notes are added here.
-            Findings = NotFoundEvidence.ForCurrentCall(error.ErrorCode),
         };
 
         return new CallToolResult

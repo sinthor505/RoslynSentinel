@@ -1152,7 +1152,7 @@ public class CreateFileDeleteFileTests
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
     public async Task MemberTool_AddTopLevelType_MixedPreImageUnderCrlf_FindingReachesToolResponseAsync()
     {
-        // The AppliedChangeSummary the tool builds by hand must carry ApplyOutcome.Findings so the chokepoint attribution reaches the response envelope.
+        // The AppliedChangeSummary the tool builds by hand must carry ApplyOutcome.OtherData so the chokepoint attribution reaches successData.otherData.
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
@@ -1187,14 +1187,16 @@ public class CreateFileDeleteFileTests
             newMemberSource: "public class Bar { }");
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.Findings.Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the Member tool response");
+        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        Assert.That(summary!.OtherData!.Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the Member tool payload otherData");
     }
 
     [Test]
     [Category("WorkspaceTools")] // sentinel:auto-category
     public async Task DeleteUnusedSymbol_MixedPreImageUnderCrlf_FindingReachesToolResponseAsync()
     {
-        // DeleteUnusedSymbol builds its AppliedChangeSummary by hand; it must carry ApplyOutcome.Findings so the chokepoint attribution reaches the envelope.
+        // DeleteUnusedSymbol builds its AppliedChangeSummary by hand; it must carry ApplyOutcome.OtherData so the chokepoint attribution reaches successData.otherData.
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
@@ -1207,7 +1209,9 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", sourceFile, symbolName: "DeadHelper");
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.Findings.Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the DeleteUnusedSymbol tool response");
+        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(summary, Is.Not.Null);
+        Assert.That(summary!.OtherData!.Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the DeleteUnusedSymbol payload otherData");
     }
 
     private const string BrokenSource = "public class Outside\n{\n    void M() { UndefinedThing.Call(); }\n}\n";

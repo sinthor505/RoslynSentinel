@@ -61,17 +61,19 @@ public class EditAttributionFindingsSurfaceTests
     }
 
     [Test]
-    public void Getter_ErrorFindings_AreLiftedAndJsonIgnoredInsideErrorData()
+    public void Getter_ErrorOtherData_IsNotLiftedToEnvelope_AndSerializesAsOtherData()
     {
         var finding = new OtherDataItem("EditAttribution", "m", FindingSeverity.Info);
         var other = new OtherDataItem("EditAttribution", "other", FindingSeverity.Info);
         var error = new ResultError("X", "m") { OtherData = [finding] };
 
         var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = error };
-        Assert.That(result.Findings, Has.Member(finding));
+        Assert.That(result.Findings, Is.Empty);
 
-        var json = JsonSerializer.Serialize(error);
-        Assert.That(json, Does.Not.Contain("OtherData").And.Not.Contain("otherData"));
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(error, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        JsonElement items = doc.RootElement.GetProperty("otherData");
+        Assert.That(items.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(items[0].GetProperty("source").GetString(), Is.EqualTo("EditAttribution"));
 
         var explicitResult = new SentinelCallToolResult<object> { IsError = true, ErrorData = error, Findings = [other] };
         Assert.That(explicitResult.Findings, Has.Count.EqualTo(1));
@@ -98,7 +100,7 @@ public class EditAttributionFindingsSurfaceTests
         Assert.That(attribution[0].Message, Does.Contain("agent-b"));
 
         var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = outcome.Error };
-        Assert.That(result.Findings.Any(f => f.Source == "EditAttribution"), Is.True);
+        Assert.That(result.Findings, Is.Empty);
     }
 
     [Test]
@@ -109,5 +111,8 @@ public class EditAttributionFindingsSurfaceTests
         Assert.That(outcome.Error, Is.Not.Null);
         var findings = outcome.Error!.OtherData ?? Array.Empty<OtherDataItem>();
         Assert.That(findings.Any(f => f.Source == "EditAttribution"), Is.False);
+
+        var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = outcome.Error };
+        Assert.That(result.Findings, Is.Empty);
     }
 }

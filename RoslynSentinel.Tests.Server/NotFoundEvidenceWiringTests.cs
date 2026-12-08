@@ -66,6 +66,8 @@ public class NotFoundEvidenceWiringTests
     private static string TextOf(CallToolResult result) =>
         string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
 
+    private static JsonNode? OtherDataOf(JsonObject body) => body["errorData"]?["otherData"];
+
     [Test]
     public async Task Marshaller_ReturnedNotFound_CarriesNote()
     {
@@ -77,9 +79,11 @@ public class NotFoundEvidenceWiringTests
             "GetMethodSource", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
 
         JsonObject body = BodyOf(marshalled);
-        Assert.That(body["findings"]![0]!["message"]!.GetValue<string>(), Does.Contain("`b7`"));
+        JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
+        Assert.That(item["source"]!.GetValue<string>(), Is.EqualTo("EditAttribution"));
+        Assert.That(item["message"]!.GetValue<string>(), Does.Contain("`b7`"));
+        Assert.That(body["findings"]!.AsArray(), Is.Empty);
         Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("MethodNotFound"));
-        Assert.That(body["errorData"]!.AsObject().ContainsKey("findings"), Is.False);
     }
 
     [Test]
@@ -93,6 +97,7 @@ public class NotFoundEvidenceWiringTests
             "GetMethodSource", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
 
         Assert.That(BodyOf(marshalled)["findings"]!.AsArray(), Is.Empty);
+        Assert.That(OtherDataOf(BodyOf(marshalled)), Is.Null);
     }
 
     [Test]
@@ -106,6 +111,7 @@ public class NotFoundEvidenceWiringTests
             "GetMethodSource", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
 
         Assert.That(BodyOf(marshalled)["findings"]!.AsArray(), Is.Empty);
+        Assert.That(OtherDataOf(BodyOf(marshalled)), Is.Null);
     }
 
     [Test]
@@ -119,6 +125,7 @@ public class NotFoundEvidenceWiringTests
             "GetMethodSource", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
 
         Assert.That(BodyOf(marshalled)["findings"]!.AsArray(), Is.Empty);
+        Assert.That(OtherDataOf(BodyOf(marshalled)), Is.Null);
     }
 
     [Test]
@@ -129,7 +136,10 @@ public class NotFoundEvidenceWiringTests
         CallToolResult result = CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no match"), "ReplaceSnippet");
 
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
-        Assert.That(body["findings"]![0]!["message"]!.GetValue<string>(), Does.Contain("`b7`"));
+        JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
+        Assert.That(item["source"]!.GetValue<string>(), Is.EqualTo("EditAttribution"));
+        Assert.That(item["message"]!.GetValue<string>(), Does.Contain("`b7`"));
+        Assert.That(body["findings"]!.AsArray(), Is.Empty);
         Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("NotFound"));
     }
 
@@ -142,6 +152,7 @@ public class NotFoundEvidenceWiringTests
 
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
         Assert.That(body["findings"]!.AsArray(), Is.Empty);
+        Assert.That(OtherDataOf(body), Is.Null);
     }
 
     [Test]

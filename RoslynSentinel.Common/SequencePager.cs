@@ -41,7 +41,7 @@ public static class SequencePager
     /// resolves to a non-empty array (an empty declared list falls through to the default rule, so a result's other lists
     /// still page).</description></item>
     /// <item><description>The default rule. A bare-array <c>successData</c> is one list; a string <c>successData</c> is its lines.
-    /// For an object, EMPTY arrays are ignored, then the longest string directly under <c>successData</c> is compared with the
+    /// For an object, EMPTY arrays and <see cref="LargeResultHelper.OtherDataKey"/> are ignored, then the longest string directly under <c>successData</c> is compared with the
     /// combined serialized size of the non-empty arrays: the larger wins (a tie goes to the lists). Lists: every non-empty array
     /// directly under <c>successData</c>, in document order. <see cref="SequenceKind.Lines"/>: that longest string. A diff or
     /// source text that is the tool's main output therefore pages by lines even beside empty or small lists (Decided 9).</description></item>
@@ -90,7 +90,8 @@ public static class SequencePager
                 // Default rule only ([ResultRecords] was handled above): empty arrays are not a sequence (an empty
                 // "attributes": [] must not win over a 20 KB "source"). The larger of the longest string and the combined
                 // serialized size of the non-empty arrays is what is over budget, so it is what pages; a tie goes to the lists.
-                var arrays = obj.Where(p => p.Value is JsonArray { Count: > 0 }).ToList();
+                // otherData is a side list, never the paged sequence (ResultPager.Fit can still cut it).
+                var arrays = obj.Where(p => p.Key != LargeResultHelper.OtherDataKey && p.Value is JsonArray { Count: > 0 }).ToList();
                 string? longest = null;
                 int longestLength = 0;
                 foreach (KeyValuePair<string, JsonNode?> property in obj)

@@ -27,10 +27,13 @@ public record AppliedChangeSummary(
     bool Validated = false,
     List<FileLineChange>? LineChanges = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<AppliedEditSpan>? EditSpans = null,
-    // Write-chokepoint findings copied from ApplyOutcome.OtherData; not serialized here, the result envelope lifts them (SentinelCallToolResult.Findings).
-    [property: JsonIgnore] List<OtherDataItem>? OtherData = null
+    List<OtherDataItem>? OtherData = null
 ) : IOperationResult, IOtherDataResult
 {
+    /// <summary>Write-chokepoint items copied from <c>ApplyOutcome.OtherData</c>. Null, and so omitted, when there are none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; } = OtherData is { Count: > 0 } ? OtherData : null;
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
     /// <summary>

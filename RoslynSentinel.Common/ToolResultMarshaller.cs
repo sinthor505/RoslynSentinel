@@ -171,7 +171,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             if (result is IFindingsEnvelope { IsError: true } envelope
                 && NotFoundEvidence.ForCurrentCall(envelope.Code) is { Count: > 0 } notes)
             {
-                return envelope.WithAddedFindings(notes);
+                return envelope.WithAddedErrorItems(notes);
             }
         }
         catch (Exception ex)

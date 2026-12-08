@@ -8,9 +8,12 @@ public record ImpactReport(
     int AffectedProjectsCount,
     string? Error = null,
     [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null,
-    [property: System.Text.Json.Serialization.JsonIgnore] List<OtherDataItem>? OtherData = null
+    List<OtherDataItem>? OtherData = null
 ) : IOperationResult, IOtherDataResult
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; } = OtherData is { Count: > 0 } ? OtherData : null;
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
     [System.Text.Json.Serialization.JsonIgnore]

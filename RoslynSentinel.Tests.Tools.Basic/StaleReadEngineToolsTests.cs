@@ -205,7 +205,9 @@ public class StaleReadEngineToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            Assert.That((result.Findings ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
+            var summary = result.SuccessData as AppliedChangeSummary;
+            Assert.That(summary, Is.Not.Null);
+            Assert.That((summary!.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "a never-read target must stay quiet under RefuseIfObservedStaleQuiet");
         }
         finally
