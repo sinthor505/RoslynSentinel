@@ -1,0 +1,8 @@
+# Assignments to Paging, NextOffset and HasMoreData per source file in the Services, Engines and Tools projects.
+# Counted by TransportFieldSetterRatchetTests: by member name, so payload members of the same name count too.
+# Growth fails: only the delivery layer and GetLargeResult set these on the response envelope. A decrease passes with a warning.
+# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
+# TransportFieldSetterRatchetTests.SettersNeverExceedTheBaseline.
+# Line format: <File.cs> | <count> (file name, not path; equal names are summed)
+# Total: 10
+WorkspaceReadNavigationService.cs | 10

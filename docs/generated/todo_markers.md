@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-151 markers in 105 files. Links are relative to this file.
+152 markers in 106 files. Links are relative to this file.
 
 ## RoslynSentinel.AgentLoop/LmStudioAgentClient.cs (1)
 
@@ -58,10 +58,6 @@
 
 - [68](../../RoslynSentinel.Common/RoslynFormattingHelper.cs#L68) `// TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.`
 - [223](../../RoslynSentinel.Common/RoslynFormattingHelper.cs#L223) `// TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.`
-
-## RoslynSentinel.Common/SentinelCallToolResult.cs (1)
-
-- [494](../../RoslynSentinel.Common/SentinelCallToolResult.cs#L494) `// TODO: Non-nullable, so hasMoreData:false is serialized on every response; omit-when-default is a wire-shape change, see TODO.md.`
 
 ## RoslynSentinel.Common/SpeculativeAdvice.cs (1)
 
@@ -254,9 +250,9 @@
 
 ## RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs (3)
 
-- [152](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L152) `// TODO: P2 (Step 11): the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.`
-- [304](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L304) `// TODO: generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.`
-- [1068](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L1068) `// TODO: migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) by making the evidence chain async; see docs/current/TODO.md "Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution" (plan_pwm_di_role_registration, Step 5a)`
+- [155](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L155) `// TODO: P2 (Step 11): the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.`
+- [308](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L308) `// TODO: generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.`
+- [1074](../../RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs#L1074) `// TODO: migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) by making the evidence chain async; see docs/current/TODO.md "Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution" (plan_pwm_di_role_registration, Step 5a)`
 
 ## RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs (1)
 
@@ -275,8 +271,8 @@
 
 ## RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (2)
 
-- [1330](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L1330) `// TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
-- [2439](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L2439) `// TODO: duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)`
+- [1325](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L1325) `// TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
+- [2434](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L2434) `// TODO: duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)`
 
 ## RoslynSentinel.Services.Basic/Navigation/ZeroHitEvidence.cs (1)
 
@@ -284,8 +280,8 @@
 
 ## RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs (2)
 
-- [807](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L807) `// TODO: a restore that did run (forceReload) and left already-advised projects flagged still reports no count.`
-- [942](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L942) `// TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)`
+- [805](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L805) `// TODO: a restore that did run (forceReload) and left already-advised projects flagged still reports no count.`
+- [940](../../RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs#L940) `// TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)`
 
 ## RoslynSentinel.Services.Basic/Refactoring/RefactoringExtractionDocsService.cs (1)
 
@@ -313,7 +309,7 @@
 
 ## RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs (1)
 
-- [615](../../RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs#L615) `// TODO: scope test: add a nonexistent projectName case once the tool's unknown-project behaviour is pinned`
+- [620](../../RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs#L620) `// TODO: scope test: add a nonexistent projectName case once the tool's unknown-project behaviour is pinned`
 
 ## RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs (1)
 
@@ -378,6 +374,10 @@
 
 - [15](../../RoslynSentinel.Tests.ModelEval/ModelTestingResultsArchiver.cs#L15) `// TODO: move with ModelTestingResultsArchiverTests and RewriteBodyArchivedOutcome* to Tests.Harness: needs this type public (about 15 live fixtures use it) and an [assembly: RewriteBodyArchivedOutcome] line in both assemblies (TODO.md "remaining model-free Tests.ModelEval fixtures")`
 
+## RoslynSentinel.Tests.Server/ToolCallEchoFilterTests.cs (1)
+
+- [181](../../RoslynSentinel.Tests.Server/ToolCallEchoFilterTests.cs#L181) `// TODO: fails when run alone or in a class-filtered run (echoed and un-echoed bodies differ), already at b9764eeb; the full run passed there.`
+
 ## RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildCascadeFixtureTests.cs (1)
 
 - [25](../../RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildCascadeFixtureTests.cs#L25) `// TODO: hit the 5-minute full-build timeout on a full solution test run (2026-11-09, other sessions building); passes when run alone.`
@@ -390,9 +390,9 @@
 
 - [194](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L194) `Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // TODO: engine: message embeds the server start time, so only the code is pinned`
 - [230](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L230) `Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // TODO: engine: message embeds the server start time, so only the code is pinned`
-- [1089](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L1089) `Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("No matching failed changes found in cache to retry.")); // TODO: engine: nothing is retried; this passes on the no-op summary alone`
-- [1108](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L1108) `// TODO: position at a non-symbol resolves to the enclosing namespace; SafeDelete should say "no symbol at position"`
-- [1428](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L1428) `Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // TODO: engine: message embeds the server start time, so only the code is pinned`
+- [1100](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L1100) `Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("No matching failed changes found in cache to retry.")); // TODO: engine: nothing is retried; this passes on the no-op summary alone`
+- [1119](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L1119) `// TODO: position at a non-symbol resolves to the enclosing namespace; SafeDelete should say "no symbol at position"`
+- [1439](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L1439) `Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // TODO: engine: message embeds the server start time, so only the code is pinned`
 
 ## RoslynSentinel.Tests.Tools.Basic/DocTrailerEngineTests.cs (1)
 
@@ -401,6 +401,10 @@
 ## RoslynSentinel.Tests.Tools.Basic/ServerBinaryStalenessGitTests.cs (1)
 
 - [154](../../RoslynSentinel.Tests.Tools.Basic/ServerBinaryStalenessGitTests.cs#L154) `// TODO: flaky: failed once with a git timeout in a full Solution-flavor run (2026-12-04), passed alone.`
+
+## RoslynSentinel.Tests.Tools.Basic/ZeroHitSearchHintToolTests.cs (1)
+
+- [264](../../RoslynSentinel.Tests.Tools.Basic/ZeroHitSearchHintToolTests.cs#L264) `// TODO: the test name cites NullTotalRecords, a removed envelope field; rename to describe the zero-summary case.`
 
 ## RoslynSentinel.Tests/CompileGateRejectionSizeTests.cs (1)
 

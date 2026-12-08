@@ -340,7 +340,7 @@ Note: 5 of 14 files in Common/ToolSurface declare `RoslynSentinel.Common.ToolSur
 | RoslynSentinel.Common/McpProgressAdapter.cs | 21 | McpProgressAdapter, McpProgressExtensions  [EXT: McpProgressExtensions] | ~ | ResultDelivery | TOOL-LAYER | EXT: waits for ChangeNamespace fix (D-Q16). uses MCP SDK |
 | RoslynSentinel.Common/OffloadPointerResult.cs | 47 | OffloadPointerResult | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/OversizeUnitSignal.cs | 53 | OversizeUnitSignal | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/PagingHints.cs | 49 | PagingOrder, PagingHints | ~ | ResultDelivery | TOOL-LAYER |  |
+| RoslynSentinel.Common/PagingHints.cs | 41 | PagingOrder, PagingHints | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/ResultMarshallerOptions.cs | 43 | ResultMarshallerMode, ResultMarshallerOptions | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/ResultPager.cs | 525 | ResultPager | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/SentinelToolFactory.cs | 352 | SentinelToolFactory | ~ | ResultDelivery | TOOL-LAYER |  |

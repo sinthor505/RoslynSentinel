@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Step 5 implemented 2026-12-07 (RunTest's status included, ahead of Phase 4.2b): [plan_result_envelope_status_rules.md](../plans/closed/plan_result_envelope_status_rules.md). Roadmap Phase 4.1e. Step 6 is split in two; plan 1 (paging and count fields) approved 2026-12-08: [plan_result_envelope_paging_and_counts.md](../plans/plan_result_envelope_paging_and_counts.md).
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Step 5 implemented 2026-12-07 (RunTest's status included, ahead of Phase 4.2b): [plan_result_envelope_status_rules.md](../plans/closed/plan_result_envelope_status_rules.md). Roadmap Phase 4.1e. Step 6 is split in two; plan 1 (paging and count fields) approved 2026-12-08 and implemented through its Step 13, with the unfiltered full-suite run still pending: [plan_result_envelope_paging_and_counts.md](../plans/plan_result_envelope_paging_and_counts.md). Plan 2 (`statusMessage`, `warningDetails`, `findings`) is not designed.
 
 ## Motivation
 
@@ -568,7 +568,7 @@ Rules for sites (D54):
 | `message`, `detail`, `structuredDetail`, `findings` (error body) | domain, error-only | `ResultError` (service or `CallToolFailureHandler`); `findings` typed (source, message, severity) | D10, D16, D40 |
 | payload properties | domain | the tool's DTO (any JSON value; the 8 anonymous objects become named DTOs; no `ResultError` member) | D2, D37, D53 |
 | `hints` | transport | Rendering from facts (success side; error side from step 6); also not-found and zero-hit evidence, caveats, cut and offload warnings | D15, D16, D17, D20, D35 |
-| `hasMoreData`, `nextOffset` | transport | the marshaller's cut and `GetLargeResult`; whether any tool still feeds them is open (item 74); omitted when there is no more | D19, D62 |
+| `hasMoreData`, `nextOffset` | transport | the marshaller's cut and `GetLargeResult` only (item 74, settled 2026-12-08); omitted when there is no more | D19, D62 |
 | `largeResult` | transport | marshaller and offload (node phase; also carries the cut's own counts) | D16, D18, D48 |
 | `workspaceVersion` | transport | a stage, `IWorkspaceManager.WorkspaceVersion` after the call, on every response | D21 |
 | `isServerBinaryStale`, `launchWarning` | transport | a stage, taken at send time | D16 |
@@ -644,7 +644,7 @@ Counts are text searches of 2026-12-06; each plan re-measures its own.
 | 3 | DONE 2026-12-07 (wrapper `ToolCall.RunAsync` in `Tools.Core`). Layering pilot (the text-check ratchet is built separately, ahead of this step; its plan settles the other counts of item 75): the wrapper, `TypePlacementService` returns DTOs, and an envelope-reference ratchet over `Services.*` and `Engines.*` (D65) | 6 envelope sites, the service and `TypePlacementTools`, 13 test reads, one new ratchet test and its baseline file | none, except wording (D63) | D10, D60, D61, D63, D64, D65 |
 | 4 | DONE 2026-12-07. Three plain-text refusals become envelopes with a code | `BreakerFilters.cs:102`, the orientation breaker and argument validation in `ServiceRegistrationExtensionsBasic.cs` | those three bodies | D29, D52 |
 | 5 | One `isError` rule, one tool family per change: `ScanTools`; Asyncify and the batch tools; `Search` symbol mode and `LocateSymbol` with zero hits; Build and RunTest with Phase 4.2b | per family | `isError` of that family | D1, D2, D4, D6, D9, D15, D27, D30 |
-| 6 | Transport fields out of services, one per change: `Paging` hints (`GetFileOutline`, `OutlineGrouper`, `SequencePager`; no key, page cuts may move), `hasMoreData` (13 setters), `warningDetails` (18), top-level `findings` (about 30), `totalRecords` with `listSummary` (31 or more), `statusMessage` (56; about 183 test lines) | per field | that key | D5, D17-D20, D34, D40, D62 |
+| 6 | Plan 1 (`Paging` hints, `hasMoreData`, `totalRecords`/`listSummary`, `readScope`, payload `workspaceVersion` copies) implemented 2026-12-08, full-suite run pending; plan 2 (`statusMessage`, `warningDetails`, `findings`) not designed. Transport fields out of services, one per change: `Paging` hints (`GetFileOutline`, `OutlineGrouper`, `SequencePager`; no key, page cuts may move), `hasMoreData` (13 setters), `warningDetails` (18), top-level `findings` (about 30), `totalRecords` with `listSummary` (31 or more), `statusMessage` (56; about 183 test lines) | per field | that key | D5, D17-D20, D34, D40, D62 |
 | 7 | The other services return DTOs, smallest first, one per change | 2 to 98 sites per service, 487 in `Services.Basic` in all | none | D10, D53, D60, D61 |
 | 8 | Decide again: stamp filters, the typed pipeline (D47), the single `data` slot (D44) | not planned | - | D44, D47 |
 
@@ -743,11 +743,9 @@ equivalence, neutral paths and budget, reader, single-slot writer) are in the pi
     and the readers move with it. Amends D44 and D7. The same plan's Decision section also amends: D51/D25 (the RunTest
     status change is in step 5, not Phase 4.2b), D28/D51/D6 (`IsError` is derived; the flag is not `[Obsolete]` and has no
     ratchet), and section 7 with the eval parts of D25/D55 (no eval for step 5).
-74. OPEN, for the step-6 plan (D62 against D19). D19 has paging payloads implement `IPagedResult`; do not build it before this
-    is settled. The setters outside `GetLargeResult` are ReadFile (5), ListAll and Search text mode (a cap),
-    `GetOperationDetail` and `ScanAsyncMigrationCandidates` (own offset). Recommendation: these report domain facts (the range
-    returned, the total, the cap), and only the marshaller and `GetLargeResult` write `hasMoreData` and `nextOffset`. The
-    same plan checks whether the `[ResultRecords]` markers on DTOs are still needed.
+74. PARTLY SETTLED 2026-12-08 (step 6 plan 1, S6; amends D19): tools report domain facts in the payload, only the
+    marshaller and `GetLargeResult` write `hasMoreData` and `nextOffset`, and `IPagedResult` is not built. Still OPEN:
+    whether the `[ResultRecords]` markers on DTOs are still needed (not analysed).
 75. SETTLED (D64; the other counts 2026-12-07: the two recommended ratchets are built, no printed totals). The text-check ratchet is built separately, ahead of step 3 (owner, 2026-12-06): all message text checks,
     per test file, only falling. The rules for tests are in
     [reference_nunit5_test_conventions.md](../references/reference_nunit5_test_conventions.md), "What to assert".

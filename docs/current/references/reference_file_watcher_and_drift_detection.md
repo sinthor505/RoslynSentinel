@@ -266,8 +266,9 @@ Problem it fixes: a `Search` that finds nothing because another agent or session
 - Where it is called: text mode, inside `SearchSolutionText` on its one zero-result return
   (`NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: true)`, merged after the `OrientationBreaker` finding when
   that tripped). Every other mode: a post-process in `DispatchSearch` (`WorkspaceReadNavigationTools`), after `DispatchSearchCore`,
-  `WorkspaceReadNavigationService.AddZeroHitEvidence(mode, query, result)`, which acts only when `!IsError`, `TotalRecords == 0`, the
-  mode is not text and the query is not blank (it passes `isRegex: false`). No change when there are hits.
+  `WorkspaceReadNavigationService.AddZeroHitEvidence(mode, query, result)`, which acts only when `!IsError`, the mode is not
+  text and the payload is a zero hit (`IsZeroHit`); `ZeroHitEvidence.For` then needs a non-blank query and passes
+  `isRegex: false` to the attribution lookup. No change when there are hits.
 - `ForZeroHitSearch` returns nothing unless the call's `ToolCallContext` has an `AgentId` and the solution root is non-blank. It calls
   `NotFoundEvidence.FindAcrossFiles`, which skips a blank term, an identifier-shaped term shorter than 3 characters and a regex
   shorter than 3 characters, and never throws (an unreadable or corrupt blob is skipped).
@@ -290,16 +291,13 @@ Problem it fixes: a `Search` that finds nothing because another agent or session
     hashes only and cannot replace this search.
   - Text mode always passes `isRegex: true`, so a literal query containing regex metacharacters (for example `Foo(`) is an invalid or
     different regex here and yields no note, even though the text search itself falls back to literal matching.
-  - The non-text hint depends on `TotalRecords == 0`. `LocateSymbol`, `ListAll` (declaration listings) and `QuerySymbolRelationships`
-    (attribute) set it. `FindReferences` (modes `references`, `callers`, `implementations`) does not set `TotalRecords` (it leaves
-    it null), so by reading the code those three modes never get the hint on a real zero-result call. Not confirmed at runtime, and
-    no `// TODO` marks it in the code as of 2026-11-09. Fix direction: derive the zero test from `ListSummary` or set `TotalRecords`
-    in `FindReferences`.
+  - The non-text hint is decided from `SuccessData` alone: a references, callers or implementations result by
+    `Summary.TotalCount == 0`, a `SymbolListResult` (declaration listings) by empty `Symbols`, any other non-dictionary
+    collection by `Count == 0`; a dictionary or an unlisted payload type is never a zero hit. A new payload shape needs a
+    case in `IsZeroHit`.
   - Test coverage: `NotFoundEvidenceTests` (`AcrossFiles_*`) covers `FindAcrossFiles`; `ZeroHitSearchHintToolTests` drives text mode
-    through the real `SearchSolutionText`, but for the other modes it calls `AddZeroHitEvidence` directly with a hand-built result
-    that has `TotalRecords = 0`. No test goes through `DispatchSearch` or through a real zero-result `FindReferences`, so the gap
-    above survived an all-green run. That is a planner gap (the plan's T9h-2 said "Search with zero hits" without naming the mode
-    list) and a reviewer gap (the delivered tests do not cover the dispatch seam), not an implementer failure.
+    through the real `SearchSolutionText`, but for the other modes it calls `AddZeroHitEvidence` directly with a hand-built result.
+    No test goes through `DispatchSearch` or through a real zero-result `FindReferences`.
 
 ## Usage
 - A `WriteLockBusy` refusal: another server process (the message names its agent and tool when the sidecar is readable) is

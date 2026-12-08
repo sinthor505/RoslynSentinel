@@ -52,8 +52,8 @@ verified it. Preferred shape:
   call" ignores parallel calls, and the next-step marker is a keyword match, so read the examples.
 - Zero-result successes (`isError: false` with a `statusMessage` such as "No matches", "0 callers.")
   are reported with `Code = ZeroResult` (skip them with `-ErrorsOnly`). The match is a keyword
-  regex on `statusMessage`, so tools that signal emptiness only through `totalRecords: 0` or an empty
-  `findings` array are not seen. Not covered: model-eval / PlanStepRunner logs (separate formats).
+  regex on `statusMessage`, so tools that signal emptiness only through a zero count or empty list in the
+  payload (for example `successData.summary.totalCount: 0`) are not seen. Not covered: model-eval / PlanStepRunner logs (separate formats).
 - Measured 2026-10-24 over 116 journals (33,361 calls, 1,903 failed): not-found style codes were
   `Search` NotFound 85 / NoMatches 76 / Ambiguous 39, `ReplaceSnippet` NotFound 71 / Ambiguous 23,
   `GetMethodSource` MethodNotFound 23 / FileNotFound 12, `ReadFile` FileNotFound 21,
