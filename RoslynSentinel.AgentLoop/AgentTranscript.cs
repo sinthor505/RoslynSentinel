@@ -240,6 +240,16 @@ public sealed class AgentTranscript
     public List<AgentTranscriptTurn> Turns { get; } = [];
 
     /// <summary>
+    /// The model call the run abandoned (it never produced a turn), if any. Null, and so omitted from the JSON, when every
+    /// call completed and for transcripts written before this was recorded. At most one: abandoning a call ends the run.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AbortedModelCall? AbortedCall
+    {
+        get; set;
+    }
+
+    /// <summary>
     /// Run-level totals computed when the run ends, so intermediate writes omit it; null, and so omitted from the JSON, for transcripts written before this was recorded.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -417,6 +427,15 @@ public sealed class RunTotals
         get; init;
     }
 
+    /// <summary>
+    /// Time spent in an abandoned model call (<see cref="AgentTranscript.AbortedCall"/>); not part of <see cref="TotalModelTime"/>
+    /// or <see cref="AverageTurnDuration"/>. TotalModelTime + TotalToolTime + this is approximately <see cref="TotalDuration"/>.
+    /// </summary>
+    public TimeSpan TotalAbortedModelTime
+    {
+        get; init;
+    }
+
     /// <summary>Sum of the latency across all tool calls.</summary>
     public TimeSpan TotalToolTime
     {
@@ -561,6 +580,7 @@ public sealed class RunTotals
             TotalDuration = totalDuration,
             TotalModelTime = totalModelTime,
             TotalToolTime = totalToolTime,
+            TotalAbortedModelTime = transcript.AbortedCall?.Elapsed ?? TimeSpan.Zero,
             TurnCount = turns.Count,
             ToolCallCount = calls.Count,
             ToolErrorCount = calls.Count(call => call.IsError),
@@ -610,6 +630,86 @@ public sealed class RunTotals
                 return "unknown";
             }
         }
+    }
+}
+
+/// <summary>
+/// What <see cref="LmStudioAgentClient.CompleteAsync"/> received for one call, filled in while the stream is read so it
+/// survives an abort or cancellation. Counts add up across the client's retry of the same call.
+/// </summary>
+public sealed class StreamedAmounts
+{
+    /// <summary>Response streams the host opened for the call (2 after a retry); 0 means no stream was opened.</summary>
+    public int StreamsOpened
+    {
+        get; set;
+    }
+
+    public int ReasoningDeltas
+    {
+        get; set;
+    }
+
+    public int ReasoningChars
+    {
+        get; set;
+    }
+
+    public int ContentDeltas
+    {
+        get; set;
+    }
+
+    public int ContentChars
+    {
+        get; set;
+    }
+
+    public int ToolArgumentDeltas
+    {
+        get; set;
+    }
+
+    /// <summary>Tool-call argument characters, from the argument deltas, or from the finished call when the host sent no deltas.</summary>
+    public int ToolArgumentChars
+    {
+        get; set;
+    }
+}
+
+/// <summary>A model call the run abandoned: it produced no turn, so it is in neither Turns nor TotalModelTime.</summary>
+public sealed class AbortedModelCall
+{
+    public required int TurnNumber
+    {
+        get; init;
+    }
+
+    /// <summary>Local wall-clock time the model call was issued.</summary>
+    public required DateTimeOffset StartedAt
+    {
+        get; init;
+    }
+
+    public required TimeSpan Elapsed
+    {
+        get; init;
+    }
+
+    /// <summary>Why the call was abandoned: the stop reason it ended the run with.</summary>
+    public required AgentStopReason Reason
+    {
+        get; init;
+    }
+
+    /// <summary>
+    /// What had streamed. Null means unknown: the host never opened a response stream, so nothing was measured. A value with
+    /// zero counts means a stream was open and delivered nothing.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StreamedAmounts? Streamed
+    {
+        get; init;
     }
 }
 

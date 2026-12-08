@@ -72,6 +72,10 @@ public class StreamRunawayRunnerTests
             Assert.That(result.Converged, Is.False);
             Assert.That(handler.ResponsesRequests, Is.EqualTo(2));
             Assert.That(result.Transcript.Turns, Is.Empty);
+            Assert.That(result.Transcript.AbortedCall?.Reason, Is.EqualTo(AgentStopReason.StreamRunaway));
+            // The host sent no argument deltas, so the finished call's arguments are counted.
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.ToolArgumentDeltas, Is.Zero);
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.ToolArgumentChars, Is.GreaterThan(0));
         }
     }
 
@@ -94,6 +98,29 @@ public class StreamRunawayRunnerTests
             Assert.That(result.Transcript, Is.Not.Null);
             Assert.That(result.Transcript.StopReason, Is.EqualTo(AgentStopReason.StreamTruncated));
             Assert.That(result.Transcript.Turns, Is.Empty);
+            Assert.That(result.Transcript.AbortedCall?.TurnNumber, Is.EqualTo(1));
+            Assert.That(result.Transcript.AbortedCall?.Reason, Is.EqualTo(AgentStopReason.StreamTruncated));
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.StreamsOpened, Is.EqualTo(2));
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.ContentDeltas, Is.EqualTo(2));
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.ContentChars, Is.EqualTo(2 * "partial".Length));
+            Assert.That(result.Transcript.Summary?.TotalAbortedModelTime, Is.EqualTo(result.Transcript.AbortedCall?.Elapsed));
+            Assert.That(result.Transcript.Summary?.TotalModelTime, Is.EqualTo(TimeSpan.Zero));
+        }
+    }
+
+    [Test]
+    public async Task StreamOpenedButEmpty_RecordsZeroAmounts_NotUnknown()
+    {
+        var runner = NewRunner(handler: new ScriptedStreamHandler(""));
+
+        var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transcript.AbortedCall?.Streamed, Is.Not.Null);
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.ContentChars, Is.Zero);
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.ReasoningChars, Is.Zero);
+            Assert.That(result.Transcript.AbortedCall?.Streamed?.ToolArgumentChars, Is.Zero);
         }
     }
 
@@ -226,6 +253,12 @@ public class StreamRunawayRunnerTests
             Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.WallClockCapExceeded));
             Assert.That(result.Converged, Is.False);
             Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(15)));
+            Assert.That(result.Transcript.AbortedCall?.Reason, Is.EqualTo(AgentStopReason.WallClockCapExceeded));
+            Assert.That(result.Transcript.AbortedCall?.Elapsed, Is.GreaterThan(TimeSpan.Zero));
+            // The host never opened a response stream: the amounts are unknown, not zero.
+            Assert.That(result.Transcript.AbortedCall?.Streamed, Is.Null);
+            Assert.That(result.Transcript.Summary?.TotalAbortedModelTime, Is.EqualTo(result.Transcript.AbortedCall?.Elapsed));
+            Assert.That(result.Transcript.Summary?.TurnCount, Is.Zero);
         }
     }
 

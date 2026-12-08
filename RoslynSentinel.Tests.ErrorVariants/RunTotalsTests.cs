@@ -90,6 +90,35 @@ public sealed class RunTotalsTests
     }
 
     [Test]
+    public void FromTranscript_KeepsAnAbortedCallOutOfTheTurnTotals()
+    {
+        var transcript = BuildTranscript(MakeTurn(1, TimeSpan.FromMilliseconds(100), MakeMessage()));
+        transcript.AbortedCall = new AbortedModelCall
+        {
+            TurnNumber = 2,
+            StartedAt = Now,
+            Elapsed = TimeSpan.FromSeconds(671),
+            Reason = AgentStopReason.WallClockCapExceeded,
+        };
+
+        var totals = RunTotals.FromTranscript(transcript, TimeSpan.FromSeconds(900));
+
+        Assert.That(totals.TotalAbortedModelTime, Is.EqualTo(TimeSpan.FromSeconds(671)));
+        Assert.That(totals.TotalModelTime, Is.EqualTo(TimeSpan.FromMilliseconds(100)));
+        Assert.That(totals.TurnCount, Is.EqualTo(1));
+        Assert.That(totals.AverageTurnDuration, Is.EqualTo(TimeSpan.FromMilliseconds(100)));
+    }
+
+    [Test]
+    public void Deserialize_SummaryWithoutTheAbortedTotalReadsAsZero()
+    {
+        var totals = JsonSerializer.Deserialize<RunTotals>("{\"TotalDuration\":\"00:00:05\",\"TurnCount\":1}");
+
+        Assert.That(totals!.TotalAbortedModelTime, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(totals.TurnCount, Is.EqualTo(1));
+    }
+
+    [Test]
     public void FromTranscript_CountsToolErrorCodesAndCompilerCodesPerErrorCall()
     {
         var transcript = BuildTranscript(

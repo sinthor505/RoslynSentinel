@@ -430,9 +430,16 @@ public sealed class ModelAgentRunner
                 _logger.LogInformation("Turn {Turn}: thinking requested (triggers: {Triggers}, effort: {Effort})", turnNumber, turnThinking.FiredTriggers, _thinking.Effort);
             }
             AgentChatMessage modelMessage;
+            // In flight until the call returns: every path that abandons it (the catches below, which break, and an exception
+            // that leaves the loop) is recorded from these by RecordAbandonedCall.
+            var streamed = new StreamedAmounts();
+            progress.CallTurn = turnNumber;
+            progress.CallStartedAt = turnStartedAt;
+            progress.CallStopwatch = turnStopwatch;
+            progress.CallStreamed = streamed;
             try
             {
-                modelMessage = await _llm.CompleteAsync(replayMessages, toolDefinitions, _maxTokensPerTurn, callCts.Token, replayPolicy, turnThinking.Requested ? _thinking : null);
+                modelMessage = await _llm.CompleteAsync(replayMessages, toolDefinitions, _maxTokensPerTurn, callCts.Token, replayPolicy, turnThinking.Requested ? _thinking : null, streamed);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && callCts.IsCancellationRequested)
             {
@@ -495,6 +502,7 @@ public sealed class ModelAgentRunner
                 break;
             }
             turnStopwatch.Stop();
+            progress.CallStopwatch = null;
             var turnCompletedAt = DateTimeOffset.Now;
 
             _logger.LogInformation(
@@ -858,6 +866,7 @@ public sealed class ModelAgentRunner
         _logger.LogInformation("Agent run finished: {StopReason} after turns={TurnCount} started={StartedTurns}, {Elapsed}.{AssistOutcome}", stopReason, transcript.Turns.Count, turnNumber, overallStopwatch.Elapsed, assistOutcome);
 
         transcript.StopReason = stopReason;
+        RecordAbandonedCall(transcript, progress, stopReason);
         transcript.Summary = RunTotals.FromTranscript(transcript, overallStopwatch.Elapsed);
         var transcriptPath = await WriteTranscriptAsync(transcript, transcriptDirectory, cancellationToken);
 
@@ -1187,6 +1196,54 @@ public sealed class ModelAgentRunner
         {
             get; set;
         }
+
+        public int CallTurn
+        {
+            get; set;
+        }
+
+        public DateTimeOffset CallStartedAt
+        {
+            get; set;
+        }
+
+        /// <summary>Runs while a model call is in flight; null once it returned.</summary>
+        public Stopwatch? CallStopwatch
+        {
+            get; set;
+        }
+
+        public StreamedAmounts? CallStreamed
+        {
+            get; set;
+        }
+    }
+
+    /// <summary>Records the model call still in flight when the run ended, if any, on the transcript and in the log.</summary>
+    private void RecordAbandonedCall(AgentTranscript transcript, RunProgress progress, AgentStopReason reason)
+    {
+        if (progress.CallStopwatch is not { } callStopwatch)
+        {
+            return;
+        }
+
+        callStopwatch.Stop();
+        progress.CallStopwatch = null;
+        var streamed = progress.CallStreamed is { StreamsOpened: > 0 } measured ? measured : null;
+        transcript.AbortedCall = new AbortedModelCall
+        {
+            TurnNumber = progress.CallTurn,
+            StartedAt = progress.CallStartedAt,
+            Elapsed = callStopwatch.Elapsed,
+            Reason = reason,
+            Streamed = streamed,
+        };
+        _logger.LogWarning(
+            "Turn {Turn}: model call abandoned after {Elapsed} ({Reason}). Streamed: reasoning {ReasoningChars} chars, content {ContentChars} chars, tool arguments {ToolArgumentChars} chars.",
+            progress.CallTurn, callStopwatch.Elapsed, reason,
+            streamed?.ReasoningChars.ToString() ?? "unknown",
+            streamed?.ContentChars.ToString() ?? "unknown",
+            streamed?.ToolArgumentChars.ToString() ?? "unknown");
     }
 
     /// <summary>
@@ -1206,6 +1263,7 @@ public sealed class ModelAgentRunner
         _logger.LogInformation("Agent run finished: {StopReason} after {TurnCount} turn(s), {Elapsed}.", transcript.StopReason, transcript.Turns.Count, elapsed);
         try
         {
+            RecordAbandonedCall(transcript, progress, transcript.StopReason.Value);
             transcript.Summary = RunTotals.FromTranscript(transcript, elapsed);
             await WriteTranscriptAsync(transcript, transcriptDirectory, CancellationToken.None);
         }

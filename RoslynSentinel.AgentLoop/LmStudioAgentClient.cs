@@ -76,6 +76,9 @@ public sealed class LmStudioAgentClient
     /// <summary>Tool calls in one streamed response above which the response counts as a runaway; other runs peak at 4.</summary>
     public const int StreamRunawayToolCallLimit = 24;
 
+    /// <summary>Event of the warning logged when streamed tool-call arguments repeat one line; the stream is not aborted.</summary>
+    public static readonly EventId ToolArgumentRepetitionEvent = new(4101, "ToolArgumentRepetition");
+
     /// <param name="httpClient">Pre-configured client whose BaseAddress points at the LM Studio /v1/ root.</param>
     /// <param name="model">
     /// The LM Studio model name this client targets. Required and per-instance, deliberately NOT read
@@ -203,11 +206,13 @@ public sealed class LmStudioAgentClient
         int maxTokens,
         CancellationToken cancellationToken = default,
         ReasoningReplayPolicy? replayPolicy = null,
-        ThinkingOptions? thinking = null)
+        ThinkingOptions? thinking = null,
+        StreamedAmounts? streamed = null)
     {
+        streamed ??= new StreamedAmounts();
         try
         {
-            return await CompleteOnceAsync(messages, tools, maxTokens, replayPolicy, thinking, cancellationToken);
+            return await CompleteOnceAsync(messages, tools, maxTokens, replayPolicy, thinking, streamed, cancellationToken);
         }
         // ContextSizeExceededException is deliberately excluded from this filter: the same prompt overflows again on retry.
         // ResponseIncompleteException (status=incomplete) is excluded for the same reason: the same prompt truncates again on retry.
@@ -225,12 +230,12 @@ public sealed class LmStudioAgentClient
             // consecutive failure is treated as a real, non-transient problem.
             _logger.LogWarning(
                 ex, "LM Studio call failed ({Reason}); retrying once before giving up.", ex.Message);
-            return await CompleteOnceAsync(messages, tools, maxTokens, replayPolicy, thinking, cancellationToken);
+            return await CompleteOnceAsync(messages, tools, maxTokens, replayPolicy, thinking, streamed, cancellationToken);
         }
         catch (StreamRunawayException ex)
         {
             _logger.LogWarning(ex, "LM Studio stream ran away ({Reason}); retrying once before giving up.", ex.Message);
-            return await CompleteOnceAsync(messages, tools, maxTokens, replayPolicy, thinking, cancellationToken);
+            return await CompleteOnceAsync(messages, tools, maxTokens, replayPolicy, thinking, streamed, cancellationToken);
         }
     }
 
@@ -250,6 +255,7 @@ public sealed class LmStudioAgentClient
         int maxTokens,
         ReasoningReplayPolicy? replayPolicy,
         ThinkingOptions? thinking,
+        StreamedAmounts streamed,
         CancellationToken cancellationToken)
     {
         await _loadedModelStatusCheck;
@@ -292,6 +298,7 @@ public sealed class LmStudioAgentClient
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var reader = new StreamReader(stream);
+        streamed.StreamsOpened++;
 
         ResponseObject? completedResponse = null;
         TimeSpan? firstGenerationAt = null;
@@ -302,10 +309,15 @@ public sealed class LmStudioAgentClient
         var toolCallCount = 0;
         var identicalCallStreak = 0;
         string? previousCallKey = null;
-        // Phrase-loop detectors, one per text channel; function-call text feeds only the spent-truncation estimate below.
+        // Phrase-loop detectors, one per channel; function-call text also feeds the spent-truncation estimate below.
         var reasoningLoopDetector = new StreamPhraseLoopDetector();
         var contentLoopDetector = new StreamPhraseLoopDetector();
+        // Warn-only, and null once it has warned: tool arguments repeat legitimately (batch edits, generated files), so no
+        // threshold is safe enough to abort on.
+        StreamPhraseLoopDetector? argumentLoopDetector = new StreamPhraseLoopDetector();
         var functionCallText = new StringBuilder();
+        // Argument deltas of calls not yet finished (by item id); output_item.done drops them so nothing is counted twice.
+        var argumentBuilders = new Dictionary<string, StringBuilder>();
         var reasoningDeltaCount = 0;
 
         await foreach (var (eventType, data) in ReadServerSentEventsAsync(reader, cancellationToken))
@@ -328,6 +340,8 @@ public sealed class LmStudioAgentClient
                         // docs/current/plans/closed/plan_error_gated_thinking_and_client_reasoning_budget.md, "Deferred: enforced
                         // cut". Moving the continuation to the runner (a typed exception) is the route to finer stream control.
                         reasoningDeltaCount++;
+                        streamed.ReasoningDeltas++;
+                        streamed.ReasoningChars += evt.Delta.Length;
                         // One line per delta (normally one token), as for the content channel: scripts/Find-TypoTokenStream.ps1 reads both.
                         _streamLogger.LogInformation("LM Studio reasoning: {Delta}", evt.Delta);
                         if (reasoningLoopDetector.Append(evt.Delta) is { } reasoningLoop)
@@ -343,10 +357,36 @@ public sealed class LmStudioAgentClient
                             ? existing
                             : messageBuilders[evt.ItemId] = new StringBuilder();
                         sb.Append(evt.Delta);
+                        streamed.ContentDeltas++;
+                        streamed.ContentChars += evt.Delta.Length;
                         _streamLogger.LogInformation("{Backend} streaming: {Delta}", Backend, evt.Delta);
                         if (contentLoopDetector.Append(evt.Delta) is { } contentLoop)
                         {
                             throw NewPhraseLoopException("content", contentLoop);
+                        }
+                        break;
+                    }
+                case "response.function_call_arguments.delta":
+                    {
+                        // Same item_id/delta shape as a text delta.
+                        var evt = JsonSerializer.Deserialize<OutputTextDeltaEvent>(data, JsonOptions)!;
+                        var sb = argumentBuilders.TryGetValue(evt.ItemId, out var existing)
+                            ? existing
+                            : argumentBuilders[evt.ItemId] = new StringBuilder();
+                        sb.Append(evt.Delta);
+                        streamed.ToolArgumentDeltas++;
+                        streamed.ToolArgumentChars += evt.Delta.Length;
+                        // "tool arguments", not "streaming" or "reasoning": scripts/Find-TypoTokenStream.ps1 must not read these into
+                        // the content or reasoning channel.
+                        _streamLogger.LogInformation("{Backend} tool arguments: {Delta}", Backend, evt.Delta);
+                        // Line breaks inside a JSON string arrive escaped; unescape them so repeated lines count as sentences.
+                        if (argumentLoopDetector?.Append(evt.Delta.Replace("\\n", "\n")) is { } argumentLoop)
+                        {
+                            argumentLoopDetector = null;
+                            _logger.LogWarning(
+                                ToolArgumentRepetitionEvent,
+                                "Streamed tool arguments repeat one line {Count} times: \"{Line}\"; the stream is not aborted.",
+                                StreamPhraseLoopDetector.RepeatLimit, argumentLoop);
                         }
                         break;
                     }
@@ -359,6 +399,16 @@ public sealed class LmStudioAgentClient
                                 "{Backend} streaming: tool call {Tool}({Args})", Backend, evt.Item.Name, evt.Item.Arguments);
 
                             functionCallText.Append(evt.Item.Name).Append(evt.Item.Arguments);
+                            // The finished arguments replace this call's deltas. A host whose delta item_id differs from the item's id
+                            // streams one call at a time, so everything pending belongs to this call.
+                            if (argumentBuilders.Count == 0)
+                            {
+                                streamed.ToolArgumentChars += evt.Item.Arguments?.Length ?? 0;
+                            }
+                            else if (evt.Item.Id is null || !argumentBuilders.Remove(evt.Item.Id))
+                            {
+                                argumentBuilders.Clear();
+                            }
                             toolCallCount++;
                             var callKey = evt.Item.Name + "\n" + evt.Item.Arguments;
                             identicalCallStreak = callKey == previousCallKey ? identicalCallStreak + 1 : 1;
@@ -410,7 +460,8 @@ public sealed class LmStudioAgentClient
             var streamedText = string.Concat(
                 reasoningBuilders.Values.Select(sb => sb.ToString())
                     .Concat(messageBuilders.Values.Select(sb => sb.ToString()))
-                    .Append(functionCallText.ToString()));
+                    .Append(functionCallText.ToString())
+                    .Concat(argumentBuilders.Values.Select(sb => sb.ToString())));
             var estimatedTokens = PromptTokenEstimator.EstimateTokens(Model, streamedText);
             var spent = (long)estimatedTokens * 10 >= (long)maxTokens * 9;
             throw new StreamTruncatedException(
@@ -1175,6 +1226,10 @@ public sealed class LmStudioAgentClient
     private sealed class OutputItem
     {
         public string Type { get; set; } = "";
+        public string? Id
+        {
+            get; set;
+        }
         [JsonPropertyName("call_id")]
         public string? CallId
         {
