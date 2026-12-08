@@ -8,6 +8,54 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Ratchet test gaps (punchlist #27) - resolved (2026-12-07)
+
+Ratchet test gaps (2026-12-07) - the literal ratchet misses `.GetString()` checks (the SourceCountBaseline move and header totals are done, 9097702f); effort S
+
+Evidence: 292b852d, 9097702f; LiteralErrorCodeRatchetTests
+
+## Engine rewrite edge cases (punchlist #26) - resolved (2026-12-07)
+
+Engine rewrite edge cases (2026-12-07) - tuple conversion skips expression bodies (OutParamRefactoringEngine.cs:255); code TODO; the AsSpan and invertBoolean parts are done (2345b755, 9f3eae26); effort S
+
+Evidence: 292b852d, 2345b755, 9f3eae26; NewFeaturesTests
+
+## Search folder glob hides test-project hits (punchlist #35) - resolved (2026-12-07)
+
+Search folder glob can still hide test-project hits (2026-12-07) - `GlobNamesTestProject` matches project names, not folder names such as `RoslynSentinel.Tests.Basic/`; effort S
+
+Evidence: 1646e8c7; SearchSolutionTextIncludeTestsTests
+
+## Agent loop stop reason for an incomplete response (punchlist #32) - resolved (2026-12-07)
+
+Agent loop has no stop reason for an incomplete response (2026-11-30) - ModelAgentRunner does not catch ResponseIncompleteException; effort S
+
+Evidence: 11d9509a; RunnerToolHostTests
+
+## Confirmation-code leftovers (punchlist #30) - resolved (2026-12-07)
+
+Confirmation-code leftovers (2026-11-30) - ToolEnums.cs:124-131, ToolOptionAttribute.cs:54, the `ConfirmationRequired` doc in SentinelCallToolResult.cs, dead tests in ApplyDiffSizeGuardTests; effort S
+
+Evidence: a5f424fa; ApplyDiffSizeGuardTests
+
+## MultiDocumentEditResult dead code (punchlist #19) - resolved (2026-12-07)
+
+MultiDocumentEditResult is dead code (2026-12-07) - only ResultStatusTests uses it; effort S
+
+Evidence: a5f424fa; logged in reference_removed_code.md
+
+## Ambiguous top-level candidates say they are top level (punchlist #6) - resolved (2026-12-07)
+
+Ambiguous top-level candidates say they are top level (2026-12-07) - they carry `isTopLevel: true` and `containingNamespace`, omit `containingType`, and the error text says "in namespace X" (`DescribeCandidateLocations`, SymbolNavigationEngine.cs:3635); effort S
+
+Evidence: 0092e0d4; AmbiguousCandidateTopLevelTypeTests, GenericContainerNameTests
+
+## Lost typed facts on Build and TestInstance errors (punchlist #3) - resolved (2026-12-07)
+
+Lost typed facts on Build and TestInstance errors (2026-11-27) - give "project has no file path" its own message (BuildEngine.cs:299) and delete `ToolTargetIneligibleException.SuggestedTool` (ToolException.cs), leaving the two other typed fields with roadmap Phase 4.2; effort S - [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
+
+Evidence: 3bf895ef; BuildEngineTests
+
 ## CallToolFailureHandler apostrophe escaping (punchlist #15) - resolved (2026-12-07)
 
 CallToolFailureHandler escapes apostrophes unlike other refusals (2026-12-07) - serialize with WireSerializerOptions (code TODO in CallToolFailureHandler.ToFailureResult); regenerates the wire goldens A.Thrown.GoldenThrow and A.Thrown.RenderFactProbe, so do it after plan_result_envelope_status_rules releases them (raw exception text is sanitised, a45ee9dd); effort S
