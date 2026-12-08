@@ -322,6 +322,11 @@
     Each listed step is one Model_CompletesShippingKindStep test case. ImplementationScenario: the scenario's step numbers
     (most scenarios have one step); needs -Scenario.
 
+.PARAMETER IgnoreQueue
+    Run even though the eval queue (roslynsentinel-evalqueue.ps1) is using this machine. Without it the script refuses
+    at start, and stops before the next test or repeat once a queue worker takes the machine. The queue's own runs are
+    exempt.
+
 .EXAMPLE
     .\roslynsentinel-modeleval.ps1 -HostAddress 112 -Test SizeThreshold -Size 60
     Sweep size=60 against the .112 GTX 1080 host.
@@ -418,7 +423,9 @@ param(
     [double]$ReasoningPressure = 0,
 
     [ValidateRange(1, 6)]
-    [int[]]$Step
+    [int[]]$Step,
+
+    [switch]$IgnoreQueue
 )
 
 $ErrorActionPreference = 'Stop'
@@ -453,6 +460,12 @@ if (-not $hostEntry.Known) {
     $knownAliases = (@($evalTable | ForEach-Object { $_.Alias })) -join ', '
     $knownMachines = (@($evalTable | ForEach-Object { $_.Machine } | Sort-Object -Unique)) -join ', '
     Write-Warning "'$HostAddress' is not an alias or machine key in scripts/eval-hosts.json - using it verbatim as the base URL and deriving artifacts suffix '$suffix'. Known aliases: $knownAliases. Known machine keys: $knownMachines."
+}
+
+# Checked again before every test and repeat below: the queue can take the host while a long sweep is running.
+. (Join-Path $PSScriptRoot 'roslynsentinel-queueguard.ps1')
+if (@($Test | Where-Object { $_ -ne 'ScoreTranscript' }).Count -gt 0) {
+    Assert-EvalHostNotQueued -Machine $hostEntry.Machine -IgnoreQueue:$IgnoreQueue
 }
 
 $testNames = @{
@@ -839,6 +852,10 @@ function Copy-NewRunDirectories {
 
 $exitCode = 0
 for ($i = 1; $i -le $Repeats; $i++) {
+    # ScoreTranscript calls no model.
+    if ($currentTest -ne 'ScoreTranscript') {
+        Assert-EvalHostNotQueued -Machine $hostEntry.Machine -IgnoreQueue:$IgnoreQueue
+    }
     if ($Repeats -gt 1) {
         Write-Host "--- Run $i of $Repeats ---" -ForegroundColor DarkCyan
     }
