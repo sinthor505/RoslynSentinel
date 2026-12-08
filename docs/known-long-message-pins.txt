@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 3680
+# Total: 3675
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -49,7 +49,7 @@ BatteryTwelveTests.cs | 2
 BatteryTwentyEightTests.cs | 2
 BatteryTwentyFiveTests.cs | 2
 BatteryTwentySixTests.cs | 7
-BatteryTwentyTests.cs | 47
+BatteryTwentyTests.cs | 44
 BatteryTwentyThreeTests.cs | 18
 BatteryTwentyTwoTests.cs | 25
 BugFixTests.cs | 97
@@ -98,7 +98,6 @@ CopyAndObsoleteMigrationTests.cs | 4
 CreateFileDeleteFileTests.cs | 8
 CreateProjectOwnWritesTests.cs | 4
 CrossProcessWriteLockChokepointTests.cs | 2
-DeclarationModifierTests.cs | 1
 DeclarationToolTests.cs | 16
 DeleteFileMissTests.cs | 15
 DelimitedListParserTests.cs | 1
@@ -202,8 +201,10 @@ LineBlockAlignerTests.cs | 2
 LmStudioAgentClientIncompleteResponseTests.cs | 1
 LmStudioAgentClientInputItemsTests.cs | 1
 LmStudioAgentClientSettingsTests.cs | 6
+LoadSolutionForceReloadRestoreIntegrationTests.cs | 1
+LoadSolutionForceReloadRestoreTests.cs | 16
 LoadSolutionPathSanitizationTests.cs | 2
-LoadSolutionWaitTests.cs | 2
+LoadSolutionWaitTests.cs | 4
 LocalFunctionCandidateTests.cs | 7
 LocateScenariosTests.cs | 1
 LocateSymbolNotFoundCandidateTests.cs | 26
@@ -212,15 +213,14 @@ MappingEngineTests.cs | 4
 MassiveRefactoringTests.cs | 1
 McpToolsetControlTests.cs | 1
 MemberAddManyGuardTests.cs | 13
-MemberAddManyTests.cs | 11
-MemberAddReplaceViewTests.cs | 1
+MemberAddManyTests.cs | 3
 MemberAddResultSizeTests.cs | 2
 MemberBatchErrorWordingTests.cs | 2
 MemberExtractionWarningTests.cs | 2
 MemberInsertAnchorTests.cs | 27
 MemberLocalFunctionRemoveTests.cs | 4
 MemberLocalFunctionReplaceTests.cs | 2
-MemberLocalFunctionViewTests.cs | 4
+MemberLocalFunctionViewTests.cs | 2
 MemberNotFoundDetailTests.cs | 27
 MemberNotFoundEvidenceTests.cs | 4
 MemberOutcomeFollowsCauseTests.cs | 3
@@ -230,9 +230,9 @@ MemberRefactoringMissMethodTypeTests.cs | 13
 MemberRefactoringMissMoveTests.cs | 8
 MemberRefactoringMissTargetTests.cs | 14
 MemberRefactoringTests.cs | 83
-MemberRemoveTests.cs | 21
+MemberRemoveTests.cs | 18
 MemberReplaceMultiDeclarationTests.cs | 20
-MemberSingleDeclarationTests.cs | 11
+MemberSingleDeclarationTests.cs | 9
 MemberSplitDeclarationsTests.cs | 9
 MethodSignatureCallSiteTests.cs | 3
 ModernizationTests.cs | 7
@@ -301,7 +301,7 @@ ReadFileTests.cs | 30
 RealProjectPatternTests.cs | 8
 ReasoningReplayPolicyTests.cs | 2
 RefactoringTests.cs | 8
-RefactoringToolHelpersTests.cs | 12
+RefactoringToolHelpersTests.cs | 10
 ReferenceRoleClassifierTests.cs | 11
 RegressionTests.cs | 6
 RejectedSnippetEditTests.cs | 19
@@ -431,7 +431,7 @@ UndoLastOnlyGuardTests.cs | 2
 UnrecoverableBreakerTests.cs | 4
 UnrelatedCodeEquivalenceAssertTests.cs | 1
 UntouchedFileErrorNoteTests.cs | 6
-UsingDocsTypedMemberTests.cs | 9
+UsingDocsTypedMemberTests.cs | 7
 VariantSampleRowTests.cs | 2
 WideningReportCheckTests.cs | 3
 WirePathRewriterTests.cs | 2

@@ -192,6 +192,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; set;
     }
 
+    // Stands in for the items the real write chokepoint adds to a successful apply; null adds none.
+    public List<OtherDataItem>? ApplyOtherData { get; set; }
+
     /// <summary>The rollbackOnPartialFailure argument of the last ApplyProposedChangesAsync call; null before any call.</summary>
     public bool? LastRollbackOnPartialFailure
     {
@@ -349,7 +352,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
         CurrentSolution = solution;
         Interlocked.Increment(ref _workspaceVersion);
-        return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages);
+        return new ApplyChangesResult(IsError: false, SucceededFiles: succeeded, FailedFiles: [], Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages) with { OtherData = ApplyOtherData };
     }
     public BatchResultSummary? CheckBreaker() => _mutationBreaker.CheckBreaker();
     // Under limit unless a test sets EnforceRateLimits; then the real ToolCallRateLimiter decides.

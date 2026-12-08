@@ -1044,7 +1044,7 @@ public class WorkspaceProjectManagementService
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = deleteSummary with { OtherData = OtherDataItem.Merge(deleteSummary.OtherData, deleteNotes.Select(note => new OtherDataItem(OtherDataItem.Sources.DeleteUnusedSymbol, note, FindingSeverity.Caution)).ToList()) }
+                SuccessData = deleteSummary with { OtherData = OtherDataItem.Merge(deleteSummary.OtherData, deleteNotes.Select(note => new OtherDataItem(OtherDataItem.Sources.DeleteUnusedSymbol, note!, FindingSeverity.Caution)).ToList()) }
             };
         }
 

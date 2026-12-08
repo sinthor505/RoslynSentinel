@@ -1,7 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
@@ -74,21 +71,15 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
     public async Task Items_Merge()
     {
-        // One successful write whose payload holds both the write chokepoint item (the mixed-EOL target is converted
-        // under EolModeOverride) and the tool's own item (the auto oldSignature wrapper note for the method-group caller).
-        const string saverSource = "public class Saver\r\n{\r\n    public int Save(int id, string name) => id;\n}\r\n";
-        const string callerSource = "public class Caller\r\n{\r\n    public void Run(Saver s) { System.Func<int, string, int> f = s.Save; }\r\n}\r\n";
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        workspaceManager.EolModeOverride = EolMode.Crlf;
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        await fixture.AddFileToSolution(workspaceManager, "ContosoOrders.Core/Saver.cs", saverSource, reloadSolution: false);
-        await fixture.AddFileToSolution(workspaceManager, "ContosoOrders.Core/Caller.cs", callerSource, reloadSolution: false);
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspaceManager);
+        // One successful write whose payload holds both the write chokepoint item (ApplyOtherData stands in for it)
+        // and the tool's own item (the auto oldSignature wrapper note for the method-group caller).
+        const string saverSource = "public class Saver { public int Save(int id, string name) => id; }";
+        const string callerSource = "public class Caller\r\n{\r\n    public void Run(Saver s) { System.Func<int, string, int> f = s.Save; }\r\n}";
+        using var workspace = InMemoryWorkspace.Create(("Saver.cs", saverSource), ("Caller.cs", callerSource));
+        workspace.Manager.ApplyOtherData = [new OtherDataItem("WriteChokepoint", "chokepoint item")];
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var parameters = new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) };
-        var result = await tools.ChangeSignatureTool(reason: "test message", Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Saver.cs"), "Save", parameters, dryRun: false);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Saver.cs"), "Save", parameters, dryRun: false);
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var sources = ((AppliedChangeSummary)result.SuccessData!).OtherData!.Select(item => item.Source).ToList();

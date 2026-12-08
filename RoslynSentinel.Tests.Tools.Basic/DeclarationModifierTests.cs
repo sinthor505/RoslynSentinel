@@ -1,9 +1,4 @@
-using System.Text;
-
-using Microsoft.Extensions.Logging.Abstractions;
-
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
@@ -125,19 +120,11 @@ public sealed class DeclarationModifierTests
     [Category("RefactoringStructuralTools")]
     public async Task ChokepointAndOwnItems_BothKept()
     {
-        // A mixed-EOL file on disk: the EOL pre-pass records a WriteChokepoint item and EolMode.Crlf converts the write,
-        // while the Member replace with a mismatched contextSnippet adds its own Member item in the same result.
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        workspaceManager.EolModeOverride = EolMode.Crlf;
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-
-        var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
-        File.WriteAllText(targetFile, "namespace TestProj;\r\npublic class Order\n{\r\n    public string GetStatus() => \"Pending\";\r\n}\r\n", new UTF8Encoding(false));
-        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-
-        var tools = BuildStructuralTools(workspaceManager);
-        var result = await tools.MemberTool(reason: "test message", targetFile, MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+        // ApplyOtherData stands in for the write chokepoint item; the Member replace with a mismatched contextSnippet adds its own Member item in the same result.
+        using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
+        workspace.Manager.ApplyOtherData = [new OtherDataItem("WriteChokepoint", "chokepoint item")];
+        var tools = BuildStructuralTools(workspace.Manager);
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var sources = ((AppliedChangeSummary)result.SuccessData!).OtherData?.Select(item => item.Source).ToList() ?? [];
         Assert.That(sources, Does.Contain("WriteChokepoint"));
