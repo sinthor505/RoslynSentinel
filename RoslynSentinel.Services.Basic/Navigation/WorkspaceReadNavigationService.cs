@@ -1642,7 +1642,6 @@ public class WorkspaceReadNavigationService
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                HasMoreData = hasMore,
                 SuccessData = new OperationDetailResult
                 {
                     ChangeId = changeId,
@@ -1804,7 +1803,7 @@ public class WorkspaceReadNavigationService
     // and limit count sequence units (list records interleaved, or lines), the page is built by SequencePager.BuildPage from the
     // stored full envelope, and path is ignored (with a note). The response is one EnvelopePageResult - the page cursor
     // (offset/returned/total/nextOffset/hasMoreData) plus the page in the full envelope shape - and the envelope level keeps no
-    // cursor of its own beyond the non-optional hasMoreData flag. BuildPage gets the budget the marshaller uses (LargeResultHelper.DefaultBudgetChars
+    // cursor of its own beyond the hasMoreData flag (omitted when false). BuildPage gets the budget the marshaller uses (LargeResultHelper.DefaultBudgetChars
     // minus LargeResultHelper.PageSafetyMarginChars, a small digits margin; no echo reserve, as echo and stamps are added on top) for the WHOLE response: the wrapper around the page is measured and the
     // page budget reduced by the excess, so the marshaller finds the response within budget and neither re-pages it nor gives it
     // a new resultId. No ResultPager.Fit refit: the page is already built to the budget.

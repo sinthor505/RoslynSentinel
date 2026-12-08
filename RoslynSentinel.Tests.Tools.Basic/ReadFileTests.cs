@@ -250,7 +250,9 @@ public class ReadFileTests
         Assert.That(endLine, Is.EqualTo(800));
         Assert.That(source.Count(c => c == '\n'), Is.EqualTo(800));
         Assert.That(result.StatusMessage, Is.Null);
-        Assert.That(result.HasMoreData, Is.True, "lines 801-821 of the file remain past the requested range");
+        // Only delivery sets the envelope flag; a ranged read reports what remains through endLine and totalLines.
+        Assert.That(result.HasMoreData, Is.False);
+        Assert.That(endLine, Is.LessThan((int)GetProp(data, "totalLines")!));
     }
 
     [Test]

@@ -482,8 +482,8 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     public IReadOnlyList<IEngineHint> Facts =>
         (SuccessData as IHasFacts)?.Facts is { Count: > 0 } successFacts ? successFacts : (ErrorData as IHasFacts)?.Facts ?? [];
 
-    // TODO: Non-nullable, so hasMoreData:false is serialized on every response; omit-when-default is a wire-shape change, see TODO.md.
-    /// <summary>True when there are additional pages beyond the current offset+limit window.</summary>
+    /// <summary>True when there are additional pages beyond the current offset+limit window. Omitted from JSON when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool HasMoreData
     {
         get; init;
