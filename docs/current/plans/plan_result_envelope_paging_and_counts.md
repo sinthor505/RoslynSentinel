@@ -1,6 +1,6 @@
 # Plan: paging and count fields leave the services (result envelope step 6, plan 1 of 2)
 
-**Status:** IN PROGRESS 2026-12-08. Step 0 (baseline) running.
+**Status:** IN PROGRESS 2026-12-08. Step 0 done (0 failures at `b9764eeb`).
 
 ## Problem
 
@@ -141,6 +141,7 @@ Edit counts are estimates from the anchors.
 - Done when: the result is written into this plan; any failure is reported before Step 1.
 - Defaults: a pre-existing failure unrelated to these files is logged to `docs/current/INBOX.md`, not fixed here.
 - Effort: S
+- Done: 2026-12-08, full suite at `b9764eeb` (`Invoke-WorktreeTests.ps1 -Suite full`, 1158 s): 0 failures.
 
 ### Step 1 - zero-hit gate reads the payload
 - Files: WRNS, `RoslynSentinel.Tests.Tools.Basic/ZeroHitSearchHintToolTests.cs`
