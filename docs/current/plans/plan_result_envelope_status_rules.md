@@ -1,6 +1,6 @@
 # Plan: one `isError` rule across tool families (result envelope step 5)
 
-**Status:** IN PROGRESS 2026-12-07. Steps 1-6 done (467d59a5..3d38bbbf, full run 0 failures); all 24 design questions settled.
+**Status:** IN PROGRESS 2026-12-07. Steps 1-9 done (467d59a5..6685ba85); all 24 design questions settled.
 
 ## Problem
 
@@ -280,6 +280,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Done when: the two tests pass and fail when a violating type is added (checked once, then removed).
 - Defaults: the allowlists are written from what the sweep finds at this step.
 - Effort: S
+- Done: 6685ba85 (the `ResultError` allowlist also holds `ApplyOutcome.Error`, an internal carrier)
 
 ### Step 8 - Payload copies of envelope keys
 - Files: `Common/ApplyChangesResult.cs:34-52`; `Common/BuildModel/DiagnosticReport.cs:6-9`;
@@ -292,6 +293,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
 - Done when: `Build` 0 errors; `ResultStatusTests` passes.
 - Defaults: `workspaceVersion` copies stay (step 6 of the proposal).
 - Effort: S
+- Done: fd4eb2a5, 3f266723, f6dde0db (also changed the `A.ReplaceSnippet.success` wire golden)
 
 ### Step 9 - ToolOptionsResult without an error slot
 - Files: `Common/SentinelCallToolResult.cs:617-638`; `Tools.Advanced/QualityTools.cs:55-304`; `ScanTools.cs:1163`;
@@ -311,6 +313,7 @@ Run mode: Batched - about a dozen commits, several `implementer-senior` jobs, on
   diff and commits it with the step. If a schema budget test fails, raise the budget to the measured value and say so in
   the commit.
 - Effort: M
+- Done: 7766fc9c
 
 ### Step 10 - Report attribute-batch edits with no effect
 - Files: `Common/AppliedChangeSummary.cs:19-33`; `Common/ToolException.cs:346-347` (doc comment);
