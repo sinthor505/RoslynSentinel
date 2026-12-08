@@ -8,6 +8,30 @@ Only the newest month (2026-11) is kept here. Older entries are archived unchang
 [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Typed signal for the removed backing field - resolved (2026-12-07)
+
+Typed signals instead of message text (2026-12-07) - RefactoringSignatureService.cs:568, :582 matches `fieldRemoved='True'`; `Finding` has no path field; effort S
+
+Evidence: 99fffe68, 22be709f (DocumentEditResult.BackingFieldRemoved); MemberRefactoringTests passed. No path field added to Finding: owner decision 2026-12-07, left to envelope step 6
+
+## McpServerStatus wire size test depends on build state - resolved (2026-12-07)
+
+McpServerStatusWireSizeTests depends on build state (2026-12-03) - fails when a newer bin/ adds the ~6,400-char `binaryStaleness` block (46,381 > 40,960), passes in a clean worktree; effort S
+
+Evidence: 9f741e92 (stale lists capped at 5; test measures without the staleness block); McpServerStatusWireSizeTests passed
+
+## ChildProcessCapture output truncation - resolved (2026-12-07)
+
+ChildProcessCapture may truncate output under load (2026-12-04) - read the pipes on dedicated threads as `Git/GitProcess.cs` does and keep the partial text when a pipe stays held; done when ChildProcessCaptureTests pass and a starved-pool test receives every line; effort M
+
+Evidence: e4c6083a; ChildProcessCaptureTests incl. RunAsync_ThreadPoolOccupied_StillDrainsEveryLine passed at 9f741e92
+
+## One callability rule - resolved (2026-12-07)
+
+One callability rule (2026-11-29) - route WriteToolAdviceHelper advice through `ActiveToolSurface.IsCallable` and delete `ToolToDeclaringClass`, without gating McpServerStatus on it (the failure-handler half is dropped); effort M - [plan](plans/closed/plan_tool_surface_controller_stage_e.md)
+
+Evidence: bd072ef7; WriteToolAdviceHelperTests, ClaudeLeanModeTests, ReplaceSnippetSizeGuardTests passed at 43af1123
+
 ## ResultPager.Fit cut marked incomplete - resolved (2026-12-07)
 
 ResultPager.Fit cut still reports the response complete (2026-12-07) - `isComplete=true` and the pre-cut line range survive the cut (code TODO at ToolResultMarshaller.cs:334); effort S
