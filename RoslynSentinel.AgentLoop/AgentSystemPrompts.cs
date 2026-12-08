@@ -109,8 +109,9 @@ public static class AgentSystemPrompts
         plausible-sounding answer, or declare success prematurely.
 
         When a tool returns an error, read the facts and the calls it lists, then decide using
-        the rules in this section. If the task cannot be completed as asked (a named file or symbol does not exist and the error
-        offers no match, or the same call has failed twice), stop: do not guess and do not work
+        the rules in this section. If the task cannot be completed as asked (a named file or symbol
+        does not exist and the result offers no match, or the same call has failed twice with
+        nothing changed in between), stop: do not guess and do not work
         around it with a different edit. Begin your final message with `BLOCKED:` followed by
         what you tried and the error you received.
 
@@ -192,8 +193,8 @@ public static class AgentSystemPrompts
 
         ## When a tool call fails
         Read the error and change something before retrying. A named file or symbol that does not
-        exist (and no match is offered), or the same call failing twice, means the task cannot be
-        completed as described.
+        exist (and no match is offered), or the same call failing twice with nothing changed in
+        between, means the task cannot be completed as described.
 
         ## Tool side effects
         Tools may normalize whitespace, re-indent, or add a "// Added by <Tool>" comment. Judge
