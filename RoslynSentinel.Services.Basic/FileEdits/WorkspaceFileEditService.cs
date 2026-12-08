@@ -1151,64 +1151,8 @@ public class WorkspaceFileEditService
         return exceeded;
     }
 
-    // 10-chain batch E run R2 (2026-11-10): a whole-file oldContent with empty newContent emptied an interface file and no tool could recover it.
-    /// <summary>
-    // TODO: ReplaceSnippet silently applies an edit that strips only the file-scoped namespace line (its types move to the global namespace); flag it like this check does
-    // TODO: pre-check whether an edit's new text declares a type that already exists in another file, ahead of compile validation
-    /// Refuses an edit that leaves a .cs file with no type declaration when it had one before (empty, whitespace or only
-    /// usings/namespace/comments). Returns the refusal message, or null when the edit may proceed.
-    /// </summary>
-    private string? DescribeNoTypeLeft(string path, string before, string after, bool batch, string toolName = "ReplaceSnippet")
-    {
-        static bool HasTypeContent(string text) =>
-            Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().Any(node =>
-                node is Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax
-                    or Microsoft.CodeAnalysis.CSharp.Syntax.DelegateDeclarationSyntax
-                    or Microsoft.CodeAnalysis.CSharp.Syntax.GlobalStatementSyntax);
-
-        if (!path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || !HasTypeContent(before) || HasTypeContent(after))
-        {
-            return null;
-        }
-
-        // Top-level declared type names in source order; nested types are skipped (their parent is a type declaration).
-        static List<string> TopLevelTypeNames(string text) =>
-            Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes()
-                .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax>()
-                .Where(type => type.Parent is not Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax)
-                .Select(type => type.Identifier.Text)
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
-
-        bool Callable(string tool) => _activeToolSurface is null || _activeToolSurface.IsCallable(tool);
-        var names = TopLevelTypeNames(before);
-        var steps = new List<string>();
-        var including = names.Count == 1 ? "that type" : "those types";
-        if (Callable("DeleteFile")) steps.Add($"To delete the file (this removes the whole file including {including}), use {ToolCallHint.Call("DeleteFile")}.");
-        // memberName is optional in Member's schema, so Call adds no placeholder for it: name it explicitly (eval run
-        // 20261111-061005-246 followed this hint without memberName twice).
-        if (Callable("Member"))
-        {
-            foreach (var name in names)
-            {
-                steps.Add($"To remove {name} only, use {ToolCallHint.Call("Member", ("operation", "remove"), ("memberName", name))}.");
-            }
-        }
-        if (Callable("WriteFile")) steps.Add($"To replace the whole file, use {ToolCallHint.Call("WriteFile", ("operation", "ReplaceFile"))}.");
-
-        var prefix = batch ? $"{toolName} batch: " : $"{toolName}: ";
-        var suffix = batch ? "; nothing in the batch was written" : "";
-        var fact = names.Count == 0
-            ? string.Empty
-            : names.Count == 1
-                ? $" This file declares {names[0]}; the replaced text contains it."
-                : $" This file declares {string.Join(", ", names)}; the replaced text contains all of them.";
-        var message = $"{prefix}this edit would leave '{path}' with no type declaration (the result is empty or only usings/comments) - not applied{suffix}.{fact}";
-        return steps.Count == 0 ? message : message + " " + string.Join(" ", steps);
-    }
-
     // 10-chain batch E run R2 (2026-11-10): refusals must name the file without an absolute path; an in-memory file has no Relative, so fall back to its file name (keeps the .cs extension for the guard).
-    private static string DisplayPath(FilePathWrapper filePath) =>
+    internal static string DisplayPath(FilePathWrapper filePath) =>
         string.IsNullOrEmpty(filePath.Relative) ? Path.GetFileName(filePath.Absolute) : filePath.Relative;
 
     // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
@@ -1602,7 +1546,7 @@ public class WorkspaceFileEditService
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, string compileRejectionHeadline,
         IEnumerable<string?> summaryPrefixNotes, bool validateOnApply, bool returnDiff,
         bool enableNearMissCorrection, bool enableRenameLift, IReadOnlyList<(string Path, string? OldContent, string NewContent, string? InsertedText)>? editMemory,
-        CancellationToken cancellationToken, IReadOnlyList<BatchItemSpan>? batchItemSpans = null)
+        CancellationToken cancellationToken, IReadOnlyList<BatchItemSpan>? batchItemSpans = null, IReadOnlyList<Finding>? extraFindings = null)
     {
         var snippetChanges = initialChanges;
         var liftSpans = editedSpans;
@@ -1697,7 +1641,7 @@ public class WorkspaceFileEditService
             IsError = false,
             SuccessData = new ReplaceSnippetResult(strippedResult, null, diffContent, blobWrite.Written ? changeId : null),
             Hints = liftHints,
-            Findings = nearMissFindings is null ? WithLiftFinding(result.Findings, liftVerdicts) : WithLiftFinding(result.Findings, liftVerdicts).Concat(nearMissFindings).ToList()
+            Findings = [.. WithLiftFinding(result.Findings, liftVerdicts), .. nearMissFindings ?? [], .. result.IsError ? [] : extraFindings ?? []]
         };
     }
 
@@ -1936,7 +1880,7 @@ public class WorkspaceFileEditService
                     var targetPath = document?.FilePath ?? filePathResolved;
                     var targetEol = _workspaceManager.ResolveEol((string)targetPath, oldText.ToString());
                     var normalizedContent = EolUtilities.NormalizeEol(newFileContent, targetEol);
-                    var noTypeLeft = DescribeNoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false);
+                    var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false, "ReplaceSnippet", _activeToolSurface);
                     if (noTypeLeft is not null)
                     {
                         return new SentinelCallToolResult<ReplaceSnippetResult>()
@@ -1945,6 +1889,7 @@ public class WorkspaceFileEditService
                             ErrorData = new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft)
                         };
                     }
+                    IReadOnlyList<Finding> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
                     var snippetChanges = new DocumentChangeSet
                     {
@@ -1965,7 +1910,8 @@ public class WorkspaceFileEditService
                         return !validationResult.IsError ? new SentinelCallToolResult<ReplaceSnippetResult>()
                         {
                             IsError = false,
-                            SuccessData = new ReplaceSnippetResult(null, validationResult, null)
+                            SuccessData = new ReplaceSnippetResult(null, validationResult, null),
+                            Findings = namespaceFindings
                         }
                         : new SentinelCallToolResult<ReplaceSnippetResult>()
                         {
@@ -1983,7 +1929,7 @@ public class WorkspaceFileEditService
                         StandardCompileRejectionHeadline("ReplaceSnippet", "take the next oldContent from the file as it is now, not from the rejected newContent. "),
                         [selectorNote, indentNote], validateOnApply, returnDiff,
                         enableNearMissCorrection: true, enableRenameLift: true,
-                        [((string)targetPath, oldContent, newContent!, reindent.InsertedTexts[0])], cancellationToken);
+                        [((string)targetPath, oldContent, newContent!, reindent.InsertedTexts[0])], cancellationToken, extraFindings: namespaceFindings);
                 }
                 catch (Exception ex)
                 {
@@ -2180,11 +2126,12 @@ public class WorkspaceFileEditService
                 : await NewContentIndenter.ReindentAsync(document, spliceEdits, cancellationToken);
             var newFileContent = reindent.Text;
             var oldTextString = oldText.ToString();
-            var noTypeLeft = DescribeNoTypeLeft(DisplayPath(filePathResolved), oldTextString, newFileContent, batch: false, toolName: "ReplaceRange");
+            var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldTextString, newFileContent, batch: false, "ReplaceRange", _activeToolSurface);
             if (noTypeLeft is not null)
             {
                 return Refuse(ToolErrorCode.TargetIneligible, noTypeLeft);
             }
+            IReadOnlyList<Finding> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldTextString, newFileContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
             var rangeChanges = new DocumentChangeSet
             {
@@ -2213,7 +2160,7 @@ public class WorkspaceFileEditService
                 "ReplaceRange", "replace_range", (string)targetPath, rangeChanges, editedSpans,
                 StandardCompileRejectionHeadline("ReplaceRange", $"the anchors still match the file as it is now ({resolvedRangeNote}); fix newContent and send it again. "),
                 [rangeNote, lastResolvedNote, indentNote], validateOnApply: true, returnDiff: false,
-                enableNearMissCorrection: false, enableRenameLift: false, editMemory: null, cancellationToken);
+                enableNearMissCorrection: false, enableRenameLift: false, editMemory: null, cancellationToken, extraFindings: namespaceFindings);
         }
         catch (Exception ex)
         {
@@ -2423,6 +2370,7 @@ public class WorkspaceFileEditService
         var liftSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>();
         // Per file, each item's span in the NEW text, to name the batchEdits item a compile error falls in.
         var batchItemSpans = new List<BatchItemSpan>();
+        var namespaceFindings = new List<Finding>();
         var newContentsByFile = new Dictionary<string, List<(string? OldContent, string NewContent)>>(StringComparer.OrdinalIgnoreCase);
         foreach (var fileGroup in editsByFile)
         {
@@ -2543,7 +2491,7 @@ public class WorkspaceFileEditService
 
             var targetEol = _workspaceManager.ResolveEol((string)canonicalPath, originalString);
             var normalizedSpliced = EolUtilities.NormalizeEol(spliced, targetEol);
-            var noTypeLeft = DescribeNoTypeLeft(DisplayPath(filePathResolved), originalString, normalizedSpliced, batch: true);
+            var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), originalString, normalizedSpliced, batch: true, "ReplaceSnippet", _activeToolSurface);
             if (noTypeLeft is not null)
             {
                 return new SentinelCallToolResult<ReplaceSnippetResult>()
@@ -2552,6 +2500,8 @@ public class WorkspaceFileEditService
                     ErrorData = new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft)
                 };
             }
+            if (TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), originalString, normalizedSpliced) is { } movedToGlobal)
+                namespaceFindings.Add(movedToGlobal);
             finalContents[canonicalPath] = normalizedSpliced;
             liftSpans[canonicalPath] = resolved.Select((r, i) => new TextChange(new TextSpan(r.match.Start, r.match.Length), reindent.InsertedTexts[i])).ToList();
             batchItemSpans.AddRange(BatchItemSpansInNewText(
@@ -2583,7 +2533,7 @@ public class WorkspaceFileEditService
             // validate returns here, before the apply summary, so no selector note is reported on this path.
             var validationResult = await _validationEngine.ValidateChangesAsync(finalContents, cancellationToken: cancellationToken);
             return !validationResult.IsError
-                ? new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = false, SuccessData = new ReplaceSnippetResult(null, validationResult, null) }
+                ? new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = false, SuccessData = new ReplaceSnippetResult(null, validationResult, null), Findings = namespaceFindings }
                 : new SentinelCallToolResult<ReplaceSnippetResult>()
                 {
                     IsError = true,
@@ -2604,7 +2554,7 @@ public class WorkspaceFileEditService
                 "ReplaceSnippet", "replace_snippet_batch", newContentsByFile.Keys.First(), finalContents, liftSpans,
                 "ReplaceSnippet batch: every edit matched, but the resulting code introduces new compiler errors, so nothing was changed; every file is exactly as you last read it. ",
                 selectorNotes, validateOnApply, returnDiff,
-                enableNearMissCorrection: true, enableRenameLift: true, batchEditKeys, cancellationToken, batchItemSpans);
+                enableNearMissCorrection: true, enableRenameLift: true, batchEditKeys, cancellationToken, batchItemSpans, namespaceFindings);
         }
         catch (Exception ex)
         {

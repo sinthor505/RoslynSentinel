@@ -1108,6 +1108,40 @@ public class WholeFileWriteService
         return merged.Distinct().ToList();
     }
 
+    // The diff writers' checks on the file's text before and after the hunks (see TypeDeclarationEditGuard).
+    private (SentinelCallToolResult<object>? Refusal, IReadOnlyList<Finding> Warnings) CheckDiffTypeDeclarations(string toolName, FilePathWrapper filePath, string before, string after)
+    {
+        var path = WorkspaceFileEditService.DisplayPath(filePath);
+        var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(path, before, after, batch: false, toolName, _activeToolSurface);
+        if (noTypeLeft is not null)
+        {
+            return (new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft) }, []);
+        }
+
+        return (null, TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(path, before, after) is { } movedToGlobal ? [movedToGlobal] : []);
+    }
+
+    // action=validate: ValidateDiffAsync returns diagnostics only, so the hunks are applied in memory here to run the checks apply runs.
+    // A missing document or a diff that does not apply is left to ValidateDiffAsync to report.
+    private async Task<(SentinelCallToolResult<object>? Refusal, IReadOnlyList<Finding> Warnings)> CheckDiffTypeDeclarationsAsync(string toolName, FilePathWrapper filePath, string unifiedDiff, CancellationToken cancellationToken)
+    {
+        var lookup = await _workspaceManager.GetDocumentAsync(filePath, ReadSource.Committed, cancellationToken);
+        if (!lookup.TryGetDocument(out var document))
+        {
+            return (null, []);
+        }
+
+        var oldText = await document.GetTextAsync(cancellationToken: cancellationToken);
+        try
+        {
+            return CheckDiffTypeDeclarations(toolName, filePath, oldText.ToString(), _diffEngine.ApplyDiff(oldText, unifiedDiff, out _).ToString());
+        }
+        catch (DiffApplyException)
+        {
+            return (null, []);
+        }
+    }
+
     /// <summary>
     /// A files-format apply where any file would lose more than this fraction of its line count
     /// (see <see cref="PercentLinesRemoved"/>), or of its active C# code lines (see
@@ -1360,7 +1394,9 @@ public class WholeFileWriteService
                         {
                             [targetPath] = newContent
                         };
-                        // TODO: no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
+                        var (typeRefusal, namespaceFindings) = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
+                        if (typeRefusal is not null)
+                            return typeRefusal;
                         var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                         if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
@@ -1389,7 +1425,7 @@ public class WholeFileWriteService
                         {
                             IsError = false,
                             SuccessData = diffResponseData,
-                            Findings = nearMissFindings is null ? MergeDiffApplyFindings(result.Findings, diffReport) : MergeDiffApplyFindings(result.Findings, diffReport).Concat(nearMissFindings).ToList()
+                            Findings = [.. MergeDiffApplyFindings(result.Findings, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]
                         };
                     }
                     catch (Exception ex)
@@ -1405,11 +1441,15 @@ public class WholeFileWriteService
 
                 if (action == ProposedChangeAction.validate)
                 {
+                    var (typeRefusal, namespaceFindings) = await CheckDiffTypeDeclarationsAsync("ApplyDiff", filePathResolved, unifiedDiff, cancellationToken);
+                    if (typeRefusal is not null)
+                        return typeRefusal;
                     var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
                     return !validationResult.IsError ? new SentinelCallToolResult<object>()
                     {
                         IsError = false,
-                        SuccessData = validationResult
+                        SuccessData = validationResult,
+                        Findings = namespaceFindings
                     }
 
                     : new SentinelCallToolResult<object>()
@@ -1502,7 +1542,9 @@ public class WholeFileWriteService
                     {
                         [targetPath] = newContent
                     };
-                    // TODO: no shrink/no-type-left guard here (ApplyDiff files format has LargeShrinkRejectionThreshold; ReplaceSnippet has the no-type-left guard)
+                    var (typeRefusal, namespaceFindings) = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
+                    if (typeRefusal is not null)
+                        return typeRefusal;
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
@@ -1531,7 +1573,7 @@ public class WholeFileWriteService
                     {
                         IsError = false,
                         SuccessData = diffResponseData,
-                        Findings = nearMissFindings is null ? MergeDiffApplyFindings(result.Findings, diffReport) : MergeDiffApplyFindings(result.Findings, diffReport).Concat(nearMissFindings).ToList(),
+                        Findings = [.. MergeDiffApplyFindings(result.Findings, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings],
                     };
                 }
                 catch (Exception ex)
@@ -1547,11 +1589,15 @@ public class WholeFileWriteService
 
             if (action == ProposedChangeAction.validate)
             {
+                var (typeRefusal, namespaceFindings) = await CheckDiffTypeDeclarationsAsync("ApplyUnifiedDiff", filePathResolved, unifiedDiff, cancellationToken);
+                if (typeRefusal is not null)
+                    return typeRefusal;
                 var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
                 return !validationResult.IsError ? new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = validationResult
+                    SuccessData = validationResult,
+                    Findings = namespaceFindings
                 }
 
                 : new SentinelCallToolResult<object>()

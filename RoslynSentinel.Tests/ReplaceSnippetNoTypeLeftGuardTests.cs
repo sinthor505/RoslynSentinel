@@ -199,6 +199,151 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         }
     }
 
+    // Removes every line of IOrderPricingCalculator's declaration; the namespace line stays.
+    private const string RemoveInterfaceDiff = "@@ -3,4 +3,0 @@\n-public interface IOrderPricingCalculator\n-{\n-    decimal CalcDisc(decimal a);\n-}\n";
+
+    private const string RemoveNamespaceDiff = "@@ -1,1 +1,0 @@\n-namespace ContosoOrders.Core;\n";
+
+    private const string NamespaceLine = "namespace ContosoOrders.Core;";
+
+    private static WholeFileWriteTools DiffTools(InMemoryWorkspace workspace) =>
+    TestTools.WholeFileWriteTools(workspace.Manager, TestTools.WorkspaceTools(workspace.Manager));
+
+    private static void AssertNamespaceWarning(IEnumerable<Finding> findings, params string[] typeNames)
+    {
+        var warnings = findings.Where(finding => finding.Source == "NamespaceRemoved").ToList();
+        Assert.That(warnings, Has.Count.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(warnings[0].Severity, Is.EqualTo(FindingSeverity.Warning));
+            foreach (var typeName in typeNames)
+                Assert.That(warnings[0].Message, Does.Contain(typeName));
+        }
+    }
+
+    [Test]
+    public async Task ApplyUnifiedDiff_LeavesNoType_IsRefusedAndFileUnchanged([Values] ProposedChangeAction action)
+    {
+        using var workspace = CreateWorkspace();
+        var original = workspace.ReadText(InterfaceRelativePath);
+
+        var result = await DiffTools(workspace).ApplyUnifiedDiffTool(
+            reason: "remove the only type through a unified diff",
+            action,
+            workspace.PathOf(InterfaceRelativePath),
+            RemoveInterfaceDiff);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+            Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(original));
+        }
+    }
+
+    [Test]
+    public async Task ApplyDiff_DiffFormatLeavesNoType_IsRefusedAndFileUnchanged([Values] ProposedChangeAction action)
+    {
+        using var workspace = CreateWorkspace();
+        var original = workspace.ReadText(InterfaceRelativePath);
+
+        var result = await DiffTools(workspace).ApplyDiffTool(
+            reason: "remove the only type through ApplyDiff",
+            ChangesetFormat.diff,
+            action,
+            filePath: workspace.PathOf(InterfaceRelativePath),
+            unifiedDiff: RemoveInterfaceDiff);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsError, Is.True);
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+            Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(original));
+        }
+    }
+
+    [Test]
+    public async Task ApplyUnifiedDiff_RemovesOnlyNamespaceLine_AppliesWithWarning()
+    {
+        using var workspace = CreateWorkspace();
+
+        var result = await DiffTools(workspace).ApplyUnifiedDiffTool(
+            reason: "remove the namespace line through a unified diff",
+            ProposedChangeAction.apply,
+            workspace.PathOf(InterfaceRelativePath),
+            RemoveNamespaceDiff);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        AssertNamespaceWarning(result.Findings, "IOrderPricingCalculator");
+        Assert.That(workspace.ReadText(InterfaceRelativePath), Does.Not.Contain(NamespaceLine));
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_RemovesOnlyNamespaceLine_SucceedsWithWarningNamingMovedTypes([Values] ProposedChangeAction action)
+    {
+        using var workspace = CreateWorkspace();
+        var tools = TestTools.WorkspaceTools(workspace.Manager);
+
+        var result = await tools.ReplaceSnippetTool(
+            reason: "remove the namespace line from the two-type file",
+            action,
+            filePath: workspace.PathOf(TwoTypesRelativePath),
+            oldContent: NamespaceLine,
+            newContent: "");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        AssertNamespaceWarning(result.Findings, "First", "Second");
+    }
+
+    [Test]
+    public async Task ReplaceSnippetBatch_RemovesOnlyNamespaceLine_SucceedsWithWarning()
+    {
+        using var workspace = CreateWorkspace();
+        var tools = TestTools.WorkspaceTools(workspace.Manager);
+
+        var result = await tools.ReplaceSnippetTool(
+            reason: "remove the namespace line in a batch",
+            ProposedChangeAction.apply,
+            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(TwoTypesRelativePath), OldContent = NamespaceLine, NewContent = "" }]);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        AssertNamespaceWarning(result.Findings, "First", "Second");
+    }
+
+    [Test]
+    public async Task ReplaceRange_RemovesOnlyNamespaceLine_SucceedsWithWarning()
+    {
+        using var workspace = CreateWorkspace();
+        var tools = TestTools.WorkspaceTools(workspace.Manager);
+
+        var result = await tools.ReplaceRangeTool(
+            reason: "delete the namespace line as a range",
+            filePath: workspace.PathOf(TwoTypesRelativePath),
+            firstLineText: NamespaceLine,
+            lastLineText: NamespaceLine,
+            newContent: "");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        AssertNamespaceWarning(result.Findings, "First", "Second");
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_NamespaceKept_HasNoNamespaceWarning()
+    {
+        using var workspace = CreateWorkspace();
+        var tools = TestTools.WorkspaceTools(workspace.Manager);
+
+        var result = await tools.ReplaceSnippetTool(
+            reason: "remove the second class and keep the namespace",
+            ProposedChangeAction.apply,
+            filePath: workspace.PathOf(TwoTypesRelativePath),
+            oldContent: "public class Second { public int B() => 2; }",
+            newContent: "");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.Findings.Select(finding => finding.Source), Does.Not.Contain("NamespaceRemoved"));
+    }
+
     // A fake with one empty project rooted at the directory; the files under test stay real files on disk.
     private static FakeWorkspaceManager CreateFakeOver(string directory)
     {
