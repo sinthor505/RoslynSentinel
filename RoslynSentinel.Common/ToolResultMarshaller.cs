@@ -331,12 +331,14 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             }
         }
 
-        // TODO: a Fit cut leaves successData.envelope.isComplete and the line range as before the cut (only sequence pages are marked).
         var (inline, omitted) = ResultPager.Fit(parsed, budget, options, successType);
         if (omitted.Count == 0 || inline is not JsonObject fitted)
         {
             return text;
         }
+
+        // The fitted copy must not still call itself complete; the stored full text keeps the tool's own fields.
+        SequenceMessages.MarkFitCut(fitted, omitted);
 
         var (resultId, filePath, storeFailure) = await TryStoreAsync(toolName, text, omitted, sequence: null, cancellationToken).ConfigureAwait(false);
 

@@ -575,6 +575,71 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(read["lineCount"]!.GetValue<int>(), Is.EqualTo(1500), "the member's total is not a page fact");
     }
 
+    // A ResultPager.Fit cut (here: the parts outside the sequence are over budget alone) must not leave the result calling itself complete.
+    [Test]
+    public async Task On_FitCutReadLikeResult_IsMarkedIncomplete_AndTheRangeMatchesTheKeptLines()
+    {
+        static string Lines(int count) => string.Concat(Enumerable.Range(1, count).Select(i => $"    var value{i} = Compute({i});\r\n"));
+        var result = new SentinelCallToolResult<object>
+        {
+            IsError = false,
+            SuccessData = new
+            {
+                envelope = new
+                {
+                    returnedFromLine = 1540,
+                    returnedToLine = 3039,
+                    isComplete = true
+                },
+                startLine = 1540,
+                endLine = 3039,
+                source = Lines(1500),
+                extra = new
+                {
+                    first = Lines(400),
+                    second = Lines(400)
+                },
+            },
+        };
+
+        var marshalled = JsonNode.Parse((string)(await MarshalAsync(On(_root), result))!)!.AsObject();
+
+        JsonNode cut = marshalled["largeResult"]!["omitted"]!.AsArray().Single(p => p!["path"]!.GetValue<string>() == "successData.source")!;
+        int kept = cut["returned"]!.GetValue<int>();
+        Assert.That(kept, Is.InRange(1, 1499), "fixture sanity: the source was cut");
+        JsonNode data = marshalled["successData"]!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(data["envelope"]!["isComplete"]!.GetValue<bool>(), Is.False);
+            Assert.That(data["envelope"]!["returnedFromLine"]!.GetValue<int>(), Is.EqualTo(1540));
+            Assert.That(data["envelope"]!["returnedToLine"]!.GetValue<int>(), Is.EqualTo(1539 + kept));
+            Assert.That(data["startLine"]!.GetValue<int>(), Is.EqualTo(1540));
+            Assert.That(data["endLine"]!.GetValue<int>(), Is.EqualTo(1539 + kept));
+        }
+    }
+
+    [Test]
+    public async Task On_FitCutMemberView_IsMarkedIncomplete_AndKeepsTheMemberExtent()
+    {
+        string source = string.Concat(Enumerable.Range(1, 1500).Select(i => $"    var value{i} = Compute({i});\r\n"));
+        var result = new SentinelCallToolResult<object>
+        {
+            IsError = false,
+            SuccessData = new { member = new { source, startLine = 10, endLine = 1509, isComplete = true } },
+        };
+
+        var marshalled = JsonNode.Parse((string)(await MarshalAsync(On(_root), result))!)!.AsObject();
+
+        Assert.That(marshalled["largeResult"]!["omitted"]!.AsArray(), Is.Not.Empty, "fixture sanity: Fit cut the nested source");
+        JsonNode member = marshalled["successData"]!["member"]!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(member["isComplete"]!.GetValue<bool>(), Is.False);
+            Assert.That(member["startLine"]!.GetValue<int>(), Is.EqualTo(10));
+            Assert.That(member["endLine"]!.GetValue<int>(), Is.EqualTo(1509));
+        }
+    }
+
     // ---- the second reader ----
 
     [Test]

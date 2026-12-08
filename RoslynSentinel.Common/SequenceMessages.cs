@@ -104,10 +104,7 @@ public static class SequenceMessages
         }
 
         var envelope = data["envelope"] as JsonObject;
-        if (envelope?.ContainsKey("isComplete") == true)
-        {
-            envelope["isComplete"] = false;
-        }
+        MarkIncomplete(envelope);
 
         if (sequence.Kind != SequenceKind.Lines)
         {
@@ -115,8 +112,70 @@ public static class SequenceMessages
         }
 
         bool chunked = IsChunked(full, sequence, page);
-        NarrowRange(envelope, "returnedFromLine", "returnedToLine", page, chunked);
-        NarrowRange(data, "startLine", "endLine", page, chunked);
+        NarrowRange(envelope, "returnedFromLine", "returnedToLine", page.Offset, page.Returned, chunked);
+        NarrowRange(data, "startLine", "endLine", page.Offset, page.Returned, chunked);
+    }
+
+    /// <summary>
+    /// The <see cref="ResultPager"/> Fit counterpart of <see cref="MarkPartialPage"/>: any cut under <c>successData</c> sets
+    /// <c>successData.envelope.isComplete</c> to false. Where a <c>source</c> string was cut, the object holding it is marked
+    /// too (its <c>isComplete</c> and its <c>envelope</c>) and the returned line range is narrowed to the kept lines (removed
+    /// when none were kept). A holder with its own <c>isComplete</c> (a member view) keeps <c>startLine</c>/<c>endLine</c>,
+    /// which there are the member's extent, not the returned range. Nothing is added.
+    /// </summary>
+    /// <param name="fitted">The fitted copy of the envelope; it is modified.</param>
+    /// <param name="omitted">The cuts that produced it.</param>
+    public static void MarkFitCut(JsonObject fitted, IReadOnlyList<OmittedPart> omitted)
+    {
+        ArgumentNullException.ThrowIfNull(fitted);
+        ArgumentNullException.ThrowIfNull(omitted);
+        const string successKey = "successData";
+        const string sourceSuffix = ".source";
+        foreach (OmittedPart part in omitted)
+        {
+            bool underSuccess = part.Path == successKey
+                || part.Path.StartsWith(successKey + ".", StringComparison.Ordinal)
+                || part.Path.StartsWith(successKey + "[", StringComparison.Ordinal);
+            if (!underSuccess || fitted[successKey] is not JsonObject data)
+            {
+                continue;
+            }
+
+            MarkIncomplete(data["envelope"] as JsonObject);
+
+            // The holder is null when a later cut removed the element that contained it.
+            if (part.Unit != ResultPager.UnitLines
+                || !part.Path.EndsWith(sourceSuffix, StringComparison.Ordinal)
+                || ResultPager.SelectNode(fitted, part.Path[..^sourceSuffix.Length]) is not JsonObject holder)
+            {
+                continue;
+            }
+
+            var envelope = holder["envelope"] as JsonObject;
+            MarkIncomplete(envelope);
+            NarrowRange(envelope, "returnedFromLine", "returnedToLine", offset: 0, part.Returned, chunked: false);
+            if (envelope?.ContainsKey("continuationOffset") == true && envelope["returnedFromLine"] is JsonValue from && from.TryGetValue(out int fromLine))
+            {
+                envelope["continuationOffset"] = fromLine + part.Returned;
+            }
+
+            if (holder.ContainsKey("isComplete"))
+            {
+                MarkIncomplete(holder);
+            }
+            else
+            {
+                NarrowRange(holder, "startLine", "endLine", offset: 0, part.Returned, chunked: false);
+            }
+        }
+    }
+
+    private static void MarkIncomplete(JsonObject? holder)
+    {
+        if (holder?.ContainsKey("isComplete") == true)
+        {
+            holder["isComplete"] = false;
+        }
     }
 
     // A chunk of an overlong line is a unit of its own, so the unit count then differs from the line count.
@@ -126,29 +185,29 @@ public static class SequenceMessages
         return ResultPager.SplitLines(text).Count != page.Total;
     }
 
-    // Moves a from/to line pair, when the object has one, onto the page's lines (see MarkPartialPage).
-    private static void NarrowRange(JsonObject? holder, string fromKey, string toKey, SequencePage page, bool chunked)
+    // Moves a from/to line pair, when the object has one, onto the returned lines (see MarkPartialPage and MarkFitCut).
+    private static void NarrowRange(JsonObject? holder, string fromKey, string toKey, int offset, int returned, bool chunked)
     {
         if (holder?[fromKey] is not JsonValue fromNode || !fromNode.TryGetValue(out int start))
         {
             return;
         }
 
-        if (page.Returned == 0 || (chunked && page.Offset > 0))
+        if (returned == 0 || (chunked && offset > 0))
         {
             holder.Remove(fromKey);
             holder.Remove(toKey);
             return;
         }
 
-        holder[fromKey] = start + page.Offset;
+        holder[fromKey] = start + offset;
         if (chunked)
         {
             holder.Remove(toKey);
         }
         else if (holder.ContainsKey(toKey))
         {
-            holder[toKey] = start + page.Offset + page.Returned - 1;
+            holder[toKey] = start + offset + returned - 1;
         }
     }
 }

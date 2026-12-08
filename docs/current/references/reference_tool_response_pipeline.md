@@ -271,8 +271,9 @@ intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDAT
 - **A page's self-description is rewritten, the stored result's is not.** `SequenceMessages.MarkPartialPage` (both the
   marshaller and `GetLargeResult`) sets `successData.envelope.isComplete: false` and, for a line sequence, narrows
   `returnedFromLine`/`returnedToLine` and `startLine`/`endLine` to the page. With a chunked overlong line the end line is
-  dropped, and the start line too after the first page. `lineCount`/`totalLines` stay totals. A `ResultPager.Fit` cut is not
-  marked (`// TODO` in `FitAndStoreAsync`): trust `largeResult` there.
+  dropped, and the start line too after the first page. `lineCount`/`totalLines` stay totals. A `ResultPager.Fit` cut is
+  marked by `SequenceMessages.MarkFitCut`: `isComplete: false`, and the line range narrowed when a `source` string was cut
+  (a member view's `startLine`/`endLine` stay the member's extent).
 - **Text the marshaller never saw is not fitted.** That covers filter-built bodies and pass-through return kinds. Exception
   bodies come from filter 8, outside the offload filter, so nothing measures them.
 - **What outer filters add is not measured.** The echo (about 2.3K) and the stamps (a few hundred chars each) run outside
