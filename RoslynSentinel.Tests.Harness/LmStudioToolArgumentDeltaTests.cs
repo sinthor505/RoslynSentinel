@@ -84,7 +84,7 @@ public class LmStudioToolArgumentDeltaTests
     public async Task FinishedArguments_AreNotCountedTwiceInTheTruncationEstimate()
     {
         // About 60% of the cap: counted once it is retried; counted from both the deltas and the finished call it would be "spent".
-        var arguments = DistinctText(650);
+        var arguments = DistinctText(380);
         var handler = new FixedStreamHandler(ArgumentDelta(arguments) + ItemDone(arguments));
         var client = NewClient(handler, new CapturingLogger());
 
