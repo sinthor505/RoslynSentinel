@@ -563,6 +563,7 @@ public class NotFoundEvidenceTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task Find_OwnRemovalAfterForeignWrite_NamesOwnWrite()
     {
         await WriteStampedBlobAsync("older_tool", "b7", DateTime.UtcNow.AddMinutes(-10), "class Foo { void Bar() { } }");
@@ -576,6 +577,7 @@ public class NotFoundEvidenceTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task AcrossFiles_OwnRemovalAfterForeignWrite_NamesOwnWrite()
     {
         await WriteStampedBlobAsync("older_tool", "b7", DateTime.UtcNow.AddMinutes(-10), "class Foo { void Bar() { } }");

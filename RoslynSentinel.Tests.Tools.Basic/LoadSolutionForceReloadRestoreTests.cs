@@ -184,7 +184,9 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(result.Findings, Is.Null.Or.None.Matches<Finding>(f => f.Source == "RestoreState"), "nothing is unrestored");
     }
 
+    // The unrestored count is the behaviour under test and Finding has no typed field for it.
     [Test]
+    [Category("MessageTextSubject")]
     public async Task LoadSolution_RestoreSkippedForAlreadyAdvisedProjects_ReportsHowManyRemainUnrestored()
     {
         using var fixture = new TestSolutionFixture();

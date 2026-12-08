@@ -1109,26 +1109,28 @@ public class WholeFileWriteService
     }
 
     // The diff writers' checks on the file's text before and after the hunks (see TypeDeclarationEditGuard).
-    private (SentinelCallToolResult<object>? Refusal, IReadOnlyList<Finding> Warnings) CheckDiffTypeDeclarations(string toolName, FilePathWrapper filePath, string before, string after)
+    // Throws when the hunks would leave no type; otherwise returns the warnings for the result.
+    private IReadOnlyList<Finding> CheckDiffTypeDeclarations(string toolName, FilePathWrapper filePath, string before, string after)
     {
         var path = WorkspaceFileEditService.DisplayPath(filePath);
         var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(path, before, after, batch: false, toolName, _activeToolSurface);
         if (noTypeLeft is not null)
         {
-            return (new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft) }, []);
+            // TODO: the diff writers' catch blocks log this expected refusal at Error level, like an unexpected exception.
+            throw new ToolTargetIneligibleException(noTypeLeft);
         }
 
-        return (null, TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(path, before, after) is { } movedToGlobal ? [movedToGlobal] : []);
+        return TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(path, before, after) is { } movedToGlobal ? [movedToGlobal] : [];
     }
 
     // action=validate: ValidateDiffAsync returns diagnostics only, so the hunks are applied in memory here to run the checks apply runs.
     // A missing document or a diff that does not apply is left to ValidateDiffAsync to report.
-    private async Task<(SentinelCallToolResult<object>? Refusal, IReadOnlyList<Finding> Warnings)> CheckDiffTypeDeclarationsAsync(string toolName, FilePathWrapper filePath, string unifiedDiff, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Finding>> CheckDiffTypeDeclarationsAsync(string toolName, FilePathWrapper filePath, string unifiedDiff, CancellationToken cancellationToken)
     {
         var lookup = await _workspaceManager.GetDocumentAsync(filePath, ReadSource.Committed, cancellationToken);
         if (!lookup.TryGetDocument(out var document))
         {
-            return (null, []);
+            return [];
         }
 
         var oldText = await document.GetTextAsync(cancellationToken: cancellationToken);
@@ -1138,7 +1140,7 @@ public class WholeFileWriteService
         }
         catch (DiffApplyException)
         {
-            return (null, []);
+            return [];
         }
     }
 
@@ -1394,9 +1396,7 @@ public class WholeFileWriteService
                         {
                             [targetPath] = newContent
                         };
-                        var (typeRefusal, namespaceFindings) = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
-                        if (typeRefusal is not null)
-                            return typeRefusal;
+                        var namespaceFindings = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
                         var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                         if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
@@ -1441,9 +1441,7 @@ public class WholeFileWriteService
 
                 if (action == ProposedChangeAction.validate)
                 {
-                    var (typeRefusal, namespaceFindings) = await CheckDiffTypeDeclarationsAsync("ApplyDiff", filePathResolved, unifiedDiff, cancellationToken);
-                    if (typeRefusal is not null)
-                        return typeRefusal;
+                    var namespaceFindings = await CheckDiffTypeDeclarationsAsync("ApplyDiff", filePathResolved, unifiedDiff, cancellationToken);
                     var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
                     return !validationResult.IsError ? new SentinelCallToolResult<object>()
                     {
@@ -1542,9 +1540,7 @@ public class WholeFileWriteService
                     {
                         [targetPath] = newContent
                     };
-                    var (typeRefusal, namespaceFindings) = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
-                    if (typeRefusal is not null)
-                        return typeRefusal;
+                    var namespaceFindings = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                         return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
@@ -1589,9 +1585,7 @@ public class WholeFileWriteService
 
             if (action == ProposedChangeAction.validate)
             {
-                var (typeRefusal, namespaceFindings) = await CheckDiffTypeDeclarationsAsync("ApplyUnifiedDiff", filePathResolved, unifiedDiff, cancellationToken);
-                if (typeRefusal is not null)
-                    return typeRefusal;
+                var namespaceFindings = await CheckDiffTypeDeclarationsAsync("ApplyUnifiedDiff", filePathResolved, unifiedDiff, cancellationToken);
                 var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
                 return !validationResult.IsError ? new SentinelCallToolResult<object>()
                 {

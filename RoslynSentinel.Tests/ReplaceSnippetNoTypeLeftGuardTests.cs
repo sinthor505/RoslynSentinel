@@ -209,6 +209,9 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     private static WholeFileWriteTools DiffTools(InMemoryWorkspace workspace) =>
     TestTools.WholeFileWriteTools(workspace.Manager, TestTools.WorkspaceTools(workspace.Manager));
 
+    // The warning naming the moved types is the behaviour under test and Finding has no typed field for them;
+    // the category sits on this helper because the message check is here.
+    [Category("MessageTextSubject")]
     private static void AssertNamespaceWarning(IEnumerable<Finding> findings, params string[] typeNames)
     {
         var warnings = findings.Where(finding => finding.Source == "NamespaceRemoved").ToList();
