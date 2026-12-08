@@ -5,6 +5,7 @@
 //   3. In-process MCP host (same shape as ClaudeLeanModeTests): list_changed really reaches a client,
 //      an enabled tool is callable, dependencies of on-demand classes resolve, other modes lack the tool.
 using System.IO.Pipelines;
+using System.Reflection;
 using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -378,6 +379,20 @@ public class McpToolsetControlTests
         {
             get; init;
         }
+
+        /// <summary>The host's run task; it completes when the host has stopped, also when the host stops itself.</summary>
+        public required Task HostRun
+        {
+            get; init;
+        }
+
+        /// <summary>
+        /// The server's stdin. Completing it is what a client process exiting does; disposing the SDK client leaves the pipe open.
+        /// </summary>
+        public required PipeWriter ServerInput
+        {
+            get; init;
+        }
         public int ListChangedCount => Probe.Count;
 
         /// <summary>
@@ -398,7 +413,7 @@ public class McpToolsetControlTests
                 Assert.That(warnings, Is.Empty, string.Join("; ", warnings));
             }
 
-            _ = host.RunAsync();
+            var hostRun = host.RunAsync();
 
             var transport = new StreamClientTransport(
                 serverInput: clientToServer.Writer.AsStream(),
@@ -429,7 +444,7 @@ public class McpToolsetControlTests
                 clientOptions: clientOptions,
                 cancellationToken: TestContext.CurrentContext.CancellationToken);
 
-            return new LiveServer { Host = host, Client = client, Probe = probe };
+            return new LiveServer { Host = host, Client = client, Probe = probe, HostRun = hostRun, ServerInput = clientToServer.Writer };
         }
 
         public Task<bool> WaitForListChangedAsync(TimeSpan timeout) => Probe.Signal.WaitAsync(timeout);
@@ -457,7 +472,11 @@ public class McpToolsetControlTests
         public async ValueTask DisposeAsync()
         {
             await Client.DisposeAsync();
-            await Host.StopAsync();
+            if (!HostRun.IsCompleted)
+            {
+                await Host.StopAsync();
+            }
+
             Host.Dispose();
         }
     }
@@ -556,10 +575,15 @@ public class McpToolsetControlTests
                 Params = System.Text.Json.Nodes.JsonNode.Parse("""{"notifications":{"toolsListChanged":true}}"""),
             },
             cts.Token);
-        await Task.Delay(500);
+
+        // The first tools/list_changed is sent right after the acknowledgement, before any change: wait for it, then the change.
+        Assert.That(await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10)), Is.True, "a subscribed 2026-07-28 client gets its immediate tools/list_changed");
+        var afterSubscribe = live.ListChangedCount;
 
         await live.ToggleAsync("DeclarationTools", enabled: false);
         bool notified = await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(300);
+        Assert.That(live.ListChangedCount - afterSubscribe, Is.EqualTo(1), "exactly one more notification for the change");
         cts.Cancel();
         try
         {
@@ -571,6 +595,106 @@ public class McpToolsetControlTests
         }
 
         Assert.That(notified, Is.True, "a subscribed 2026-07-28 client must receive tools/list_changed");
+    }
+
+    private static Task ListenAsync(McpClient client, CancellationToken cancellationToken) =>
+        client.SendRequestAsync(
+            new JsonRpcRequest
+            {
+                Method = RequestMethods.SubscriptionsListen,
+                Params = System.Text.Json.Nodes.JsonNode.Parse("""{"notifications":{"toolsListChanged":true}}"""),
+            },
+            cancellationToken);
+
+    private static async Task CancelListenAsync(CancellationTokenSource cts, Task listen)
+    {
+        cts.Cancel();
+        try
+        {
+            await listen;
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ModelContextProtocol.McpException)
+        {
+            // The listen request is long-lived; cancelling it ends the subscription.
+        }
+    }
+
+    /// <summary>
+    /// Counts the handlers ToolListSubscriptionHandler has on the shared tool collection's Changed event. The SDK exposes no
+    /// list, so this reads the event's private backing field: a field-like event keeps its delegate chain in a private field
+    /// with the event's name. Other handlers (the session's own, the surface controller's) are not counted.
+    /// </summary>
+    private static int OpenSubscriptionCount(McpServerPrimitiveCollection<McpServerTool>? tools)
+    {
+        Assert.That(tools, Is.Not.Null, "the host registers a shared tool collection");
+        FieldInfo? field = null;
+        for (var type = tools!.GetType(); type is not null && field is null; type = type.BaseType)
+        {
+            field = type.GetField("Changed", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+        }
+
+        Assert.That(field, Is.Not.Null, "the private backing field of the Changed event was not found; the SDK layout changed");
+        var handlers = (Delegate?)field!.GetValue(tools);
+        // The handler is a lambda, so its method sits in a compiler-generated class nested in ToolListSubscriptionHandler.
+        return handlers?.GetInvocationList().Count(h => h.Method.DeclaringType?.DeclaringType == typeof(ToolListSubscriptionHandler)) ?? 0;
+    }
+
+    [Test]
+    public async Task RestartedStart_ClientOn20260728_GetsOneListChangedWhenItSubscribes()
+    {
+        var stateDir = Path.Combine(Path.GetTempPath(), "rs-tabstate-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new TabToolsetStateStore(stateDir, null) { RestoredAtStartup = true };
+            await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean", protocolVersion: null, tabState: store);
+            Assert.That(live.Client.NegotiatedProtocolVersion, Is.EqualTo("2026-07-28"));
+            await Task.Delay(500);
+            Assert.That(live.ListChangedCount, Is.Zero, "no subscription yet, so no notification on a restored start");
+
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CurrentContext.CancellationToken);
+            var listen = ListenAsync(live.Client, cts.Token);
+            Assert.That(await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10)), Is.True, "subscribing must give the client its tools/list_changed");
+            await Task.Delay(300);
+            var afterSubscribe = live.ListChangedCount;
+            Assert.That(afterSubscribe, Is.EqualTo(1), "exactly one list_changed when the client subscribes");
+
+            await live.ToggleAsync("DeclarationTools", enabled: true);
+            Assert.That(await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10)), Is.True, "no tools/list_changed for the change");
+            await Task.Delay(300);
+            Assert.That(live.ListChangedCount - afterSubscribe, Is.EqualTo(1), "exactly one more notification for one change");
+
+            await CancelListenAsync(cts, listen);
+        }
+        finally
+        {
+            if (Directory.Exists(stateDir))
+            {
+                Directory.Delete(stateDir, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public async Task OpenSubscription_ClientDisconnect_EndsTheSubscriptionAndStopsTheHost()
+    {
+        await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean", protocolVersion: null);
+        // Read the shared collection now: the host's services are disposed once it has stopped.
+        var tools = live.Host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection;
+        Assert.That(OpenSubscriptionCount(tools), Is.Zero, "no subscription yet");
+        var listen = ListenAsync(live.Client, TestContext.CurrentContext.CancellationToken);
+        Assert.That(await live.WaitForListChangedAsync(TimeSpan.FromSeconds(10)), Is.True, "subscribing must give the client its tools/list_changed");
+        Assert.That(OpenSubscriptionCount(tools), Is.EqualTo(1), "the open subscription has one Changed handler");
+
+        // No cancel of the listen request and no StopAsync: the end of stdin alone must end the subscription and then the host.
+        await live.ServerInput.CompleteAsync();
+        var finished = await Task.WhenAny(live.HostRun, Task.Delay(TimeSpan.FromSeconds(5)));
+        Assert.That(finished, Is.SameAs(live.HostRun), "the open subscription kept the host running for more than 5 s after stdin closed");
+        await live.HostRun;
+        Assert.That(OpenSubscriptionCount(tools), Is.Zero, "the ended subscription removed its Changed handler");
+
+        // The listen request has no defined outcome once the server is gone; wait for it so it does not outlive the test.
+        await live.Client.DisposeAsync();
+        await listen.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     [Test]

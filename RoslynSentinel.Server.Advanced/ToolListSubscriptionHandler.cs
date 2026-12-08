@@ -2,6 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -9,33 +12,28 @@ using ModelContextProtocol.Server;
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
-/// Serves <c>subscriptions/listen</c> on the HTTP host, so a 2026-07-28 client is told when the tool list changes.
+/// Serves <c>subscriptions/listen</c> on stdio and HTTP, so a 2026-07-28 client is told when the tool list changes.
 /// </summary>
 /// <remarks>
-/// A 2026-07-28 HTTP request is stateless, and the SDK's built-in handler grants nothing there and ends the stream at once.
-/// This handler replaces it: the held-open response of the listen request carries the notifications. HTTP only: the
-/// replacement is total, and on stdio the built-in handler already delivers tools/list_changed.
+/// Replaces the SDK's built-in handler completely, for two reasons. On HTTP a 2026-07-28 request is stateless, and the
+/// built-in handler grants nothing there and ends the stream at once. On stdio it delivers changes but sends nothing when
+/// the subscription opens, so a client would keep a stale list after a server restart. Only tool-list changes are granted:
+/// this server has no prompts or resources, so add them here if that changes.
 /// </remarks>
 public static class ToolListSubscriptionHandler
 {
     /// <summary>
-    /// Creates a handler that streams <c>tools/list_changed</c> for every change of <paramref name="tools"/>.
+    /// Acknowledges the subscription, sends one <c>tools/list_changed</c>, then one per change of the live tool collection
+    /// until the client cancels or disconnects, or the host stops.
     /// </summary>
-    /// <param name="tools">The live tool collection shared by every session.</param>
-    /// <param name="stopping">Ends open streams when the host stops, so they do not hold up the shutdown.</param>
-    public static McpRequestHandler<SubscriptionsListenRequestParams, EmptyResult> Create(
-        McpServerPrimitiveCollection<McpServerTool> tools,
-        CancellationToken stopping) =>
-        (request, cancellationToken) => ListenAsync(request, tools, stopping, cancellationToken);
-
-    private static async ValueTask<EmptyResult> ListenAsync(
+    public static async ValueTask<EmptyResult> HandleAsync(
         RequestContext<SubscriptionsListenRequestParams> request,
-        McpServerPrimitiveCollection<McpServerTool> tools,
-        CancellationToken stopping,
         CancellationToken cancellationToken)
     {
         var subscriptionId = request.JsonRpcRequest.Id;
-        if (request.Params?.Notifications?.ToolsListChanged != true)
+
+        // The collection ToolsetService changes: the host's own options on stdio, shared into each HTTP request by McpHttpTransportSetup.
+        if (request.Params?.Notifications?.ToolsListChanged != true || request.Server.ServerOptions.ToolCollection is not { } tools)
         {
             // Nothing this server can deliver was asked for: grant nothing and end the stream, like the built-in handler.
             await SendAcknowledgedAsync(request.Server, subscriptionId, new SubscriptionsListenNotifications(), cancellationToken).ConfigureAwait(false);
@@ -50,6 +48,9 @@ public static class ToolListSubscriptionHandler
         signal.Writer.TryWrite(true);
 
         EventHandler changed = (_, _) => signal.Writer.TryWrite(true);
+
+        // Ends with the host too, so an open stream does not hold up the shutdown.
+        var stopping = request.Services?.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? CancellationToken.None;
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopping);
 
         // Subscribed before the acknowledgement, so no change is lost between the two.

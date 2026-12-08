@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Server;
@@ -16,12 +15,13 @@ namespace RoslynSentinel.Server.Advanced;
 /// Changed-driven tools/list_changed notifications stay live for every session. All HTTP clients of one server
 /// share one toolset state; this is accepted.
 /// A 2026-07-28 client has no session. It gets tools/list_changed over its subscriptions/listen stream, served by
-/// <see cref="ToolListSubscriptionHandler"/>; setting that handler also makes server/discover advertise tools.listChanged.
+/// <see cref="ToolListSubscriptionHandler"/> (registered for both transports with the tools); having that handler also
+/// makes server/discover advertise tools.listChanged here.
 /// </remarks>
 public static class McpHttpTransportSetup
 {
     /// <summary>
-    /// Applies the session mode, the shared tool collection and the tool-list subscription handler to the HTTP transport options.
+    /// Applies the session mode and the shared tool collection to the HTTP transport options.
     /// </summary>
     /// <param name="options">The HTTP transport options to configure.</param>
     public static void Configure(HttpServerTransportOptions options)
@@ -29,16 +29,8 @@ public static class McpHttpTransportSetup
         options.SessionMode = HttpServerSessionMode.StatefulForInitializeClients;
         options.ConfigureSessionOptions = (context, sessionOptions, _) =>
         {
-            var tools = context.RequestServices
+            sessionOptions.ToolCollection = context.RequestServices
                 .GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection;
-            sessionOptions.ToolCollection = tools;
-            if (tools is not null)
-            {
-                sessionOptions.Handlers.SubscriptionsListenHandler = ToolListSubscriptionHandler.Create(
-                    tools,
-                    context.RequestServices.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping);
-            }
-
             return Task.CompletedTask;
         };
     }

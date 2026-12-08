@@ -134,6 +134,9 @@ public static class RoslynSentinelServiceExtensionsBasic
         AddRestoredToolsetListChangedMessageFilter(mcpBuilder);
         AddProtocolDiagnosticsMessageFilter(mcpBuilder);
 
+        // Tool-list notifications for 2026-07-28 clients, on both transports.
+        mcpBuilder.WithSubscriptionsListenHandler(ToolListSubscriptionHandler.HandleAsync);
+
         return mcpBuilder;
     }
 
@@ -190,7 +193,8 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// notification when a <c>TabToolsetStateStore</c> exists in the host (a launcher-started tab start: a restored start, or a
     /// start after <c>StopServer(keepToolsets: false)</c>, where the client must re-list to drop the removed toolset tools).
     /// Pass-through for every other message, for a host with no store, and after the first send. A failed send is logged as a
-    /// warning and never breaks the message pipeline.
+    /// warning and never breaks the message pipeline. A 2026-07-28 client never sends <c>initialized</c>; it gets its first
+    /// <c>tools/list_changed</c> from <see cref="ToolListSubscriptionHandler"/> when it subscribes.
     /// </summary>
     private static void AddRestoredToolsetListChangedMessageFilter(IMcpServerBuilder mcpBuilder)
     {
@@ -200,7 +204,6 @@ public static class RoslynSentinelServiceExtensionsBasic
         {
             await next(context, cancellationToken).ConfigureAwait(false);
 
-            // TODO: a stdio client on 2026-07-28 never sends initialized, so it gets no tools/list_changed after a launcher-started restart
             if (context.JsonRpcMessage is not JsonRpcNotification notification
                 || notification.Method != NotificationMethods.InitializedNotification
                 || context.Services?.GetService<TabToolsetStateStore>() is null
