@@ -238,8 +238,9 @@ public sealed class MoveFileSetTests
         Assert.That(File.Exists(Path.Combine(destination, "Nested", "Two.md")), Is.True, "The files landed at the destination.");
         Assert.That(Directory.Exists(Path.Combine(source, "Nested")), Is.False, "The emptied subfolder is removed.");
         Assert.That(Directory.Exists(source), Is.False, "The emptied source folder is removed.");
-        Assert.That(moved.Findings!.Select(finding => finding.Message), Has.Some.Contain("removed the source folder"));
-        Assert.That(moved.Findings!.Select(finding => finding.Message), Has.None.Contain("is left in place"));
+        // TODO: SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.cs:623 ResolveSourceFolderFacts); a typed fact code would replace these text checks.
+        Assert.That((moved.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("removed the source folder"));
+        Assert.That((moved.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.None.Contain("is left in place"));
 
         var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!);
 
@@ -265,7 +266,7 @@ public sealed class MoveFileSetTests
         Assert.That(Directory.Exists(Path.Combine(source, "AlreadyEmpty")), Is.True, "A folder the move did not empty stays.");
         Assert.That(Directory.Exists(source), Is.True, "The parent of a kept folder stays.");
         Assert.That(Directory.Exists(Path.Combine(source, "Nested")), Is.False, "The subfolder the move emptied is removed.");
-        Assert.That(result.Findings!.Select(finding => finding.Message), Has.Some.Contain("is left in place"));
+        Assert.That((result.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("is left in place"));
     }
 
     [Test]
@@ -279,7 +280,7 @@ public sealed class MoveFileSetTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
         Assert.That(Directory.Exists(source), Is.True, "A dry run removes nothing.");
-        Assert.That(result.Findings!.Select(finding => finding.Message), Has.Some.Contain("would remove the source folder"));
+        Assert.That((result.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("would remove the source folder"));
     }
 
     // Heavy fixture: the verbatim bytes are only observable through the real write chokepoint (same reason as MoveFileTests byte tests).

@@ -43,6 +43,15 @@ public class StaleReadWriteToolsTests
         return dir;
     }
 
+    // WriteFile, DeleteFile and ApplyDiff keep their findings in the payload OtherData, not the envelope.
+    // The payload is an ApplyChangesResult, or the diff branch's anonymous { result, diff, diffHunkFindings }.
+    private static List<RoslynSentinel.Common.OtherDataItem> PayloadOtherData(object? successData)
+    {
+        var applied = successData as RoslynSentinel.Common.ApplyChangesResult
+            ?? successData?.GetType().GetProperty("result")?.GetValue(successData) as RoslynSentinel.Common.ApplyChangesResult;
+        return (applied?.OtherData ?? []).ToList();
+    }
+
     // A real document whose FilePath is the temp file, so the in-memory branch of the guard and ExistingTextReader both see it.
     private static PersistentWorkspaceManager NewManager(string file, string documentText)
     {
@@ -252,7 +261,8 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var finding = result.Findings.Single(f => f.Message.Contains("read them first"));
+            // TODO: SIGNAL-GAP: OtherDataItem has no path field, so the file name is only in the message (PersistentWorkspaceManager.cs:2891 BuildUnobservedTargetFinding); a path or Source of its own would replace the text check.
+            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Message.Contains("read them first"));
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
         }
@@ -281,7 +291,7 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            Assert.That((result.Findings ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
+            Assert.That(PayloadOtherData(result.SuccessData).Any(f => f.Message.Contains("read them first")), Is.False,
                 "An observed, unchanged target must not be reported as unobserved.");
         }
         finally
@@ -306,7 +316,7 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(File.Exists(file), Is.False);
-            var finding = result.Findings.Single(f => f.Message.Contains("read them first"));
+            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Message.Contains("read them first"));
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
         }
@@ -335,7 +345,7 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var finding = result.Findings.Single(f => f.Message.Contains("read them first"));
+            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Message.Contains("read them first"));
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
         }

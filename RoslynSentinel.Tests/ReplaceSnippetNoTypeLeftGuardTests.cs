@@ -277,7 +277,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             RemoveNamespaceDiff);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertNamespaceWarning(result.Findings, "IOrderPricingCalculator");
+        AssertNamespaceWarning(((ApplyChangesResult)result.SuccessData!).OtherData ?? [], "IOrderPricingCalculator");
         Assert.That(workspace.ReadText(InterfaceRelativePath), Does.Not.Contain(NamespaceLine));
     }
 

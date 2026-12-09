@@ -105,13 +105,11 @@ public class WholeFileWriteService
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, exists ? "replace_file" : "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-            var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
+            var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = strippedResult,
-                // chokepoint findings (EOL attribution) are lifted to the envelope
-                Findings = nearMissFindings is null ? (result.OtherData ?? []) : (result.OtherData ?? []).Concat(nearMissFindings).ToList()
+                SuccessData = strippedResult
             };
         }
         catch (Exception ex)
@@ -178,8 +176,7 @@ public class WholeFileWriteService
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = strippedResult,
-                Findings = result.OtherData ?? []
+                SuccessData = strippedResult
             };
         }
         catch (Exception ex)
@@ -404,10 +401,9 @@ public class WholeFileWriteService
                     : error;
                 if (gateFacts.Where(f => f.Kind == MoveFactKind.WorkspaceChangedDuringGate).ToList() is { Count: > 0 } missed)
                 {
-                    // The edge gate's second window miss: the refusal above came from a check that ran without the added references, so it says so.
+                    // The edge gate's second window miss: the refusal above came from a check that ran without the added references; OtherData carries the fact.
                     refusal = refusal with
                     {
-                        Message = $"{refusal.Message} Note: {missed[0].Detail}",
                         OtherData = (refusal.OtherData ?? []).Concat(LiftMoveFacts(missed)).ToList()
                     };
                 }
@@ -417,7 +413,6 @@ public class WholeFileWriteService
                     // A missing edge usually breaks the compile, so the refusal carries the edge and the parameter that adds it.
                     refusal = refusal with
                     {
-                        Message = $"{refusal.Message}{string.Concat(edgeFacts.Select(f => $" Note: {f.Detail}"))}",
                         OtherData = (refusal.OtherData ?? []).Concat(LiftMoveFacts(edgeFacts)).ToList()
                     };
                 }
@@ -472,12 +467,12 @@ public class WholeFileWriteService
                 }
             }
 
-            var findings = (apply.OtherData ?? []).Concat(LiftMoveFacts(planFacts.Concat(gateFacts).ToList())).Concat(folderFindings).Concat(updateFindings).ToList();
+            var extraItems = LiftMoveFacts(planFacts.Concat(gateFacts).ToList()).Concat(folderFindings).Concat(updateFindings).ToList();
+            var summary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
             return new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false),
-                Findings = findings
+                SuccessData = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, extraItems) }
             };
         }
         catch (Exception ex)
@@ -1092,22 +1087,6 @@ public class WholeFileWriteService
         };
     }
 
-    /// <summary>
-    /// Envelope findings for a diff-hunk apply: the write chokepoint's findings (EOL attribution) plus the
-    /// hunk analyzer's warning when it has one. An explicit envelope list replaces the AppliedChangeSummary lift,
-    /// and this tool's payload is not an AppliedChangeSummary, so both sources must be merged here.
-    /// </summary>
-    private static IReadOnlyList<OtherDataItem> MergeDiffApplyFindings(IReadOnlyList<OtherDataItem>? applyFindings, DiffHunkAnalyzer.DiffReport diffReport)
-    {
-        var merged = new List<OtherDataItem>(applyFindings ?? []);
-        if (diffReport.HasFindings)
-        {
-            merged.Add(new OtherDataItem("DiffHunkAnalyzer", diffReport.Describe(), FindingSeverity.Warning));
-        }
-
-        return merged.Distinct().ToList();
-    }
-
     // The diff writers' checks on the file's text before and after the hunks (see TypeDeclarationEditGuard).
     // Throws when the hunks would leave no type; otherwise returns the warnings for the result.
     private IReadOnlyList<OtherDataItem> CheckDiffTypeDeclarations(string toolName, FilePathWrapper filePath, string before, string after)
@@ -1271,7 +1250,7 @@ public class WholeFileWriteService
                     // it's already captured in the undo blob written above (GetOperationDetailTool/
                     // UndoChangeTool can retrieve it) and was the single largest contributor to
                     // ApplyDiffTool responses exceeding the calling harness's token limit on large files.
-                    var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
+                    var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
                     object responseData = returnDiff
                         ? new
                         {
@@ -1282,8 +1261,7 @@ public class WholeFileWriteService
                     return new SentinelCallToolResult<object>()
                     {
                         IsError = false,
-                        SuccessData = responseData,
-                        Findings = nearMissFindings is null ? (result.OtherData ?? []) : (result.OtherData ?? []).Concat(nearMissFindings).ToList()
+                        SuccessData = responseData
                     };
                 }
 
@@ -1311,8 +1289,7 @@ public class WholeFileWriteService
                         return !validationResult.IsError ? new SentinelCallToolResult<object>()
                         {
                             IsError = false,
-                            SuccessData = validationResult,
-                            Findings = uncheckedFindings
+                            SuccessData = validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, uncheckedFindings) }
                         }
 
                         : new SentinelCallToolResult<object>()
@@ -1420,13 +1397,12 @@ public class WholeFileWriteService
                             };
                         var changeId = Guid.NewGuid().ToString("n")[..8];
                         var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-                        var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
+                        var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
                         object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                         return new SentinelCallToolResult<object>()
                         {
                             IsError = false,
-                            SuccessData = diffResponseData,
-                            Findings = [.. MergeDiffApplyFindings(result.OtherData, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]
+                            SuccessData = diffResponseData
                         };
                     }
                     catch (Exception ex)
@@ -1447,8 +1423,7 @@ public class WholeFileWriteService
                     return !validationResult.IsError ? new SentinelCallToolResult<object>()
                     {
                         IsError = false,
-                        SuccessData = validationResult,
-                        Findings = namespaceFindings
+                        SuccessData = validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) }
                     }
 
                     : new SentinelCallToolResult<object>()
@@ -1565,13 +1540,12 @@ public class WholeFileWriteService
                         };
                     var changeId = Guid.NewGuid().ToString("n")[..8];
                     var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_unified_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-                    var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
+                    var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
                     object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                     return new SentinelCallToolResult<object>()
                     {
                         IsError = false,
-                        SuccessData = diffResponseData,
-                        Findings = [.. MergeDiffApplyFindings(result.OtherData, diffReport), .. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings],
+                        SuccessData = diffResponseData
                     };
                 }
                 catch (Exception ex)
@@ -1592,8 +1566,7 @@ public class WholeFileWriteService
                 return !validationResult.IsError ? new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = validationResult,
-                    Findings = namespaceFindings
+                    SuccessData = validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) }
                 }
 
                 : new SentinelCallToolResult<object>()
