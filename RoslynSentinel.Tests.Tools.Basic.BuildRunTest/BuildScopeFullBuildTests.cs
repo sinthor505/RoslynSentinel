@@ -150,14 +150,15 @@ public class BuildScopeFullBuildTests
 
     [Test]
     [NonParallelizable]
-    public async Task FullBuild_UnknownProject_ThrowsNotFoundWithListAllHint()
+    public async Task FullBuild_UnknownProject_ThrowsNotFoundWithScopeResolvedNothingFact()
     {
         var buildEngine = TestEngines.BuildEngine(_workspaceManager, TestEngines.DiagnosticEngine(_workspaceManager));
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Nope"));
 
-        Assert.That(ex.Message, Does.Contain("ListAll"));
+        Assert.That(ex.Facts, Has.Count.EqualTo(1));
+        Assert.That((ex.Facts[0] as RoslynSentinel.Engines.Basic.BuildHint)?.Key, Is.EqualTo(RoslynSentinel.Engines.Basic.BuildHintKey.ScopeResolvedNothing));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Nope"));
     }
