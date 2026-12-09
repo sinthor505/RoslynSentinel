@@ -32,6 +32,16 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### SyntaxTargetResolver.PreferTypeOverOwnConstructors (a type shadows its own constructors in attribute edits)
+- Removed: 2026-12-09
+- Was: `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`
+- Did: for a bare type name with no snippet, dropped the type's own constructor candidates so an attribute edit
+  silently targeted the type.
+- Why removed: the pick hid the ambiguity; the attribute edits now pass the members through
+  `IncludeOwnTypeBesideConstructors`, so a type plus its own constructor is Ambiguous and lists both candidates.
+- Bring back if: an edit must target the type over its own constructor without a selector.
+- Last commit containing it: edf6d0bc
+
 ### SyntaxTargetResolver.ContainingTypeMatches and LastSegment (last-segment, case-insensitive container match)
 - Removed: 2026-12-08
 - Was: `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs` (`ContainingTypeMatches(string?, string)`,

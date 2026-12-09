@@ -1823,22 +1823,23 @@ public class MyController
     }
 
     [Test]
-    public async Task AddAttribute_BareTypeNameWithOwnConstructor_TargetsType()
+    public async Task AddAttribute_BareTypeNameWithOwnConstructor_IsAmbiguous()
     {
-        SetSource(@"
+        const string source = @"
 public class Widget
 {
     public Widget() { }
     public void Run() { }
 }
-", "Widget.cs");
+";
+        SetSource(source, "Widget.cs");
 
-        var result = await _declarationModifierEngine.AddAttributeAsync("Widget.cs", "Widget", "Serializable");
+        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+            await _declarationModifierEngine.AddAttributeAsync("Widget.cs", "Widget", "Serializable"));
 
-        var attrIdx = result.UpdatedText.IndexOf("[Serializable]", StringComparison.Ordinal);
-        Assert.That(attrIdx, Is.GreaterThanOrEqualTo(0), "Attribute should be added.");
-        Assert.That(attrIdx, Is.LessThan(result.UpdatedText.IndexOf("public class Widget", StringComparison.Ordinal)), "Attribute should go on the class, not the constructor.");
-        Assert.That(result.UpdatedText.IndexOf("[Serializable]", attrIdx + 1, StringComparison.Ordinal), Is.EqualTo(-1), "Attribute should be added exactly once.");
+        Assert.That(ex!.Candidates, Is.Not.Null);
+        Assert.That(ex.Candidates!.Select(c => c.Kind).Distinct().Count(), Is.EqualTo(2), "Both the class and its constructor are listed.");
+        Assert.That((await CurrentTextAsync("Widget.cs")).ReplaceLineEndings("\n"), Is.EqualTo(source.ReplaceLineEndings("\n")), "The file is unchanged.");
     }
 
     [Test]
@@ -1965,9 +1966,9 @@ public class Foo
     }
 
     [Test]
-    public async Task RemoveAttribute_BareTypeNameWithOwnConstructor_TargetsType()
+    public async Task RemoveAttribute_BareTypeNameWithOwnConstructor_IsAmbiguous()
     {
-        SetSource(@"
+        const string source = @"
 [Obsolete]
 public class Widget
 {
@@ -1975,14 +1976,15 @@ public class Widget
     public Widget() { }
     public void Run() { }
 }
-", "Widget.cs");
+";
+        SetSource(source, "Widget.cs");
 
-        var result = await _declarationModifierEngine.RemoveAttributeAsync("Widget.cs", "Widget", "Obsolete");
+        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+            await _declarationModifierEngine.RemoveAttributeAsync("Widget.cs", "Widget", "Obsolete"));
 
-        var remaining = result.UpdatedText.IndexOf("[Obsolete]", StringComparison.Ordinal);
-        Assert.That(remaining, Is.GreaterThanOrEqualTo(0), "One attribute should remain.");
-        Assert.That(result.UpdatedText.IndexOf("[Obsolete]", remaining + 1, StringComparison.Ordinal), Is.EqualTo(-1), "Only one attribute should remain.");
-        Assert.That(remaining, Is.GreaterThan(result.UpdatedText.IndexOf("public class Widget", StringComparison.Ordinal)), "The class attribute should be removed, leaving the constructor's.");
+        Assert.That(ex!.Candidates, Is.Not.Null);
+        Assert.That(ex.Candidates!.Select(c => c.Kind).Distinct().Count(), Is.EqualTo(2), "Both the class and its constructor are listed.");
+        Assert.That((await CurrentTextAsync("Widget.cs")).ReplaceLineEndings("\n"), Is.EqualTo(source.ReplaceLineEndings("\n")), "The file is unchanged.");
     }
 
     [Test]

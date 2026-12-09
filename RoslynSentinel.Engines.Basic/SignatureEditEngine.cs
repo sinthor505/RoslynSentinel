@@ -486,10 +486,10 @@ public class SignatureEditEngine
         }
 
         MemberDeclarationSyntax? memberNode;
-        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
-            .Where(c => c.Kind == CandidateKind.Method).ToList());
+        var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+            .Where(c => c.Kind == CandidateKind.Method).ToList();
         memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as MemberDeclarationSyntax;
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
 
         if (memberNode is not MethodDeclarationSyntax methodDecl)
         {
@@ -534,10 +534,10 @@ public class SignatureEditEngine
         }
 
         MemberDeclarationSyntax? memberNode;
-        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
-            .Where(c => c.Kind == CandidateKind.Method).ToList());
+        var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+            .Where(c => c.Kind == CandidateKind.Method).ToList();
         memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as MemberDeclarationSyntax;
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
 
         if (memberNode is not MethodDeclarationSyntax methodDecl)
         {
@@ -596,10 +596,10 @@ public class SignatureEditEngine
         }
 
         MemberDeclarationSyntax? memberNode;
-        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
-            .Where(c => c.Kind == CandidateKind.Method).ToList());
+        var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+            .Where(c => c.Kind == CandidateKind.Method).ToList();
         memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as MemberDeclarationSyntax;
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
 
         if (memberNode is not MethodDeclarationSyntax methodDecl)
         {
@@ -733,10 +733,10 @@ public class SignatureEditEngine
 
         var sourceText = await document.GetTextAsync(cancellationToken);
         MemberDeclarationSyntax? target = null;
-        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken)
-            .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)).ToList());
+        var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken)
+            .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)).ToList();
         target = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as MemberDeclarationSyntax;
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
 
         if (target == null)
         {
@@ -791,10 +791,10 @@ public class SignatureEditEngine
             throw new ToolInvalidArgumentException("Cannot edit: syntax root or semantic model not found.");
         }
 
-        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
-            .Where(c => c.Kind == CandidateKind.Method).ToList());
+        var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+            .Where(c => c.Kind == CandidateKind.Method).ToList();
         var memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node;
+            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node;
         if (memberNode is not MethodDeclarationSyntax method)
         {
             throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
