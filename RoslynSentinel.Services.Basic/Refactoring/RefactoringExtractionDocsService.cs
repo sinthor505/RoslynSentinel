@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
@@ -77,7 +78,8 @@ public class RefactoringExtractionDocsService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             if (operation == AddRemoveViewAction.view)
@@ -118,7 +120,7 @@ public class RefactoringExtractionDocsService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
 
@@ -134,7 +136,7 @@ public class RefactoringExtractionDocsService
                 : $"Removes 'using {namespaceName};' from {Path.GetFileName(filePathResolved)}.";
             if (operation != AddRemoveViewAction.add)
             {
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true) with { Diff = returnDiff ? apply.Diff : null } };
+                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true) with { Diff = returnDiff ? apply.Diff : null }) };
             }
 
             // Diff is populated from the actual before/after document diff (apply.Diff, built by
@@ -147,7 +149,7 @@ public class RefactoringExtractionDocsService
             // other change bundled into the same write (formatting drift, accessibility changes,
             // whitespace normalization, etc.) -> the caller had no way to know from this tool's own
             // result whether something unexpected also changed.
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true)) };
         }
         catch (Exception ex)
         {
@@ -172,7 +174,8 @@ public class RefactoringExtractionDocsService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             if (operation == AddRemoveViewAction.view)
@@ -205,7 +208,7 @@ public class RefactoringExtractionDocsService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
 
@@ -220,7 +223,7 @@ public class RefactoringExtractionDocsService
             var apply = await ValidateAndApplyAsync(changes, description, "SummaryComment", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
-            var summary = AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, validated: true);
+            var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, validated: true));
 
             return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary };
         }
@@ -242,7 +245,8 @@ public class RefactoringExtractionDocsService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             var result = await _refactoringEngine.ExtractLocalVariableAsync(filePathResolved, exactExpressionText, variableName, lineBefore, lineAfter, cancellationToken: cancellationToken);
@@ -261,7 +265,7 @@ public class RefactoringExtractionDocsService
             // returns the whole-file UpdatedText, so reconstructing just the new "var x = ..." line
             // here would mean duplicating ExtractLocalVariableAsync's formatting logic. Revisit only
             // if that engine method is changed to return the new declaration text alongside UpdatedText.
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{createdName}' as a local variable in {Path.GetFileName(filePathResolved)}.", validated: false) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{createdName}' as a local variable in {Path.GetFileName(filePathResolved)}.", validated: false)) };
         }
         catch (Exception ex)
         {
@@ -283,7 +287,8 @@ public class RefactoringExtractionDocsService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("ExtractMethod: {File} method={Name}", filePathResolved, newMethodName);
@@ -323,7 +328,7 @@ public class RefactoringExtractionDocsService
                 return new SentinelCallToolResult<AppliedChangeSummary>
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Extract '{newMethodName}' from '{filePathResolved}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Extract '{newMethodName}' from '{filePathResolved}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
 
@@ -348,7 +353,7 @@ public class RefactoringExtractionDocsService
             return new SentinelCallToolResult<AppliedChangeSummary>
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{newMethodName}' into a new method in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true)
+                SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{newMethodName}' into a new method in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true))
             };
         }
         catch (Exception ex)

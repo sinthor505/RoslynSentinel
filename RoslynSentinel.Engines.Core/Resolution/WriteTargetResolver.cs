@@ -15,6 +15,17 @@ public sealed record WriteTargetPath(FilePathWrapper Path, OtherDataItem? Findin
     /// </summary>
     public TResult WithFinding<TResult>(TResult result) where TResult : IOtherDataResult
         => Finding is null ? result : (TResult)result.WithOtherData([Finding]);
+
+    /// <summary>
+    /// <paramref name="result"/> with the finding appended when the file name was resolved from a bare name; unchanged for an
+    /// error, a payload without an other-data list, or a path used as given.
+    /// </summary>
+    public SentinelCallToolResult<T> WithResultFinding<T>(SentinelCallToolResult<T> result) where T : class
+    {
+        if (result.IsError || Finding is null || result.SuccessData is not IOtherDataResult payload)
+            return result;
+        return result with { SuccessData = (T)payload.WithOtherData([Finding]) };
+    }
 }
 
 /// <summary>

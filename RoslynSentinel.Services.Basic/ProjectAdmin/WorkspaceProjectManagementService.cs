@@ -12,6 +12,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -1017,7 +1018,8 @@ public class WorkspaceProjectManagementService
         string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null,
         int line = 0, int column = 0, CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         async Task<SentinelCallToolResult<object>> ApplyAndRespondAsync(DocumentEditResult result, string? resolutionNote = null)
         {
             var changes = new DocumentChangeSet
@@ -1040,6 +1042,7 @@ public class WorkspaceProjectManagementService
             await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "safe_delete_unused_symbol", apply, changeId, cancellationToken);
             // ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'.
             var deleteSummary = AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.OtherData, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId };
+            deleteSummary = writeTarget.WithFinding(deleteSummary);
             var deleteNotes = new[] { resolutionNote }.Concat(result.Warnings ?? []).Where(note => !string.IsNullOrEmpty(note));
             return new SentinelCallToolResult<object>()
             {

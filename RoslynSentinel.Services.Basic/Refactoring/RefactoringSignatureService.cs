@@ -7,6 +7,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
@@ -340,7 +341,8 @@ public class RefactoringSignatureService
         CancellationToken cancellationToken = default,
         bool nullDefault = false)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             if (operation == MethodParameterAction.view)
@@ -370,7 +372,7 @@ public class RefactoringSignatureService
                 var toggled = await _signatureEditEngine.AddRemoveParamsAsync(filePathResolved, methodName, operation == MethodParameterAction.addParams, string.IsNullOrEmpty(paramName) ? null : paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 if (toggled.Outcome == EditOutcome.AlreadyInTargetState)
                 {
-                    return new SentinelCallToolResult<object>() { IsError = false, SuccessData = AppliedChangeSummary.From(null, null, [], toggled.Message, validated: false) };
+                    return new SentinelCallToolResult<object>() { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(null, null, [], toggled.Message, validated: false)) };
                 }
 
                 changes = toggled.Changes;
@@ -398,7 +400,7 @@ public class RefactoringSignatureService
                     return new SentinelCallToolResult<object>()
                     {
                         IsError = false,
-                        SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes, validated: false)
+                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes, validated: false))
                     };
                 }
             }
@@ -407,7 +409,7 @@ public class RefactoringSignatureService
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true)) };
         }
         catch (Exception ex)
         {
@@ -429,7 +431,8 @@ public class RefactoringSignatureService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             var updated = await _signatureEditEngine.ChangeAccessibilityAsync(filePathResolved, targetName, accessibility, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
@@ -447,7 +450,7 @@ public class RefactoringSignatureService
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Change accessibility of '{targetName}' to '{noStageAccessibilityKeyword}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Change accessibility of '{targetName}' to '{noStageAccessibilityKeyword}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
 
@@ -462,7 +465,7 @@ public class RefactoringSignatureService
             if (apply.Error is not null)
                 return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
             // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply; the new text is just the accessibility keyword the caller passed in.
-            return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], $"Changed accessibility of '{targetName}' to '{accessibilityKeyword}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true) };
+            return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Changed accessibility of '{targetName}' to '{accessibilityKeyword}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true)) };
         }
         catch (Exception ex)
         {
@@ -492,7 +495,8 @@ public class RefactoringSignatureService
             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'.") };
         }
 
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             if (operation == AddRemoveViewAction.view)
@@ -579,7 +583,7 @@ public class RefactoringSignatureService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
 
@@ -598,7 +602,7 @@ public class RefactoringSignatureService
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true)) };
         }
         catch (Exception ex)
         {

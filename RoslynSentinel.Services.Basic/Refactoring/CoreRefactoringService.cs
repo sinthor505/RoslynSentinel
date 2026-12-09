@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
@@ -274,7 +275,8 @@ public class CoreRefactoringService
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             var specs = new List<SignatureParameterSpec>();
@@ -335,7 +337,7 @@ public class CoreRefactoringService
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false))
                 };
             }
 
@@ -381,7 +383,7 @@ public class CoreRefactoringService
             }
 
             wrapperFindings.AddRange(reflectiveFindings);
-            var changeSignatureSummary = AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true);
+            var changeSignatureSummary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true));
             return new SentinelCallToolResult<AppliedChangeSummary>()
             {
                 IsError = false,
@@ -609,6 +611,13 @@ public class CoreRefactoringService
         return text;
     }
 
+    // The FileResolved findings of the source file and, when it was given and resolved from a bare name, the target file.
+    private static AppliedChangeSummary WithMoveFindings(AppliedChangeSummary summary, WriteTargetPath source, WriteTargetPath? target)
+    {
+        var withSource = source.WithFinding(summary);
+        return target is null ? withSource : target.WithFinding(withSource);
+    }
+
     public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveMemberTool(ToolCallReason reason, string sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, string? targetFilePath = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                       // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, bool autoResolveCallSites = true, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? fieldMap = null, MoveMemberOldMember oldMember = MoveMemberOldMember.remove, string? forwarderReceiver = null, // RequestContext<CallToolRequestParams> requestParams = null,
@@ -616,7 +625,8 @@ public class CoreRefactoringService
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        FilePathWrapper resolvedSourceFilePath = _workspaceManager.ResolveFromWire(sourceFilePath);
+        var sourceWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, sourceFilePath, cancellationToken);
+        FilePathWrapper resolvedSourceFilePath = sourceWriteTarget.Path;
         try
         {
             if (memberNames == null || memberNames.Length == 0)
@@ -628,14 +638,16 @@ public class CoreRefactoringService
                 };
             }
 
-            FilePathWrapper? resolvedTargetFilePath = string.IsNullOrEmpty(targetFilePath) ? (FilePathWrapper?)null : _workspaceManager.ResolveFromWire(targetFilePath);
+            // A target that does not exist yet (a new class file) resolves to the requested path unchanged.
+            var targetWriteTarget = string.IsNullOrEmpty(targetFilePath) ? null : await WriteTargetResolver.ResolveAsync(_workspaceManager, targetFilePath, cancellationToken);
+            FilePathWrapper? resolvedTargetFilePath = targetWriteTarget?.Path;
             var result = await _memberMoveEngine.MoveMemberAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, cancellationToken, autoResolveCallSites, callSiteFixups, fieldMap, oldMember, forwarderReceiver);
             if (!autoStage)
             {
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, result.Changes, cancellationToken), null, result.Changes.Keys.ToList(), $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", dryRun: false, diff: null, changedContent: result.Changes.Count == 0 ? null : result.Changes, validated: false)
+                    SuccessData = WithMoveFindings(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, result.Changes, cancellationToken), null, result.Changes.Keys.ToList(), $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", dryRun: false, diff: null, changedContent: result.Changes.Count == 0 ? null : result.Changes, validated: false), sourceWriteTarget, targetWriteTarget)
                 };
             }
 
@@ -719,7 +731,7 @@ public class CoreRefactoringService
             // single-file operations do. The moved text is NOT echoed on a real apply or a dry run:
             // returnDiff defaults to false and AppliedChangeSummary drops ChangedContent unless
             // InlineOnApply is on. Fetch it via the largeResult handle (apply), or pass returnDiff: true.
-            var moveSummary = AppliedChangeSummary.From(apply, result.Changes.Keys.ToList(), summaryNote, changedContent: result.Changes, validated: true, editSpans: apply.DryRun ? AppliedEditSpan.FromEdits(result.AppliedEdits) : null);
+            var moveSummary = WithMoveFindings(AppliedChangeSummary.From(apply, result.Changes.Keys.ToList(), summaryNote, changedContent: result.Changes, validated: true, editSpans: apply.DryRun ? AppliedEditSpan.FromEdits(result.AppliedEdits) : null), sourceWriteTarget, targetWriteTarget);
             return new SentinelCallToolResult<AppliedChangeSummary>()
             {
                 IsError = false,
