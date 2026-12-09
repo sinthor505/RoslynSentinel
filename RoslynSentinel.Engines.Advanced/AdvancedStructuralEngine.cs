@@ -1343,13 +1343,18 @@ public class StructuralRefactoringEngine
         }
         // One family: keep the class-first ordering, so a bare name resolves to the implementation.
         MethodDeclarationSyntax? methodNode = representatives.Count == 1 ? methodMatches[0] : null;
-        if (representatives.Count == 1 && methodMatches.Count > 1 && !string.IsNullOrWhiteSpace(contextSnippet)
-            && RoslynSentinel.Engines.Core.SnippetMatching.SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var familySnippetMatch, out _))
+        if (representatives.Count == 1 && methodMatches.Count > 1 && !string.IsNullOrWhiteSpace(contextSnippet))
         {
             // The family spans an interface and its implementations in this file: a snippet inside one declaration
             // picks that one (inside the interface method it selects the interface-target path, which updates every
-            // implementer). A snippet that resolves nowhere in the family keeps the class-first default, as before.
-            methodNode = methodMatches.FirstOrDefault(m => m.FullSpan.Contains(familySnippetMatch.Start)) ?? methodNode;
+            // implementer). A snippet that resolves nowhere, or inside no declaration of the family, is an error.
+            MethodDeclarationSyntax? snippetTarget = null;
+            if (RoslynSentinel.Engines.Core.SnippetMatching.SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var familySnippetMatch, out _))
+            {
+                snippetTarget = methodMatches.FirstOrDefault(m => m.FullSpan.Contains(familySnippetMatch.Start));
+            }
+
+            methodNode = snippetTarget ?? throw new ToolNotFoundException($"contextSnippet is not inside any method named '{methodName}'.", MissingTargetKinds.Method, methodName);
         }
         if (representatives.Count > 1)
         {
@@ -1391,6 +1396,15 @@ public class StructuralRefactoringEngine
         if (parameterNames != null && parameterNames.Length > 0)
         {
             var nameSet = new HashSet<string>(parameterNames, StringComparer.Ordinal);
+            // A CancellationToken parameter stays excluded from grouping and is not an unmatched name.
+            var unmatchedNames = nameSet.Where(n => !allParams.Any(p => p.Identifier.Text == n)).ToList();
+            if (unmatchedNames.Count > 0)
+            {
+                throw new ToolNotFoundException(
+                    $"parameterNames entries matching no parameter of '{methodName}': {string.Join(", ", unmatchedNames.Select(n => $"'{n}'"))}. Parameters: {string.Join(", ", candidateParams.Select(p => $"'{p.Identifier.Text}'"))}.",
+                    MissingTargetKinds.Parameter, string.Join(", ", unmatchedNames));
+            }
+
             groupedParams = candidateParams.Where(p => nameSet.Contains(p.Identifier.Text)).ToList();
         }
         else

@@ -420,6 +420,42 @@ public class AdvancedStructuralFormatCharacterizationTests
         Assert.That(ex.Message, Does.Contain("not inside any method named 'Run'"));
     }
 
+    [Test]
+    public async Task IntroduceParameterObject_SnippetMatchesNothingInFamily_IsNotFound()
+    {
+        SetSource(Src(false, InterfaceFirstInput()));
+
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
+                contextSnippet: "no such line anywhere"));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
+    [Test]
+    public async Task IntroduceParameterObject_ParameterNameMatchesNothing_IsNotFound()
+    {
+        SetSource(Src(false, InterfaceFirstInput()));
+
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
+                parameterNames: new[] { "nope" }));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
+    [Test]
+    public async Task IntroduceParameterObject_OnePartiallyWrongName_IsNotFound()
+    {
+        SetSource(Src(false, InterfaceFirstInput()));
+
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+            async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
+                parameterNames: new[] { "x", "nope" }));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
     // One file, interface declared BEFORE its implementing class: a bare name edits the class (never the first declaration).
     private static string[] InterfaceFirstInput() =>
     [
