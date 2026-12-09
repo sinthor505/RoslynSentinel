@@ -116,8 +116,7 @@ public class WorkspaceBuildTestService
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = summary with { BuildVerification = buildVerification },
-                    Findings = WithForeignWriterFindings(buildFindings, summary)
+                    SuccessData = summary with { BuildVerification = buildVerification, OtherData = OtherDataItem.Merge(summary.OtherData, WithForeignWriterFindings(buildFindings, summary)) }
                 };
             }
 
@@ -126,8 +125,7 @@ public class WorkspaceBuildTestService
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = new DiagnosticsSummaryResult(TotalIssues: relevant.Count, Errors: summary.Errors, Warnings: summary.Warnings, TopIssues: groups, BuildVerification: buildVerification),
-                Findings = WithForeignWriterFindings(buildFindings, summary)
+                SuccessData = new DiagnosticsSummaryResult(TotalIssues: relevant.Count, Errors: summary.Errors, Warnings: summary.Warnings, TopIssues: groups, BuildVerification: buildVerification, OtherData: OtherDataItem.Merge(null, WithForeignWriterFindings(buildFindings, summary)))
             };
         }
         catch (Exception ex)
@@ -169,40 +167,17 @@ public class WorkspaceBuildTestService
     private static string FormatDuration(TimeSpan duration) =>
         $"{(int)duration.TotalMinutes}m{duration.Seconds:00}s";
 
-    // Short inline headline. The generic offload filter relays StatusMessage into its pointer
-    // envelope, so even a response too large to inline (hundreds of failures) still carries the
-    // totals without a GetLargeResultTool round trip.
-    public static string SummarizeTestRun(TestRunResult run, string? filter = null)
+    // A failed run names one concrete re-run of its first failing test, so the caller does not have to open
+    // the large result to pick one. The row carries no project name, so only the filter is passed.
+    public static string? FirstFailureRerunHint(TestRunResult run)
     {
-        var headline =
-            $"{(run.Outcome is TestRunOutcome.Passed or TestRunOutcome.NoTestsMatched ? "Tests passed" : "Tests FAILED")}: {run.TotalCount} tests, {run.PassedCount} passed, " +
-            $"{run.FailedCount} failed, {run.SkippedCount} skipped in {FormatDuration(run.Duration)} " +
-            $"across {run.ProjectSummaries?.Count ?? 1} project(s).";
-
-        // A filter that matched no test ran nothing, so "Tests passed" would claim a verification that never happened.
-        // Wording only: NoTestsMatched stays a non-error as the engine reports it (decision 2026-11-11, wording only).
-        if (!string.IsNullOrWhiteSpace(filter) && run.TotalCount == 0 && run.Outcome == TestRunOutcome.NoTestsMatched)
-        {
-            headline = $"No test matched the filter '{filter}': nothing ran and nothing was verified (0 tests, 0 passed in {FormatDuration(run.Duration)} across {run.ProjectSummaries?.Count ?? 1} project(s)).";
-        }
-
-        // A project can exit non-zero (build or adapter error) without any failed test; name it so the
-        // caller does not have to open the large result to find out which project broke.
-        if (run.Outcome is TestRunOutcome.TimedOut or TestRunOutcome.RunError && run.FailedCount == 0 && run.ProjectSummaries is { } projects)
-        {
-            headline += " No test failed, but " + string.Join(", ", projects.Where(p => p.Outcome is TestRunOutcome.TimedOut or TestRunOutcome.RunError).Select(p => p.ProjectName)) +
-                " exited non-zero (build or adapter error); see StdoutTail.";
-        }
-
-        // A failed run ends with one concrete re-run of its first failing test, so the caller does not
-        // have to open the large result to pick one. The row carries no project name, so only the filter is passed.
         var firstFailed = run.Results.FirstOrDefault(r => r.Outcome == TestOutcome.Failed);
-        if (run.Outcome == TestRunOutcome.TestsFailed && run.FailedCount > 0 && firstFailed is not null)
+        if (run.Outcome != TestRunOutcome.TestsFailed || run.FailedCount == 0 || firstFailed is null)
         {
-            headline += " " + ToolCallHint.Next("RunTest", "to re-run only the first failing test.", ("filter", $"FullyQualifiedName~{firstFailed.TestName}"));
+            return null;
         }
 
-        return headline;
+        return ToolCallHint.Next("RunTest", "to re-run only the first failing test.", ("filter", $"FullyQualifiedName~{firstFailed.TestName}"));
     }
 
     private static string SummarizeBuild(BuildResult build) =>
@@ -478,10 +453,10 @@ public class WorkspaceBuildTestService
                 // BuildResult payload (inline or offloaded) so the caller still gets the error details.
                 // CS0246/CS0234 in a project with no current restore assets: name that as the likely cause.
                 var failureFindings = await WithUnrestoredProjectFindingsAsync(WithForeignWriterFindings([], buildResult.Errors), buildResult.Errors, cancellationToken);
-                return buildToolResult with { IsError = true, ErrorData = new ResultError(ToolErrorCode.BuildFailed, failureMessage), Findings = failureFindings, StatusMessage = failureMessage };
+                return buildToolResult with { IsError = true, ErrorData = new ResultError(ToolErrorCode.BuildFailed, failureMessage) { OtherData = OtherDataItem.Merge(null, failureFindings) } };
             }
 
-            return buildToolResult with { StatusMessage = buildSummary };
+            return buildToolResult;
         }
         catch (ToolNotFoundException ex)
         {
@@ -554,33 +529,33 @@ public class WorkspaceBuildTestService
             if (!testRunResult.RanToCompletion)
             {
                 var incompleteMessage = IncompleteRunMessage(testRunResult.Detail);
-                return new SentinelCallToolResult<object>() { IsError = true, SuccessData = projected, ErrorData = new ResultError(ToolErrorCode.TestRunIncomplete, incompleteMessage), StatusMessage = incompleteMessage };
+                return new SentinelCallToolResult<object>() { IsError = true, SuccessData = projected, ErrorData = new ResultError(ToolErrorCode.TestRunIncomplete, incompleteMessage) };
             }
 
             var failedRows = testRunResult.Results.Where(r => r.Outcome == TestOutcome.Failed).ToList();
-            var statusMessage = SummarizeTestRun(testRunResult, filter);
+            var otherItems = new List<OtherDataItem>();
+            if (FirstFailureRerunHint(testRunResult) is { } rerunHint)
+            {
+                otherItems.Add(new OtherDataItem(OtherDataItem.Sources.RunTest, rerunHint));
+            }
+
             if (TestSuiteFilter.ZeroMatchHint(suite, filter, testRunResult.TotalCount, scope, scopeName) is { } zeroMatchHint)
             {
-                statusMessage += " " + zeroMatchHint;
+                otherItems.Add(new OtherDataItem(OtherDataItem.Sources.RunTest, zeroMatchHint));
             }
 
             if (TestSuiteFilter.AllSkippedNote(suite, filter, testRunResult.PassedCount, testRunResult.FailedCount, testRunResult.SkippedCount, scope, scopeName) is { } allSkippedNote)
             {
-                statusMessage += " " + allSkippedNote;
+                otherItems.Add(new OtherDataItem(OtherDataItem.Sources.RunTest, allSkippedNote));
             }
 
-            if (stale is not null)
-            {
-                statusMessage += " " + FullTestMarkerStore.Describe(stale, now);
-            }
-
+            projected = projected with { OtherData = OtherDataItem.Merge(projected.OtherData, otherItems) };
             if (failedRows.Count > 0)
             {
                 projected = projected with { FailuresByTestClass = SummarizeListResult.Build(failedRows, TestClassOf) };
             }
 
-            var toolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = WithoutTailsWhenClean(projected), StatusMessage = statusMessage };
-            var finalResult = toolResult with { StatusMessage = statusMessage };
+            var finalResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = WithoutTailsWhenClean(projected) };
 
             // The unprojected rows (full messages, stack traces, Output) are stored by the marshaller under
             // successData.fullResults, not inline; the response's largeResult.resultId + that path reach them via

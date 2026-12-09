@@ -152,7 +152,7 @@ public class GitRevertTrailerTests
         Assert.That(MessageOf(revert.CommitHash), Is.EqualTo(RevertMessage("add b", sha)), "no trailer when off.");
         Assert.That(HooksThatRan(), Is.EqualTo(new[] { "prepare-commit-msg src=message", "post-commit" }),
             "a single git revert: prepare-commit-msg from the message source, then post-commit; no pre-commit, no commit-msg.");
-        Assert.That(result.Findings, Is.Null.Or.Empty);
+        Assert.That(revert.OtherData, Is.Null.Or.Empty);
     }
 
     [Test]
@@ -437,6 +437,6 @@ public class GitRevertTrailerTests
         Assert.That(Git("rev-parse", "HEAD"), Is.EqualTo(sha), "nothing was committed.");
         Assert.That(Git("diff", "--cached", "--name-only"), Is.EqualTo("b.txt"));
         Assert.That(HooksThatRan(), Is.Empty);
-        Assert.That(result.Findings, Is.Null.Or.Empty);
+        Assert.That(revert.OtherData, Is.Null.Or.Empty);
     }
 }

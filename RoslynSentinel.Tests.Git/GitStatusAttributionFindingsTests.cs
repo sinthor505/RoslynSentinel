@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Git;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tools.Basic;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
@@ -64,7 +65,7 @@ public class GitStatusAttributionFindingsTests
         var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var attributed = (result.Findings ?? []).Where(f => f.Source == "EditAttribution").ToList();
+        var attributed = (((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
         Assert.That(attributed, Has.Count.EqualTo(1));
         Assert.That(attributed[0].Message, Does.Contain("agent-b"));
     }
@@ -78,7 +79,7 @@ public class GitStatusAttributionFindingsTests
         var result = await _gitTools.GitTool(reason: "test message", GitOperation.status);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That((result.Findings ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
+        Assert.That((((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
     }
 
     [Test]
@@ -96,6 +97,6 @@ public class GitStatusAttributionFindingsTests
         var result = await _gitTools.GitTool(reason: "test message", GitOperation.status, repoPath: _repoDir);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That((result.Findings ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
+        Assert.That((((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
     }
 }

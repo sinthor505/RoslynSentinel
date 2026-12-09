@@ -5,6 +5,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Tests.Fakes;
@@ -125,13 +126,13 @@ public class RunTestTests
         Assert.That(failure.ErrorMessage, Is.Not.Null.And.Not.Empty);
         // Tails are diagnostic material for a run that went wrong -> kept when the run is not clean.
         Assert.That(data.StdoutTail, Is.Not.Null.And.Not.Empty);
-        Assert.That(result.StatusMessage, Does.Contain("Tests FAILED").And.Contain("1 failed"));
+        Assert.That((data.OtherData ?? []).Any(item => item.Source == OtherDataItem.Sources.RunTest), Is.True, "the re-run hint of the first failing test is a RunTest item in payload OtherData");
     }
 
     // A clean run drops the raw stdout/stderr tails at the tool boundary (the engine still returns
-    // them) and carries the totals in StatusMessage, so the response stays small enough to inline.
+    // them) and keeps the totals in the payload counts, so the response stays small enough to inline.
     [Test]
-    public async Task RunTest_CleanRun_DropsTailsAndSetsStatusMessageAsync()
+    public async Task RunTest_CleanRun_DropsTailsAndSetsCountsAsync()
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
@@ -145,7 +146,8 @@ public class RunTestTests
         Assert.That(data.StdoutTail, Is.Null);
         Assert.That(data.StderrTail, Is.Null);
         Assert.That(data.FailuresByTestClass, Is.Null);
-        Assert.That(result.StatusMessage, Does.Contain("Tests passed").And.Contain($"{data.TotalCount} tests"));
+        Assert.That(data.PassedCount + data.SkippedCount, Is.EqualTo(data.TotalCount));
+        Assert.That(data.FailedCount, Is.Zero);
     }
 
     [Test]
@@ -462,10 +464,9 @@ public class RunTestTests
     }
 
     // When a test project does not compile, `dotnet test` produces no TRX. The failing project and the
-    // cause must be in StatusMessage (which the large-result offload envelope relays), not only in the
-    // payload's Detail, so a caller can see what broke without a GetLargeResultTool round trip.
+    // cause must be in the payload (ProjectSummaries and Detail), not only in the envelope, so a caller can see what broke without a GetLargeResultTool round trip.
     [Test]
-    public async Task RunTest_ProjectFailsToBuild_StatusMessageNamesProjectAndCauseAsync()
+    public async Task RunTest_ProjectFailsToBuild_NamesProjectInProjectSummariesAsync()
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
@@ -477,26 +478,16 @@ public class RunTestTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(((TestRunResult)result.SuccessData!).Outcome, Is.EqualTo(TestRunOutcome.RunError), "no TRX file is a RunError (a build failure is not distinguishable from a host crash).");
-        Assert.That(result.StatusMessage, Does.Contain("ContosoOrders.Tests").And.Contain("TRX"));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.TestRunIncomplete));
+        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(data.ProjectSummaries, Is.Not.Null.And.Count.EqualTo(1));
+        Assert.That(data.ProjectSummaries![0].ProjectName, Is.EqualTo("ContosoOrders.Tests"));
+        Assert.That(data.ProjectSummaries[0].Outcome, Is.EqualTo(TestRunOutcome.RunError));
     }
 
-    // A project can exit non-zero (build or adapter error) with zero failed tests; the headline must name it.
+    // A failed run gets one re-run hint for its first failing test; a passing run gets none.
     [Test]
-    public void SummarizeTestRun_NonZeroExitWithNoFailedTests_NamesTheProject()
-    {
-        var run = new TestRunResult(
-            Outcome: TestRunOutcome.RunError, ExitCode: 1, TotalCount: 0, PassedCount: 0, FailedCount: 0, SkippedCount: 0,
-            FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
-            ProjectSummaries: [new ProjectTestSummary("Some.Tests", Outcome: TestRunOutcome.RunError, TotalCount: 0, PassedCount: 0, FailedCount: 0, SkippedCount: 0, Detail: null)]);
-
-        var text = WorkspaceBuildTestService.SummarizeTestRun(run);
-
-        Assert.That(text, Does.Contain("Some.Tests").And.Contain("exited non-zero"));
-    }
-
-    // A failed run ends with one re-run of its first failing test; a passing run carries no next step.
-    [Test]
-    public void SummarizeTestRun_FailedTests_EndsWithRerunNextStep()
+    public void FirstFailureRerunHint_FailedTests_HintForFailedRunOnly()
     {
         const string testName = "RoslynSentinel.Tests.Battery.Basic.SampleTests.Fails_Here";
         var failed = new TestRunResult(
@@ -509,41 +500,8 @@ public class RunTestTests
             FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
             ProjectSummaries: []);
 
-        var text = WorkspaceBuildTestService.SummarizeTestRun(failed);
-
-        Assert.That(text, Does.Contain("Next: RunTest(").And.Contain(testName).And.EndWith("first failing test."));
-        Assert.That(WorkspaceBuildTestService.SummarizeTestRun(passed), Does.Not.Contain("Next:"));
-    }
-
-    // A filter that matched no test ran nothing, so the headline must not claim "Tests passed"; without a filter the wording is unchanged.
-    [Test]
-    public void SummarizeTestRun_FilterMatchedNoTest_SaysNothingWasVerifiedNotTestsPassed()
-    {
-        const string filter = "FullyQualifiedName~Nope";
-        var run = new TestRunResult(
-            Outcome: TestRunOutcome.NoTestsMatched, ExitCode: 0, TotalCount: 0, PassedCount: 0, FailedCount: 0, SkippedCount: 0,
-            FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
-            ProjectSummaries: []);
-
-        var text = WorkspaceBuildTestService.SummarizeTestRun(run, filter);
-
-        Assert.That(text, Does.Not.Contain("Tests passed"));
-        Assert.That(text, Does.Contain("No test matched the filter 'FullyQualifiedName~Nope'").And.Contain("nothing was verified"));
-        Assert.That(WorkspaceBuildTestService.SummarizeTestRun(run), Does.StartWith("Tests passed"));
-    }
-
-    // A filter that matched tests keeps the normal "Tests passed" headline.
-    [Test]
-    public void SummarizeTestRun_FilterGivenAndTestsRan_KeepsTestsPassed()
-    {
-        var run = new TestRunResult(
-            Outcome: TestRunOutcome.Passed, ExitCode: 0, TotalCount: 3, PassedCount: 3, FailedCount: 0, SkippedCount: 0,
-            FailureSummary: [], Results: [], StdoutTail: null, StderrTail: null, Duration: TimeSpan.FromSeconds(1),
-            ProjectSummaries: []);
-
-        var text = WorkspaceBuildTestService.SummarizeTestRun(run, "FullyQualifiedName~Some");
-
-        Assert.That(text, Does.Contain("Tests passed: 3 tests"));
+        Assert.That(WorkspaceBuildTestService.FirstFailureRerunHint(failed), Is.Not.Null);
+        Assert.That(WorkspaceBuildTestService.FirstFailureRerunHint(passed), Is.Null);
     }
 
     [Test]

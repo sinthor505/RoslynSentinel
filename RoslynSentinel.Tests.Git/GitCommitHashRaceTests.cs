@@ -238,7 +238,7 @@ public class GitCommitHashRaceTests
         Assert.That(Git("log", "-1", "--format=%s", revert.CommitHash), Is.EqualTo("Revert \"commit to revert\""));
         Assert.That(Git("rev-parse", revert.CommitHash + "^"), Is.EqualTo(toRevert), "the revert commit sits directly on the reverted commit.");
         Assert.That(FilesOf(revert.CommitHash), Is.EqualTo(new[] { "a.txt" }));
-        Assert.That(result.Findings, Is.Null.Or.Empty, "a resolved hash needs no warning finding.");
+        Assert.That(revert.OtherData, Is.Null.Or.Empty, "a resolved hash needs no warning item.");
     }
 
     [Test]
@@ -256,7 +256,7 @@ public class GitCommitHashRaceTests
         var revert = (GitRevertResult)result.SuccessData!;
         Assert.That(revert.PendingCommit, Is.True);
         Assert.That(revert.CommitHash, Is.Empty);
-        Assert.That(result.Findings, Is.Null.Or.Empty, "no commit was requested, so an empty hash is not a warning.");
+        Assert.That(revert.OtherData, Is.Null.Or.Empty, "no commit was requested, so an empty hash is not a warning.");
     }
 
     // ----- fallback rules (summary line unusable) -----

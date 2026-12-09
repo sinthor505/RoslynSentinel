@@ -1406,7 +1406,7 @@ public class Order
     }
 
     [Test]
-    public async Task Build_QuickBuild_CleanSolution_SetsStatusMessageAndHasNoTails()
+    public async Task Build_QuickBuild_CleanSolution_ReturnsSucceededOutcomeAndHasNoTails()
     {
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
@@ -1415,17 +1415,18 @@ public class Order
         var data = (BuildResult)result.SuccessData!;
         Assert.That(data.StdoutTail, Is.Null);
         Assert.That(data.StderrTail, Is.Null);
-        Assert.That(result.StatusMessage, Does.Contain("Build Succeeded").And.Contain("0 error(s)"));
+        Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
+        Assert.That(data.ErrorCount, Is.Zero);
     }
 
     [Test]
-    public async Task Build_QuickBuild_CompileError_StatusMessageReportsFailure()
+    public async Task Build_QuickBuild_CompileError_ReturnsBuildFailedCode()
     {
         SetSource("namespace TestProj; public class Order { this is not valid C# }", "Test.cs");
         var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.StatusMessage, Does.Contain("Build Failed"));
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.BuildFailed));
     }
 
     [Test]

@@ -170,30 +170,25 @@ public class GitService
 
         if (!((GitResult)result).IsError)
         {
+            var findings = new List<OtherDataItem>();
             if (operation == GitOperation.status && result is GitStatusResult statusResult)
             {
                 var ownRepo = string.IsNullOrWhiteSpace(repoPath);
-                var statusFindings = new List<OtherDataItem>();
                 if (ownRepo)
                 {
                     // Never attribute for another repo: the edit attribution ledger keys are paths of this solution.
-                    statusFindings.AddRange(StatusForeignEditFindings(gitRoot, statusResult));
+                    findings.AddRange(StatusForeignEditFindings(gitRoot, statusResult));
                 }
 
                 // The MoveFile operation record is this solution's, so tier 1 is skipped for another repo; tier 2 (identical content) is not.
-                statusFindings.AddRange(StatusRenameHintFindings(gitRoot, statusResult, includeMoveRecords: ownRepo));
-                if (statusFindings.Count > 0)
-                {
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, Findings = statusFindings, WarningDetails = GitTruncationWarnings.TruncationWarning(result) };
-                }
+                findings.AddRange(StatusRenameHintFindings(gitRoot, statusResult, includeMoveRecords: ownRepo));
             }
 
-            var successFindings = new List<OtherDataItem>();
             if (operation == GitOperation.commit)
             {
                 // A commit result warns when the full test suite is stale (marker read only, never incremented here).
                 // The marker belongs to the loaded solution, and commit always targets that solution's repo.
-                successFindings.AddRange(FullTestMarkerStore.StaleFindings(_workspaceManager.GetSolutionRoot()));
+                findings.AddRange(FullTestMarkerStore.StaleFindings(_workspaceManager.GetSolutionRoot()));
             }
 
             // The commit/revert happened but its hash could not be established (another session committed at the
@@ -201,13 +196,17 @@ public class GitService
             if ((result is GitCommitResult { CommitHash.Length: 0 })
                 || (result is GitRevertResult { CommitHash.Length: 0, PendingCommit: false }))
             {
-                successFindings.Add(new OtherDataItem("Git", $"The {operation} succeeded but its CommitHash could not be established (another session probably committed in the same moment). CommitHash is empty rather than a guess.", FindingSeverity.Warning));
+                findings.Add(new OtherDataItem(OtherDataItem.Sources.Git, $"The {operation} succeeded but its CommitHash could not be established (another session probably committed in the same moment). CommitHash is empty rather than a guess.", FindingSeverity.Warning));
                 result.Facts = [.. result.Facts, new GitHint(GitHintKey.CommitHashUnknown)];
             }
 
-            return successFindings.Count > 0
-                ? new SentinelCallToolResult<object> { IsError = false, SuccessData = result, Findings = successFindings, WarningDetails = GitTruncationWarnings.TruncationWarning(result) }
-                : new SentinelCallToolResult<object> { IsError = false, SuccessData = result, WarningDetails = GitTruncationWarnings.TruncationWarning(result) };
+            var truncationWarning = GitTruncationWarnings.TruncationWarning(result);
+            if (truncationWarning is not null)
+            {
+                findings.Add(new OtherDataItem(OtherDataItem.Sources.Git, truncationWarning, FindingSeverity.Caution));
+            }
+
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = findings.Count > 0 ? ((IOtherDataResult)result).WithOtherData(findings) : result };
         }
         else
         {

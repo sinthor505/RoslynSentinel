@@ -110,7 +110,8 @@ public class GitRemoteService
 
         if (!((GitResult)result).IsError)
         {
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = result, WarningDetails = GitTruncationWarnings.TruncationWarning(result) };
+            var truncationWarning = GitTruncationWarnings.TruncationWarning(result);
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = truncationWarning is null ? result : ((IOtherDataResult)result).WithOtherData([new OtherDataItem(OtherDataItem.Sources.Git, truncationWarning, FindingSeverity.Caution)]) };
         }
         else
         {

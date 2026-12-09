@@ -2,7 +2,9 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Tests.Fakes;
 
@@ -71,7 +73,8 @@ public class BuildDiagnosticsAttributionFindingsTests
 
         var result = await impl.GetDiagnostics("diagnostics attribution check", ToolScope.solution);
 
-        var attribution = result.Findings.Where(f => f.Source == "EditAttribution").ToList();
+        var summary = (DiagnosticSummary)result.SuccessData!;
+        var attribution = (summary.OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
         Assert.That(attribution, Has.Count.EqualTo(1));
         Assert.That(attribution[0].Message, Does.Contain("agent-b"));
     }
@@ -83,7 +86,8 @@ public class BuildDiagnosticsAttributionFindingsTests
 
         var result = await impl.GetDiagnostics("diagnostics attribution check", ToolScope.solution);
 
-        Assert.That(result.Findings.Any(f => f.Source == "EditAttribution"), Is.False);
+        var summary = (DiagnosticSummary)result.SuccessData!;
+        Assert.That((summary.OtherData ?? []).Any(f => f.Source == "EditAttribution"), Is.False);
     }
 
     [Test]
@@ -94,7 +98,8 @@ public class BuildDiagnosticsAttributionFindingsTests
         var result = await impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Findings.Any(f => f.Source == "EditAttribution" && f.Message.Contains("agent-b")), Is.True);
+        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.BuildFailed));
+        Assert.That((result.ErrorData?.OtherData ?? []).Any(f => f.Source == "EditAttribution" && f.Message.Contains("agent-b")), Is.True);
     }
 
     [Test]
@@ -105,7 +110,7 @@ public class BuildDiagnosticsAttributionFindingsTests
         var result = await impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ToolScope.solution);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Findings.Any(f => f.Source == "EditAttribution"), Is.False);
+        Assert.That((result.ErrorData?.OtherData ?? []).Any(f => f.Source == "EditAttribution"), Is.False);
     }
 
 }

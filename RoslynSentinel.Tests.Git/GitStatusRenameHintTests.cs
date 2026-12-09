@@ -121,7 +121,7 @@ public class GitStatusRenameHintTests
     }
 
     private static List<string> GitMessages(SentinelCallToolResult<object> result) =>
-        [.. (result.Findings ?? []).Where(f => f.Source == "Git").Select(f => f.Message)];
+        [.. (((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == OtherDataItem.Sources.Git).Select(f => f.Message)];
 
     [TestCase(true)]
     [TestCase(false)]
