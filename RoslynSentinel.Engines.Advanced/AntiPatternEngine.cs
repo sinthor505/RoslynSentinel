@@ -2734,7 +2734,7 @@ public class AntiPatternEngine
         }
 
         var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList();
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName);
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
         if (method == null)
         {
             return new List<string>();

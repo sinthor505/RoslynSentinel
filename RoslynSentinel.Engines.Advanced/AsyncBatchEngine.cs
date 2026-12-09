@@ -1402,7 +1402,7 @@ public class AsyncBatchEngine
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == callerAsyncMethodName)
             .ToList();
-        var callerAsyncMethod = NameTargetLookup.RequireSingle(
+        var callerAsyncMethod = NameTargetLookup.RequireSinglePreferringInterfacePair(
             AsyncOptimizationEngine.NarrowByContainingType(callerAsyncMatches, callerContainingType), "Method", callerAsyncMethodName);
 
         if (callerAsyncMethod == null)
@@ -1462,7 +1462,7 @@ public class AsyncBatchEngine
         MethodDeclarationSyntax? callerMethodNode;
         try
         {
-            callerMethodNode = NameTargetLookup.RequireSingle(
+            callerMethodNode = NameTargetLookup.RequireSinglePreferringInterfacePair(
                 AsyncOptimizationEngine.NarrowByContainingType(
                     preCheckMethods.Where(m => m.Identifier.Text == callerMethodName).ToList(), callerContainingType),
                 "Caller method", callerMethodName);
@@ -1524,7 +1524,7 @@ public class AsyncBatchEngine
             MethodDeclarationSyntax? asyncOverloadNode;
             try
             {
-                asyncOverloadNode = NameTargetLookup.RequireSingle(asyncOverloadMatches, "Async overload", asyncOverloadName);
+                asyncOverloadNode = NameTargetLookup.RequireSinglePreferringInterfacePair(asyncOverloadMatches, "Async overload", asyncOverloadName);
             }
             catch (ToolAmbiguousMatchException ambiguousOverload)
             {
@@ -1746,7 +1746,7 @@ public class AsyncBatchEngine
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == targetMethodName)
             .ToList();
-        var targetMethod = NameTargetLookup.RequireSingle(
+        var targetMethod = NameTargetLookup.RequireSinglePreferringInterfacePair(
             AsyncOptimizationEngine.NarrowByContainingType(targetMatches, callerContainingType, semanticModel),
             "Method", targetMethodName);
         if (targetMethod == null)

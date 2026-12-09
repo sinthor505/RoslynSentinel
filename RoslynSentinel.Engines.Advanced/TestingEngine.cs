@@ -58,7 +58,7 @@ public class TestingEngine
 
         var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == methodName).ToList();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName) ?? throw new ToolNotFoundException($"Method {methodName} not found." + " " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName) ?? throw new ToolNotFoundException($"Method {methodName} not found." + " " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
         var conditionals = new List<string>();
         int complexity = 1;
 

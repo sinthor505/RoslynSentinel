@@ -1031,7 +1031,7 @@ public class CodeGenerationEngine
         if (contextSnippet == null || candidates.Count <= 1)
         {
             propNode = contextSnippet == null && candidates.Count > 1
-                ? RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidates, "Property", propertyName)
+                ? RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(candidates, "Property", propertyName)
                 : candidates.FirstOrDefault();
         }
         else

@@ -188,7 +188,7 @@ public class SyntaxModernizationEngine
         var methodMatches = root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [];
         // Only single-statement bodies can be converted; narrow to them when any exist so an ineligible overload does not make the pick ambiguous.
         var eligibleMatches = methodMatches.Where(m => m.Body != null && m.Body.Statements.Count == 1).ToList();
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(eligibleMatches.Count > 0 ? eligibleMatches : methodMatches, "Method", methodName);
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(eligibleMatches.Count > 0 ? eligibleMatches : methodMatches, "Method", methodName);
         if (method?.Body != null && method.Body.Statements.Count == 1)
         {
             var stmt = method.Body.Statements[0];
@@ -600,7 +600,7 @@ public class SyntaxModernizationEngine
         if (!string.IsNullOrWhiteSpace(methodName))
         {
             var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList();
-            var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName);
+            var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
             if (method == null)
             {
                 throw new ToolNotFoundException($"Method '{methodName}' not found. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, methodName);

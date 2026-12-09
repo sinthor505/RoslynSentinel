@@ -1229,7 +1229,7 @@ public class SymbolNavigationEngine
             preferred = candidates.Select(c => c.Node).OfType<MethodDeclarationSyntax>().ToList();
         }
 
-        return NameTargetLookup.RequireSingle(preferred, "Method", methodName,
+        return NameTargetLookup.RequireSinglePreferringInterfacePair(preferred, "Method", methodName,
             retryCall: firstLine => ToolCallHint.Call("GetCallGraph", ("filePath", filePath.ToString()), ("methodName", methodName), ("direction", direction), ("contextSnippet", firstLine)));
     }
 
