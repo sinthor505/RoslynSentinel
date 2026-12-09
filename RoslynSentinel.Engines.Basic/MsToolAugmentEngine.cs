@@ -627,7 +627,8 @@ public class MsToolAugmentEngine
         if (writeToFile)
         {
             var apply = await _workspaceManager.ApplyProposedChangesAsync(
-                new DocumentChangeSet { [filePath] = updatedContent },
+                // TODO: write entry keyed by the wire path; a bare name resolved elsewhere would create a new file, should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
+new DocumentChangeSet { [filePath] = updatedContent },
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
             if (apply.IsError)
             {
@@ -1128,6 +1129,7 @@ public class MsToolAugmentEngine
 
         // Find the nearest literal expression at or near the snippet position
         var node = root.FindNode(new TextSpan(snippetMatch.Start, snippetMatch.Length));
+        // TODO: first-match: falls back to the first literal under the snippet node, so a snippet spanning several literals extracts the first (plan_resolver_writing_tools Step 18)
         var literal = node.AncestorsAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault()
                    ?? node.DescendantNodes().OfType<LiteralExpressionSyntax>().FirstOrDefault();
 
@@ -1180,7 +1182,8 @@ public class MsToolAugmentEngine
         // Locate the containing type in the rewritten tree and prepend the constant
         var newContainingType = replacedRoot.DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
-            .FirstOrDefault(t => t.Identifier.Text == containingType.Identifier.Text);
+            // TODO: re-find by simple name picks the first match, so two same-named types in one file can receive the constant in the wrong one (plan_resolver_writing_tools Step 18)
+.FirstOrDefault(t => t.Identifier.Text == containingType.Identifier.Text);
 
         if (newContainingType == null)
         {

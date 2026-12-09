@@ -288,6 +288,7 @@ public static class EditImpactAnalyzer
     {
         if (change.DeclarationKind is "class" or "struct" or "record" or "record struct" or "interface" or "enum" or "delegate")
         {
+            // TODO: GetFirstSymbolForDeclarationId takes the first match; should use DocCommentIdResolver (plan_resolver_writing_tools Step 18)
             return DocumentationCommentId.GetFirstSymbolForDeclarationId("T:" + (change.Container.Length == 0 ? change.OldName : change.Container + "." + change.OldName), compilation);
         }
 

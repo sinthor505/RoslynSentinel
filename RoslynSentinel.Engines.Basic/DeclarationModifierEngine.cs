@@ -528,6 +528,7 @@ public class DeclarationModifierEngine
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid new attribute source."));
                     continue;
                 }
+                // TODO: first-match by attribute name; two attributes of the same name on one target replace the first (plan_resolver_writing_tools Step 18)
                 var oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => AttributeTextEditBuilder.GetAttributeName(a) == edit.ExistingAttribute);
                 if (oldAttr == null)
                 {
@@ -825,6 +826,7 @@ public class DeclarationModifierEngine
 
         // Find the attribute by name within the target's attribute lists
         var attrLists = targetNode is MemberDeclarationSyntax m2 ? m2.AttributeLists : ((BaseTypeDeclarationSyntax)targetNode).AttributeLists;
+        // TODO: first-match by attribute name; two attributes of the same name on one target replace the first (plan_resolver_writing_tools Step 18)
         AttributeSyntax? oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => AttributeTextEditBuilder.GetAttributeName(a) == oldAttributeName);
         if (oldAttr == null)
         {

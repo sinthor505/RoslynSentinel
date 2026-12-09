@@ -72,6 +72,7 @@ public class StructuralRefactoringEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
+        // TODO: first-match: takes the class's first constructor (static ones included) with no way to select one; should route through the resolver (plan_resolver_writing_tools Step 18)
         var constructor = classNode?.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
         if (classNode != null && constructor != null)
         {
@@ -2466,6 +2467,7 @@ public class StructuralRefactoringEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
+        // TODO: first-match: converts the first anonymous object in the file; no selector, so a later one cannot be targeted (plan_resolver_writing_tools Step 18)
         var anonType = root?.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().FirstOrDefault() ?? throw new ToolNotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
 

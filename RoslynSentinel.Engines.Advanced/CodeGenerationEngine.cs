@@ -1032,7 +1032,8 @@ public class CodeGenerationEngine
         {
             propNode = contextSnippet == null && candidates.Count > 1
                 ? RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(candidates, "Property", propertyName)
-                : candidates.FirstOrDefault();
+                // TODO: first-match: a single name candidate is taken without verifying it is the intended property (plan_resolver_writing_tools Step 18)
+: candidates.FirstOrDefault();
         }
         else
         {

@@ -77,6 +77,7 @@ public class CommentingTools
             };
         }
 
+        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
 
         if (scope == ToolScope.file && string.IsNullOrEmpty(resolvedFilePath))

@@ -57,6 +57,7 @@ public class QualifyCrefsService
         {
             var documentScope = scope switch
             {
+                // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
                 ToolScope.file => DocumentScope.ForFile(_workspaceManager.ResolveFromWire(scopeName!.Trim())),
                 ToolScope.project => DocumentScope.ForProject(scopeName!.Trim()),
                 _ => DocumentScope.WholeSolution,

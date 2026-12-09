@@ -215,6 +215,7 @@ public sealed class NamedArgumentsEngine
         foreach (var project in solution.Projects)
         {
             var compilation = await project.GetCompilationAsync(cancellationToken);
+            // TODO: GetFirstSymbolForDeclarationId takes the first match; should use DocCommentIdResolver (plan_resolver_writing_tools Step 18)
             var symbol = compilation is null ? null : DocumentationCommentId.GetFirstSymbolForDeclarationId(targetSymbol, compilation);
             if (symbol is null)
             {

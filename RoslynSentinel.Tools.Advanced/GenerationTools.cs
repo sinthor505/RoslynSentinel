@@ -117,6 +117,7 @@ public class GenerationTools
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
+        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
 
         string? fileMiss;
@@ -226,6 +227,7 @@ public class GenerationTools
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
+        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
 
         string? interpFileMiss;
@@ -275,6 +277,7 @@ public class GenerationTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
+        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         try
         {

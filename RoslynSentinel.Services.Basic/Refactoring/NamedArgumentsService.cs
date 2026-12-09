@@ -62,6 +62,7 @@ public class NamedArgumentsService
         string? resolvedScopeName = scopeName;
         if (scope == NamedArgumentsScope.file)
         {
+            // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
             resolvedScopeName = _workspaceManager.ResolveFromWire(scopeName!);
         }
 
