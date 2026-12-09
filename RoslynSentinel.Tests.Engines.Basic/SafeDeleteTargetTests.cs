@@ -1,0 +1,94 @@
+#pragma warning disable CS8618
+using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
+
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Engines.Basic;
+
+[TestFixture]
+[Category("StructuralRefinementEngine")]
+public class SafeDeleteTargetTests
+{
+    private IWorkspaceManager _workspaceManager;
+    private StructuralRefinementEngine _engine;
+
+    [SetUp]
+    public void Setup()
+    {
+        _workspaceManager = FakeWorkspaceManager.ReadWrite();
+        _engine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _workspaceManager?.Dispose();
+    }
+
+    [Test]
+    public async Task SingleCandidate_SnippetOutsideIt_IsNotFound()
+    {
+        // Helper is the only declaration named Helper; the snippet selects Other, so nothing the snippet selects is Helper.
+        var code = "public class C\n{\n    public void Helper()\n    {\n        var a = 1;\n    }\n\n    public void Other()\n    {\n        var b = 2;\n    }\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() =>
+            _engine.SafeDeleteSymbolAsync("Test.cs", "Helper", "public void Other()", null, null));
+
+        Assert.That(ex!.MissingTargetName, Is.EqualTo("Helper"));
+    }
+
+    [Test]
+    public async Task SnippetOnOwnConstructor_RemovesOnlyTheConstructor()
+    {
+        var code = "public class Widget\n{\n    public Widget()\n    {\n    }\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _engine.SafeDeleteSymbolAsync("Test.cs", "Widget", "public Widget()", null, null);
+
+        Assert.That(result.UpdatedText, Does.Contain("class Widget"));
+        Assert.That(result.UpdatedText, Does.Not.Contain("Widget()"));
+    }
+
+    [Test]
+    public async Task SnippetOnClassLine_RemovesTheClass()
+    {
+        var code = "public class Widget\n{\n    public Widget()\n    {\n    }\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _engine.SafeDeleteSymbolAsync("Test.cs", "Widget", "public class Widget", null, null);
+
+        Assert.That(result.UpdatedText, Does.Not.Contain("Widget"));
+    }
+
+    [Test]
+    public async Task SnippetAlsoMatchingElsewhere_RemovesTheNamedSymbol()
+    {
+        // The snippet occurs inside Named (a candidate) and inside Unrelated (not a candidate): only Named owns a match.
+        var code = "public class C\n{\n    public void Named()\n    {\n        var total = 1;\n    }\n\n    public void Unrelated()\n    {\n        var total = 1;\n    }\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _engine.SafeDeleteSymbolAsync("Test.cs", "Named", "var total = 1;", null, null);
+
+        Assert.That(result.UpdatedText, Does.Not.Contain("Named"));
+        Assert.That(result.UpdatedText, Does.Contain("Unrelated"));
+    }
+
+    [Test]
+    public async Task SnippetOnDocCommentLine_RemovesThatSymbol()
+    {
+        var code = "public class C\n{\n    /// <summary>Helper doc.</summary>\n    public void Helper()\n    {\n    }\n\n    public void Keep()\n    {\n    }\n}\n";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _engine.SafeDeleteSymbolAsync("Test.cs", "Helper", "/// <summary>Helper doc.</summary>", null, null);
+
+        Assert.That(result.UpdatedText, Does.Not.Contain("Helper"));
+        Assert.That(result.UpdatedText, Does.Contain("Keep"));
+    }
+}

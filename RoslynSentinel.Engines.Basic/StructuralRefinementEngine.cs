@@ -189,23 +189,21 @@ public class StructuralRefinementEngine
             .ToList();
 
         SyntaxNode? target;
-        if (candidates.Count <= 1)
+        if (string.IsNullOrWhiteSpace(contextSnippet))
         {
-            // TODO: align SyntaxTargetResolver.ResolveBySnippetOrThrow: this path now returns the single
-            // candidate by name, while 2+ candidates without a snippet are ambiguous here.
-            target = candidates.FirstOrDefault();
-        }
-        else if (string.IsNullOrWhiteSpace(contextSnippet))
-        {
-            target = RoslynSentinel.Common.NameTargetLookup.RequireSingle(candidates, "Symbol", symbolName,
-                retryCall: firstLine => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath.ToString()), ("symbolName", symbolName), ("contextSnippet", firstLine)));
+            if (candidates.Count <= 1)
+            {
+                target = candidates.FirstOrDefault();
+            }
+            else
+            {
+                target = RoslynSentinel.Common.NameTargetLookup.RequireSingle(candidates, "Symbol", symbolName,
+                    retryCall: firstLine => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath.ToString()), ("symbolName", symbolName), ("contextSnippet", firstLine)));
+            }
         }
         else
         {
-            SnippetMatch snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
-
-            target = declared.FirstOrDefault(c => c.Span.Contains(snippetMatch.Start))
-                ?? declared.FirstOrDefault(c => new TextSpan(snippetMatch.Start, snippetMatch.Length).OverlapsWith(c.Span));
+            target = candidates.Count == 0 ? null : ResolveSnippetOwner(sourceText, candidates, contextSnippet, lineBefore, lineAfter);
         }
 
         if (target == null)
@@ -227,6 +225,73 @@ public class StructuralRefinementEngine
         }
 
         return await SafeDeleteSymbolAsync(filePath, symbol, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resolves a non-blank contextSnippet to the one candidate that owns its matches. Returns null when no match has an
+    /// owner. Throws the snippet resolver's error when the snippet is not found or its matches have several owners.
+    /// </summary>
+    private static SyntaxNode? ResolveSnippetOwner(SourceText sourceText, IReadOnlyList<SyntaxNode> candidates, string contextSnippet, string? lineBefore, string? lineAfter)
+    {
+        var result = SnippetLookup.Resolve(sourceText, contextSnippet, lineBefore, lineAfter);
+        if (result.Matches.Count == 0)
+        {
+            SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
+            return null;
+        }
+
+        var owners = new HashSet<SyntaxNode>();
+        foreach (var match in result.Matches)
+        {
+            var owner = FindSnippetMatchOwner(sourceText, candidates, match);
+            if (owner != null)
+            {
+                owners.Add(owner);
+            }
+        }
+
+        if (owners.Count > 1)
+        {
+            SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
+        }
+
+        return owners.Count == 1 ? owners.Single() : null;
+    }
+
+    /// <summary>
+    /// The candidate with the shortest extent that contains the match's first non-whitespace character, or null when none
+    /// does. A variable declarator's extent is its declaration's (a field or local statement); other candidates use FullSpan
+    /// (doc comment included).
+    /// </summary>
+    private static SyntaxNode? FindSnippetMatchOwner(SourceText sourceText, IReadOnlyList<SyntaxNode> candidates, SnippetMatch match)
+    {
+        var matchEnd = match.Start + match.Length;
+        var position = match.Start;
+        while (position < matchEnd && char.IsWhiteSpace(sourceText[position]))
+        {
+            position++;
+        }
+
+        if (position == matchEnd)
+        {
+            return null;
+        }
+
+        SyntaxNode? owner = null;
+        var ownerLength = int.MaxValue;
+        foreach (var candidate in candidates)
+        {
+            var extent = candidate is VariableDeclaratorSyntax declarator
+                ? (declarator.Parent?.Parent ?? declarator).FullSpan
+                : candidate.FullSpan;
+            if (extent.Contains(position) && extent.Length < ownerLength)
+            {
+                owner = candidate;
+                ownerLength = extent.Length;
+            }
+        }
+
+        return owner;
     }
 
     private static string? GetDeclaredNodeName(SyntaxNode node) => node switch
