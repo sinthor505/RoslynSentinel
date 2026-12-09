@@ -292,9 +292,8 @@ public enum ToolScope
     [Test]
     [Category("MemberSourceInfo")]
     [Category("SymbolNavigationEngine")]
-    // Pins Member(view) as unchanged: a containerName that does not hold the member still falls back to it.
-    // Replaced by GetMemberSource_WrongContainerWithStrictFlag_RefusesAsync in Step 5e of plan_unknown_parameter_rejection_reduction.
-    public async Task GetMemberSource_WrongContainerWithoutStrictFlag_StillFallsBack()
+    // Member(view) refuses a containerName that does not hold the member (requireContainerMatch: true).
+    public async Task GetMemberSource_WrongContainerWithStrictFlag_RefusesAsync()
     {
         var source = """
             public class Holder
@@ -308,12 +307,87 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceWrongContainer.cs");
 
-        var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
-            "MemberSourceWrongContainer.cs", "Add", "Missing", null, null, null, false);
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
+            "MemberSourceWrongContainer.cs", "Add", "Missing", null, null, null, requireContainerMatch: true));
+    }
 
-        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
+    [Test]
+    [Category("MemberSourceInfo")]
+    [Category("SymbolNavigationEngine")]
+    public async Task GetMemberSource_ClassTargetWrongContainer_RefusesAsync()
+    {
+        SetSource("public class Holder { public int Add(int a, int b) { return a + b; } }", "MemberSourceClassWrong.cs");
+
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
+            "MemberSourceClassWrong.cs", "Holder", "Missing", null, null, null, requireContainerMatch: true, preferredTarget: PreferredTarget.@class));
+    }
+
+    [Test]
+    [Category("MemberSourceInfo")]
+    [Category("SymbolNavigationEngine")]
+    public async Task GetMemberSource_ClassTargetContainerNamesTheType_ReturnsTheTypeAsync()
+    {
+        var source = """
+            public class Holder
+            {
+                public Holder() { }
+                public int Add(int a, int b) { return a + b; }
+            }
+            """;
+        SetSource(source, "MemberSourceClassOwnName.cs");
+
+        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
+            "MemberSourceClassOwnName.cs", "Holder", "Holder", null, null, null, requireContainerMatch: true, preferredTarget: PreferredTarget.@class);
+
+        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(info!.Kind, Is.EqualTo("class"));
+        Assert.That(info.StartLine, Is.EqualTo(1));
+    }
+
+    [Test]
+    [Category("MemberSourceInfo")]
+    [Category("SymbolNavigationEngine")]
+    public async Task GetMemberSource_ContainerNamesTheInterface_ReturnsItsMemberAsync()
+    {
+        var source = """
+            public interface IRunner
+            {
+                void Run();
+            }
+            public class Runner : IRunner
+            {
+                public void Run() { }
+            }
+            """;
+        SetSource(source, "MemberSourceInterfaceContainer.cs");
+
+        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
+            "MemberSourceInterfaceContainer.cs", "Run", "IRunner", null, null, null, requireContainerMatch: true);
+
+        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("method"));
-        Assert.That(info.Source, Does.Contain("var sum = a + b;"));
+        Assert.That(info.StartLine, Is.EqualTo(3));
+    }
+
+    [Test]
+    [Category("MemberSourceInfo")]
+    [Category("SymbolNavigationEngine")]
+    public async Task GetMemberSource_ContainerNamesCtorlessType_ReturnsTheTypeAsync()
+    {
+        var source = """
+            public class Widget
+            {
+                public int Size { get; set; }
+            }
+            """;
+        SetSource(source, "MemberSourceCtorless.cs");
+
+        var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
+            "MemberSourceCtorless.cs", "Widget", "Widget", null, null, null, requireContainerMatch: true);
+
+        Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(info!.Kind, Is.EqualTo("class"));
+        Assert.That(info.StartLine, Is.EqualTo(1));
     }
 
     [Test]

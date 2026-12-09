@@ -3085,6 +3085,28 @@ public class SymbolNavigationEngine
         }
 
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
+        if (requireContainerMatch && !string.IsNullOrWhiteSpace(containerName))
+        {
+            // Deliberate deviation from the lenient filter below: a named container that holds no candidate is refused, not ignored.
+            // A container that names a type keeps that type too; preferType lets a class target select it.
+            var narrowed = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
+            if (narrowed.Count == 0)
+            {
+                var nameIsMember = allNameCandidates.Any(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum));
+                var includeTypeKinds = allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum);
+                var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, document.FilePath ?? string.Empty, ToolCallHint.Call("ReadFile", ("filePath", "{file}"), ("memberName", "{member}"), ("containerName", "{container}")), methodsOnly: false, includeTypeKinds: includeTypeKinds, cancellationToken: cancellationToken);
+                if (!nameIsMember)
+                {
+                    // The member is in no type of the file: add what the file does declare, similar names and the next call.
+                    message += " " + await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: false, cancellationToken);
+                }
+
+                throw new ToolNotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
+            }
+
+            allNameCandidates = narrowed;
+        }
+
         var typeNameCandidates = allNameCandidates
             .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
             .ToList();
@@ -3095,28 +3117,9 @@ public class SymbolNavigationEngine
         if (classTarget)
         {
             // preferredTarget: class takes the type declaration over a same-named member (a constructor shares its type's name).
-            var typesInContainer = SyntaxTargetResolver.FilterByContainingType(typeNameCandidates, containerName);
-            memberCandidates = typesInContainer.Count > 0 ? typesInContainer : typeNameCandidates;
+            memberCandidates = typeNameCandidates;
         }
-        else if (requireContainerMatch && !string.IsNullOrWhiteSpace(containerName))
-        {
-            // Deliberate deviation from the lenient filter below: a named container that holds no candidate is refused, not ignored.
-            var narrowed = SyntaxTargetResolver.FilterByContainingTypeStrict(memberCandidates, containerName);
-            if (narrowed.Count == 0 && (memberCandidates.Count > 0 || allNameCandidates.Count == 0))
-            {
-                var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, document.FilePath ?? string.Empty, ToolCallHint.Call("ReadFile", ("filePath", "{file}"), ("memberName", "{member}"), ("containerName", "{container}")), methodsOnly: false, cancellationToken: cancellationToken);
-                if (memberCandidates.Count == 0)
-                {
-                    // The member is in no type of the file: add what the file does declare, similar names and the next call.
-                    message += " " + await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: false, cancellationToken);
-                }
-
-                throw new ToolNotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
-            }
-
-            memberCandidates = narrowed;
-        }
-        else
+        else if (!requireContainerMatch)
         {
             memberCandidates = SyntaxTargetResolver.FilterByContainingType(memberCandidates, containerName);
         }
