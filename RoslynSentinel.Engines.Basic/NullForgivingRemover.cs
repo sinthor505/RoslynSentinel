@@ -37,8 +37,17 @@ internal static class NullForgivingRemover
             return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
         }
 
-        var targetSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, symbolDocCommentId, ct);
-        if (targetSymbol is null)
+        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
+        var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, filter);
+        if (unknownFilter is not null)
+        {
+            return Fail(ToolErrorCode.InvalidArgument, unknownFilter);
+        }
+
+        // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
+        var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolDocCommentId, filter, name => RetryCall(symbolDocCommentId, name, fileFilter), ct);
+        var targetSymbol = targetDecl?.Symbol;
+        if (targetDecl is null || targetSymbol is null)
         {
             var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, symbolDocCommentId, retryId => RetryCall(retryId, projectFilter, fileFilter), ct);
             return Fail(ToolErrorCode.NotFound, $"symbol: docCommentId '{symbolDocCommentId}' resolves to no symbol in any project of the loaded solution. {detail}");
@@ -62,18 +71,6 @@ internal static class NullForgivingRemover
         }
 
         var targetId = targetSymbol.OriginalDefinition.GetDocumentationCommentId() ?? symbolDocCommentId;
-
-        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
-        if (filter is not null)
-        {
-            var projectNames = solution.Projects.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var unknown = filter.Where(n => !projectNames.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (unknown.Count > 0)
-            {
-                return Fail(ToolErrorCode.InvalidArgument,
-                    $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.");
-            }
-        }
 
         Regex? fileRegex = null;
         var matchBareName = false;
@@ -107,13 +104,13 @@ internal static class NullForgivingRemover
             }
 
             var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null)
+            if (compilation is null || !targetDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal))
             {
+                // The project does not see the chosen declaration, so it cannot reference it.
                 continue;
             }
 
-            // The project cannot reference the member unless it can see it.
-            var targetHere = DocumentationCommentId.GetFirstSymbolForDeclarationId(targetId, compilation);
+            var targetHere = ConstructionReplacer.SymbolOf(targetDecl, targetId, compilation);
             if (targetHere is null)
             {
                 continue;

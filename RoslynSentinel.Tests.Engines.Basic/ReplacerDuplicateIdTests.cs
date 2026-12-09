@@ -2,12 +2,13 @@ using Microsoft.CodeAnalysis;
 using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
-/// plan_resolver_writing_tools Step 12 (Q15): the construction and invocation replacers refuse an id that two projects declare
-/// (ToolAmbiguousMatchException listing the projects) and, when projectFilter selects one declaration, rewrite only that declaration's sites.
+/// plan_resolver_writing_tools Steps 12 and 13 (Q15): the construction, invocation, null-forgiving and invertBoolean operations refuse an id that
+/// two projects declare (ToolAmbiguousMatchException listing the projects) and, when projectFilter selects one declaration, change only that declaration's sites.
 /// Fixture justification: the duplicate needs two real projects declaring one FQN, built in memory by TestSolutionBuilder.CreateSolution
 /// (no disk writes). Asserts are structural only: exception type, error code, candidate ProjectNames, site roles and files.
 /// </summary>
@@ -86,6 +87,56 @@ public sealed class ReplacerDuplicateIdTests
         new TestProjectSpec(ProjectA, [], [new TestSourceFile("DeclA.cs", DeclSourceA), new TestSourceFile("UserA.cs", UserSourceA)]),
         new TestProjectSpec(ProjectB, [], [new TestSourceFile("DeclB.cs", DeclSourceB), new TestSourceFile("UserB.cs", UserSourceB)]));
 
+    private const string HolderMemberNameId = "P:Dup.Holder.Name";
+    private const string HolderFlagId = "P:Dup.Holder.IsOn";
+
+    private const string HolderSourceA = """
+        #nullable enable
+        namespace Dup;
+
+        public class Holder
+        {
+            public string Name { get; set; } = "";
+            public bool IsOn { get; set; }
+        }
+
+        public class UserA
+        {
+            public int Len(Holder h) => h.Name!.Length;
+            public bool Read(Holder h) => h.IsOn;
+        }
+        """;
+
+    private const string HolderSourceB = """
+        #nullable enable
+        namespace Dup;
+
+        public class Holder
+        {
+            public string Name { get; set; } = "";
+            public bool IsOn { get; set; }
+        }
+
+        public class UserB
+        {
+            public int Len(Holder h) => h.Name!.Length;
+            public bool Read(Holder h) => h.IsOn;
+        }
+        """;
+
+    // Two unrelated projects that each declare Dup.Holder with a string Name and a bool IsOn, each used in its own project.
+    private static Solution CreateDuplicateMemberSolution() => TestSolutionBuilder.CreateSolution(
+        Root,
+        new TestProjectSpec(ProjectA, [], [new TestSourceFile("HolderA.cs", HolderSourceA)]),
+        new TestProjectSpec(ProjectB, [], [new TestSourceFile("HolderB.cs", HolderSourceB)]));
+
+    private static SemanticReplaceEngine CreateEngine(Solution solution)
+    {
+        var fakeManager = FakeWorkspaceManager.ReadOnly();
+        fakeManager.SetTestSolution(solution);
+        return new SemanticReplaceEngine(fakeManager);
+    }
+
     private static IEnumerable<string> CandidateProjects(ToolAmbiguousMatchException ex) =>
         (ex.Candidates ?? []).SelectMany(candidate => candidate.ProjectNames ?? []);
 
@@ -130,5 +181,59 @@ public sealed class ReplacerDuplicateIdTests
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
+    }
+
+    [Test]
+    [Description("A member id declared in two projects is Ambiguous for removeNullForgiving without projectFilter")]
+    public async Task NullForgivingRemover_DuplicateId_NoFilter_IsAmbiguous()
+    {
+        var solution = CreateDuplicateMemberSolution();
+
+        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+            () => NullForgivingRemover.PlanAsync(solution, HolderMemberNameId, null, null, CancellationToken.None));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
+    }
+
+    [Test]
+    [Description("projectFilter selects one declaration; only that project's null-forgiving uses change")]
+    public async Task NullForgivingRemover_DuplicateId_FilterSelectsDeclaration_OnlyThatProjectChanges()
+    {
+        var solution = CreateDuplicateMemberSolution();
+
+        var outcome = await NullForgivingRemover.PlanAsync(solution, HolderMemberNameId, ProjectA, null, CancellationToken.None);
+
+        Assert.That(outcome.Error, Is.Null);
+        Assert.That(outcome.Sites, Has.Count.EqualTo(1));
+        Assert.That(outcome.Sites[0].Role, Is.EqualTo(SemanticReplaceRole.NullForgiving));
+        Assert.That(Path.GetFileName(outcome.Sites[0].FilePath), Is.EqualTo("HolderA.cs"));
+        Assert.That(outcome.Changes, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    [Description("A bool member id declared in two projects is Ambiguous for invertBoolean without projectFilter")]
+    public async Task InvertBoolean_DuplicateId_NoFilter_IsAmbiguous()
+    {
+        var engine = CreateEngine(CreateDuplicateMemberSolution());
+
+        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+            () => engine.InvertBooleanAndRenameAsync(HolderFlagId, "IsOff"));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
+    }
+
+    [Test]
+    [Description("projectFilter selects one declaration; only that project's member is renamed and inverted")]
+    public async Task InvertBoolean_DuplicateId_WithProjectFilter_RenamesOnlyThatSymbol()
+    {
+        var engine = CreateEngine(CreateDuplicateMemberSolution());
+
+        var outcome = await engine.InvertBooleanAndRenameAsync(HolderFlagId, "IsOff", [ProjectA]);
+
+        Assert.That(outcome.Error, Is.Null);
+        Assert.That(outcome.Sites, Is.Not.Empty);
+        Assert.That(outcome.Sites.Select(site => Path.GetFileName(site.FilePath)).Distinct(), Is.EquivalentTo(new[] { "HolderA.cs" }));
     }
 }

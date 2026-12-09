@@ -549,30 +549,6 @@ public static class ConstructionReplacer
             : $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.";
     }
 
-    private static async Task<(ISymbol? Symbol, Compilation? Compilation)> ResolveAsync(Solution solution, string docCommentId, CancellationToken ct)
-    {
-        foreach (var project in solution.Projects)
-        {
-            var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null)
-            {
-                continue;
-            }
-
-            var symbol = DocumentationCommentId.GetFirstSymbolForDeclarationId(docCommentId, compilation);
-            if (symbol is not null)
-            {
-                return (symbol, compilation);
-            }
-        }
-
-        return (null, null);
-    }
-
-    // The first symbol any project resolves the docCommentId to, or null.
-    internal static async Task<ISymbol?> ResolveSymbolAsync(Solution solution, string docCommentId, CancellationToken ct) =>
-        (await ResolveAsync(solution, docCommentId, ct)).Symbol;
-
     // The docCommentId a parameter carried resolved in no project: the shared text (ranked candidates with their exact ids and the
     // SemanticFindReplace retry call, or the no-similar-name fact and one orientation call), prefixed with the parameter it concerns.
     private static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)

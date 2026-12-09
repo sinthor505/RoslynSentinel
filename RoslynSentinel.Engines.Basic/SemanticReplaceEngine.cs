@@ -25,7 +25,7 @@ public class SemanticReplaceEngine
     /// <summary>Resolves a docCommentId to a bool property or field symbol.</summary>
     /// <returns>A tuple of (ISymbol, ResultError); exactly one is non-null. Error cases: NotFound if the id does not resolve, InvalidArgument if the symbol is not a bool property/field, TargetIneligible if it is virtual/override/abstract or has a custom accessor.</returns>
     public Task<(ISymbol? Symbol, ResultError? Error)> ResolveBoolMemberAsync(string docCommentId, CancellationToken ct = default)
-        => ResolveBoolMemberAsync(docCommentId, null, ct);
+        => ResolveBoolMemberAsync(docCommentId, null, null, ct);
 
     /// <summary>
     /// Like <see cref="ResolveBoolMemberAsync(string, CancellationToken)"/>, but newName lets a computed inverse alias through:
@@ -33,8 +33,9 @@ public class SemanticReplaceEngine
     /// is an existing sibling that holds the same state (X itself, or a property that passes straight through to X). That is the
     /// "alias retarget" form: callers are migrated to the sibling and the alias declaration is left untouched.
     /// </summary>
+    /// <param name="projectFilter">Optional project names; when several projects declare the id, the one declaration they select is used, otherwise the call throws ToolAmbiguousMatchException.</param>
     /// <returns>A tuple of (ISymbol, ResultError); exactly one is non-null. A computed inverse alias with any other newName is refused with the names that would work.</returns>
-    public async Task<(ISymbol? Symbol, ResultError? Error)> ResolveBoolMemberAsync(string docCommentId, string? newName, CancellationToken ct = default)
+    public async Task<(ISymbol? Symbol, ResultError? Error)> ResolveBoolMemberAsync(string docCommentId, string? newName, IReadOnlyCollection<string>? projectFilter = null, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(docCommentId))
         {
@@ -42,28 +43,25 @@ public class SemanticReplaceEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, ct);
-        ISymbol? symbol = null;
 
-        // Try to resolve the symbol across all projects
-        // TODO: takes the first project declaring the docCommentId, so a duplicate id silently targets another project's member (also in ConstructionReplacer and NullForgivingRemover)
-        foreach (var project in solution.Projects)
+        var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, projectFilter?.ToList());
+        if (unknownFilter is not null)
         {
-            var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null)
-            {
-                continue;
-            }
-
-            symbol = DocumentationCommentId.GetFirstSymbolForDeclarationId(docCommentId, compilation);
-            if (symbol is not null)
-            {
-                break;
-            }
+            return (null, new ResultError(ToolErrorCode.InvalidArgument, unknownFilter));
         }
+
+        // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
+        // The retry call needs newName (invertBoolean requires it); the overload without one has none.
+        var declaration = await ConstructionReplacer.ResolveDeclarationAsync(
+            solution,
+            docCommentId,
+            projectFilter,
+            name => newName is null ? null : ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", docCommentId), ("newName", newName), ("mode", "preview"), ("projectFilter", name)),
+            ct);
+        var symbol = declaration?.Symbol;
 
         if (symbol is null)
         {
-            // The retry call needs newName (invertBoolean requires it); the overload without one keeps the neutral Search call.
             Func<string, string?>? retryCall = newName is null
                 ? null
                 : retryId => ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", retryId), ("newName", newName), ("mode", "preview"));
@@ -1490,10 +1488,10 @@ public class SemanticReplaceEngine
     /// Errors from ResolveBoolMemberAsync or PlanInvertBooleanAsync are returned immediately.
     /// </remarks>
     /// <returns>SemanticReplaceOutcome with sites, changes, and optional error.</returns>
-    public async Task<SemanticReplaceOutcome> InvertBooleanAndRenameAsync(string docCommentId, string newName, CancellationToken cancellationToken = default)
+    public async Task<SemanticReplaceOutcome> InvertBooleanAndRenameAsync(string docCommentId, string newName, IReadOnlyCollection<string>? projectFilter = null, CancellationToken cancellationToken = default)
     {
         // Step 1: Resolve the docCommentId to a symbol
-        var (symbol, resolveError) = await ResolveBoolMemberAsync(docCommentId, newName, cancellationToken);
+        var (symbol, resolveError) = await ResolveBoolMemberAsync(docCommentId, newName, projectFilter, cancellationToken);
         if (resolveError is not null)
         {
             return new SemanticReplaceOutcome(new List<SemanticReplaceSite>(), new DocumentChangeSet(), resolveError);

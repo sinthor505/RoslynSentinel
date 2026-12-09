@@ -93,35 +93,29 @@ public class SemanticFindReplaceService
 
         // Call the engine
         SemanticReplaceOutcome outcome;
-        if (operation != SemanticReplaceOperation.invertBoolean)
+        try
         {
-            try
+            outcome = operation switch
             {
-                outcome = operation switch
-                {
-                    SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
-                    SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
-                        symbol, factory!, projectFilter, InvocationMethodHint(), (symbolId, factoryId) => InvocationRetryCall(symbolId, factoryId, projectFilter), cancellationToken),
-                    _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
-                };
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "SemanticFindReplace {Operation} failed", operation);
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "SemanticFindReplace")
-                };
-            }
+                SemanticReplaceOperation.invertBoolean => await _engine.InvertBooleanAndRenameAsync(symbol, newName!, InvertBooleanProjectFilter(projectFilter), cancellationToken),
+                SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
+                SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
+                    symbol, factory!, projectFilter, InvocationMethodHint(), (symbolId, factoryId) => InvocationRetryCall(symbolId, factoryId, projectFilter), cancellationToken),
+                _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
+            };
         }
-        else
+        catch (OperationCanceledException)
         {
-            outcome = await _engine.InvertBooleanAndRenameAsync(symbol, newName!, cancellationToken);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "SemanticFindReplace {Operation} failed", operation);
+            return new SentinelCallToolResult<object>
+            {
+                IsError = true,
+                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "SemanticFindReplace")
+            };
         }
 
         // If there's an error, return it immediately
@@ -251,6 +245,18 @@ public class SemanticFindReplaceService
                     filesChanged = outcome.Changes.Count
                 }
         };
+    }
+
+    // The comma or semicolon separated project names as a list; null when none were given.
+    private static IReadOnlyCollection<string>? InvertBooleanProjectFilter(string? projectFilter)
+    {
+        if (string.IsNullOrWhiteSpace(projectFilter))
+        {
+            return null;
+        }
+
+        var names = projectFilter.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return names.Length == 0 ? null : names;
     }
 
     /// <summary>Returns every rewritten site plus at most three skipped sites per distinct reason (first in order), and the count of skipped sites left out.</summary>
