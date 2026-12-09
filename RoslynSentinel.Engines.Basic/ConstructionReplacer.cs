@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -42,11 +43,21 @@ public static class ConstructionReplacer
             return Fail(ToolErrorCode.InvalidArgument, $"factory cannot be empty for operation replaceConstruction. {FactoryHint}");
         }
 
-        var (targetSymbol, _) = await ResolveAsync(solution, symbolId, ct);
-        if (targetSymbol is null)
+        var filter = ParseProjectFilter(projectFilter);
+        var unknownFilter = UnknownProjectFilterMessage(solution, filter);
+        if (unknownFilter is not null)
+        {
+            return Fail(ToolErrorCode.InvalidArgument, unknownFilter);
+        }
+
+        // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
+        var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, name => RetryCall(symbolId, factoryId, name), ct);
+        if (targetDecl is null)
         {
             return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct));
         }
+
+        var targetSymbol = targetDecl.Symbol;
 
         INamedTypeSymbol targetType;
         string? targetCtorId = null;
@@ -75,11 +86,14 @@ public static class ConstructionReplacer
             return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolId}' has no documentation comment id. {SymbolHint}");
         }
 
-        var (factorySymbol, factoryCompilation) = await ResolveAsync(solution, factoryId, ct);
-        if (factorySymbol is null)
+        var factoryDecl = await ResolveDeclarationAsync(solution, factoryId, filter, name => RetryCall(symbolId, factoryId, name), ct);
+        if (factoryDecl is null)
         {
             return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct));
         }
+
+        var factorySymbol = factoryDecl.Symbol;
+        var factoryCompilation = factoryDecl.Compilation;
 
         if (factorySymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } factory)
         {
@@ -91,7 +105,7 @@ public static class ConstructionReplacer
             return Fail(ToolErrorCode.TargetIneligible, $"factory: '{factory.ToDisplayString()}' must be a static, non-generic method on a non-generic type. {FactoryHint}");
         }
 
-        var typeInFactoryCompilation = DocumentationCommentId.GetFirstSymbolForDeclarationId(targetTypeId, factoryCompilation!) as INamedTypeSymbol;
+        var typeInFactoryCompilation = SymbolOf(targetDecl, targetTypeId, factoryCompilation) as INamedTypeSymbol;
         if (typeInFactoryCompilation is null)
         {
             return Fail(ToolErrorCode.TargetIneligible, $"factory: the project that declares '{factory.ToDisplayString()}' cannot see type '{targetType.ToDisplayString()}'. Pass a factory declared in a project that references it.");
@@ -107,18 +121,6 @@ public static class ConstructionReplacer
         else if (!DerivesFromConstructedForm(factory.ReturnType, typeInFactoryCompilation))
         {
             return Fail(ToolErrorCode.TargetIneligible, BuildNotAssignableGenericMessage(factory, targetType));
-        }
-
-        var filter = ParseProjectFilter(projectFilter);
-        if (filter is not null)
-        {
-            var projectNames = solution.Projects.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var unknown = filter.Where(n => !projectNames.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (unknown.Count > 0)
-            {
-                return Fail(ToolErrorCode.InvalidArgument,
-                    $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.");
-            }
         }
 
         var factoryTypeIds = new HashSet<string>(StringComparer.Ordinal);
@@ -145,13 +147,15 @@ public static class ConstructionReplacer
             }
 
             var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null || DocumentationCommentId.GetFirstSymbolForDeclarationId(targetTypeId, compilation) is null)
+            if (compilation is null || !targetDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal))
             {
-                // The project cannot see the type, so it cannot construct it.
+                // The project does not see the chosen declaration of the type, so it cannot construct it.
                 continue;
             }
 
-            var factoryHere = DocumentationCommentId.GetFirstSymbolForDeclarationId(factoryId, compilation) as IMethodSymbol;
+            var factoryHere = factoryDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
+                ? SymbolOf(factoryDecl, factoryId, compilation) as IMethodSymbol
+                : null;
 
             foreach (var document in project.Documents)
             {
@@ -492,6 +496,58 @@ public static class ConstructionReplacer
         INamespaceSymbol => "namespace",
         _ => symbol.Kind.ToString().ToLowerInvariant(),
     };
+
+    // The one declaration the id resolves to, or null when no project resolves it. Several declarations (two projects declaring the same
+    // name) throw ToolAmbiguousMatchException listing their projects unless the filter selects one; a filter that selects none falls back to
+    // the whole solution so a symbol or factory outside the filtered projects still resolves (the filter then only limits the rewritten projects).
+    internal static async Task<ResolvedDeclaration?> ResolveDeclarationAsync(Solution solution, string docCommentId, IReadOnlyCollection<string>? filter, Func<string, string?> retryCall, CancellationToken ct)
+    {
+        var result = await DocCommentIdResolver.ResolveAsync(solution, docCommentId, filter, ct);
+        if (result.Declarations.Count == 0 && filter is not null)
+        {
+            result = await DocCommentIdResolver.ResolveAsync(solution, docCommentId, null, ct);
+        }
+
+        return result.Declarations.Count == 0 ? null : result.RequireSingle("projectFilter", retryCall);
+    }
+
+    // The symbol the id resolves to in this compilation that is the given declaration (same declaring files, or same assembly for a symbol with no source).
+    internal static ISymbol? SymbolOf(ResolvedDeclaration declaration, string docCommentId, Compilation compilation)
+    {
+        foreach (var symbol in DocumentationCommentId.GetSymbolsForDeclarationId(docCommentId, compilation))
+        {
+            var paths = symbol.DeclaringSyntaxReferences
+                .Select(reference => reference.SyntaxTree.FilePath)
+                .Where(path => !string.IsNullOrEmpty(path))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var same = declaration.DeclaringFilePaths.Count > 0
+                ? paths.SequenceEqual(declaration.DeclaringFilePaths, StringComparer.OrdinalIgnoreCase)
+                : paths.Count == 0 && Equals(symbol.ContainingAssembly?.Identity, declaration.Symbol.ContainingAssembly?.Identity);
+            if (same)
+            {
+                return symbol;
+            }
+        }
+
+        return null;
+    }
+
+    // An error text when the filter names a project the solution does not have, else null.
+    internal static string? UnknownProjectFilterMessage(Solution solution, List<string>? filter)
+    {
+        if (filter is null)
+        {
+            return null;
+        }
+
+        var projectNames = solution.Projects.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var unknown = filter.Where(n => !projectNames.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
+        return unknown.Count == 0
+            ? null
+            : $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.";
+    }
 
     private static async Task<(ISymbol? Symbol, Compilation? Compilation)> ResolveAsync(Solution solution, string docCommentId, CancellationToken ct)
     {

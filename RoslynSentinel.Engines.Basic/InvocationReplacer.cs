@@ -4,6 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -36,17 +38,29 @@ public static class InvocationReplacer
             return Fail(ToolErrorCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {methodHint}");
         }
 
-        var sourceSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, symbolId, ct);
-        if (sourceSymbol is null)
+        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
+        var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, filter);
+        if (unknownFilter is not null)
+        {
+            return Fail(ToolErrorCode.InvalidArgument, unknownFilter);
+        }
+
+        // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
+        string? ProjectRetry(string name) => ToolCallHint.Call("SemanticFindReplace", ("operation", "replaceInvocation"), ("symbol", symbolId), ("factory", factoryId), ("mode", "preview"), ("projectFilter", name));
+        var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ProjectRetry, ct);
+        if (sourceDecl is null)
         {
             return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct));
         }
 
-        var targetSymbol = await ConstructionReplacer.ResolveSymbolAsync(solution, factoryId, ct);
-        if (targetSymbol is null)
+        var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ProjectRetry, ct);
+        if (targetDecl is null)
         {
             return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct));
         }
+
+        var sourceSymbol = sourceDecl.Symbol;
+        var targetSymbol = targetDecl.Symbol;
 
         if (sourceSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } source)
         {
@@ -80,23 +94,11 @@ public static class InvocationReplacer
 
         // TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.
         var difference = DescribeSignatureDifference(source, target)
-            ?? await DescribeReturnDifferenceAsync(solution, sourceId, targetId, source, target, ct);
+            ?? await DescribeReturnDifferenceAsync(solution, sourceDecl, targetDecl, sourceId, targetId, source, target, ct);
         if (difference is not null)
         {
             return Fail(ToolErrorCode.TargetIneligible,
                 $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches.");
-        }
-
-        var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
-        if (filter is not null)
-        {
-            var projectNames = solution.Projects.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var unknown = filter.Where(n => !projectNames.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (unknown.Count > 0)
-            {
-                return Fail(ToolErrorCode.InvalidArgument,
-                    $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.");
-            }
         }
 
         // TODO: XML doc crefs to the source are not listed, and recursion through a helper outside the target's type is not detected.
@@ -124,13 +126,15 @@ public static class InvocationReplacer
             }
 
             var compilation = await project.GetCompilationAsync(ct);
-            if (compilation is null || DocumentationCommentId.GetFirstSymbolForDeclarationId(sourceId, compilation) is null)
+            if (compilation is null || !sourceDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal))
             {
-                // The project cannot see the source method, so it cannot call it.
+                // The project does not see the chosen declaration of the source method, so it cannot call it.
                 continue;
             }
 
-            var targetHere = DocumentationCommentId.GetFirstSymbolForDeclarationId(targetId, compilation) as IMethodSymbol;
+            var targetHere = targetDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
+                ? ConstructionReplacer.SymbolOf(targetDecl, targetId, compilation) as IMethodSymbol
+                : null;
 
             foreach (var document in project.Documents)
             {
@@ -429,7 +433,7 @@ public static class InvocationReplacer
 
     // The same return type, or an implicit reference conversion to the source's return type; anything else (void against
     // non-void, numeric or boxing conversions) could change what a call site means.
-    private static async Task<string?> DescribeReturnDifferenceAsync(Solution solution, string sourceId, string targetId, IMethodSymbol source, IMethodSymbol target, CancellationToken ct)
+    private static async Task<string?> DescribeReturnDifferenceAsync(Solution solution, ResolvedDeclaration sourceDecl, ResolvedDeclaration targetDecl, string sourceId, string targetId, IMethodSymbol source, IMethodSymbol target, CancellationToken ct)
     {
         var difference = $"return type differs ('{source.ReturnType.ToDisplayString()}' and '{target.ReturnType.ToDisplayString()}') with no implicit reference conversion";
         if (source.RefKind != target.RefKind || source.ReturnsVoid != target.ReturnsVoid)
@@ -446,8 +450,10 @@ public static class InvocationReplacer
         {
             var compilation = await project.GetCompilationAsync(ct);
             if (compilation is null
-                || DocumentationCommentId.GetFirstSymbolForDeclarationId(sourceId, compilation) is not IMethodSymbol from
-                || DocumentationCommentId.GetFirstSymbolForDeclarationId(targetId, compilation) is not IMethodSymbol to)
+                || !sourceDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
+                || !targetDecl.SeenFromProjects.Contains(project.Name, StringComparer.Ordinal)
+                || ConstructionReplacer.SymbolOf(sourceDecl, sourceId, compilation) is not IMethodSymbol from
+                || ConstructionReplacer.SymbolOf(targetDecl, targetId, compilation) is not IMethodSymbol to)
             {
                 continue;
             }
