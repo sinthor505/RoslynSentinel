@@ -7,6 +7,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -45,7 +46,11 @@ public class WholeFileWriteService
         bool validateOnApply = true,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        // Only a replace names a file that must already exist, so only it resolves a bare name to the loaded file; a create keeps its path-only behaviour (and still refuses an existing file).
+        var writeTarget = operation is WriteFileOperation.ReplaceFile or WriteFileOperation.Replace
+            ? await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)
+            : new WriteTargetPath(_workspaceManager.ResolveFromWire(filePath), null);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             bool exists = File.Exists(filePathResolved);
@@ -109,7 +114,7 @@ public class WholeFileWriteService
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = strippedResult
+                SuccessData = writeTarget.WithFinding(strippedResult)
             };
         }
         catch (Exception ex)

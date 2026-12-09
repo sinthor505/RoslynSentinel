@@ -11,6 +11,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -82,7 +83,8 @@ public class AdvancedRefactoringTools
     public async Task<SentinelCallToolResult<object>> ConvertAnonymousToNamedTool([Description(ToolParams.Reason)] ToolCallReason reason, [ExternalInputRequired(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.ClassName, required: true)] string newClassName, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             var changes = await _advancedStructuralEngine.ConvertAnonymousToNamedAsync(resolvedFilePath, newClassName, cancellationToken: cancellationToken);
@@ -107,7 +109,7 @@ public class AdvancedRefactoringTools
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: false))
             };
         }
         catch (Exception ex)
@@ -127,8 +129,10 @@ public class AdvancedRefactoringTools
     public async Task<SentinelCallToolResult<object>> InlineClassTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string rawSourceFilePath, [Consumes(DataTag.SourceFilepath, required: true)] string rawTargetFilePath, [Consumes(DataTag.SymbolName, required: true)] string className, [Description("Class to merge into; needed when the target file holds more than one other class.")] string? targetClassName = null, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
-        FilePathWrapper sourceFilePath = _workspaceManager.ResolveFromWire(rawSourceFilePath);
-        FilePathWrapper targetFilePath = _workspaceManager.ResolveFromWire(rawTargetFilePath);
+        var sourceWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, rawSourceFilePath, cancellationToken);
+        FilePathWrapper sourceFilePath = sourceWriteTarget.Path;
+        var targetWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, rawTargetFilePath, cancellationToken);
+        FilePathWrapper targetFilePath = targetWriteTarget.Path;
         try
         {
             var changes = await _advancedStructuralEngine.InlineClassAsync(sourceFilePath, targetFilePath, className, cancellationToken: cancellationToken, targetClassName: targetClassName);
@@ -142,7 +146,7 @@ public class AdvancedRefactoringTools
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Inlined '{className}' members into target class across {changes.Count} file(s).", validated: false)
+                SuccessData = targetWriteTarget.WithFinding(sourceWriteTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Inlined '{className}' members into target class across {changes.Count} file(s).", validated: false)))
             };
         }
         catch (Exception ex)
@@ -163,7 +167,8 @@ public class AdvancedRefactoringTools
     public async Task<SentinelCallToolResult<object>> InvertAssignmentsTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Description("Provide both startLine and endLine, or use contextSnippet instead.")][Consumes(DataTag.StartLine)] int startLine = 0, [Description("Provide both startLine and endLine, or use contextSnippet instead.")][Consumes(DataTag.EndLine)] int endLine = 0, [Description(ToolParams.ContextSnippet)][Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             // Validate that we have either contextSnippet or both startLine/endLine
@@ -184,7 +189,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in snippet of {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in snippet of {Path.GetFileName(resolvedFilePath)}.", validated: false))
                 };
             }
             else if (startLine > 0 && endLine > 0)
@@ -204,7 +209,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in lines {startLine}-{endLine} of {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in lines {startLine}-{endLine} of {Path.GetFileName(resolvedFilePath)}.", validated: false))
                 };
             }
             else
@@ -249,7 +254,8 @@ public class AdvancedRefactoringTools
     public async Task<SentinelCallToolResult<object>> IntroduceParameterObjectTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, [Description("Name for the generated record type. Defaults to a name derived from the method.")] string? newTypeName = null, [Description("Parameters to group into the record. Defaults to all non-CancellationToken parameters. A name matching no parameter of the method is an error.")] string[]? parameterNames = null, [Description(ToolParams.ContextSnippet)][ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null, [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null, [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             var fileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
@@ -283,7 +289,7 @@ public class AdvancedRefactoringTools
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: false)
+                SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: false))
             };
         }
         catch (Exception ex)
@@ -303,7 +309,8 @@ public class AdvancedRefactoringTools
     public async Task<SentinelCallToolResult<object>> IntroduceSymbolTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ContextSnippet, required: true)][Description("Short unique fragment identifying the target when its name alone is ambiguous, copied verbatim from a prior result.")] string contextSnippet, [ExternalInputRequired(DataTag.SymbolName)][Description("The name of the new symbol to introduce.")] string newName, [ExternalInputRequired(DataTag.SymbolKind)][Description("The kind of symbol to introduce.")] IntroduceAsType newType, [Consumes(DataTag.LineBefore)] string? lineBefore = null, [Consumes(DataTag.LineAfter)] string? lineAfter = null, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             DocumentEditResult result;
@@ -346,7 +353,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(constApply, [resolvedFilePath], $"Introduced '{newName}' as a constant in {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(constApply, [resolvedFilePath], $"Introduced '{newName}' as a constant in {Path.GetFileName(resolvedFilePath)}.", validated: false))
                 };
             }
             else
@@ -377,7 +384,7 @@ public class AdvancedRefactoringTools
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Introduced '{newName}' as {(newType == IntroduceAsType.localVariable ? "a local variable" : newType)} in {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Introduced '{newName}' as {(newType == IntroduceAsType.localVariable ? "a local variable" : newType)} in {Path.GetFileName(resolvedFilePath)}.", validated: false))
             };
         }
         catch (Exception ex)
@@ -409,12 +416,17 @@ public class AdvancedRefactoringTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         FilePathWrapper[] resolvedMemberFilePaths = Enumerable.Empty<FilePathWrapper>().ToArray();
 
         if (memberFilePaths is not null)
         {
-            resolvedMemberFilePaths = memberFilePaths.Select(p => _workspaceManager.ResolveFromWire(p)).ToArray() ?? Enumerable.Empty<FilePathWrapper>().ToArray();
+            // Only the newType=superclass branch reads these paths and it throws ToolNotImplementedException, so no success return can carry their findings.
+            var memberTargets = new List<FilePathWrapper>();
+            foreach (var memberPath in memberFilePaths)
+                memberTargets.Add((await WriteTargetResolver.ResolveAsync(_workspaceManager, memberPath, cancellationToken)).Path);
+            resolvedMemberFilePaths = memberTargets.ToArray();
         }
 
         var actualFilePaths = resolvedMemberFilePaths.Length > 0 ? resolvedMemberFilePaths : new[]
@@ -444,7 +456,7 @@ public class AdvancedRefactoringTools
                         return new SentinelCallToolResult<AppliedChangeSummary>()
                         {
                             IsError = false,
-                            SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Extract interface '{newTypeName}' from '{className}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false)
+                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Extract interface '{newTypeName}' from '{className}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false))
                         };
                     }
 
@@ -460,7 +472,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, warningItems) }
+                        SuccessData = writeTarget.WithFinding(summary with { OtherData = OtherDataItem.Merge(summary.OtherData, warningItems) })
                     };
                 }
                 catch (Exception ex)
@@ -491,7 +503,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, partialChanges, cancellationToken), null, partialChanges.Keys.ToList(), $"Extract members to partial for '{className}'.", dryRun: false, diff: null, changedContent: partialChanges.Count == 0 ? null : partialChanges, validated: false)
+                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, partialChanges, cancellationToken), null, partialChanges.Keys.ToList(), $"Extract members to partial for '{className}'.", dryRun: false, diff: null, changedContent: partialChanges.Count == 0 ? null : partialChanges, validated: false))
                     };
                 }
 
@@ -505,7 +517,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(partialApply, partialChanges.Keys.ToList(), $"Extracted members of '{className}' to a new partial file.", changedContent: partialChanges, validated: true)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(partialApply, partialChanges.Keys.ToList(), $"Extracted members of '{className}' to a new partial file.", changedContent: partialChanges, validated: true))
                 };
             }
 
@@ -542,7 +554,8 @@ public class AdvancedRefactoringTools
     {
         try
         {
-            FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+            var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+            FilePathWrapper resolvedFilePath = writeTarget.Path;
             if (action == SyncInterfaceAction.implement)
             {
                 if (string.IsNullOrEmpty(className))
@@ -575,7 +588,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(implApply, [resolvedFilePath], $"Implemented '{interfaceName}' on '{className}' in {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(implApply, [resolvedFilePath], $"Implemented '{interfaceName}' on '{className}' in {Path.GetFileName(resolvedFilePath)}.", validated: false))
                 };
             }
 
@@ -613,7 +626,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(syncApply, [syncTargetFile], $"Synced '{interfaceName}' to '{className}' implementation in {Path.GetFileName(syncTargetFile)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(syncApply, [syncTargetFile], $"Synced '{interfaceName}' to '{className}' implementation in {Path.GetFileName(syncTargetFile)}.", validated: false))
                 };
             }
 
@@ -651,7 +664,8 @@ public class AdvancedRefactoringTools
     public async Task<SentinelCallToolResult<object>> InlineSymbolTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Description("The symbol to inline.")][Consumes(DataTag.SymbolName, required: true)] string targetName, [Description("method: inline body at call sites (expression-body/single-return only). variable/field: inline into usages. parameter: NOT IMPLEMENTED yet; always refused with NotImplemented, do not use.")][Consumes(DataTag.SymbolKind, required: true)] InlineKind kind, [Description("Only used by kind=parameter, which is not implemented yet; leave unset.")][Consumes(DataTag.SymbolName)] string? methodName = null, [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName)] string? containerName = null, [Description(ToolParams.ContextSnippet)][Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             if (kind == InlineKind.method)
@@ -669,7 +683,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<object>()
                     {
                         IsError = false,
-                        SuccessData = AppliedChangeSummary.From(methodApply, methodChanges.Keys.ToList(), $"Inlined '{targetName}' at all call sites across {methodChanges.Count} file(s).", validated: false)
+                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(methodApply, methodChanges.Keys.ToList(), $"Inlined '{targetName}' at all call sites across {methodChanges.Count} file(s).", validated: false))
                     };
                 }
                 catch (Exception ex)
@@ -706,7 +720,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(varApply, [resolvedFilePath], $"Inlined variable '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(varApply, [resolvedFilePath], $"Inlined variable '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false))
                 };
             }
 
@@ -727,7 +741,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(fieldApply, [resolvedFilePath], $"Inlined field '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(fieldApply, [resolvedFilePath], $"Inlined field '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false))
                 };
             }
 
@@ -754,7 +768,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: false))
                 };
             }
 
@@ -787,7 +801,8 @@ public class AdvancedRefactoringTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             // Validate that we have either contextSnippet or both startLine/endLine
@@ -807,7 +822,7 @@ public class AdvancedRefactoringTools
                         return new SentinelCallToolResult<AppliedChangeSummary>()
                         {
                             IsError = false,
-                            SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), "Wrap snippet in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), "Wrap snippet in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                         };
                     }
 
@@ -826,7 +841,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = summary
+                        SuccessData = writeTarget.WithFinding(summary)
                     };
                 }
 
@@ -851,7 +866,7 @@ public class AdvancedRefactoringTools
                         return new SentinelCallToolResult<AppliedChangeSummary>()
                         {
                             IsError = false,
-                            SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap snippet in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false)
+                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap snippet in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false))
                         };
                     }
 
@@ -870,7 +885,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = usingSummary
+                        SuccessData = writeTarget.WithFinding(usingSummary)
                     };
                 }
 
@@ -895,7 +910,7 @@ public class AdvancedRefactoringTools
                         return new SentinelCallToolResult<AppliedChangeSummary>()
                         {
                             IsError = false,
-                            SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap snippet in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap snippet in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                         };
                     }
 
@@ -914,7 +929,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = summary
+                        SuccessData = writeTarget.WithFinding(summary)
                     };
                 }
 
@@ -940,7 +955,7 @@ public class AdvancedRefactoringTools
                         return new SentinelCallToolResult<AppliedChangeSummary>()
                         {
                             IsError = false,
-                            SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                         };
                     }
 
@@ -959,7 +974,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = summary
+                        SuccessData = writeTarget.WithFinding(summary)
                     };
                 }
 
@@ -984,7 +999,7 @@ public class AdvancedRefactoringTools
                         return new SentinelCallToolResult<AppliedChangeSummary>()
                         {
                             IsError = false,
-                            SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false)
+                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false))
                         };
                     }
 
@@ -1003,7 +1018,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = usingSummary
+                        SuccessData = writeTarget.WithFinding(usingSummary)
                     };
                 }
 
@@ -1028,7 +1043,7 @@ public class AdvancedRefactoringTools
                         return new SentinelCallToolResult<AppliedChangeSummary>()
                         {
                             IsError = false,
-                            SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                         };
                     }
 
@@ -1047,7 +1062,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = summary
+                        SuccessData = writeTarget.WithFinding(summary)
                     };
                 }
 
@@ -1089,7 +1104,8 @@ public class AdvancedRefactoringTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
             if (destination == "ownFile")
@@ -1105,7 +1121,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>
                     {
                         IsError = false,
-                        SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false)
+                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false))
                     };
                 }
 
@@ -1122,7 +1138,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<AppliedChangeSummary>
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), ownFileDescription, changedContent: changes)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), ownFileDescription, changedContent: changes))
                 };
             }
 
@@ -1138,7 +1154,7 @@ public class AdvancedRefactoringTools
                     return new SentinelCallToolResult<AppliedChangeSummary>
                     {
                         IsError = false,
-                        SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageOuterChanges, cancellationToken), null, noStageOuterChanges.Keys.ToList(), $"Move type '{typeName}' to outer scope.", dryRun: false, diff: null, changedContent: noStageOuterChanges.Count == 0 ? null : noStageOuterChanges, validated: false)
+                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageOuterChanges, cancellationToken), null, noStageOuterChanges.Keys.ToList(), $"Move type '{typeName}' to outer scope.", dryRun: false, diff: null, changedContent: noStageOuterChanges.Count == 0 ? null : noStageOuterChanges, validated: false))
                     };
                 }
 
@@ -1156,7 +1172,7 @@ public class AdvancedRefactoringTools
                 return new SentinelCallToolResult<AppliedChangeSummary>
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(outerApply, [resolvedFilePath], $"Moved '{typeName}' to outer namespace scope in {Path.GetFileName(resolvedFilePath)}." + (outerResult.Message?.Contains("widened") == true ? " " + outerResult.Message.TrimStart('/', ' ') : string.Empty), changedContent: outerChanges)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(outerApply, [resolvedFilePath], $"Moved '{typeName}' to outer namespace scope in {Path.GetFileName(resolvedFilePath)}." + (outerResult.Message?.Contains("widened") == true ? " " + outerResult.Message.TrimStart('/', ' ') : string.Empty), changedContent: outerChanges))
                 };
             }
 
