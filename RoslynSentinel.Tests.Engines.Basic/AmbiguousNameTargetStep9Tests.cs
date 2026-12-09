@@ -99,8 +99,8 @@ public class Calculator
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             async () => await _semanticRefactoringEngine.InlineVariableAsync("Test.cs", "tmp"));
 
-        Assert.That(ex!.Message, Does.Contain("tmp"));
-        Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
 
     [Test]

@@ -44,6 +44,7 @@ RoslynSentinel.Engines.Basic/ConstructionReplacer.cs
 RoslynSentinel.Engines.Basic/DeclarationNotFoundDetail.cs
 RoslynSentinel.Engines.Basic/EditImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
+RoslynSentinel.Engines.Basic/InvocationReplacer.cs
 RoslynSentinel.Engines.Basic/MemberEditEngine.cs
 RoslynSentinel.Engines.Basic/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/MemberNotFoundDetail.cs
