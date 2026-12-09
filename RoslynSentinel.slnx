@@ -20,6 +20,7 @@
     <Project Path="RoslynSentinel.Tests.ModelEval/RoslynSentinel.Tests.ModelEval.csproj" />
     <Project Path="RoslynSentinel.Tests.ModelEval.Live/RoslynSentinel.Tests.ModelEval.Live.csproj" />
     <Project Path="RoslynSentinel.Tests.Server/RoslynSentinel.Tests.Server.csproj" Id="c72a8f98-61bc-493f-9bd9-7ab06fe1ff20" />
+    <Project Path="RoslynSentinel.Tests.Resolution/RoslynSentinel.Tests.Resolution.csproj" />
     <Project Path="RoslynSentinel.Tests.Support.Advanced/RoslynSentinel.Tests.Support.Advanced.csproj" />
     <Project Path="RoslynSentinel.Tests.Support.Basic/RoslynSentinel.Tests.Support.Basic.csproj" />
     <Project Path="RoslynSentinel.Tests.Tools.Advanced/RoslynSentinel.Tests.Tools.Advanced.csproj" Id="ed3f9a42-a43e-4b99-ac8e-6f3bfedf95de" />
