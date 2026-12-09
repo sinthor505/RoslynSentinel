@@ -255,7 +255,9 @@ public class AdminToolsTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("ListTestInstances"));
+        Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
+        Assert.That(result.ErrorData!.Facts[0], Is.InstanceOf<RoslynSentinel.Engines.Basic.TestInstanceHint>());
+        Assert.That(((RoslynSentinel.Engines.Basic.TestInstanceHint)result.ErrorData!.Facts[0]).Key, Is.EqualTo(RoslynSentinel.Engines.Basic.TestInstanceHintKey.InstanceNotTracked));
     }
 
     [Test]

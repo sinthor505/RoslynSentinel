@@ -448,7 +448,7 @@ public class AdminTools
     {
         var result = await ControlTestInstancesResultAsync(operation, build, mode, includeTools, pid, cancellationToken, toolsets);
         return result.IsError
-            ? TestInstanceError(result.ErrorData ?? new ResultError(ToolErrorCode.Exception, "McpServerControl returned an error without details."))
+            ? TestInstanceError(result.ErrorData!)
             : System.Text.Json.JsonSerializer.Serialize(result.SuccessData, TestInstanceJson);
     }
 
