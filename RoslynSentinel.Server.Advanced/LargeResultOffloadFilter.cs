@@ -162,6 +162,9 @@ public static class LargeResultOffloadFilter
                 ResultError? errorData = null;
                 int? errorMessageTotalChars = null;
                 string? payloadErrorCode = null;
+                string? changeId = null;
+                string? status = null;
+                JsonArray? hints = null;
                 try
                 {
                     if (root is JsonObject rootObject)
@@ -178,6 +181,16 @@ public static class LargeResultOffloadFilter
                         {
                             itemCount = LargeResultHelper.CountResultItems(successDataNode);
                         }
+
+                        // What the caller cannot do without stays in the pointer: the undo id, the outcome and the hints.
+                        if (successDataNode is JsonObject successObject)
+                        {
+                            changeId = ReadString(successObject, "changeId")
+                                ?? (successObject["result"] is JsonObject nested ? ReadString(nested, "changeId") : null);
+                            status = ReadString(successObject, "status");
+                        }
+
+                        hints = rootObject["hints"] as JsonArray;
 
                         // An error-only body keeps its error code and message in the pointer (message capped at the
                         // default budget so the pointer stays small; the full length is reported when it is cut).
@@ -215,7 +228,7 @@ public static class LargeResultOffloadFilter
                     Debug.WriteLine($"Large result offload size-hint parse failed: {parseEx}");
                 }
 
-                var hint = itemCount is int n ? $" Result contains {n} item(s)." : "";
+                var countNote = itemCount is int n ? $" Result contains {n} item(s)." : "";
 
                 // Preserve the original body's isError onto the protocol-level IsError
                 // flag: this filter overwrites result.Content below, so the IsError-sync
@@ -237,7 +250,10 @@ public static class LargeResultOffloadFilter
                     SizeChars = text.Length,
                     ItemCount = itemCount,
                     IsError = isError,
-                    Message = $"Result is {text.Length} chars (threshold: {threshold}).{hint} Use {LargeResultHints.FetchCall(stored.resultId!)} to page through results.",
+                    ChangeId = changeId,
+                    Status = status,
+                    Hints = hints,
+                    Message = $"Result is {text.Length} chars (threshold: {threshold}).{countNote} Use {LargeResultHints.FetchCall(stored.resultId!)} to page through results.",
                     ErrorData = errorData,
                     ErrorMessageTotalChars = errorMessageTotalChars,
                     ErrorCode = payloadErrorCode,

@@ -134,7 +134,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
                 return text;
             }
 
-            return await FitAndStoreAsync(toolName, result, text, serializerOptions, budget, cancellationToken).ConfigureAwait(false);
+            return await FitAndStoreAsync(toolName, result, text, serializerOptions, budget, threshold, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -307,7 +307,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     }
 
     private async Task<string> FitAndStoreAsync(
-        string toolName, object? result, string text, JsonSerializerOptions options, int budget, CancellationToken cancellationToken)
+        string toolName, object? result, string text, JsonSerializerOptions options, int budget, int thresholdChars, CancellationToken cancellationToken)
     {
         if (JsonNode.Parse(text) is not JsonObject parsed)
         {
@@ -374,7 +374,11 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
                 options)!;
         }
 
-        return WithPointerFirst(fitted, pointerNode, options);
+        // Still over the threshold: some part no cut can reach (outside successData/errorData, or not a list or string). The
+        // offload filter replaces such a response and stores what it is given, so it gets the full text, never the cut copy
+        // (whose resultId would then hold an emptied successData). The file stored above is left for retention to remove.
+        string composed = WithPointerFirst(fitted, pointerNode, options);
+        return composed.Length <= thresholdChars ? composed : text;
     }
 
     // The payloads detached on the result object plus those detached on the ambient call context (code that cannot reach the
@@ -475,7 +479,8 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
                 resultId: resultId,
                 sizeBytes: Encoding.UTF8.GetByteCount(fullText),
                 totalRecords: omitted[0].Total,
-                message: message)
+                // Only for a response whose remainder is whole; the paged case appends the plain message instead.
+                message: $"{message} The result is complete; the stored copy is {fullText.Length} chars.")
             {
                 Omitted = omitted,
                 SizeChars = fullText.Length,
@@ -513,14 +518,18 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         int thresholdChars,
         CancellationToken cancellationToken)
     {
+        // The size check is on what would be sent, the largeResult block included: a remainder just under the threshold must
+        // not be pushed over it by the block and replaced by the offload filter.
         JsonObject remainder = detachment.Remainder;
-        string remainderText = remainder.ToJsonString(options);
-        if (remainderText.Length <= thresholdChars)
+        string composed = WithPointerFirst(remainder, detachment.PointerNode, options);
+        if (composed.Length <= thresholdChars)
         {
-            return WithPointerFirst(remainder, detachment.PointerNode, options);
+            return composed;
         }
 
-        string usual = await FitAndStoreAsync(toolName, result, remainderText, options, budget, cancellationToken).ConfigureAwait(false);
+        remainder.Remove("largeResult");
+        string remainderText = remainder.ToJsonString(options);
+        string usual = await FitAndStoreAsync(toolName, result, remainderText, options, budget, thresholdChars, cancellationToken).ConfigureAwait(false);
         if (JsonNode.Parse(usual) is not JsonObject final)
         {
             return usual;

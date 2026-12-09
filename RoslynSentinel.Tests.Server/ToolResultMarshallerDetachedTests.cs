@@ -156,7 +156,7 @@ public class ToolResultMarshallerDetachedTests
         Assert.That(pointer["writtenToFile"]!.GetValue<bool>(), Is.True);
         string resultId = pointer["resultId"]!.GetValue<string>();
         string message = pointer["message"]!.GetValue<string>();
-        Assert.That(message, Is.EqualTo($"Stored, not inline: {Name} (7 records). {LargeResultHints.FetchCall(resultId, path: "successData." + Name)}"));
+        Assert.That(message, Does.Contain(LargeResultHints.FetchCall(resultId, path: "successData." + Name)));
         Assert.That(message, Does.Not.Contain("cut to fit").And.Not.Contain("INCOMPLETE"));
         var omitted = pointer["omitted"]!.AsArray();
         Assert.That(omitted, Has.Count.EqualTo(1));
@@ -281,7 +281,7 @@ public class ToolResultMarshallerDetachedTests
         var pointer = envelope["largeResult"]!.AsObject();
         string resultId = pointer["resultId"]!.GetValue<string>();
         Assert.That(resultId, Is.Not.Empty);
-        Assert.That(pointer["message"]!.GetValue<string>(), Is.EqualTo($"Stored, not inline: changedFiles (1 records). {LargeResultHints.FetchCall(resultId, path: "successData.changedFiles")}"));
+        Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain(LargeResultHints.FetchCall(resultId, path: "successData.changedFiles")));
         Assert.That(note, Does.Contain("largeResult.resultId").And.Contain("successData.changedFiles"), "the summary's Note points at the pointer");
 
         var rows = ResultPager.SelectNode(StoredWrapper(resultId)["Data"]!, "successData.changedFiles") as JsonArray;
@@ -402,6 +402,28 @@ public class ToolResultMarshallerDetachedTests
         Assert.That(message, Does.StartWith($"Stored, not inline: {Name} (7 records)."));
         Assert.That(message, Does.Not.Contain("INCOMPLETE"));
         Assert.That(StoredFiles().Count(), Is.EqualTo(1), "only the detached payload is stored; the remainder is not");
+    }
+
+    [Test]
+    public async Task AtThreshold_StaysInline()
+    {
+        int threshold = LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default);
+        // The largest search result still within the threshold: the room left is less than one row, so less than the largeResult block.
+        int count = 1;
+        while (FullText(BigSearch(count + 1)).Length <= threshold)
+        {
+            count++;
+        }
+
+        var result = BigSearch(count);
+        result.Detach(Name, Rows(7));
+
+        string text = await MarshalAsync(Marshaller(_root), result);
+
+        Assert.That(text.Length, Is.LessThanOrEqualTo(threshold), "over the threshold the offload filter would replace the response with a bare pointer");
+        var envelope = JsonNode.Parse(text)!.AsObject();
+        Assert.That(envelope["successData"]!["regexResults"]!.AsArray(), Is.Not.Empty);
+        Assert.That(envelope["largeResult"]!["resultId"]!.GetValue<string>(), Is.Not.Empty);
     }
 
     [Test]

@@ -325,6 +325,51 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(((string)marshalled!), Does.Not.Contain(fileAsRoot), "no internal path in tool-visible output");
     }
 
+    private static List<OtherDataItem> ManyItems() =>
+        Enumerable.Range(1, 600)
+            .Select(i => new OtherDataItem("PinnedWarning", $"observation {i} about a file that this write touched", FindingSeverity.Caution))
+            .ToList();
+
+    [Test]
+    public async Task ManyItems_KeepsChangeIdAndStatus()
+    {
+        var result = new SentinelCallToolResult<object>
+        {
+            IsError = false,
+            SuccessData = new { changeId = "abc12345", status = "applied", otherData = ManyItems() },
+        };
+
+        string text = (string)(await MarshalAsync(On(_root), result))!;
+
+        Assert.That(text.Length, Is.LessThanOrEqualTo(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)));
+        var envelope = JsonNode.Parse(text)!.AsObject();
+        Assert.That(envelope["successData"]!["changeId"]!.GetValue<string>(), Is.EqualTo("abc12345"));
+        Assert.That(envelope["successData"]!["status"]!.GetValue<string>(), Is.EqualTo("applied"));
+        string resultId = envelope["largeResult"]!["resultId"]!.GetValue<string>();
+        var stored = JsonNode.Parse(File.ReadAllText(StoredFileFor(resultId)!))!["Data"]!["successData"]!;
+        Assert.That(stored["otherData"]!.AsArray(), Has.Count.EqualTo(600), "the stored copy holds the whole successData");
+    }
+
+    // A dictionary of numbers has no list or string to cut, so cutting otherData alone cannot bring the response under the threshold.
+    [Test]
+    public async Task ManyItems_StillOverThresholdAfterTheCut_ReturnsTheFullTextForTheBackstop()
+    {
+        var result = new SentinelCallToolResult<object>
+        {
+            IsError = false,
+            SuccessData = new
+            {
+                changeId = "abc12345",
+                counts = Enumerable.Range(1, 3000).ToDictionary(i => $"file{i}", i => i),
+                otherData = ManyItems(),
+            },
+        };
+
+        string text = (string)(await MarshalAsync(On(_root), result))!;
+
+        Assert.That(text, Is.EqualTo(FullText(result)), "the offload filter stores what it is given, so it must not be given the cut copy");
+    }
+
     // ---- sequence paging (proposal_sequence_pager.md slice 5) ----
 
     private static List<object> Hits(string prefix, int count) =>
@@ -332,17 +377,13 @@ public class ToolResultMarshallerOnModeTests
             .Select(i => (object)new { id = prefix + i, file = $"src/Some/Path/File{i}.cs", preview = "some preview text padding to make the hit sizeable" })
             .ToList();
 
-    private async Task<(JsonObject Envelope, JsonObject Pointer, string Text)> MarshalPagedAsync(object result, ToolResultMarshaller? marshaller = null, bool checkLength = true)
+    private async Task<(JsonObject Envelope, JsonObject Pointer, string Text)> MarshalPagedAsync(object result, ToolResultMarshaller? marshaller = null)
     {
         object? marshalled = await MarshalAsync(marshaller ?? On(_root), result);
         string text = (string)marshalled!;
         var envelope = JsonNode.Parse(text)!.AsObject();
         Assert.That(envelope.First().Key, Is.EqualTo("largeResult"));
-        if (checkLength)
-        {
-            Assert.That(text.Length, Is.LessThanOrEqualTo(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)));
-        }
-
+        Assert.That(text.Length, Is.LessThanOrEqualTo(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)));
         return (envelope, envelope["largeResult"]!.AsObject(), text);
     }
 
@@ -419,12 +460,11 @@ public class ToolResultMarshallerOnModeTests
     [Test]
     public async Task On_ADictionaryOfStrings_HasNoSequence_AndKeepsTheFitPath()
     {
-        var files = Enumerable.Range(1, 60).ToDictionary(i => $"File{i}.cs", i => new string((char)('a' + (i % 26)), 1_000));
+        var files = Enumerable.Range(1, 30).ToDictionary(i => $"File{i}.cs", i => new string((char)('a' + (i % 26)), 1_000));
         var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = new { contents = files } };
         Assert.That(FullText(result).Length, Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)), "fixture sanity");
 
-        // Fit's omitted list alone (one entry per emptied string) can exceed the budget here.
-        var (_, pointer, _) = await MarshalPagedAsync(result, checkLength: false);
+        var (_, pointer, _) = await MarshalPagedAsync(result);
 
         Assert.That(pointer["omitted"]!.AsArray(), Is.Not.Empty);
         Assert.That(pointer.ContainsKey("returned"), Is.False);
@@ -435,12 +475,12 @@ public class ToolResultMarshallerOnModeTests
     [Test]
     public async Task On_OverBudgetFit_SetsSizeCharsToTheFullTextLength_AndSizeBytesIsNoSmaller()
     {
-        var files = Enumerable.Range(1, 60).ToDictionary(i => $"File{i}.cs", i => new string((char)('a' + (i % 26)), 1_000));
+        var files = Enumerable.Range(1, 30).ToDictionary(i => $"File{i}.cs", i => new string((char)('a' + (i % 26)), 1_000));
         var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = new { contents = files } };
         string fullText = FullText(result);
         Assert.That(fullText.Length, Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)), "fixture sanity");
 
-        var (_, pointer, _) = await MarshalPagedAsync(result, checkLength: false);
+        var (_, pointer, _) = await MarshalPagedAsync(result);
 
         Assert.That(pointer["omitted"]!.AsArray(), Is.Not.Empty, "Fit path: the cut is listed in omitted");
         Assert.That(pointer.ContainsKey("returned"), Is.False, "Fit path: no sequence");

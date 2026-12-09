@@ -27,6 +27,15 @@ public sealed record OffloadPointerResult
     /// <summary>Whether the offloaded body reports an error.</summary>
     public bool? IsError { get; init; }
 
+    /// <summary>The offloaded write's change id (successData.changeId or successData.result.changeId); omitted when null.</summary>
+    public string? ChangeId { get; init; }
+
+    /// <summary>The offloaded body's successData.status string; omitted when null.</summary>
+    public string? Status { get; init; }
+
+    /// <summary>The offloaded body's root hints, copied as sent; omitted when null.</summary>
+    public System.Text.Json.Nodes.JsonArray? Hints { get; init; }
+
     /// <summary>Human-readable pointer text for the caller.</summary>
     public string Message { get; init; } = string.Empty;
 

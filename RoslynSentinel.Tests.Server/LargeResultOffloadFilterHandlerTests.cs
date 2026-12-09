@@ -163,6 +163,41 @@ public class LargeResultOffloadFilterHandlerTests
         Assert.That(NullValueKeys(text), Is.Empty);
         Assert.That(text, Does.Not.Contain("\\u00"));
 
+        // A write's undo id, outcome and hints stay in the pointer; the id may sit one level down in a wrapper result.
+        foreach (bool nested in new[] { false, true })
+        {
+            var write = await RunFilterAsync(() => ValueTask.FromResult(TextResult(
+                BodyOfLength(DefaultThreshold + 1000, pad =>
+                {
+                    var data = new JsonObject { ["status"] = "applied", ["items"] = new JsonArray(1, 2), ["text"] = pad };
+                    if (nested)
+                    {
+                        data["result"] = new JsonObject { ["changeId"] = "abc12345" };
+                    }
+                    else
+                    {
+                        data["changeId"] = "abc12345";
+                    }
+
+                    return new JsonObject
+                    {
+                        ["isError"] = false,
+                        ["successData"] = data,
+                        ["hints"] = new JsonArray(new JsonObject { ["kind"] = "nextStep", ["text"] = "h" }),
+                    };
+                }))));
+
+            var writePointer = ParsePointer(write);
+            Assert.That(writePointer.ChangeId, Is.EqualTo("abc12345"));
+            Assert.That(writePointer.Status, Is.EqualTo("applied"));
+            Assert.That(writePointer.Hints, Has.Count.EqualTo(1));
+            Assert.That(TopLevelKeys(TextOf(write)), Is.EquivalentTo(new[]
+            {
+                "solutionRoot", "offloaded", "resultId", "sizeBytes", "sizeChars",
+                "itemCount", "isError", "changeId", "status", "hints", "message",
+            }));
+        }
+
         var failure = await RunFilterAsync(() => ValueTask.FromResult(TextResult(
             BodyOfLength(WholeThreshold + 1000, pad => new JsonObject
             {
