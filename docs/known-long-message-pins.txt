@@ -6,12 +6,12 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 3683
+# Total: 3574
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
 AdminToolsLedgerTests.cs | 6
-AdminToolsTests.cs | 12
+AdminToolsTests.cs | 11
 AdvancedResultStatusTests.cs | 4
 AdvancedStructuralFormatCharacterizationTests.cs | 25
 AdvancedToolsTests.cs | 8
@@ -39,7 +39,7 @@ BatteryFifteenTests.cs | 2
 BatteryFourTests.cs | 2
 BatteryNineTests.cs | 2
 BatteryNineteenTests.cs | 4
-BatterySixteenTests.cs | 4
+BatterySixteenTests.cs | 3
 BatteryThirteenTests.cs | 1
 BatteryThirtyFiveTests.cs | 5
 BatteryThirtyOneTests.cs | 7
@@ -49,16 +49,15 @@ BatteryTwelveTests.cs | 2
 BatteryTwentyEightTests.cs | 2
 BatteryTwentyFiveTests.cs | 2
 BatteryTwentySixTests.cs | 7
-BatteryTwentyTests.cs | 44
+BatteryTwentyTests.cs | 21
 BatteryTwentyThreeTests.cs | 18
-BatteryTwentyTwoTests.cs | 25
+BatteryTwentyTwoTests.cs | 8
 BugFixTests.cs | 97
 BugHuntTests.cs | 1
 BuildDiagnosticsAttributionFindingsTests.cs | 2
 BuildEngineParseTests.cs | 3
 BuildIsolationTests.cs | 10
 BuildResultProjectorTests.cs | 3
-BuildScopeFullBuildTests.cs | 1
 BuildUnrestoredProjectFindingTests.cs | 8
 BuildVerificationNotRunTests.cs | 2
 CallBindingCheckTests.cs | 1
@@ -122,7 +121,7 @@ EditAttributionRevalidationTests.cs | 2
 EditEffectEvidenceTests.cs | 20
 EditImpactGateWiringTests.cs | 15
 EditImpactSpanAttributionTests.cs | 34
-EnvelopeLargeResultPagingTests.cs | 8
+EnvelopeLargeResultPagingTests.cs | 6
 EolChokepointConversionTests.cs | 4
 EolUtilitiesTests.cs | 3
 ErrorAssert.cs | 1
@@ -189,7 +188,7 @@ GitStageLineRangeTests.cs | 23
 GitStageToolParityTests.cs | 9
 GitStatusAttributionFindingsTests.cs | 1
 GitStatusRenameHintTests.cs | 1
-GitToolsSmokeTests.cs | 107
+GitToolsSmokeTests.cs | 101
 HaltInfoTests.cs | 2
 ImpactMissAdvancedTests.cs | 22
 ImplementationScenarioGoldenTests.cs | 4
@@ -293,7 +292,7 @@ ProjectStructureMissTests.cs | 9
 QualifyCrefsProjectMissTests.cs | 10
 QualifyCrefsToolTests.cs | 3
 QualityTests.cs | 1
-ReadFilePagingLoopTests.cs | 4
+ReadFilePagingLoopTests.cs | 1
 ReadFileRecordsObservedTests.cs | 3
 ReadFileTests.cs | 29
 RealProjectPatternTests.cs | 8
@@ -327,11 +326,11 @@ ResultOverrideTests.cs | 12
 ResultStatusSubAgentEvalTests.cs | 4
 ResultStatusTests.cs | 14
 RewrittenLineMemoryTests.cs | 1
-RunTestIncompleteHintTests.cs | 11
+RunTestIncompleteHintTests.cs | 10
 RunTestMissTests.cs | 8
 RunTestMsBuildPinStripTests.cs | 2
 RunTestRejectedFilterEndToEndTests.cs | 4
-RunTestTests.cs | 10
+RunTestTests.cs | 4
 ScanDetectorRuleMapTests.cs | 3
 ScenarioCompilationTests.cs | 1
 ScenarioRescoringTests.cs | 1
@@ -342,7 +341,7 @@ ScopedLedgerOperatingModeTests.cs | 8
 ScopedOperationLedgerBlockingTests.cs | 1
 ScopedOperationLedgerRefusalTests.cs | 3
 ScratchRootTests.cs | 5
-SearchModeTests.cs | 29
+SearchModeTests.cs | 26
 SemanticFindReplaceConstructionTests.cs | 9
 SemanticFindReplaceNullForgivingTests.cs | 8
 SemanticFindReplaceToolTests.cs | 4
@@ -351,7 +350,7 @@ SemanticReplaceEngineTests.cs | 25
 SemanticReplaceUnresolvedIdTests.cs | 22
 SentinelAccuracyTests.cs | 14
 SentinelAsyncifyToolsTests.cs | 3
-SequenceLargeResultPagingTests.cs | 13
+SequenceLargeResultPagingTests.cs | 6
 ServerBinaryStalenessGitTests.cs | 1
 ServerBinaryStalenessTests.cs | 3
 ShippingKindStepGoldenTests.cs | 1
@@ -381,7 +380,6 @@ SubAgentLaunchTests.cs | 6
 SubAgentModelRunTests.cs | 12
 SummarizeListResultTests.cs | 2
 SurfaceAwareHintsArgumentValidatorTests.cs | 2
-SurfaceAwareHintsBuildTestingTests.cs | 7
 SymbolNavigationEngineGapTests.cs | 1
 SymbolNavigationMissAdvancedTests.cs | 14
 SymbolNavigationMissTests.cs | 48
@@ -394,18 +392,16 @@ TestCategoryTaggingEngineTests.cs | 3
 TestCategoryTaggingMissTests.cs | 9
 TestCategoryTaggingToolTests.cs | 5
 TestCategoryTextEditorTests.cs | 4
-TestInstanceLauncherTests.cs | 14
-TestInstanceStopMissTests.cs | 5
+TestInstanceLauncherTests.cs | 10
 TestRunEngineLockDetectionTests.cs | 3
 TestRunEngineTrxOutputTests.cs | 2
 TestRunOutcomeTests.cs | 15
 TestRunResultProjectorTests.cs | 3
-TestSuiteFilterTests.cs | 20
 ThreadSafetyEngineMissTests.cs | 13
 ThreadSafetyEngineTests.cs | 1
 ToolArgumentCaseNormalizationTests.cs | 6
 ToolCallContextTests.cs | 1
-ToolCallEchoFilterTests.cs | 3
+ToolCallEchoFilterTests.cs | 1
 ToolCallHintTests.cs | 2
 ToolErrorMapperFactsTests.cs | 1
 ToolGapsTests.cs | 5
