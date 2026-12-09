@@ -1,13 +1,10 @@
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 // RunTest `suite`: the fast suite excludes [Category("OutOfProcess")] fixtures through the NUnit adapter's TestCategory
 // filter property; the full suite passes the caller's filter through unchanged. Pure string logic, no process is started.
-// Not parallelizable: TearDown resets the static ToolCallHint.Current.
 [TestFixture]
-[NonParallelizable]
 public class TestSuiteFilterTests
 {
     private string _tempDirectory = "";
@@ -22,7 +19,6 @@ public class TestSuiteFilterTests
     [TearDown]
     public void TearDown()
     {
-        ToolCallHint.Current = null!;
         Directory.Delete(_tempDirectory, recursive: true);
     }
 
