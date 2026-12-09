@@ -1,6 +1,6 @@
 # Plan: writing tools refuse wrong or ambiguous targets (resolver plan 2 of 3)
 
-**Status:** IN PROGRESS 2026-12-09. Steps 1-10 done (9a69da25, 3af7ff4c, 0b8b071d, 66069b25, 50988f35, 1dff0bfb, 36152ae5, ebab5eed, aa1373e3, 7312aad5; fixes 45befcf0, e3dcf7e6, 074bae94, f41190a3, a67cff59). Owner confirmed all 12 overnight
+**Status:** IN PROGRESS 2026-12-09. Steps 1-13 done (9a69da25, 3af7ff4c, 0b8b071d, 66069b25, 50988f35, 1dff0bfb, 36152ae5, ebab5eed, aa1373e3, 7312aad5, 618ade62, 581e685b, caf13d91; fixes 45befcf0, e3dcf7e6, 074bae94, f41190a3, a67cff59, ce0520bd). Owner confirmed all 12 overnight
 ASSUMED choices (Q3, Q4, Q6, Q8, Q15, Q18, Q20-Q25), Batched mode, owner away. Staleness review at `8fb955c9`: nothing stale, no overlap.
 The independent readiness review is clean (3 rounds, `3275c28`).
 
@@ -542,6 +542,10 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   is needed). `Inline` is not in claude-lean, so the startup schema budget is unaffected (estimated +500 characters in
   the on-demand schema).
 - Effort: M
+- Done: 618ade62, fix ce0520bd (two Step9 tests pinned message text, now assert `ErrorCode` and candidate count; layering ratchet list
+  `docs/known-services-namespace-users.txt` gained `InvocationReplacer`). As built: the variable candidate node is the whole
+  `LocalDeclarationStatement` (a full-line snippet selects it); candidates are retagged `Kind` "local" instead of extending
+  `CandidateKind`; with several same-named fields `InlineFieldAsync` rewrites usages only inside the selected field's type.
 
 ### Step 12 - Q15: construction and invocation replacers refuse several declarations
 - Files: `EB/ConstructionReplacer.cs` (every `GetFirstSymbolForDeclarationId` lookup: `:94,148,154,506`),
@@ -569,6 +573,8 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Defaults: `projectFilter` names are matched case-insensitively as today. If the retargeting-assembly test fails
   because `DeclaringSyntaxReferences` differs, key those symbols by assembly identity (RESCOPE if not enough).
 - Effort: M
+- Done: 581e685b. As built: when `projectFilter` selects no declaration of an id, resolution falls back to the whole solution (so a
+  factory outside the filtered projects still resolves); an unknown filter name returns InvalidArgument before NotFound.
 
 ### Step 13 - Q15: null-forgiving removal and invertBoolean refuse several declarations
 - Files: `EB/NullForgivingRemover.cs` (`:40,116`), `EB/SemanticReplaceEngine.cs` (`ResolveBoolMemberAsync` `:27,37-57`,
@@ -598,6 +604,9 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Defaults: if the budget test fails, trim the wording of the new clause first; only then raise the total limit to
   measured + 100 and note it in the run tracker. Unspecified behaviour is a RESCOPE.
 - Effort: M
+- Done: caf13d91. As built: `ResolveBoolMemberAsync` also returns InvalidArgument for an unknown project name; the `SemanticFindReplace`
+  text grew about 57 characters (budget unchanged); the first-match `ResolveSymbolAsync` and private `ResolveAsync` in
+  `ConstructionReplacer` are deleted.
 
 ### Step 14 - D13 sweep: RefactoringStructuralService resolves the real file
 - Files: `SB/Refactoring/RefactoringStructuralService.cs`, `TTB/MemberBareNameTests.cs` (new)
