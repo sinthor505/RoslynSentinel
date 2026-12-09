@@ -85,8 +85,7 @@ public class ToolsetControlTools
         return new SentinelCallToolResult<object>
         {
             IsError = false,
-            StatusMessage = summary,
-            SuccessData = change,
+            SuccessData = change.WithOtherData([new OtherDataItem(OtherDataItem.Sources.McpToolsetControl, summary)]),
         };
     }
 }

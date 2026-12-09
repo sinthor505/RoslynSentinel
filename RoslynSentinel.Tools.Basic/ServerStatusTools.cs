@@ -159,7 +159,6 @@ public class ServerStatusTools
         return new SentinelCallToolResult<McpServerStatusResult>
         {
             IsError = false,
-            StatusMessage = "McpServerStatus executed successfully.",
             SuccessData = new McpServerStatusResult(
                 ServerPid: Environment.ProcessId,
                 ServerVersion: ServerBuildInfo.Version,

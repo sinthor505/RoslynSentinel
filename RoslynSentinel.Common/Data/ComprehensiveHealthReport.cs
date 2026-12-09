@@ -7,5 +7,8 @@ public record ComprehensiveHealthReport(
     List<ProjectHealthSummary> ProjectSummaries,
     bool HasMoreData,
     int? NextProjectOffset,
-    string StatusMessage,
-    List<string> SkippedRules);
+    List<string> SkippedRules,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}

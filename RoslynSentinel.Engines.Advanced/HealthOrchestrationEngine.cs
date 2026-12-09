@@ -168,7 +168,7 @@ public class HealthOrchestrationEngine
         }
 
         var status = cts.IsCancellationRequested ? $"Analysis timed out after {timeoutSeconds}s. Returning partial results." : $"Completed analysis of {pagedProjects.Count} projects in {sw.Elapsed.TotalSeconds:F1}s.";
-        return new ComprehensiveHealthReport(grandTotalIssues, totalCategoryCounts.Select(kvp => new IssueCategoryCount(kvp.Key, kvp.Value)).OrderByDescending(c => c.Count).ToList(), projectSummaries.OrderByDescending(p => p.TotalIssues).ToList(), hasMorePages, hasMorePages ? offset + limit : null, status, _config.GetRuleStatuses().Where(rule => !rule.Enabled).Select(rule => rule.Name).ToList());
+        return new ComprehensiveHealthReport(grandTotalIssues, totalCategoryCounts.Select(kvp => new IssueCategoryCount(kvp.Key, kvp.Value)).OrderByDescending(c => c.Count).ToList(), projectSummaries.OrderByDescending(p => p.TotalIssues).ToList(), hasMorePages, hasMorePages ? offset + limit : null, _config.GetRuleStatuses().Where(rule => !rule.Enabled).Select(rule => rule.Name).ToList(), [new OtherDataItem(OtherDataItem.Sources.ComprehensiveHealth, status)]);
     }
 
     private string ExtractCategory(string smell)

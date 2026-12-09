@@ -99,7 +99,6 @@ public class QualityTools
                     "No options table is registered for this tool name. That does not mean the tool is invalid: " +
                     "its parameter schema describes its inputs.")
             ],
-            StatusMessage = $"'{toolName}' has no registered options table. See Description for the covered tool list.",
         };
     }
 

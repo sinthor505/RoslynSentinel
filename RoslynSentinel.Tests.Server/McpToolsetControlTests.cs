@@ -925,6 +925,11 @@ public class McpToolsetControlTests
         var call = await live.ToggleAsync(entry, enabled: true);
 
         Assert.That(call.IsError, Is.Not.True, LiveServer.Text(call));
+        using var wire = JsonDocument.Parse(LiveServer.Text(call));
+        var sources = wire.RootElement.GetProperty("successData").GetProperty("otherData")
+            .EnumerateArray()
+            .Select(item => item.GetProperty("source").GetString());
+        Assert.That(sources, Does.Contain(OtherDataItem.Sources.McpToolsetControl));
         Assert.That(await live.ToolNamesAsync(), Does.Contain(expectedTool));
     }
 

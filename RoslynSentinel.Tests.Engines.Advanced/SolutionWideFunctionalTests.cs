@@ -73,6 +73,9 @@ public class SolutionWideFunctionalTests
         var report = await _healthEngine.GenerateComprehensiveHealthReportAsync(timeoutSeconds: 0);
 
         // Assert
-        Assert.That(report.StatusMessage, Does.Contain("timed out"));
+        var item = report.OtherData!.Single();
+        Assert.That(item.Source, Is.EqualTo(OtherDataItem.Sources.ComprehensiveHealth));
+        // TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.
+        Assert.That(item.Message, Contains.Substring("timed out"));
     }
 }

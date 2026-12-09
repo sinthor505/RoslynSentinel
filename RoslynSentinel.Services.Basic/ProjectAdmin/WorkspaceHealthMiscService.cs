@@ -218,8 +218,7 @@ public class WorkspaceHealthMiscService
             return new SentinelCallToolResult<WorkspaceHealthReport, ResultError>
             {
                 IsError = false,
-                SuccessData = result,
-                Findings = buildFindings ?? []
+                SuccessData = result with { OtherData = OtherDataItem.Merge(result.OtherData, buildFindings) },
             };
         }
         catch (Exception ex)

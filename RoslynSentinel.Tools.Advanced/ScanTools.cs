@@ -78,15 +78,20 @@ public class ScanTools
             return result;
         }
 
+        // Every list payload is wrapped, so the shape does not depend on whether there is a note. The two report payloads
+        // (stack_overflow_risks, namespace_path_mismatches) are not lists and carry their own OtherData.
+        var payload = result.SuccessData is System.Collections.IEnumerable list
+            ? new ScanDetectorResult(list.Cast<object>().ToList())
+            : result.SuccessData;
+
         // The engines already return an empty result of the right type for a disabled rule; this only says so.
         var disabledRules = ScanDetectorRuleMap.RulesFor(detector).Where(rule => !_config.IsRuleEnabled(rule)).ToList();
-        if (disabledRules.Count == 0)
+        if (disabledRules.Count > 0 && payload is IOtherDataResult annotatable)
         {
-            return result;
+            payload = annotatable.WithOtherData([new OtherDataItem(OtherDataItem.Sources.RunScanDetector, DisabledRulesNote(disabledRules), FindingSeverity.Caution)]);
         }
 
-        var note = DisabledRulesNote(disabledRules);
-        return result with { WarningDetails = string.IsNullOrEmpty(result.WarningDetails) ? note : result.WarningDetails + " " + note };
+        return result with { SuccessData = payload };
     }
 
     // Facts and options only: which rules are disabled, that their findings are absent, and the call that re-enables them.

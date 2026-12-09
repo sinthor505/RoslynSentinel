@@ -103,7 +103,7 @@ public class AnalyzerRulesToolLevelTests
             scope: ToolScope.file,
             filePath: "Test.cs");
         Assert.That(disabled.IsError, Is.False, "rule disabled: scan call failed");
-        Assert.That(System.Text.Json.JsonSerializer.Serialize(disabled.SuccessData), Does.Not.Contain("LongParameterList"),
+        Assert.That(((ScanDetectorResult)disabled.SuccessData!).Items, Is.Empty,
             "rule disabled: empty result (honoured); a finding still present is ignored (defect)");
     }
 

@@ -429,6 +429,25 @@ public class Counter
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
     }
 
+    // An unmatched contextSnippet on an otherwise unambiguous member is a warning, not a refusal: the engine still
+    // converts and reports the warning, which the tool must carry as a Caution OtherData item.
+    [Test]
+    public async Task ApplyMethodCodeTransform_ConvertExpressionBodyWithWarning_CarriesCautionOtherDataItem()
+    {
+        const string source = "public class MyClass\n{\n    public string GetName()\n    {\n        return \"hello\";\n    }\n}";
+        var path = SetSource("MyClass.cs", source);
+
+        var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "GetName", "convert_expression_body",
+            direction: "ToExpressionBody", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+
+        Assert.That(result.IsError, Is.False);
+        var transform = result.SuccessData as SourceTransformResult;
+        Assert.That(transform, Is.Not.Null);
+        var item = transform!.OtherData!.Single();
+        Assert.That(item.Source, Is.EqualTo(OtherDataItem.Sources.ApplyMethodCodeTransform));
+        Assert.That(item.Severity, Is.EqualTo(FindingSeverity.Caution));
+    }
+
     [Test]
     public async Task ConvertOutParamsToValueTuple_MethodNotFound_IsNotFound()
     {

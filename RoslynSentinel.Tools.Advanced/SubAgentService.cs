@@ -96,8 +96,8 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
                     StopReason = run.StopReason.ToString(),
                     TurnCount = run.TurnCount,
                     TranscriptPath = run.TranscriptPath,
+                    OtherData = OtherDataItem.Merge(null, BuildOutputFindings(run.Transcript, output)),
                 },
-                Findings = BuildOutputFindings(run.Transcript, output),
             };
         }
         catch (SubAgentLaunchException ex)

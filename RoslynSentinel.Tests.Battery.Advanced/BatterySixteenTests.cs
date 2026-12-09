@@ -174,10 +174,10 @@ public class HealthOrchestrationEngineTests
     }
 
     [Test]
-    public async Task GenerateHealthReport_ReportHasStatusMessage()
+    public async Task GenerateHealthReport_ReportCarriesOneStatusItem()
     {
         var report = await _engine.GenerateComprehensiveHealthReportAsync();
-        Assert.That(report.StatusMessage, Is.Not.Null.And.Matches(@"\S"), "report should contain a non-blank StatusMessage");
+        Assert.That(report.OtherData?.Select(item => item.Source), Is.EqualTo(new[] { OtherDataItem.Sources.ComprehensiveHealth }));
     }
 
     [Test]

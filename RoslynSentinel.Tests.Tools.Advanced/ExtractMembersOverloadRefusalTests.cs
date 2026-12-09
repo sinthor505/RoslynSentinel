@@ -62,6 +62,22 @@ public sealed class ExtractMembersOverloadRefusalTests
         Assert.That(workspace.ReadText("Source.cs"), Does.Not.Contain("public int Get()"));
     }
 
+    // A comment inside a member signature is dropped from the interface, which the engine reports as a warning;
+    // the successful extract must carry it as a Caution ExtractMembers OtherData item.
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ExtractMembers_InterfaceWithCommentInSignature_CarriesCautionOtherDataItem()
+    {
+        var source = "public class Calc\n{\n    public int Add(int a /* first operand */, int b) => a + b;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Calc.cs", source));
+        var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
+        var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Calc.cs"), "Calc", ExtractAsType.@interface, newTypeName: "ICalc");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var item = result.SuccessData!.OtherData!.Single();
+        Assert.That(item.Source, Is.EqualTo(OtherDataItem.Sources.ExtractMembers));
+        Assert.That(item.Severity, Is.EqualTo(FindingSeverity.Caution));
+    }
+
     [Test]
     [Category("AdvancedRefactoringTools")]
     public async Task ExtractMembers_AmbiguousCandidateFromMessage_RetrySucceeds()

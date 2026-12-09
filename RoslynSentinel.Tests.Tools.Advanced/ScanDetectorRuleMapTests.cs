@@ -131,9 +131,13 @@ public class ScanDetectorRuleNoteToolLevelTests
         var result = await RunFileScan(ScanTools.DetectorId.long_parameter_list);
 
         Assert.That(result.IsError, Is.False, "rule disabled: scan call failed");
-        Assert.That(JsonSerializer.Serialize(result.SuccessData), Does.Not.Contain("LongParameterList"),
-            "rule disabled: empty result (honoured); a finding still present is ignored (defect)");
-        Assert.That(result.WarningDetails, Is.EqualTo(
+        var payload = (ScanDetectorResult)result.SuccessData!;
+        Assert.That(payload.Items, Is.Empty, "rule disabled: empty result (honoured); a finding still present is ignored (defect)");
+        var note = payload.OtherData!.Single();
+        Assert.That(note.Source, Is.EqualTo(OtherDataItem.Sources.RunScanDetector));
+        Assert.That(note.Severity, Is.EqualTo(FindingSeverity.Caution));
+        // TODO SIGNAL-GAP: no typed field lists the disabled rules or carries the re-enable call; only the note text does.
+        Assert.That(note.Message, Is.EqualTo(
             "Disabled analyzer rule: LongParameterLists. Its findings are absent from this result. Re-enable with " + ReEnableCall("LongParameterLists") + "."),
             "rule disabled: note names the rule, says findings are absent and carries the re-enable call (honoured)");
     }
@@ -144,8 +148,9 @@ public class ScanDetectorRuleNoteToolLevelTests
         var result = await RunFileScan(ScanTools.DetectorId.long_parameter_list);
 
         Assert.That(result.IsError, Is.False, "enabled: scan call failed");
-        Assert.That(JsonSerializer.Serialize(result.SuccessData), Does.Contain("LongParameterList"), "enabled: finding present");
-        Assert.That(result.WarningDetails, Is.Null.Or.Empty, "enabled: no note");
+        var payload = (ScanDetectorResult)result.SuccessData!;
+        Assert.That(JsonSerializer.Serialize(payload.Items), Does.Contain("LongParameterList"), "enabled: finding present");
+        Assert.That(payload.OtherData, Is.Null, "enabled: no note");
     }
 
     [Test]
@@ -157,9 +162,12 @@ public class ScanDetectorRuleNoteToolLevelTests
         var result = await RunFileScan(ScanTools.DetectorId.structural_smells);
 
         Assert.That(result.IsError, Is.False, "rules disabled: scan call failed");
-        Assert.That(result.WarningDetails, Does.StartWith("Disabled analyzer rules: MultiTypeFile, TimeAbstraction. Their findings are absent from this result. Re-enable with "),
+        var note = ((ScanDetectorResult)result.SuccessData!).OtherData!.Single();
+        Assert.That(note.Source, Is.EqualTo(OtherDataItem.Sources.RunScanDetector));
+        // TODO SIGNAL-GAP: no typed field lists the disabled rules; only the note text does.
+        Assert.That(note.Message, Does.StartWith("Disabled analyzer rules: MultiTypeFile, TimeAbstraction. Their findings are absent from this result. Re-enable with "),
             "two of the eight structural_smells rules disabled: only those two are named");
-        Assert.That(result.WarningDetails, Does.Not.Contain("NameMismatch"), "enabled rule is not named");
+        Assert.That(note.Message, Does.Not.Contain("NameMismatch"), "enabled rule is not named");
     }
 
     [Test]
@@ -170,7 +178,7 @@ public class ScanDetectorRuleNoteToolLevelTests
         var result = await RunFileScan(ScanTools.DetectorId.todo_fixme_comments);
 
         Assert.That(result.IsError, Is.False, "ungated detector: scan call failed");
-        Assert.That(result.WarningDetails, Is.Null.Or.Empty, "ungated detector: unrelated disabled rule adds no note");
+        Assert.That(((ScanDetectorResult)result.SuccessData!).OtherData, Is.Null, "ungated detector: unrelated disabled rule adds no note");
     }
 
     private async Task<List<JsonElement>> DescribeRows(string? domain = null, string? detector = null)

@@ -74,6 +74,9 @@ public class OrchestrationTests
         _workspaceManager.SetTestSolution(CreateLargeSolution(50));
         // Use a 0-second timeout to force immediate partial return
         var report = await _healthEngine.GenerateComprehensiveHealthReportAsync(timeoutSeconds: 0);
-        Assert.That(report.StatusMessage, Contains.Substring("timed out"));
+        var item = report.OtherData!.Single();
+        Assert.That(item.Source, Is.EqualTo(OtherDataItem.Sources.ComprehensiveHealth));
+        // TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.
+        Assert.That(item.Message, Contains.Substring("timed out"));
     }
 }

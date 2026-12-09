@@ -43,8 +43,11 @@ public sealed record ToolsetResolveResult(string ToolsetName, ToolSurfaceSource 
 /// <param name="ActiveTools">Every tool on the live surface after the call, sorted.</param>
 public sealed record ToolSurfaceChange(IReadOnlyList<string> Names, bool Enabled, bool Changed,
     IReadOnlyList<string> AddedTools, IReadOnlyList<string> RemovedTools, IReadOnlyList<string> Refused,
-    IReadOnlyList<string> ActiveTools) : IOperationResult
+    IReadOnlyList<string> ActiveTools,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>Always false: a surface change is not an error.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => false;

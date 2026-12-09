@@ -455,11 +455,12 @@ public class AdvancedRefactoringTools
                             IsError = true,
                             ErrorData = apply.Error
                         };
+                    var summary = AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Extracted interface '{newTypeName}' from '{className}'.", changedContent: changes, validated: true);
+                    var warningItems = warnings.Select(warning => new OtherDataItem(OtherDataItem.Sources.ExtractMembers, warning, FindingSeverity.Caution)).ToList();
                     return new SentinelCallToolResult<AppliedChangeSummary>()
                     {
                         IsError = false,
-                        SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Extracted interface '{newTypeName}' from '{className}'.", changedContent: changes, validated: true),
-                        WarningDetails = warnings.Count > 0 ? string.Join(" ", warnings) : null
+                        SuccessData = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, warningItems) }
                     };
                 }
                 catch (Exception ex)
