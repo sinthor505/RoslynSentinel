@@ -243,12 +243,13 @@ public static class TestSolutionBuilder
                     DocumentId.CreateNewId(id, file.Name),
                     file.Name,
                     SourceText.From(file.Content),
-                    filePath: Path.Combine(root, project.Name, file.Name));
+                    filePath: file.PathOverride ?? Path.Combine(root, project.Name, file.Name));
             }
         }
 
         return solution;
     }
 }
-public sealed record TestSourceFile(string Name, string Content);
+// PathOverride: absolute document path used instead of root/project/Name, so one file can be linked into two projects.
+public sealed record TestSourceFile(string Name, string Content, string? PathOverride = null);
 public sealed record TestProjectSpec(string Name, IReadOnlyList<string> References, IReadOnlyList<TestSourceFile> Files, string? AssemblyName = null);

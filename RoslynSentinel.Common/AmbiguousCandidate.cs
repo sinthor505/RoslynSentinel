@@ -10,4 +10,8 @@ public sealed record AmbiguousCandidate(string FilePath, int Line, string Kind, 
     /// <summary>Namespace of a top-level type; null for any other candidate and for the global namespace.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ContainingNamespace { get; init; }
+
+    /// <summary>Names of the projects that declare or see this candidate when the same name is declared in more than one project; null otherwise and omitted from the wire.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? ProjectNames { get; init; }
 }
