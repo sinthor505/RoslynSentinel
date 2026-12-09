@@ -42,10 +42,14 @@ public static class WriteTargetResolver
             return new WriteTargetPath(requested, null);
         }
 
-        // Only a lookup that found nothing can fall back to a bare name: Found already has its document, and
-        // Ambiguous means the name matches several files (the engine reports that itself).
+        // Ambiguous means the name matches several files (the engine reports that itself). Found at the requested
+        // path itself is an exact hit. Found at another path is the lookup's own bare-name rule: ResolveFromWire
+        // puts a bare name directly under the solution root, so the lookup reports the unique real file as Found
+        // while the requested path does not exist. That case and NotFound both continue to the bare-name check.
         var lookup = await workspace.GetDocumentAsync(requested, ReadSource.Committed, ct);
-        if (lookup.Status != DocumentLookupStatus.NotFound)
+        if (lookup.Status == DocumentLookupStatus.Ambiguous
+            || (lookup.Status == DocumentLookupStatus.Found
+                && PathComparison.Comparer.Equals(lookup.Document?.FilePath, requested.Absolute)))
         {
             return new WriteTargetPath(requested, null);
         }
