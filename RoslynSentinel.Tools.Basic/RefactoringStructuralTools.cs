@@ -179,7 +179,7 @@ public class RefactoringStructuralTools
     public Task<SentinelCallToolResult<object>> SyncTypeAndFilenameTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Description("The top-level type to sync the filename to. Omit to use the first non-nested type in the file; name it explicitly when the file declares more than one top-level type.")]
+        [Description("The top-level type to sync the filename to. Omit only when the file declares one top-level type; a file with several top-level types and no name is an ambiguity error listing each type.")]
         string? targetTypeName = null,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,

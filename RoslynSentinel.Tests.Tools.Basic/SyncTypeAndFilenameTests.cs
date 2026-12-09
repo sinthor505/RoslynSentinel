@@ -45,6 +45,37 @@ public sealed class SyncTypeAndFilenameTests
         Assert.That(summary.AffectedFiles, Has.Some.Matches<FilePathWrapper>(p => p.Absolute.Contains("MainService.cs")), "Should target MainService (explicitly named), not HelperResult (first-declared).");
     }
 
+    // A file with several top-level types and no targetTypeName is ambiguous: one candidate per type, nothing written.
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task SyncTypeAndFilename_TwoTopLevelTypes_NoName_IsAmbiguousAndWritesNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(candidates, Has.Count.EqualTo(2));
+        Assert.That(candidates.Select(c => c.Line), Is.EquivalentTo(new[] { 3, 8 }));
+        Assert.That(candidates[0].Signature, Does.Contain("HelperResult"));
+        Assert.That(candidates[1].Signature, Does.Contain("MainService"));
+        Assert.That(workspace.ReadText("Mismatched.cs"), Is.EqualTo(MismatchedSource));
+    }
+
+    // Naming the first-declared type works too; the choice is the caller's, not declaration order.
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task SyncTypeAndFilename_TwoTopLevelTypes_NamedType_RenamesFile()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"), targetTypeName: "HelperResult");
+        Assert.That(result.IsError, Is.False);
+        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(summary.AffectedFiles, Has.Some.Matches<FilePathWrapper>(p => p.Absolute.Contains("HelperResult.cs")));
+    }
+
     // Companion negative case: an unknown targetTypeName must fail with an actionable error naming
     // the types that actually exist in the file, not silently fall back to the first-declared type.
     [Test]

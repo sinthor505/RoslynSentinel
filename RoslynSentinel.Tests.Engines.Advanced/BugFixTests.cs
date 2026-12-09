@@ -502,7 +502,7 @@ namespace MyApp
     public class Helper { }
 }";
         SetSource(code, "WrongName.cs");
-        var result = await _structuralRefinementEngine.SyncTypeAndFilenameAsync("WrongName.cs");
+        var result = await _structuralRefinementEngine.SyncTypeAndFilenameAsync("WrongName.cs", targetTypeName: "DataService");
         Assert.That(result, Is.Not.Null, "Should return result");
         // Should target DataService (primary type) and stage a rename via Changes
         Assert.That(result.Changes, Is.Not.Null.And.Not.Empty, "Should return staged changes");

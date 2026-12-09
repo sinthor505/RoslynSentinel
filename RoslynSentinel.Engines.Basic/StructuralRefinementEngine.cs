@@ -33,10 +33,8 @@ public class StructuralRefinementEngine
 
     /// <summary>
     /// Synchronizes the filename to match a type declared in the file. When <paramref name="targetTypeName"/>
-    /// is omitted, defaults to the first non-nested type declared in the file -> a real default for the
-    /// common single-type-per-file case, not an accidental fallback, but not necessarily the file's
-    /// conceptual "primary" type when several top-level types share a file. Pass targetTypeName to name
-    /// the type explicitly instead of relying on declaration order.
+    /// is omitted, the file's one top-level type is used; a file with several top-level types and no
+    /// targetTypeName is an ambiguity error listing one candidate per type (nothing is written).
     /// Uses staging mechanism (returns change ID) instead of direct file writes.
     /// </summary>
     public async Task<DocumentEditResult> SyncTypeAndFilenameAsync(FilePathWrapper filePath, string? targetTypeName = null, CancellationToken cancellationToken = default)
@@ -72,6 +70,18 @@ public class StructuralRefinementEngine
         }
         else
         {
+            if (topLevelTypes.Count > 1)
+            {
+                var text = root!.SyntaxTree.GetText();
+                var described = topLevelTypes.Select(t => RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeNode(t, t.Identifier.Text, text)).ToList();
+                var typed = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, filePath.ToString());
+                var names = topLevelTypes.Select(t => t.Identifier.Text).ToList();
+                throw new ToolAmbiguousMatchException(
+                    $"'{Path.GetFileName(filePath)}' declares {names.Count} top-level types: {string.Join(", ", names)}. "
+                    + $"Next: {ToolCallHint.Call("SyncTypeAndFilename", ("filePath", filePath.ToString()), ("targetTypeName", names[0]))}",
+                    typed);
+            }
+
             primaryType = topLevelTypes.FirstOrDefault();
         }
 

@@ -57,7 +57,7 @@ public class FinalRegressionTests
         SetSource(code, "WrongName.cs");
         var doc = (await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None)).Projects.First().Documents.First();
         var filePath = doc.FilePath ?? "Test.cs";
-        var result = await _structuralRefinementEngine.SyncTypeAndFilenameAsync(filePath);
+        var result = await _structuralRefinementEngine.SyncTypeAndFilenameAsync(filePath, targetTypeName: "DataService");
         // Should use staging (Changes dict keyed by new path) instead of direct File.Move
         Assert.That(result.Changes, Is.Not.Null.And.Not.Empty, "Should use staging mechanism via Changes dictionary");
         Assert.That(result.Changes!.Keys.First().Absolute, Does.Contain("DataService.cs"), "Should identify primary type DataService");
