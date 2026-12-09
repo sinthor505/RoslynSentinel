@@ -3632,6 +3632,33 @@ public class Calculator
             }
 
             [Test]
+            public async Task InlineMethod_InterfaceMemberDeclaredFirst_RemovesOnlyTheInlinedMethod()
+            {
+                const string code = @"
+public interface IFoo { int Compute(); }
+public class Calculator
+{
+    public int Compute() => 42;
+
+    public int Total()
+    {
+        return Compute() + 1;
+    }
+}";
+                SetSource(code, "Calculator.cs");
+                var result = await _advancedStructuralEngine.InlineMethodAsync("Calculator.cs", "Compute");
+                Assert.That(result, Is.Not.Null, "Should return result");
+                var resultText = string.Join("\n", result.Values);
+                var syntaxRoot = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(resultText).GetRoot();
+                var interfaceMethods = syntaxRoot.DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InterfaceDeclarationSyntax>().Single()
+                    .Members.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>().Select(m => m.Identifier.Text).ToList();
+                Assert.That(interfaceMethods, Is.EqualTo(new[] { "Compute" }), "The interface member must survive: only the inlined class method is removed");
+                var classMethods = syntaxRoot.DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax>().Single()
+                    .Members.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>().Select(m => m.Identifier.Text).ToList();
+                Assert.That(classMethods, Is.EqualTo(new[] { "Total" }), "The inlined class method must be removed");
+            }
+
+            [Test]
             public async Task BUG_InlineMethod_NamedAndReorderedArguments_AreBoundByParameter()
             {
                 const string code = @"

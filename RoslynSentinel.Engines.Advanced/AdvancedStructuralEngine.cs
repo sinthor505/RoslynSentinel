@@ -2252,9 +2252,10 @@ public class StructuralRefactoringEngine
         }
 
         // Remove the method declaration from the defining document, on top of its inlined call sites when it has any.
-        // TODO: removal re-finds the method by simple name, so it can delete an interface member or overload instead of the inlined one
+        // Call-site replacement adds no method declarations, so the resolved method's ordinal among the document's methods is stable.
+        var methodOrdinal = root.DescendantNodes().OfType<MethodDeclarationSyntax>().ToList().IndexOf(method);
         var definingRoot = updatedRoots.TryGetValue(document.Id, out var inlinedDefiningRoot) ? inlinedDefiningRoot : root;
-        var methodToRemove = definingRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.Text == methodName);
+        var methodToRemove = definingRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().ElementAtOrDefault(methodOrdinal);
         if (methodToRemove != null)
         {
             updatedRoots[document.Id] = RemoveMemberDeclaration(definingRoot, methodToRemove);
