@@ -372,6 +372,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 14 - Delete the members and their readers
+- Done: 0f42829c
 - Files: `Common/SentinelCallToolResult.cs`, `Common/ToolResultMarshaller.cs`,
   `Server.Advanced/LargeResultOffloadFilter.cs`, `Common/OffloadPointerResult.cs`, `Common/SequenceMessages.cs`,
   `Common/WirePathRewriter.cs`, `scripts/Get-NotFoundRecoveryReport.ps1`, `scripts/New-WireResultGoldens.ps1`; the
@@ -389,6 +390,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 15 - Bare-pointer defects
+- Done: 726233c2
 - Files: `Common/ToolResultMarshaller.cs`, `Server.Advanced/LargeResultOffloadFilter.cs`,
   `Common/OffloadPointerResult.cs`.
 - Depends on: 14
@@ -403,6 +405,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 16 - Registry test, rule, docs, final run
+- Done: 3570d248 (the unfiltered final run is left to the main session)
 - Files: `RoslynSentinel.Tests.Server/EnvelopeKeyRegistryTests.cs` (new), `Server.Advanced/HaltStamp.cs`,
   `Server.Advanced/WorkspaceStaleStamp.cs`, `Server.Advanced/ToolCallEcho.cs`,
   `docs/current/references/reference_design_review_checklist.md`, `reference_tool_response_pipeline.md`,
