@@ -45,6 +45,54 @@ public class SignatureEditEngine
         return classDecl;
     }
 
+    /// <summary>The class an AddConstructorParameter edit targets and the instance constructor it edits (null when the class declares no instance constructor, so one is synthesized).</summary>
+    private sealed record ConstructorTarget(ClassDeclarationSyntax Class, ConstructorDeclarationSyntax? Constructor);
+
+    /// <summary>
+    /// Resolves the class and the instance constructor an AddConstructorParameter edit targets, once, for both the
+    /// single-file and the callSiteFixups path. One instance constructor is taken without a snippet; with two or more the
+    /// snippet must select one (Ambiguous otherwise, the candidates carry the snippet to pass); a snippet that selects
+    /// a static constructor is TargetIneligible. A class with no instance constructor yields a null constructor.
+    /// </summary>
+    private ConstructorTarget ResolveAddConstructorTarget(SyntaxNode root, SourceText sourceText, FilePathWrapper filePath, string className, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    {
+        var classDecl = ResolveAddConstructorTargetClass(root, sourceText, filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var allConstructors = classDecl.Members.OfType<ConstructorDeclarationSyntax>().ToList();
+        var instanceConstructors = allConstructors.Where(c => !c.Modifiers.Any(SyntaxKind.StaticKeyword)).ToList();
+        var staticConstructors = allConstructors.Where(c => c.Modifiers.Any(SyntaxKind.StaticKeyword)).ToList();
+
+        if (staticConstructors.Count > 0 && !string.IsNullOrWhiteSpace(contextSnippet))
+        {
+            var lookup = RoslynSentinel.Engines.Core.SnippetMatching.SnippetLookup.Resolve(sourceText, contextSnippet, lineBefore, lineAfter);
+            bool SelectedIn(List<ConstructorDeclarationSyntax> constructors) => lookup.Matches.Any(m =>
+            {
+                var position = m.Start;
+                var end = Math.Min(m.Start + m.Length, sourceText.Length);
+                while (position < end && char.IsWhiteSpace(sourceText[position]))
+                {
+                    position++;
+                }
+
+                return constructors.Any(c => c.Span.Contains(position));
+            });
+
+            if (SelectedIn(staticConstructors) && !SelectedIn(instanceConstructors))
+            {
+                throw new ToolTargetIneligibleException($"contextSnippet selects the static constructor of '{className}'; a static constructor takes no parameters, so none can be added. Pass a contextSnippet inside an instance constructor.");
+            }
+        }
+
+        if (instanceConstructors.Count <= 1)
+        {
+            return new ConstructorTarget(classDecl, instanceConstructors.FirstOrDefault());
+        }
+
+        var candidates = instanceConstructors.Select(c => SyntaxTargetResolver.DescribeNode(c, className, sourceText)).ToList();
+        var selected = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (cs, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(cs, matches, failureMode), filePath.ToString());
+        return new ConstructorTarget(classDecl, (ConstructorDeclarationSyntax)selected!.Node);
+    }
+
     public async Task<DocumentEditResult> AddConstructorParameterAsync(FilePathWrapper filePath, string className, string paramName, string paramType, string? fieldName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, string? defaultValue = null, bool nullDefault = false)
     {
         if (nullDefault && defaultValue != null)
@@ -64,7 +112,7 @@ public class SignatureEditEngine
     /// assignment to the target class inside <paramref name="document"/>. Split out so the callSiteFixups path
     /// can run it on a document whose call sites were already rewritten, producing one merged text per file.
     /// </summary>
-    private async Task<DocumentEditResult> AddConstructorParameterToDocumentAsync(Document document, FilePathWrapper filePath, string className, string paramName, string paramType, string? fieldName, string? contextSnippet, string? lineBefore, string? lineAfter, string? defaultValue, bool nullDefault, CancellationToken cancellationToken)
+    private async Task<DocumentEditResult> AddConstructorParameterToDocumentAsync(Document document, FilePathWrapper filePath, string className, string paramName, string paramType, string? fieldName, string? contextSnippet, string? lineBefore, string? lineAfter, string? defaultValue, bool nullDefault, CancellationToken cancellationToken, ConstructorTarget? resolvedTarget = null)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -73,7 +121,8 @@ public class SignatureEditEngine
             throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
-        var classDecl = ResolveAddConstructorTargetClass(root, sourceText, filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var target = resolvedTarget ?? ResolveAddConstructorTarget(root, sourceText, filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var classDecl = target.Class;
 
         // Derive the backing field name, disambiguating from paramName so the generated
         // assignment can never degenerate into a no-op self-assignment (e.g. `stopwatch = stopwatch;`
@@ -97,7 +146,7 @@ public class SignatureEditEngine
             newParam = newParam.WithDefault(SyntaxFactory.EqualsValueClause(SyntaxFactory.ParseExpression(defaultValue)));
         }
 
-        var ctor = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
+        var ctor = target.Constructor;
         ConstructorDeclarationSyntax newCtor;
         if (ctor != null)
         {
@@ -162,8 +211,8 @@ public class SignatureEditEngine
     /// <paramref name="callSiteFixups"/> (exact "FilePath:Line" beats "FilePath:*" beats "*"); a site with no entry is left
     /// alone when <paramref name="defaultValue"/>/<paramref name="nullDefault"/> covers it, else it is thrown as
     /// <see cref="UnresolvedCallSitesException"/> and nothing is edited. An exact key that names no
-    /// real call site is rejected up front. The class is targeted exactly as <see cref="AddConstructorParameterAsync"/>
-    /// targets it (its first declared constructor, or a synthesized one).
+    /// real call site is rejected up front. The class and constructor are targeted exactly as <see cref="AddConstructorParameterAsync"/>
+    /// targets them (the one instance constructor, the one a snippet selects, or a synthesized one).
     /// </summary>
     public async Task<AddConstructorParameterCascadeResult> AddConstructorParameterWithCallSitesAsync(FilePathWrapper filePath, string className, string paramName, string paramType, Dictionary<string, string> callSiteFixups, string? fieldName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? defaultValue = null, bool nullDefault = false, CancellationToken cancellationToken = default)
     {
@@ -196,13 +245,14 @@ public class SignatureEditEngine
             throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
-        var classDecl = ResolveAddConstructorTargetClass(root, sourceText, filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var target = ResolveAddConstructorTarget(root, sourceText, filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var classDecl = target.Class;
+        var targetCtorDecl = target.Constructor;
 
-        var targetCtorDecl = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
-        if (targetCtorDecl != null && targetCtorDecl.Modifiers.Any(SyntaxKind.StaticKeyword))
-        {
-            throw new ToolTargetIneligibleException($"the first constructor of '{className}' is static, so call sites cannot be located.");
-        }
+        // The call-site rewrite changes arguments only, so the class and constructor are found again in the rewritten
+        // document by position among the declarations instead of being picked a second time.
+        var classOrdinal = root.DescendantNodes().OfType<ClassDeclarationSyntax>().ToList().IndexOf(classDecl);
+        var ctorOrdinal = classDecl.Members.OfType<ConstructorDeclarationSyntax>().ToList().IndexOf(targetCtorDecl!);
 
         var classSymbol = semanticModel.GetDeclaredSymbol(classDecl, cancellationToken) as INamedTypeSymbol;
         var targetCtor = targetCtorDecl != null
@@ -259,7 +309,10 @@ public class SignatureEditEngine
         // The class's own file may itself hold call sites (a this(...) initializer, or a new X() in another type
         // declared there): run the class edit on the already-rewritten document so both land in one text.
         var classDocument = editedDocuments.TryGetValue(document.Id, out var rewrittenClassDocument) ? rewrittenClassDocument : document;
-        var classEdit = await AddConstructorParameterToDocumentAsync(classDocument, filePath, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
+        var classDocumentRoot = await classDocument.GetSyntaxRootAsync(cancellationToken);
+        var reboundClass = classDocumentRoot!.DescendantNodes().OfType<ClassDeclarationSyntax>().ElementAt(classOrdinal);
+        var reboundCtor = ctorOrdinal < 0 ? null : reboundClass.Members.OfType<ConstructorDeclarationSyntax>().ElementAt(ctorOrdinal);
+        var classEdit = await AddConstructorParameterToDocumentAsync(classDocument, filePath, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken, new ConstructorTarget(reboundClass, reboundCtor));
         var changes = new DocumentChangeSet { [filePath] = classEdit.UpdatedText };
         foreach (var (documentId, editedDocument) in editedDocuments)
         {
@@ -307,6 +360,7 @@ public class SignatureEditEngine
             throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
         }
 
+        // TODO: RemoveConstructorParameter picks the first constructor declaring the parameter; it does not select by constructor like AddConstructorParameter (plan_resolver_writing_tools Step 18)
         // Overloads may each declare the parameter: never take the first one silently.
         var ctorMatches = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
             .Where(c => c.Body != null && c.ParameterList.Parameters.Any(p => p.Identifier.Text == paramName))
@@ -443,6 +497,7 @@ public class SignatureEditEngine
             throw new ToolNotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className);
         }
 
+        // TODO: view picks the first constructor (static ones included); AddConstructorParameter now selects by snippet
         var ctor = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
         if (ctor == null)
         {

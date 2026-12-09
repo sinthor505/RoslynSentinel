@@ -81,7 +81,7 @@ public class RefactoringSignatureTools
 
     [McpServerTool(Name = "ConstructorParameter")]
     [Produces(DataTag.ChangeId)]
-    [Description("Add, remove, or view DI constructor parameters on a class. For same-named classes in one file, combine className with contextSnippet/lineBefore/lineAfter. add accepts defaultValue/nullDefault so existing call sites that omit the argument keep compiling.")]
+    [Description("Add, remove, or view DI constructor parameters on a class. For same-named classes in one file, combine className with contextSnippet/lineBefore/lineAfter; with several constructors the snippet selects the constructor. add accepts defaultValue/nullDefault so existing call sites that omit the argument keep compiling.")]
     public Task<SentinelCallToolResult<object>> ConstructorParameterTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,

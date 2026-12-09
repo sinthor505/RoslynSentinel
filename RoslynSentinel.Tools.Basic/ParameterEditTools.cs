@@ -39,7 +39,7 @@ public class ParameterEditTools
         [Consumes(DataTag.Action, required: true)] MethodParameterAction action,
         [Description("method: the method to change.")]
         [Consumes(DataTag.MethodName, required: false)] string? methodName = null,
-        [Description("constructor: the class whose constructor to change.")]
+        [Description("constructor: the class whose constructor to change; with several constructors the snippet selects the constructor.")]
         [Consumes(DataTag.ClassName, required: false)] string? className = null,
         [Consumes(DataTag.SymbolName, required: false)] string? paramName = null,
         [Consumes(DataTag.DataType, required: false)] string? paramType = null,

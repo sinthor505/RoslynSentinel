@@ -246,7 +246,8 @@ public class Svc
 """;
         SetFiles(("Svc.cs", svc));
 
-        var result = await CascadeAsync("Svc", new() { ["*"] = "cfg" });
+        // Two instance constructors: the snippet selects Svc(int a), the one the this(...) initializer calls.
+        var result = await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Svc.cs", "Svc", "config", "Config", new() { ["*"] = "cfg" }, contextSnippet: "public Svc(int a) { }");
 
         Assert.That(result.Changes, Has.Count.EqualTo(1), "The this(...) site and the class edit share one file, so one text.");
         var text = ChangeFor(result, "Svc.cs");
