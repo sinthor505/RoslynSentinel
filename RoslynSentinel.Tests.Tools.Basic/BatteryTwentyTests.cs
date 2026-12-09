@@ -1381,7 +1381,7 @@ public class Order
         Assert.That(data.BuildVerification, Is.Not.Null);
     }
     [Test]
-    public async Task Build_QuickBuild_ZeroProjectScope_ReturnsStructuredErrorReferencingListAll()
+    public async Task Build_QuickBuild_ZeroProjectScope_ReturnsStructuredErrorWithScopeResolvedNothingFact()
     {
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
@@ -1389,7 +1389,9 @@ public class Order
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NoProjects));
-        Assert.That(result.ErrorData!.Message, Does.Contain("ListAll"));
+        Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
+        Assert.That(((RoslynSentinel.Engines.Basic.BuildHint)result.ErrorData!.Facts[0]).Key,
+            Is.EqualTo(RoslynSentinel.Engines.Basic.BuildHintKey.ScopeResolvedNothing));
     }
 
     [Test]
