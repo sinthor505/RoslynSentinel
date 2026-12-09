@@ -331,7 +331,7 @@ public class WorkspaceReadNavigationService
                 await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
                 solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
                 document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                readFindings.Add(new OtherDataItem("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
+                readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
             }
 
             var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
@@ -505,7 +505,7 @@ public class WorkspaceReadNavigationService
 
                 filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
                 document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                readFindings.Add(new OtherDataItem("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
+                readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
             }
 
             var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);

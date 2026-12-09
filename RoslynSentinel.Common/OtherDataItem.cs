@@ -15,6 +15,10 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
         return merged;
     }
 
+    /// <summary>The finding that a bare file name resolved to the only loaded file with that name (<see cref="Sources.FileResolved"/>, severity Info).</summary>
+    public static OtherDataItem FileResolved(string requestedPath, string resolvedPath)
+        => new(Sources.FileResolved, $"'{requestedPath}' resolved to {resolvedPath} (the only loaded file with that name)", FindingSeverity.Info);
+
     /// <summary>Values of <see cref="Source"/>; each equals its constant's name.</summary>
     public static class Sources
     {
@@ -33,6 +37,7 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
         public const string McpToolsetControl = nameof(McpToolsetControl);
         public const string SubAgent = nameof(SubAgent);
         public const string ComprehensiveHealth = nameof(ComprehensiveHealth);
+        public const string FileResolved = nameof(FileResolved);
     }
 }
 

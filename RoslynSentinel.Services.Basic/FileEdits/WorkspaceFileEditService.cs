@@ -924,7 +924,7 @@ public class WorkspaceFileEditService
 
                     filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
                     document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                    readFindings.Add(new OtherDataItem("FileResolved", $"'{filePath}' resolved to {bare.Path} (the only loaded file with that name)", FindingSeverity.Info));
+                    readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
                     sourceText = await document.GetTextAsync(cancellationToken);
                 }
                 else
