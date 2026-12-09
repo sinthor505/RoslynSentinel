@@ -1,6 +1,6 @@
 # Plan: writing tools refuse wrong or ambiguous targets (resolver plan 2 of 3)
 
-**Status:** IN PROGRESS 2026-12-09. Steps 1-5 and 7 done (9a69da25, 3af7ff4c; fixes 45befcf0, e3dcf7e6; 0b8b071d, 66069b25, 50988f35, 36152ae5). Owner confirmed all 12 overnight
+**Status:** IN PROGRESS 2026-12-09. Steps 1-10 done (9a69da25, 3af7ff4c, 0b8b071d, 66069b25, 50988f35, 1dff0bfb, 36152ae5, ebab5eed, aa1373e3, 7312aad5; fixes 45befcf0, e3dcf7e6, 074bae94, f41190a3, a67cff59). Owner confirmed all 12 overnight
 ASSUMED choices (Q3, Q4, Q6, Q8, Q15, Q18, Q20-Q25), Batched mode, owner away. Staleness review at `8fb955c9`: nothing stale, no overlap.
 The independent readiness review is clean (3 rounds, `3275c28`).
 
@@ -410,6 +410,10 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Defaults: the entry points are `ConstructorParameter` and `ParameterEdit(operation: constructor)`; `ChangeSignature`
   does not reach this code. Unspecified behaviour is a RESCOPE.
 - Effort: M
+- Done: 1dff0bfb. As built: `ConstructorTarget.Class` is `ClassDeclarationSyntax`; the call-site cascade re-finds the
+  constructor by position in the rewritten tree. No further tests needed flipping. Open (deferred decision): a class whose
+  only constructor is static, with no selecting snippet, now gets a new instance constructor synthesized (before: the
+  static one was edited and the cascade threw `TargetIneligible`).
 
 ### Step 7 - D18: IntroduceParameterObject errors on a snippet or name that matches nothing
 - Files: `EA/AdvancedStructuralEngine.cs`, `TEA/AdvancedStructuralFormatCharacterizationTests.cs`, description of
@@ -447,6 +451,7 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   `SyntaxNodeCandidate`s; wrap each top-level `BaseTypeDeclarationSyntax` the way `ResolveCandidates` does for a type,
   and if that is not possible build the `AmbiguousCandidate`s by hand (report it). Unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: ebab5eed, fix 074bae94 (`SyncTypeAndFilename_FileAlreadyMatchingItsType_...` flipped: its source declares three types).
 
 ### Step 9 - D21 and the summary defect: ExtractLocalVariable
 - Files: `EB/BasicRefactoringEngine.cs` (`ExtractLocalVariableAsync`, `:~845`, `GetUniqueVariableName` `:~880`),
@@ -471,6 +476,8 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Defaults: IntroduceVariable, IntroduceField and IntroduceParameter keep their fallback (`// TODO:` plus INBOX in Step
   18). Unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: aa1373e3. As built: the `// TODO:` markers for IntroduceVariable/Field/Parameter sit in `AdvancedStructuralEngine.cs`; the
+  error text names `exactExpressionText` as plain text, not through `ToolCallHint.Call`.
 
 ### Step 10 - Q18: MoveMember to a base type uses the resolved declaration
 - Files: `EB/MemberMoveEngine.cs`, `TTB/MoveMemberSuccessTests.cs`
@@ -496,6 +503,10 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   test fails with the plain `DeclaringSyntaxReferences`, use `OriginalDefinition`. Other first-match lookups on the
   MoveMember path (`:923`, `:609`, `:695`, `:769`) get `// TODO:` markers only.
 - Effort: S
+- Done: 7312aad5, fixes f41190a3, a67cff59. As built: `MoveMemberCallBindingCheck` found its target by simple name and refused
+  same-named or generic bases, so it gained an optional documentation-comment-id pin (from the base type on the base route,
+  from the resolved target when `targetFilePath` is given); `PreviewInstanceMoveCallSitesAsync` now honours `targetFilePath`
+  for every instance move that passes it.
 
 ### Step 11 - Q3: Inline takes selectors
 - Files: `TA/AdvancedRefactoringTools.cs` (`Inline` tool, `:647-776`), `EA/AdvancedStructuralEngine.cs`
