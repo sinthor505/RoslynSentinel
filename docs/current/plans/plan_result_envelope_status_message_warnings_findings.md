@@ -1,6 +1,6 @@
 # Plan: remove statusMessage, warningDetails and top-level findings from the result envelope
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-11 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0, 9618b77e, 664dcd4b, eca819f6, f9bdd2a2, bbc956c8; ratchet fix abe791e2).
+**Status:** IN PROGRESS 2026-12-08. Steps 1-13 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0, 9618b77e, 664dcd4b, eca819f6, f9bdd2a2, bbc956c8, 56867256, 0b814f76; ratchet fix abe791e2).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 6 plan 2.
@@ -336,6 +336,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 12 - Build/test and Git services
+- Done: 56867256
 - Files: SB/BuildTest/WorkspaceBuildTestService.cs, SB/GitOps/GitService.cs, SB/GitOps/GitRemoteService.cs.
 - Depends on: 4
 - Effect: behaviour-changing.
@@ -350,6 +351,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: S
 
 ### Step 13 - Remaining tool classes and the health report
+- Done: 0b814f76
 - Files: a: `Tools.Advanced/ScanTools.cs`, `Tools.Advanced/AdvancedRefactoringTools.cs`,
   `Tools.Experimental/CodeTransformTools.cs`. b: `Tools.Advanced/QualityTools.cs`, `Tools.Basic/ServerStatusTools.cs`,
   `Tools.Basic/ToolsetControlTools.cs`. c: `Tools.Advanced/SubAgentService.cs`,
