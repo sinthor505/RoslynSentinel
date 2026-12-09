@@ -1000,6 +1000,13 @@ public class SignatureEditEngine
             .ToList();
         if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
         {
+            // No snippet: an interface member plus its implementation resolves to the interface member (its TargetIneligible refusal names the interface).
+            var interfacePair = await FindInterfaceDeclarationOfPairAsync(document, methodMatches, cancellationToken);
+            if (interfacePair is not null)
+            {
+                return interfacePair;
+            }
+
             // No snippet: an ambiguous name stays Ambiguous, and the retry hint names the real narrowing parameter.
             return RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName,
                 retryCall: firstLine => ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName), ("contextSnippet", firstLine)));
@@ -1011,6 +1018,53 @@ public class SignatureEditEngine
             .Where(c => c.Kind is CandidateKind.Method or CandidateKind.Constructor).ToList();
         return SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
             (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode))?.Node as BaseMethodDeclarationSyntax;
+    }
+
+    /// <summary>
+    /// The interface method when the matches are one interface declaration plus its implementations (explicit implementations included),
+    /// so the pair resolves to the interface member whichever declaration comes first; null otherwise.
+    /// </summary>
+    private static async Task<BaseMethodDeclarationSyntax?> FindInterfaceDeclarationOfPairAsync(Document document, IReadOnlyList<BaseMethodDeclarationSyntax> matches, CancellationToken cancellationToken)
+    {
+        if (matches.Count < 2)
+        {
+            return null;
+        }
+
+        var interfaceMatches = matches.Where(m => m.Parent is InterfaceDeclarationSyntax).ToList();
+        if (interfaceMatches.Count != 1)
+        {
+            return null;
+        }
+
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (semanticModel is null)
+        {
+            return null;
+        }
+
+        var interfaceMethod = interfaceMatches[0];
+        if (semanticModel.GetDeclaredSymbol(interfaceMethod, cancellationToken) is not IMethodSymbol interfaceSymbol)
+        {
+            return null;
+        }
+
+        foreach (var match in matches)
+        {
+            if (ReferenceEquals(match, interfaceMethod))
+            {
+                continue;
+            }
+
+            var implementation = semanticModel.GetDeclaredSymbol(match, cancellationToken);
+            var implemented = implementation?.ContainingType?.FindImplementationForInterfaceMember(interfaceSymbol);
+            if (implementation is null || !SymbolEqualityComparer.Default.Equals(implemented, implementation))
+            {
+                return null;
+            }
+        }
+
+        return interfaceMethod;
     }
 
     /// <summary>
