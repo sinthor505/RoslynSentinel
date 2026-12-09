@@ -1,6 +1,6 @@
 # Plan: symbol lookups go through one shared resolver that refuses wrong or ambiguous targets
 
-**Status:** IN PROGRESS 2026-12-08. Parent of three plans: plan 1 implemented 2026-12-09, plans 2 and 3 not written (see Progress).
+**Status:** IN PROGRESS 2026-12-08. Parent of three plans: plans 1 and 2 implemented 2026-12-09, plan 3 not written (see Progress).
 
 ## Problem
 
@@ -104,13 +104,20 @@ All entries are owner decisions dated 2026-12-08.
   This is an application of D2 (never widen or fall back); the owner accepted it when approving plan 1. An
   omitted `preferredTarget` still resolves the type; view and `ReadFile` are unchanged.
 
+Plan 2 additions (2026-12-09, [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md)):
+
+- **D19 moves to plan 3 (plan 2 Q2).** `TraceVariableLifetime` is a read-only tool, so plan 3 owns it with the other read sites.
+- **D36 reopened (plan 2 Q3).** Its premise, a selector for `InlineParameter`, was moot: that kind throws NotImplemented after
+  resolving. Plan 2 instead gave `Inline` optional `containerName`, `contextSnippet`, `lineBefore`, `lineAfter` for the kinds method,
+  field and variable; `parameter` stays NotImplemented.
+
 ## Progress
 
 | Plan | Content | State |
 | --- | --- | --- |
 | 1 [plan_resolver_foundation](./closed/plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | done 2026-12-09 |
-| 2 writing tools | wrong-target write paths, D11-D21, D36, side defects | **next**, not written |
-| 3 selectors and reads | hidden `selectedHash` (D26), D25, D35, read sites, ratchet | open, after plan 2 (writing tools), not written |
+| 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 |
+| 3 selectors and reads | hidden `selectedHash` (D26), D25, D35, read sites, ratchet, `TraceVariableLifetime` (D19) | **next**, not written |
 
 ## Current design
 

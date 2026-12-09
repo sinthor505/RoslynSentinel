@@ -1,18 +1,18 @@
 # Plan: writing tools refuse wrong or ambiguous targets (resolver plan 2 of 3)
 
-**Status:** IN PROGRESS 2026-12-09. Steps 1-16 done (9a69da25, 3af7ff4c, 0b8b071d, 66069b25, 50988f35, 1dff0bfb, 36152ae5, ebab5eed, aa1373e3, 7312aad5, 618ade62, 581e685b, caf13d91, 9fbca839, 60da5d01, 49cee039; fixes 45befcf0, e3dcf7e6, 074bae94, f41190a3, a67cff59, ce0520bd, 8ece04d7). Steps 17-18 left. Owner confirmed all 12 overnight
+**Status:** IMPLEMENTED 2026-12-09. All 18 steps done; full suite at `c8d5954a`: 0 failed. Steps 1-17 (9a69da25, 3af7ff4c, 0b8b071d, 66069b25, 50988f35, 1dff0bfb, 36152ae5, ebab5eed, aa1373e3, 7312aad5, 618ade62, 581e685b, caf13d91, 9fbca839, 60da5d01, 49cee039, 902c6577; fixes 45befcf0, e3dcf7e6, 074bae94, f41190a3, a67cff59, ce0520bd, 8ece04d7, 0c9239dc); Step 18: 4077bde2, 46d23c89, c8d5954a. Owner confirmed all 12 overnight
 ASSUMED choices (Q3, Q4, Q6, Q8, Q15, Q18, Q20-Q25), Batched mode, owner away. Staleness review at `8fb955c9`: nothing stale, no overlap.
 The independent readiness review is clean (3 rounds, `3275c28`).
 
-**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 2 of 3.
+**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](../plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 2 of 3.
 
 ## Problem
 
-Plan 1 ([plan_resolver_foundation](./closed/plan_resolver_foundation.md), implemented 2026-12-09) moved the resolver to
+Plan 1 ([plan_resolver_foundation](./plan_resolver_foundation.md), implemented 2026-12-09) moved the resolver to
 `Engines.Core`, added exact container matching and fixed SafeDelete, InlineMethod, InlineClass and Member
 replace/remove. Write paths remain that take a first match, a preferred candidate or a fallback, and one that keys the
 edit by the wrong path. Evidence and site list:
-[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 
 Reproduced 2026-12-09 at `640c0d68` (probe Q5): `Member(operation: replace, filePath: "DocumentLookup.cs",
 dryRun: true, returnDiff: true)` reports `affectedFiles: ["DocumentLookup.cs"]` and a diff of `@@ -0,0 +1,562 @@`
@@ -716,6 +716,13 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   `RefactoringSignatureService.cs:72`, `RefactoringStructuralService.cs:88`) stay unchanged. Risk: a legitimate same-name file in another project (for example `Program.cs`) is
   refused; the error names `createsFiles`-capable tools as options. Unspecified behaviour is a RESCOPE.
 - Effort: M
+- Done: 902c6577, fix 0c9239dc (`docs/known-services-namespace-users.txt` gained `ValidateAndApplyService`, for the `ToolCallHint` using). As
+  built: 13 production call sites traced (plus 3 private wrappers). Creators pass `createsFiles: true`: `MoveFile` (both paths),
+  `MoveMember`, `MoveAllTypesToFiles`, `ExtractClassWithForwarders`, `MoveType` (own file), `ExtractMembers`, `ConvertAnonymousToNamed`,
+  `GenerateMapping` (`GenerationTools` hardcodes `true` in its wrapper). `ChangeNamespace` and `IntroduceParameterObject` stay
+  non-creators (they only rewrite existing documents; the plan listed them as creators). A change set with any removePaths or
+  deletePaths skips the guard entirely (the narrower rule would have refused a rename onto a name another project already uses).
+  The refusal hint names `CreateFile`, not `createsFiles` (not a tool parameter). About 14 edits, not 10.
 
 ### Step 18 - Markers, goldens, ratchets, close (dispatcher)
 - Files: code files named below (markers only), `docs/current/INBOX.md`, `docs/current/TODO.md`, goldens, parent plan
@@ -744,6 +751,10 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Done when: full suite 0 failed; `Build` 0 errors; the plan reads IMPLEMENTED.
 - Defaults: a deferred site already carrying a TODO keeps one marker. Unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 4077bde2 (markers: 17 added, the rest already marked by Steps 6, 9 and 10; 19 INBOX lines), 46d23c89 (goldens for the six changed
+  descriptions: ConstructorParameter, SyncTypeAndFilename, ExtractLocalVariable, IntroduceParameterObject, Inline, SemanticFindReplace; `Member`
+  unchanged; Harness and ModelEval green), c8d5954a (long-message pin baseline lowered). `docs/generated` needed no change. The parent plan's
+  Progress row 2 and Decision log (D19 moved to plan 3, D36 reopened) are updated.
 
 ## Test table
 
