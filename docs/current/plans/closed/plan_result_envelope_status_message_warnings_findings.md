@@ -1,15 +1,15 @@
 # Plan: remove statusMessage, warningDetails and top-level findings from the result envelope
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-13 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0, 9618b77e, 664dcd4b, eca819f6, f9bdd2a2, bbc956c8, 56867256, 0b814f76; ratchet fix abe791e2).
+**Status:** IMPLEMENTED 2026-12-08. 16 steps: 6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0, 9618b77e, 664dcd4b, eca819f6, f9bdd2a2, bbc956c8, 56867256, 0b814f76, 0f42829c, 726233c2, 3570d248 (ratchet fix abe791e2). Full suite green at 410df6c8.
 
-**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
+**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 6 plan 2.
 
 ## Problem
 
 `SentinelCallToolResult` still carries `statusMessage`, `warningDetails` and `findings`. None was designed as a general
 slot and each collected unrelated content (census below). Remove them, so that successive plans have no envelope slot to
-add to. Sibling: [plan_result_envelope_paging_and_counts.md](closed/plan_result_envelope_paging_and_counts.md).
+add to. Sibling: [plan_result_envelope_paging_and_counts.md](plan_result_envelope_paging_and_counts.md).
 
 Non-goals: payload `*Note` and warning strings; Build/RunTest payload rework (Phase 4.2b); services returning DTOs
 (step 7); the single `data` slot (step 8); error facts moving to `hints` (proposal D35, step 8).

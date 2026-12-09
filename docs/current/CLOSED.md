@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope step 6 plan 2: statusMessage, warningDetails and findings leave the envelope - resolved (2026-12-08)
+
+Result envelope step 6 plan 2, roadmap Phase 4.1e (2026-12-07) - `statusMessage`, `warningDetails` and `findings` leave the envelope for `otherData`; effort L - [plan](plans/closed/plan_result_envelope_status_message_warnings_findings.md)
+
+Evidence: Plan plans/closed/plan_result_envelope_status_message_warnings_findings.md, commits 6a48c04c to 3570d248; full suite green at 410df6c8 (all projects, 0 failed)
+
 ## RenameSymbol success dropped the write-safety findings - resolved (2026-12-08)
 
 INBOX 2026-12-08 20:30: RenameSymbol success return appears to put apply.Findings (write-safety findings) in neither the envelope nor the payload - code reading, not tested - RefactoringSignatureService.cs:304-322.

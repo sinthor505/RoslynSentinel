@@ -142,6 +142,7 @@ foreach ($f in $files) {
             if ($env -isnot [string]) { $env = ($env | ForEach-Object { $_.text }) -join '' }
             $e = $env | ConvertFrom-Json
         } catch { continue }
+        # TODO: requires the toolCall echo, which current transcripts rarely carry, so the report finds no failures
         if (-not $e.toolCall) { continue }
         $code = [string](Get-ResponseErrorCode $e)
         if ($e.errorData -or $code) {

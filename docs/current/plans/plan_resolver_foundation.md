@@ -58,7 +58,7 @@ Run mode: Batched - 19 steps over several projects.
   only by its neighbour.
 
 Overlap and baseline (D23): starts only after
-[plan_result_envelope_status_message_warnings_findings](./plan_result_envelope_status_message_warnings_findings.md)
+[plan_result_envelope_status_message_warnings_findings](./closed/plan_result_envelope_status_message_warnings_findings.md)
 reads IMPLEMENTED (Steps 12-16 were open on 2026-12-08, with uncommitted edits in `Services.Basic` BuildTest and
 GitOps). Before Step 1 the dispatcher takes the HEAD hash with `Git(operation: log, count: 1)` after that plan's
 closing commit, writes it into the run tracker as the baseline, and runs the full suite there once if that plan
