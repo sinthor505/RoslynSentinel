@@ -380,7 +380,7 @@ public class MemberMoveEngine
 
         // Every route below ends in this check on its planned changes, before anything is written (the tool writes only what
         // MoveMemberAsync returns, and a dry run takes the same path): a call that would silently bind to a different method is refused.
-        Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null) => RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId);
+        Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null) => RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId ?? (targetFilePath.HasValue ? targetClassSymbol?.OriginalDefinition.GetDocumentationCommentId() : null));
 
         if (targetIsBaseType)
         {
