@@ -1,6 +1,6 @@
 # Plan: remove statusMessage, warningDetails and top-level findings from the result envelope
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-7 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0; ratchet fix abe791e2).
+**Status:** IN PROGRESS 2026-12-08. Steps 1-9 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0, 9618b77e, 664dcd4b, eca819f6; ratchet fix abe791e2).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 6 plan 2.
@@ -263,6 +263,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: S
 
 ### Step 8 - WholeFileWriteService
+- Done: 9618b77e
 - Files: SB/FileEdits/WholeFileWriteService.cs (1623 lines).
 - Depends on: 4
 - Effect: behaviour-changing.
@@ -275,6 +276,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: S
 
 ### Step 9 - WorkspaceFileEditService
+- Done: 664dcd4b, eca819f6
 - Files: SB/FileEdits/WorkspaceFileEditService.cs (2694 lines). Slice a: ReadFile family. Slice b: undo, snippet, create.
 - Depends on: 3, 4
 - Effect: behaviour-changing; ReadFile returns `FileSourceResult`, UndoChange `UndoChangeResult`.
