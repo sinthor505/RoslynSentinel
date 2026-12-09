@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -200,6 +201,30 @@ public class RefactoringStructuralService
         engineErrorCodes.Add(ex.ErrorCode);
     }
 
+    /// <summary>
+    /// <paramref name="result"/> with the FileResolved finding of <paramref name="target"/> appended when the file name was resolved
+    /// from a bare name; unchanged for an error, a payload without an other-data list, or a path used as given.
+    /// </summary>
+    private static SentinelCallToolResult<T> WithFileFinding<T>(SentinelCallToolResult<T> result, WriteTargetPath target) where T : class
+    {
+        if (result.IsError || target.Finding is null || result.SuccessData is not IOtherDataResult payload)
+            return result;
+        return result with { SuccessData = (T)payload.WithOtherData([target.Finding]) };
+    }
+
+    /// <summary>Resolves every batch item's wire path the way a single-file write does; the result is index-aligned with <paramref name="filePaths"/>.</summary>
+    private async Task<WriteTargetPath[]> ResolveBatchTargetsAsync(IEnumerable<string?> filePaths, CancellationToken cancellationToken)
+    {
+        var targets = new List<WriteTargetPath>();
+        foreach (var path in filePaths)
+            targets.Add(await WriteTargetResolver.ResolveAsync(_workspaceManager, path, cancellationToken));
+        return [.. targets];
+    }
+
+    /// <summary><paramref name="summary"/> with each distinct FileResolved finding of the batch's items appended.</summary>
+    private static AppliedChangeSummary WithFileFindings(AppliedChangeSummary summary, IEnumerable<WriteTargetPath> targets) =>
+        summary with { OtherData = OtherDataItem.Merge(summary.OtherData, targets.Where(t => t.Finding is not null).Select(t => t.Finding!).DistinctBy(f => f.Message).ToList()) };
+
     private async Task<SentinelCallToolResult<AppliedChangeSummary>> ModifyModifierBatch(List<ModifierEdit> edits, bool dryRun, bool returnDiff, CancellationToken cancellationToken)
     {
         if (edits.Count > MaxModifierFamilyEditsPerBatch)
@@ -251,12 +276,13 @@ public class RefactoringStructuralService
         // add static on a method/property converts the member AND rewrites its callers, so every such edit is resolved together
         // (a member that only calls another member converted in this same batch is fine). Anything the conversion does not
         // apply to (fields, already-static members, unresolved targets) stays with the plain modifier path below.
+        var targets = await ResolveBatchTargetsAsync(edits.Select(e => e.FilePath), cancellationToken);
         var staticRequests = new List<StaticConversionRequest>();
         for (int i = 0; i < edits.Count; i++)
         {
             if (edits[i].Action == AddRemoveAction.add && edits[i].Modifier == NonAccessibilityModifier.@static)
             {
-                var resolvedPath = _workspaceManager.ResolveFromWire(edits[i].FilePath);
+                var resolvedPath = targets[i].Path;
                 if (resolvedPath.Validated)
                 {
                     staticRequests.Add(new StaticConversionRequest(i, resolvedPath, edits[i].TargetName, edits[i].ContextSnippet, edits[i].LineBefore, edits[i].LineAfter));
@@ -287,7 +313,7 @@ public class RefactoringStructuralService
         var editsByFile = edits
             .Select((edit, index) => (edit, index))
             .Where(pair => !handledByStaticConversion.Contains(pair.index))
-            .GroupBy(pair => _workspaceManager.ResolveFromWire(pair.edit.FilePath));
+            .GroupBy(pair => targets[pair.index].Path);
 
         foreach (var fileGroup in editsByFile)
         {
@@ -342,7 +368,7 @@ public class RefactoringStructuralService
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
 
         var description = $"Applied {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s)." + (handledByStaticConversion.Count > 0 ? $" {handledByStaticConversion.Count} add-static edit(s) also rewrote instance-qualified callers." : string.Empty);
-        var summary = AppliedChangeSummary.From(apply, touchedFiles, description);
+        var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, staticNotes.Select(n => new OtherDataItem("ModifyModifier", n, FindingSeverity.Caution)).ToList()) } };
     }
 
@@ -417,9 +443,10 @@ public class RefactoringStructuralService
             };
         }
 
+        var targets = await ResolveBatchTargetsAsync(edits.Select(e => e.FilePath), cancellationToken);
         var editsByFile = edits
             .Select((edit, index) => (edit, index))
-            .GroupBy(pair => _workspaceManager.ResolveFromWire(pair.edit.FilePath));
+            .GroupBy(pair => targets[pair.index].Path);
 
         var finalContents = new DocumentChangeSet();
         var touchedFiles = new List<FilePathWrapper>();
@@ -504,7 +531,7 @@ public class RefactoringStructuralService
         var description = noEffect.Count == 0
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
             : $"Applied {appliedIndexes.Count} of {edits.Count} attribute edit(s) across {touchedFiles.Count} file(s); no effect: {string.Join(", ", noEffect)}.";
-        var summary = AppliedChangeSummary.From(apply, touchedFiles, description);
+        var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
         if (noEffect.Count > 0)
         {
             var noEffectEdits = Enumerable.Range(0, edits.Count)
@@ -555,9 +582,10 @@ public class RefactoringStructuralService
             };
         }
 
+        var targets = await ResolveBatchTargetsAsync(edits.Select(e => e.FilePath), cancellationToken);
         var editsByFile = edits
             .Select((edit, index) => (edit, index))
-            .GroupBy(pair => _workspaceManager.ResolveFromWire(pair.edit.FilePath));
+            .GroupBy(pair => targets[pair.index].Path);
 
         var finalContents = new DocumentChangeSet();
         var touchedFiles = new List<FilePathWrapper>();
@@ -608,7 +636,7 @@ public class RefactoringStructuralService
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
 
         var description = $"Applied {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).";
-        var summary = AppliedChangeSummary.From(apply, touchedFiles, description);
+        var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
         return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = summary };
     }
 
@@ -633,7 +661,8 @@ public class RefactoringStructuralService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             // An empty anchor is the same as none (models often send ""). All anchor validation happens here, before any write.
@@ -645,17 +674,17 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Member: insertAfterMemberName/insertBeforeMemberName apply only to operation 'addMember', not '{operation}'{(operation == MemberAction.addTopLevelType ? " (the type is always appended)" : string.Empty)}. Nothing was written; omit them for '{operation}'.") };
 
             if (operation == MemberAction.view)
-                return await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget ?? PreferredTarget.constructor, cancellationToken);
+                return WithFileFinding(await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget ?? PreferredTarget.constructor, cancellationToken), writeTarget);
 
             if (operation == MemberAction.replace)
-                return await MemberReplaceAsync(filePathResolved, containerName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, requestParams, cancellationToken);
+                return WithFileFinding(await MemberReplaceAsync(filePathResolved, containerName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, requestParams, cancellationToken), writeTarget);
 
             if (operation == MemberAction.remove)
-                return await MemberRemoveAsync(filePathResolved, containerName, memberName, skipPrecheck, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, preferredTarget, cancellationToken);
+                return WithFileFinding(await MemberRemoveAsync(filePathResolved, containerName, memberName, skipPrecheck, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, preferredTarget, cancellationToken), writeTarget);
 
             // operation is addMember or addTopLevelType below (a generated typed property/field is the TypedMember tool).
             if (operation == MemberAction.addTopLevelType)
-                return await MemberAddTopLevelTypeAsync(filePathResolved, operation, containerName, namespaceName, newMemberSource, autoStage, dryRun, returnDiff, cancellationToken);
+                return WithFileFinding(await MemberAddTopLevelTypeAsync(filePathResolved, operation, containerName, namespaceName, newMemberSource, autoStage, dryRun, returnDiff, cancellationToken), writeTarget);
 
             if (operation == MemberAction.addMember)
             {
@@ -666,9 +695,9 @@ public class RefactoringStructuralService
             }
 
             if (await _symbolNavigationEngine.IsEnumContainerAsync(filePathResolved, containerName!, contextSnippet, lineBefore, lineAfter, cancellationToken))
-                return await MemberAddEnumMemberAsync(filePathResolved, containerName, newMemberSource, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
+                return WithFileFinding(await MemberAddEnumMemberAsync(filePathResolved, containerName, newMemberSource, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken), writeTarget);
 
-            return await MemberAddToContainerAsync(filePathResolved, containerName, newMemberSource, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
+            return WithFileFinding(await MemberAddToContainerAsync(filePathResolved, containerName, newMemberSource, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken), writeTarget);
         }
         catch (Exception ex)
         {
@@ -1094,7 +1123,8 @@ public class RefactoringStructuralService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             // isConst is optional (default false) on purpose: most fields are not const and typedKind=property never uses it, so a required bool would burden every call; it exists because a model asking for a constant got a silent 'private static int' (run 20261110-020405-782 T20).
@@ -1130,8 +1160,8 @@ public class RefactoringStructuralService
                 description = $"Added '{typedType} {typedName}' field to '{containerName}' in {Path.GetFileName(filePathResolved)}.";
             }
 
-            return await ApplyAddedMemberAsync(updated, description, filePathResolved, "TypedMember", dryRun, returnDiff, cancellationToken,
-                RecordAddedEffect([($"{EditEffectNames.SimpleName(containerName)}.{typedName}", typedName, EditEffectNames.SimpleName(containerName))], filePathResolved));
+            return WithFileFinding(await ApplyAddedMemberAsync(updated, description, filePathResolved, "TypedMember", dryRun, returnDiff, cancellationToken,
+                RecordAddedEffect([($"{EditEffectNames.SimpleName(containerName)}.{typedName}", typedName, EditEffectNames.SimpleName(containerName))], filePathResolved)), writeTarget);
         }
         catch (Exception ex)
         {
@@ -1153,7 +1183,8 @@ public class RefactoringStructuralService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             var updated = await _declarationModifierEngine.ModifyEnumAsync(filePathResolved, enumName, values, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
@@ -1168,12 +1199,12 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
 
             if (RefactoringToolHelpers.RequireUpdatedText(updated, "ModifyEnum", filePathResolved) is { } guardResult)
-                return RefactoringToolHelpers.ToSummaryResult(guardResult);
+                return WithFileFinding(RefactoringToolHelpers.ToSummaryResult(guardResult), writeTarget);
 
             var description = string.IsNullOrEmpty(updated.Message)
                 ? $"Sets '{enumName}' members in {Path.GetFileName(filePathResolved)} to match the requested list."
@@ -1185,7 +1216,7 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
             // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the new member list is just the caller-supplied `values` string
             // already passed in verbatim -> same reasoning as ChangeAccessibilityTool/ModifyModifierTool.
-            return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, workspaceVersion: _workspaceManager.WorkspaceVersion) };
+            return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, workspaceVersion: _workspaceManager.WorkspaceVersion)) };
         }
         catch (Exception ex)
         {
@@ -1260,7 +1291,8 @@ public class RefactoringStructuralService
             };
         }
 
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             if (action == AttributeModifyAction.replace && string.IsNullOrEmpty(newAttribute))
@@ -1293,7 +1325,7 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} attribute '{existingAttribute}' on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} attribute '{existingAttribute}' on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
 
@@ -1302,7 +1334,7 @@ public class RefactoringStructuralService
             if (apply.Error is not null)
                 return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
             var description = $"{(action == AttributeModifyAction.add ? "Added" : action == AttributeModifyAction.replace ? "Replaced" : "Removed")} '{existingAttribute}' attribute on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
-            var summary = AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes);
+            var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes));
 
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = false, SuccessData = summary };
         }
@@ -1365,7 +1397,8 @@ public class RefactoringStructuralService
             };
         }
 
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         if (action == AddRemoveAction.add && modifier == NonAccessibilityModifier.@static)
         {
             // add static on a method/property is a conversion, not a keyword insert: the callers' receivers change too.
@@ -1373,7 +1406,7 @@ public class RefactoringStructuralService
             var singular = await TryApplyStaticConversionAsync([new StaticConversionRequest(0, filePathResolved, targetName, contextSnippet, lineBefore, lineAfter)], autoStage, dryRun, returnDiff, $"Made '{targetName}' static in {Path.GetFileName(filePathResolved)} and rewrote its instance-qualified callers.", cancellationToken);
             if (singular != null)
             {
-                return singular;
+                return WithFileFinding(singular, writeTarget);
             }
         }
 
@@ -1401,11 +1434,11 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} '{modifierText}' modifier on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} '{modifierText}' modifier on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
             if (RefactoringToolHelpers.RequireUpdatedText(updated, "ModifyModifier", filePathResolved) is { } guardResult)
-                return RefactoringToolHelpers.ToSummaryResult(guardResult);
+                return WithFileFinding(RefactoringToolHelpers.ToSummaryResult(guardResult), writeTarget);
 
             var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             var apply = await ValidateAndApplyAsync(changes, $"{action} '{modifierText}' modifier on '{targetName}'.", "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
@@ -1414,7 +1447,7 @@ public class RefactoringStructuralService
             // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the only "new" text is the single modifier keyword the caller
             // already passed in -> same reasoning as ChangeAccessibilityTool.
             var description = $"{(action == AddRemoveAction.add ? "Added" : "Removed")} '{modifierText}' modifier on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
-            var summary = AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes);
+            var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes));
             return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = summary };
         }
         catch (Exception ex)
@@ -1476,7 +1509,8 @@ public class RefactoringStructuralService
             };
         }
 
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             DocumentEditResult updated;
@@ -1500,11 +1534,11 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} base type '{baseTypeName}' on '{typeName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false)
+                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} base type '{baseTypeName}' on '{typeName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
                 };
             }
             if (RefactoringToolHelpers.RequireUpdatedText(updated, "ModifyBaseType", filePathResolved) is { } guardResult)
-                return RefactoringToolHelpers.ToSummaryResult(guardResult);
+                return WithFileFinding(RefactoringToolHelpers.ToSummaryResult(guardResult), writeTarget);
 
             var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             var apply = await ValidateAndApplyAsync(changes, $"{action} base type '{baseTypeName}' on '{typeName}'.", "ModifyBaseType", dryRun, returnDiff, cancellationToken: cancellationToken);
@@ -1513,7 +1547,7 @@ public class RefactoringStructuralService
             // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the only "new" text is the base type name the caller already
             // passed in -> same reasoning as ChangeAccessibilityTool/ModifyModifierTool.
             var description = $"{(action == AddRemoveAction.add ? "Added" : "Removed")} '{baseTypeName}' on '{typeName}' in {Path.GetFileName(filePathResolved)}.";
-            var summary = AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes);
+            var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes));
             return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = summary };
         }
         catch (Exception ex)
@@ -1531,13 +1565,14 @@ public class RefactoringStructuralService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
 
         try
         {
             var result = await _structuralRefinementEngine.SyncTypeAndFilenameAsync(filePathResolved, targetTypeName, cancellationToken);
             if (result.Outcome == EditOutcome.AlreadyInTargetState)
-                return RefactoringToolHelpers.RequireUpdatedText(result, "SyncTypeAndFilename", filePathResolved)!;
+                return WithFileFinding(RefactoringToolHelpers.RequireUpdatedText(result, "SyncTypeAndFilename", filePathResolved)!, writeTarget);
 
             var (newPath, content) = result.Changes.First();
             if (TypeFileRename.TargetExists(newPath))
@@ -1556,7 +1591,7 @@ public class RefactoringStructuralService
             // preview as-is.
             if (apply.DryRun)
             {
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"[DryRun] Would rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: false) };
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"[DryRun] Would rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: false)) };
             }
 
             // Remember the move so a later read of the old path is told the new one (FileNotFoundMessage).
@@ -1564,7 +1599,7 @@ public class RefactoringStructuralService
 
             // No ChangedContent: this only moves a file to a new name -> the file's content is
             // byte-for-byte unchanged, so there is no new text to show beyond the summary.
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"Renamed '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: false) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"Renamed '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: false)) };
         }
         catch (Exception ex)
         {
