@@ -1,5 +1,3 @@
-using RoslynSentinel.Services.Core.Hints;
-
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>
@@ -59,67 +57,37 @@ public static class TestSuiteFilter
     }
 
     /// <summary>
-    /// The zero-match addendum: null unless the caller gave a filter and no test matched, on any suite. It says no test
-    /// matched, so nothing ran and nothing was verified, and names the next call: check the test name with a Search, or
-    /// drop the filter. On the fast suite only it adds a secondary clause: the fast suite also skips the OutOfProcess
-    /// fixtures, which may hold the test, and it names the full run with the caller's filter, and scope and scopeName
-    /// when the scope is not solution, so the call can be pasted as written. <paramref name="scope"/> and
-    /// <paramref name="scopeName"/> are optional trailing parameters; omitted, the full-run call names the solution scope.
+    /// The zero-match fact: null unless the caller gave a filter and no test matched, on any suite. On the fast suite
+    /// with a filter that is not an exact single-test filter the key is <see cref="TestRunHintKey.ZeroMatchFastSuite"/>
+    /// (the fast suite also skips the OutOfProcess fixtures, which may hold the test), otherwise
+    /// <see cref="TestRunHintKey.ZeroMatch"/>. It carries the filter, scope and scopeName; the renderer words it.
+    /// <paramref name="scope"/> and <paramref name="scopeName"/> are optional trailing parameters.
     /// </summary>
-    public static string? ZeroMatchHint(TestSuite suite, string? filter, int totalCount, ToolScope scope = ToolScope.solution, string? scopeName = null)
+    public static TestRunHint? ZeroMatchFact(TestSuite suite, string? filter, int totalCount, ToolScope scope = ToolScope.solution, string? scopeName = null)
     {
         if (string.IsNullOrWhiteSpace(filter) || totalCount != 0)
         {
             return null;
         }
 
-        var hint = "No test matched the filter, so nothing ran and nothing was verified. Confirm the test name exists with "
-            + ToolCallHint.Call("Search", ("mode", "method"), ("query", "<TestMethodName>"))
-            + ", or drop the filter.";
-
-        if (suite != TestSuite.fast || IsExactSingleTestFilter(filter))
-        {
-            return hint;
-        }
-
-        return hint
-            + $" The fast suite also skips [Category(\"{OutOfProcessCategory}\")] fixtures; if the test lives in one, "
-            + ToolCallHint.Next("RunTest", "to include them.", FullRunArguments(filter, scope, scopeName));
+        var key = suite == TestSuite.fast && !IsExactSingleTestFilter(filter)
+            ? TestRunHintKey.ZeroMatchFastSuite
+            : TestRunHintKey.ZeroMatch;
+        return new TestRunHint(key, filter, scope, scopeName);
     }
 
     /// <summary>
-    /// The full-run call arguments shared by the zero-match and all-skipped notes: the full suite with the caller's filter,
-    /// plus scope and scopeName when the scope is not solution.
+    /// The all-skipped fact: null unless the fast suite ran a filter that matched tests, none passed or failed, and at
+    /// least one was skipped. Key <see cref="TestRunHintKey.AllSkipped"/>, carrying the filter, scope and scopeName; the
+    /// renderer words it.
     /// </summary>
-    private static (string Name, string Value)[] FullRunArguments(string filter, ToolScope scope, string? scopeName)
-    {
-        var arguments = new List<(string Name, string Value)> { ("suite", "full"), ("filter", filter) };
-        if (scope != ToolScope.solution)
-        {
-            arguments.Add(("scope", scope.ToString()));
-            if (!string.IsNullOrWhiteSpace(scopeName))
-            {
-                arguments.Add(("scopeName", scopeName));
-            }
-        }
-
-        return arguments.ToArray();
-    }
-
-    /// <summary>
-    /// The all-skipped addendum: null unless the fast suite ran a filter that matched tests, none passed or failed, and at
-    /// least one was skipped. It states the facts: the fast suite adds the OutOfProcess exclusion to the filter, which can
-    /// keep the test adapter from treating the filter as an explicit selection of [Explicit] fixtures. It names the full run
-    /// with the caller's filter, scope and scopeName, so the call can be pasted as written.
-    /// </summary>
-    public static string? AllSkippedNote(TestSuite suite, string? filter, int passedCount, int failedCount, int skippedCount, ToolScope scope = ToolScope.solution, string? scopeName = null)
+    public static TestRunHint? AllSkippedFact(TestSuite suite, string? filter, int passedCount, int failedCount, int skippedCount, ToolScope scope = ToolScope.solution, string? scopeName = null)
     {
         if (suite != TestSuite.fast || string.IsNullOrWhiteSpace(filter) || IsExactSingleTestFilter(filter) || passedCount != 0 || failedCount != 0 || skippedCount == 0)
         {
             return null;
         }
 
-        return $"Every test the filter matched was skipped ({skippedCount} skipped, 0 passed). The fast suite adds {ExcludeOutOfProcess} to the filter, which can keep the test adapter from treating the filter as an explicit selection of [Explicit] fixtures; "
-            + ToolCallHint.Next("RunTest", "to run the filter as written.", FullRunArguments(filter, scope, scopeName));
+        return new TestRunHint(TestRunHintKey.AllSkipped, filter, scope, scopeName);
     }
 }

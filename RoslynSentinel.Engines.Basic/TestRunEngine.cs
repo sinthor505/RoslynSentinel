@@ -74,6 +74,10 @@ public record TestRunResult(
 {
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
+    /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
     /// <summary>True unless the outcome is Passed or NoTestsMatched (a zero-match run stays a non-error, decision 2026-11-11).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Outcome is not (TestRunOutcome.Passed or TestRunOutcome.NoTestsMatched);
@@ -180,7 +184,7 @@ public class TestRunEngine
             }
             catch (SolutionNotLoadedException ex)
             {
-                throw new SolutionNotLoadedException($"{ex.Message} RunTest needs a loaded solution.");
+                throw new SolutionNotLoadedException($"{ex.Message} RunTest needs a loaded solution.") { Facts = ex.Facts };
             }
 
             targets = solution.Projects

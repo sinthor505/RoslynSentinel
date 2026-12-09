@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 /// <summary>
 /// RunTest hint text: an incomplete run caused by an adapter-rejected filter names a corrected RunTest filter instead of
 /// the Build compile check (WorkspaceBuildTestService.IncompleteRunMessage), and a zero-match run carries the zero-match
-/// hint once, as a RunTest item in successData.otherData.
+/// hint as a TestRunHint fact on successData.Facts, not in otherData.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")]
@@ -56,17 +56,23 @@ public class RunTestIncompleteHintTests
 
     [Test]
     [Category("OutOfProcess")] // starts a real dotnet test process; excluded from RunTest suite "fast", run with suite "full"
-    public async Task RunTest_FilterMatchesZeroTests_ZeroMatchHintAppearsOnceInOtherDataAsync()
+    public async Task RunTest_FilterMatchesZeroTests_ZeroMatchIsAFactOnTheResultNotOtherDataAsync()
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = TestTools.WorkspaceTools(workspaceManager);
+        const string filter = "FullyQualifiedName~NoSuchTestNameAnywhere";
 
-        var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: "FullyQualifiedName~NoSuchTestNameAnywhere", timeoutSeconds: 120);
+        var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, filter: filter, timeoutSeconds: 120);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
         var data = (TestRunResult)result.SuccessData!;
         var runItems = (data.OtherData ?? []).Where(item => item.Source == OtherDataItem.Sources.RunTest).ToList();
-        Assert.That(runItems, Has.Count.EqualTo(1), "the zero-match hint is the single RunTest item in payload OtherData");
+        Assert.That(runItems, Is.Empty, "the zero-match fact is carried on Facts, not as a RunTest OtherData item");
+        var hints = data.Facts.OfType<TestRunHint>().ToList();
+        Assert.That(data.Facts, Has.Count.EqualTo(1), "the zero-match run reports exactly one fact");
+        Assert.That(hints, Has.Count.EqualTo(1));
+        Assert.That(hints[0].Key, Is.EqualTo(TestRunHintKey.ZeroMatchFastSuite));
+        Assert.That(hints[0].Filter, Is.EqualTo(filter));
     }
 }

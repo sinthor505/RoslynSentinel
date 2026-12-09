@@ -539,14 +539,20 @@ public class WorkspaceBuildTestService
                 otherItems.Add(new OtherDataItem(OtherDataItem.Sources.RunTest, rerunHint));
             }
 
-            if (TestSuiteFilter.ZeroMatchHint(suite, filter, testRunResult.TotalCount, scope, scopeName) is { } zeroMatchHint)
+            var runFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>(projected.Facts);
+            if (TestSuiteFilter.ZeroMatchFact(suite, filter, testRunResult.TotalCount, scope, scopeName) is { } zeroMatchFact)
             {
-                otherItems.Add(new OtherDataItem(OtherDataItem.Sources.RunTest, zeroMatchHint));
+                runFacts.Add(zeroMatchFact);
             }
 
-            if (TestSuiteFilter.AllSkippedNote(suite, filter, testRunResult.PassedCount, testRunResult.FailedCount, testRunResult.SkippedCount, scope, scopeName) is { } allSkippedNote)
+            if (TestSuiteFilter.AllSkippedFact(suite, filter, testRunResult.PassedCount, testRunResult.FailedCount, testRunResult.SkippedCount, scope, scopeName) is { } allSkippedFact)
             {
-                otherItems.Add(new OtherDataItem(OtherDataItem.Sources.RunTest, allSkippedNote));
+                runFacts.Add(allSkippedFact);
+            }
+
+            if (runFacts.Count > projected.Facts.Count)
+            {
+                projected = projected with { Facts = runFacts };
             }
 
             projected = projected with { OtherData = OtherDataItem.Merge(projected.OtherData, otherItems) };

@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -7,7 +5,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 
 // RunTest `suite`: the fast suite excludes [Category("OutOfProcess")] fixtures through the NUnit adapter's TestCategory
 // filter property; the full suite passes the caller's filter through unchanged. Pure string logic, no process is started.
-// Not parallelizable: the zero-match tests replace the static ToolCallHint.Current catalog and reset it in TearDown.
+// Not parallelizable: TearDown resets the static ToolCallHint.Current.
 [TestFixture]
 [NonParallelizable]
 public class TestSuiteFilterTests
@@ -28,17 +26,6 @@ public class TestSuiteFilterTests
         Directory.Delete(_tempDirectory, recursive: true);
     }
 
-    // Gives ToolCallHint a catalog that knows RunTest's suite parameter, so the hint text does not depend on which assemblies are loaded.
-    private static void UseRunTestCatalog()
-    {
-        using var runTest = JsonDocument.Parse(
-            """{"type":"object","properties":{"reason":{"type":"string"},"suite":{"type":"string","enum":["fast","full"]},"filter":{"type":"string"},"scope":{"type":"string","enum":["file","project","solution"]},"scopeName":{"type":"string"}},"required":["reason"]}""");
-        using var search = JsonDocument.Parse(
-            """{"type":"object","properties":{"reason":{"type":"string"},"mode":{"type":"string","enum":["text","symbol","references","callers","implementations","attribute","all","namespace","class","interface","method","property","struct","record","enum","enum member","constructor","field"]},"query":{"type":"string"}},"required":["reason","mode"]}""");
-        ToolCallHint.Current = ToolSignatureCatalog.FromSchemas(
-            [new KeyValuePair<string, JsonElement>("RunTest", runTest.RootElement.Clone()),
-             new KeyValuePair<string, JsonElement>("Search", search.RootElement.Clone())]);
-    }
 
     [Test]
     public void Compose_FastWithNoFilter_IsTheCategoryExclusionAlone()
@@ -79,13 +66,12 @@ public class TestSuiteFilterTests
     }
 
     [Test]
-    public void ExactSingleTestFilter_SkipsTheFastSuiteClausesInTheZeroMatchHintAndAllSkippedNote()
+    public void ExactSingleTestFilter_ZeroMatchFactIsZeroMatchAndAllSkippedFactIsNull()
     {
-        UseRunTestCatalog();
         const string exact = "FullyQualifiedName=A.B.Foo.Method";
 
-        Assert.That(TestSuiteFilter.ZeroMatchHint(TestSuite.fast, exact, totalCount: 0), Does.Contain("nothing was verified").And.Not.Contain("OutOfProcess"));
-        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.fast, exact, 0, 0, 1), Is.Null);
+        Assert.That(TestSuiteFilter.ZeroMatchFact(TestSuite.fast, exact, totalCount: 0), Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatch, exact)));
+        Assert.That(TestSuiteFilter.AllSkippedFact(TestSuite.fast, exact, 0, 0, 1), Is.Null);
     }
 
     [Test]
@@ -96,113 +82,97 @@ public class TestSuiteFilterTests
     }
 
     [Test]
-    public void ZeroMatchHint_FastWithFilterAndZeroTests_SaysNothingWasVerifiedAndNamesTheNameCheck()
+    public void ZeroMatchFact_FastWithFilterAndZeroTests_ReturnsZeroMatchFastSuiteFact()
     {
-        UseRunTestCatalog();
+        const string filter = "FullyQualifiedName~GitToolsSmoke";
 
-        var hint = TestSuiteFilter.ZeroMatchHint(TestSuite.fast, "FullyQualifiedName~GitToolsSmoke", totalCount: 0);
-
-        Assert.That(hint, Is.Not.Null);
-        Assert.That(hint, Does.Contain("nothing was verified").And.Contain("Search("));
-        Assert.That(hint, Does.Contain("OutOfProcess").And.Contain("suite: full"));
-        Assert.That(hint!.IndexOf("nothing was verified", StringComparison.Ordinal),
-            Is.LessThan(hint.IndexOf("OutOfProcess", StringComparison.Ordinal)));
+        Assert.That(TestSuiteFilter.ZeroMatchFact(TestSuite.fast, filter, totalCount: 0), Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatchFastSuite, filter)));
     }
 
     [Test]
-    public void ZeroMatchHint_FullSuiteWithFilterAndZeroTests_SaysNothingWasVerifiedWithoutTheOutOfProcessClause()
+    public void ZeroMatchFact_FullSuiteWithFilterAndZeroTests_ReturnsZeroMatchFact()
     {
-        UseRunTestCatalog();
+        const string filter = "FullyQualifiedName~GitToolsSmoke";
 
-        var hint = TestSuiteFilter.ZeroMatchHint(TestSuite.full, "FullyQualifiedName~GitToolsSmoke", totalCount: 0);
-
-        Assert.That(hint, Does.Contain("nothing was verified"));
-        Assert.That(hint, Does.Not.Contain("OutOfProcess"));
+        Assert.That(TestSuiteFilter.ZeroMatchFact(TestSuite.full, filter, totalCount: 0), Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatch, filter)));
     }
 
     [Test]
-    public void ZeroMatchHint_NoFilterOrSomeTestsMatched_IsNull()
+    public void ZeroMatchFact_NoFilterOrSomeTestsMatched_IsNull()
     {
-        UseRunTestCatalog();
-
-        Assert.That(TestSuiteFilter.ZeroMatchHint(TestSuite.fast, null, totalCount: 0), Is.Null, "no filter given");
-        Assert.That(TestSuiteFilter.ZeroMatchHint(TestSuite.fast, "FullyQualifiedName~Foo", totalCount: 3), Is.Null, "tests matched");
+        Assert.That(TestSuiteFilter.ZeroMatchFact(TestSuite.fast, null, totalCount: 0), Is.Null, "no filter given");
+        Assert.That(TestSuiteFilter.ZeroMatchFact(TestSuite.fast, "FullyQualifiedName~Foo", totalCount: 3), Is.Null, "tests matched");
     }
 
     [Test]
-    public void ZeroMatchHint_FastWithScopedFilterAndZeroTests_FullRunHintCarriesFilterScopeAndScopeName()
+    public void ZeroMatchFact_ScopedFilter_CarriesScopeAndScopeName()
     {
-        UseRunTestCatalog();
+        const string filter = "FullyQualifiedName~Foo";
 
-        var hint = TestSuiteFilter.ZeroMatchHint(TestSuite.fast, "FullyQualifiedName~Foo", totalCount: 0, ToolScope.project, "P.Tests");
-
-        Assert.That(hint, Is.Not.Null);
-        Assert.That(hint, Does.Contain("suite: full").And.Contain("FullyQualifiedName~Foo").And.Contain("scope: project").And.Contain("scopeName: \"P.Tests\""));
+        Assert.That(
+            TestSuiteFilter.ZeroMatchFact(TestSuite.fast, filter, totalCount: 0, ToolScope.project, "P.Tests"),
+            Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatchFastSuite, filter, ToolScope.project, "P.Tests")));
     }
 
     [Test]
-    public void ZeroMatchHint_FastWithFilterAndDefaultScope_FullRunHintCarriesFilterButNoScopeName()
+    public void ZeroMatchFact_DefaultScope_CarriesNoScopeName()
     {
-        UseRunTestCatalog();
+        const string filter = "FullyQualifiedName~Foo";
 
-        var hint = TestSuiteFilter.ZeroMatchHint(TestSuite.fast, "FullyQualifiedName~Foo", totalCount: 0);
-
-        Assert.That(hint, Does.Contain("suite: full").And.Contain("FullyQualifiedName~Foo"));
-        Assert.That(hint, Does.Not.Contain("scopeName"));
+        Assert.That(
+            TestSuiteFilter.ZeroMatchFact(TestSuite.fast, filter, totalCount: 0),
+            Is.EqualTo(new TestRunHint(TestRunHintKey.ZeroMatchFastSuite, filter, ToolScope.solution, null)));
     }
 
     [Test]
-    public void AllSkippedNote_FastWithFilterAllSkipped_NamesTheFullRunAndTheOutOfProcessTerm()
+    public void AllSkippedFact_FastWithFilterAllSkipped_ReturnsAllSkippedFact()
     {
-        UseRunTestCatalog();
+        const string filter = "FullyQualifiedName~Budget_";
 
-        var note = TestSuiteFilter.AllSkippedNote(TestSuite.fast, "FullyQualifiedName~Budget_", passedCount: 0, failedCount: 0, skippedCount: 15);
-
-        Assert.That(note, Is.Not.Null);
-        Assert.That(note, Does.Contain("15 skipped").And.Contain("suite: full").And.Contain("FullyQualifiedName~Budget_"));
-        Assert.That(note, Does.Contain(TestSuiteFilter.ExcludeOutOfProcess));
+        Assert.That(
+            TestSuiteFilter.AllSkippedFact(TestSuite.fast, filter, passedCount: 0, failedCount: 0, skippedCount: 15),
+            Is.EqualTo(new TestRunHint(TestRunHintKey.AllSkipped, filter)));
     }
 
     [Test]
-    public void AllSkippedNote_FastWithScopedFilterAllSkipped_FullRunNoteCarriesScopeAndScopeName()
+    public void AllSkippedFact_ScopedFilter_CarriesScopeAndScopeName()
     {
-        UseRunTestCatalog();
+        const string filter = "FullyQualifiedName~Budget_";
 
-        var note = TestSuiteFilter.AllSkippedNote(TestSuite.fast, "FullyQualifiedName~Budget_", 0, 0, 15, ToolScope.project, "P.Tests");
-
-        Assert.That(note, Is.Not.Null);
-        Assert.That(note, Does.Contain("scope: project").And.Contain("scopeName: \"P.Tests\""));
+        Assert.That(
+            TestSuiteFilter.AllSkippedFact(TestSuite.fast, filter, 0, 0, 15, ToolScope.project, "P.Tests"),
+            Is.EqualTo(new TestRunHint(TestRunHintKey.AllSkipped, filter, ToolScope.project, "P.Tests")));
     }
 
     [Test]
-    public void AllSkippedNote_FullSuite_IsNull()
+    public void AllSkippedFact_FullSuite_IsNull()
     {
-        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.full, "FullyQualifiedName~Budget_", 0, 0, 15), Is.Null, "full suite");
+        Assert.That(TestSuiteFilter.AllSkippedFact(TestSuite.full, "FullyQualifiedName~Budget_", 0, 0, 15), Is.Null, "full suite");
     }
 
     [Test]
-    public void AllSkippedNote_NoFilter_IsNull()
+    public void AllSkippedFact_NoFilter_IsNull()
     {
-        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.fast, null, 0, 0, 15), Is.Null, "no filter given");
-        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.fast, "   ", 0, 0, 15), Is.Null, "blank filter");
+        Assert.That(TestSuiteFilter.AllSkippedFact(TestSuite.fast, null, 0, 0, 15), Is.Null, "no filter given");
+        Assert.That(TestSuiteFilter.AllSkippedFact(TestSuite.fast, "   ", 0, 0, 15), Is.Null, "blank filter");
     }
 
     [Test]
-    public void AllSkippedNote_SomeTestsPassed_IsNull()
+    public void AllSkippedFact_SomeTestsPassed_IsNull()
     {
-        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.fast, "FullyQualifiedName~Budget_", passedCount: 1, failedCount: 0, skippedCount: 14), Is.Null, "a test passed");
+        Assert.That(TestSuiteFilter.AllSkippedFact(TestSuite.fast, "FullyQualifiedName~Budget_", passedCount: 1, failedCount: 0, skippedCount: 14), Is.Null, "a test passed");
     }
 
     [Test]
-    public void AllSkippedNote_SomeTestsFailed_IsNull()
+    public void AllSkippedFact_SomeTestsFailed_IsNull()
     {
-        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.fast, "FullyQualifiedName~Budget_", passedCount: 0, failedCount: 1, skippedCount: 14), Is.Null, "a test failed");
+        Assert.That(TestSuiteFilter.AllSkippedFact(TestSuite.fast, "FullyQualifiedName~Budget_", passedCount: 0, failedCount: 1, skippedCount: 14), Is.Null, "a test failed");
     }
 
     [Test]
-    public void AllSkippedNote_NoSkippedTests_IsNull()
+    public void AllSkippedFact_NoSkippedTests_IsNull()
     {
-        Assert.That(TestSuiteFilter.AllSkippedNote(TestSuite.fast, "FullyQualifiedName~Budget_", passedCount: 0, failedCount: 0, skippedCount: 0), Is.Null, "nothing skipped");
+        Assert.That(TestSuiteFilter.AllSkippedFact(TestSuite.fast, "FullyQualifiedName~Budget_", passedCount: 0, failedCount: 0, skippedCount: 0), Is.Null, "nothing skipped");
     }
 
     [Test]
