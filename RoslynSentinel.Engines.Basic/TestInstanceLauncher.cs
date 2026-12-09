@@ -9,7 +9,6 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Git;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -210,7 +209,10 @@ public sealed class TestInstanceLauncher
             registered = true;
             EnsureExitHook();
 
-            return new LaunchedTestInstance(url, process.Id, mode, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url, process.Id));
+            return new LaunchedTestInstance(url, process.Id, mode, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url, process.Id))
+            {
+                Facts = [new TestInstanceHint(TestInstanceHintKey.StopWhenDone, process.Id)],
+            };
         }
         finally
         {
@@ -325,7 +327,7 @@ public sealed class TestInstanceLauncher
         }
         catch (ToolException ex)
         {
-            throw new TestInstanceException(ex.ErrorCode, "The build needed for the test instance did not run: " + ex.Message);
+            throw new TestInstanceException(ex.ErrorCode, "The build needed for the test instance did not run: " + ex.Message) { Facts = ex.Facts };
         }
 
         if (data.Outcome != BuildOutcome.Succeeded)
@@ -333,7 +335,7 @@ public sealed class TestInstanceLauncher
             var first = string.Join("; ", data.Errors.Take(3).Select(e => $"{e.Id} {e.Message} [{e.Project}]"));
             throw new TestInstanceException(ToolErrorCode.BuildFailed,
                 $"The build needed for the test instance failed with {data.ErrorCount} error(s). First: {first}. "
-                + "Fix them (Build shows the full list) and call LaunchTestInstance again.");
+                + "Fix them.") { Facts = [new TestInstanceHint(TestInstanceHintKey.BuildFailed)] };
         }
     }
 
@@ -354,8 +356,8 @@ public sealed class TestInstanceLauncher
             return ("dotnet", dll, dll);
         }
 
-        throw new TestInstanceException(ToolErrorCode.NotFound,
-            $"No {ServerDllName} or apphost in the build output '{outputDirectory}'.");
+        throw new ToolNotFoundException(
+            $"No {ServerDllName} or apphost in the build output '{outputDirectory}'.", MissingTargetKinds.BuildOutput);
     }
 
     internal static IEnumerable<string> BuildServerArguments(string mode, string? includeTools, string? toolsets, string solutionPath, string workingDirectory)
@@ -440,8 +442,11 @@ public sealed class TestInstanceLauncher
                 var trackedText = tracked.Count == 0
                     ? "No test instance is tracked at all."
                     : $"Tracked pids: {string.Join(", ", tracked)}.";
-                throw new TestInstanceException(ToolErrorCode.NotFound,
-                    $"No test instance with pid {pid.Value} is tracked by this server. {trackedText} {ToolCallHint.Call("McpServerControl", ("operation", "ListTestInstances"))} lists the running ones.");
+                throw new ToolNotFoundException(
+                    $"No test instance with pid {pid.Value} is tracked by this server. {trackedText}", MissingTargetKinds.TestInstance)
+                {
+                    Facts = [new TestInstanceHint(TestInstanceHintKey.InstanceNotTracked, pid.Value)],
+                };
             }
 
             targets.Add(handle);
@@ -546,14 +551,16 @@ public sealed class TestInstanceLauncher
         if (string.IsNullOrWhiteSpace(solutionPath))
         {
             throw new SolutionNotLoadedException(
-                SolutionNotLoadedMessage.Plain + " LaunchTestInstance needs the RoslynSentinel solution loaded: call " + ToolCallHint.Call("LoadSolution") + " with its .slnx path first.");
+                SolutionNotLoadedMessage.Plain);
         }
 
         if (projectNames is null || !projectNames.Contains(ServerProjectName, StringComparer.OrdinalIgnoreCase))
         {
             throw new ToolTargetIneligibleException(
-                $"LaunchTestInstance is for developing this server: the loaded solution has no '{ServerProjectName}' project, so there is no server to build and launch. "
-                + $"Load the RoslynSentinel solution ({ToolCallHint.Call("LoadSolution")}) to use it.");
+                $"LaunchTestInstance is for developing this server: the loaded solution has no '{ServerProjectName}' project, so there is no server to build and launch.")
+            {
+                Facts = [new TestInstanceHint(TestInstanceHintKey.NotDevelopmentSolution)],
+            };
         }
     }
 
@@ -626,9 +633,12 @@ public sealed class TestInstanceLauncher
             case TestInstanceBuildMode.Skip:
                 if (!File.Exists(serverDll))
                 {
-                    throw new TestInstanceException(ToolErrorCode.NotFound,
-                        $"build: Skip but there is no server build output at '{Path.GetRelativePath(solutionDirectory, outputDirectory)}'. "
-                        + $"Run {ToolCallHint.Call("Build")} (its default level writes there) and retry, or call LaunchTestInstance with build: Auto.");
+                    throw new ToolNotFoundException(
+                        $"build: Skip but there is no server build output at '{Path.GetRelativePath(solutionDirectory, outputDirectory)}'.",
+                        MissingTargetKinds.BuildOutput)
+                    {
+                        Facts = [new TestInstanceHint(TestInstanceHintKey.BuildOutputMissing)],
+                    };
                 }
 
                 return false;
@@ -767,8 +777,7 @@ public sealed class TestInstanceLauncher
             + "$reply.result.content[0].text";
 
         var note = "This test instance is driven out of band with these requests, because your own session cannot reconnect or add MCP servers; "
-            + "the endpoint replies only as Server-Sent Events (the response is the line starting 'data:') and answers HTTP 406 unless Accept lists both application/json and text/event-stream; "
-            + $"stop it with {ToolCallHint.Call("McpServerControl", ("operation", "StopTestInstance"), ("pid", pid.ToString()))}.";
+            + "the endpoint replies only as Server-Sent Events (the response is the line starting 'data:') and answers HTTP 406 unless Accept lists both application/json and text/event-stream.";
         return new TestInstanceHowToCall(note, list, call);
     }
 

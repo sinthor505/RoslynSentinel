@@ -98,6 +98,12 @@ public static class MissingTargetKinds
     /// <summary>Unmapped kind: a switch statement.</summary>
     public const string SwitchStatement = "switch statement";
 
+    /// <summary>Unmapped kind: a launched test instance a server does not track.</summary>
+    public const string TestInstance = "test instance";
+
+    /// <summary>Unmapped kind: the build output a launch needs.</summary>
+    public const string BuildOutput = "build output";
+
     /// <summary>Kinds that map to <see cref="ErrorPolicyTargetKind.File"/>.</summary>
     public static readonly IReadOnlySet<string> FileKinds =
         new HashSet<string>(new[] { Document, File }, StringComparer.OrdinalIgnoreCase);
@@ -116,6 +122,7 @@ public static class MissingTargetKinds
         new[]
         {
             Project, Statement, Statements, Expression, Snippet, Block, MethodBody, SwitchStatement,
+            TestInstance, BuildOutput,
         },
         StringComparer.OrdinalIgnoreCase);
 }

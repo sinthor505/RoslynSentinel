@@ -61,6 +61,5 @@ RoslynSentinel.Engines.Basic/StructuralRefinementEngine.cs
 RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs
 RoslynSentinel.Engines.Basic/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs
-RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs
 RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs
 RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
