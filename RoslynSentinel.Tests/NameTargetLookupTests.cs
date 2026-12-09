@@ -38,15 +38,15 @@ public class NameTargetLookupTests
     }
 
     [Test]
-    public void RequireSingle_InterfaceMethodPlusOneImplementation_ReturnsFirstMatch()
+    public void RequireSingle_InterfaceMethodPlusOneImplementation_IsAmbiguousWithBothContainers()
     {
         var tree = CSharpSyntaxTree.ParseText("interface I { void M(); }\nclass C : I { public void M() { } }");
         var methods = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().ToList();
 
-        var result = NameTargetLookup.RequireSingle(methods, "Method", "M");
+        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.SameAs(methods[0]));
+        Assert.That(ex!.Candidates, Is.Not.Null);
+        Assert.That(ex.Candidates!.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
     }
 
     [Test]

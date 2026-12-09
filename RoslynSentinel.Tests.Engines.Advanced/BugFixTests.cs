@@ -3329,6 +3329,28 @@ public class StringExtensions
                 Assert.That(result.UpdatedText, Does.Contain("this string input"), "Method should be converted to extension (this parameter)");
             }
 
+            // Two unrelated families (an interface member and a same-named method on an unrelated class) are ambiguous, not first-wins.
+            [Test]
+            [Category("StructuralRefactoringEngine")]
+            public async Task IntroduceParameterObject_InterfaceMemberAndUnrelatedMethod_IsAmbiguous()
+            {
+                SetSource(@"
+public interface IProcessor
+{
+    void Process(string name, int age, bool active);
+}
+
+public class Unrelated
+{
+    public void Process(string name, int age, bool active) { }
+}");
+
+                var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+                    await _advancedStructuralEngine.IntroduceParameterObjectAsync("Test.cs", "Process"));
+
+                Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            }
+
             // ── Bug 57: IntroduceParameterObjectTool -> Interface + All Implementations ────
             [Test]
             [Category("StructuralRefactoringEngine")] // sentinel:auto-category

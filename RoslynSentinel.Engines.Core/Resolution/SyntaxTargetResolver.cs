@@ -359,10 +359,41 @@ public static class SyntaxTargetResolver
         return memberMatches;
     }
 
-    /// <summary>Skeleton: implemented in Step 16.</summary>
+    /// <summary>
+    /// Builds the one <see cref="SyntaxNodeCandidate"/> for a declaration node: containing type, 1-based lines and a
+    /// first-line preview. When <paramref name="kind"/> is null it comes from the node type; a variable declarator or an
+    /// unknown node is a Field and a parameter (positional record property) is a Property.
+    /// </summary>
     public static SyntaxNodeCandidate DescribeNode(SyntaxNode node, string name, SourceText sourceText, CandidateKind? kind = null, string? enclosingMemberName = null)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 16)
+        var lines = sourceText.Lines;
+        var containingTypeName = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
+        var startLine = lines.GetLineFromPosition(node.SpanStart).LineNumber + 1;
+        var endLine = lines.GetLineFromPosition(node.Span.End).LineNumber + 1;
+        var preview = node.ToString().Split('\n').First().Trim();
+        if (preview.Length > 80)
+        {
+            preview = string.Concat(preview.AsSpan(0, 77), "...");
+        }
+
+        var resolvedKind = kind ?? node switch
+        {
+            MethodDeclarationSyntax => CandidateKind.Method,
+            PropertyDeclarationSyntax => CandidateKind.Property,
+            ParameterSyntax => CandidateKind.Property,
+            ConstructorDeclarationSyntax => CandidateKind.Constructor,
+            EventDeclarationSyntax or EventFieldDeclarationSyntax => CandidateKind.Event,
+            IndexerDeclarationSyntax => CandidateKind.Indexer,
+            ClassDeclarationSyntax => CandidateKind.Class,
+            InterfaceDeclarationSyntax => CandidateKind.Interface,
+            StructDeclarationSyntax => CandidateKind.Struct,
+            RecordDeclarationSyntax => CandidateKind.Record,
+            EnumDeclarationSyntax => CandidateKind.Enum,
+            LocalFunctionStatementSyntax => CandidateKind.LocalFunction,
+            EnumMemberDeclarationSyntax => CandidateKind.EnumMember,
+            _ => CandidateKind.Field,
+        };
+        return new SyntaxNodeCandidate(node, resolvedKind, name, containingTypeName, startLine, endLine, preview, enclosingMemberName);
     }
 
     /// <summary>
@@ -525,21 +556,11 @@ public static class SyntaxTargetResolver
     {
         var normalizedName = SyntaxTargetResolver.NormalizeTypeName(name);
         var results = new List<SyntaxNodeCandidate>();
-        var lines = sourceText.Lines;
 
         void Add(SyntaxNode node, CandidateKind kind, string candidateName, string? enclosingMemberName = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var containingTypeName = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
-            var startLine = lines.GetLineFromPosition(node.SpanStart).LineNumber + 1;
-            var endLine = lines.GetLineFromPosition(node.Span.End).LineNumber + 1;
-            var preview = node.ToString().Split('\n').First().Trim();
-            if (preview.Length > 80)
-            {
-                preview = string.Concat(preview.AsSpan(0, 77), "...");
-            }
-
-            results.Add(new SyntaxNodeCandidate(node, kind, candidateName, containingTypeName, startLine, endLine, preview, enclosingMemberName));
+            results.Add(DescribeNode(node, candidateName, sourceText, kind, enclosingMemberName));
         }
 
         foreach (var member in root.DescendantNodes().OfType<MemberDeclarationSyntax>())

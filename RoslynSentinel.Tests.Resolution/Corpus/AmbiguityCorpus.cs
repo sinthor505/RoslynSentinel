@@ -16,8 +16,8 @@ public enum ExpectedOutcome
 // Shared ambiguity corpus (D7). Expected and Targets describe the candidate query (count to outcome:
 // 0 NotFound, 1 Resolved, 2+ Ambiguous). SingleExpected overrides Expected for RequireSingle where the
 // partial-type collapse makes it differ. For snippet cases Targets is the candidate set; only a Resolved
-// outcome compares the picked line against it. Interface-member-against-implementation cases are not here
-// yet (plan Step 16).
+// outcome compares the picked line against it. Interface members against their implementation are
+// Ambiguous for every entry point (plan Step 16).
 public static class AmbiguityCorpus
 {
     private static readonly Dictionary<string, TestProjectSpec[]> SourcesById = new(StringComparer.Ordinal);
@@ -156,6 +156,34 @@ public partial class Widget
 }
 """;
 
+    private const string InterfaceImpl = """
+namespace Demo;
+
+public interface IFoo
+{
+    void M();
+}
+
+public class Foo : IFoo
+{
+    public void M() { }
+}
+""";
+
+    private const string ExplicitImpl = """
+namespace Demo;
+
+public interface IFoo
+{
+    void M();
+}
+
+public class Foo : IFoo
+{
+    void IFoo.M() { }
+}
+""";
+
     private const string CoreHelper = """
 namespace Shared;
 
@@ -233,6 +261,11 @@ public class Helper { }
             [At("App/Main.cs", Processor, "public void Work()"), At("App/Main.cs", Processor, "        void Work()")]);
         Add("local_function_only", "Helper", ExpectedOutcome.Resolved, OneFile(Runner),
             [At("App/Main.cs", Runner, "int Helper()")]);
+
+        Add("interface_member_against_implementation", "M", ExpectedOutcome.Ambiguous, OneFile(InterfaceImpl),
+            [At("App/Main.cs", InterfaceImpl, "void M();"), At("App/Main.cs", InterfaceImpl, "public void M()")]);
+        Add("interface_member_against_explicit_implementation", "M", ExpectedOutcome.Ambiguous, OneFile(ExplicitImpl),
+            [At("App/Main.cs", ExplicitImpl, "void M();"), At("App/Main.cs", ExplicitImpl, "void IFoo.M()")]);
 
         return cases;
     }

@@ -14,7 +14,7 @@ public static class NameTargetLookup
     /// </param>
     public static T? RequireSingle<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
-        return RequireSingleCore(matches, kind, name, retryCall, true);
+        return RequireSingleCore(matches, kind, name, retryCall, false);
     }
 
     private static T? RequireSingleCore<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall, bool collapseInterfacePair) where T : Microsoft.CodeAnalysis.SyntaxNode
@@ -59,8 +59,14 @@ public static class NameTargetLookup
         var next = retryCall is null
             ? "Next: rename one of them, or narrow the target with contextSnippet or a containing type when the tool accepts one."
             : $"Next: retry with a line copied from the intended declaration, e.g. {retryCall(matches[0].ToString().Split('\n')[0].Trim())}";
+        var candidates = new System.Collections.Generic.List<AmbiguousCandidate>();
+        foreach (var m in matches.Take(10))
+        {
+            var text = m.SyntaxTree.GetText();
+            candidates.AddRange(SyntaxTargetResolver.BuildDeclarationCandidates([SyntaxTargetResolver.DescribeNode(m, name, text)], text, m.SyntaxTree.FilePath));
+        }
         throw new ToolAmbiguousMatchException(
-            $"{kind} '{name}' matches {matches.Count} declarations: {string.Join("; ", descriptions)}. {next}");
+            $"{kind} '{name}' matches {matches.Count} declarations: {string.Join("; ", descriptions)}. {next}", candidates);
     }
 
     [System.Obsolete("Use RequireSingle. Keeps the interface-or-implementation pick for callers without a selector.")]
