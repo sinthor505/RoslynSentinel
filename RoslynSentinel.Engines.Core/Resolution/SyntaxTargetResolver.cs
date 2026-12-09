@@ -89,6 +89,7 @@ public static class SyntaxTargetResolver
     /// match, prefer the implementer -- mirrors the inline check previously duplicated across the
     /// same two resolvers as PreferConstructorOverType.
     /// </summary>
+    [System.Obsolete("Use RequireSingle, which refuses an interface-and-implementation pair; the remaining read-side callers in GetMemberSourceAsync move off it in plan 3.")]
     public static List<SyntaxNodeCandidate> PreferNonInterfaceMember(List<SyntaxNodeCandidate> candidates)
     {
         var interfaceMembers = candidates.Where(c => c.Node.Parent is InterfaceDeclarationSyntax).ToList();
@@ -106,6 +107,7 @@ public static class SyntaxTargetResolver
     /// when doing so doesn't drop the set to empty (a caller-supplied hint that doesn't match reality
     /// should not zero out otherwise-valid candidates).
     /// </summary>
+    [System.Obsolete("Use FilterByContainingTypeStrict or FilterByContainerKeepingNamedType; the remaining read-side callers in GetMemberSourceAsync move to them in plan 3.")]
     public static List<SyntaxNodeCandidate> FilterByContainingType(List<SyntaxNodeCandidate> candidates, string? containingTypeName)
     {
         if (containingTypeName == null || candidates.Count <= 1)
