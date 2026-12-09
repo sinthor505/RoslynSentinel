@@ -657,6 +657,7 @@ Risks and unverified points (rewritten 2026-11-27 for D14-D56):
 - Peer sessions may edit `scripts/Invoke-WorktreeTests.ps1` or Tests.Git files; re-read before each step.
 - `GitCommitMessageParityTests`, `GitCommitSeamParityTests` and `GitCasCommitTests` stay intra-fixture serial (Steps 6a-6d
   exclude them).
+- `FullTestMarkerStore.Describe` text changed (plan_build_runtest_facts_extraction Step 12, commit 2bcbf75f): it ends with `FullTestMarkerStore.RunFullSuiteAdvice` and names no tool; the pins `FullTestMarkerStoreTests:291` and `:313` changed accordingly (the tests are now `Describe_StaleRun_NamesAgeFastRunsAndTheAdvice` and `Describe_NoRecordedRun_SaysSoAndGivesTheAdvice`), so re-check this plan's anchors before editing them.
 
 ## Related
 

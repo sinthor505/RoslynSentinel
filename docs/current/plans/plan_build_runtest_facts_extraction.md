@@ -1,6 +1,6 @@
 # Plan: Build/RunTest engines report facts; the tool layer writes the tool-surface text (Phase 4.2)
 
-**Status:** IN PROGRESS 2026-12-09. Steps 1-8, 10-12 done (4466a99f, 59c1bcfe, 4c46c1b0, 635a5014, 9981e3a3, 262d7043, b4cc0293, 875d747c, 2bcbf75f); Steps 9, 13-20 left.
+**Status:** IN PROGRESS 2026-12-09. Steps 1-19 done (see the Done lines); Step 20 (verification and close) left.
 
 **Part of:** [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 4.2 (Build/RunTest extraction).
 
@@ -272,6 +272,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors, no new warning against `docs/known-build-warnings.*.txt`; `Search(mode: text, query: "isCallable")` over `BuildEngine.cs` returns nothing; `SurfaceAwareHintsBuildTestingTests` and `BuildToolResultShapeTests` green.
 - Defaults: `oldSignature: remove`; a caller the tool cannot migrate is reported, not bulk-edited.
 - Effort: S
+- Done: 239633fb
 
 ### Step 10 - RunTest producers: facts instead of `ZeroMatchHint` / `AllSkippedNote`
 - Files: `RoslynSentinel.Engines.Basic/TestSuiteFilter.cs`; `RoslynSentinel.Engines.Basic/TestRunEngine.cs`; `RoslynSentinel.Services.Basic/BuildTest/WorkspaceBuildTestService.cs`; `docs/known-services-namespace-users.txt` (the `TestSuiteFilter.cs` line).
@@ -311,6 +312,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `AdminToolsTests` and the string-method tests (`TestInstanceLauncherTests:319, 335, 349, 362`, `TestInstanceStopMissTests:30`) are expected green except the assertions Step 15 changes.
 - Defaults: the launch payload JSON must equal today's text (the envelope serializer is `SentinelToolFactory.WireSerializerOptions`, `TestInstanceJson` is the old one: a camelCase or enum difference is a RESCOPE, found by Step 15's `LaunchedTestInstance_EnvelopeAndLegacySerialization_HaveTheSamePropertyNames`). Make `TestInstanceJson` (`AdminTools.cs:32`, `private static readonly`) `internal` so that test can read it (`Tools.Basic` has `InternalsVisibleTo` for `Tests.Tools.Basic`); the sample in that test sets every nullable field so null omission is exercised.
 - Effort: M
+- Done: a969c2e1
 
 ### Step 14 - Launcher: kinds, facts, stop clause
 - Files: `RoslynSentinel.Common/MissingTargetKinds.cs`; `RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs`; `docs/known-services-namespace-users.txt` (the `TestInstanceLauncher.cs` line).
@@ -320,6 +322,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `Search` for `ToolCallHint` in `TestInstanceLauncher.cs` returns nothing.
 - Defaults: kind strings are the values above; a bare tool name that names the tool as the subject of its own refusal stays (Decision Q26); the shared `SolutionNotLoadedMessage` text stays (Decision Q2).
 - Effort: M
+- Done: 4db3e5bb
 
 ### Step 15 - Launcher tests
 - Files: `RoslynSentinel.Tests.Tools.Basic/TestInstanceLauncherTests.cs`; `RoslynSentinel.Tests.Tools.Basic/AdminToolsTests.cs`; `RoslynSentinel.Tests.Tools.Basic/TestInstanceStopMissTests.cs`; (new) `RoslynSentinel.Tests.Server/LaunchedTestInstanceRenderSeamTests.cs` (pattern `GitHintRenderSeamTests`, which uses `RenderingResultMarshaller`).
@@ -329,6 +332,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: the four classes green (the end-to-end test is OutOfProcess because it proves a real launch returns the `StopWhenDone` fact; the serialization-equivalence and seam tests are in-process).
 - Defaults: no sentence is asserted (renderer tests pin them); a test that asserts a fact calls `ControlTestInstancesResultAsync` (the string wrapper drops facts); a test that asserts only the code may stay on the string method.
 - Effort: M
+- Done: 8093fc0a (fixes 8a8abafd, 9818cb94)
 
 ### Step 16 - `GateBusyDetail` and the not-run exception constructors
 - Files: (new) `RoslynSentinel.Engines.Basic/GateBusyDetail.cs`; `RoslynSentinel.Common/ToolException.cs` (`BuildNotRunException` `:146`, `TestRunNotRunException` `:159`).
@@ -338,6 +342,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors.
 - Defaults: no behaviour change; the one-argument constructors stay valid for all other callers.
 - Effort: S
+- Done: e0194e1e
 
 ### Step 17 - Gate-busy re-wraps carry the detail
 - Files: `RoslynSentinel.Engines.Basic/BuildEngine.cs` (`:339-341`); `RoslynSentinel.Engines.Basic/TestRunEngine.cs` (`:236-238`).
@@ -347,6 +352,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors.
 - Defaults: message and error code unchanged. The two re-wrap lines have no test (Decision Q28: the gate is hard-wired to `BuildGate.Shared` with a 10-minute wait, so an engine-level busy test would block every parallel build or test); `GateBusyDetail.From` is tested in Step 18.
 - Effort: S
+- Done: 1d5729a7
 
 ### Step 18 - Gate-busy detail test
 - Files: (new) `RoslynSentinel.Tests.Engines.Basic/GateBusyDetailTests.cs`.
@@ -356,6 +362,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `GateBusyDetailTests` green.
 - Defaults: no message text is asserted.
 - Effort: S
+- Done: f4f4617f
 
 ### Step 19 - Baselines and generated docs
 - Files: the baseline file of any ratchet that fails: expected `docs/known-long-message-pins.txt` (pin counts for `TestSuiteFilterTests` 20, `FullTestMarkerStoreTests` 11, `TestInstanceLauncherTests` 14) in the same file (it is the baseline of `MessageTextRatchetTests`; `SurfaceAwareHintsBuildTestingTests` 7); a decrease only warns, so shrink every count the rewritten tests lowered; possibly `docs/known-exception-code-uses.txt` (only if a `ToolErrorCode.Exception` literal went from `AdminTools.cs`); `docs/generated/todo_markers.md`. The `known-services-namespace-users.txt` lines are removed by Steps 7, 10, 12 and 14, not here.
@@ -365,6 +372,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: the ratchet tests green; a baseline never grows.
 - Defaults: a ratchet that wants a baseline to grow is a finding, not an edit.
 - Effort: S
+- Done: 1bf29d7d, 25acbcc3
 
 ### Step 20 - Verification and close
 - Files: this plan; `docs/current/plans/plan_roadmap_layering_and_project_splits.md`; `docs/current/references/reference_exception_wire_routes.md`; `docs/current/plans/plan_concurrent_runtest_solution_scope.md`.
@@ -485,3 +493,28 @@ Status of the inventory (2026-12-08, after Group A): Q1-Q4, Q11, Q12, Q14 settle
   `TestRunEngine.cs:149`; "RunTest needs a loaded solution", `:183`) is not a hint and stays; a sentence that tells the caller to call another tool or
   the same tool again becomes a fact (E11 "call LaunchTestInstance again" -> `TestInstanceHint(BuildFailed)`).
 - Q17-Q20 defaults confirmed by the checklist pass (below).
+
+## Before/after text table
+
+Old text from `Git show 640c0d68:<file>` (old source or pins), new text from the source now and the renderer `Cases` tables (BuildHintRendererTests, TestRunHintRendererTests, TestInstanceHintRendererTests); `Next: Tool(args) purpose` is the renderer sentence appended at the top layer, calls abbreviated (`ListAll(kind: all)` is rendered `ListAll(reason: "<why you call this>", kind: all)`).
+Wire: yes = the caller sees different text or fields, no = same on the wire; Decision ids as in the Decision section.
+
+| Site | Old text | New text | Wire | Decision |
+| --- | --- | --- | --- | --- |
+| E1 `BuildEngine.RunQuickBuildAsync` zero projects (NoProjectsException or ToolNotFoundException) | `Quick build compiled zero projects. Scope 'X' with scopeName 'Y' resolved to nothing -- no compile verdict is available. Call ListAll(kind: all) to see valid project/file names.` (listing tool `ListAll`, else `ListSolutionItems`, else no sentence) | message ends at `... no compile verdict is available.`; fact `BuildHint(ScopeResolvedNothing)`; `Next: ListAll(kind: all) to see valid project/file names.` (`ListSolutionItems(kind: all)` if `ListAll` not callable; no sentence if neither) | yes (separate `Next:` sentence) | Q4 |
+| E2 `BuildEngine.RunFullBuildAsync` no projects (NoProjectsException) | `Full build compiled zero projects. The loaded solution contains no projects -- no compile verdict is available. Call LoadSolution() with a populated .slnx/.sln, or ListAll(kind: all) to inspect the current workspace.` (four variants by callability) | message is `NoProjectsHead` only (`Full build compiled zero projects. The loaded solution contains no projects -- no compile verdict is available.`); fact `BuildHint(SolutionHasNoProjects)`; `Next: LoadSolution() with a populated .slnx/.sln.` and `Next: ListAll(kind: all) to inspect the current workspace.` (each dropped when not callable) | yes (two `Next:` sentences, no "X, or Y" prose) | Q4 |
+| E3 `BuildEngine.RunFullBuildAsync` scope miss (ToolNotFoundException) | `Full build compiled zero projects. Scope 'project' with scopeName 'Nope' resolved to no project in the loaded solution -- no compile verdict is available. Call ListAll(kind: all) to see valid project/file names.` | message ends at `... -- no compile verdict is available.`; fact `BuildHint(ScopeResolvedNothing)`; `Next: ListAll(kind: all) to see valid project/file names.` | yes | Q4 |
+| T1 `TestSuiteFilter.ZeroMatchHint` (`successData.otherData`) | `No test matched the filter, so nothing ran and nothing was verified. Confirm the test name exists with Search(mode: method, query: <TestMethodName>), or drop the filter.` plus, fast suite and non-exact filter: ` The fast suite also skips [Category("OutOfProcess")] fixtures; if the test lives in one, Next: RunTest(suite: full, filter, [scope, scopeName]) to include them.` | no text in `otherData`; `TestRunResult.Facts` = `TestRunHint(ZeroMatch or ZeroMatchFastSuite, Filter, Scope, ScopeName)`; in `hints[]`: `Next: Search(mode: method, query: <TestMethodName>) to confirm the test name exists, or drop the filter. No test matched the filter, so nothing ran and nothing was verified.` and (fast suite only) `Next: RunTest(suite: full, filter: F[, scope, scopeName]) to include the [Category("OutOfProcess")] fixtures the fast suite skips.` | yes (moves from `otherData` to `hints[]`, reworded) | Q5 |
+| T2 `TestSuiteFilter.AllSkippedNote` (`successData.otherData`) | `Every test the filter matched was skipped (N skipped, 0 passed). The fast suite adds <ExcludeOutOfProcess> to the filter, which can keep the test adapter from treating the filter as an explicit selection of [Explicit] fixtures; Next: RunTest(suite: full, filter, [scope, scopeName]) to run the filter as written.` | no text in `otherData`; fact `TestRunHint(AllSkipped, ...)`; `Next: RunTest(suite: full, filter: F[, scope, scopeName]) to run the filter as written; the fast suite adds <ExcludeOutOfProcess>, which can keep the test adapter from treating the filter as an explicit selection of [Explicit] fixtures.` (the "N skipped, 0 passed" count is no longer stated) | yes (moves to `hints[]`, count dropped) | Q5 |
+| R1 `TestInstanceLauncher.BuildHowToCall` `howToCall.note` | `... answers HTTP 406 unless Accept lists both application/json and text/event-stream; stop it with McpServerControl(operation: StopTestInstance, pid: N).` | note ends `... application/json and text/event-stream.`; `LaunchedTestInstance.Facts` = `TestInstanceHint(StopWhenDone, pid)`; `Next: McpServerControl(operation: StopTestInstance, pid: N) to stop the instance when done.` (`pid` parameter of `BuildHowToCall` now unused, TODO marker) | yes (clause moves to `hints[]`) | Q6 |
+| F1 `FullTestMarkerStore.Describe`, stale run (Git commit Warning finding) | `Full suite last run 3 days / 52 fast runs ago. Run RunTest(suite: full) before committing.` | `Full suite last run 3 days / 52 fast runs ago. ` + `FullTestMarkerStore.RunFullSuiteAdvice` = `Run the full test suite before committing.` (no tool named; no fact) | yes (call dropped) | Q25 |
+| F1 `FullTestMarkerStore.Describe`, no recorded run | `No full suite run recorded. Run RunTest(suite: full) before committing.` | `No full suite run recorded. Run the full test suite before committing.` | yes | Q25 |
+| `TestInstanceLauncher` untracked pid (`:443`) | `TestInstanceException(NotFound)`: `No test instance with pid N is tracked by this server. <tracked pids sentence>. McpServerControl(operation: ListTestInstances) lists the running ones.` | `ToolNotFoundException` kind `TestInstance` (code `NotFound` unchanged): `No test instance with pid N is tracked by this server. <tracked pids sentence>`; fact `TestInstanceHint(InstanceNotTracked, pid)`; `Next: McpServerControl(operation: ListTestInstances) to list the tracked test instances.` | yes (call becomes a `Next:` sentence; kind not wire-visible) | Q24, Q3 |
+| `TestInstanceLauncher` skip without build output (`:629`) | `TestInstanceException(NotFound)`: `build: Skip but there is no server build output at '<rel path>'. Run Build() (its default level writes there) and retry, or call LaunchTestInstance with build: Auto.` | `ToolNotFoundException` kind `BuildOutput`: `build: Skip but there is no server build output at '<rel path>'.`; fact `TestInstanceHint(BuildOutputMissing)`; `Next: Build() (its default level writes the server build output) and retry.` and `Next: McpServerControl(operation: LaunchTestInstance) with build: Auto to build first.` | yes | Q24, Q3 |
+| `TestInstanceLauncher` no server dll or apphost (`:357`) | `TestInstanceException(NotFound)`: `No <dll> or apphost in the build output '<dir>'.` | `ToolNotFoundException` kind `BuildOutput`: same text, no fact | no (text and code same; kind is data only, `MissingTargetKinds.UnmappedKinds`) | Q24 |
+| E11 `TestInstanceLauncher` build failed (`:335`) | `TestInstanceException(BuildFailed)`: `The build needed for the test instance failed with N error(s). First: <3 errors>. Fix them (Build shows the full list) and call LaunchTestInstance again.` | `... First: <3 errors>. Fix them.`; fact `TestInstanceHint(BuildFailed)`; `Next: Build() to see the full error list, then launch again.` | yes | Q26 default, Q3 |
+| `TestInstanceLauncher` ineligible target (`:554`) | `ToolTargetIneligibleException`: `LaunchTestInstance is for developing this server: the loaded solution has no '<project>' project, so there is no server to build and launch. Load the RoslynSentinel solution (LoadSolution()) to use it.` | message ends `... no server to build and launch.`; fact `TestInstanceHint(NotDevelopmentSolution)`; `Next: LoadSolution() with the RoslynSentinel solution.` | yes | Q3 |
+| `TestInstanceLauncher` solution not loaded (`:549`) | `SolutionNotLoadedMessage.Plain + " LaunchTestInstance needs the RoslynSentinel solution loaded: call LoadSolution() with its .slnx path first."` (second `LoadSolution` call on top of the shared builder's) | `SolutionNotLoadedMessage.Plain` only (shared builder text unchanged, still says to call LoadSolution); no fact | yes (duplicate sentence removed) | Q27, Q2 |
+| `TestInstanceLauncher` / `TestRunEngine` re-wraps (`TestInstanceLauncher.cs:328`, `TestRunEngine.cs:183`) | message kept, `Facts` dropped | message unchanged, `{ Facts = ex.Facts }` | no (facts only reach the renderer) | Q11 E |
+| gate busy re-wraps (`BuildEngine.cs:303`, `TestRunEngine.cs:243`) | `BuildNotRunException(busy.Message)` / `TestRunNotRunException(busy.Message)`, no detail | same message and code; `errorData.structuredDetail` = `GateBusyDetail(InFlightOperation, InFlightStartedUtc, RequestedOperation)` | yes (new field only) | Q23 |
+| `WorkspaceBuildTestService` Build/RunTest `catch (ToolException)` | `ResultError` without `Facts` | `ResultError { Facts = ex.Facts }`: E1-E3 `Next:` sentences reach `errorData.message` | yes (carrier for the E1-E3 rows) | Q4, Q11 A |

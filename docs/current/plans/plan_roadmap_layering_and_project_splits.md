@@ -15,7 +15,7 @@ commits are in each phase under "Steps".
 | Phases 0.1, 2, 3, 4.0, 4.1, 4.1b, 4.1r, 4.1c, 5.1, 5.2 | done | - |
 | Phase 1: nightly full test run | done (task registered; checked 2026-12-08) | S |
 | Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; step 6 plans 1 and 2 done 2026-12-08; step 7 waits for Phase 4.3 | L |
-| Phase 4.2: Build/RunTest extraction ([plan](plan_build_runtest_facts_extraction.md)) | plan APPROVED 2026-12-09; **next to run** | L |
+| Phase 4.2: Build/RunTest extraction ([plan](plan_build_runtest_facts_extraction.md)) | done 2026-12-09 (commits 4466a99f..25acbcc3; Closes plan_build_runtest_facts_extraction) | L |
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots | open, after Phase 4.2 | M |
 | Phase 4.3: Build/RunTest move | open, after Phase 4.2 (Phase 4.2b preferred first) | M |
 | Phase 4.0b: Common family namespace sweep | partial: hub plan not written, tool-layer families wait for Phase 6 | U |
@@ -527,11 +527,11 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | 24 hint sites S1-S24 in the Build/RunTest files, four channels | on-hold draft, Q34 | 4.2 |
 | Q37 fact shape, Q38 render point | on-hold draft | 3 |
 | Build/RunTest move decisions (names, one project, tests that move, `MsBuildPins`, DI extension, exceptions and enums that move) | on-hold draft Q3, Q5, Q7-Q9, Q29, Q31, Q32 | 4.3 |
-| Message does not match its cause | `BuildEngine.cs:299` (INBOX 2026-11-27) | 4.2 |
-| `TestInstanceException` not-found carries no missing-target kind | `TestInstanceLauncher.cs:351, 437, 606` (INBOX) | 4.2 |
-| Gate-busy re-wraps drop typed facts | `BuildEngine.cs:333-336`, `TestRunEngine.cs:223-226` (INBOX) | 4.2 |
-| Same advice or hint on the wire twice | `WorkspaceBuildTestService.cs:338-343`, `:546-549` (INBOX) | 4.2 |
-| `GetWorkspaceHealth` passes no callable check | `WorkspaceHealthMiscService.cs:154-156` (INBOX) | 4.2 |
+| Message does not match its cause | `BuildEngine.cs:299` (INBOX 2026-11-27) | 4.2: fixed `3bf895ef` |
+| `TestInstanceException` not-found carries no missing-target kind | `TestInstanceLauncher.cs:351, 437, 606` (INBOX) | 4.2: fixed (plan_build_runtest_facts_extraction Step 14): the three throws are `ToolNotFoundException`, kinds `TestInstance` and `BuildOutput` added to `MissingTargetKinds.UnmappedKinds` |
+| Gate-busy re-wraps drop typed facts | `BuildEngine.cs:333-336`, `TestRunEngine.cs:223-226` (INBOX) | 4.2: now typed via `GateBusyDetail` (`StructuredDetail`, Steps 16-17); follow-up INBOX 2026-12-09 09:10 (own `BuildGateBusy` code, typed operation enum) |
+| Same advice or hint on the wire twice | `WorkspaceBuildTestService.cs:338-343`, `:546-549` (INBOX) | 4.2: fixed `63d423a1`; the leftover (`Detail` repeated in `errorData.message`, `successData.detail`, `projectSummaries[].detail`) is under 4.2b |
+| `GetWorkspaceHealth` passes no callable check | `WorkspaceHealthMiscService.cs:154-156` (INBOX) | 4.2: fixed `2a460127` (the `isCallable` parameters are gone, Step 9) |
 | `SuggestedTool` set, never read | `TestInstanceLauncher.cs:533` (INBOX) | 3 |
 | `BuildToolResultShapeTests` may build without the OutOfProcess tag (hypothesis) | test inventory, on-hold draft Q16 | 4.3 |
 | `EngineError`/`EngineErrorCode` live, one producer (`SymbolWireResolver`), two of five codes used; `General`, `StaleSession`, `BuildNotRun` only in test cases | `Common/EngineError.cs`; layering proposal Q71 | 5 (D-Q57: fold into the exception family) |

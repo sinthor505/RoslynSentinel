@@ -633,6 +633,7 @@ Risks:
 - D4's "newest 30" counts focused runs too, so frequent small runs push full runs out of history.
 - Building the whole solution once means a non-test project that fails to build now blocks every test (D27); today
   unaffected test projects would still run. A test project excluded from the solution's build would report no TRX.
+- Rebase on plan_build_runtest_facts_extraction: `BuildEngine` and `TestRunEngine` lost the two `isCallable` parameters, `TestRunResult` gained `Facts`, and the gate-busy re-wraps now pass `GateBusyDetail`; the signatures to rebase against are in commits 239633fb and 875d747c.
 
 ## Grounding refresh (2026-12-07, HEAD caea330b)
 

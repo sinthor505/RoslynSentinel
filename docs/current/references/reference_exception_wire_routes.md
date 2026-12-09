@@ -29,7 +29,7 @@ only gets its sentences on the wire if its route carries them to a render point.
 | tool/server text, allowed | the Tools or Server layer writes the wire text itself |
 | engine text bypassing the mapper, accepted gap (Phase 5) | engine exception text reaches the wire without the mapper; facts would be lost |
 | accepted gap: un-rendered | uses the kernel by decision D-Q3 |
-| Build/RunTest, deferred to 4.2 | handled by roadmap Phase 4.2 |
+| Build/RunTest, done in 4.2 | `Facts` ride the exception or the result to the render point (plan_build_runtest_facts_extraction, 2026-12-09) |
 | out of the exception family | not a `ToolException` |
 
 ### Routes
@@ -54,19 +54,21 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | Batch path: catches at `:304,435,563` call `AddEngineFailures` (`:177-190`, `perEditErrors.Add(ex.Message)` at `:189`), then `BatchFailureMessage.Compose` at `:318,466,577` | `Services.Basic/Refactoring/RefactoringStructuralService.cs` | engine text bypassing the mapper, accepted gap (Phase 5) |
 | `BatchEditFailure` record, and 24 construction sites feeding the batch path (for example `:313,320,337`) | `Common/ToolException.cs:346` (moved, was `:342`); `Engines.Basic/DeclarationModifierEngine.cs` | same; hints are lost twice (the per-edit catch builds a string, the tool layer re-catches) |
 | Re-throws that copy a message (list below) | see below | accepted gap (D-Q5): copy `Facts` when the area converts |
-| `Build` and `RunTest` `ToolException` and `Exception` catches build a `ResultError` directly | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:492,497,596,601` | Build/RunTest, deferred to 4.2 |
-| Build/RunTest throw texts (for example gate-busy throws) | `Engines.Basic/BuildEngine.cs:339`, `Engines.Basic/TestRunEngine.cs:228` | Build/RunTest, deferred to 4.2 |
+| `Build` and `RunTest` `catch (ToolException)` build a `ResultError` directly and copy the exception's facts (`Facts = ex.Facts`, no mapper prefix). Facts ride `ToolException.Facts` for the Build zero-project errors (`BuildEngine.cs:96,99,216,259`, `BuildHint`) and are rendered by `RenderingResultMarshaller`; the `catch (Exception)` fallbacks (`ToolErrorCode.Exception`) carry none | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:465` (Build), `:580` (RunTest); fallbacks `:470`, `:585` | Build/RunTest, done in 4.2 (ToolException catches); fallbacks accepted gap |
+| Build/RunTest throw texts: zero-project texts name no tool (facts instead); gate-busy throws keep the message and add `GateBusyDetail` as `StructuredDetail` | `Engines.Basic/BuildEngine.cs:303`, `Engines.Basic/TestRunEngine.cs:243` | Build/RunTest, done in 4.2 |
+| Launcher errors: `ToolNotFoundException` (kinds `TestInstance`, `BuildOutput`), `ToolTargetIneligibleException`, `TestInstanceException(BuildFailed)` carry `TestInstanceHint` facts (`Engines.Basic/TestInstanceLauncher.cs`, search `TestInstanceHint`); `LaunchedTestInstance.Facts` carries `StopWhenDone` on success. `AdminTools.ControlTestInstancesResultAsync` keeps the `ResultError` (facts intact) and is the route `McpServerControlTool` calls; the string-returning `ControlTestInstancesAsync` wrapper (`AdminTools.cs:446`) drops facts (`// TODO` there) | `Tools.Basic/AdminTools.cs:460,500` | Build/RunTest, done in 4.2 (the string wrapper: accepted gap) |
+| `RunTest` filter facts (`TestRunHint`, zero match and all skipped) ride `TestRunResult.Facts` (success route, `[JsonIgnore]`), set by `WorkspaceBuildTestService`, rendered into `hints[]` | `Engines.Basic/TestRunEngine.cs:~77` (`Facts`), `Engines.Basic/TestSuiteFilter.cs` (`ZeroMatchFact`, `AllSkippedFact`) | Build/RunTest, done in 4.2 |
 | `SubAgentLaunchException` (derives from `Exception`, `Tools.Advanced/SubAgentRunNaming.cs:73`) | `Tools.Advanced/SubAgentService.cs:106`, `Tools.Advanced/SubAgentEvalService.cs:91` | out of the exception family, no action |
 
 | ReplaceSnippet batch: per-edit `catch (ToolException)` copies `toolEx.Message` into a list, later composed with `BatchFailureMessage.Compose` | `Services.Basic/FileEdits/WorkspaceFileEditService.cs:2503,2512,2586` | engine text bypassing the mapper, accepted gap (Phase 5) |
 | LoadSolution general catch uses `toolEx.Message` in its own `ResultError` | `Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs:878-888` | engine text bypassing the mapper, accepted gap (Phase 5) |
 | Scan detector `catch (ArgumentException)` returns `aex.Message` (not a `ToolException` catch) | `Tools.Advanced/ScanTools.cs:803-808` | tool/server text, allowed |
 | Miss exception built by `MemberRefactoringNotFound`, then re-wrapped with its message (a re-throw in effect) | `Engines.Basic/SignatureEditEngine.cs:441-442,497-498` | accepted gap (D-Q5) |
-| Verification build result embeds `ex.Message` | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:348` | Build/RunTest, deferred to 4.2 |
+| Verification build result embeds `ex.Message` (a `BuildNotRunException` catch; no `ToolCallHint` sentence is in those messages, so no facts are lost; plan Q22) | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:320-325` | Build/RunTest, done in 4.2 |
 
 The last five rows were not in the plan's Appendix A (found 2026-12-02); the owner accepted their classes the same day.
 
-The `ToolNotFoundException` catches in `Build` and `RunTest` (`WorkspaceBuildTestService.cs:487,591`) do use the mapper and are part of the 146.
+The `ToolNotFoundException` catches in `Build` and `RunTest` (`WorkspaceBuildTestService.cs:461,576`) do use the mapper and are part of the 146.
 
 ### Re-throw sites (D-Q5)
 
@@ -77,10 +79,10 @@ A re-throw builds a new exception from the old message, so `Facts` is dropped un
 | --- | --- |
 | `Engines.Basic/SymbolNavigationEngine.cs:1640,2015` | appends a find-references next call |
 | `Services.Basic/FileEdits/WorkspaceFileEditService.cs:1936,1941` | appends a rejected-origin or rewrite note |
-| `Engines.Basic/TestInstanceLauncher.cs:327` | prefixes the build-did-not-run sentence |
-| `Engines.Basic/TestRunEngine.cs:173` | appends "RunTest needs a loaded solution." |
-| `Engines.Basic/TestRunEngine.cs:228` | gate busy, `busy.Message` |
-| `Engines.Basic/BuildEngine.cs:339` | gate busy, `busy.Message` |
+| `Engines.Basic/TestInstanceLauncher.cs:330` | prefixes the build-did-not-run sentence; copies `Facts` (4.2) |
+| `Engines.Basic/TestRunEngine.cs:187` | appends "RunTest needs a loaded solution."; copies `Facts` (4.2) |
+| `Engines.Basic/TestRunEngine.cs:243` | gate busy, `busy.Message`; passes `GateBusyDetail` (4.2) |
+| `Engines.Basic/BuildEngine.cs:303` | gate busy, `busy.Message`; passes `GateBusyDetail` (4.2) |
 | `Engines.Advanced/CodeGenerationEngine.cs:1273` | wraps a non-specific message |
 
 ### `ex.Message` is not the inventory
