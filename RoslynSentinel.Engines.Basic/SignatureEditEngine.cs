@@ -8,6 +8,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -1000,7 +1001,7 @@ public class SignatureEditEngine
         if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
         {
             // No snippet: an ambiguous name stays Ambiguous, and the retry hint names the real narrowing parameter.
-            return RoslynSentinel.Common.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName,
+            return RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(methodMatches, "Method", methodName,
                 retryCall: firstLine => ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName), ("contextSnippet", firstLine)));
         }
 

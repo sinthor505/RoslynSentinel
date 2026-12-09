@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -144,7 +145,7 @@ public class StaticConversionEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        var methodNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [], "Method", methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? [], "Method", methodName);
 
         if (methodNode == null)
         {

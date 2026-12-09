@@ -1,6 +1,6 @@
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Engines.Core.Resolution;
 
 public static class NameTargetLookup
 {
@@ -9,7 +9,7 @@ public static class NameTargetLookup
     /// </summary>
     /// <param name="retryCall">
     /// For a tool whose narrowing parameter is known: maps the first candidate's first source line to a complete retry call
-    /// (build it with <see cref="ToolCallHint.Call(string, (string Name, string Value)[])"/> so it names the tool's real parameter). When null the
+    /// (build it with ToolCallHint.Call so it names the tool's real parameter). When null the
     /// message keeps the generic wording, which names contextSnippet and so suits only tools that accept it.
     /// </param>
     public static T? RequireSingle<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode

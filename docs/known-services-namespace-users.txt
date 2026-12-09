@@ -15,7 +15,6 @@ RoslynSentinel.Common/CallGuards/MutationCircuitBreaker.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/LedgerMessages.cs
-RoslynSentinel.Common/NameTargetLookup.cs
 RoslynSentinel.Common/CallGuards/OrientationCircuitBreaker.cs
 RoslynSentinel.Common/PersistentWorkspaceManager.cs
 RoslynSentinel.Common/SolutionLoadState.cs

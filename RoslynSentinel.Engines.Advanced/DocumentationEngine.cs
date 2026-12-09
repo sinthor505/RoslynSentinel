@@ -102,7 +102,7 @@ public class DocumentationEngine
             throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
         if (classNode == null)
         {
             throw new ToolNotFoundException("Class '" + className + "' not found in '" + filePath + "'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
@@ -115,7 +115,7 @@ public class DocumentationEngine
         {
             root = AnnotatedInsertionHelper.AddUsingDirective(root, "System.ComponentModel");
             addedUsing = true;
-            classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
+            classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
         }
 
         // Properties, plus public instance fields. A multi-variable field (public int a, b;) is skipped:

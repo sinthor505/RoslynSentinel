@@ -65,7 +65,7 @@ public class LogicSimplificationEngine
             throw new ToolInvalidArgumentException("Semantic model not found.");
         }
 
-        var method = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null || method.Body == null)
         {
             throw new ToolNotFoundException("Method or body not found." + (root.DescendantNodes().OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == methodName) ? string.Empty : " " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString())), MissingTargetKinds.Method, methodName);
@@ -633,7 +633,7 @@ public class LogicSimplificationEngine
             throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var method = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' was not found in '{filePath}'. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath), MissingTargetKinds.Method, methodName);
@@ -679,7 +679,7 @@ public class LogicSimplificationEngine
             throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var method = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' was not found in '{filePath}'. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath), MissingTargetKinds.Method, methodName);
@@ -724,7 +724,7 @@ public class LogicSimplificationEngine
         var document = DocumentLookup.RequireDocument(solution, resolvedFilePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var methodNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
         if (methodNode == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath), MissingTargetKinds.Method, methodName);
@@ -759,7 +759,7 @@ public class LogicSimplificationEngine
         var document = DocumentLookup.RequireDocument(solution, resolvedFilePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var methodNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
         if (methodNode == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath), MissingTargetKinds.Method, methodName);
@@ -1141,7 +1141,7 @@ public class LogicSimplificationEngine
             throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var methodNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (methodNode == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);

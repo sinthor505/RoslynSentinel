@@ -88,7 +88,7 @@ public class CodeStyleEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var propMatches = root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text == propertyName).ToList() ?? new System.Collections.Generic.List<PropertyDeclarationSyntax>();
-        var prop = RoslynSentinel.Common.NameTargetLookup.RequireSingle(propMatches, "Property", propertyName);
+        var prop = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(propMatches, "Property", propertyName);
         if (prop == null)
         {
             throw new ToolNotFoundException($"Property '{propertyName}' not found. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("property", nameof(propertyName), propertyName, root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(propDecl => propDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Property, propertyName);

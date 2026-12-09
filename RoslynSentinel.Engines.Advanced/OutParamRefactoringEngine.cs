@@ -78,7 +78,7 @@ public class OutParamRefactoringEngine
 
         // Only overloads with out parameters are convertible; narrow to them when any exist.
         var outMatches = methodMatches.Where(m => ParameterListOf(m).Parameters.Any(IsOutParameter)).ToList();
-        var methodDecl = RoslynSentinel.Common.NameTargetLookup.RequireSingle(outMatches.Count > 0 ? outMatches : methodMatches, "Method", methodName);
+        var methodDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(outMatches.Count > 0 ? outMatches : methodMatches, "Method", methodName);
 
         if (methodDecl == null)
         {

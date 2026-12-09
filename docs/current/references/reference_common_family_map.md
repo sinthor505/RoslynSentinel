@@ -40,7 +40,7 @@ Family names added beyond the preferred list (all valid identifiers, no System.*
 | NotFound | HUB-deferred | 8 | 1956 |
 | ResultEnvelope | HUB-deferred | 8 | 387 |
 | ErrorVocabulary | HUB-deferred/TOOL-LAYER | 3 | 498 |
-| Lookup | MEDIUM | 12 | 719 |
+| Lookup | MEDIUM | 11 | 658 |
 | Migration | MEDIUM | 8 | 587 |
 | CallContext | MEDIUM | 4 | 555 |
 | ResultDelivery | TOOL-LAYER | 20 | 3287 |
@@ -52,14 +52,14 @@ Family names added beyond the preferred list (all valid identifiers, no System.*
 | Lifecycle / ErrorVocabulary / ResultEnvelope / ResultDelivery | MULTI | 1 | 631 |
 | Paths / Lookup | MULTI | 1 | 560 |
 | WorkspaceManagement / NotFound | MULTI | 1 | 170 |
-| **Total** | | **324** | **37726** |
+| **Total** | | **323** | **37665** |
 
 Added after the 2026-12-01 snapshot (Phase 4.1, owner exception D16): family `EngineHints`, tier EASY (new kind: engine-to-service contract; moves with the result envelope in Phase 6), 3 files, 52 lines: `RoslynSentinel.Common/EngineHints/IEngineHint.cs`, `IHasEngineHints.cs`, `HintRenderingGuard.cs`, namespace `RoslynSentinel.Common.EngineHints`. The totals above are the snapshot and exclude it. Since 2026-12-04 (plan_render_hints_at_top_layer): 2 files, `IEngineHint.cs` and `IHasFacts.cs`; `HintRenderingGuard.cs` and the root `GuidanceHint.cs` (listed below) are deleted.
 
 By tier: 
 - EASY: 143 files, 8894 lines
 - HUB-deferred: 80 files, 13908 lines
-- MEDIUM: 32 files, 3942 lines
+- MEDIUM: 31 files, 3881 lines
 - MULTI: 4 files, 2070 lines
 - TOOL-LAYER: 65 files, 8912 lines
 
@@ -274,7 +274,6 @@ Note: 5 of 14 files in Common/ToolSurface declare `RoslynSentinel.Common.ToolSur
 | RoslynSentinel.Common/AmbiguousCandidate.cs | 5 | AmbiguousCandidate | ~ | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/ISymbolResolver.cs | 13 | ISymbolResolver | ~ | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/MissingParameterListResolver.cs | 68 | MissingParameterListResolver | ~ | Lookup | MEDIUM |  |
-| RoslynSentinel.Common/NameTargetLookup.cs | 61 | NameTargetLookup | ~ | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/NonProjectFile.cs | 111 | NonProjectFileStatus, NonProjectFile | ~ | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/ProjectLookup.cs | 31 | ProjectLookup | ~ | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/SolutionProjectLocator.cs | 44 | SolutionProjectLocator | ~ | Lookup | MEDIUM |  |

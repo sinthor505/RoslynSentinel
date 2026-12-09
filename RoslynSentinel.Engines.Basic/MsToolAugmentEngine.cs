@@ -118,7 +118,7 @@ public class MsToolAugmentEngine
         var fieldMatches = root.DescendantNodes().OfType<FieldDeclarationSyntax>()
             .Where(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fieldName))
             .ToList();
-        var field = RoslynSentinel.Common.NameTargetLookup.RequireSingle(fieldMatches, "Field", fieldName);
+        var field = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(fieldMatches, "Field", fieldName);
         if (field == null)
         {
             var declaredFields = root.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(f => f.Declaration.Variables).Select(v => v.Identifier.Text);
@@ -1263,7 +1263,7 @@ public class MsToolAugmentEngine
         var tree = CSharpSyntaxTree.ParseText(source, cancellationToken: cancellationToken);
         var root = await tree.GetRootAsync(cancellationToken);
 
-        var typeDecl = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes()
+        var typeDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .Where(t => t.Identifier.Text == typeName).ToList(), "Type", typeName);
 

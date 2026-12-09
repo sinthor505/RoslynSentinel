@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -215,7 +216,7 @@ public class MemberEditEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var container = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(c => c.Identifier.Text == containerName).ToList() ?? new List<TypeDeclarationSyntax>(), "Type", containerName);
+        var container = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(c => c.Identifier.Text == containerName).ToList() ?? new List<TypeDeclarationSyntax>(), "Type", containerName);
         if (container == null)
         {
             // Deviation from the factory doc: the only tool that reaches this (ApplyClassCodeTransform sort_members) names the parameter className, so the retry hint says className, not this method's containerName.

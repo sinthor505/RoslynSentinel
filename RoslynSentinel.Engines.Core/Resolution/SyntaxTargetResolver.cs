@@ -5,7 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Resolution;
 
 /// <summary>
 /// Resolves a name plus a context snippet to one declaration, syntax-only and stateless.

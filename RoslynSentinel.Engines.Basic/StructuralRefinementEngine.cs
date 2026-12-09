@@ -52,7 +52,7 @@ public class StructuralRefinementEngine
         BaseTypeDeclarationSyntax? primaryType;
         if (targetTypeName != null)
         {
-            primaryType = RoslynSentinel.Common.NameTargetLookup.RequireSingle(topLevelTypes.Where(t => t.Identifier.Text == targetTypeName).ToList(), "Type", targetTypeName);
+            primaryType = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(topLevelTypes.Where(t => t.Identifier.Text == targetTypeName).ToList(), "Type", targetTypeName);
             if (primaryType == null)
             {
                 var message = MemberRefactoringNotFound.DeclarationMessage("top-level type", targetTypeName, nameof(targetTypeName), topLevelTypes.Select(t => t.Identifier.Text), filePath.ToString());
@@ -197,7 +197,7 @@ public class StructuralRefinementEngine
             }
             else
             {
-                target = RoslynSentinel.Common.NameTargetLookup.RequireSingle(candidates, "Symbol", symbolName,
+                target = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidates, "Symbol", symbolName,
                     retryCall: firstLine => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath.ToString()), ("symbolName", symbolName), ("contextSnippet", firstLine)));
             }
         }

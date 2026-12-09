@@ -209,7 +209,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classNode == null)
         {
             throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
@@ -319,7 +319,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classNode == null)
         {
             return new GenerateToStringResult(string.Empty, [], [], $"Class '{className}' not found.");
@@ -519,7 +519,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
 
         // Determine namespace
         var ns = root?.DescendantNodes()
@@ -622,7 +622,7 @@ public class CodeGenerationEngine
         // Support both class and record declarations
         var typeMatches = root?.DescendantNodes().OfType<TypeDeclarationSyntax>()
             .Where(t => t.Identifier.Text == className && (t is ClassDeclarationSyntax || t is RecordDeclarationSyntax)).ToList() ?? new System.Collections.Generic.List<TypeDeclarationSyntax>();
-        MemberDeclarationSyntax? typeNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(typeMatches, "Type", className);
+        MemberDeclarationSyntax? typeNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(typeMatches, "Type", className);
 
         if (typeNode == null)
         {
@@ -882,7 +882,7 @@ public class CodeGenerationEngine
 
         var classMatches = root.DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.Text == className).ToList();
-        var classDecl = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
+        var classDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classDecl == null)
         {
             throw new ToolNotFoundException($"Class '{className}' not found in file." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
@@ -1031,7 +1031,7 @@ public class CodeGenerationEngine
         if (contextSnippet == null || candidates.Count <= 1)
         {
             propNode = contextSnippet == null && candidates.Count > 1
-                ? RoslynSentinel.Common.NameTargetLookup.RequireSingle(candidates, "Property", propertyName)
+                ? RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidates, "Property", propertyName)
                 : candidates.FirstOrDefault();
         }
         else

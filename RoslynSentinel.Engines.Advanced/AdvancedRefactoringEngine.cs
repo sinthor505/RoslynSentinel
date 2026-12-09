@@ -245,7 +245,7 @@ public class AdvancedRefactoringEngine
         }
 
         var classMatches = classRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList();
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classNode == null)
         {
             throw new ToolNotFoundException($"Class '{className}' was not found in '{System.IO.Path.GetFileName(filePath)}'." + " " + DeclarationNotFoundDetail.Build(MissingTargetKinds.Class, nameof(className), className, classRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath), MissingTargetKinds.Class, className);
@@ -262,7 +262,7 @@ public class AdvancedRefactoringEngine
         var sameFileInterfaces = classRoot.DescendantNodes().OfType<InterfaceDeclarationSyntax>().Where(i => i.Identifier.Text == interfaceName).ToList();
         if (sameFileInterfaces.Count > 0)
         {
-            interfaceNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(sameFileInterfaces, "Interface", interfaceName);
+            interfaceNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(sameFileInterfaces, "Interface", interfaceName);
             interfaceDocument = classDocument;
             interfaceRoot = classRoot;
         }
@@ -286,7 +286,7 @@ public class AdvancedRefactoringEngine
                 otherInterfaces.AddRange(r.DescendantNodes().OfType<InterfaceDeclarationSyntax>().Where(i => i.Identifier.Text == interfaceName));
             }
 
-            interfaceNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(otherInterfaces, "Interface", interfaceName);
+            interfaceNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(otherInterfaces, "Interface", interfaceName);
             if (interfaceNode != null)
             {
                 interfaceRoot = interfaceNode.SyntaxTree.GetRoot(cancellationToken);

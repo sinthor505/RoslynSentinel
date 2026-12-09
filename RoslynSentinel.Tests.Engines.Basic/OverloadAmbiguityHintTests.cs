@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

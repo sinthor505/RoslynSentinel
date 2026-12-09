@@ -298,7 +298,7 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unavailable("syntax root", filePath.ToString());
         }
 
-        TypeDeclarationSyntax? classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className);
+        TypeDeclarationSyntax? classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className);
         if (classNode == null)
         {
             throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
@@ -335,7 +335,7 @@ public class MemberMoveEngine
                 targetClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
             }
 
-            var matchedTargetNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(targetClassMatches, "Class", targetClassName);
+            var matchedTargetNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(targetClassMatches, "Class", targetClassName);
             if (matchedTargetNode != null)
             {
                 var matchedTargetDoc = solution.GetDocument(matchedTargetNode.SyntaxTree);
@@ -427,7 +427,7 @@ public class MemberMoveEngine
             candidateClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
         }
 
-        TypeDeclarationSyntax? targetClassNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(candidateClassMatches, "Class", targetClassName);
+        TypeDeclarationSyntax? targetClassNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidateClassMatches, "Class", targetClassName);
         Document? targetDoc = targetClassNode == null ? null : solution.GetDocument(targetClassNode.SyntaxTree);
 
         if (nonStaticMembers.Count > 0 && targetClassSymbol is { IsStatic: true } && targetDoc?.FilePath != null && targetClassNode != null)
@@ -1429,7 +1429,7 @@ public class MemberMoveEngine
             var sameClassRoot = (CompilationUnitSyntax)(await sameClassDocument.GetSyntaxRootAsync(cancellationToken))!;
             var sameClassText = await sameClassDocument.GetTextAsync(cancellationToken);
             var sameClassModel = await sameClassDocument.GetSemanticModelAsync(cancellationToken);
-            var sameClassNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(FindClassOrRecords(sameClassRoot, className), "Class", className) ?? throw MemberRefactoringNotFound.Class(className, sameClassRoot, filePath.ToString());
+            var sameClassNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(sameClassRoot, className), "Class", className) ?? throw MemberRefactoringNotFound.Class(className, sameClassRoot, filePath.ToString());
             var receiverCandidates = sameClassModel?.GetDeclaredSymbol(sameClassNode, cancellationToken) is { } sameClassSymbol
                 ? sameClassSymbol.GetMembers().Where(m => !m.IsStatic && !m.IsImplicitlyDeclared && (m is IFieldSymbol || m is IPropertySymbol) && (m is IFieldSymbol f ? f.Type : ((IPropertySymbol)m).Type).Name == targetClassName).Select(m => m.Name).ToList()
                 : new List<string>();
@@ -1487,7 +1487,7 @@ public class MemberMoveEngine
 
         var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
         var root = (CompilationUnitSyntax)(await document.GetSyntaxRootAsync(cancellationToken))!;
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className) ?? throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className) ?? throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
 
         // Receiver rewrites (`oldReceiver.Member` -> `resolvedReceiver.Member`) are minimal edits: only the receiver
         // expression's own span is replaced, against each document's ORIGINAL text, so the rest of every caller file
@@ -1916,7 +1916,7 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unavailable("syntax root", filePath.ToString());
         }
 
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className);
         if (classNode == null)
         {
             throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
@@ -1942,7 +1942,7 @@ public class MemberMoveEngine
             destinationClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
         }
 
-        destinationClassNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(destinationClassMatches, "Class", targetClassName);
+        destinationClassNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(destinationClassMatches, "Class", targetClassName);
         if (destinationClassNode != null)
         {
             destinationDoc = solution.GetDocument(destinationClassNode.SyntaxTree);

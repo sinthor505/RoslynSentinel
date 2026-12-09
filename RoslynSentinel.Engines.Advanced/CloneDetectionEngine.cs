@@ -60,7 +60,7 @@ public class CloneDetectionEngine
         var classMatches = root.DescendantNodes()
             .OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.Text == className).ToList();
-        var classDecl = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
+        var classDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classDecl == null)
         {
             return [];

@@ -32,7 +32,7 @@ public class DeadCodeEngine
         }
 
         var classMatches = root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList();
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classMatches, "Class", className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classNode == null)
         {
             return new List<DeadCodeReport>();

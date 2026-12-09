@@ -32,7 +32,7 @@ public class ThreadSafetyEngine
             throw new ToolInvalidArgumentException("Failed to get syntax root for '" + filePath + "'.");
         }
 
-        var method = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
         if (method == null)
         {
             throw MemberRefactoringNotFound.Method(methodName, root, filePath);
@@ -119,7 +119,7 @@ public class ThreadSafetyEngine
         var lockingMatches = nameMatches
             .Where(m => m.Body?.DescendantNodes().OfType<LockStatementSyntax>().Any() ?? false)
             .ToList();
-        var method = RoslynSentinel.Common.NameTargetLookup.RequireSingle(lockingMatches.Count > 0 ? lockingMatches : nameMatches, "Method", methodName);
+        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(lockingMatches.Count > 0 ? lockingMatches : nameMatches, "Method", methodName);
         if (method == null)
         {
             throw MemberRefactoringNotFound.Method(methodName, root, filePath);

@@ -47,7 +47,7 @@ public class SemanticRefactoringEngine
         // Find the variable declaration
         var variableMatches = root.DescendantNodes().OfType<VariableDeclaratorSyntax>()
             .Where(v => v.Identifier.Text == variableName).ToList();
-        var variable = RoslynSentinel.Common.NameTargetLookup.RequireSingle(variableMatches, "Variable", variableName);
+        var variable = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(variableMatches, "Variable", variableName);
 
         if (variable?.Initializer?.Value == null)
         {
@@ -180,8 +180,8 @@ public class SemanticRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var classNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
-        var propNode = RoslynSentinel.Common.NameTargetLookup.RequireSingle(classNode?.Members.OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text == propertyName).ToList() ?? new System.Collections.Generic.List<PropertyDeclarationSyntax>(), "Property", propertyName);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
+        var propNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classNode?.Members.OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text == propertyName).ToList() ?? new System.Collections.Generic.List<PropertyDeclarationSyntax>(), "Property", propertyName);
 
         if (classNode == null)
         {
