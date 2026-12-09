@@ -315,7 +315,7 @@ public class MemberMoveEngine
         // A same-named base is the target only when targetFilePath (if given) is a file that declares it; otherwise the target is the
         // same-named class in targetFilePath, resolved below.
         bool targetIsBaseType = baseType != null && baseType.SpecialType != SpecialType.System_Object && baseType.Name == targetClassName
-            && (!targetFilePath.HasValue || baseType.OriginalDefinition.DeclaringSyntaxReferences.Any(r => r.SyntaxTree.FilePath == targetFilePath.Value.ToString()));
+            && (!targetFilePath.HasValue || baseType.OriginalDefinition.DeclaringSyntaxReferences.Any(r => PathComparison.Comparer.Equals(r.SyntaxTree.FilePath, targetFilePath.Value.ToString())));
         RequireKeepModeEligible(oldMember, forwarderReceiver, membersToMove, className, targetClassName, targetIsBaseType, classSymbol, semanticModel, cancellationToken);
         await RequireNoReducedExtensionCallsAsync(solution, oldMember, membersToMove, semanticModel, cancellationToken);
         // Resolved BEFORE RequireNoUnmovedDependencies so that guardrail can tell "must move with
@@ -380,7 +380,7 @@ public class MemberMoveEngine
 
         // Every route below ends in this check on its planned changes, before anything is written (the tool writes only what
         // MoveMemberAsync returns, and a dry run takes the same path): a call that would silently bind to a different method is refused.
-        Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned) => RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken);
+        Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null) => RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId);
 
         if (targetIsBaseType)
         {
@@ -390,7 +390,8 @@ public class MemberMoveEngine
                 await RequireBaseTypePullUpKeepsCallBindingsAsync(filePath, className, memberNames, targetClassName, classSymbol, semanticModel, membersToMove, cancellationToken);
             }
 
-            return await CheckedAsync(await MoveMembersToBaseTypeAsync(solution, filePath, root, classNode, membersToMove, baseType!, _workspaceManager, cancellationToken));
+            // The real base is pinned by its documentation id (namespace and arity), so a same-named type in the changed files is not mistaken for it.
+            return await CheckedAsync(await MoveMembersToBaseTypeAsync(solution, filePath, root, classNode, membersToMove, baseType!, _workspaceManager, cancellationToken), baseType!.OriginalDefinition.GetDocumentationCommentId());
         }
 
         // Moving an INSTANCE member to anywhere other than an existing base class requires rewriting
@@ -950,7 +951,7 @@ public class MemberMoveEngine
         TypeDeclarationSyntax? baseClassNode = null;
         foreach (var declaration in baseType.OriginalDefinition.DeclaringSyntaxReferences)
         {
-            if (declaration.SyntaxTree.FilePath == baseFile && declaration.GetSyntax(cancellationToken) is TypeDeclarationSyntax declared)
+            if (PathComparison.Comparer.Equals(declaration.SyntaxTree.FilePath, baseFile) && declaration.GetSyntax(cancellationToken) is TypeDeclarationSyntax declared)
             {
                 baseClassNode = declared;
                 break;
@@ -1795,7 +1796,7 @@ public class MemberMoveEngine
     /// different method than the move accounts for, or when the check itself cannot run. Skipped only when the trial has compile errors
     /// of its own: the write's compile gate reports those with their real cause, and unbound calls would only add noise.
     /// </summary>
-    private static async Task<MoveMemberResult> RequireMoveKeepsCallBindingsAsync(Solution solution, MoveMemberResult planned, SemanticModel? semanticModel, List<MemberDeclarationSyntax> membersToMove, string className, string targetClassName, string[] memberNames, MoveMemberOldMember oldMember, CancellationToken cancellationToken)
+    private static async Task<MoveMemberResult> RequireMoveKeepsCallBindingsAsync(Solution solution, MoveMemberResult planned, SemanticModel? semanticModel, List<MemberDeclarationSyntax> membersToMove, string className, string targetClassName, string[] memberNames, MoveMemberOldMember oldMember, CancellationToken cancellationToken, string? targetTypeId = null)
     {
         var operation = $"move [{string.Join(", ", memberNames)}] from '{className}' to '{targetClassName}'";
         if (membersToMove.Count == 0 || planned.Changes.Count == 0)
@@ -1819,7 +1820,7 @@ public class MemberMoveEngine
                     return planned;
                 }
 
-                check = await MoveMemberCallBindingCheck.CheckAsync(solution, trial.Candidate, movedSymbols, targetClassName, planned.Changes.Keys.Select(k => k.ToString()).ToList(), oldMember != MoveMemberOldMember.remove, cancellationToken);
+                check = await MoveMemberCallBindingCheck.CheckAsync(solution, trial.Candidate, movedSymbols, targetClassName, planned.Changes.Keys.Select(k => k.ToString()).ToList(), oldMember != MoveMemberOldMember.remove, cancellationToken, targetTypeId);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -1953,9 +1954,11 @@ public class MemberMoveEngine
         Document? destinationDoc = null;
         TypeDeclarationSyntax? destinationClassNode = null;
         var destinationClassMatches = new List<TypeDeclarationSyntax>();
-        foreach (var doc in solution.Projects.SelectMany(p => p.Documents))
+        // Narrowed by targetFilePath like MoveMemberAsync's own target lookup, so a same-named class elsewhere is not a candidate.
+        var destinationSearchDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
+        foreach (var doc in destinationSearchDocs)
         {
-            var docRoot = await doc.GetSyntaxRootAsync(cancellationToken);
+            var docRoot = doc == null ? null : await doc.GetSyntaxRootAsync(cancellationToken);
             destinationClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
         }
 

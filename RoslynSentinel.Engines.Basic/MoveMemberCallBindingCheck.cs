@@ -28,11 +28,11 @@ public static class MoveMemberCallBindingCheck
     /// <param name="targetClassName">Name of the type that receives the members (an existing class, a new class or a base type).</param>
     /// <param name="changedPaths">Paths of the files the move changes or creates.</param>
     /// <param name="keepsOldMember">True for the keep modes: a forwarder stays at the old location, so it is also a legal binding target.</param>
-    public static async Task<CallBindingCheckResult> CheckAsync(Solution original, Solution trial, IReadOnlyCollection<ISymbol> movedSymbols, string targetClassName, IReadOnlyCollection<string> changedPaths, bool keepsOldMember, CancellationToken cancellationToken = default)
+    public static async Task<CallBindingCheckResult> CheckAsync(Solution original, Solution trial, IReadOnlyCollection<ISymbol> movedSymbols, string targetClassName, IReadOnlyCollection<string> changedPaths, bool keepsOldMember, CancellationToken cancellationToken = default, string? targetTypeId = null)
     {
         try
         {
-            var plan = await BuildPlanAsync(original, trial, movedSymbols, targetClassName, changedPaths, keepsOldMember, cancellationToken);
+            var plan = await BuildPlanAsync(original, trial, movedSymbols, targetClassName, changedPaths, keepsOldMember, cancellationToken, targetTypeId);
             if (plan.Failure != null)
             {
                 return CallBindingCheckResult.Failed(plan.Failure);
@@ -54,11 +54,11 @@ public static class MoveMemberCallBindingCheck
         }
     }
 
-    private static async Task<(string? Failure, CallBindingScope? Scope, CallBindingExpectations? Expectations, string? SourceProject, string? TargetProject)> BuildPlanAsync(Solution original, Solution trial, IReadOnlyCollection<ISymbol> movedSymbols, string targetClassName, IReadOnlyCollection<string> changedPaths, bool keepsOldMember, CancellationToken cancellationToken)
+    private static async Task<(string? Failure, CallBindingScope? Scope, CallBindingExpectations? Expectations, string? SourceProject, string? TargetProject)> BuildPlanAsync(Solution original, Solution trial, IReadOnlyCollection<ISymbol> movedSymbols, string targetClassName, IReadOnlyCollection<string> changedPaths, bool keepsOldMember, CancellationToken cancellationToken, string? targetTypeId)
     {
         static (string? Failure, CallBindingScope? Scope, CallBindingExpectations? Expectations, string? SourceProject, string? TargetProject) Fail(string reason) => (reason, null, null, null, null);
 
-        var (target, targetProject, targetFailure) = await FindTargetAsync(trial, targetClassName, changedPaths, cancellationToken);
+        var (target, targetProject, targetFailure) = await FindTargetAsync(trial, targetClassName, changedPaths, cancellationToken, targetTypeId);
         if (target is null)
         {
             return Fail(targetFailure!);
@@ -122,7 +122,7 @@ public static class MoveMemberCallBindingCheck
     }
 
     /// <summary>The single type named <paramref name="targetClassName"/> declared in the changed files of the trial, and the project it compiles in.</summary>
-    private static async Task<(INamedTypeSymbol? Target, string? Project, string? Failure)> FindTargetAsync(Solution trial, string targetClassName, IReadOnlyCollection<string> changedPaths, CancellationToken cancellationToken)
+    private static async Task<(INamedTypeSymbol? Target, string? Project, string? Failure)> FindTargetAsync(Solution trial, string targetClassName, IReadOnlyCollection<string> changedPaths, CancellationToken cancellationToken, string? targetTypeId)
     {
         var found = new List<INamedTypeSymbol>();
         string? project = null;
@@ -140,7 +140,7 @@ public static class MoveMemberCallBindingCheck
 
                 foreach (var declaration in root.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(t => t.Identifier.Text == targetClassName))
                 {
-                    if (model.GetDeclaredSymbol(declaration, cancellationToken) is INamedTypeSymbol symbol && !found.Any(f => SymbolEqualityComparer.Default.Equals(f, symbol)))
+                    if (model.GetDeclaredSymbol(declaration, cancellationToken) is INamedTypeSymbol symbol && (targetTypeId is null || symbol.OriginalDefinition.GetDocumentationCommentId() == targetTypeId) && !found.Any(f => SymbolEqualityComparer.Default.Equals(f, symbol)))
                     {
                         found.Add(symbol);
                         project = document!.Project.Name;
