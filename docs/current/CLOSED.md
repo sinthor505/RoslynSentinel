@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Resolver foundation, plan 1 of 3 - resolved (2026-12-09)
+
+Resolver foundation, plan 1 of 3 (2026-12-08) - lookups act on the named target or fail: shared resolver in `Engines.Core`, exact `containerName`, no silent picks, `SafeDelete`, `InlineMethod` and `InlineClass` fixes; starts after the result envelope plan is IMPLEMENTED; effort L - [plan](plans/plan_resolver_foundation.md) - [finding](findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md)
+
+Evidence: plan_resolver_foundation IMPLEMENTED 2026-12-09; code HEAD e6e0b312, full suite 0 failed (1141 s); commits listed in plans/closed/plan_resolver_foundation.md
+
 ## Result envelope step 6 plan 2: statusMessage, warningDetails and findings leave the envelope - resolved (2026-12-08)
 
 Result envelope step 6 plan 2, roadmap Phase 4.1e (2026-12-07) - `statusMessage`, `warningDetails` and `findings` leave the envelope for `otherData`; effort L - [plan](plans/closed/plan_result_envelope_status_message_warnings_findings.md)

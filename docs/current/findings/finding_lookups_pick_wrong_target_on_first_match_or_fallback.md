@@ -1,7 +1,7 @@
 # Finding: symbol lookups can act on the wrong target through first-match picks and silent fallbacks
 
-**Status:** APPROVED 2026-12-08. Plan: plans/plan_resolver_foundation.md (1 of 3; parent
-plans/plan_shared_symbol_resolver_refuses_wrong_targets.md). The writing-tools and selectors-and-reads plans are not written.
+**Status:** IN PROGRESS 2026-12-09. Plan 1 of 3 IMPLEMENTED: plans/closed/plan_resolver_foundation.md (parent
+plans/plan_shared_symbol_resolver_refuses_wrong_targets.md); it fixed the four worst cases (SafeDelete, InlineMethod, InlineClass, Member replace/remove container). The writing-tools and selectors-and-reads plans are not written.
 
 ## Context
 

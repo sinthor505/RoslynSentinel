@@ -1,6 +1,6 @@
 # Plan: symbol lookups go through one shared resolver that refuses wrong or ambiguous targets
 
-**Status:** IN PROGRESS 2026-12-08. Parent of three plans: plan 1 approved, plans 2 and 3 not written (see Progress).
+**Status:** IN PROGRESS 2026-12-08. Parent of three plans: plan 1 implemented 2026-12-09, plans 2 and 3 not written (see Progress).
 
 ## Problem
 
@@ -108,9 +108,9 @@ All entries are owner decisions dated 2026-12-08.
 
 | Plan | Content | State |
 | --- | --- | --- |
-| 1 [plan_resolver_foundation](./plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | approved, not started |
-| 2 writing tools | wrong-target write paths, D11-D21, D36, side defects | not written |
-| 3 selectors and reads | hidden `selectedHash` (D26), D25, D35, read sites, ratchet | not written |
+| 1 [plan_resolver_foundation](./closed/plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | done 2026-12-09 |
+| 2 writing tools | wrong-target write paths, D11-D21, D36, side defects | **next**, not written |
+| 3 selectors and reads | hidden `selectedHash` (D26), D25, D35, read sites, ratchet | open, after plan 2 (writing tools), not written |
 
 ## Current design
 

@@ -1,13 +1,13 @@
 # Plan: resolver foundation - shared home, test corpus, exact containers, no silent preference
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-15 and 17 done (809dc1a8, edf6d0bc, d66443c1, 7897b48f, 0091ec7f, 26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be, 8cba13d3, cc86a00a, c6cdcdca, 643cab6b, 15353340, c26f6592, 66dd2e86); baseline `1c083d5f`.
+**Status:** IMPLEMENTED 2026-12-09. All 19 steps done, code HEAD `e6e0b312`, full suite green there (0 failed); baseline `1c083d5f`. Commits: 26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be, 8cba13d3, cc86a00a, c6cdcdca, 643cab6b, 15353340, c26f6592, 66dd2e86, 809dc1a8, edf6d0bc, d66443c1, 7897b48f, 0091ec7f, 3719f19d, 03e87b2d, 9c8b7340, 4e1d42b0, 370ff17f, e6e0b312.
 
-**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
+**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](../plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
 
 ## Problem
 
 Lookups act on targets the caller did not name. See the
-[finding](../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+[finding](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 
 ## Decision
 
@@ -65,7 +65,7 @@ Run mode: Batched - 19 steps over several projects.
   only by its neighbour.
 
 Overlap and baseline (D23): starts only after
-[plan_result_envelope_status_message_warnings_findings](./closed/plan_result_envelope_status_message_warnings_findings.md)
+[plan_result_envelope_status_message_warnings_findings](./plan_result_envelope_status_message_warnings_findings.md)
 reads IMPLEMENTED (Steps 12-16 were open on 2026-12-08, with uncommitted edits in `Services.Basic` BuildTest and
 GitOps). Before Step 1 the dispatcher takes the HEAD hash with `Git(operation: log, count: 1)` after that plan's
 closing commit, writes it into the run tracker as the baseline, and runs the full suite there once if that plan
@@ -642,6 +642,7 @@ Everything else is sequential.
 - Defaults: a count other than 42 is reported with the extra or missing sites before editing them.
 
 ### Step 16 - RequireSingle never picks (D10, D30), with typed candidates
+- Done: 3719f19d, 03e87b2d (`IntroduceParameterObject` keyed a generic interface family by the constructed member; it now uses `OriginalDefinition`, so the plan's "code unchanged" note was wrong for generic interfaces)
 - Lane: implementer-senior; effort M
 - Files: `EC/Resolution/NameTargetLookup.cs`, `EC/Resolution/SyntaxTargetResolver.cs`,
   `RoslynSentinel.Tests/NameTargetLookupTests.cs`, `TR/PreferenceTests.cs` (new), `TR/Corpus/AmbiguityCorpus.cs`,
@@ -686,6 +687,7 @@ Everything else is sequential.
   TODO.md entry records it.
 
 ### Step 18 - InlineClass does not pick the target by position (D6)
+- Done: 9c8b7340; goldens 4e1d42b0
 - Lane: implementer-senior; effort S
 - Files: `EA/AdvancedStructuralEngine.cs`, `RoslynSentinel.Tools.Advanced/AdvancedRefactoringTools.cs`,
   `TTA/BatteryThirtyOneTests.cs`, `TEA/AdvancedStructuralNormalizeCharacterizationTests.cs`, `docs/generated`
@@ -715,6 +717,7 @@ Everything else is sequential.
   Step 17.
 
 ### Step 19 - mark the lenient helpers, close
+- Done: 370ff17f, e6e0b312 (two more tests relied on the Step 13 pick)
 - Lane: implementer; effort S
 - Files: `EC/Resolution/SyntaxTargetResolver.cs`; by the dispatcher: this plan, the parent's Progress table,
   `docs/current/TODO.md`, the finding doc
@@ -778,7 +781,7 @@ widening. Fallbacks are in the Defaults of Steps 3 and 4.
   implementation search including `GetOverloadKey` and the by-name container compare, call graph, control and
   data flow); deleting `RequireSinglePreferringInterfacePair`, `PreferNonInterfaceMember`,
   `FilterByContainingType` and the `requireContainerMatch` flag; the hidden `selectedHash`.
-- [TODO.md](../TODO.md) parked entry "Selectors for low-use tools' member lookups": code transforms,
+- [TODO.md](../../TODO.md) parked entry "Selectors for low-use tools' member lookups": code transforms,
   `AnalyzeMethod`, `GetMethodComplexity`, asyncify (D32), including their lenient containing-type filter.
 
 ## Risks and open decisions
