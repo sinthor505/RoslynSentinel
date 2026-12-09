@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -38,6 +37,9 @@ public static class FullTestMarkerStore
 
     /// <summary>Finding source used for the Git commit warning.</summary>
     public const string FindingSource = "FullSuiteStale";
+
+    /// <summary>The advice appended to the stale-suite status line.</summary>
+    public const string RunFullSuiteAdvice = "Run the full test suite before committing.";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -157,19 +159,19 @@ public static class FullTestMarkerStore
             FullSuiteStalenessOptions.MaxFastRuns);
     }
 
-    /// <summary>One status line, for example "Full suite last run 3 days / 52 fast runs ago. Next: RunTest(...suite: "full") before committing."; the call is rendered by <see cref="ToolCallHint"/>.</summary>
+    /// <summary>One status line, for example "Full suite last run 3 days / 52 fast runs ago. Run the full test suite before committing.".</summary>
     public static string Describe(FullSuiteStale stale, DateTime? utcNow = null)
     {
-        var call = ToolCallHint.Call("RunTest", ("suite", "full"));
         if (stale.LastFullRunUtc is not { } last)
         {
-            return $"No full suite run recorded. Run {call} before committing.";
+            return $"No full suite run recorded. {RunFullSuiteAdvice}";
         }
 
-        return $"Full suite last run {FormatDays((utcNow ?? DateTime.UtcNow) - last)} / {stale.FastRunsSince} fast runs ago. Run {call} before committing.";
+        return $"Full suite last run {FormatDays((utcNow ?? DateTime.UtcNow) - last)} / {stale.FastRunsSince} fast runs ago. {RunFullSuiteAdvice}";
     }
 
     /// <summary>The Git commit warning: one Warning finding when the suite is stale, none when fresh (or no solution root). Reads the marker only, never increments.</summary>
+    // TODO: decide whether the full-suite staleness marker becomes a documented supported feature or leaves the server (INBOX 2026-12-09 09:10)
     public static IReadOnlyList<OtherDataItem> StaleFindings(string? solutionRoot, DateTime? utcNow = null)
     {
         var now = utcNow ?? DateTime.UtcNow;

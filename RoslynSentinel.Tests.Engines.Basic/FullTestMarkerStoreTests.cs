@@ -284,21 +284,21 @@ public class FullTestMarkerStoreTests
     // ---- messages and the Git commit warning ----
 
     [Test]
-    public void Describe_StaleRun_NamesAgeFastRunsAndTheFullRunCall()
+    public void Describe_StaleRun_NamesAgeFastRunsAndTheAdvice()
     {
         var stale = new FullSuiteStale("whatever", Now.AddDays(-3.5), 52);
 
         var line = FullTestMarkerStore.Describe(stale, Now);
 
-        Assert.That(line, Is.EqualTo("Full suite last run 3 days / 52 fast runs ago. Run RunTest(reason: \"<why you call this>\", suite: full) before committing."));
+        Assert.That(line, Does.StartWith("Full suite last run 3 days / 52 fast runs ago.").And.EndWith(FullTestMarkerStore.RunFullSuiteAdvice));
     }
 
     [Test]
-    public void Describe_NoRecordedRun_SaysSo()
+    public void Describe_NoRecordedRun_SaysSoAndGivesTheAdvice()
     {
         var line = FullTestMarkerStore.Describe(new FullSuiteStale("no full run recorded", null, 0), Now);
 
-        Assert.That(line, Does.StartWith("No full suite run recorded.").And.Contain("suite: full"));
+        Assert.That(line, Does.StartWith("No full suite run recorded.").And.EndWith(FullTestMarkerStore.RunFullSuiteAdvice));
     }
 
     [Test]
