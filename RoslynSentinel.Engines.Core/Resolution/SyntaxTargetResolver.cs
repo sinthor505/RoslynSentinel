@@ -179,6 +179,42 @@ public static class SyntaxTargetResolver
         return candidates.Where(c => c.Kind == CandidateKind.LocalFunction ? CandidateMatchesContainer(c, containerName) : ContainingTypeMatches(c.ContainingTypeName, containerName)).ToList();
     }
 
+    /// <summary>Skeleton: implemented in Step 8.</summary>
+    public static bool IsNamedContainer(BaseTypeDeclarationSyntax type, string requestedContainer)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 8)
+    }
+
+    /// <summary>Skeleton: implemented in Step 8.</summary>
+    public static bool ContainerMatches(SyntaxNode declaration, string requestedContainer)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 8)
+    }
+
+    /// <summary>Skeleton: implemented in Step 8.</summary>
+    public static bool ContainerMatches(ISymbol symbol, string requestedContainer)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 8)
+    }
+
+    /// <summary>Skeleton: implemented in Step 8.</summary>
+    public static List<SyntaxNodeCandidate> FilterByContainerKeepingNamedType(List<SyntaxNodeCandidate> candidates, string? containerName, bool preferType)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 8)
+    }
+
+    /// <summary>Skeleton: implemented in Step 10.</summary>
+    public static List<SyntaxNodeCandidate> IncludeOwnTypeBesideConstructors(List<SyntaxNodeCandidate> memberMatches, List<SyntaxNodeCandidate> typeMatches)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 10)
+    }
+
+    /// <summary>Skeleton: implemented in Step 16.</summary>
+    public static SyntaxNodeCandidate DescribeNode(SyntaxNode node, string name, SourceText sourceText, CandidateKind? kind = null, string? enclosingMemberName = null)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 16)
+    }
+
     /// <summary>
     /// Reports whether a candidate sits inside <paramref name="containerName"/>. For a local function the
     /// container may also name its enclosing member: <c>Outer</c> or <c>Type.Outer</c> matches a local

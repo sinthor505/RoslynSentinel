@@ -14,6 +14,11 @@ public static class NameTargetLookup
     /// </param>
     public static T? RequireSingle<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
+        return RequireSingleCore(matches, kind, name, retryCall, true);
+    }
+
+    private static T? RequireSingleCore<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall, bool collapseInterfacePair) where T : Microsoft.CodeAnalysis.SyntaxNode
+    {
         // A multi-target build loads one file into several projects, so one declaration can appear once per project; keep one copy of each.
         var distinct = new System.Collections.Generic.List<T>();
         foreach (var candidate in matches)
@@ -42,7 +47,7 @@ public static class NameTargetLookup
         if (matches.Count == 1) { return matches[0]; }
         // An interface declaration plus its one implementation is one logical member, not ambiguity.
         var interfaceMembers = matches.Where(m => m.Parent is Microsoft.CodeAnalysis.CSharp.Syntax.InterfaceDeclarationSyntax).ToList();
-        if (interfaceMembers.Count <= 1 && matches.Count - interfaceMembers.Count <= 1) { return matches[0]; }
+        if (collapseInterfacePair && interfaceMembers.Count <= 1 && matches.Count - interfaceMembers.Count <= 1) { return matches[0]; }
         var descriptions = matches.Select(m =>
         {
             var path = string.IsNullOrEmpty(m.SyntaxTree.FilePath) ? "<unknown>" : m.SyntaxTree.FilePath;
@@ -56,5 +61,11 @@ public static class NameTargetLookup
             : $"Next: retry with a line copied from the intended declaration, e.g. {retryCall(matches[0].ToString().Split('\n')[0].Trim())}";
         throw new ToolAmbiguousMatchException(
             $"{kind} '{name}' matches {matches.Count} declarations: {string.Join("; ", descriptions)}. {next}");
+    }
+
+    [System.Obsolete("Use RequireSingle. Keeps the interface-or-implementation pick for callers without a selector.")]
+    public static T? RequireSinglePreferringInterfacePair<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
+    {
+        return RequireSingleCore(matches, kind, name, retryCall, true);
     }
 }
