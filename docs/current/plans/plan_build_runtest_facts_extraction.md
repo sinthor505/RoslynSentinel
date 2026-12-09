@@ -1,6 +1,6 @@
 # Plan: Build/RunTest engines report facts; the tool layer writes the tool-surface text (Phase 4.2)
 
-**Status:** APPROVED 2026-12-09. 20 steps in 12 waves; all owner decisions settled (Q1-Q6, Q23-Q25, Q28), independent readiness review clean.
+**Status:** IN PROGRESS 2026-12-09. Steps 1-8, 10-12 done (4466a99f, 59c1bcfe, 4c46c1b0, 635a5014, 9981e3a3, 262d7043, b4cc0293, 875d747c, 2bcbf75f); Steps 9, 13-20 left.
 
 **Part of:** [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 4.2 (Build/RunTest extraction).
 
@@ -189,6 +189,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: build 0 errors, 0 failing tests, hash recorded.
 - Defaults: any failure is reported as new, not a known red.
 - Effort: S
+- Done: baseline 640c0d68: build 0 errors 275 warnings, full run 14405 tests 0 failed
 
 ### Step 2 - CallArgs for Build, RunTest, ListAll
 - Files: (new) `RoslynSentinel.Tools.Basic/BuildCallArgs.cs`, `RunTestCallArgs.cs`, `ListAllCallArgs.cs`, beside `LoadSolutionCallArgs.cs` (namespace `RoslynSentinel.Tools.Basic`, `using RoslynSentinel.Tools.Core.CallArgs;`, `: IToolCallArgs`, `public static string ToolName`, factories returning `CallArg<T>`).
@@ -198,6 +199,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; after Step 3 the dispatcher runs `CallArgsCatalogTests` (`Tests.Server`) green.
 - Defaults: every `CreateFile` `reason` carries `DTO-EXEMPT: ... typed call-args builder`; no other factories than the ones listed; a catalog failure on another factory is fixed by taking a `string` instead of the enum.
 - Effort: S
+- Done: 4466a99f
 
 ### Step 3 - CallArgs for ListSolutionItems, Search, McpServerControl
 - Files: (new) `RoslynSentinel.Tools.Basic/ListSolutionItemsCallArgs.cs`, `SearchCallArgs.cs`, `McpServerControlCallArgs.cs`.
@@ -207,6 +209,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `CallArgsCatalogTests` green (run once after Steps 2 and 3).
 - Defaults: as Step 2; no extra factories.
 - Effort: S
+- Done: 59c1bcfe
 
 ### Step 4 - Build fact family: `BuildHint`, its renderer and test
 - Files: (new) `RoslynSentinel.Engines.Basic/BuildHint.cs`; (new) `RoslynSentinel.Rendering/BuildHintRenderer.cs`; (new) `RoslynSentinel.Tests.Server/BuildHintRendererTests.cs`.
@@ -217,6 +220,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `BuildHintRendererTests` (methods `Render_Key_CallsToolsWithArguments`, `Render_ListAllNotCallable_FallsBackToListSolutionItems`, `Render_NothingCallable_OmitsTheListingSentence`, `Render_EveryKey_HasACase`) and `FactRendererCoverageTests` green.
 - Defaults: sentence text follows the old wording where it fits, as separate `Next:` sentences (Decision Q4); do not compose "X, or Y" prose.
 - Effort: S
+- Done: 4c46c1b0
 
 ### Step 5 - RunTest fact family: `TestRunHint`, its renderer and test
 - Files: (new) `RoslynSentinel.Engines.Basic/TestRunHint.cs`; (new) `RoslynSentinel.Rendering/TestRunHintRenderer.cs`; (new) `RoslynSentinel.Tests.Server/TestRunHintRendererTests.cs`.
@@ -227,6 +231,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `TestRunHintRendererTests` (methods `Render_Key_CallsToolsWithArguments`, `Render_ScopeNotSolution_AddsScopeAndScopeName`, `Render_ToolNotCallable_OmitsThatCall`, `Render_EveryKey_HasACase`) and `FactRendererCoverageTests` green.
 - Defaults: wording follows the old sentences in `TestSuiteFilter.cs:69-124` where it fits the `Next:` form.
 - Effort: S
+- Done: 635a5014
 
 ### Step 6 - Launcher fact family: `TestInstanceHint`, its renderer and test
 - Files: (new) `RoslynSentinel.Engines.Basic/TestInstanceHint.cs`; (new) `RoslynSentinel.Rendering/TestInstanceHintRenderer.cs`; (new) `RoslynSentinel.Tests.Server/TestInstanceHintRendererTests.cs`.
@@ -237,6 +242,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `TestInstanceHintRendererTests` (methods `Render_Key_CallsToolsWithArguments`, `Render_PidKeys_FormatThePidIntoTheCall`, `Render_ToolNotCallable_OmitsThatCall`, `Render_EveryKey_HasACase`) and `FactRendererCoverageTests` green.
 - Defaults: wording follows the old sentences at `TestInstanceLauncher.cs:334-336, 443-444, 554-556, 629-631, 771`.
 - Effort: S
+- Done: 9981e3a3
 
 ### Step 7 - Build producers: facts on the exceptions and the two catches
 - Files: `RoslynSentinel.Engines.Basic/BuildEngine.cs`; `RoslynSentinel.Services.Basic/BuildTest/WorkspaceBuildTestService.cs`; `docs/known-services-namespace-users.txt` (the `BuildEngine.cs` line).
@@ -246,6 +252,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `Search` for `ToolCallHint` in `BuildEngine.cs` returns nothing; `Search` for `Services.Core` in `BuildEngine.cs` returns nothing or only what the file still needs.
 - Defaults: keep all other message text as is. The `Facts = ex.Facts` edit goes on both catches for consistency (re-throws copy facts); the RunTest catch has no producer in this plan and no test, by design.
 - Effort: S
+- Done: 262d7043
 
 ### Step 8 - Build producer tests
 - Files: `RoslynSentinel.Tests.Tools.Basic/SurfaceAwareHintsBuildTestingTests.cs` (rewrite); (new) `RoslynSentinel.Tests.Tools.Basic/BuildToolFactsRouteTests.cs`.
@@ -255,6 +262,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: the two classes green (the dispatcher runs them at the end of the Steps 7+8 unit).
 - Defaults: assert exception type, kind, fact type and key only; no message text and no tool-name literal (checklist item 11); the "no tool named in the message" check is Step 7's Done-when search. The RunTest catch has no producer and no test (Step 7 Defaults).
 - Effort: M
+- Done: b4cc0293
 
 ### Step 9 - Remove the two `isCallable` parameters from `BuildEngine`
 - Files: `RoslynSentinel.Engines.Basic/BuildEngine.cs`; `RoslynSentinel.Services.Basic/BuildTest/WorkspaceBuildTestService.cs` (`:99-100`, `:432-433`); `RoslynSentinel.Services.Basic/ProjectAdmin/WorkspaceHealthMiscService.cs` (`:203-204`). After Step 8 no test passes `isCallable`.
@@ -273,6 +281,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `Build` 0 errors; `Search` for `ToolCallHint` in `TestSuiteFilter.cs` returns nothing.
 - Defaults: the decision conditions of the old methods are kept exactly; only the output type changes; `TestRunEngine.cs:183` has no producer and no test (as Step 7).
 - Effort: M
+- Done: 875d747c
 
 ### Step 11 - RunTest producer tests
 - Files: `RoslynSentinel.Tests.Engines.Basic/TestSuiteFilterTests.cs` (rewrite the 13 zero-match and all-skipped methods, `:82-203`); `RoslynSentinel.Tests.Tools.Basic.BuildRunTest/RunTestIncompleteHintTests.cs` (`:59`, the zero-match test).
@@ -282,6 +291,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `TestSuiteFilterTests` green; `RunTestIncompleteHintTests` green with the full run in Step 20.
 - Defaults: no sentence is asserted here (Step 5 tests pin sentences).
 - Effort: M
+- Done: 875d747c
 
 ### Step 12 - Stale-marker warning drops the tool call
 - Files: `RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs`; `RoslynSentinel.Tests.Engines.Basic/FullTestMarkerStoreTests.cs`; `docs/known-services-namespace-users.txt` (the `FullTestMarkerStore.cs` line).
@@ -291,6 +301,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: `FullTestMarkerStoreTests` green; `Search` for `ToolCallHint` in `FullTestMarkerStore.cs` returns nothing.
 - Defaults: the age text ("3 days / 52 fast runs ago") is unchanged.
 - Effort: S
+- Done: 2bcbf75f
 
 ### Step 13 - `AdminTools` keeps the `ResultError` and the typed launch payload
 - Files: `RoslynSentinel.Tools.Basic/AdminTools.cs`; `RoslynSentinel.Engines.Basic/TestInstanceModels.cs`.
