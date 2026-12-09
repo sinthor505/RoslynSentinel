@@ -1,6 +1,6 @@
 # Plan: resolver foundation - shared home, test corpus, exact containers, no silent preference
 
-**Status:** APPROVED 2026-12-08. The result envelope plan is IMPLEMENTED (D23 satisfied); run starts at baseline `1c083d5f`.
+**Status:** IN PROGRESS 2026-12-08. Steps 1-4 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a); baseline `1c083d5f`.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
 
@@ -108,6 +108,7 @@ Everything else is sequential.
 ## Steps
 
 ### Step 1 - SafeDelete refuses a snippet that does not select the named symbol
+- Done: 26f7aba9, 4d52c0fb (BUG_73 test passed a wrong `lineBefore` the old path ignored)
 - Lane: implementer; effort S
 - Files: `EB/StructuralRefinementEngine.cs`, `TEB/SafeDeleteTargetTests.cs` (new)
 - Depends on: none
@@ -133,6 +134,7 @@ Everything else is sequential.
 - Defaults: unspecified behaviour is a RESCOPE.
 
 ### Step 2 - prepare the builder split
+- Done: 0fc0405e
 - Lane: implementer; effort S
 - Files: `EB/SyntaxTargetResolver.cs`
 - Depends on: none
@@ -148,6 +150,7 @@ Everything else is sequential.
 - Defaults: unspecified behaviour is a RESCOPE.
 
 ### Step 3 - split the tool-naming builders out
+- Done: e9039df0 (`MoveMember` refused; the Defaults fallback ran; TOOL-GAPs in TODO.md)
 - Lane: implementer-sweep; effort S
 - Files: `EB/SyntaxTargetResolver.cs`, `EB/SyntaxTargetMessages.cs` (new), `EB/MemberEditEngine.cs`,
   `EB/SymbolNavigationEngine.cs`, `SB/Navigation/WorkspaceReadNavigationService.cs`,
@@ -169,6 +172,7 @@ Everything else is sequential.
   `TOOL-GAP:`.
 
 ### Step 4 - move both helpers to Engines.Core
+- Done: 2ae2fc5a (one two-file `MoveFile`: 48 files, 720 references)
 - Lane: implementer-sweep; effort S
 - Files: `RoslynSentinel.Common/NameTargetLookup.cs` and `EB/SyntaxTargetResolver.cs` to `EC/Resolution/`
   (about 40 caller files rewritten by the tool); `docs/known-services-namespace-users.txt` (remove the
