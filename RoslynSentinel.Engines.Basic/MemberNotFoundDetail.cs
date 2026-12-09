@@ -35,7 +35,7 @@ public static class MemberNotFoundDetail
         ["enum members"] = "enum member",
     };
 
-    private sealed record Entry(string Kind, string Name, string? Container, int Order);
+    private sealed record Entry(string Kind, string Name, string? Container, int Order, SyntaxNode Node);
 
     /// <summary>
     /// The full not-found text. <paramref name="includeHead"/> false returns only the detail sentences, for a caller whose own
@@ -58,8 +58,9 @@ public static class MemberNotFoundDetail
         var scopeText = $"'{fileName}'";
         if (!string.IsNullOrWhiteSpace(containerName))
         {
-            var types = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Select(t => t.Identifier.Text).Distinct().ToList();
-            var matching = types.FirstOrDefault(t => SyntaxTargetResolver.ContainingTypeMatches(t, containerName));
+            var typeNodes = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().ToList();
+            var types = typeNodes.Select(t => t.Identifier.Text).Distinct().ToList();
+            var matching = typeNodes.FirstOrDefault(t => SyntaxTargetResolver.IsNamedContainer(t, containerName))?.Identifier.Text;
             if (matching is null)
             {
                 var listedTypes = types.Count == 0 ? "none" : string.Join(", ", types.Take(MaxTypesListed)) + (types.Count > MaxTypesListed ? $" (+{types.Count - MaxTypesListed} more)" : string.Empty);
@@ -67,7 +68,7 @@ public static class MemberNotFoundDetail
             }
             else
             {
-                scope = entries.Where(e => SyntaxTargetResolver.ContainingTypeMatches(e.Container, containerName)).ToList();
+                scope = entries.Where(e => SyntaxTargetResolver.ContainerMatches(e.Node, containerName)).ToList();
                 scopeText = $"type '{matching}' of '{fileName}'";
             }
         }
@@ -149,36 +150,36 @@ public static class MemberNotFoundDetail
             switch (member)
             {
                 case MethodDeclarationSyntax m:
-                    list.Add(new Entry("methods", m.Identifier.Text, container, order++));
+                    list.Add(new Entry("methods", m.Identifier.Text, container, order++, member));
                     break;
                 case ConstructorDeclarationSyntax c:
-                    list.Add(new Entry("constructors", c.Identifier.Text, container, order++));
+                    list.Add(new Entry("constructors", c.Identifier.Text, container, order++, member));
                     break;
                 case PropertyDeclarationSyntax p:
-                    list.Add(new Entry("properties", p.Identifier.Text, container, order++));
+                    list.Add(new Entry("properties", p.Identifier.Text, container, order++, member));
                     break;
                 case FieldDeclarationSyntax f:
                     foreach (var v in f.Declaration.Variables)
                     {
-                        list.Add(new Entry("fields", v.Identifier.Text, container, order++));
+                        list.Add(new Entry("fields", v.Identifier.Text, container, order++, member));
                     }
 
                     break;
                 case EventDeclarationSyntax e:
-                    list.Add(new Entry("events", e.Identifier.Text, container, order++));
+                    list.Add(new Entry("events", e.Identifier.Text, container, order++, member));
                     break;
                 case EventFieldDeclarationSyntax ef:
                     foreach (var v in ef.Declaration.Variables)
                     {
-                        list.Add(new Entry("events", v.Identifier.Text, container, order++));
+                        list.Add(new Entry("events", v.Identifier.Text, container, order++, member));
                     }
 
                     break;
                 case IndexerDeclarationSyntax:
-                    list.Add(new Entry("indexers", "this", container, order++));
+                    list.Add(new Entry("indexers", "this", container, order++, member));
                     break;
                 case EnumMemberDeclarationSyntax em:
-                    list.Add(new Entry("enum members", em.Identifier.Text, container, order++));
+                    list.Add(new Entry("enum members", em.Identifier.Text, container, order++, member));
                     break;
             }
         }

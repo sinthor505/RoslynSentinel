@@ -81,7 +81,7 @@ public static class SnippetSymbolLocator
                 ? ctor.ContainingType?.Name == segment
                 : symbol.Name == segment)
             && (string.IsNullOrWhiteSpace(containingType)
-                || SyntaxTargetResolver.ContainingTypeMatches(symbol.ContainingType?.Name, containingType));
+                || SyntaxTargetResolver.ContainerMatches(symbol, containingType));
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var model = await document.GetSemanticModelAsync(cancellationToken);

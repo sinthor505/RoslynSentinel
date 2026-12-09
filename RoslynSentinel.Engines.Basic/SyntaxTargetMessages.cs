@@ -140,9 +140,9 @@ public static class SyntaxTargetMessages
         string retryCallTemplate, bool methodsOnly, bool includeTypeKinds, string? containerNotFoundMessage)
     {
         var containerExists = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-            .Any(t => SyntaxTargetResolver.ContainingTypeMatches(t.Identifier.Text, containerName));
+            .Any(t => SyntaxTargetResolver.IsNamedContainer(t, containerName));
 
-        var listed = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName));
+        var listed = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName);
         if (!includeTypeKinds)
         {
             listed = listed.Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)).ToList();
@@ -157,7 +157,7 @@ public static class SyntaxTargetMessages
         var parts = new List<string>
         {
             containerExists
-                ? $"Type '{containerName}' declares no {kindWord} named '{memberName}' (searched the whole file '{filePath}'; type arguments optional, case ignored)."
+                ? $"Type '{containerName}' declares no {kindWord} named '{memberName}' (searched the whole file '{filePath}'; type arguments optional, case-sensitive)."
                 : containerNotFoundMessage ?? BuildContainerNotFoundMessage(root, containerName),
         };
 
@@ -221,7 +221,7 @@ public static class SyntaxTargetMessages
         string retryCallTemplate, bool methodsOnly, bool includeTypeKinds = false, CancellationToken cancellationToken = default)
     {
         var containerExists = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-            .Any(t => SyntaxTargetResolver.ContainingTypeMatches(t.Identifier.Text, containerName));
+            .Any(t => SyntaxTargetResolver.IsNamedContainer(t, containerName));
         string? containerNotFoundMessage = containerExists
             ? null
             : await BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken);

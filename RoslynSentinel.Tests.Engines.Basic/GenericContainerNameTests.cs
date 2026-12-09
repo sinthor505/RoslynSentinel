@@ -471,19 +471,32 @@ public class SyntaxTargetResolverTests
     }
 
     [Test]
-    public void ContainingTypeMatches_GenericAndCaseSpellings_AllMatch()
+    public void ContainerMatches_GenericSpellings_Match_AndCaseDoesNot()
     {
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Box", "Box"), Is.True);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Box", "box"), Is.True);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Box", "Box<T>"), Is.True);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Box", "Box`1"), Is.True);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Box<T>", "Box"), Is.True);
+        var get = MethodNamed("namespace Ns;\npublic class Box<T>\n{\n    public int Get() => 1;\n}\n", "Get");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(SyntaxTargetResolver.ContainerMatches(get, "Box"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(get, "Box<T>"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(get, "Box`1"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(get, "box"), Is.False, "container matching is case-sensitive");
+        }
     }
 
     [Test]
-    public void ContainingTypeMatches_NullActual_IsFalse()
+    public void ContainerMatches_TopLevelDeclaration_MatchesNoContainer()
     {
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches(null, "Box"), Is.False);
+        var topLevel = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("public class Box { }\n").GetRoot()
+            .DescendantNodes().OfType<ClassDeclarationSyntax>().First();
+
+        Assert.That(SyntaxTargetResolver.ContainerMatches(topLevel, "Box"), Is.False);
+    }
+
+    private static MethodDeclarationSyntax MethodNamed(string source, string name)
+    {
+        return Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(source).GetRoot()
+            .DescendantNodes().OfType<MethodDeclarationSyntax>().First(m => m.Identifier.Text == name);
     }
 
     [Test]
@@ -520,27 +533,44 @@ public class SyntaxTargetResolverTests
     }
 
     [Test]
-    public void ContainingTypeMatches_DottedContainer_MatchesByLastSegment()
+    public void ContainerMatches_DottedContainer_MatchesTheDeclaringChain()
     {
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Inner", "Outer.Inner"), Is.True);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Type", "Ns.Type"), Is.True);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Inner", "Outer<T>.Inner<U>"), Is.True);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Inner", "Outer.Inner<U>"), Is.True);
+        var run = MethodNamed("namespace Ns;\npublic class Outer<T>\n{\n    public class Inner<U>\n    {\n        public void Run() { }\n    }\n}\n", "Run");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Inner"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Outer.Inner"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Ns.Outer.Inner"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "global::Ns.Outer.Inner"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Outer<T>.Inner<U>"), Is.True);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Outer.Inner<U>"), Is.True);
+        }
     }
 
     [Test]
-    public void ContainingTypeMatches_DottedContainerWithADifferentLastSegment_IsFalse()
+    public void ContainerMatches_DottedContainerWithADifferentLastSegment_IsFalse()
     {
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Inner", "Outer.Other"), Is.False);
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Inner", "Inner."), Is.False);
+        var run = MethodNamed("namespace Ns;\npublic class Outer\n{\n    public class Inner\n    {\n        public void Run() { }\n    }\n}\n", "Run");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Outer.Other"), Is.False);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Inner."), Is.False, "an empty segment never matches");
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, ".Inner"), Is.False, "an empty segment never matches");
+        }
     }
 
     [Test]
-    public void ContainingTypeMatches_DottedContainer_DoesNotVerifyTheQualifier()
+    public void ContainerMatches_WrongQualifier_DoesNotMatch()
     {
-        // Documents the accepted looseness: the candidate only carries a bare identifier, so the
-        // qualifier "Wrong" cannot be checked and the match falls back to the last segment alone.
-        Assert.That(SyntaxTargetResolver.ContainingTypeMatches("Inner", "Wrong.Inner"), Is.True);
+        var run = MethodNamed("namespace Ns;\npublic class Outer\n{\n    public class Inner\n    {\n        public void Run() { }\n    }\n}\n", "Run");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Wrong.Inner"), Is.False);
+            Assert.That(SyntaxTargetResolver.ContainerMatches(run, "Other.Outer.Inner"), Is.False);
+        }
     }
 
     [Test]

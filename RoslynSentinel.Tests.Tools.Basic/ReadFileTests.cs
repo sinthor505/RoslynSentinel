@@ -685,7 +685,7 @@ public class ReadFileTests
     }
 
     [Test]
-    public async Task ReadFile_ContainerNameCaseDiffers_ResolvesAsync()
+    public async Task ReadFile_ContainerNameCaseDiffers_IsNotFoundAsync()
     {
         UseDocumentSource(
             "public class First\n{\n    public int Value() => 1;\n}\n\n" +
@@ -693,10 +693,10 @@ public class ReadFileTests
 
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value", containerName: "second");
 
-        Assert.That(result.IsError, Is.False);
-        var view = (MemberSourceViewResult)result.SuccessData!;
-        Assert.That(view.Member.Source, Does.Contain("=> 2"));
-        Assert.That(view.Member.Source, Does.Not.Contain("=> 1"));
+        // Container matching is case-sensitive: a wrong-case container matches nothing.
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.SuccessData, Is.Null);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
     [Test]

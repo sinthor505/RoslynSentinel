@@ -17,7 +17,7 @@ public enum ExpectedOutcome
 // 0 NotFound, 1 Resolved, 2+ Ambiguous). SingleExpected overrides Expected for RequireSingle where the
 // partial-type collapse makes it differ. For snippet cases Targets is the candidate set; only a Resolved
 // outcome compares the picked line against it. Interface-member-against-implementation cases are not here
-// yet (plan Step 16); wrong-container cases are not here yet (plan Step 8).
+// yet (plan Step 16).
 public static class AmbiguityCorpus
 {
     private static readonly Dictionary<string, TestProjectSpec[]> SourcesById = new(StringComparer.Ordinal);
@@ -192,6 +192,7 @@ public class Helper { }
             [At("App/Main.cs", AlphaBeta, "public void Run()", 1), At("App/Main.cs", AlphaBeta, "public void Run()", 2)]);
         Add("same_name_unrelated_types_with_container", "Run", ExpectedOutcome.Resolved, OneFile(AlphaBeta),
             [At("App/Main.cs", AlphaBeta, "public void Run()", 2)], container: "Beta");
+        Add("wrong_case_container", "Run", ExpectedOutcome.NotFound, OneFile(AlphaBeta), [], container: "beta");
         Add("same_name_snippet_matches_both", "Run", ExpectedOutcome.Ambiguous, OneFile(AlphaBeta),
             [At("App/Main.cs", AlphaBeta, "public void Run()", 1), At("App/Main.cs", AlphaBeta, "public void Run()", 2)],
             snippet: "public void Run() { }");
@@ -215,6 +216,10 @@ public class Helper { }
             [At("App/Main.cs", Nested, "public class Inner", 1), At("App/Main.cs", Nested, "public class Inner", 2)]);
         Add("nested_type_with_container", "Inner", ExpectedOutcome.Resolved, OneFile(Nested),
             [At("App/Main.cs", Nested, "public class Inner", 2)], container: "Outer2");
+
+        Add("nested_type_wrong_qualifier", "Inner", ExpectedOutcome.NotFound, OneFile(Nested), [], container: "Outer3.Inner");
+        Add("nested_type_qualified_container", "Inner", ExpectedOutcome.Resolved, OneFile(Nested),
+            [At("App/Main.cs", Nested, "public class Inner", 2)], container: "Demo.Outer2");
 
         Add("constructor_against_type_name", "Svc", ExpectedOutcome.Ambiguous, OneFile(Svc),
             [At("App/Main.cs", Svc, "public class Svc"), At("App/Main.cs", Svc, "public Svc()")]);

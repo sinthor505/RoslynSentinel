@@ -32,6 +32,17 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### SyntaxTargetResolver.ContainingTypeMatches and LastSegment (last-segment, case-insensitive container match)
+- Removed: 2026-12-08
+- Was: `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs` (`ContainingTypeMatches(string?, string)`,
+  private `LastSegment`)
+- Did: matched a container request against a bare type name by the request's last dot segment, ignoring case and
+  type-argument spelling, so `Wrong.Inner` matched a type `Inner`.
+- Why removed: the qualifier was never verified and case was ignored; replaced by `ContainerMatches` and
+  `IsNamedContainer`, which compare the request with the tail of the declaration's namespace and type chain, ordinally.
+- Bring back if: a lookup must accept a bare type name with no namespace or outer-type check.
+- Last commit containing it: bbd799cd
+
 ### PagingHints.RecordsPaths (the sequence pager's hint path rule)
 - Removed: 2026-12-08
 - Was: `RoslynSentinel.Common/PagingHints.cs` (`RecordsPaths`, `Order`), `RoslynSentinel.Common/SequencePager.cs`

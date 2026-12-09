@@ -1,7 +1,4 @@
-// A SetUpFixture in a namespace covers that namespace and its children, so every test namespace
-// in this project (RoslynSentinel.Tests.Resolution.*) is covered.
-namespace RoslynSentinel.Tests.Resolution;
-
+// Global namespace on purpose - a SetUpFixture in a namespace only covers that namespace.
 [SetUpFixture]
 public sealed class LeakDetectorSetUp : RoslynSentinel.Tests.WorkingDirectoryLeakDetector
 {

@@ -118,52 +118,6 @@ public static class SyntaxTargetResolver
     }
 
     /// <summary>
-    /// Returns the text after the last '.' that is outside angle brackets, so <c>Outer&lt;T&gt;.Inner&lt;U&gt;</c>
-    /// yields <c>Inner&lt;U&gt;</c>. Returns the whole trimmed name when there is no such dot, and an empty
-    /// string for a trailing dot.
-    /// </summary>
-    private static string LastSegment(string name)
-    {
-        var trimmed = name.Trim();
-        var depth = 0;
-        for (var i = trimmed.Length - 1; i >= 0; i--)
-        {
-            switch (trimmed[i])
-            {
-                case '>':
-                    depth++;
-                    break;
-                case '<':
-                    depth--;
-                    break;
-                case '.' when depth == 0:
-                    return trimmed[(i + 1)..];
-            }
-        }
-
-        return trimmed;
-    }
-
-    /// <summary>
-    /// Strict container match: true when <paramref name="actualTypeName"/> equals the last segment of
-    /// <paramref name="requestedContainer"/>, ignoring case and type-argument spelling.
-    /// </summary>
-    /// <remarks>
-    /// A dotted request is compared by its last segment only, so <c>Outer.Inner</c> matches a type named
-    /// <c>Inner</c>; the qualifier is not verified. A top-level declaration (null actual name) matches no container.
-    /// </remarks>
-    public static bool ContainingTypeMatches(string? actualTypeName, string requestedContainer)
-    {
-        var requested = LastSegment(requestedContainer);
-        if (actualTypeName is null || requested.Length == 0)
-        {
-            return false;
-        }
-
-        return NormalizeTypeName(actualTypeName).Equals(NormalizeTypeName(requested), StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
     /// Narrows candidates to those whose containing type matches <paramref name="containerName"/> strictly.
     /// A null or whitespace container returns the input unchanged.
     /// </summary>
@@ -176,31 +130,218 @@ public static class SyntaxTargetResolver
 
         // Deliberate deviation from FilterByContainingType: this never falls back to the unfiltered
         // candidates. A container the caller named must match, or the result is empty.
-        return candidates.Where(c => c.Kind == CandidateKind.LocalFunction ? CandidateMatchesContainer(c, containerName) : ContainingTypeMatches(c.ContainingTypeName, containerName)).ToList();
+        return candidates.Where(c => CandidateMatchesContainer(c, containerName)).ToList();
     }
 
-    /// <summary>Skeleton: implemented in Step 8.</summary>
+    /// <summary>
+    /// True when <paramref name="requestedContainer"/> names <paramref name="type"/> itself: the request must equal the
+    /// tail of the type's own chain (namespace segments, enclosing type names, then the type's name), ordinal and
+    /// arity-insensitive. <see cref="ContainerMatches(SyntaxNode, string)"/> tests the chain that declares a member instead.
+    /// </summary>
     public static bool IsNamedContainer(BaseTypeDeclarationSyntax type, string requestedContainer)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 8)
+        var request = ParseContainerRequest(requestedContainer);
+        return request is not null && TailMatches(request, DeclarationChain(type, includeSelf: true));
     }
 
-    /// <summary>Skeleton: implemented in Step 8.</summary>
+    /// <summary>
+    /// Exact container match for a declaration. The request is split on dots outside angle brackets, a leading
+    /// <c>global::</c> is dropped, each segment goes through <see cref="NormalizeTypeName"/>, and segments compare
+    /// ordinally (case-sensitive); an empty segment never matches. The request must equal the tail of the declaration's
+    /// chain: namespace segments, then enclosing type names (outermost first). A local function also matches the chain
+    /// plus its enclosing member's name. The declaration's own name is not part of the chain, so a type target accepts
+    /// its namespace or outer type.
+    /// </summary>
     public static bool ContainerMatches(SyntaxNode declaration, string requestedContainer)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 8)
+        var request = ParseContainerRequest(requestedContainer);
+        if (request is null)
+        {
+            return false;
+        }
+
+        var chain = DeclarationChain(declaration, includeSelf: false);
+        if (TailMatches(request, chain))
+        {
+            return true;
+        }
+
+        if (declaration is not LocalFunctionStatementSyntax)
+        {
+            return false;
+        }
+
+        var enclosingMember = declaration.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+        var enclosingName = enclosingMember is null ? null : GetMemberName(enclosingMember);
+        if (enclosingName is null)
+        {
+            return false;
+        }
+
+        chain.Add(enclosingName);
+        return TailMatches(request, chain);
     }
 
-    /// <summary>Skeleton: implemented in Step 8.</summary>
+    /// <summary>
+    /// Splits a container request into normalized segments, or returns null when it is blank or holds an empty segment.
+    /// </summary>
+    private static List<string>? ParseContainerRequest(string requestedContainer)
+    {
+        var trimmed = requestedContainer.Trim();
+        if (trimmed.StartsWith("global::", StringComparison.Ordinal))
+        {
+            trimmed = trimmed["global::".Length..];
+        }
+
+        var segments = new List<string>();
+        var depth = 0;
+        var start = 0;
+        for (var i = 0; i <= trimmed.Length; i++)
+        {
+            var atEnd = i == trimmed.Length;
+            if (!atEnd)
+            {
+                switch (trimmed[i])
+                {
+                    case '<':
+                        depth++;
+                        break;
+                    case '>':
+                        depth--;
+                        break;
+                }
+            }
+
+            if (atEnd || (trimmed[i] == '.' && depth == 0))
+            {
+                var segment = NormalizeTypeName(trimmed[start..i]);
+                if (segment.Length == 0)
+                {
+                    return null;
+                }
+
+                segments.Add(segment);
+                start = i + 1;
+            }
+        }
+
+        return segments;
+    }
+
+    /// <summary>True when the request segments equal the last segments of the chain, ordinally.</summary>
+    private static bool TailMatches(List<string> request, List<string> chain)
+    {
+        if (request.Count == 0 || request.Count > chain.Count)
+        {
+            return false;
+        }
+
+        var offset = chain.Count - request.Count;
+        for (var i = 0; i < request.Count; i++)
+        {
+            if (!string.Equals(request[i], NormalizeTypeName(chain[offset + i]), StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Namespace segments then enclosing type names (outermost first) of a declaration; with
+    /// <paramref name="includeSelf"/> a type declaration's own name ends the chain.
+    /// </summary>
+    private static List<string> DeclarationChain(SyntaxNode node, bool includeSelf)
+    {
+        var chain = new List<string>();
+        foreach (var ancestor in includeSelf ? node.AncestorsAndSelf() : node.Ancestors())
+        {
+            switch (ancestor)
+            {
+                case BaseTypeDeclarationSyntax type:
+                    chain.Add(type.Identifier.Text);
+                    break;
+                case BaseNamespaceDeclarationSyntax ns:
+                    chain.AddRange(ns.Name.ToString().Trim().Split('.').Reverse());
+                    break;
+            }
+        }
+
+        chain.Reverse();
+        return chain;
+    }
+
+    /// <summary>
+    /// Symbol counterpart of <see cref="ContainerMatches(SyntaxNode, string)"/>: the same rule over the chain built from
+    /// <c>ContainingNamespace</c> and <c>ContainingType</c> (a local function adds its enclosing member's name).
+    /// </summary>
     public static bool ContainerMatches(ISymbol symbol, string requestedContainer)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 8)
+        var request = ParseContainerRequest(requestedContainer);
+        if (request is null)
+        {
+            return false;
+        }
+
+        var chain = new List<string>();
+        string? enclosingMemberName = null;
+        var isLocalFunction = symbol is IMethodSymbol { MethodKind: MethodKind.LocalFunction };
+        for (var container = symbol.ContainingSymbol; container is not null; container = container.ContainingSymbol)
+        {
+            switch (container)
+            {
+                case INamedTypeSymbol type:
+                    chain.Add(type.Name);
+                    break;
+                case INamespaceSymbol { IsGlobalNamespace: false } ns:
+                    chain.Add(ns.Name);
+                    break;
+                case IMethodSymbol { MethodKind: not MethodKind.LocalFunction } method when isLocalFunction && enclosingMemberName is null:
+                    enclosingMemberName = method.MethodKind is MethodKind.Constructor or MethodKind.StaticConstructor
+                        ? method.ContainingType.Name
+                        : method.AssociatedSymbol?.Name ?? method.Name;
+                    break;
+            }
+        }
+
+        chain.Reverse();
+        if (TailMatches(request, chain))
+        {
+            return true;
+        }
+
+        if (enclosingMemberName is null)
+        {
+            return false;
+        }
+
+        chain.Add(enclosingMemberName);
+        return TailMatches(request, chain);
     }
 
-    /// <summary>Skeleton: implemented in Step 8.</summary>
+    /// <summary>
+    /// Narrows one candidate set (members and types together) to a named container. A blank container returns the input.
+    /// Otherwise <c>strict</c> is the candidates that pass <see cref="ContainerMatches(SyntaxNode, string)"/> and
+    /// <c>named</c> the type declarations that pass <see cref="IsNamedContainer"/>. With <paramref name="preferType"/> the
+    /// result is strict plus named (each node once); without it, strict, or named when strict is empty.
+    /// </summary>
     public static List<SyntaxNodeCandidate> FilterByContainerKeepingNamedType(List<SyntaxNodeCandidate> candidates, string? containerName, bool preferType)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 8)
+        if (string.IsNullOrWhiteSpace(containerName))
+        {
+            return candidates;
+        }
+
+        var strict = candidates.Where(c => ContainerMatches(c.Node, containerName)).ToList();
+        var named = candidates.Where(c => c.Node is BaseTypeDeclarationSyntax type && IsNamedContainer(type, containerName)).ToList();
+        if (!preferType)
+        {
+            return strict.Count > 0 ? strict : named;
+        }
+
+        var strictNodes = strict.Select(c => c.Node).ToHashSet();
+        return strict.Concat(named.Where(c => !strictNodes.Contains(c.Node))).ToList();
     }
 
     /// <summary>Skeleton: implemented in Step 10.</summary>
@@ -222,25 +363,7 @@ public static class SyntaxTargetResolver
     /// </summary>
     public static bool CandidateMatchesContainer(SyntaxNodeCandidate candidate, string containerName)
     {
-        if (candidate.Kind != CandidateKind.LocalFunction)
-        {
-            return ContainingTypeMatches(candidate.ContainingTypeName, containerName);
-        }
-
-        if (ContainingTypeMatches(candidate.ContainingTypeName, containerName))
-        {
-            return true;
-        }
-
-        var lastDot = containerName.LastIndexOf('.');
-        var lastSegment = lastDot < 0 ? containerName : containerName.Substring(lastDot + 1);
-        if (candidate.EnclosingMemberName is null || !lastSegment.Equals(candidate.EnclosingMemberName, StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var prefix = lastDot < 0 ? null : containerName.Substring(0, lastDot);
-        return prefix is null || ContainingTypeMatches(candidate.ContainingTypeName, prefix);
+        return ContainerMatches(candidate.Node, containerName);
     }
 
     /// <summary>

@@ -353,7 +353,7 @@ public class WorkspaceReadNavigationService
             var hasContainer = !string.IsNullOrWhiteSpace(containerName);
             var declared = root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>().ToList();
             var inScope = hasContainer
-                ? declared.Where(m => SyntaxTargetResolver.ContainingTypeMatches(GetNearestTypeName(m), containerName!)).ToList()
+                ? declared.Where(m => SyntaxTargetResolver.ContainerMatches(m, containerName!)).ToList()
                 : declared;
             var matches = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.Ordinal)).ToList();
             if (matches.Count == 0)
