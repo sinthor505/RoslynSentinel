@@ -56,7 +56,7 @@ public class CoreRefactoringService
     /// intermediate staging step). Rolls back any already-written files if a multi-file change
     /// partially fails, so a change never lands half-applied.
     /// </summary>
-    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, Action? recordEffects = null) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths), recordEffects: recordEffects);
+    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, Action? recordEffects = null, bool createsFiles = false) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths), recordEffects: recordEffects, createsFiles: createsFiles);
 
     // Edit effect emitter for MoveMember (see EditEffect). Returns the hook ValidateAndApplyHelper runs just before the write chokepoint, so the
     // effects are recorded only for a real apply and committed only if the write stands. Facts are gathered before the write, while the committed
@@ -418,7 +418,7 @@ public class CoreRefactoringService
                 IsError = false,
                 SuccessData = "No secondary types found to move."
             };
-        var apply = await ValidateAndApplyAsync(changes, description, "MoveAllTypesToFiles", dryRun, returnDiff, cancellationToken: cancellationToken);
+        var apply = await ValidateAndApplyAsync(changes, description, "MoveAllTypesToFiles", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
         if (apply.Error is not null)
             return new SentinelCallToolResult<object>
             {
@@ -662,7 +662,7 @@ public class CoreRefactoringService
             var recordMoved = !dryRun && oldMember == MoveMemberOldMember.remove && ToolCallContext.Current is not null
                 ? await RecordMovedEffectAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, result.Changes, cancellationToken)
                 : null;
-            var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved);
+            var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved, createsFiles: true);
             if (apply.Error is not null)
             {
                 // A collateral-change or EOL-change refusal is the real cause on its own (a step after the engine's edits
@@ -773,7 +773,7 @@ public class CoreRefactoringService
             var extraction = await _extractionEngine.ExtractAsync(resolvedFilePath, className, methodNames, targetClassName, errorPolicy, cancellationToken, stripAttributes);
             var changes = extraction.Changes;
             var note = $"Extracted [{string.Join(", ", methodNames)}] from '{className}' into '{targetClassName}', leaving forwarders in '{className}'.";
-            var apply = await ValidateAndApplyAsync(changes, note, ExtractClassWithForwardersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
+            var apply = await ValidateAndApplyAsync(changes, note, ExtractClassWithForwardersToolName, dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
             if (apply.Error is not null)
             {
                 return new SentinelCallToolResult<ExtractClassWithForwardersResult>()

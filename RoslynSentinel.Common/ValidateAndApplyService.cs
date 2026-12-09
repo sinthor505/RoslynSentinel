@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;
 
@@ -58,7 +59,11 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         // solution is still that same instance, this helper skips its own whole-set compile; otherwise (the workspace moved on) it compiles as usual. Everything
         // else still runs: pre-images, expectedEdits tripwire, dry run, MarkGatePassed (so the chokepoint re-validates after a foreign write), and the chokepoint's own
         // drift, stale-read, EOL and ledger checks. For MoveFile(copyAndObsolete), whose migration ends with a clean compile of the exact set. Null (default) = always compile.
-        Solution? preValidatedAgainst = null)
+        Solution? preValidatedAgainst = null,
+        // True for a caller whose change set legitimately creates files (MoveFile, MoveType, ExtractClass, GenerateMapping, ...). False (default) refuses a created file (null pre-image) whose
+        // bare name equals a loaded document's, which is what a tool that meant to edit an existing file produces when its path did not resolve. Change sets that delete or remove a path
+        // (renames and moves) are not checked. Last in the list so no positional call shifts.
+        bool createsFiles = false)
     {
         // The pre-images feed the per-file changed-line counts and the collateral-change tripwire below.
         // EOL conversion is done by the chokepoint (PersistentWorkspaceManager.ApplyProposedChangesAsync).
@@ -74,6 +79,23 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
             logger.LogError(ex, "ValidateAndApply pre-image read failed for {OperationName}", operationName);
             var error = ToolErrorDetail.ToResultError(ex, $"{operationName} pre-image read");
             return new ApplyOutcome(null, error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] }, dryRun);
+        }
+
+        if (!createsFiles && removePaths is not { Count: > 0 } && deletePaths is not { Count: > 0 })
+        {
+            var newFilePaths = changes.Keys.Select(k => (string)k).Where(k => beforeTexts.GetValueOrDefault(k) is null).ToList();
+            if (newFilePaths.Count > 0)
+            {
+                var sameNamed = await FindSameNamedExistingDocumentAsync(workspaceManager, newFilePaths, cancellationToken);
+                if (sameNamed is { } hit)
+                {
+                    logger.LogWarning("{OperationName} refused: new file '{NewPath}' has the file name of the loaded document '{ExistingPath}'", operationName, hit.NewPath, hit.ExistingPath);
+                    var refusal = new ToolNotFoundException(
+                        $"{operationName}: the change set creates '{hit.NewPath}', but the loaded document '{hit.ExistingPath}' has the same file name. Options: edit the existing file by passing its path '{hit.ExistingPath}', or create the new file with {ToolCallHint.Call("CreateFile", ("filePath", hit.NewPath))}.",
+                        MissingTargetKinds.Document, hit.ExistingPath);
+                    return new ApplyOutcome(null, ToolErrorDetail.ToResultError(refusal, $"{operationName} new-file check"), dryRun);
+                }
+            }
         }
 
         // Write-path tripwire for post-edit reformatting, run before the compile gate so a dry run
@@ -326,5 +348,23 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
             logger.LogWarning(ex, "{OperationName}: near-miss correction failed, reporting the original rejection", operationName);
             return null;
         }
+    }
+
+    // The first created path whose bare name equals a loaded document's (a different path), with that document's path; null when none does.
+    private static async Task<(string NewPath, string ExistingPath)?> FindSameNamedExistingDocumentAsync(IWorkspaceManager workspaceManager, IReadOnlyList<string> newFilePaths, CancellationToken cancellationToken)
+    {
+        var committed = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var loaded = committed.Projects.SelectMany(p => p.Documents).Select(d => d.FilePath).Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var newPath in newFilePaths)
+        {
+            var name = Path.GetFileName(newPath);
+            var existing = loaded.FirstOrDefault(p => string.Equals(Path.GetFileName(p), name, StringComparison.OrdinalIgnoreCase) && !string.Equals(p, newPath, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                return (newPath, existing);
+            }
+        }
+
+        return null;
     }
 }

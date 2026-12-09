@@ -892,7 +892,8 @@ public class WholeFileWriteService
             describeValidationFailure: MoveValidationFailureDescriber(changes),
             describeEditImpact: MoveEditImpactDescriber(plan, changes),
             recordEffects: RecordMoveEffects(plan),
-            preValidatedAgainst: preValidatedAgainst);
+            preValidatedAgainst: preValidatedAgainst,
+            createsFiles: true);
 
     // True while the committed solution is still the instance the gate worked from.
     private async Task<bool> CommittedIsAsync(Solution committed, CancellationToken cancellationToken) =>
