@@ -117,4 +117,13 @@ public class MissingParameterListResolverTests
         Assert.That(unique!.Name, Is.EqualTo("Echo"));
         Assert.That(overloadIds, Is.Empty);
     }
+
+    [Test]
+    public async Task FindAsync_GenericMethodWrongArity_ReturnsNothing()
+    {
+        var (unique, overloadIds) = await CommonResolver.FindAsync(BuildSolution(), ProjectName, "M:Fixture.Gadget.Echo``2");
+
+        Assert.That(unique, Is.Null);
+        Assert.That(overloadIds, Is.Empty);
+    }
 }

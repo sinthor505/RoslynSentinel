@@ -12,7 +12,11 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 namespace RoslynSentinel.Engines.Basic;
 public record AttributeUsageSite(string AttributeName, string[] Attributes, string SymbolId, string TargetKind, string TargetName, string ContainingType, string ContainingNamespace, string ProjectName, FilePathWrapper FilePath, int Line);
 public record TodoCommentFinding(FilePathWrapper FilePath, int Line, string Kind, string Text);
-public record RenameImpactPreview(string SymbolName, int TotalReferences, int FilesAffected, bool HasTestReferences, List<string> AffectedFiles);
+public record RenameImpactPreview(string SymbolName, int TotalReferences, int FilesAffected, bool HasTestReferences, List<string> AffectedFiles,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}
 public record ThrowSiteInfo(FilePathWrapper FilePath, int Line, int Column, string ExceptionType, string ContainingMethod, bool IsInCatch, string? MessageLiteral);
 public record ObjectCreationSite(FilePathWrapper FilePath, int Line, int Column, string TypeName, string ContainingMethod, int ArgumentCount);
 public record ApiSurfaceEntry(string TypeName, string MemberName, string Signature, string Kind, bool IsVirtual, bool IsAbstract, bool IsSealed, string? XmlDocSummary);
@@ -531,6 +535,7 @@ public class DiscoveryEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         ISymbol symbol;
         string resolvedSymbolName;
+        List<OtherDataItem>? otherData = null;
         if (!string.IsNullOrWhiteSpace(docCommentId))
         {
             // Preferred path: the caller already has an unambiguous handle from LocateSymbol
@@ -553,6 +558,10 @@ public class DiscoveryEngine
 
             symbol = resolution.Symbol!;
             resolvedSymbolName = symbol.Name;
+            if (resolution.Note is not null)
+            {
+                otherData = [new OtherDataItem(OtherDataItem.Sources.ParameterListResolved, resolution.Note, FindingSeverity.Info)];
+            }
         }
         else
         {
@@ -578,7 +587,7 @@ public class DiscoveryEngine
         var locations = references.SelectMany(r => r.Locations).ToList();
         var affectedFiles = locations.Select(l => l.Location.SourceTree?.FilePath ?? "").Where(f => !string.IsNullOrEmpty(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         bool hasTestRefs = affectedFiles.Any(f => f.Contains(".Tests", StringComparison.OrdinalIgnoreCase) || f.Contains("Test.", StringComparison.OrdinalIgnoreCase) || f.Contains("Tests.", StringComparison.OrdinalIgnoreCase));
-        return new RenameImpactPreview(resolvedSymbolName, locations.Count, affectedFiles.Count, hasTestRefs, affectedFiles);
+        return new RenameImpactPreview(resolvedSymbolName, locations.Count, affectedFiles.Count, hasTestRefs, affectedFiles, otherData);
     }
 
     /// <summary>

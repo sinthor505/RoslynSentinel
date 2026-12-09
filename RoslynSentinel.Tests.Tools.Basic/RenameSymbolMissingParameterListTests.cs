@@ -118,6 +118,16 @@ public class RenameSymbolMissingParameterListTests
     }
 
     [Test]
+    public async Task RenameSymbol_MethodIdWithoutParameterList_WrongGenericArity_IsNotFoundAsync()
+    {
+        // Calc.CalcDisc is not generic, so an id naming it with arity 2 does not name it.
+        var result = await RenameAsync("M:T.Calc.CalcDisc``2", "Whatever");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+    }
+
+    [Test]
     public async Task RenameSymbol_ChangeIdPassedAsDocCommentId_SaysItIsNotAnIdInsteadOfRenamedAsync()
     {
         // Batch H4 R4 T6.1: the changeId from an undo hint was passed as the symbol id.

@@ -55,7 +55,11 @@ public static class MissingParameterListResolver
         // A generic method's id carries "``n" after the name; match on the name without it.
         var name = qualified[(lastDot + 1)..];
         var bareName = name.Split('`')[0];
-        var methods = type.GetMembers(bareName).OfType<IMethodSymbol>().Where(m => m.MethodKind == MethodKind.Ordinary).ToList();
+        // A "``n" suffix states the arity: a method of another arity is not the one named (no suffix: arity is not checked).
+        var arityText = name.Contains("``", StringComparison.Ordinal) ? name[(name.IndexOf("``", StringComparison.Ordinal) + 2)..] : null;
+        var hasArity = int.TryParse(arityText, out var arity);
+        var methods = type.GetMembers(bareName).OfType<IMethodSymbol>()
+            .Where(m => m.MethodKind == MethodKind.Ordinary && (!hasArity || m.Arity == arity)).ToList();
         if (methods.Count == 1)
         {
             return (methods[0], none);

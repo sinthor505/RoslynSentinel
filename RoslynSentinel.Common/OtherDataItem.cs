@@ -38,6 +38,7 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
         public const string SubAgent = nameof(SubAgent);
         public const string ComprehensiveHealth = nameof(ComprehensiveHealth);
         public const string FileResolved = nameof(FileResolved);
+        public const string ParameterListResolved = nameof(ParameterListResolved);
     }
 }
 

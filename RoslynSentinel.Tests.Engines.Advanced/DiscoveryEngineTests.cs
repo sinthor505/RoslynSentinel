@@ -541,4 +541,30 @@ public class MyService
             Throws.InstanceOf<ToolInvalidArgumentException>()
                 .With.Message.Contains("projectName"));
     }
+
+    [Test]
+    [Category("RenameImpactPreview")]
+    public async Task PreviewRenameImpact_MethodIdWithoutParameterList_ReportsNote()
+    {
+        SetMultipleFiles(
+            ("Helper.cs", "public class MyHelper\n{\n    public void Execute(int count) { }\n}"),
+            ("Consumer.cs", "public class Consumer\n{\n    public void Run()\n    {\n        new MyHelper().Execute(1);\n    }\n}"));
+
+        var locations = await _symbolNavigationEngine.LocateSymbolAsync("Execute", "method");
+        Assert.That(locations, Has.Count.EqualTo(1));
+
+        var preview = await _discoveryEngine.PreviewRenameImpactAsync(
+            docCommentId: "M:MyHelper.Execute",
+            projectName: locations[0].ProjectName);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(preview.SymbolName, Is.EqualTo("Execute"));
+            Assert.That(preview.TotalReferences, Is.GreaterThanOrEqualTo(1), "the sole method resolved, so its call site is counted");
+            Assert.That(preview.OtherData, Is.Not.Null);
+            Assert.That(preview.OtherData!.Select(i => i.Source), Does.Contain(OtherDataItem.Sources.ParameterListResolved));
+            Assert.That(preview.OtherData!.Single(i => i.Source == OtherDataItem.Sources.ParameterListResolved).Message,
+                Is.Not.Empty);
+        }
+    }
 }
