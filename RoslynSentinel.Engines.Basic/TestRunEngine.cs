@@ -239,7 +239,8 @@ public class TestRunEngine
         }
         catch (BuildGateBusyException busy)
         {
-            throw new TestRunNotRunException(busy.Message);
+            // TODO: gate-busy still re-wrapped by hand; consider an own BuildGateBusy error code and a typed operation enum (INBOX 2026-12-09 09:10)
+            throw new TestRunNotRunException(busy.Message, [GateBusyDetail.From(busy)]);
         }
 
         var projectResults = new List<(TestRunResult Result, string ProjectName)>();

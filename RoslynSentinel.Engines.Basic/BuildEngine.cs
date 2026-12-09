@@ -299,7 +299,8 @@ public class BuildEngine
         }
         catch (BuildGateBusyException busy)
         {
-            throw new BuildNotRunException(busy.Message);
+            // TODO: gate-busy still re-wrapped by hand; consider an own BuildGateBusy error code and a typed operation enum (INBOX 2026-12-09 09:10)
+            throw new BuildNotRunException(busy.Message, [GateBusyDetail.From(busy)]);
         }
 
         // Held until the method returns (every path below, including cancellation and the timeout kill).
