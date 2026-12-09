@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 3574
+# Total: 3566
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -17,10 +17,10 @@ AdvancedStructuralFormatCharacterizationTests.cs | 25
 AdvancedToolsTests.cs | 8
 AgentIdentityFilterTests.cs | 1
 AmbiguousNameTargetCoreToolTests.cs | 6
-AmbiguousNameTargetStep9AdvancedTests.cs | 12
-AmbiguousNameTargetStep9Tests.cs | 12
+AmbiguousNameTargetStep9AdvancedTests.cs | 10
+AmbiguousNameTargetStep9Tests.cs | 10
 AmbiguousNameTargetTests.cs | 16
-AmbiguousNameTargetToolTests.cs | 11
+AmbiguousNameTargetToolTests.cs | 10
 ApiGenerationEngineTests.cs | 1
 AppliedChangeSummaryFromTests.cs | 5
 AppliedChangeSummaryTests.cs | 16
@@ -49,10 +49,10 @@ BatteryTwelveTests.cs | 2
 BatteryTwentyEightTests.cs | 2
 BatteryTwentyFiveTests.cs | 2
 BatteryTwentySixTests.cs | 7
-BatteryTwentyTests.cs | 21
+BatteryTwentyTests.cs | 20
 BatteryTwentyThreeTests.cs | 18
 BatteryTwentyTwoTests.cs | 8
-BugFixTests.cs | 97
+BugFixTests.cs | 95
 BugHuntTests.cs | 1
 BuildDiagnosticsAttributionFindingsTests.cs | 2
 BuildEngineParseTests.cs | 3
