@@ -1,6 +1,6 @@
 # Plan: writing tools refuse wrong or ambiguous targets (resolver plan 2 of 3)
 
-**Status:** IN PROGRESS 2026-12-09. Steps 1-13 done (9a69da25, 3af7ff4c, 0b8b071d, 66069b25, 50988f35, 1dff0bfb, 36152ae5, ebab5eed, aa1373e3, 7312aad5, 618ade62, 581e685b, caf13d91; fixes 45befcf0, e3dcf7e6, 074bae94, f41190a3, a67cff59, ce0520bd). Owner confirmed all 12 overnight
+**Status:** IN PROGRESS 2026-12-09. Steps 1-16 done (9a69da25, 3af7ff4c, 0b8b071d, 66069b25, 50988f35, 1dff0bfb, 36152ae5, ebab5eed, aa1373e3, 7312aad5, 618ade62, 581e685b, caf13d91, 9fbca839, 60da5d01, 49cee039; fixes 45befcf0, e3dcf7e6, 074bae94, f41190a3, a67cff59, ce0520bd, 8ece04d7). Steps 17-18 left. Owner confirmed all 12 overnight
 ASSUMED choices (Q3, Q4, Q6, Q8, Q15, Q18, Q20-Q25), Batched mode, owner away. Staleness review at `8fb955c9`: nothing stale, no overlap.
 The independent readiness review is clean (3 rounds, `3275c28`).
 
@@ -632,6 +632,11 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Defaults: a method with several success returns merges the finding at each; a missed return is caught by the tests
   above. Unspecified behaviour is a RESCOPE.
 - Effort: M
+- Done: 9fbca839, fix 8ece04d7 (the merge helper moved from `Engines.Core` into `RefactoringStructuralService` because the
+  `SentinelCallToolResultReferences` ratchet counted the envelope reference; 3 shrunk baseline lines lowered). As built: the finding
+  is merged at the `Member` dispatch rather than at each `AppliedChangeSummary.From`; a batch with several bare names merges one
+  finding per distinct file; test names carry an `Async` suffix. Known gaps (INBOX 2d4b8515): view returns carry no `FileResolved`
+  finding; `MoveMember` with the same bare name as source and target adds the finding twice.
 
 ### Step 15 - D13 sweep: the other refactoring services
 - Files: `SB/Refactoring/RefactoringExtractionDocsService.cs` (`:80` UsingDirective, `:175`, `:245`, `:285`),
@@ -653,6 +658,9 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   `MsToolAugmentEngine.cs:630,787`, `AsyncifyTools` and `LogicOptimizationEngine` are not swept (Q1, D32); Step 18
   marks them.
 - Effort: M
+- Done: 49cee039. Trace result: wire-keyed and swept: `ChangeSignature`, `MoveMember` and the 8 listed service entries; not wire-keyed
+  (left alone): `RenameSymbol` (no file path), `ChangeNamespace`, `ExtractClassWithForwarders`, `RetargetForwarderCallers` (all keyed by
+  document path). `ServiceBareNameTests` has 5 tests.
 
 ### Step 16 - D13 sweep: AdvancedRefactoringTools and WriteFile
 - Files: `TA/AdvancedRefactoringTools.cs` (13 entries `:85,130,131,166,252,306,412,417,545,654,790,1092,1100`; a
@@ -675,6 +683,9 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Done when: `Build` 0 errors; the named tests and `WriteFile*` tests pass.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 60da5d01. As built: 12 advanced entries plus `WriteFile(ReplaceFile)` resolve; `Create`, the `InlineClass` target and `MoveType`
+  `targetFolder` stay path-only; the `WriteFile` test uses a real temp directory under the scratch root with `FakeWorkspaceManager`.
+  The `SyncInterface` verify return does not merge the finding.
 
 ### Step 17 - Guard: a refactoring write may not create a file named like an existing one (cut-able)
 - Files: `Common/ValidateAndApplyService.cs` (`ValidateAndApplyAsync` `:22`; the existing write chokepoint, so the
