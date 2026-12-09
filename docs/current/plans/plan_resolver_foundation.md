@@ -1,6 +1,6 @@
 # Plan: resolver foundation - shared home, test corpus, exact containers, no silent preference
 
-**Status:** APPROVED 2026-12-08. Starts after the result envelope plan is IMPLEMENTED (D23).
+**Status:** APPROVED 2026-12-08. The result envelope plan is IMPLEMENTED (D23 satisfied); run starts at baseline `1c083d5f`.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
 
@@ -13,6 +13,9 @@ Lookups act on targets the caller did not name. See the
 
 - 2026-12-08, Readiness (plan-design): independent review clean at `ad025794718f9596c6d78d7f4c36620533800d77`;
   owner approved the plan the same day.
+- 2026-12-08, implement-plan: staleness review clean at `1c083d5f` (envelope plan closed; the two commits after
+  `410df6c8` are docs and a script only, so HEAD is the test baseline). Owner present; mode Batched, with
+  implementer-senior used wherever it is faster than splitting to Haiku tiers.
 
 The parent's Decision log (D1-D38) is binding. This plan builds D7, D8, D9, D10, D15, D22, D29, D30, D31, D32,
 D33, D37, D38, the D6 tests for SafeDelete, InlineMethod, InlineClass and Member replace/remove, and (for SafeDelete only)
