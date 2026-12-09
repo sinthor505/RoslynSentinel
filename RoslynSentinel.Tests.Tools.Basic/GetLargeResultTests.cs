@@ -4,7 +4,9 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
@@ -231,7 +233,7 @@ public class GetLargeResultTests
         var returned = (int)result.SuccessData!.GetType().GetProperty("Returned")!.GetValue(result.SuccessData)!;
         Assert.That(returned, Is.GreaterThan(0).And.LessThan(200), "The page must shrink to fit the budget for this test to exercise the shrink path.");
         Assert.That(result.HasMoreData, Is.True);
-        Assert.That(result.WarningDetails ?? string.Empty, Does.Not.Contain("Page shrunk"));
+        Assert.That(((EnvelopePageResult)result.SuccessData!).OtherData ?? [], Has.None.Matches<OtherDataItem>(i => i.Severity == FindingSeverity.Caution));
     }
 
     [Test, CancelAfter(10000)]

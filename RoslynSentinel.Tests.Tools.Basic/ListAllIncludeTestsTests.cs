@@ -1,7 +1,7 @@
 // Coverage for the includeTests parameter of WorkspaceReadNavigationService.ListAllTool.
 // With includeTests: false and no projectName, declarations of projects whose .csproj references
 // Microsoft.NET.Test.Sdk (TestProjectDetector.IsTestProject) are hidden and the StatusMessage says how
-// many were hidden. An explicit projectName naming a test project always lists it.
+// many were hidden, as a Search note in SymbolListResult.OtherData. An explicit projectName naming a test project always lists it.
 
 using System.IO;
 
@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -75,8 +76,9 @@ public class ListAllIncludeTestsTests
     private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
         ((SymbolListResult)result.SuccessData!).Symbols;
 
-    // StatusMessage is null when no exclusion note and no other status applies; treat null as empty.
-    private static string StatusOf(SentinelCallToolResult<object> result) => result.StatusMessage ?? string.Empty;
+    private static string StatusOf(SentinelCallToolResult<object> result) =>
+        string.Join(" ", ((SymbolListResult)result.SuccessData!).OtherData?
+            .Where(i => i.Source == OtherDataItem.Sources.Search).Select(i => i.Message) ?? Enumerable.Empty<string>());
 
     [Test]
     public async Task IncludeTestsFalse_SkipsTestProjectDeclarations()
@@ -87,6 +89,9 @@ public class ListAllIncludeTestsTests
         var names = EntriesOf(result).Select(e => e.Name).ToList();
         Assert.That(names, Does.Contain("Run_InAppProject"), "the non-test project must still be listed");
         Assert.That(names, Does.Not.Contain("TestMethod_InTestProject"), "the test project must be skipped when includeTests is false");
+        Assert.That(((SymbolListResult)result.SuccessData!).OtherData, Has.Some.Matches<OtherDataItem>(
+            i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Info),
+            "the hidden-test note is a Search item at Info");
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
         Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
     }
@@ -133,6 +138,9 @@ public class ListAllIncludeTestsTests
         Assert.That(result.IsError, Is.False);
         var list = (SymbolListResult)result.SuccessData!;
         Assert.That(list.Summary!.TotalCount, Is.GreaterThan(list.Symbols.Count), "two declarations exist in the included project and the cap is 1");
+        Assert.That(list.OtherData, Has.Some.Matches<OtherDataItem>(
+            i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Caution),
+            "the truncation warning is a Search item at Caution");
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
         Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
     }

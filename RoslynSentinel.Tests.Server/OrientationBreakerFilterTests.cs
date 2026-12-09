@@ -119,8 +119,9 @@ public class OrientationBreakerFilterTests
 
         Assert.That(result.IsError, Is.Not.True);
         var body = System.Text.Json.Nodes.JsonNode.Parse(string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text)))!.AsObject();
-        var findings = body["findings"] as System.Text.Json.Nodes.JsonArray;
-        Assert.That(findings == null || findings.Count == 0, Is.True, "a normal session must surface no breaker findings");
+        var notes = body["successData"]?["otherData"] as System.Text.Json.Nodes.JsonArray ?? new System.Text.Json.Nodes.JsonArray();
+        var breakerNotes = notes.Where(n => n?["source"]?.GetValue<string>() == "OrientationBreaker").ToList();
+        Assert.That(breakerNotes, Is.Empty, "a normal session must surface no breaker note");
     }
 
     [Test]
@@ -155,18 +156,21 @@ public class OrientationBreakerFilterTests
         }
 
         Assert.That(thirdResult, Is.Not.Null);
-        Assert.That(thirdResult!.IsError, Is.Not.True, "The 3rd zero-match call is a valid empty answer; the trip is reported via findings, not isError.");
+        Assert.That(thirdResult!.IsError, Is.Not.True, "The 3rd zero-match call is a valid empty answer; the trip is reported via otherData, not isError.");
 
         var text = string.Join(" ", thirdResult.Content.OfType<TextContentBlock>().Select(b => b.Text));
         using var doc = JsonDocument.Parse(text);
-        Assert.That(doc.RootElement.TryGetProperty("findings", out var findingsProp), Is.True,
-            "The triggering call's own result should carry a findings array, not just a bare error.");
-        Assert.That(findingsProp.GetArrayLength(), Is.GreaterThan(0),
-            "The 3rd call is the one that trips the breaker, so it should carry a non-empty findings array - not a 4th call.");
+        Assert.That(doc.RootElement.TryGetProperty("successData", out var successData), Is.True);
+        Assert.That(successData.TryGetProperty("otherData", out var otherProp), Is.True,
+            "The triggering call's own payload should carry an otherData array, not just a bare error.");
+        Assert.That(otherProp.GetArrayLength(), Is.GreaterThan(0),
+            "The 3rd call is the one that trips the breaker, so it should carry a non-empty otherData array - not a 4th call.");
 
-        var firstFinding = findingsProp[0];
-        Assert.That(firstFinding.GetProperty("source").GetString(), Is.EqualTo("OrientationBreaker"));
-        Assert.That(firstFinding.GetProperty("message").GetString(), Does.Contain("ListAll"));
+        var breaker = otherProp.EnumerateArray()
+            .Where(item => item.GetProperty("source").GetString() == "OrientationBreaker")
+            .ToList();
+        Assert.That(breaker, Has.Count.EqualTo(1), "exactly one OrientationBreaker note is added by the call that trips the breaker");
+        Assert.That(breaker[0].GetProperty("message").GetString(), Does.Contain("ListAll"));
     }
 
     [Test]

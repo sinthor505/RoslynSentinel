@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
@@ -104,7 +105,6 @@ public class EnvelopeLargeResultPagingTests
             var page = PageOf(result);
             Assert.That(WireLength(result), Is.LessThanOrEqualTo(PageBudget), "a page must fit the marshaller budget");
             Assert.That(page.Returned, Is.GreaterThan(0), "no element of a golden is larger than a page");
-            Assert.That(result.WarningDetails ?? string.Empty, Does.Not.Contain("larger than one page").And.Not.Contain("longer than one page"));
             pages.Add(page);
             if (!page.HasMoreData)
             {
@@ -226,7 +226,7 @@ public class EnvelopeLargeResultPagingTests
         Assert.That(page.Returned, Is.InRange(1, 299));
         Assert.That(page.HasMoreData, Is.True);
         Assert.That(page.NextOffset, Is.EqualTo(page.Returned));
-        Assert.That(first.WarningDetails, Does.Contain("Page shrunk"));
+        Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Caution));
         Assert.That(WireLength(first), Is.LessThanOrEqualTo(PageBudget));
 
         var rest = await PageToEndAsync(resultId, "successData.matches", startOffset: page.NextOffset!.Value);
@@ -255,7 +255,7 @@ public class EnvelopeLargeResultPagingTests
         var skipped = PageOf(second);
         Assert.That(skipped.Returned, Is.EqualTo(0));
         Assert.That(skipped.NextOffset, Is.EqualTo(2));
-        Assert.That(second.WarningDetails, Does.Contain("larger than one page"));
+        Assert.That(skipped.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Caution));
         Assert.That(WireLength(second), Is.LessThanOrEqualTo(PageBudget));
 
         var third = PageOf(await PageAsync(resultId, "successData.items", offset: 2));

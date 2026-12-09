@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -19,7 +20,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")]
-// Every pin is on a success StatusMessage (the exclusion note is the signal under test); there is no error for ErrorAssert.
+// Every pin is on a success OtherData note (the exclusion note is the signal under test); there is no error for ErrorAssert.
 [Category("MessageTextSubject")]
 public class SearchSolutionTextIncludeTestsTests
 {
@@ -80,6 +81,12 @@ public class SearchSolutionTextIncludeTestsTests
     private static IEnumerable<string> PathsOf(TextSearchResult payload) =>
         payload.Matches.Select(m => m.FilePath.Absolute);
 
+    // The search notes moved from the envelope StatusMessage into TextSearchResult.OtherData (Source Search, or OrientationBreaker).
+    private static List<OtherDataItem> NoteItems(SentinelCallToolResult<object> result) =>
+        ((TextSearchResult)result.SuccessData!).OtherData?.Where(i => i.Source is OtherDataItem.Sources.Search or "OrientationBreaker").ToList() ?? [];
+
+    private static string NotesText(SentinelCallToolResult<object> result) => string.Join(" ", NoteItems(result).Select(i => i.Message));
+
     [Test]
     public async Task IncludeTestsFalse_SkipsDocumentsOfTestProjects()
     {
@@ -102,7 +109,7 @@ public class SearchSolutionTextIncludeTestsTests
         var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
-        Assert.That(result.StatusMessage, Does.Not.Contain("hidden because includeTests is false"),
+        Assert.That(NotesText(result), Does.Not.Contain("hidden because includeTests is false"),
             "nothing is excluded when includeTests is true");
     }
 
@@ -123,8 +130,10 @@ public class SearchSolutionTextIncludeTestsTests
         var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern, includeTests: false);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.StatusMessage, Does.Contain("+1 more in test projects (TestsProj 1)"));
-        Assert.That(result.StatusMessage, Does.Contain("includeTests: true"));
+        Assert.That(NoteItems(result).Where(i => i.Source == OtherDataItem.Sources.Search).Select(i => i.Severity),
+            Does.Contain(FindingSeverity.Info), "the hidden-test-project note is a Search item at Info");
+        Assert.That(NotesText(result), Does.Contain("+1 more in test projects (TestsProj 1)"));
+        Assert.That(NotesText(result), Does.Contain("includeTests: true"));
     }
 
     [Test]
@@ -134,9 +143,10 @@ public class SearchSolutionTextIncludeTestsTests
 
         Assert.That(result.IsError, Is.False, "zero matches is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("hidden because includeTests is false"));
-        Assert.That(result.StatusMessage, Does.Contain("TestsProj 1"));
-        Assert.That(result.StatusMessage, Does.Contain("includeTests: true"));
+        Assert.That(NoteItems(result), Is.Not.Empty, "the zero-hit explanation is an OtherData note");
+        Assert.That(NotesText(result), Does.Contain("hidden because includeTests is false"));
+        Assert.That(NotesText(result), Does.Contain("TestsProj 1"));
+        Assert.That(NotesText(result), Does.Contain("includeTests: true"));
     }
 
     [Test]
@@ -147,9 +157,9 @@ public class SearchSolutionTextIncludeTestsTests
 
         Assert.That(result.IsError, Is.False, "the glob matched a (hidden) test document, so it is not a glob problem");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("includeTests: true"));
-        Assert.That(result.StatusMessage, Does.Contain("TestsProj 1"));
-        Assert.That(result.StatusMessage, Does.Not.Contain("glob problem"));
+        Assert.That(NotesText(result), Does.Contain("includeTests: true"));
+        Assert.That(NotesText(result), Does.Contain("TestsProj 1"));
+        Assert.That(NotesText(result), Does.Not.Contain("glob problem"));
     }
 
     [Test]
@@ -162,7 +172,7 @@ public class SearchSolutionTextIncludeTestsTests
         var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "a glob whose first segment names a test project implies includeTests");
-        Assert.That(result.StatusMessage, Does.Not.Contain("hidden because includeTests is false"));
+        Assert.That(NotesText(result), Does.Not.Contain("hidden because includeTests is false"));
     }
 
     [Test]
@@ -192,7 +202,7 @@ public class SearchSolutionTextIncludeTestsTests
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.False,
             "'**' names no project, so it must not switch includeTests on");
-        Assert.That(result.StatusMessage, Does.Contain("+1 more in test projects (TestsProj 1)"));
+        Assert.That(NotesText(result), Does.Contain("+1 more in test projects (TestsProj 1)"));
     }
 
     [Test]
@@ -210,7 +220,7 @@ public class SearchSolutionTextIncludeTestsTests
             "a wildcard that also matches the non-test project names no test project");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(1), "the summary must not count the hidden test hit");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.ByFile.Select(f => f.FilePath), Has.None.Contains("UnitTest1.cs"));
-        Assert.That(result.StatusMessage, Does.Contain("+1 more in test projects (TestsProj 1)"));
+        Assert.That(NotesText(result), Does.Contain("+1 more in test projects (TestsProj 1)"));
     }
 
     [Test]
@@ -223,7 +233,7 @@ public class SearchSolutionTextIncludeTestsTests
         var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "a wildcard that selects only test projects is an explicit request for them");
-        Assert.That(result.StatusMessage, Does.Not.Contain("hidden because includeTests is false"));
+        Assert.That(NotesText(result), Does.Not.Contain("hidden because includeTests is false"));
     }
 
     [Test]
@@ -259,9 +269,11 @@ public class SearchSolutionTextIncludeTestsTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("Test projects were excluded"));
-        Assert.That(result.StatusMessage, Does.Contain("includeTests"));
-        Assert.That(result.StatusMessage, Does.Contain("true"));
+        Assert.That(NoteItems(result).Select(i => i.Severity), Has.Some.EqualTo(FindingSeverity.Info),
+            "the zero-hit explanation is a Search item");
+        Assert.That(NotesText(result), Does.Contain("Test projects were excluded"));
+        Assert.That(NotesText(result), Does.Contain("includeTests"));
+        Assert.That(NotesText(result), Does.Contain("true"));
     }
 
     [Test]
@@ -272,7 +284,7 @@ public class SearchSolutionTextIncludeTestsTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Not.Contain("Test projects were excluded"),
+        Assert.That(NotesText(result), Does.Not.Contain("Test projects were excluded"),
             "the glob named the test project, so it was searched");
     }
 
@@ -308,9 +320,9 @@ public class SearchSolutionTextIncludeTestsTests
 
         Assert.That(result.IsError, Is.False, "a glob that matches nothing is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("fileGlob 'NoSuchFile.cs' matched 0 documents"));
-        Assert.That(result.StatusMessage, Does.Contain("UnitTest1.cs"), "sample paths must include test-project documents");
-        Assert.That(result.StatusMessage, Does.Contain("App.cs"));
-        Assert.That(result.StatusMessage, Does.Not.Contain("glob problem, not a search-pattern problem"));
+        Assert.That(NotesText(result), Does.Contain("fileGlob 'NoSuchFile.cs' matched 0 documents"));
+        Assert.That(NotesText(result), Does.Contain("UnitTest1.cs"), "sample paths must include test-project documents");
+        Assert.That(NotesText(result), Does.Contain("App.cs"));
+        Assert.That(NotesText(result), Does.Not.Contain("glob problem, not a search-pattern problem"));
     }
 }

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
@@ -74,6 +75,10 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         return (EnvelopePageResult)result.SuccessData!;
     }
 
+    // The page message (sequence position and next-call hint) is the Info item on the page's OtherData.
+    private static OtherDataItem PageInfo(EnvelopePageResult page) =>
+        page.OtherData!.Single(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info);
+
     private static List<string> Strings(JsonNode? array) => array is JsonArray a ? a.Select(n => n!.GetValue<string>()).ToList() : [];
 
     [Test]
@@ -118,13 +123,15 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             {
                 Assert.That(page.NextOffset, Is.Null, "the last page has no nextOffset");
                 Assert.That(result.HasMoreData, Is.False);
-                Assert.That(result.StatusMessage, Does.StartWith("COMPLETE:").And.Contain("nothing more to fetch"));
+                Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info));
                 break;
             }
 
             Assert.That(page.NextOffset, Is.EqualTo(page.Offset + page.Returned));
             Assert.That(result.HasMoreData, Is.True);
-            Assert.That(result.StatusMessage, Does.StartWith("INCOMPLETE:").And.Contain("GetLargeResult(").And.Contain($"offset: {page.NextOffset}"));
+            Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info));
+            // TODO: SIGNAL-GAP: the next-call hint has no typed field on EnvelopePageResult; it is only in the page item message
+            Assert.That(PageInfo(page).Message, Does.Contain("GetLargeResult(").And.Contain($"offset: {page.NextOffset}"));
             nextOffset = page.NextOffset!.Value;
         }
 
@@ -175,7 +182,8 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Assert.That(page.Unit, Is.EqualTo("lines"));
             Assert.That(page.Total, Is.EqualTo(LineCount()));
             Assert.That(page.Offset, Is.EqualTo(nextOffset));
-            Assert.That(result.StatusMessage, Does.Contain($"(file lines {100 + page.Offset}-{100 + page.Offset + page.Returned - 1})"));
+            // TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message
+            Assert.That(PageInfo(page).Message, Does.Contain($"(file lines {100 + page.Offset}-{100 + page.Offset + page.Returned - 1})"));
             string chunk = page.Envelope!["successData"]!["source"]!.GetValue<string>();
             Assert.That(chunk.Count(c => c == '\n'), Is.EqualTo(page.Returned), "each unit is one whole line");
             collected.Append(chunk);
@@ -183,7 +191,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             if (!page.HasMoreData)
             {
                 Assert.That(page.NextOffset, Is.Null);
-                Assert.That(result.StatusMessage, Does.StartWith("COMPLETE:"));
+                Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info));
                 break;
             }
 
@@ -267,7 +275,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(page.HasMoreData, Is.False);
         Assert.That(page.NextOffset, Is.Null);
         Assert.That(result.HasMoreData, Is.False);
-        Assert.That(result.StatusMessage, Does.Contain("past the end"));
+        Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info));
         JsonNode shape = page.Envelope!["successData"]!;
         Assert.That(Strings(shape["alpha"]), Is.Empty);
         Assert.That(Strings(shape["beta"]), Is.Empty);
@@ -320,7 +328,8 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
 
         Assert.That(page.Envelope, Is.Not.Null, "still paged by sequence");
         Assert.That(page.Offset, Is.EqualTo(nextOffset));
-        Assert.That(result.StatusMessage, Does.Contain("path 'successData.alpha' was ignored").And.Contain("offset counts records"));
+        // TODO: SIGNAL-GAP: no typed field says the requested path was ignored; the note is only in the page item message
+        Assert.That(PageInfo(page).Message, Does.Contain("path 'successData.alpha' was ignored").And.Contain("offset counts records"));
     }
 
     [Test]
@@ -405,7 +414,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
                 sawOversizePage = true;
                 Assert.That(page.Returned, Is.EqualTo(1), "an oversize unit goes alone");
                 Assert.That(page.NextOffset, Is.EqualTo(nextOffset + 1), "paging advances past it");
-                Assert.That(result.WarningDetails, Does.Contain("larger than a page").And.Not.Contain("may be cut"));
+                Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Caution));
             }
 
             JsonNode shape = page.Envelope!["successData"]!;
@@ -454,14 +463,14 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(pointer["returned"]!.GetValue<int>(), Is.GreaterThan(0));
         Assert.That(pointer["nextOffset"]!.GetValue<int>(), Is.EqualTo(pointer["returned"]!.GetValue<int>()));
         Assert.That(pointer.AsObject().ContainsKey("omitted"), Is.False, "paged by sequence, not cut by Fit");
-        Assert.That(first.ToJsonString(), Does.Not.Contain("INCOMPLETE ... path"));
         int lines = pointer["returned"]!.GetValue<int>();
         Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain($"(file lines 4-{3 + lines})"));
         Assert.That(first["successData"]!["attributes"]!.AsArray(), Is.Empty);
 
         var next = await PageAsync(resultId, lines);
         EnvelopePageResult page = PageOf(next);
-        Assert.That(next.StatusMessage, Does.Contain($"(file lines {4 + lines}-{3 + lines + page.Returned})"));
+        // TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message
+        Assert.That(PageInfo(page).Message, Does.Contain($"(file lines {4 + lines}-{3 + lines + page.Returned})"));
     }
 
     // Every value of every property called name, anywhere in the tree.

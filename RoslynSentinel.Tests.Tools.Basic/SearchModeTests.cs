@@ -609,7 +609,11 @@ public class SearchModeTests
             containingType: "NoSuchContainerType");
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(result.StatusMessage, Does.Contain("No method declaration found with container 'NoSuchContainerType'"));
+        var notes = ((RoslynSentinel.Common.Data.SymbolListResult)result.SuccessData!).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
+        Assert.That(notes, Has.Some.Matches<RoslynSentinel.Common.OtherDataItem>(
+            i => i.Source == RoslynSentinel.Common.OtherDataItem.Sources.Search && i.Severity == RoslynSentinel.Common.FindingSeverity.Info),
+            "the no-declaration explanation is a Search note at Info");
+        Assert.That(string.Join(" ", notes.Select(i => i.Message)), Does.Contain("No method declaration found with container 'NoSuchContainerType'"));
     }
 
     [Test]

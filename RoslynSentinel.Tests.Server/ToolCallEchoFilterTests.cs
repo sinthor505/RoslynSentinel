@@ -250,7 +250,7 @@ public class ToolCallEchoFilterTests
     }
 
     [Test]
-    public async Task OffloadedLargeResult_StoredPayloadHasSummary_AndStatusMessageHasNoFilePaths()
+    public async Task OffloadedLargeResult_StoredPayloadHasSummary_AndPointerHasNoFilePaths()
     {
         var (result, text) = await CallAsync("FindReferences", new Dictionary<string, object?>
         {
@@ -263,7 +263,7 @@ public class ToolCallEchoFilterTests
         var stub = JsonNode.Parse(text)!.AsObject();
         Assert.That(stub["offloaded"]!.GetValue<bool>(), Is.True, "Precondition: the response must have been offloaded.");
 
-        // The stored payload carries the per-file breakdown, since the statusMessage does not
+        // The stored payload carries the per-file breakdown, since the pointer does not
         // repeat the file paths.
         var storedFile = Directory.GetFiles(
             Path.Combine(_solutionDirectory, ".roslynsentinel", "largeresults"),
@@ -274,9 +274,8 @@ public class ToolCallEchoFilterTests
         Assert.That(byFile, Is.Not.Empty);
         Assert.That(byFile[0]!["filePath"]!.GetValue<string>(), Does.Contain("ToolCallEchoProbe.cs"));
 
-        var statusMessage = stub["statusMessage"]!.GetValue<string>();
-        Assert.That(statusMessage, Does.Match(@"^\d+ callers? across \d+ files?\.$"));
-        Assert.That(statusMessage, Does.Not.Contain("ToolCallEchoProbe.cs"));
+        // The pointer carries no file paths anywhere, its own message included.
+        Assert.That(text, Does.Not.Contain("ToolCallEchoProbe.cs"));
 
         // The pointer's own message embeds quotes around the resultId; it must not be HTML-escaped.
         Assert.That(text, Does.Not.Contain("\\u00"));

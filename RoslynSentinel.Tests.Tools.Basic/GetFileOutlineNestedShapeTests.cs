@@ -100,7 +100,7 @@ public class GetFileOutlineNestedShapeTests
         Assert.That(data.AvailableKinds, Is.Not.Null.And.Not.Empty);
         Assert.That(data.AvailableContainingTypes, Is.Not.Null.And.Not.Empty);
         Assert.That(data.Types ?? [], Is.Empty);
-        Assert.That(result.Findings!.Select(f => f.Source), Does.Contain(OutlineGrouper.FilterNoMatchCode));
+        Assert.That(data.OtherData!.Select(f => f.Source), Does.Contain(OutlineGrouper.FilterNoMatchCode));
     }
 
     [Test]

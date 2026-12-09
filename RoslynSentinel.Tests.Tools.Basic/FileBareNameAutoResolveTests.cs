@@ -59,7 +59,7 @@ public class FileBareNameAutoResolveTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Types, Is.Not.Empty);
-        Assert.That(result.Findings, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
+        Assert.That(result.SuccessData!.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class FileBareNameAutoResolveTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.Source, Does.Contain("Value"));
-        Assert.That(result.Findings, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
+        Assert.That(result.SuccessData!.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
     }
 
     [Test]

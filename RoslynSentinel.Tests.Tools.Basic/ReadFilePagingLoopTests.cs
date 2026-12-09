@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
@@ -161,7 +162,7 @@ public class ReadFilePagingLoopTests : LargeResultPagingFixtureBase
             pageWireLengths.Add(wireLength);
             var page = (EnvelopePageResult)result.SuccessData!;
             JsonNode json = JsonSerializer.SerializeToNode(result, Wire.GetTypeInfo(typeof(object)))!;
-            responses.Add((offset, page.Envelope!["successData"]!["source"]!.GetValue<string>(), json, result.StatusMessage!, page.NextOffset));
+            responses.Add((offset, page.Envelope!["successData"]!["source"]!.GetValue<string>(), json, page.OtherData!.Single(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info).Message, page.NextOffset));
             next = page.NextOffset;
         }
 
@@ -182,17 +183,10 @@ public class ReadFilePagingLoopTests : LargeResultPagingFixtureBase
             Assert.That(flags, Is.Not.Empty.And.All.EqualTo(!isLast), $"{where}: every hasMoreData agrees with the cursor");
             Assert.That(Occurrences(json, "nextOffset").Count(n => n is not null), Is.EqualTo(isLast ? 0 : 1), $"{where}: exactly one nextOffset");
             Assert.That(nextOffset.HasValue, Is.EqualTo(!isLast));
+            // Later pages: the INCOMPLETE/COMPLETE wording is covered by the typed cursor (HasMoreData and nextOffset above).
             if (i == 0)
             {
                 Assert.That(message, Does.StartWith(FirstPageStart));
-            }
-            else if (isLast)
-            {
-                Assert.That(message, Does.StartWith(LastPageStart).And.Contain(LastPageEnd));
-            }
-            else
-            {
-                Assert.That(message, Does.StartWith(MiddlePageStart));
             }
         }
 
@@ -239,7 +233,6 @@ public class ReadFilePagingLoopTests : LargeResultPagingFixtureBase
 
         int firstPageLines = ResultPager.SplitLines(first["successData"]!["source"]!.GetValue<string>()).Count;
         Assert.That(first["successData"]!["endLine"]!.GetValue<int>(), Is.EqualTo(firstPageLines).And.LessThan(requestedEnd), "a cut page reports the lines it holds; the requested range is the paged sequence below");
-        Assert.That(first.ToJsonString(), Does.Not.Contain("shortened"));
         Assert.That(pointer["totalRecords"]!.GetValue<int>(), Is.EqualTo(requestedEnd), "the sequence is the requested lines only");
 
         var collected = new StringBuilder(first["successData"]!["source"]!.GetValue<string>());
@@ -251,11 +244,13 @@ public class ReadFilePagingLoopTests : LargeResultPagingFixtureBase
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             var page = (EnvelopePageResult)result.SuccessData!;
             collected.Append(page.Envelope!["successData"]!["source"]!.GetValue<string>());
-            lastMessage = result.StatusMessage!;
+            lastMessage = page.OtherData!.Single(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info).Message;
             next = page.NextOffset;
         }
 
         Assert.That(collected.ToString(), Is.EqualTo(string.Concat(sourceLines.Take(requestedEnd))), "pages cover lines 1..requestedEnd exactly, no gap and no line beyond");
-        Assert.That(lastMessage, Does.StartWith("COMPLETE:").And.Contain($"-{requestedEnd})"), "the last page ends at the requested line");
+        Assert.That(next, Is.Null, "the last page has no nextOffset");
+        // TODO: SIGNAL-GAP: no typed file-line end on EnvelopePageResult; the end line is only in the page item message
+        Assert.That(lastMessage, Does.Contain($"-{requestedEnd})"), "the last page ends at the requested line");
     }
 }

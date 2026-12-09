@@ -157,7 +157,8 @@ public class GetMethodSourceTests
         Assert.That(result.IsError, Is.False);
         var data = (MethodSourceResult)result.SuccessData!;
         Assert.That(data.Source, Does.Contain("return y * 2;"));
-        Assert.That(result.Findings!.Any(f => f.Source == "LocalFunctionResolved" && f.Message.Contains("Outer")), Is.True);
+        // TODO: SIGNAL-GAP: MethodSourceResult has no typed field for the enclosing method of a resolved local function; "Outer" is only in the item message
+        Assert.That(data.OtherData!.Any(f => f.Source == "LocalFunctionResolved" && f.Message.Contains("Outer")), Is.True);
     }
 
     [Test]

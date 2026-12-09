@@ -395,11 +395,11 @@ public class WorkspaceReadNavigationService
                                 ReadScope = localEnvelope,
                                 Signature = BuildLocalFunctionSignature(localFunction),
                                 Source = localSource,
-                                Attributes = ExtractLocalFunctionAttributes(localFunction)
-                            },
-                            Findings = new List<OtherDataItem>(readFindings)
-                            {
-                                new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
+                                Attributes = ExtractLocalFunctionAttributes(localFunction),
+                                OtherData = new List<OtherDataItem>(readFindings)
+                                {
+                                    new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
+                                },
                             },
                         };
                     }
@@ -458,9 +458,9 @@ public class WorkspaceReadNavigationService
                     ReadScope = envelope,
                     Signature = signature,
                     Source = methodSource,
-                    Attributes = attributes
+                    Attributes = attributes,
+                    OtherData = OtherDataItem.Merge(null, readFindings),
                 },
-                Findings = readFindings,
             };
         }
         catch (Exception ex)
@@ -541,9 +541,9 @@ public class WorkspaceReadNavigationService
                     Namespace = filtered.Namespace,
                     Types = filtered.Types,
                     AvailableContainingTypes = filtered.AvailableContainingTypes,
-                    AvailableKinds = filtered.AvailableKinds
+                    AvailableKinds = filtered.AvailableKinds,
+                    OtherData = OtherDataItem.Merge(null, readFindings),
                 },
-                Findings = readFindings,
             };
         }
         catch (Exception ex)
@@ -666,11 +666,15 @@ public class WorkspaceReadNavigationService
             if (totalMatches > entries.Count)
             {
                 var summary = SummarizeListResult.BuildWithProjects(allMatches!, m => m.FilePath, m => m.ProjectName, maxFilesShown: 10);
+                var truncationItems = new List<OtherDataItem>();
+                if (hiddenTestHint is not null)
+                {
+                    truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info));
+                }
+                truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.{(TruncationRecoveryAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : "")}", FindingSeverity.Caution));
                 return result with
                 {
-                    SuccessData = new SymbolListResult(entries, summary),
-                    StatusMessage = hiddenTestHint,
-                    WarningDetails = $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.{(TruncationRecoveryAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : "")}"
+                    SuccessData = new SymbolListResult(entries, summary, OtherDataItem.Merge(null, truncationItems)),
                 };
             }
 
@@ -678,7 +682,7 @@ public class WorkspaceReadNavigationService
             {
                 return result with
                 {
-                    StatusMessage = $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containingType to look up a member by name."
+                    SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containingType to look up a member by name.", FindingSeverity.Info) })),
                 };
             }
 
@@ -686,11 +690,16 @@ public class WorkspaceReadNavigationService
             {
                 return result with
                 {
-                    StatusMessage = $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match). Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint)
+                    SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match). Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) })),
                 };
             }
 
-            return result with { StatusMessage = hiddenTestHint };
+            if (hiddenTestHint is null)
+            {
+                return result;
+            }
+
+            return result with { SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info) })) };
         }
         catch (Exception ex)
         {
@@ -1331,8 +1340,17 @@ public class WorkspaceReadNavigationService
                     warnings.Add(recoveryHint);
                 }
                 var justTripped = _workspaceManager.RecordSearchOutcome(0);
-                var emptyResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(matchSummary, matches, reportedRegexValidity), StatusMessage = string.Join(" ", warnings) };
-                return emptyResult with { IsError = false, WarningDetails = null, Findings = [.. (justTripped ? new[] { new OtherDataItem("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning) } : Array.Empty<OtherDataItem>()), .. NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!))] };
+                var zeroHitItems = new List<OtherDataItem>();
+                if (justTripped)
+                {
+                    zeroHitItems.Add(new OtherDataItem("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning));
+                }
+                else if (warnings.Count > 0)
+                {
+                    zeroHitItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, string.Join(" ", warnings)));
+                }
+                zeroHitItems.AddRange(NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!)));
+                return new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, zeroHitItems)) };
             }
             else if (totalMatchCount > returnedMatchCount)
             {
@@ -1342,13 +1360,16 @@ public class WorkspaceReadNavigationService
             _workspaceManager.RecordSearchOutcome(totalMatchCount);
 
             string? warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;
-            var payload = new TextSearchResult(matchSummary, matches, reportedRegexValidity);
-            // The message is built from the same summary, so its counts cover all matches and all matching files; when the cap cut rows it says returned of total.
-            var summaryMessage = totalMatchCount > returnedMatchCount
-                ? $"{returnedMatchCount} of {totalMatchCount} matches returned across {matchSummary.FileCount} file{(matchSummary.FileCount == 1 ? "" : "s")}."
-                : matchSummary.ToSummaryMessage("match");
-            var searchResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = payload, StatusMessage = summaryMessage + (hiddenHint.Length > 0 ? " " + hiddenHint : string.Empty) };
-            return searchResult with { WarningDetails = warning };
+            var payloadItems = new List<OtherDataItem>();
+            if (hiddenHint.Length > 0)
+            {
+                payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenHint));
+            }
+            if (warning is not null)
+            {
+                payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, warning, FindingSeverity.Caution));
+            }
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, payloadItems)) };
         }
         catch (Exception ex)
         {
@@ -1410,7 +1431,12 @@ public class WorkspaceReadNavigationService
             return result;
         }
 
-        return result with { Findings = [.. (result.Findings ?? []), .. notes] };
+        if (result.SuccessData is IOtherDataResult data)
+        {
+            return result with { SuccessData = data.WithOtherData(notes) };
+        }
+
+        return result;
     }
 
     // A relationship result is a zero hit when its Summary counts none, a wrapper when it has no rows; a broadened
@@ -1857,14 +1883,20 @@ public class WorkspaceReadNavigationService
                     NextOffset = built.NextOffset,
                     HasMoreData = more,
                     Envelope = built.Page,
+                    OtherData = built.ContractViolation
+                        ? new List<OtherDataItem>
+                        {
+                            new OtherDataItem(OtherDataItem.Sources.GetLargeResult, message),
+                            new OtherDataItem(OtherDataItem.Sources.GetLargeResult, $"One unit is larger than a page ({built.ViolationDetail}); it is returned alone, whole, and paging continues after it.", FindingSeverity.Caution),
+                        }
+                        : new List<OtherDataItem>
+                        {
+                            new OtherDataItem(OtherDataItem.Sources.GetLargeResult, message),
+                        },
                 },
                 // The non-optional envelope flag is kept truthful (a false here while the page has more would stop a reader);
                 // nextOffset is not repeated at the envelope level.
                 HasMoreData = more,
-                StatusMessage = message,
-                WarningDetails = built.ContractViolation
-                    ? $"One unit is larger than a page ({built.ViolationDetail}); it is returned alone, whole, and paging continues after it."
-                    : null,
                 // Server-side marker (never serialized): this page is already cut to the budget, so the marshaller must neither
                 // re-page it nor store it under a new resultId when one oversize unit leaves it over budget. The factory also
                 // raises OversizeUnitSignal, which keeps the offload filter from storing it in every mode (no marshaller runs in mode off).
@@ -1980,6 +2012,9 @@ public class WorkspaceReadNavigationService
                 HasMoreData = more,
                 Items = array is null ? null : new JsonArray(array.Skip(start).Take(count).Select(n => n?.DeepClone()).ToArray()),
                 Text = array is not null ? null : string.Concat(lines!.Skip(start).Take(count)),
+                OtherData = warning is null
+                    ? null
+                    : new List<OtherDataItem> { new OtherDataItem(OtherDataItem.Sources.GetLargeResult, warning, FindingSeverity.Caution) },
             };
             return new SentinelCallToolResult<object>
             {
@@ -1987,7 +2022,6 @@ public class WorkspaceReadNavigationService
                 SuccessData = page,
                 HasMoreData = more,
                 NextOffset = more ? next : null,
-                WarningDetails = warning,
                 // This path-based page is already fitted to the budget by the loop below (an element larger than a page is stepped
                 // over, never returned), so the marshaller must not cut or store it again.
                 Paging = PagingHints.ForAlreadyPagedPage(),

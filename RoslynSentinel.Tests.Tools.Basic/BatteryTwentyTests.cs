@@ -5,6 +5,7 @@ using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
@@ -85,6 +86,19 @@ public class BatteryTwentyTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", files);
         _workspaceManager.SetTestSolution(solution);
     }
+
+    // Search notes moved from the envelope StatusMessage and WarningDetails into the payload's OtherData (Source Search, or EditAttribution etc.).
+    private static IEnumerable<OtherDataItem> OtherItemsOf(SentinelCallToolResult<object> result) =>
+        result.SuccessData switch
+        {
+            RoslynSentinel.Common.Data.TextSearchResult text => text.OtherData,
+            RoslynSentinel.Common.Data.SymbolListResult list => list.OtherData,
+            _ => null,
+        } ?? Enumerable.Empty<OtherDataItem>();
+
+    // TODO: SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.
+    private static string SearchNotesText(SentinelCallToolResult<object> result) =>
+        string.Join(" ", OtherItemsOf(result).Select(i => i.Message));
 
     // --- AnalyzerRulesTool (consolidated: list, update, get) ---
 
@@ -282,7 +296,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "Order");
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That(result.WarningDetails, Is.Null);
+        Assert.That(OtherItemsOf(result).Where(i => i.Severity == FindingSeverity.Caution), Is.Empty, "no warning note");
     }
 
     [Test]
@@ -321,8 +335,9 @@ public class BatteryTwentyTests
         var payload = (TextSearchResult)result.SuccessData!;
         Assert.That(payload.Summary.TotalCount, Is.EqualTo(0));
         Assert.That(payload.Matches, Is.Empty);
-        Assert.That(result.StatusMessage, Does.Contain("No matches were found"));
-        Assert.That(result.StatusMessage, Does.Contain("ProjectDoc"));
+        Assert.That(OtherItemsOf(result).Where(i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Info), Is.Not.Empty, "the zero-match explanation is a Search note at Info");
+        Assert.That(SearchNotesText(result), Does.Contain("No matches were found"));
+        Assert.That(SearchNotesText(result), Does.Contain("ProjectDoc"));
     }
 
     [Test]
@@ -332,7 +347,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere");
 
         Assert.That(result.IsError, Is.False, "zero matches is a valid empty answer, not a failure");
-        Assert.That(result.StatusMessage, Does.Contain("case-insensitive and per line"));
+        Assert.That(SearchNotesText(result), Does.Contain("case-insensitive and per line"));
     }
 
     [Test]
@@ -415,7 +430,7 @@ public class BatteryTwentyTests
         var resultExact = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.method, query: "Order");
         Assert.That(!resultExact.IsError, Is.True);
         Assert.That(((SymbolListResult)resultExact.SuccessData!).Symbols, Is.Empty);
-        Assert.That(resultExact.StatusMessage, Does.Contain("Order"));
+        Assert.That(SearchNotesText(resultExact), Does.Contain("Order"));
     }
 
 
@@ -427,9 +442,9 @@ public class BatteryTwentyTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((SymbolListResult)result.SuccessData!).Symbols, Is.Empty);
-        Assert.That(result.StatusMessage, Does.Contain("class"));
-        Assert.That(result.StatusMessage, Does.Contain("Nope"));
-        Assert.That(result.StatusMessage, Does.Contain("mode: symbol"));
+        Assert.That(SearchNotesText(result), Does.Contain("class"));
+        Assert.That(SearchNotesText(result), Does.Contain("Nope"));
+        Assert.That(SearchNotesText(result), Does.Contain("mode: symbol"));
     }
 
 
@@ -459,8 +474,8 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.@class, query: "");
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That(result.WarningDetails, Does.Contain("mode: symbol"));
-        Assert.That(result.WarningDetails, Does.Contain((WorkspaceReadNavigationTools.KindListingMaxItems + 5).ToString()));
+        Assert.That(SearchNotesText(result), Does.Contain("mode: symbol"));
+        Assert.That(SearchNotesText(result), Does.Contain((WorkspaceReadNavigationTools.KindListingMaxItems + 5).ToString()));
 
         // Returned row count: the tool returns the capped list itself (offloading is the result marshaller's job).
         var list = result.SuccessData as SymbolListResult;
@@ -479,10 +494,10 @@ public class BatteryTwentyTests
         Assert.That(summary.ByProject, Has.Count.EqualTo(1));
         Assert.That(summary.ByProject![0].ProjectName, Is.EqualTo("TestProj"));
         Assert.That(summary.ByProject[0].Count, Is.EqualTo(WorkspaceReadNavigationTools.KindListingMaxItems + 5));
-        Assert.That(result.WarningDetails, Does.Contain("Search(reason:"));
-        Assert.That(result.WarningDetails, Does.Contain("mode: references"));
-        Assert.That(result.WarningDetails, Does.Contain("GetFileOutline"));
-        Assert.That(result.WarningDetails, Does.Contain("mode: symbol"));
+        Assert.That(SearchNotesText(result), Does.Contain("Search(reason:"));
+        Assert.That(SearchNotesText(result), Does.Contain("mode: references"));
+        Assert.That(SearchNotesText(result), Does.Contain("GetFileOutline"));
+        Assert.That(SearchNotesText(result), Does.Contain("mode: symbol"));
     }
 
 
@@ -706,9 +721,9 @@ public class BatteryTwentyTests
 
         Assert.That(result.IsError, Is.False, "a glob matching zero files is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("NoSuchFile*.cs"));
-        Assert.That(result.StatusMessage, Does.Contain("Test.cs"), "should name a real file as an example");
-        Assert.That(result.StatusMessage, Does.Not.Contain("adjusting the search pattern"),
+        Assert.That(SearchNotesText(result), Does.Contain("NoSuchFile*.cs"));
+        Assert.That(SearchNotesText(result), Does.Contain("Test.cs"), "should name a real file as an example");
+        Assert.That(SearchNotesText(result), Does.Not.Contain("adjusting the search pattern"),
             "the query was never at fault - the glob filtered out every document before matching ran");
     }
 
@@ -759,9 +774,9 @@ public class BatteryTwentyTests
 
         Assert.That(result.IsError, Is.False, "a glob matching zero files is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("NoSuchProj/*.cs"));
-        Assert.That(result.StatusMessage, Does.Contain("ProjA/Order.cs"));
-        Assert.That(result.StatusMessage, Does.Not.Contain("GlobRootTest"),
+        Assert.That(SearchNotesText(result), Does.Contain("NoSuchProj/*.cs"));
+        Assert.That(SearchNotesText(result), Does.Contain("ProjA/Order.cs"));
+        Assert.That(SearchNotesText(result), Does.Not.Contain("GlobRootTest"),
             "example paths must be solution-relative, not absolute");
     }
 
@@ -803,8 +818,8 @@ public class BatteryTwentyTests
         var payload = (TextSearchResult)result.SuccessData!;
         Assert.That(payload.Matches.Count, Is.EqualTo(3));
         Assert.That(payload.Summary.TotalCount, Is.EqualTo(3), "all three matches were returned");
-        Assert.That(result.WarningDetails, Is.Null, "nothing was cut, so there is nothing to warn about");
-        Assert.That(result.StatusMessage, Does.Contain("3 matches across 1 file"));
+        Assert.That(OtherItemsOf(result).Where(i => i.Severity == FindingSeverity.Caution), Is.Empty, "nothing was cut, so there is nothing to warn about");
+        Assert.That(payload.Summary.FileCount, Is.EqualTo(1));
     }
 
     [Test]
@@ -821,7 +836,7 @@ public class BatteryTwentyTests
         Assert.That(payload.Summary.TotalCount, Is.EqualTo(5), "the summary holds the true match count, not the capped count");
         Assert.That(payload.Summary.TruncatedFileCount, Is.EqualTo(0));
         Assert.That(payload.Summary.ByFile.Sum(f => f.Count), Is.EqualTo(5));
-        Assert.That(result.WarningDetails, Is.Not.Null);
+        Assert.That(payload.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Caution), "the truncation warning is a Search note at Caution");
     }
 
     [Test]
@@ -857,7 +872,7 @@ public class BatteryTwentyTests
         var payload = (TextSearchResult)result.SuccessData!;
         Assert.That(payload.Matches.Select(r => (r.Line, r.MatchedAs)), Is.EqualTo(new[] { (2, MatchKind.Literal), (3, MatchKind.Regex), (4, MatchKind.Literal) }));
         Assert.That(payload.Summary.TotalCount, Is.EqualTo(5));
-        Assert.That(result.WarningDetails, Is.Not.Null);
+        Assert.That(payload.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Caution), "the truncation warning is a Search note at Caution");
     }
 
     [Test]

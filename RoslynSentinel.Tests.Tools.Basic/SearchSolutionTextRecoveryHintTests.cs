@@ -1,6 +1,6 @@
 // Coverage for the zero-hit recovery ladder of WorkspaceReadNavigationService.SearchSolutionText: when the
 // visible result is empty, ONE extra pass counts relaxed literal candidates (glob dropped, dotted-name
-// prefixes, '|' alternatives) and reports them as advice in StatusMessage (WarningDetails stays null). Relaxed
+// prefixes, '|' alternatives) and reports them as advice in TextSearchResult.OtherData notes. Relaxed
 // matches are never returned as hits.
 
 using System.IO;
@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -41,6 +42,13 @@ public class SearchSolutionTextRecoveryHintTests
             .AddDocument(DocumentId.CreateNewId(projectId, docName), docName, SourceText.From(content),
                 filePath: Path.Combine(dir, projectName, docName));
     }
+
+    // The zero-hit notes moved from the envelope StatusMessage into TextSearchResult.OtherData: Source Search, or OrientationBreaker when tripped.
+    // The hint's counts and candidate names exist only in the item text, so the wording checks below stay (this class is the wording subject).
+    private static List<OtherDataItem> NoteItems(SentinelCallToolResult<object> result) =>
+        ((TextSearchResult)result.SuccessData!).OtherData?.Where(i => i.Source is OtherDataItem.Sources.Search or "OrientationBreaker").ToList() ?? [];
+
+    private static string NotesText(SentinelCallToolResult<object> result) => string.Join(" ", NoteItems(result).Select(i => i.Message));
 
     // AppProj: Recov.Alpha x2, Recov.Beta x1; LibProj: Recov.Alpha x1; TestsProj (test project): TestOnly x1.
     [SetUp]
@@ -82,8 +90,9 @@ public class SearchSolutionTextRecoveryHintTests
                                 "4 for 'Recov' (AppProj 3, LibProj 1). Rerun with query: 'Recov.Alpha'.";
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain(expected));
-        Assert.That(result.WarningDetails, Is.Null, "the recovery hint is in StatusMessage only");
+        Assert.That(NoteItems(result), Is.Not.Empty, "the recovery hint is an OtherData note");
+        Assert.That(NoteItems(result).Select(i => i.Severity), Has.All.EqualTo(FindingSeverity.Info));
+        Assert.That(NotesText(result), Does.Contain(expected));
         var payload = (TextSearchResult)result.SuccessData!;
         Assert.That(payload.Matches, Is.Empty, "relaxed matches are advice only, never hits");
     }
@@ -96,9 +105,10 @@ public class SearchSolutionTextRecoveryHintTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("1 for the same pattern outside fileGlob 'LibProj/**/*.cs' (AppProj 1)"));
-        Assert.That(result.StatusMessage, Does.Contain("1 for 'Recov' (LibProj 1)"), "dotted prefixes keep the fileGlob");
-        Assert.That(result.StatusMessage, Does.Contain("Rerun without fileGlob or with fileGlob: 'AppProj/**/*.cs'."));
+        Assert.That(NoteItems(result), Is.Not.Empty, "the glob hint is an OtherData note");
+        Assert.That(NotesText(result), Does.Contain("1 for the same pattern outside fileGlob 'LibProj/**/*.cs' (AppProj 1)"));
+        Assert.That(NotesText(result), Does.Contain("1 for 'Recov' (LibProj 1)"), "dotted prefixes keep the fileGlob");
+        Assert.That(NotesText(result), Does.Contain("Rerun without fileGlob or with fileGlob: 'AppProj/**/*.cs'."));
     }
 
     [Test]
@@ -109,9 +119,10 @@ public class SearchSolutionTextRecoveryHintTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("1 for 'Recov.Beta.Three' (AppProj 1)"));
-        Assert.That(result.StatusMessage, Does.Contain("Rerun with query: 'Recov.Beta.Three'."));
-        Assert.That(result.StatusMessage, Does.Not.Contain("'Nope('"), "alternatives with no hits are not listed");
+        Assert.That(NoteItems(result), Is.Not.Empty, "the alternation hint is an OtherData note");
+        Assert.That(NotesText(result), Does.Contain("1 for 'Recov.Beta.Three' (AppProj 1)"));
+        Assert.That(NotesText(result), Does.Contain("Rerun with query: 'Recov.Beta.Three'."));
+        Assert.That(NotesText(result), Does.Not.Contain("'Nope('"), "alternatives with no hits are not listed");
     }
 
     [Test]
@@ -121,11 +132,12 @@ public class SearchSolutionTextRecoveryHintTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("1 in test projects for 'TestOnly.Thing' (TestsProj 1; rerun with includeTests: true)"));
-        Assert.That(result.StatusMessage, Does.Contain("Rerun with query: 'TestOnly.Thing', includeTests: true."));
+        Assert.That(NoteItems(result), Is.Not.Empty, "the test-only candidate hint is an OtherData note");
+        Assert.That(NotesText(result), Does.Contain("1 in test projects for 'TestOnly.Thing' (TestsProj 1; rerun with includeTests: true)"));
+        Assert.That(NotesText(result), Does.Contain("Rerun with query: 'TestOnly.Thing', includeTests: true."));
 
         var withTests = await _impl.SearchSolutionText(reason: "test message", pattern: "TestOnly.Thing.Missing", includeTests: true);
-        Assert.That(withTests.StatusMessage, Does.Contain("1 for 'TestOnly.Thing' (TestsProj 1)"),
+        Assert.That(NotesText(withTests), Does.Contain("1 for 'TestOnly.Thing' (TestsProj 1)"),
             "with includeTests: true the same hits are visible, not test-only");
     }
 
@@ -137,9 +149,8 @@ public class SearchSolutionTextRecoveryHintTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Not.Contain("Rerun with"));
-        Assert.That(result.StatusMessage, Does.Not.Contain("0 matches for"));
-        Assert.That(result.WarningDetails, Is.Null);
+        Assert.That(NotesText(result), Does.Not.Contain("Rerun with"));
+        Assert.That(NotesText(result), Does.Not.Contain("0 matches for"));
     }
 
     [Test]
@@ -149,8 +160,8 @@ public class SearchSolutionTextRecoveryHintTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.GreaterThan(0));
-        Assert.That(result.StatusMessage, Does.Not.Contain("Rerun with"));
-        Assert.That(result.StatusMessage, Does.Not.Contain("0 matches for"));
+        Assert.That(NotesText(result), Does.Not.Contain("Rerun with"));
+        Assert.That(NotesText(result), Does.Not.Contain("0 matches for"));
     }
 
     [Test]
@@ -161,10 +172,10 @@ public class SearchSolutionTextRecoveryHintTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("matched 0 documents in any project"));
-        Assert.That(result.StatusMessage, Does.Contain("1 for the same pattern outside fileGlob 'NoSuchProj/*.cs' (AppProj 1)"));
-        Assert.That(result.StatusMessage, Does.Contain("Rerun without fileGlob or with fileGlob: 'AppProj/**/*.cs'."));
-        Assert.That(result.StatusMessage, Does.Contain("Rerun without fileGlob"));
+        Assert.That(NotesText(result), Does.Contain("matched 0 documents in any project"));
+        Assert.That(NotesText(result), Does.Contain("1 for the same pattern outside fileGlob 'NoSuchProj/*.cs' (AppProj 1)"));
+        Assert.That(NotesText(result), Does.Contain("Rerun without fileGlob or with fileGlob: 'AppProj/**/*.cs'."));
+        Assert.That(NotesText(result), Does.Contain("Rerun without fileGlob"));
     }
 
     [Test]
@@ -182,8 +193,8 @@ public class SearchSolutionTextRecoveryHintTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(result.StatusMessage, Does.Contain("outside fileGlob 'LibProj/**/*.cs' (AppProj 1)"));
-        Assert.That(result.StatusMessage, Does.Contain("Rerun without fileGlob."));
-        Assert.That(result.StatusMessage, Does.Not.Contain("fileGlob: 'AppProj"));
+        Assert.That(NotesText(result), Does.Contain("outside fileGlob 'LibProj/**/*.cs' (AppProj 1)"));
+        Assert.That(NotesText(result), Does.Contain("Rerun without fileGlob."));
+        Assert.That(NotesText(result), Does.Not.Contain("fileGlob: 'AppProj"));
     }
 }
