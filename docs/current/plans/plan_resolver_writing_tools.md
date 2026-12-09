@@ -1,7 +1,8 @@
 # Plan: writing tools refuse wrong or ambiguous targets (resolver plan 2 of 3)
 
-**Status:** APPROVED 2026-12-09. Owner confirmed all 12 overnight ASSUMED choices (Q3, Q4, Q6, Q8, Q15, Q18, Q20-Q25), Batched
-mode, owner away. Staleness review at `8fb955c9`: nothing stale, no overlap. The independent readiness review is clean (3 rounds, `3275c28`).
+**Status:** IN PROGRESS 2026-12-09. Steps 1-2 done (9a69da25, 3af7ff4c; fixes 45befcf0, e3dcf7e6). Owner confirmed all 12 overnight
+ASSUMED choices (Q3, Q4, Q6, Q8, Q15, Q18, Q20-Q25), Batched mode, owner away. Staleness review at `8fb955c9`: nothing stale, no overlap.
+The independent readiness review is clean (3 rounds, `3275c28`).
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 2 of 3.
 
@@ -244,6 +245,10 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   `DocumentLookupBareNameTests` pass.
 - Defaults: the finding text is the existing read text, unchanged. Unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 9a69da25, fix 45befcf0. As built: `DocumentLookup.TryGetDocument` returns Found for a unique bare name at another
+  path, so the resolver returns the path unchanged only for Ambiguous or an exact-path hit and otherwise calls
+  `TryResolveUniqueBareName` (the "NotFound or Ambiguous" wording above is superseded). `AppliedChangeSummary` and
+  `ApplyChangesResult` already implement `IOtherDataResult`.
 
 ### Step 2 - docCommentId resolver with typed candidates
 - Files: `EC/Resolution/DocCommentIdResolver.cs` (new), `Common/AmbiguousCandidate.cs` (one init property),
@@ -286,6 +291,9 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   `MappingEngine.ResolveType` were checked and rejected (each resolves in one project, takes the first hit, or only
   builds text). Unspecified behaviour is a RESCOPE.
 - Effort: M
+- Done: 3af7ff4c, fix e3dcf7e6. As built: `ProjectNames` holds `SeenFromProjects` (declaring plus seeing projects), not
+  declarers only; `RequireSingle` takes the example call text from the `retryCall` delegate (one project name), so the
+  caller wraps `ToolCallHint.Call`; NotFound uses `MissingTargetKinds.Declaration`.
 
 ### Step 3 - D11: a mismatching contextSnippet is an error with one candidate
 - Files: `EC/Resolution/SyntaxTargetResolver.cs`, `EB/MemberEditEngine.cs`, `EA/AdvancedStructuralEngine.cs`;
