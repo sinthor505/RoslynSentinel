@@ -1303,6 +1303,8 @@ public class StructuralRefactoringEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         // A method and the interface member it implements are one logical family: collapse each family to its first
         // candidate before deciding whether the name is ambiguous.
+        // A class method implementing a constructed interface (I<int>.Run) and the open interface member (I<T>.Run) are one
+        // family, so both keys must be the open definition; otherwise the same family gets two keys and is never collapsed.
         static ISymbol? MethodFamilyKey(IMethodSymbol? symbol)
         {
             if (symbol is null)
@@ -1312,10 +1314,10 @@ public class StructuralRefactoringEngine
 
             if (symbol.ContainingType.TypeKind == TypeKind.Interface)
             {
-                return symbol;
+                return symbol.OriginalDefinition;
             }
 
-            return ImplicitInterfaceMembers(symbol).FirstOrDefault() ?? symbol;
+            return ImplicitInterfaceMembers(symbol).FirstOrDefault()?.OriginalDefinition ?? symbol;
         }
         // Interface members this (non-explicit) method implements by name and signature.
         static IEnumerable<IMethodSymbol> ImplicitInterfaceMembers(IMethodSymbol symbol) =>
