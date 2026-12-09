@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol;
@@ -103,11 +104,11 @@ public class RefactoringStructuralService
         };
     }
 
-    private async Task<Action> RecordRemovedEffectAsync(FilePathWrapper filePath, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    private async Task<Action> RecordRemovedEffectAsync(FilePathWrapper filePath, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, PreferredTarget? preferredTarget = null)
     {
         // READCHOKEPOINT-CAST: the committed solution still holds the removed declaration (read before the apply).
         var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, preferredTarget);
         var path = EditEffectNames.DisplayPath(filePath.Absolute, _workspaceManager.GetSolutionRoot());
         return () => ToolCallContext.Current?.RecordEffect(EditEffectKind.Removed, display, docId, simpleName, null, null, path);
     }
@@ -628,7 +629,7 @@ public class RefactoringStructuralService
         bool autoStage = true,
         bool dryRun = false,
         bool returnDiff = false,
-        PreferredTarget preferredTarget = PreferredTarget.constructor,
+        PreferredTarget? preferredTarget = null,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -644,13 +645,13 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Member: insertAfterMemberName/insertBeforeMemberName apply only to operation 'addMember', not '{operation}'{(operation == MemberAction.addTopLevelType ? " (the type is always appended)" : string.Empty)}. Nothing was written; omit them for '{operation}'.") };
 
             if (operation == MemberAction.view)
-                return await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken);
+                return await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget ?? PreferredTarget.constructor, cancellationToken);
 
             if (operation == MemberAction.replace)
                 return await MemberReplaceAsync(filePathResolved, containerName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, requestParams, cancellationToken);
 
             if (operation == MemberAction.remove)
-                return await MemberRemoveAsync(filePathResolved, containerName, memberName, skipPrecheck, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken);
+                return await MemberRemoveAsync(filePathResolved, containerName, memberName, skipPrecheck, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, preferredTarget, cancellationToken);
 
             // operation is addMember or addTopLevelType below (a generated typed property/field is the TypedMember tool).
             if (operation == MemberAction.addTopLevelType)
@@ -789,18 +790,25 @@ public class RefactoringStructuralService
     string? lineAfter,
     bool dryRun,
     bool returnDiff,
+    PreferredTarget? preferredTarget,
     CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(memberName))
             return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "Member: memberName is required for operation 'remove'.") };
 
+        // Resolves the target first so a wrong container or an ambiguity is reported before the caller precheck below.
+        var removalNode = await _memberEditEngine.RequireRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, cancellationToken);
+        // The effect and the post-removal check follow what was resolved, so a constructor reached by containerName is not mistaken for its type.
+        var resolvedPreference = preferredTarget ?? (removalNode is ConstructorDeclarationSyntax ? PreferredTarget.constructor : removalNode is BaseTypeDeclarationSyntax ? PreferredTarget.@class : (PreferredTarget?)null);
+
         // A type declaration (class/interface/struct/record/enum) is removed through SafeDeleteSymbolAsync, which has its own usage check
         // that ignores references inside the type's own span; the caller/implementation precheck below is member-oriented and would count those self-references.
-        var isTypeTarget = !skipPrecheck && await _memberEditEngine.IsTypeRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var isTypeTarget = !skipPrecheck && await _memberEditEngine.IsTypeRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, preferredTarget);
         // A local function is covered by the engine's semantic usage check (SymbolFinder over the solution). The name-based
         // caller/implementation precheck below could match a same-named member elsewhere, so it is skipped for a local function.
-        var isLocalFunctionTarget = await _memberEditEngine.IsLocalFunctionRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
-        if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget)
+        var isLocalFunctionTarget = await _memberEditEngine.IsLocalFunctionRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, preferredTarget);
+        // A constructor is covered by the engine's semantic usage check too: the name-based precheck resolves by name alone and is ambiguous for a type and its constructor.
+        if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget && removalNode is not ConstructorDeclarationSyntax)
         {
             var callers = await _symbolNavigationEngine.FindCallersAsync(filePathResolved, memberName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
             var implementations = await _symbolNavigationEngine.FindImplementationsForMemberAsync(filePathResolved, memberName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
@@ -821,7 +829,10 @@ public class RefactoringStructuralService
             }
         }
 
-        var removeEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        // Only an enum member resolved above goes through the enum probe; any other target would leave the probe with two candidates and refuse.
+        var removeEnumName = removalNode is EnumMemberDeclarationSyntax
+            ? await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken)
+            : null;
         if (removeEnumName != null)
         {
             var enumRemoveHint = $"Retry using {ToolCallHint.Call("ModifyEnum", ("enumName", removeEnumName))} directly with the full desired member list if this keeps failing.";
@@ -846,10 +857,10 @@ public class RefactoringStructuralService
             return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(enumRemoveApply, [filePathResolved], $"Removed '{memberName}' from enum '{removeEnumName}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion) };
         }
 
-        var result = await _memberEditEngine.RemoveMemberAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, cancellationToken: cancellationToken);
+        var result = await _memberEditEngine.RemoveMemberAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, cancellationToken: cancellationToken, preferredTarget: preferredTarget);
 
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
-        var removeEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var removeEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, resolvedPreference);
         var apply = await ValidateAndApplyAsync(changes, $"Remove member '{memberName}'.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: removeEffect);
         if (apply.Error is not null)
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
@@ -860,7 +871,7 @@ public class RefactoringStructuralService
         string? removeWarning = null;
         if (!apply.DryRun)
         {
-            var stillPresent = await _memberEditEngine.IsDeclarationStillPresentAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions: isLocalFunctionTarget);
+            var stillPresent = await _memberEditEngine.IsDeclarationStillPresentAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions: isLocalFunctionTarget, preferredTarget: resolvedPreference);
             if (stillPresent == false)
             {
                 removeMessage += $" Verified: a repeat lookup for '{memberName}' finds no declaration. To double-check, call {ToolCallHint.Call("GetFileOutline")} on the file.";

@@ -43,7 +43,7 @@ public sealed class MemberRemoveTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", SimpleSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "GetLabel");
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, containerName: "Order", memberName: "GetLabel");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Not.Contain("public string GetLabel()"));
@@ -57,7 +57,7 @@ public sealed class MemberRemoveTests
         // GetLabel has no callers in SimpleSource, so the default precheck must let it through.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", SimpleSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, memberName: "GetLabel");
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.remove, containerName: "Order", memberName: "GetLabel");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Not.Contain("public string GetLabel()"));
@@ -261,12 +261,12 @@ public sealed class MemberRemoveTests
             """);
         using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, memberName: "Greet");
+        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet");
         Assert.That(refused.IsError, Is.True, "An interface member's implementation must be caught by the default precheck.");
         Assert.That(refused.ErrorData!.Message, Does.Contain("implementation"), "Default refusal must come from the tool-level precheck, listing the implementation.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
 
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, memberName: "Greet", skipPrecheck: true);
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet", skipPrecheck: true);
         Assert.That(result.IsError, Is.True, "Removing an interface's sole implementation still breaks compilation - the separate compile-validation safety net catches it.");
         Assert.That(result.ErrorData!.Detail, Does.Contain("does not implement interface member"), "With skipPrecheck: true, the refusal reason must shift from the precheck to compile validation, proving the precheck itself was skipped. The diagnostic text lives in .Detail, not .Message.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
@@ -366,9 +366,9 @@ public sealed class MemberRemoveTests
 
     [Test]
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
-    public async Task RemoveMember_OnClassDeclaringItsOwnConstructor_RemovesTheClassNotTheConstructor()
+    public async Task RemoveMember_OnClassDeclaringItsOwnConstructor_IsAmbiguous()
     {
-        // Member remove with the type's own name must prefer the type over its same-named constructor.
+        // The type's own name matches the type and its same-named constructor; without preferredTarget neither is picked.
         using var workspace = InMemoryWorkspace.Create(
             ("Foo.cs", Crlf("""
                 namespace TestProj;
@@ -387,10 +387,12 @@ public sealed class MemberRemoveTests
                 """)));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
+        var before = AllText(workspace);
+
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Foo.cs"), MemberAction.remove, memberName: "Foo");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(AllText(workspace), Does.Not.Contain("class Foo"));
-        Assert.That(AllText(workspace), Does.Contain("class Other"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(AllText(workspace), Is.EqualTo(before));
     }
 
     [Test]

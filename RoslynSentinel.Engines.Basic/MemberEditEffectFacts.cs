@@ -28,7 +28,8 @@ public static class MemberEditEffectFacts
         string? contextSnippet,
         string? lineBefore,
         string? lineAfter,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        PreferredTarget? preferredTarget = null)
     {
         var simple = EditEffectNames.SimpleName(memberName);
         var container = EditEffectNames.SimpleName(containerName);
@@ -49,12 +50,20 @@ public static class MemberEditEffectFacts
                 return fallback;
             }
 
-            var candidates = SyntaxTargetResolver.FilterByContainingType(
-                SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken), containerName);
-            // A type's own constructors share its name; as in the removal itself, the type wins.
-            if (candidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
+            // Same container filter as the removal; constructors sort before types because the snippet resolver takes the first
+            // candidate containing the match, so a snippet inside a constructor must find it before the enclosing type.
+            var candidates = SyntaxTargetResolver.FilterByContainerKeepingNamedType(
+                SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken), containerName, preferType: preferredTarget == PreferredTarget.@class)
+                .OrderBy(c => c.Kind == CandidateKind.Constructor ? 0 : c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum ? 2 : 1)
+                .ToList();
+            // A type's own constructors share its name. With no snippet to tell them apart, preferredTarget: constructor keeps the
+            // constructors and anything else keeps the type (the ChangeSignature and MoveMember callers rely on that).
+            var hasType = candidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum);
+            if (hasType && candidates.Any(c => c.Kind == CandidateKind.Constructor) && string.IsNullOrEmpty(contextSnippet))
             {
-                candidates = candidates.Where(c => c.Kind != CandidateKind.Constructor).ToList();
+                candidates = preferredTarget == PreferredTarget.constructor
+                    ? candidates.Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)).ToList()
+                    : candidates.Where(c => c.Kind != CandidateKind.Constructor).ToList();
             }
 
             var node = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,

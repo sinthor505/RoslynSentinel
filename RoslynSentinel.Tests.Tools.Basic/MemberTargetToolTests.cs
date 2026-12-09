@@ -108,4 +108,219 @@ public sealed class MemberTargetToolTests
         Assert.That(text, Does.Contain("public void Name(int x) { }"));
         Assert.That(text, Does.Contain("public enum Mode { Name, Other }"));
     }
+
+    private static readonly string TypeAndConstructor = Crlf("""
+        namespace TestProj;
+
+        public class Foo
+        {
+            public Foo() { }
+
+            public int X;
+        }
+
+        public class Other
+        {
+            public int Y;
+        }
+        """);
+
+    private static readonly string EnumBesideCtorlessClass = Crlf("""
+        namespace TestProj;
+
+        public enum Kind { Circle }
+
+        public class Circle
+        {
+            public int R;
+        }
+        """);
+
+    private static readonly string EnumBesideClassWithConstructor = Crlf("""
+        namespace TestProj;
+
+        public enum Kind { Circle }
+
+        public class Circle
+        {
+            public Circle() { }
+        }
+        """);
+
+    private static readonly string RecordWithConstructor = Crlf("""
+        namespace TestProj;
+
+        public record Pt(int X)
+        {
+            public Pt() : this(0) { }
+        }
+        """);
+
+    private static async Task<(SentinelCallToolResult<object> Result, string After)> RemoveAsync(string source, string memberName, string? containerName = null, string? contextSnippet = null, PreferredTarget? preferredTarget = null, bool skipPrecheck = false)
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, containerName: containerName, memberName: memberName, contextSnippet: contextSnippet, skipPrecheck: skipPrecheck, preferredTarget: preferredTarget);
+        return (result, workspace.ReadText(FileName));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_WrongContainer_IsNotFoundAndWritesNothing()
+    {
+        var (result, after) = await RemoveAsync(InterfaceAndImplementation, "Run", containerName: "Mode");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
+        Assert.That(result.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
+        Assert.That(after, Is.EqualTo(InterfaceAndImplementation));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_WrongContainer_SkipPrecheck_IsNotFound()
+    {
+        var (result, after) = await RemoveAsync(InterfaceAndImplementation, "Run", containerName: "Mode", skipPrecheck: true);
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(after, Is.EqualTo(InterfaceAndImplementation));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_TopLevelTypeWithNamespaceContainer_DeletesIt()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", containerName: "TestProj");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Not.Contain("class Foo"));
+        Assert.That(after, Does.Contain("class Other"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_TypeAndOwnConstructor_IsAmbiguousWithBoth()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        var kinds = result.ErrorData.StructuredDetail!.OfType<AmbiguousCandidate>().Select(c => c.Kind).ToList();
+        Assert.That(kinds, Is.EquivalentTo(new[] { "constructor", "class" }));
+        Assert.That(after, Is.EqualTo(TypeAndConstructor));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_TypeContainer_RemovesTheConstructor()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", containerName: "Foo");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Contain("class Foo"));
+        Assert.That(after, Does.Not.Contain("public Foo()"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_SnippetOnClassLine_RemovesTheType()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", contextSnippet: "public class Foo");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Not.Contain("class Foo"));
+        Assert.That(after, Does.Contain("class Other"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_PreferredTargetClass_RemovesTheType()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", preferredTarget: PreferredTarget.@class);
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Not.Contain("class Foo"));
+        Assert.That(after, Does.Contain("class Other"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_PreferredTargetConstructor_RemovesTheConstructor()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", preferredTarget: PreferredTarget.constructor);
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Contain("class Foo"));
+        Assert.That(after, Does.Not.Contain("public Foo()"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_EnumAndClassMemberSameName_SnippetOnEnumLine_RemovesTheEnumMember()
+    {
+        // The enum member's own line: a snippet selects it only when it starts inside the member's span.
+        var source = Crlf("""
+            namespace TestProj;
+
+            public enum Mode
+            {
+                Name,
+                Other
+            }
+
+            public class Holder
+            {
+                public void Name() { }
+            }
+            """);
+        var (result, after) = await RemoveAsync(source, "Name", contextSnippet: "Name,");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        var enumPart = after[..after.IndexOf("class Holder", StringComparison.Ordinal)];
+        Assert.That(enumPart, Does.Not.Contain("Name"), "The enum member is gone.");
+        Assert.That(after, Does.Contain("public void Name() { }"), "The class member is left alone.");
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_EnumMemberBesideSameNamedClass_SnippetOnClassLine_RemovesTheClass()
+    {
+        var (result, after) = await RemoveAsync(EnumBesideCtorlessClass, "Circle", contextSnippet: "public class Circle");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Not.Contain("class Circle"));
+        Assert.That(after, Does.Contain("enum Kind { Circle }"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_RecordConstructor_PreferredTargetConstructor_RemovesTheConstructor()
+    {
+        var (result, after) = await RemoveAsync(RecordWithConstructor, "Pt", preferredTarget: PreferredTarget.constructor);
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Contain("record Pt(int X)"));
+        Assert.That(after, Does.Not.Contain(": this(0)"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_ContainerNamesCtorlessType_RemovesTheType()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Other", containerName: "Other");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Not.Contain("class Other"));
+        Assert.That(after, Does.Contain("class Foo"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_EnumMemberBesideClassWithConstructor_SnippetOnClassLine_RemovesTheClass()
+    {
+        var (result, after) = await RemoveAsync(EnumBesideClassWithConstructor, "Circle", contextSnippet: "public class Circle");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Not.Contain("class Circle"));
+        Assert.That(after, Does.Contain("enum Kind { Circle }"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_PreferredTargetConstructor_NoDeclaredConstructor_IsNotFound()
+    {
+        var (result, after) = await RemoveAsync(TypeAndConstructor, "Other", preferredTarget: PreferredTarget.constructor);
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(after, Is.EqualTo(TypeAndConstructor));
+    }
 }

@@ -183,6 +183,35 @@ public class EditEffectEmitterTests
 
     [Test]
     [Category("RefactoringStructuralTools")]
+    public async Task Remove_SnippetInsideConstructor_RecordsTheConstructor()
+    {
+        const string path = "ContosoOrders.Core/EditEffectCtorFixture.cs";
+        const string source = "namespace Emit;\r\n\r\npublic class Gadget\r\n{\r\n    public Gadget() { }\r\n\r\n    public Gadget(int size) { }\r\n}\r\n";
+        using var workspace = InMemoryWorkspace.Create((path, source));
+        var impl = Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
+        var context = StartCall("Member");
+
+        var result = await impl.Member(
+            reason: "remove one constructor by snippet",
+            filePath: workspace.PathOf(path),
+            operation: MemberAction.remove,
+            memberName: "Gadget",
+            contextSnippet: "public Gadget(int size)");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var effects = context.TakePendingEffects();
+        Assert.That(effects, Has.Count.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Removed));
+            Assert.That(effects[0].SymbolDocId, Does.StartWith("M:Emit.Gadget.#ctor"), "the constructor, not the type, was described");
+            Assert.That(effects[0].SymbolDocId, Does.Contain("System.Int32"));
+        }
+        Assert.That(workspace.ReadText(path), Does.Not.Contain("int size"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
     public async Task MemberAdd_AddMember_RecordsAnAddedEffectWithTheContainerAndTheFile()
     {
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));

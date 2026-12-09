@@ -49,7 +49,7 @@ public class RefactoringStructuralTools
         [Description(ToolParams.ContextSnippet)][ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null,
         [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null,
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
-        [Description("view with memberName: constructor (default) returns a constructor that shares its type's name; class returns the type's source.")] PreferredTarget preferredTarget = PreferredTarget.constructor,
+        [Description("Picks between a type and its same-named constructor. view with memberName: constructor when omitted. remove: ambiguous when omitted.")] PreferredTarget? preferredTarget = null,
         // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,

@@ -344,10 +344,19 @@ public static class SyntaxTargetResolver
         return strict.Concat(named.Where(c => !strictNodes.Contains(c.Node))).ToList();
     }
 
-    /// <summary>Skeleton: implemented in Step 10.</summary>
+    /// <summary>
+    /// A type's own constructors share its name. When <paramref name="memberMatches"/> holds a constructor and
+    /// <paramref name="typeMatches"/> is not empty, returns the members followed by the types (members first, so a snippet
+    /// inside the constructor selects it before the enclosing type); otherwise returns <paramref name="memberMatches"/>.
+    /// </summary>
     public static List<SyntaxNodeCandidate> IncludeOwnTypeBesideConstructors(List<SyntaxNodeCandidate> memberMatches, List<SyntaxNodeCandidate> typeMatches)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 10)
+        if (typeMatches.Count > 0 && memberMatches.Any(c => c.Kind == CandidateKind.Constructor))
+        {
+            return memberMatches.Concat(typeMatches).ToList();
+        }
+
+        return memberMatches;
     }
 
     /// <summary>Skeleton: implemented in Step 16.</summary>
