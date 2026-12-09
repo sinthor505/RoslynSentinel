@@ -1,6 +1,6 @@
 # Plan: resolver foundation - shared home, test corpus, exact containers, no silent preference
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-11, 15 and 17 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be, 8cba13d3, cc86a00a, c6cdcdca, 643cab6b, 15353340, c26f6592, 66dd2e86); baseline `1c083d5f`.
+**Status:** IN PROGRESS 2026-12-08. Steps 1-15 and 17 done (809dc1a8, edf6d0bc, d66443c1, 7897b48f, 0091ec7f, 26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be, 8cba13d3, cc86a00a, c6cdcdca, 643cab6b, 15353340, c26f6592, 66dd2e86); baseline `1c083d5f`.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
 
@@ -507,6 +507,7 @@ Everything else is sequential.
 - Defaults: the 4-tuple return stays. Unspecified behaviour is a RESCOPE.
 
 ### Step 12 - summary comments strict, writes need class or constructor (D9, D10, D22, D37, D38)
+- Done: 809dc1a8
 - Lane: implementer-senior; effort S
 - Files: `EB/BasicRefactoringEngine.cs`, `SB/Refactoring/RefactoringExtractionDocsService.cs`,
   `RoslynSentinel.Tools.Basic/RefactoringExtractionDocsTools.cs`, `TR/SummaryCommentContainerTests.cs` (new),
@@ -569,6 +570,7 @@ Everything else is sequential.
   still lists both enum values. A budget failure follows the Step 8 rule.
 
 ### Step 13 - modifier, attribute, signature and static-conversion edits (D10, D15)
+- Done: d66443c1, 7897b48f (two tests relied on the removed pick); goldens regenerated in 0091ec7f
 - Lane: implementer-senior; effort M
 - Files: `EB/DeclarationModifierEngine.cs`, `EB/StaticConversionEngine.cs`, `EB/SignatureEditEngine.cs`,
   `EC/Resolution/SyntaxTargetResolver.cs`, `TEB/MemberRefactoringTests.cs`, `TR/EditPreferenceTests.cs` (new),
@@ -599,6 +601,7 @@ Everything else is sequential.
   that relied on a removed pick gets a `contextSnippet`.
 
 ### Step 14 - ChangeSignature reports the pair refusal directly (D31)
+- Done: edf6d0bc
 - Lane: implementer; effort S
 - Files: `EB/SignatureEditEngine.cs`, `TTB/ChangeSignatureDescriptionAndRefusalTests.cs`
 - Depends on: 4
