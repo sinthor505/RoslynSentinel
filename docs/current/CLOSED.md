@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Build/RunTest engines report facts, the tool layer writes the text (roadmap Phase 4.2) - resolved (2026-12-09)
+
+Build/RunTest engines report facts, the tool layer writes the text, roadmap Phase 4.2 (2026-12-09) - 20 steps in 12 waves: `CallArgs`, three fact families with renderers, producers per area, `isCallable` leaves `BuildEngine`, not-found kinds, gate-busy detail; owner-decided wire changes recorded in the plan; effort L - [plan](plans/closed/plan_build_runtest_facts_extraction.md)
+
+Evidence: plan_build_runtest_facts_extraction: 4466a99f..2729ccdf; full run at 2729ccdf 14425 tests, 0 failed
+
 ## Resolver foundation, plan 1 of 3 - resolved (2026-12-09)
 
 Resolver foundation, plan 1 of 3 (2026-12-08) - lookups act on the named target or fail: shared resolver in `Engines.Core`, exact `containerName`, no silent picks, `SafeDelete`, `InlineMethod` and `InlineClass` fixes; starts after the result envelope plan is IMPLEMENTED; effort L - [plan](plans/plan_resolver_foundation.md) - [finding](findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md)

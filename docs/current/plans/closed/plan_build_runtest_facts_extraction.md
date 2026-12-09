@@ -1,14 +1,14 @@
 # Plan: Build/RunTest engines report facts; the tool layer writes the tool-surface text (Phase 4.2)
 
-**Status:** IN PROGRESS 2026-12-09. Steps 1-19 done (see the Done lines); Step 20 (verification and close) left.
+**Status:** IMPLEMENTED 2026-12-09. 4466a99f 59c1bcfe 4c46c1b0 635a5014 9981e3a3 262d7043 b4cc0293 875d747c 2bcbf75f 239633fb a969c2e1 4db3e5bb 8093fc0a e0194e1e 1d5729a7 f4f4617f 1bf29d7d 25acbcc3 2729ccdf 3a6a2505; full run 14425 tests, 0 failed.
 
-**Part of:** [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 4.2 (Build/RunTest extraction).
+**Part of:** [roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 4.2 (Build/RunTest extraction).
 
 ## Problem
 
 Source: roadmap "Phase 4.2 - Build/RunTest extraction" and Appendix D rows for 4.2; inventory and Q33-Q39 decisions in the on-hold
-[plan_isolate_build_test_area_into_own_project.md](plan_isolate_build_test_area_into_own_project.md); target design
-[proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md).
+[plan_isolate_build_test_area_into_own_project.md](../plan_isolate_build_test_area_into_own_project.md); target design
+[proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md).
 
 The Build/RunTest engines (`BuildEngine`, `TestRunEngine`, `TestInstanceLauncher`, `TestSuiteFilter`, `FullTestMarkerStore`, ...) name MCP tools in
 the text they write (the roadmap's 24 sites S1-S24, re-derived 2026-12-08 as about 19 distinct texts in four channels: exception message 15, result field naming a tool 1, returned string 2, finding 1) and `BuildEngine`
@@ -382,6 +382,7 @@ Steps 7, 9 and 17 all edit `BuildEngine.cs`; Steps 7, 10 and 9 edit `WorkspaceBu
 - Done when: all five items done; `Closes: plan_build_runtest_facts_extraction` on the final commit.
 - Defaults: a hit in (2) is a defect of the step that missed it, fixed there.
 - Effort: S
+- Done: 2729ccdf (final full run: 14425 tests, 0 failed, 393 skipped), 3a6a2505 (docs)
 
 ## Out of scope
 

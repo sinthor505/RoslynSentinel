@@ -53,7 +53,6 @@ Committed, not started.
 
 - [OPEN] Concurrent RunTest solution scope (2026-12-04) - plan written 2026-12-07 (13 steps, DRAFT, owner review pending; the git timeout flakes are left to the rerun); effort M - [plan](plans/plan_concurrent_runtest_solution_scope.md)
 - [READY] Generic `Exception` error-code sweep in the *Basic projects (2026-12-04) - after plan_result_envelope_status_rules, sweep what it leaves of the 48 `ToolErrorCode.Exception` uses (Services 26, Engines 20, Tools 2); the other 35 stay under the ratchet (d132b8f0) and envelope step 7; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md), [proposal](proposals/proposal_first_person_turn_injection.md)
-- [READY] Build/RunTest engines report facts, the tool layer writes the text, roadmap Phase 4.2 (2026-12-09) - 20 steps in 12 waves: `CallArgs`, three fact families with renderers, producers per area, `isCallable` leaves `BuildEngine`, not-found kinds, gate-busy detail; owner-decided wire changes recorded in the plan; effort L - [plan](plans/plan_build_runtest_facts_extraction.md)
 
 ## P3 Later
 

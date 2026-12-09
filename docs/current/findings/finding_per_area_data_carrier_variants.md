@@ -6,7 +6,7 @@ per-phase plans. **Living doc:** later sessions update it when a phase changes a
 
 ## Context
 
-Found while designing Phase 4.2 (Build/RunTest extraction, [plan_build_runtest_facts_extraction.md](../plans/plan_build_runtest_facts_extraction.md)).
+Found while designing Phase 4.2 (Build/RunTest extraction, [plan_build_runtest_facts_extraction.md](../plans/closed/plan_build_runtest_facts_extraction.md)).
 The owner's observation: the old inversion (engines writing tool-surface text) and the lack of enforced layering and shape let each group of tools
 develop its own bespoke way of passing data. This doc lists the variants so the later phases (Phase 4.1e step 7, Phase 5) converge them on one
 route instead of rediscovering them area by area.
