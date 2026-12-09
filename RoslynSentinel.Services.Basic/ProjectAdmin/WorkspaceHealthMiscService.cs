@@ -25,9 +25,8 @@ public class WorkspaceHealthMiscService
     private readonly ILogger _logger;
 
     // Which tools this server can serve, for the zero-project build hints; null (unit tests, hosts without a surface) = every tool callable.
+    // TODO: _activeToolSurface unused after Phase 4.2
     private readonly ActiveToolSurface? _activeToolSurface;
-
-    private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
 
     public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager)
     {
@@ -200,8 +199,8 @@ public class WorkspaceHealthMiscService
             if (verify != BuildVerifyLevel.noBuild && result.HasLoadedSolution && result.ProjectCount > 0)
             {
                 var (data, notRunFinding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestService.VerificationBuildLevel(verify), isCallable: CallableCheck)
-                    : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, cancellationToken, isCallable: CallableCheck));
+                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestService.VerificationBuildLevel(verify))
+                    : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, cancellationToken));
                 if (notRunFinding is not null)
                 {
                     buildFindings = [notRunFinding];

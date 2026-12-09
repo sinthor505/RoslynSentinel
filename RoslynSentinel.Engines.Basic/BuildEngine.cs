@@ -43,9 +43,8 @@ public class BuildEngine
     }
 
     /// <summary>Quick (in-memory) build of the scope: diagnostics only, no dotnet build.</summary>
-    /// <param name="isCallable">Tool-callability predicate for the active surface; null means every tool is callable (full surface). Selects the listing tool and LoadSolution named in zero-project messages.</param>
     public async Task<BuildResult> RunQuickBuildAsync(
-        ToolScope scope, string? scopeName, CancellationToken cancellationToken = default, Func<string, bool>? isCallable = null)
+        ToolScope scope, string? scopeName, CancellationToken cancellationToken = default)
     {
         var start = DateTime.UtcNow;
         DiagnosticSummary? summary;
@@ -197,10 +196,9 @@ public class BuildEngine
     /// own bin/obj (and keeps the competing-build probe); fullBuildThrowaway writes to
     /// .roslynsentinel/build/&lt;instance&gt;/ and skips the probe. <paramref name="useScratchDir"/> is obsolete:
     /// true is the same as level = fullBuildThrowaway (and upgrades fullBuild to it). Both levels hold the server-wide <see cref="BuildGate"/>.</summary>
-    /// <param name="isCallable">Tool-callability predicate for the active surface; null means every tool is callable (full surface). Selects the listing tool and LoadSolution named in zero-project messages.</param>
     /// <param name="repoRoot">A validated git worktree root (see <see cref="RepoWorktrees.TryResolve"/>) of the loaded solution's repository, or null for the loaded tree. When set, `dotnet build` runs in that worktree against its own copy of the solution/project (same repository-relative path), so fullBuild writes the worktree's bin/obj and a throwaway build writes the worktree's .roslynsentinel/build/&lt;instance&gt;/; the loaded tree's output is untouched. Project and file scope still name the loaded solution's project/file.</param>
     public async Task<BuildResult> RunFullBuildAsync(CancellationToken cancellationToken = default, bool useScratchDir = false, BuildVerifyLevel level = BuildVerifyLevel.fullBuild,
-        ToolScope scope = ToolScope.solution, string? scopeName = null, Func<string, bool>? isCallable = null, string? repoRoot = null)
+        ToolScope scope = ToolScope.solution, string? scopeName = null, string? repoRoot = null)
     {
         var throwaway = useScratchDir || level == BuildVerifyLevel.fullBuildThrowaway;
         var usedLevel = throwaway ? BuildVerifyLevel.fullBuildThrowaway : BuildVerifyLevel.fullBuild;

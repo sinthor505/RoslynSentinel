@@ -96,8 +96,8 @@ public class WorkspaceBuildTestService
             if (verify != BuildVerifyLevel.noBuild)
             {
                 var (rawBuild, notRunFinding) = await RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: VerificationBuildLevel(verify), isCallable: CallableCheck)
-                    : _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken, isCallable: CallableCheck));
+                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: VerificationBuildLevel(verify))
+                    : _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken));
                 if (notRunFinding is not null)
                 {
                     buildFindings = [notRunFinding];
@@ -429,8 +429,8 @@ public class WorkspaceBuildTestService
             // useScratchDir is obsolete: true with level=fullBuild means the throwaway level.
             var fullBuildLevel = level == BuildVerifyLevel.fullBuild && useScratchDir ? BuildVerifyLevel.fullBuildThrowaway : level;
             var buildResult = isFullBuild
-                ? await _buildEngine.RunFullBuildAsync(cancellationToken, level: fullBuildLevel, scope: scope, scopeName: scopeName, isCallable: CallableCheck, repoRoot: worktreeRoot)
-                : await _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken, isCallable: CallableCheck);
+                ? await _buildEngine.RunFullBuildAsync(cancellationToken, level: fullBuildLevel, scope: scope, scopeName: scopeName, repoRoot: worktreeRoot)
+                : await _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken);
 
             if (worktreeRoot is not null)
             {
