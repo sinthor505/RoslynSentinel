@@ -1,6 +1,6 @@
 # Plan: remove statusMessage, warningDetails and top-level findings from the result envelope
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-9 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0, 9618b77e, 664dcd4b, eca819f6; ratchet fix abe791e2).
+**Status:** IN PROGRESS 2026-12-08. Steps 1-11 done (6a48c04c, 7f1694e0, 3183aa9f, eabb1cb6, 19a61a82, d1ffdfcf, 27daecb0, 9618b77e, 664dcd4b, eca819f6, f9bdd2a2, bbc956c8; ratchet fix abe791e2).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 6 plan 2.
@@ -296,6 +296,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 10 - Symbol navigation, relationships, zero-hit check
+- Done: f9bdd2a2
 - Files: SB/Navigation/SymbolRelationshipService.cs, SB/Navigation/SymbolNavigationService.cs,
   `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`, SB/Navigation/WorkspaceReadNavigationService.cs
   (`IsZeroHit`, :1413-1425, only).
@@ -315,6 +316,7 @@ Short names: SB = `RoslynSentinel.Services.Basic`. Line numbers are as of 9625e5
 - Effort: M
 
 ### Step 11 - WorkspaceReadNavigationService
+- Done: bbc956c8
 - Files: SB/Navigation/WorkspaceReadNavigationService.cs (2236 lines). Slice a: method source, outline, GetLargeResult.
   Slice b: ListAll, text search, zero hit.
 - Depends on: 10
