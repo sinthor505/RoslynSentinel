@@ -24,7 +24,7 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", SimpleSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Order.cs"));
+        var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Order.cs"), targetTypeName: "Order"); // Sources.Order declares several top-level types; name the one matching the file
         Assert.That(result.IsError, Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(SimpleSource));
     }
