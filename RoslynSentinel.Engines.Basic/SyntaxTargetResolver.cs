@@ -157,7 +157,7 @@ public static class SyntaxTargetResolver
         }
 
         // Similar names first (nearest first), then the rest in source order.
-        var similar = NameCandidates.Rank(NormalizeTypeName(requestedName), declared, name => name)
+        var similar = NameCandidates.Rank(SyntaxTargetResolver.NormalizeTypeName(requestedName), declared, name => name)
             .Select(r => r.Item)
             .ToList();
         var ordered = similar.Concat(declared.Where(name => !similar.Contains(name, StringComparer.Ordinal))).ToList();
@@ -185,7 +185,7 @@ public static class SyntaxTargetResolver
     /// </summary>
     public static async Task<string> BuildContainerNotFoundMessageAsync(Solution solution, SyntaxNode root, string requestedName, CancellationToken cancellationToken)
     {
-        var bareName = NormalizeTypeName(requestedName);
+        var bareName = SyntaxTargetResolver.NormalizeTypeName(requestedName);
         var localPath = root.SyntaxTree.FilePath;
         var hits = new List<string>();
         foreach (var project in solution.Projects)
@@ -380,9 +380,9 @@ public static class SyntaxTargetResolver
         string retryCallTemplate, bool methodsOnly, bool includeTypeKinds, string? containerNotFoundMessage)
     {
         var containerExists = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-            .Any(t => ContainingTypeMatches(t.Identifier.Text, containerName));
+            .Any(t => SyntaxTargetResolver.ContainingTypeMatches(t.Identifier.Text, containerName));
 
-        var listed = PreferNonInterfaceMember(ResolveCandidates(root, sourceText, memberName));
+        var listed = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName));
         if (!includeTypeKinds)
         {
             listed = listed.Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)).ToList();
@@ -448,7 +448,7 @@ public static class SyntaxTargetResolver
             parts.Add($"To read exact lines: {ToolCallHint.Call("ReadFile", ("filePath", filePath), ("startLine", listed[0].StartLine.ToString()), ("endLine", listed[0].EndLine.ToString()))}.");
         }
 
-        return (string.Join(" ", parts), BuildDeclarationCandidates(listed, sourceText, filePath));
+        return (string.Join(" ", parts), SyntaxTargetResolver.BuildDeclarationCandidates(listed, sourceText, filePath));
     }
 
     /// <summary>
@@ -487,14 +487,14 @@ public static class SyntaxTargetResolver
     }
 
     /// <summary>
-    /// <see cref="BuildHintForCandidates"/> plus, for an "ambiguous" outcome over plain overloads or constructors of one type, the working next
+    /// <see cref="SyntaxTargetResolver.BuildHintForCandidates"/> plus, for an "ambiguous" outcome over plain overloads or constructors of one type, the working next
     /// call. Member does not read a signature out of memberName (the lookup compares the bare identifier), so the call it names selects the
     /// overload by passing that overload's declaration line as contextSnippet. Falls back to the plain hint when the candidates are not all
     /// methods/constructors of one type, or no declaration line picks out a single candidate.
     /// </summary>
     public static string BuildOverloadHintForCandidates(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode, SourceText sourceText, string filePath, string operation, string memberName)
     {
-        var hint = BuildHintForCandidates(candidates, matches, failureMode);
+        var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
         if (failureMode != "ambiguous" || candidates.Count < 2 || candidates.Any(c => c.Kind == CandidateKind.LocalFunction))
         {
             return hint;
@@ -536,11 +536,11 @@ public static class SyntaxTargetResolver
         return identifier == default ? string.Empty : sourceText.Lines.GetLineFromPosition(identifier.SpanStart).ToString().Trim();
     }
 
-    private static bool IsTopLevelType(SyntaxNodeCandidate candidate) =>
+    public static bool IsTopLevelType(SyntaxNodeCandidate candidate) =>
         candidate.ContainingTypeName is null && candidate.Node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax;
 
     /// <summary>Dotted name of the namespaces enclosing <paramref name="node"/>, or null in the global namespace.</summary>
-    private static string? NamespaceOf(SyntaxNode node)
+    public static string? NamespaceOf(SyntaxNode node)
     {
         var names = node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(n => n.Name.ToString()).ToList();
         return names.Count == 0 ? null : string.Join(".", names);
@@ -899,7 +899,7 @@ public static class SyntaxTargetResolver
     /// 1-based start line, kind, preview as the signature, and the trimmed first-line text; LineBefore is set only when
     /// that first-line text is not unique in the file. Mirrors SymbolNavigationEngine.BuildAmbiguousCandidates.
     /// </summary>
-    internal static IReadOnlyList<AmbiguousCandidate> BuildDeclarationCandidates(
+    public static IReadOnlyList<AmbiguousCandidate> BuildDeclarationCandidates(
         IReadOnlyList<SyntaxNodeCandidate> declarations, SourceText sourceText, string filePath)
     {
         var lines = sourceText.Lines;
@@ -1042,7 +1042,7 @@ public static class SyntaxTargetResolver
         string retryCallTemplate, bool methodsOnly, bool includeTypeKinds = false, CancellationToken cancellationToken = default)
     {
         var containerExists = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-            .Any(t => ContainingTypeMatches(t.Identifier.Text, containerName));
+            .Any(t => SyntaxTargetResolver.ContainingTypeMatches(t.Identifier.Text, containerName));
         string? containerNotFoundMessage = containerExists
             ? null
             : await BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken);
