@@ -2883,7 +2883,7 @@ public class SymbolNavigationEngine
     /// member at all (including "not found" and "ambiguous") -> callers should let the normal
     /// resolution path in whichever method they call next surface the real error in that case.
     /// </summary>
-    public async Task<string?> TryGetEnumMemberContainerNameAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<string?> TryGetEnumMemberContainerNameAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -2900,16 +2900,20 @@ public class SymbolNavigationEngine
             return null;
         }
 
-        // TODO: this enum probe ignores containerName and swallows Ambiguous, so Member replace/remove can edit E.Name or C.Name when the other was meant
-        var candidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.PreferConstructorOverType(
+        var candidates = SyntaxTargetResolver.PreferConstructorOverType(SyntaxTargetResolver.FilterByContainingTypeStrict(
             SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken)
                 .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
-                .ToList()));
+                .ToList(), containerName));
         try
         {
             var target = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
-                (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode));
+                (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode), filePath: document.FilePath ?? string.Empty);
             return target?.Kind == CandidateKind.EnumMember && target.Node.Parent is EnumDeclarationSyntax enumDecl ? enumDecl.Identifier.Text : null;
+        }
+        catch (ToolAmbiguousMatchException) when (candidates.Count >= 2 && candidates.Any(c => c.Kind == CandidateKind.EnumMember))
+        {
+            // An enum member competes with another declaration of the name: the caller must choose, not get a silent edit of either.
+            throw;
         }
         catch (ToolException)
         {

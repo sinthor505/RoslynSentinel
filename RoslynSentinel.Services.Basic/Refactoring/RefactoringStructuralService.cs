@@ -720,7 +720,8 @@ public class RefactoringStructuralService
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
-        var replaceEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        await _memberEditEngine.RequireContainerMatchAsync(filePathResolved, memberName, containerName, "replace", cancellationToken);
+        var replaceEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         if (replaceEnumName != null)
         {
             var enumReplaceHint = $"Retry using {ToolCallHint.Call("ModifyEnum", ("enumName", replaceEnumName))} directly with the full desired member list if this keeps failing.";
@@ -820,7 +821,7 @@ public class RefactoringStructuralService
             }
         }
 
-        var removeEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var removeEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         if (removeEnumName != null)
         {
             var enumRemoveHint = $"Retry using {ToolCallHint.Call("ModifyEnum", ("enumName", removeEnumName))} directly with the full desired member list if this keeps failing.";

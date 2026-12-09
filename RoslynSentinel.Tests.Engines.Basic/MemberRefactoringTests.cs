@@ -3076,7 +3076,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
         {
-            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public class Foo { }", containerName: "N");
+            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public class Foo { }", containerName: "Foo");
         });
 
         Assert.That(ex!.Message, Does.Contain("declares a type"));

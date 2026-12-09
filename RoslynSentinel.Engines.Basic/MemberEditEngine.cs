@@ -398,6 +398,50 @@ public class MemberEditEngine
     }
 
     /// <summary>
+    /// Refuses a Member call whose <paramref name="containerName"/> holds no declaration of <paramref name="memberName"/> while the file
+    /// does declare that name elsewhere: throws <see cref="ToolNotFoundException"/> (<see cref="MissingTargetKinds.Member"/>) with typed
+    /// candidates. A blank container, or a name the file does not declare, returns (the later resolution reports that miss).
+    /// </summary>
+    public async Task RequireContainerMatchAsync(FilePathWrapper filePath, string memberName, string? containerName, string operation, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(containerName))
+        {
+            return;
+        }
+
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            return;
+        }
+
+        var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
+        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, operation, cancellationToken);
+    }
+
+    private static async Task RequireContainerMatchCoreAsync(Solution solution, SyntaxNode root, SourceText sourceText, List<SyntaxNodeCandidate> allNameCandidates, string filePath, string memberName, string? containerName, string operation, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(containerName) || allNameCandidates.Count == 0)
+        {
+            return;
+        }
+
+        if (SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: false).Count > 0)
+        {
+            return;
+        }
+
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, filePath,
+            ToolCallHint.Call("Member", ("filePath", "{file}"), ("operation", operation), ("memberName", "{member}"), ("containerName", "{container}")),
+            methodsOnly: false, includeTypeKinds: true, cancellationToken: cancellationToken);
+        throw new ToolNotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
+    }
+
+    /// <summary>
     /// Loads the committed solution and resolves the single member that Member(replace) targets (memberName, container filter and
     /// contextSnippet/lineBefore/lineAfter), shared by <see cref="ReplaceMemberAsync"/> and <see cref="ReplaceMemberWithAdditionsAsync"/>.
     /// The anchor is resolved against the file as it is now, so it can only ever name an existing member, never one being added.
@@ -407,9 +451,8 @@ public class MemberEditEngine
         // excludeInterfaceMembers: false -- replace must be able to target an interface's own
         // member declaration (e.g. ISolutionProvider.CurrentSolution), not just implementers.
         // See docs/current/blockers/blocking_error_member_replace_interface_notfound.md.
-        // PreferNonInterfaceMember still runs unconditionally below: the old resolver's
-        // excludeInterfaceMembers only gated whether interface members entered the candidate pool
-        // at all, not whether the implementer-preference narrowing ran once both were present.
+        // No implementation-over-interface preference: an interface member and its implementation of the same
+        // name are two candidates, and the caller names one with containerName or contextSnippet.
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -422,12 +465,12 @@ public class MemberEditEngine
         }
 
         // Local functions are opt-in here; a member or type of the same name in the container wins over them (types count).
-        // TODO: FilterByContainingType returns all candidates when containerName matches none, so a wrong containerName can edit another type's member
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
-        var memberMatches = SyntaxTargetResolver.FilterByContainingType(SyntaxTargetResolver.PreferNonInterfaceMember(allNameCandidates
+        await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, "replace", cancellationToken);
+        var memberMatches = SyntaxTargetResolver.FilterByContainingTypeStrict(allNameCandidates
             .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))
-            .ToList()), containerName);
-        var typeMatches = SyntaxTargetResolver.FilterByContainingType(allNameCandidates
+            .ToList(), containerName);
+        var typeMatches = SyntaxTargetResolver.FilterByContainingTypeStrict(allNameCandidates
             .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
             .ToList(), containerName);
         var combined = memberMatches.Concat(typeMatches).ToList();
