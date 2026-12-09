@@ -1,6 +1,6 @@
 # Plan: writing tools refuse wrong or ambiguous targets (resolver plan 2 of 3)
 
-**Status:** IN PROGRESS 2026-12-09. Steps 1-2 done (9a69da25, 3af7ff4c; fixes 45befcf0, e3dcf7e6). Owner confirmed all 12 overnight
+**Status:** IN PROGRESS 2026-12-09. Steps 1-5 and 7 done (9a69da25, 3af7ff4c; fixes 45befcf0, e3dcf7e6; 0b8b071d, 66069b25, 50988f35, 36152ae5). Owner confirmed all 12 overnight
 ASSUMED choices (Q3, Q4, Q6, Q8, Q15, Q18, Q20-Q25), Batched mode, owner away. Staleness review at `8fb955c9`: nothing stale, no overlap.
 The independent readiness review is clean (3 rounds, `3275c28`).
 
@@ -331,6 +331,8 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   5, `OverloadAmbiguityHintTests` 2, `Tests.Resolution/Corpus/ResolverAdapters.cs` 2, `OutlineWalkerTests` 1) do not
   pass the flag and keep compiling. Unspecified behaviour is a RESCOPE.
 - Effort: M
+- Done: 0b8b071d. As built: the two flipped `MemberRefactoringTests` assert the throw only (`ReplaceMemberAsync` never
+  writes); the new NotFound test asserts `ErrorCode` but not `StructuredDetail` (INBOX line).
 
 ### Step 4 - D12: a wrong generic arity is refused; preview reports the note
 - Files: `Common/MissingParameterListResolver.cs` (existing, 68 lines), `EB/DiscoveryEngine.cs`,
@@ -357,6 +359,7 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
 - Done when: `Build` 0 errors; the named tests pass.
 - Defaults: the note wording at `SymbolWireResolver.cs:75` is unchanged. Unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 66069b25. As built: rename and delete still carry the note as the prose field `DocCommentIdNote` (existing TODO), not otherData.
 
 ### Step 5 - D14 residue: remove the enum probe's no-op preference
 - Files: `EB/SymbolNavigationEngine.cs`
@@ -369,6 +372,7 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   `Tests.Engines.Basic`) pass.
 - Defaults: if removal breaks a test, RESCOPE (the "no-op" claim was wrong).
 - Effort: S
+- Done: 50988f35.
 
 ### Step 6 - D16: adding a constructor parameter chooses the constructor
 - Files: `EB/SignatureEditEngine.cs`, tool descriptions in `Tools.Basic/RefactoringSignatureTools.cs` and
@@ -422,6 +426,7 @@ the Q15 replacer files and `ReplacerDuplicateIdTests`.
   `AdvancedToolsTests` pass.
 - Defaults: the new error carries the names as facts only. Unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 36152ae5. The `parameterNames` description in `AdvancedRefactoringTools.cs` changed (moves a golden for Step 18).
 
 ### Step 8 - D20: SyncTypeAndFilename is Ambiguous with several types and no name
 - Files: `EB/StructuralRefinementEngine.cs` (`SyncTypeAndFilenameAsync`, `:~75`), `Tools.Basic/RefactoringStructuralTools.cs`
